@@ -12,6 +12,8 @@ export interface FirstRunLandingGithub {
   username: string | null;
   /** Starts the OAuth sign-in; the hub returns to this landing afterwards. */
   onConnect: () => void;
+  /** Opens the hub's "Continue from GitHub" repository picker, signing in first when needed. */
+  onOpenRepository: () => void;
 }
 
 interface FirstRunLandingProps {
@@ -217,25 +219,35 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
 
         {/* ---- GitHub as the projects' home ---- */}
         <div
-          className="frl-rise frl-d6 mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border/70 bg-muted/30 px-4 py-2.5"
+          className="frl-rise frl-d6 mt-4 rounded-xl border border-border/70 bg-muted/30 px-4 py-2.5"
           data-testid="landing-github"
         >
-          <p className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
-            <Github aria-hidden className="size-4 shrink-0 text-foreground/70" />
-            {t('project.landing.github.pitch', { defaultValue: 'Keep your projects in your own GitHub repositories' })}
-          </p>
-          {github.connected ? (
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-foreground">
-              <Check aria-hidden className="size-4 text-brand" />
-              {github.username
-                ? t('project.landing.github.connectedAs', { defaultValue: 'Connected as {{username}}', username: github.username })
-                : t('project.landing.github.connected', { defaultValue: 'Connected to GitHub' })}
-            </span>
-          ) : (
-            <Button type="button" variant="outline" size="xs" onClick={github.onConnect}>
-              {t('project.landing.github.connect', { defaultValue: 'Connect GitHub' })}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
+              <Github aria-hidden className="size-4 shrink-0 text-foreground/70" />
+              {t('project.landing.github.pitch', { defaultValue: 'Keep your projects in your own GitHub repositories' })}
+            </p>
+            {github.connected ? (
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-foreground">
+                <Check aria-hidden className="size-4 text-brand" />
+                {github.username
+                  ? t('project.landing.github.connectedAs', { defaultValue: 'Connected as {{username}}', username: github.username })
+                  : t('project.landing.github.connected', { defaultValue: 'Connected to GitHub' })}
+              </span>
+            ) : (
+              <Button type="button" variant="outline" size="xs" onClick={github.onConnect}>
+                {t('project.landing.github.connect', { defaultValue: 'Connect GitHub' })}
+              </Button>
+            )}
+          </div>
+          {/* Starting from existing code: a repository BESSER did not make gets a proposed class diagram. */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/60 pt-2.5">
+            <p className="min-w-0 flex-1 pl-[1.625rem] text-sm text-muted-foreground">{t('project.landing.github.fromCode')}</p>
+            <Button type="button" variant="outline" size="xs" onClick={github.onOpenRepository}>
+              {t('project.landing.github.openRepository')}
+              <ArrowRight aria-hidden />
             </Button>
-          )}
+          </div>
         </div>
 
         {/* ---- remember + more options ---- */}

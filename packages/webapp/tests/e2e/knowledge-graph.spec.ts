@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { workspaceSidebar } from './helpers/project';
 
 /**
  * Knowledge Graph diagram — the editor end to end: switching to it, dropping
@@ -48,7 +49,7 @@ test.describe('Knowledge Graph diagram', () => {
     await expect(page.getByText('Node types')).toBeVisible();
     await expect(page.getByTestId('kg-canvas')).toBeVisible();
     await expect(counts(page)).toHaveText(/0 nodes · 0 relations/);
-    await expect(page.getByRole('button', { name: 'Add relation' })).toBeVisible();
+    await expect(page.getByRole('toolbar').getByRole('button', { name: 'Add relation' })).toBeVisible();
   });
 
   test('dropping node types from the palette creates nodes', async ({ page }) => {
@@ -63,7 +64,17 @@ test.describe('Knowledge Graph diagram', () => {
     await dropNode(page, 'Class', { x: 200, y: 150 });
     await dropNode(page, 'Individual', { x: 450, y: 150 });
 
-    await page.getByRole('button', { name: 'Add relation' }).click();
+    await page.getByRole('toolbar').getByRole('button', { name: 'Add relation' }).click();
+    await dragOnCanvas(page, { x: 450, y: 150 }, { x: 200, y: 150 });
+
+    await expect(counts(page)).toHaveText(/2 nodes · 1 relation/);
+  });
+
+  test('connects two nodes with the palette\'s "Add relation"', async ({ page }) => {
+    await dropNode(page, 'Class', { x: 200, y: 150 });
+    await dropNode(page, 'Individual', { x: 450, y: 150 });
+
+    await page.getByRole('complementary').getByRole('button', { name: 'Add relation' }).click();
     await dragOnCanvas(page, { x: 450, y: 150 }, { x: 200, y: 150 });
 
     await expect(counts(page)).toHaveText(/2 nodes · 1 relation/);
@@ -113,7 +124,7 @@ test.describe('Knowledge Graph diagram', () => {
   });
 
   test('the sidebar offers the Knowledge Graph settings page', async ({ page }) => {
-    const sidebar = page.getByRole('complementary');
+    const sidebar = workspaceSidebar(page);
     await sidebar.getByRole('button', { name: 'KG Settings' }).click();
 
     await expect(page.getByRole('heading', { name: 'Knowledge Graph Settings' })).toBeVisible();
@@ -140,7 +151,7 @@ test.describe('Knowledge Graph diagram', () => {
     await page.getByRole('button', { name: 'File', exact: true }).click();
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('menuitem', { name: 'Import KG (OWL)' }).click(),
+      page.getByRole('menuitem', { name: 'Import KG' }).click(),
     ]);
     await chooser.setFiles({ name: 'people.owl', mimeType: 'application/rdf+xml', buffer: Buffer.from('<rdf:RDF/>') });
 
@@ -155,7 +166,7 @@ test.describe('Knowledge Graph diagram', () => {
     await page.getByRole('button', { name: 'File', exact: true }).click();
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('menuitem', { name: 'Import KG (OWL)' }).click(),
+      page.getByRole('menuitem', { name: 'Import KG' }).click(),
     ]);
     await chooser.setFiles({ name: 'bad.owl', mimeType: 'application/rdf+xml', buffer: Buffer.from('<!DOCTYPE x>') });
 
@@ -209,7 +220,7 @@ test.describe('Knowledge Graph diagram', () => {
 const counts = (page: Page) => page.getByText(/\d+ nodes? · \d+ relations?/);
 
 async function openKnowledgeGraph(page: Page) {
-  const sidebar = page.getByRole('complementary');
+  const sidebar = workspaceSidebar(page);
   await expect(sidebar).toBeVisible({ timeout: 10_000 });
   await sidebar.getByRole('button', { name: 'KG', exact: true }).click();
   await expect(page.getByText('Node types')).toBeVisible({ timeout: 15_000 });

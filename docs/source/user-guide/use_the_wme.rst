@@ -97,7 +97,7 @@ The right side of the top bar provides quick-access utilities:
 - **Theme toggle**: Switch between light and dark mode.
 - **Star**: Star or unstar the BESSER GitHub repository (when signed in).
 - **GitHub**: one control for everything GitHub. Signed out it reads
-  **Connect GitHub**; once you are signed in the Deploy menu becomes available
+  **Connect**; once you are signed in the Deploy menu becomes available
   and the control reads **Link to GitHub** until the project has a repository.
   For a linked project it shows the repository and a dot for its state (in sync,
   unsaved model changes, or new commits on GitHub). Click it for a menu to save
@@ -110,7 +110,8 @@ The right side of the top bar provides quick-access utilities:
 The left sidebar provides navigation and diagram management:
 
 - **Diagram type tabs**: Switch between diagram types — Class, Object, State
-  Machine, Agent, BPMN, User, Neural Network, GUI No-Code and Quantum Circuit.
+  Machine, Agent, BPMN, Component, Deployment, User Profile, Neural Net, GUI, KG
+  (knowledge graph) and Quantum.
   Types you have hidden through *Modeling Perspectives* do not appear here.
 - **Diagram tabs**: Within each type, tabs above the canvas let you switch
   between diagrams of that type. The **+** button adds one (up to five per
@@ -140,7 +141,9 @@ The canvas is the main drawing area where you design your model. You can:
 
 - Drag elements from the palette onto the canvas.
 - Connect elements by clicking and dragging from connection points.
-- Double-click elements to edit their properties.
+- Double-click elements to edit their properties. While the properties panel is
+  open, clicking anywhere else (another element, several elements, or the
+  empty canvas) closes it; double-click an element to open it for that element.
 - Pan and zoom to navigate large diagrams.
 
 11. AI Assistant

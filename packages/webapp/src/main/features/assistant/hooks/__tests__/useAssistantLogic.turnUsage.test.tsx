@@ -15,7 +15,7 @@ import { ProjectStorageRepository } from '../../../../shared/services/storage/Pr
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { specDrivenReducer } from '../../../../features/spec-driven';
-import { ApollonEditorProvider } from '../../../editors';
+import { BesserEditorProvider } from '../../../editors';
 
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -119,9 +119,9 @@ function renderOnProject() {
   }
   render(
     <Provider store={store}>
-      <ApollonEditorProvider value={{ editor: undefined, setEditor: () => {} }}>
+      <BesserEditorProvider value={{ editor: undefined, setEditor: () => {} }}>
         <Surface />
-      </ApollonEditorProvider>
+      </BesserEditorProvider>
     </Provider>,
   );
   return { api, project: () => store.getState().workspace.project! };

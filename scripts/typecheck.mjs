@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
  * Type check ratchet: fails when the webapp project (which also type-checks
- * packages/editor under the webapp's settings) has MORE TypeScript errors than
- * the baseline. Run by CI and by `npm run typecheck`.
+ * the packages/library sources it imports) has MORE TypeScript errors than the
+ * baseline. Run by CI and by `npm run typecheck`.
  *
- * Errors on develop: 350 when this check was added (300 of them in
- * packages/editor), 83 since the themed SVG shapes declare their colour props.
- * The count may only go down: lower BASELINE when you fix some.
+ * The one error left is in packages/webapp/vitest.config.ts: vitest is typed
+ * against the root vite (6.x, the library's pin), @vitejs/plugin-react against
+ * the webapp's vite 7. The count may only go down: lower BASELINE when you fix some.
  */
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const BASELINE = 83;
+const BASELINE = 1;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc');

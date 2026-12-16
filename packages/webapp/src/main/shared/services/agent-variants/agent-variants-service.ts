@@ -2,6 +2,7 @@ import { UMLDiagramType, normalizeAgentComponents, type UMLModel } from '@besser
 import type { ProjectDiagram } from '../../types/project';
 import { isUMLModel } from '../../types/project';
 import { LocalStorageRepository } from '../storage/local-storage-repository';
+import { normalizeUmlModelSnapshot } from '../storage/migrate-uml-v3-to-v4';
 import { MODEL_GENERATORS, recordDiagramUpdate } from '../../traceability/traceStore';
 import { ProjectStorageRepository } from '../storage/ProjectStorageRepository';
 
@@ -98,7 +99,8 @@ export const resolveAgentModelsForGeneration = (
   if (!diagram || !isUMLModel(diagram.model) || diagram.model.type !== UMLDiagramType.AgentDiagram) return null;
   const live = diagram.model as UMLModel;
   const activeVariantId = getActiveAgentVariantId(diagram);
-  const stored = LocalStorageRepository.getAgentBaseModel(diagram.id);
+  // A base the old editor stored is v3 (project load lifts variants, not this key): lift it.
+  const stored = normalizeUmlModelSnapshot(LocalStorageRepository.getAgentBaseModel(diagram.id));
   const storedBase = stored && isUMLModel(stored) && stored.type === UMLDiagramType.AgentDiagram ? (stored as UMLModel) : null;
   const base = withSharedAgentComponents(activeVariantId ? storedBase ?? live : live, live);
   const variantModelByProfileName = new Map<string, UMLModel>();

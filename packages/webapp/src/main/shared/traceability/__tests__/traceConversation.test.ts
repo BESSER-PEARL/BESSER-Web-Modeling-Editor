@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { diffClassModel } from '../classModelDiff';
 import type { ClassModelLike } from '../classModelDiff';
+import { classModel, cls } from './classModelFixtures';
+import type { ClassItem } from './classModelFixtures';
 import {
   UNKNOWN_ASSISTANT_LLM_NAME,
   endConversation,
@@ -30,10 +32,7 @@ const at = (ms: number) => new Date(T0 + ms).toISOString();
 const who = { actorName: 'Ada' };
 
 const conversations = (trace: TraceFile) => trace.operations.filter((o): o is ConversationOperation => o.type === 'Conversation');
-const cls = (id: string, name: string) => ({ id, type: 'Class', name, owner: null, bounds: { x: 0, y: 0 } });
-const model = (elements: ReturnType<typeof cls>[]): ClassModelLike => ({
-  elements: Object.fromEntries(elements.map((e) => [e.id, e])), relationships: {},
-});
+const model = (items: ClassItem[]): ClassModelLike => classModel(items);
 
 describe('conversations with the assistant', () => {
   it('records each request as a turn: a call to the assistant’s LLM holding the turn’s messages', () => {

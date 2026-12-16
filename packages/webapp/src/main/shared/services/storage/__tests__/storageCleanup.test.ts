@@ -67,6 +67,68 @@ describe('listStoredProjects', () => {
   });
 });
 
+describe('listStoredProjects with projects the old (v3) editor saved', () => {
+  const v3ClassModel = {
+    version: '3.0.0',
+    type: 'ClassDiagram',
+    size: { width: 400, height: 300 },
+    interactive: { elements: {}, relationships: {} },
+    elements: {
+      c1: { id: 'c1', name: 'Book', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 } },
+    },
+    relationships: {},
+    assessments: {},
+  };
+  const storeV3Project = (name: string, editedAt: string): string => {
+    const project = createDefaultProject(name, '', 'me') as any;
+    project.schemaVersion = 4;
+    project.createdAt = '2020-01-01T00:00:00.000Z';
+    project.diagrams.ClassDiagram[0].model = v3ClassModel;
+    for (const diagrams of Object.values(project.diagrams) as any[]) {
+      for (const diagram of diagrams) diagram.lastUpdate = editedAt;
+    }
+    localStorage.setItem(`${localStorageProjectPrefix}${project.id}`, JSON.stringify(project));
+    const ids = JSON.parse(localStorage.getItem(localStorageProjectsList) ?? '[]');
+    localStorage.setItem(localStorageProjectsList, JSON.stringify([...ids, project.id]));
+    return project.id;
+  };
+
+  it('lists them without writing a pre-migration backup, so listing frees nothing back up', () => {
+    const id = storeV3Project('Legacy', '2021-03-01T00:00:00.000Z');
+    const before = getLocalStorageUsageBytes();
+
+    const listed = listStoredProjects(null);
+
+    expect(listed.map((p) => [p.id, p.name, p.lastModified])).toEqual([[id, 'Legacy', '2021-03-01T00:00:00.000Z']]);
+    expect(localStorage.getItem(ProjectStorageRepository.v3BackupKey(id))).toBeNull();
+    expect(getLocalStorageUsageBytes()).toBe(before);
+  });
+
+  it("counts a project's pre-migration backup in its size, as deleting it frees both", () => {
+    const id = storeV3Project('Legacy', '2021-03-01T00:00:00.000Z');
+    const keep = save('Keep', '2024-01-01T00:00:00.000Z');
+    ProjectStorageRepository.loadProject(id); // opened once: the backup is written
+    expect(localStorage.getItem(ProjectStorageRepository.v3BackupKey(id))).not.toBeNull();
+
+    const listedSize = listStoredProjects(keep.id).find((p) => p.id === id)!.sizeBytes;
+    const result = deleteStoredProjects([id], keep.id);
+
+    // Deleting also drops the id from the projects list, a few bytes the list does not show.
+    const listEntryBytes = (id.length + 3) * 2;
+    expect(listedSize).toBe(result.freedBytes - listEntryBytes);
+  });
+
+  it('reads a schema-1 project, whose diagram types hold one diagram, not a list', () => {
+    const id = storeV3Project('Single', '2021-03-01T00:00:00.000Z');
+    const raw = JSON.parse(localStorage.getItem(`${localStorageProjectPrefix}${id}`)!);
+    raw.schemaVersion = 1;
+    raw.diagrams.ClassDiagram = { ...raw.diagrams.ClassDiagram[0], lastUpdate: '2022-02-02T00:00:00.000Z' };
+    localStorage.setItem(`${localStorageProjectPrefix}${id}`, JSON.stringify(raw));
+
+    expect(listStoredProjects(null).map((p) => p.lastModified)).toEqual(['2022-02-02T00:00:00.000Z']);
+  });
+});
+
 describe('deleteStoredProjects', () => {
   it('deletes the picked projects, frees their keys and reports the space freed', () => {
     const a = save('A', '2021-01-01T00:00:00.000Z', 2000);
@@ -121,19 +183,20 @@ describe('deleteStoredProjects', () => {
 });
 
 describe('checkLocalStorageQuota', () => {
-  it('announces the warning with the usage once storage passes 4 MB', () => {
+  it('announces the warning with the usage once storage passes 80% of the quota', () => {
     const listener = vi.fn();
     window.addEventListener(STORAGE_QUOTA_WARNING_EVENT, listener);
     try {
       checkLocalStorageQuota();
       expect(listener).not.toHaveBeenCalled();
 
-      localStorage.setItem('besser_big', 'x'.repeat(2.2 * 1024 * 1024));
+      // The quota counts UTF-16 characters (~5M); 4.3M characters is past 80%.
+      localStorage.setItem('besser_big', 'x'.repeat(4.3 * 1024 * 1024));
       checkLocalStorageQuota();
       expect(listener).toHaveBeenCalledTimes(1);
       const detail = (listener.mock.calls[0][0] as CustomEvent).detail;
-      expect(detail.usageBytes).toBeGreaterThanOrEqual(4 * 1024 * 1024);
-      expect(detail.limitBytes).toBe(5 * 1024 * 1024);
+      expect(detail.usageBytes).toBeGreaterThanOrEqual(8 * 1024 * 1024);
+      expect(detail.limitBytes).toBe(10 * 1024 * 1024);
 
       // Rate-limited: a second save right after does not repeat it.
       checkLocalStorageQuota();

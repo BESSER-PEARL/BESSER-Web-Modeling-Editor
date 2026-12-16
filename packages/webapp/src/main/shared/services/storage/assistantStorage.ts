@@ -11,6 +11,7 @@ import {
   localStorageAssistantRateLimiterProbe,
   localStorageAssistantRateLimiterState,
   localStorageAssistantUserId,
+  sessionStorageAssistantChangeTargetPrefix,
   sessionStorageAssistantConversation,
   sessionStorageAssistantDrawerOpen,
   sessionStorageAssistantHandleHinted,
@@ -92,6 +93,40 @@ export function clearPendingAssistantPrompt(): void {
   } catch {
     // the caller's in-memory guard already prevents a replay
   }
+}
+
+/* ---- "Changes go to" choice per project (sessionStorage, best effort) ---- */
+
+/** Fired on `window` when a choice is written, so both chat surfaces repaint. */
+export const ASSISTANT_CHANGE_TARGET_EVENT = 'besser:assistant-change-target';
+
+export type AssistantChangeTarget = 'app' | 'model';
+
+/** The user's pick for the project's last run; a newer run makes it stale. */
+export interface ChangeTargetChoice {
+  runId: string;
+  target: AssistantChangeTarget;
+}
+
+const changeTargetKey = (projectId: string): string => `${sessionStorageAssistantChangeTargetPrefix}${projectId}`;
+
+export function readChangeTargetChoice(projectId: string): ChangeTargetChoice | null {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(changeTargetKey(projectId)) ?? 'null') as Partial<ChangeTargetChoice> | null;
+    if (!parsed || typeof parsed.runId !== 'string' || (parsed.target !== 'app' && parsed.target !== 'model')) return null;
+    return { runId: parsed.runId, target: parsed.target };
+  } catch {
+    return null;
+  }
+}
+
+export function writeChangeTargetChoice(projectId: string, choice: ChangeTargetChoice): void {
+  try {
+    sessionStorage.setItem(changeTargetKey(projectId), JSON.stringify(choice));
+  } catch {
+    // the indicator falls back to its default
+  }
+  window.dispatchEvent(new Event(ASSISTANT_CHANGE_TARGET_EVENT));
 }
 
 /* ---- Conversation per project (localStorage, best effort) ---- */

@@ -15,10 +15,12 @@ import { memoryTraceStorage } from '../../../shared/traceability/traceDatabase';
 import { isModelArtifact, isModelingSession } from '../../../shared/types/traceability';
 import type { TraceFile } from '../../../shared/types/traceability';
 
-const bounds = { x: 0, y: 0, width: 10, height: 10 };
-const apollon = (type: string, elements: Array<{ id: string; type: string; name: string; owner?: string | null }>) => ({
-  version: '3.0.0', type, size: { width: 0, height: 0 }, interactive: { elements: {}, relationships: {} },
-  elements: Object.fromEntries(elements.map((e) => [e.id, { owner: null, bounds, ...e }])), relationships: {}, assessments: {},
+/** A v4 model of `type` with `nodes` (React Flow node `type`, name and any other `data`). */
+const uml = (type: string, nodes: Array<{ id: string; type: string; name: string; data?: Record<string, unknown> }>) => ({
+  version: '4.0.0', id: `${type}-model`, title: '', type, assessments: {}, edges: [],
+  nodes: nodes.map(({ id, type: nodeType, name, data }) => ({
+    id, type: nodeType, position: { x: 0, y: 0 }, width: 10, height: 10, measured: { width: 10, height: 10 }, data: { name, ...data },
+  })),
 });
 
 async function recordingProject() {
@@ -45,16 +47,16 @@ describe('the workspace store records edits of every diagram type', () => {
   it('records a state machine edit made on the canvas', async () => {
     const { store, projectId } = await recordingProject();
     await store.dispatch(switchDiagramTypeThunk({ diagramType: 'StateMachineDiagram' })).unwrap();
-    await store.dispatch(updateDiagramModelThunk({ model: apollon('StateMachineDiagram', [{ id: 's1', type: 'State', name: 'Idle' }]) as never })).unwrap();
+    await store.dispatch(updateDiagramModelThunk({ model: uml('StateMachineDiagram', [{ id: 's1', type: 'State', name: 'Idle', data: { bodies: [], fallbackBodies: [] } }]) as never })).unwrap();
     const t = await trace(projectId);
     expect(t.artifacts.find((a) => isModelArtifact(a) && a.elementId === 's1')).toMatchObject({ elementType: 'State', name: 'Idle' });
   });
 
   it('records a template written through the store as the template library’s, and a user undo as the user’s', async () => {
     const { store, projectId } = await recordingProject();
-    const shop = apollon('ClassDiagram', [{ id: 'c1', type: 'Class', name: 'Order' }]);
+    const shop = uml('ClassDiagram', [{ id: 'c1', type: 'class', name: 'Order', data: { attributes: [], methods: [] } }]);
     await store.dispatch(updateDiagramModelThunk({ model: shop as never, traceSource: { generator: MODEL_GENERATORS.template } })).unwrap();
-    await store.dispatch(updateDiagramModelThunk({ model: apollon('ClassDiagram', []) as never, traceSource: 'user' })).unwrap();
+    await store.dispatch(updateDiagramModelThunk({ model: uml('ClassDiagram', []) as never, traceSource: 'user' })).unwrap();
     const t = await trace(projectId);
     expect(sessionTools(t)).toEqual([[MODEL_GENERATORS.template], ['BESSER Web Modeling Editor']]);
     const sessions = t.operations.filter(isModelingSession);
@@ -71,7 +73,7 @@ describe('the workspace store records edits of every diagram type', () => {
   it('records a derivation and links its elements through the element lineage', async () => {
     const { store, projectId } = await recordingProject();
     await store.dispatch(switchDiagramTypeThunk({ diagramType: 'BPMNDiagram' })).unwrap();
-    await store.dispatch(updateDiagramModelThunk({ model: apollon('BPMNDiagram', [{ id: 'task', type: 'BPMNTask', name: 'Pay' }]) as never })).unwrap();
+    await store.dispatch(updateDiagramModelThunk({ model: uml('BPMNDiagram', [{ id: 'task', type: 'bpmnTask', name: 'Pay' }]) as never })).unwrap();
     const bpmnId = store.getState().workspace.project!.diagrams.BPMN[0].id;
     const generator = MODEL_GENERATORS.bpmnToComponent;
     const added = await store.dispatch(addDiagramThunk({
@@ -80,7 +82,7 @@ describe('the workspace store records edits of every diagram type', () => {
     })).unwrap();
     await store.dispatch(switchDiagramTypeThunk({ diagramType: 'ComponentDiagram' })).unwrap();
     await store.dispatch(updateDiagramModelThunk({
-      model: apollon('ComponentDiagram', [{ id: 'comp', type: 'Component', name: 'Payment' }]) as never, traceSource: { generator },
+      model: uml('ComponentDiagram', [{ id: 'comp', type: 'component', name: 'Payment' }]) as never, traceSource: { generator },
     })).unwrap();
     await store.dispatch(setElementLineageThunk({ derivedDiagramId: added.diagram.id, mapping: { comp: 'task' }, generator })).unwrap();
     const t = await trace(projectId);

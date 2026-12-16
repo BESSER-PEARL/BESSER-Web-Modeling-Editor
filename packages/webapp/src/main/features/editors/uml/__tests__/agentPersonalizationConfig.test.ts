@@ -1,13 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { buildAgentPersonalizationConfig } from '../agentPersonalizationConfig';
+import { box, userDiagram } from '../../../../shared/utils/__tests__/userDiagramFixtures';
 
-const profile = (personalization: Record<string, unknown>) => ({
-  type: 'UserDiagram',
-  elements: {
-    u: { id: 'u', type: 'UserModelName', name: 'FrenchChild', personalization },
-  },
-  relationships: {},
-}) as any;
+const profile = (personalization: Record<string, unknown>) =>
+  userDiagram([box('u', 'FrenchChild', { personalization })], []);
 
 describe('buildAgentPersonalizationConfig', () => {
   it('does not send the profile when content adaptation is off', () => {

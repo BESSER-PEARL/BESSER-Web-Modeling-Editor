@@ -28,6 +28,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Lint webapp + server (errors fail, warnings are reported)
         run: npm run lint
+      - name: Lint the library
+        run: npm run lint --workspace=@besser/wme
       - name: OpenAPI types match the committed schema
         run: |
           npm run api:types --workspace=webapp
@@ -53,6 +55,9 @@ jobs:
       - name: Server tests (vitest)
         if: matrix.shard == 1
         run: npm test --workspace=server
+      - name: Library tests (vitest)
+        if: matrix.shard == 2
+        run: npm test --workspace=@besser/wme
 
   test:
     needs: test-shard
@@ -83,6 +88,8 @@ jobs:
         env:
           # The webapp build needs more than Node's 2 GB default heap.
           NODE_OPTIONS: --max-old-space-size=4096
+      - name: Build the library (tsc -b + vite)
+        run: npm run build --workspace=@besser/wme
 
   # Policy: English is required and complete; the other languages are optional and
   # fall back to English at runtime. FAILS only on an incomplete English reference

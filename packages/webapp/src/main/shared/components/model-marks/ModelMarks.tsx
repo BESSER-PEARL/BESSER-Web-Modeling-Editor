@@ -1,8 +1,8 @@
 /**
  * Marks drawn over the canvas, shared by every overlay that points at elements: who added
  * what after a GitHub pull, what the assistant changed, the element opened from "Your model".
- * Everything is placed from the positions of the editor's `[data-id]` elements, so the model,
- * and any colour someone chose for an element, stay as they are.
+ * Everything is placed from the positions of the editor's `[data-id]` elements (React Flow's node
+ * and edge wrappers, and the attribute/method rows), so the model and its colours stay as they are.
  */
 import React, { useEffect, useState } from 'react';
 import type { TFunction } from 'i18next';
@@ -39,12 +39,29 @@ function screenRect(node: Element): Pick<DOMRect, 'left' | 'top' | 'width' | 'he
   return { left: matrix.e, top: matrix.f, width: width * matrix.a, height: height * matrix.d };
 }
 
-/** A relationship's line within its box, read from what the editor drew: it re-routes a saved path on load. */
+// Points sampled along a React Flow edge's path to redraw it as a mark.
+const PATH_SAMPLES = 24;
+
+/** An edge's visible path (React Flow draws it next to a wider, invisible hit path). */
+const edgePath = (edge: Element): SVGPathElement | null =>
+  edge.querySelector<SVGPathElement>('path.react-flow__edge-path') ?? edge.querySelector<SVGPathElement>('path');
+
+/** A relationship's line on screen, relative to its marks layer, sampled from the path the editor drew. */
 export function relationshipLine(id: string, box: Box): { x: number; y: number }[] | null {
-  const line = elementNode(id)?.querySelector('polyline');
-  const matrix = line?.getScreenCTM?.();
-  if (!line?.points?.length || !matrix) return null;
-  return Array.from(line.points).map((point) => ({ x: box.left + point.x * matrix.a, y: box.top + point.y * matrix.d }));
+  const edge = elementNode(id);
+  const path = edge ? edgePath(edge) : null;
+  const matrix = path?.getScreenCTM?.();
+  const length = typeof path?.getTotalLength === 'function' ? path.getTotalLength() : 0;
+  if (!edge || !path || !matrix || !(length > 0)) return null;
+  // `box` is the edge's box in layer coordinates, the CTM maps the path to the screen.
+  const rect = edge.getBoundingClientRect();
+  return Array.from({ length: PATH_SAMPLES + 1 }, (_, step) => {
+    const { x, y } = path.getPointAtLength((length * step) / PATH_SAMPLES);
+    return {
+      x: box.left - rect.left + matrix.a * x + matrix.c * y + matrix.e,
+      y: box.top - rect.top + matrix.b * x + matrix.d * y + matrix.f,
+    };
+  });
 }
 
 /** Where the elements `ids` are, relative to `layer`, following every pan, zoom and move. */

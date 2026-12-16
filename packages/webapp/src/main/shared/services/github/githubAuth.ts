@@ -1,20 +1,21 @@
 /**
- * The tab's GitHub sign-in, one store for the whole app.
+ * The browser's GitHub sign-in, one store for the whole app.
  *
  * Every component that needs GitHub reads this store (through
  * `useGitHubAuth`), so signing in, signing out and a session the backend
- * rejects reach all of them at once. The session id lives in
- * `sessionStorage` (tab-scoped, never in a URL the server logs); the
- * username in `localStorage`.
+ * rejects reach all of them at once, and other tabs follow through the
+ * `storage` event. The session id and the username live in this origin's
+ * `localStorage` (never in a URL the server logs), so the sign-in outlasts
+ * the tab until the backend's one-day session ends.
  *
  * Status:
  * - `checking`: a stored session is being verified; do not start a sign-in yet.
  * - `signed-in`: the session works.
  * - `expired`: the backend rejected the session (401) or it is over a day old;
- *   the username is kept so the UI can offer "Reconnect". The tab remembers
- *   it (sessionStorage), so a reload still says so.
- * - `not-in-tab`: signed in before, in another tab or an earlier visit, but
- *   this tab has no session (a session is tab-scoped). Nothing failed: the UI
+ *   the username is kept so the UI can offer "Reconnect". Storage remembers
+ *   it, so a reload still says so.
+ * - `not-in-tab`: a username without a session or an expiry mark, left by a
+ *   sign-in from before sessions were shared by tabs. Nothing failed: the UI
  *   offers a plain Connect.
  * - `signed-out`.
  */
@@ -29,6 +30,7 @@ import {
   expireGitHubSession,
   forgetGitHubSignIn,
   isGitHubSessionExpired,
+  isGitHubSignInChange,
   readGitHubSession,
   readGitHubSessionTimestamp,
   readGitHubUsername,
@@ -77,10 +79,30 @@ export function subscribeGitHubAuth(listener: () => void): () => void {
 /** The session the backend or GitHub refused: keep the username, ask to reconnect. */
 export function markGitHubSessionExpired(): void {
   if (state.status !== 'signed-in' && state.status !== 'checking') return;
+  // Another tab may already hold a newer session: use it rather than wipe it.
+  const stored = readGitHubSession();
+  if (stored && stored !== state.session) {
+    setState({ status: 'signed-in', session: stored });
+    return;
+  }
   track('github_session_expired', { reason: 'rejected' });
-  // This tab's session ended: keep saying "expired" after a reload.
+  // The session ended: keep saying "expired" after a reload.
   expireGitHubSession();
   setState({ status: 'expired', session: null });
+}
+
+/** Another tab signed in, out, or saw the session expire: follow it. */
+function followOtherTab(event: StorageEvent): void {
+  if (!isGitHubSignInChange(event)) return;
+  const session = readGitHubSession();
+  const username = readGitHubUsername();
+  if (session && username) {
+    if (session !== state.session || state.status !== 'signed-in') setState({ status: 'signed-in', session, username });
+  } else if (!session && !username) {
+    if (state.status !== 'signed-out') setState({ ...SIGNED_OUT, redirecting: state.redirecting });
+  } else if (!session) {
+    setState({ status: isGitHubSessionExpired() ? 'expired' : 'not-in-tab', session: null, username });
+  }
 }
 
 /** `fromCallback`: the session just came back from the OAuth callback, so this verifies a sign-in. */
@@ -121,6 +143,7 @@ export function startGitHubAuth(): void {
   if (started) return;
   started = true;
   window.addEventListener(GITHUB_SESSION_REJECTED_EVENT, markGitHubSessionExpired);
+  window.addEventListener('storage', followOtherTab);
 
   // The callback puts the session in the fragment (never sent to a server or
   // logged by a proxy); an error comes back as a query parameter. For one
@@ -160,9 +183,9 @@ export function startGitHubAuth(): void {
 
   const stored = readGitHubSession();
   const username = readGitHubUsername();
-  // Signing out forgets the username. A username without a session in this
-  // tab is "expired" when this tab's session ended, else a tab that has not
-  // connected yet (sessions are tab-scoped, the username is not).
+  // Signing out forgets the username. A username without a session is
+  // "expired" when the session ended, else a sign-in from before sessions
+  // were shared by tabs.
   if (!stored) {
     if (username) setState({ status: isGitHubSessionExpired() ? 'expired' : 'not-in-tab', username });
     return;
@@ -213,6 +236,7 @@ export function signInToGitHubForTests(session: string, username = 'octocat'): v
 /** Tests only: forget the page's sign-in so the next `startGitHubAuth` reads storage again. */
 export function resetGitHubAuthForTests(): void {
   window.removeEventListener(GITHUB_SESSION_REJECTED_EVENT, markGitHubSessionExpired);
+  window.removeEventListener('storage', followOtherTab);
   started = false;
   state = SIGNED_OUT;
   listeners.forEach((listener) => listener());

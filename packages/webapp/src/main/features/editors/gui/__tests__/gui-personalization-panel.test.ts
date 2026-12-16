@@ -24,12 +24,27 @@ vi.mock('../../../../shared/services/confirm/globalConfirm', () => ({ globalConf
 vi.mock('../../../../shared/services/analytics/events', () => ({ track: vi.fn(), trackFailure: vi.fn() }));
 
 const userModel = (size?: number) => ({
+  version: '4.0.0',
+  id: 'users',
+  title: 'Users',
   type: 'UserDiagram',
-  elements: {
-    user: { id: 'user', type: 'UserModelName', className: 'User', attributes: ['name'], ...(size ? { personalization: { gui: { presentation: { size } } } } : {}) },
-    name: { id: 'name', type: 'UserModelAttribute', name: 'name = Alice', owner: 'user' },
-  },
-  relationships: {},
+  nodes: [
+    {
+      id: 'user',
+      type: 'UserModelName',
+      position: { x: 0, y: 0 },
+      width: 200,
+      height: 80,
+      data: {
+        name: 'user_1',
+        className: 'User',
+        attributes: [{ id: 'name', name: 'name', attributeOperator: '==', value: 'Alice' }],
+        ...(size ? { personalization: { gui: { presentation: { size } } } } : {}),
+      },
+    },
+  ],
+  edges: [],
+  assessments: {},
 });
 
 const createdEditors: any[] = [];
@@ -103,7 +118,7 @@ describe('GUI page personalization panel', () => {
 
   it('enables read-aloud-only rules without automatic synthesis', async () => {
     const model = userModel(24);
-    (model.elements.user.personalization!.gui as any) = { modality: { readAloud: true } };
+    ((model.nodes[0].data as any).personalization.gui as any) = { modality: { readAloud: true } };
     vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
     const editor = createEditor();
     await openPicker();
@@ -125,7 +140,7 @@ describe('GUI page personalization panel', () => {
     await i18n.changeLanguage('fr');
     try {
       const model = userModel(24);
-      (model.elements.user.personalization!.gui as any) = { modality: { readAloud: true } };
+      ((model.nodes[0].data as any).personalization.gui as any) = { modality: { readAloud: true } };
       vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
       createEditor();
       await openPicker();
@@ -143,7 +158,7 @@ describe('GUI page personalization panel', () => {
 
   it('enables summary-only rules without general AI and mounts the summary above the full text', async () => {
     const model = userModel(24);
-    (model.elements.user.personalization!.gui as any) = { content: { summarizeLongContent: true } };
+    ((model.nodes[0].data as any).personalization.gui as any) = { content: { summarizeLongContent: true } };
     vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
     vi.mocked(apiClient.post).mockResolvedValue({ guiPage: { components: [
       { type: 'text', tagName: 'p', content: '<strong>Summary</strong><br/>A short overview.', attributes: { 'data-besser-gui-summary': 'true' } },
@@ -164,7 +179,7 @@ describe('GUI page personalization panel', () => {
 
   it('enables content-only rules and sends the selected profile without general AI', async () => {
     const model = userModel(24);
-    (model.elements.user.personalization!.gui as any) = { content: { adaptContentToUserProfile: true } };
+    ((model.nodes[0].data as any).personalization.gui as any) = { content: { adaptContentToUserProfile: true } };
     vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
     const editor = createEditor();
     await openPicker();
@@ -181,7 +196,7 @@ describe('GUI page personalization panel', () => {
 
   it('calls the backend for sentence length as the only rule without general AI', async () => {
     const model = userModel(24);
-    (model.elements.user.personalization!.gui as any).presentation = { sentenceLength: 'concise' };
+    ((model.nodes[0].data as any).personalization.gui as any).presentation = { sentenceLength: 'concise' };
     vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
     const editor = createEditor();
     await openPicker();
@@ -196,7 +211,7 @@ describe('GUI page personalization panel', () => {
 
   it('translates through the backend without general AI or Simple text and preserves Base', async () => {
     const model = userModel(24);
-    (model.elements.user.personalization!.gui.presentation as any).language = 'french';
+    ((model.nodes[0].data as any).personalization.gui.presentation as any).language = 'french';
     vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
     const editor = createEditor();
     await openPicker();
@@ -211,7 +226,7 @@ describe('GUI page personalization panel', () => {
 
   it('calls the backend for Simple text even when general AI adaptation is unchecked', async () => {
     const model = userModel(24);
-    (model.elements.user.personalization!.gui.presentation as any).languageComplexity = 'simple';
+    ((model.nodes[0].data as any).personalization.gui.presentation as any).languageComplexity = 'simple';
     vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
     const editor = createEditor();
     await openPicker();
@@ -255,7 +270,7 @@ describe('GUI page personalization panel', () => {
     expect(fontLinks(plain.canvasDocument)).toEqual([]);
 
     const model = userModel(24);
-    (model.elements.user.personalization!.gui.presentation as any).font = 'dyslexia';
+    ((model.nodes[0].data as any).personalization.gui.presentation as any).font = 'dyslexia';
     vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
     const dyslexic = createEditor();
     await openPicker();
@@ -292,7 +307,7 @@ describe('GUI page personalization panel', () => {
 
   it('can fall back to the visual rules if the LLM fails', async () => {
     const model = userModel(24);
-    (model.elements.user.personalization!.gui.presentation as any).languageComplexity = 'simple';
+    ((model.nodes[0].data as any).personalization.gui.presentation as any).languageComplexity = 'simple';
     vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
     vi.mocked(apiClient.post).mockRejectedValue(new Error('LLM unavailable'));
     const editor = createEditor();

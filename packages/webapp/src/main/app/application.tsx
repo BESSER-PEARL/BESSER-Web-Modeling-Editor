@@ -3,9 +3,9 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
-import { ApollonEditor } from '@besser/wme';
+import { BesserEditor } from '@besser/wme';
 import { getActiveDiagram } from '../shared/types/project';
-import { ApollonEditorProvider } from '../features/editors/uml/apollon-editor-context';
+import { BesserEditorProvider } from '../features/editors/uml/besser-editor-context';
 import { EditorView } from '../features/editors/EditorView';
 import { ErrorPanel } from './shell/error-handling/error-panel';
 import { CookieConsentBanner } from '../shared/components/cookie-consent/CookieConsentBanner';
@@ -110,7 +110,7 @@ const selectActiveDiagramTitle = (state: RootState) => {
 };
 
 function AppContentInner() {
-  const [editor, setEditor] = useState<ApollonEditor>();
+  const [editor, setEditor] = useState<BesserEditor>();
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [showPersonalizeDialog, setShowPersonalizeDialog] = useState(false);
@@ -203,7 +203,7 @@ function AppContentInner() {
   const onboarding = null as any;
 
   return (
-    <ApollonEditorProvider value={{ editor, setEditor }}>
+    <BesserEditorProvider value={{ editor, setEditor }}>
       <WorkspaceShell
         onOpenProjectHub={openProjectHub}
         onOpenTemplateDialog={() => setShowTemplateDialog(true)}
@@ -319,6 +319,7 @@ function AppContentInner() {
         selectedAgentVariantId={configState.selectedAgentVariantId}
         agentGenerationMode={configState.agentGenerationMode}
         // ── Qiskit config ────────────────────────────────────────────
+        qiskitProvider={configState.qiskitProvider}
         qiskitBackend={configState.qiskitBackend}
         qiskitShots={configState.qiskitShots}
         // ── Forecaster config ────────────────────────────────────────
@@ -342,6 +343,7 @@ function AppContentInner() {
         onSqlAlchemyDbmsChange={configState.onSqlAlchemyDbmsChange}
         onJsonSchemaModeChange={configState.onJsonSchemaModeChange}
         onSupabaseUserRootChange={configState.onSupabaseUserRootChange}
+        onQiskitProviderChange={configState.onQiskitProviderChange}
         onQiskitBackendChange={configState.onQiskitBackendChange}
         onQiskitShotsChange={configState.onQiskitShotsChange}
         onForecasterConfigChange={configState.onForecasterConfigChange}
@@ -407,7 +409,7 @@ function AppContentInner() {
       </Suspense>
       <ToastContainer />
       <GlobalConfirmProvider />
-    </ApollonEditorProvider>
+    </BesserEditorProvider>
   );
 }
 

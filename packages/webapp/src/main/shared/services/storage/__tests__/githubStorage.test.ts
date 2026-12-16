@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  clearBumlImportIntent,
   clearContinueFromGithubIntent,
+  readBumlImportIntent,
+  writeBumlImportIntent,
   clearGitHubSession,
   clearSpecDrivenPushIntent,
   expireGitHubSession,
@@ -18,11 +21,12 @@ import {
   writeSpecDrivenPushIntent,
 } from '../githubStorage';
 import {
+  localStorageGitHubSession,
+  localStorageGitHubSessionExpired,
+  localStorageGitHubSessionTimestamp,
   localStorageGitHubUsername,
+  sessionStorageBumlImportIntent,
   sessionStorageContinueFromGithubIntent,
-  sessionStorageGitHubSession,
-  sessionStorageGitHubSessionExpired,
-  sessionStorageGitHubSessionTimestamp,
   sessionStorageSpecDrivenPushIntent,
 } from '../../../constants/constant';
 
@@ -37,15 +41,15 @@ afterEach(() => {
 });
 
 describe('sign-in', () => {
-  it('stores a session with its timestamp and clears an earlier expiry', () => {
+  it('stores a session for the browser, not the tab, with its timestamp and clears an earlier expiry', () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_700_000_000_000);
-    sessionStorage.setItem(sessionStorageGitHubSessionExpired, '1');
+    localStorage.setItem(localStorageGitHubSessionExpired, '1');
 
     writeGitHubSession('session-abcdef');
 
-    expect(sessionStorage.getItem(sessionStorageGitHubSession)).toBe('session-abcdef');
-    expect(sessionStorage.getItem(sessionStorageGitHubSessionTimestamp)).toBe('1700000000000');
+    expect(localStorage.getItem(localStorageGitHubSession)).toBe('session-abcdef');
+    expect(localStorage.getItem(localStorageGitHubSessionTimestamp)).toBe('1700000000000');
     expect(isGitHubSessionExpired()).toBe(false);
     expect(readGitHubSession()).toBe('session-abcdef');
     expect(readGitHubSessionTimestamp()).toBe(1_700_000_000_000);
@@ -62,7 +66,7 @@ describe('sign-in', () => {
     expireGitHubSession();
 
     expect(readGitHubSession()).toBeNull();
-    expect(sessionStorage.getItem(sessionStorageGitHubSessionTimestamp)).toBeNull();
+    expect(localStorage.getItem(localStorageGitHubSessionTimestamp)).toBeNull();
     expect(isGitHubSessionExpired()).toBe(true);
     expect(localStorage.getItem(localStorageGitHubUsername)).toBe('octocat');
     expect(readGitHubUsername()).toBe('octocat');
@@ -71,7 +75,7 @@ describe('sign-in', () => {
   it('clearGitHubSession leaves the expiry mark alone', () => {
     expireGitHubSession();
     writeGitHubSession('session-abcdef');
-    sessionStorage.setItem(sessionStorageGitHubSessionExpired, '1');
+    localStorage.setItem(localStorageGitHubSessionExpired, '1');
     clearGitHubSession();
     expect(readGitHubSession()).toBeNull();
     expect(isGitHubSessionExpired()).toBe(true);
@@ -80,7 +84,7 @@ describe('sign-in', () => {
   it('forgets everything on sign-out', () => {
     writeGitHubSession('session-abcdef');
     writeGitHubUsername('octocat');
-    sessionStorage.setItem(sessionStorageGitHubSessionExpired, '1');
+    localStorage.setItem(localStorageGitHubSessionExpired, '1');
 
     forgetGitHubSignIn();
 
@@ -117,6 +121,22 @@ describe('Continue from GitHub intent', () => {
     expect(readSpecDrivenPushIntent()).toBeNull();
     expect(() => writeSpecDrivenPushIntent({ runId: 'r', projectId: 'p' })).not.toThrow();
     expect(() => clearSpecDrivenPushIntent()).not.toThrow();
+    expect(readBumlImportIntent()).toBeNull();
+    expect(() => writeBumlImportIntent('https://github.com/a/b/blob/main/m.py')).not.toThrow();
+    expect(() => clearBumlImportIntent()).not.toThrow();
+  });
+});
+
+describe('?buml= import intent', () => {
+  it('keeps the link in sessionStorage through the sign-in redirect', () => {
+    const link = 'https://github.com/ana/shop/blob/feat/x/buml/domain_model.py';
+    expect(readBumlImportIntent()).toBeNull();
+    writeBumlImportIntent(link);
+    expect(sessionStorage.getItem(sessionStorageBumlImportIntent)).toBe(link);
+    expect(localStorage.length).toBe(0);
+    expect(readBumlImportIntent()).toBe(link);
+    clearBumlImportIntent();
+    expect(readBumlImportIntent()).toBeNull();
   });
 });
 

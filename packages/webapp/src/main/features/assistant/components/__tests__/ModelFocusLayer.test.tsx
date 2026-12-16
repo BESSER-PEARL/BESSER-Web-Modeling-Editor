@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ApollonEditor } from '@besser/wme';
+import type { BesserEditor } from '@besser/wme';
 import { focusElementOnCanvas } from '../../../../shared/utils/elementFocusSignal';
 import { ModelFocusLayer } from '../ModelFocusLayer';
 
@@ -15,7 +15,7 @@ describe('ModelFocusLayer', () => {
     const node = document.createElement('div');
     node.setAttribute('data-id', 'c1');
     document.body.appendChild(node);
-    const editor = { scrollToElement: () => {} } as unknown as ApollonEditor;
+    const editor = { scrollToElement: () => {}, select: () => {} } as unknown as BesserEditor;
     render(<ModelFocusLayer />);
 
     expect(screen.queryByTestId('focused-element')).toBeNull();

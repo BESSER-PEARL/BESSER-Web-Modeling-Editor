@@ -1,18 +1,46 @@
 /**
- * The sync core: pure conversion between the form's `Instance` tree and an
- * Apollon `UserDiagram` `UMLModel`.
+ * The sync core: pure conversion between the form's profile `Instance` trees and
+ * a v4 `UserDiagram` `UMLModel`.
  *
- * The output shape (UserModelName boxes + UserModelAttribute criteria +
- * optional UserModelIcon + ObjectLink relationships) is identical to what the
- * assistant's `UserDiagramConverter` and the graphical editor produce, so a
- * profile authored in the form is indistinguishable from one drawn by hand.
+ * The output shape is the library's canonical UserDiagram form — one
+ * `UserModelName` node per profile box with its criteria inline on
+ * `data.attributes` (`{id, name, attributeOperator, value, attributeId,
+ * personalization}` rows), the metamodel icon on `data.icon`, the box-level
+ * personalization on `data.personalization`, and `UserModelLink` edges between
+ * a container and its parts. It is identical to what the assistant's
+ * `UserDiagramConverter` and the graphical editor produce, so a profile
+ * authored in the form is indistinguishable from one drawn by hand.
+ *
+ * One canvas can hold several profiles (each a `User` box plus its reachable
+ * subgraph, see `shared/utils/user-profile-graph`).
+ *
+ * Reading is tolerant: legacy v3 payloads (`elements` / `relationships`
+ * records with separate `UserModelAttribute` children) are lifted through
+ * the library's v3 → v4 migrator before parsing.
  */
 
-import type { UMLModel, UserPersonalizationSpec } from '@besser/wme';
-import { isHiddenUserModelContainer, isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
+import { convertV3ToV4, isHiddenUserModelContainer, isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
+import type { BesserEdge, BesserNode, UMLModel, UserPersonalizationSpec } from '@besser/wme';
 import { AttrValue, Instance, OPERATORS, Operator } from './types';
 import { MetaNode, MetaTree, ROOT_CLASS_NAME } from './metamodel-tree';
-import { getContainerRoutes, splitUserDiagramIntoProfiles } from '../../../shared/utils/user-profile-graph';
+import { uuid } from '../../../shared/utils/uuid';
+import {
+  getContainerRoutes,
+  makeUserModelLink,
+  splitUserDiagramIntoProfiles,
+} from '../../../shared/utils/user-profile-graph';
+
+/** React Flow node type of a profile box. */
+export const USER_NODE_TYPE = 'UserModelName';
+/** Edge type linking a container box to one of its parts (rendered like ObjectLink). */
+export const USER_LINK_TYPE = 'UserModelLink';
+
+/** Name of the identity attribute on the root User element (see the metamodel). */
+export const USER_NAME_ATTRIBUTE = 'name';
+
+const NODE_WIDTH = 200;
+const HEADER_HEIGHT = 50;
+const ROW_HEIGHT = 30;
 
 /**
  * Stable, order-insensitive JSON of a personalization spec for change-detection.
@@ -46,13 +74,7 @@ const normalizeOperator = (raw?: string): Operator => {
   return (OPERATORS as readonly string[]).includes(op) ? (op as Operator) : '==';
 };
 
-/** Render a criterion the way the editor does: `age >= 18`, or `age = ` when unset (equality as `=`). */
-const attrDisplayName = (attr: AttrValue): string => {
-  const symbol = attr.operator === '==' ? '=' : attr.operator;
-  return `${attr.name} ${symbol} ${attr.value ?? ''}`;
-};
-
-/** Split a criterion name like `age >= 18` into its parts. */
+/** Split a criterion name like `age >= 18` into its parts (a bare `age` yields an empty value). */
 const parseCriterion = (raw?: string): { name: string; operator: Operator; value: string } => {
   if (!raw) return { name: '', operator: '==', value: '' };
   const m = raw.match(/^(.*?)(<=|>=|==|=|<|>)(.*)$/);
@@ -64,6 +86,72 @@ const parseCriterion = (raw?: string): { name: string; operator: Operator; value
   };
 };
 
+const hasValue = (value: unknown): boolean => value !== undefined && value !== null && String(value).trim() !== '';
+
+/* ------------------------------------------------------------------ */
+/*  v4 wire-shape helpers                                              */
+/* ------------------------------------------------------------------ */
+
+/** One criterion row as stored on `UserModelName.data.attributes`. */
+interface UserAttributeRow {
+  id: string;
+  name: string;
+  attributeType?: string;
+  attributeOperator?: string;
+  attributeId?: string;
+  value?: unknown;
+  personalization?: UserPersonalizationSpec;
+}
+
+interface UserNodeData {
+  name?: string;
+  className?: string;
+  classId?: string;
+  icon?: string;
+  view?: 'icon' | 'attributes';
+  attributes?: UserAttributeRow[];
+  methods?: unknown[];
+  personalization?: UserPersonalizationSpec;
+}
+
+type UserNode = BesserNode & { data: UserNodeData };
+
+// The UserDiagram node types are registered at runtime, so compare on the raw string.
+const isUserNode = (node: BesserNode | undefined): node is UserNode =>
+  (node?.type as string | undefined) === USER_NODE_TYPE;
+
+/**
+ * Lift whatever the caller hands us to v4 `{nodes, edges}`. `editor.model`
+ * is always v4; legacy v3 payloads (persisted before the migration) are run
+ * through the library migrator so the parser only walks node arrays.
+ */
+const toV4 = (model: unknown): UMLModel | null => {
+  if (!model || typeof model !== 'object') return null;
+  const m = model as Record<string, any>;
+  if (Array.isArray(m.nodes)) return m as unknown as UMLModel;
+  if (m.elements && typeof m.elements === 'object') {
+    try {
+      return convertV3ToV4({
+        version: '3.0.0',
+        type: 'UserDiagram',
+        size: { width: 0, height: 0 },
+        interactive: { elements: {}, relationships: {} },
+        assessments: {},
+        relationships: {},
+        ...m,
+      } as any);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
+
+const specOrUndefined = (value: unknown): UserPersonalizationSpec | undefined =>
+  isUserPersonalizationSpec(value) && !isPersonalizationSpecEmpty(value as UserPersonalizationSpec)
+    ? (value as UserPersonalizationSpec)
+    : undefined;
+
 /* ------------------------------------------------------------------ */
 /*  Form Instance factory                                              */
 /* ------------------------------------------------------------------ */
@@ -71,7 +159,7 @@ const parseCriterion = (raw?: string): { name: string; operator: Operator; value
 /** Build a fresh, empty instance for a metamodel class (no criteria, no parts). */
 export const createEmptyInstance = (metaNode: MetaNode): Instance => ({
   key: makeInstanceKey(metaNode.className),
-  boxId: crypto.randomUUID(),
+  boxId: uuid(),
   className: metaNode.className,
   classId: metaNode.classId,
   icon: metaNode.icon,
@@ -87,33 +175,10 @@ export const createEmptyInstance = (metaNode: MetaNode): Instance => ({
 });
 
 /* ------------------------------------------------------------------ */
-/*  Instance tree  ->  UMLModel                                        */
+/*  Instance trees  ->  UMLModel                                       */
 /* ------------------------------------------------------------------ */
 
-interface Bounds {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** Collect existing box bounds keyed by their element id, for position reuse. */
-const collectExistingBoundsById = (model?: UMLModel | null): Record<string, Bounds> => {
-  const out: Record<string, Bounds> = {};
-  if (!model?.elements) return out;
-  Object.values(model.elements as Record<string, any>)
-    .filter((el: any) => el?.type === 'UserModelName')
-    .forEach((el: any) => {
-      if (el.id && el.bounds) out[el.id] = el.bounds;
-    });
-  return out;
-};
-
-const instanceDisplayName = (className: string, ordinal: number): string =>
-  `${className.charAt(0).toLowerCase() + className.slice(1)}_${ordinal + 1}`;
-
-/** Name of the identity attribute on the root User element (see the metamodel). */
-export const USER_NAME_ATTRIBUTE = 'name';
+const lowerFirst = (className: string): string => className.charAt(0).toLowerCase() + className.slice(1);
 
 /** Read the value of the root User `name` attribute from a form instance. */
 const rootNameValue = (instance: Instance): string => {
@@ -121,46 +186,48 @@ const rootNameValue = (instance: Instance): string => {
   return attr && attr.value != null ? String(attr.value).trim() : '';
 };
 
-const addLink = (
-  relationships: Record<string, any>,
-  linkId: string,
-  parentBoxId: string,
-  childBoxId: string,
-): void => {
-  // Shape mirrors the assistant's UserDiagramConverter output, which the editor
-  // is known to accept for UserModelName boxes.
-  relationships[linkId] = {
-    id: linkId,
-    type: 'ObjectLink',
-    source: {
-      element: parentBoxId,
-      direction: 'Right',
-      bounds: { x: 0, y: 0, width: 0, height: 0 },
-    },
-    target: {
-      element: childBoxId,
-      direction: 'Left',
-      bounds: { x: 0, y: 0, width: 0, height: 0 },
-    },
-    bounds: { x: 0, y: 0, width: 0, height: 0 },
-    name: '',
-    path: [
-      { x: 100, y: 10 },
-      { x: 0, y: 10 },
-    ],
-    isManuallyLayouted: false,
+/**
+ * Build a criterion row for the canvas. The bare attribute name is kept in
+ * `name`; the comparator and the value live in their own fields (the node
+ * renderer composes `age >= 18` for display, the inspector edits them apart).
+ * `value` is only written when set, so an untouched field stays a plain row.
+ */
+const buildAttributeRow = (attr: AttrValue, id: string): UserAttributeRow => {
+  const row: UserAttributeRow = {
+    id,
+    name: attr.name,
+    attributeOperator: attr.operator,
   };
+  if (attr.type) row.attributeType = attr.type;
+  if (attr.attributeId) row.attributeId = attr.attributeId;
+  if (hasValue(attr.value)) row.value = attr.value;
+  if (!isPersonalizationSpecEmpty(attr.personalization)) row.personalization = attr.personalization;
+  return row;
 };
 
+const collectBoxIds = (instance: Instance, out: Set<string>): Set<string> => {
+  if (instance.boxId) out.add(instance.boxId);
+  Object.values(instance.children).forEach((list) => list.forEach((child) => collectBoxIds(child, out)));
+  return out;
+};
+
+const pairKey = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
 /**
- * Serialise one or more profile `Instance` trees into a single `UserDiagram`
- * `UMLModel` (boxes + criteria + links). Multiple roots share one canvas.
+ * Write the form's profile trees into the model. Only the boxes the form
+ * represents (those `parseUserDiagramProfiles` reads from `existingModel`) are
+ * rewritten, in place and matched by node id; every other node — hidden
+ * containers such as `Accessibility`, boxes of classes outside the form, boxes
+ * reachable from no User — is carried through with its links. New parts get
+ * the next free `<class>_<n>` name and a free spot below their container.
  *
- * Shared boxes: an instance that carries a `boxId` already emitted by an earlier
- * profile (a box reachable from two Users) is emitted **once** — the first
- * profile wins its attributes/personalization/subtree — and every later parent
- * simply gets its own `ObjectLink` to that existing box. This preserves sharing
- * on a build → parse → build round-trip instead of duplicating the box.
+ * Shared boxes: an instance whose `boxId` an earlier profile already emitted (a
+ * box reachable from two Users) is emitted **once** — the first profile wins
+ * its rows / personalization / subtree — and every later parent just gets its
+ * own link to it, so sharing survives a build → parse → build round-trip.
+ *
+ * Instances without a box id get one here, so the next write of the same form
+ * state updates the box instead of adding one.
  */
 export const buildUserDiagramModel = (
   profiles: Instance | Instance[] | null,
@@ -169,210 +236,214 @@ export const buildUserDiagramModel = (
 ): UMLModel => {
   const roots = (Array.isArray(profiles) ? profiles : profiles ? [profiles] : []).filter(Boolean);
 
-  const elements: Record<string, any> = {};
-  const relationships: Record<string, any> = {};
-  const existingBounds = collectExistingBoundsById(existingModel);
+  const existing = toV4(existingModel);
+  const existingNodes = existing?.nodes ?? [];
+  const existingEdges = existing?.edges ?? [];
+  const existingById = new Map(existingNodes.map((n) => [n.id, n]));
 
-  // Boxes of the existing model the form does not represent (hidden containers
-  // such as Accessibility, boxes reachable from no User) are carried through
-  // unchanged, with their rows, icon and links, so a form edit never deletes them.
-  const existingElements = (existingModel?.elements ?? {}) as Record<string, any>;
-  const understood = new Set<string>();
-  const collectBoxIds = (instance: Instance): void => {
-    if (instance.boxId) understood.add(instance.boxId);
-    Object.values(instance.children).forEach((children) => children.forEach(collectBoxIds));
-  };
-  if (existingModel) parseUserDiagramProfiles(existingModel, tree).forEach(collectBoxIds);
-  const carried = new Set(
-    Object.values(existingElements)
-      .filter((el: any) => el?.type === 'UserModelName' && !understood.has(el.id))
-      .map((el: any) => el.id as string),
-  );
+  // Boxes the form owns: rewritten (or dropped when removed from the form).
+  const owned = new Set<string>();
+  if (existing) parseUserDiagramProfiles(existing, tree).forEach((p) => collectBoxIds(p, owned));
+  const ownedOrLegacyRow = (n: BesserNode) =>
+    owned.has(n.id) || (!!n.parentId && owned.has(n.parentId) && !isUserNode(n));
+  // Carried: every other node, unchanged.
+  const carried = new Set(existingNodes.filter((n) => !ownedOrLegacyRow(n)).map((n) => n.id));
+
   // `${parentBoxId}::${containerClass}` -> carried container box linked to that parent.
   const carriedContainerByParent = new Map<string, string>();
-  Object.values((existingModel?.relationships ?? {}) as Record<string, any>).forEach((rel: any) => {
-    [[rel?.source?.element, rel?.target?.element], [rel?.target?.element, rel?.source?.element]].forEach(([p, c]) => {
-      if (carried.has(c)) carriedContainerByParent.set(`${p}::${existingElements[c]?.className}`, c);
+  existingEdges.forEach((edge) => {
+    [[edge.source, edge.target], [edge.target, edge.source]].forEach(([p, c]) => {
+      const child = existingById.get(c);
+      if (carried.has(c) && isUserNode(child) && child.data.className) {
+        carriedContainerByParent.set(`${p}::${child.data.className}`, c);
+      }
     });
   });
+
+  const nodes: BesserNode[] = [];
+  const emittedById = new Map<string, UserNode>();
+  const placed: Array<{ x: number; y: number; width: number; height: number }> = existingNodes.map((n) => ({
+    x: n.position?.x ?? 0,
+    y: n.position?.y ?? 0,
+    width: n.width ?? NODE_WIDTH,
+    height: n.height ?? HEADER_HEIGHT,
+  }));
+  const freeSpot = (x: number, y: number, width: number, height: number) => {
+    const overlaps = (px: number) =>
+      placed.some((r) => px < r.x + r.width && px + width > r.x && y < r.y + r.height && y + height > r.y);
+    while (overlaps(x)) x += NODE_WIDTH + 60;
+    return { x, y };
+  };
+
+  // Next free `<class>_<n>` per class, over every name already on the canvas.
+  const nextOrdinal: Record<string, number> = {};
+  const nextName = (className: string): string => {
+    const prefix = `${lowerFirst(className)}_`;
+    if (nextOrdinal[className] === undefined) {
+      nextOrdinal[className] = existingNodes.reduce((max, n) => {
+        const name = (n.data as UserNodeData | undefined)?.name;
+        const m = typeof name === 'string' && name.startsWith(prefix) ? name.slice(prefix.length).match(/^(\d+)$/) : null;
+        return m ? Math.max(max, Number(m[1])) : max;
+      }, 0);
+    }
+    nextOrdinal[className] += 1;
+    return `${prefix}${nextOrdinal[className]}`;
+  };
+
+  const links: Array<{ source: string; target: string }> = [];
+  const addLink = (source: string, target: string) => {
+    if (!links.some((l) => pairKey(l.source, l.target) === pairKey(source, target))) links.push({ source, target });
+  };
+
   // The carried container a new `childClass` box under `parentBoxId` belongs in, if any.
   const carriedContainerFor = (parentBoxId: string, childClass: string): string | undefined => {
-    const parentClass = elements[parentBoxId]?.className;
+    const parentClass = emittedById.get(parentBoxId)?.data.className;
     const route = parentClass ? getContainerRoutes().get(parentClass)?.get(childClass) : undefined;
     return route ? carriedContainerByParent.get(`${parentBoxId}::${route.containerClass}`) : undefined;
   };
 
-  let counter = 0;
-  const reservedIds = new Set([...Object.keys(existingModel?.elements ?? {}), ...Object.keys(existingModel?.relationships ?? {})]);
-  const reserveBoxes = (instance: Instance): void => {
-    if (instance.boxId) reservedIds.add(instance.boxId);
-    Object.values(instance.children).forEach((children) => children.forEach(reserveBoxes));
-  };
-  roots.forEach(reserveBoxes);
-  const nextId = (prefix: string) => {
-    let id: string;
-    do { id = `up_${prefix}_${counter++}`; } while (reservedIds.has(id));
-    reservedIds.add(id);
-    return id;
-  };
-
-  const ordinalByClass: Record<string, number> = {};
-  const xCursorByDepth: Record<number, number> = {};
-  // boxId (source identity) -> new element id, so a box shared across profiles
-  // is emitted only once but linked from each parent.
-  const emittedByBoxId = new Map<string, string>();
-
-  // Returns the new-model id of the box this instance maps to (existing when shared).
-  const emit = (instance: Instance, parentBoxId: string | null, depth: number, rootIndex: number): string => {
-    if (instance.boxId && emittedByBoxId.has(instance.boxId)) {
-      const existingId = emittedByBoxId.get(instance.boxId)!;
-      if (parentBoxId) addLink(relationships, nextId('link'), parentBoxId, existingId);
-      return existingId; // shared box already emitted (with its subtree) — just link
+  const emit = (instance: Instance, parent: { id: string; x: number; y: number } | null): void => {
+    if (instance.boxId && emittedById.has(instance.boxId)) {
+      if (parent) addLink(parent.id, instance.boxId); // shared box already emitted: just link
+      return;
     }
 
-    const ord = ordinalByClass[instance.className] ?? 0;
-    ordinalByClass[instance.className] = ord + 1;
+    const previous = instance.boxId ? existingById.get(instance.boxId) : undefined;
+    const previousData = isUserNode(previous) ? previous.data : undefined;
+    const previousRows = Array.isArray(previousData?.attributes) ? previousData.attributes : [];
 
     // Emit every metamodel attribute as a row (not just the ones with a value),
     // so all fields are present on the canvas box and can be edited manually
-    // there. Unset attributes render as `name = `.
-    const rows = instance.attributes;
-    const height = 50 + rows.length * 30;
-
-    // Position: reuse the existing layout by box identity when we can, else
-    // place on a simple grid (each profile's User offset across the top, parts
-    // in rows below; the depth cursor is shared so profiles don't overlap).
-    const preserved = instance.boxId ? existingBounds[instance.boxId] : undefined;
-    let x: number;
-    let y: number;
-    if (preserved) {
-      x = preserved.x;
-      y = preserved.y;
-    } else if (depth === 0) {
-      x = 600 + rootIndex * 320;
-      y = 40;
-    } else {
-      const col = xCursorByDepth[depth] ?? 0;
-      xCursorByDepth[depth] = col + 1;
-      x = 40 + col * 260;
-      y = 40 + depth * 200;
-    }
-
-    // The root User box is labelled with the profile name (its `name` attribute)
-    // so the canvas node reads meaningfully even in icon-view where attribute
-    // rows are hidden; other boxes keep the generated `class_n` display name.
-    const rootName = instance.className === ROOT_CLASS_NAME ? rootNameValue(instance) : '';
-    const displayName = rootName || instanceDisplayName(instance.className, ord);
-
-    const boxId = instance.boxId || nextId('name');
-    if (instance.boxId) emittedByBoxId.set(instance.boxId, boxId);
-    const box: any = {
-      type: 'UserModelName',
-      id: boxId,
-      name: displayName,
-      owner: null,
-      bounds: { x, y, width: 200, height },
-      attributes: [] as string[],
-      methods: [],
-    };
-    if (instance.className) box.className = instance.className;
-    if (instance.classId) box.classId = instance.classId;
-    if (!isPersonalizationSpecEmpty(instance.personalization)) {
-      box.personalization = instance.personalization;
-    }
-
-    if (instance.icon && typeof instance.icon === 'string' && instance.icon.trim() !== '') {
-      const iconId = nextId('icon');
-      elements[iconId] = {
-        type: 'UserModelIcon',
-        id: iconId,
-        name: '',
-        owner: boxId,
-        bounds: { x, y, width: 50, height: 50 },
-        icon: instance.icon,
-      };
-      box.icon = iconId;
-    }
-
-    let currentY = y + 40;
-    rows.forEach((attr) => {
-      const attrId = nextId('attr');
-      box.attributes.push(attrId);
-      const attrEl: any = {
-        id: attrId,
-        name: attrDisplayName(attr),
-        type: 'UserModelAttribute',
-        owner: boxId,
-        bounds: { x: x + 1, y: currentY, width: 198, height: 30 },
-        attributeOperator: attr.operator,
-      };
-      if (attr.attributeId) attrEl.attributeId = attr.attributeId;
-      if (!isPersonalizationSpecEmpty(attr.personalization)) {
-        attrEl.personalization = attr.personalization;
-      }
-      elements[attrId] = attrEl;
-      currentY += 30;
+    // there. Unset attributes render without a value. Row ids are kept.
+    const rows = instance.attributes.map((attr) => {
+      const match = previousRows.find(
+        (r) => (attr.attributeId && r.attributeId === attr.attributeId) || r.name === attr.name,
+      );
+      return buildAttributeRow(attr, match?.id ?? uuid());
     });
+    const height = HEADER_HEIGHT + rows.length * ROW_HEIGHT;
+    const width = previous?.width || NODE_WIDTH;
 
-    elements[boxId] = box;
-
-    // A child reached through a carried container keeps that container's links instead.
-    // A new child goes under the parent's carried container of its class, else the
-    // backend would get a second container for the same parent.
-    const viaCarried = !!instance.viaBoxId && carried.has(instance.viaBoxId);
-    if (parentBoxId && !viaCarried) {
-      const container = carriedContainerFor(parentBoxId, instance.className);
-      addLink(relationships, nextId('link'), container ?? parentBoxId, boxId);
+    let position: { x: number; y: number };
+    if (previous?.position) {
+      position = { x: previous.position.x, y: previous.position.y };
+    } else {
+      position = parent ? freeSpot(parent.x, parent.y + 200, width, height) : freeSpot(600, 40, width, height);
+      placed.push({ ...position, width, height });
     }
+
+    const boxId = instance.boxId ?? uuid();
+    instance.boxId = boxId;
+    // The root User box is labelled with the profile name (its `name` attribute)
+    // so the canvas node reads meaningfully in icon view, where rows are hidden.
+    const rootName = instance.className === ROOT_CLASS_NAME ? rootNameValue(instance) : '';
+    const data: UserNodeData = {
+      ...(previousData ?? {}),
+      name: rootName || previousData?.name || nextName(instance.className),
+      attributes: rows,
+      methods: previousData?.methods ?? [],
+      // Profile boxes render in icon view (the editor's preferred UserDiagram preview).
+      view: previousData?.view ?? 'icon',
+    };
+    if (instance.className) data.className = instance.className;
+    if (instance.classId) data.classId = instance.classId;
+    if (typeof instance.icon === 'string' && instance.icon.trim() !== '') data.icon = instance.icon;
+    if (isPersonalizationSpecEmpty(instance.personalization)) delete data.personalization;
+    else data.personalization = instance.personalization;
+
+    const node = {
+      ...(previous ?? {}),
+      id: boxId,
+      type: USER_NODE_TYPE as any,
+      position,
+      width,
+      height,
+      measured: { width, height },
+      data: data as Record<string, any>,
+    } as UserNode;
+    nodes.push(node);
+    emittedById.set(boxId, node);
+
+    // A child reached through a carried container keeps that container's links.
+    // A new child goes under the parent's carried container of its class, else
+    // the backend would get a second container for the same parent.
+    const viaCarried = !!instance.viaBoxId && carried.has(instance.viaBoxId);
+    if (parent && !viaCarried) addLink(carriedContainerFor(parent.id, instance.className) ?? parent.id, boxId);
 
     Object.values(instance.children).forEach((list) => {
-      list.forEach((child) => emit(child, boxId, depth + 1, rootIndex));
+      list.forEach((child) => emit(child, { id: boxId, ...position }));
     });
-
-    return boxId;
   };
 
-  roots.forEach((root, rootIndex) => emit(root, null, 0, rootIndex));
+  roots.forEach((root) => emit(root, null));
 
-  const kept = (id: string) => carried.has(id) || !!elements[id];
-  Object.entries((existingModel?.relationships ?? {}) as Record<string, any>).forEach(([id, rel]) => {
-    const s = rel?.source?.element;
-    const t = rel?.target?.element;
-    if ((carried.has(s) || carried.has(t)) && kept(s) && kept(t)) relationships[id] = rel;
+  const isKept = (id: string) => carried.has(id) || emittedById.has(id);
+  // Edges touching a carried node survive while both ends do; edges between two
+  // form boxes are exactly the form's links (existing ones keep their id and route).
+  let edges: BesserEdge[] = existingEdges.filter(
+    (e) => (carried.has(e.source) || carried.has(e.target)) && isKept(e.source) && isKept(e.target),
+  );
+  const existingByPair = new Map<string, BesserEdge>();
+  existingEdges.forEach((e) => {
+    if (emittedById.has(e.source) && emittedById.has(e.target)) existingByPair.set(pairKey(e.source, e.target), e);
   });
+  links.forEach(({ source, target }) => {
+    const key = pairKey(source, target);
+    if (edges.some((e) => pairKey(e.source, e.target) === key)) return;
+    edges.push(existingByPair.get(key) ?? makeUserModelLink(uuid(), source, target));
+  });
+
   // A hidden container left with no link (its profile was removed) would be an
   // ownerless object the backend rejects, and no later write could reach it.
-  const linkedIds = new Set(
-    Object.values(relationships).flatMap((rel: any) => [rel?.source?.element, rel?.target?.element]),
-  );
+  const linked = new Set(edges.flatMap((e) => [e.source, e.target]));
   carried.forEach((id) => {
-    if (isHiddenUserModelContainer(existingElements[id]?.className) && !linkedIds.has(id)) carried.delete(id);
+    const node = existingById.get(id);
+    if (isUserNode(node) && isHiddenUserModelContainer(node.data.className) && !linked.has(id)) carried.delete(id);
   });
-  Object.values(existingElements).forEach((el: any) => {
-    if (carried.has(el?.id) || carried.has(el?.owner)) elements[el.id] = el;
-  });
+  edges = edges.filter((e) => isKept(e.source) && isKept(e.target));
+
+  const keptNodes = existingNodes.filter((n) => carried.has(n.id) || (!!n.parentId && carried.has(n.parentId)));
 
   return {
-    version: '3.0.0',
+    version: '4.0.0',
+    id: existing?.id ?? '',
+    title: existing?.title ?? '',
     type: 'UserDiagram',
-    size: { width: 1400, height: 740 },
-    elements,
-    relationships,
-    interactive: { elements: {}, relationships: {} },
-    assessments: {},
+    nodes: [...keptNodes, ...nodes],
+    edges,
+    assessments: existing?.assessments ?? {},
   } as unknown as UMLModel;
 };
 
 /* ------------------------------------------------------------------ */
-/*  UMLModel  ->  Instance tree                                        */
+/*  UMLModel  ->  Instance trees                                       */
 /* ------------------------------------------------------------------ */
 
+/**
+ * All criterion rows of a box: the inline `data.attributes` rows plus any
+ * legacy standalone `UserModelAttribute` node still parented to the box.
+ */
+const criterionRowsOf = (box: UserNode, allNodes: BesserNode[]): UserAttributeRow[] => {
+  const inline = Array.isArray(box.data.attributes) ? box.data.attributes : [];
+  const standalone = allNodes
+    .filter((n) => (n.type as string) === 'UserModelAttribute' && n.parentId === box.id)
+    .map((n) => {
+      const d = (n.data ?? {}) as Record<string, any>;
+      return {
+        id: n.id,
+        name: typeof d.name === 'string' ? d.name : '',
+        attributeType: d.attributeType,
+        attributeOperator: d.attributeOperator,
+        attributeId: d.attributeId,
+        value: d.value,
+        personalization: d.personalization,
+      } as UserAttributeRow;
+    });
+  return [...inline, ...standalone];
+};
+
 /** Read an instance's attribute values, overlaying stored criteria onto the metamodel attributes. */
-const readAttributes = (
-  metaNode: MetaNode,
-  box: any,
-  elements: Record<string, any>,
-): AttrValue[] => {
+const readAttributes = (metaNode: MetaNode, box: UserNode, allNodes: BesserNode[]): AttrValue[] => {
   // Start from the metamodel attributes (defaults), so the form always offers
   // the full set of fields even when only some carry criteria.
   const result: AttrValue[] = metaNode.attributes.map((a) => ({
@@ -384,36 +455,34 @@ const readAttributes = (
     value: '',
   }));
 
-  const childIds: string[] = Array.isArray(box?.attributes) ? box.attributes : [];
-  childIds.forEach((childId) => {
-    const attrEl = elements[childId];
-    if (!attrEl || attrEl.type !== 'UserModelAttribute') return;
-    const parsed = parseCriterion(attrEl.name);
-    const operator = attrEl.attributeOperator
-      ? normalizeOperator(attrEl.attributeOperator)
-      : parsed.operator;
+  criterionRowsOf(box, allNodes).forEach((row) => {
+    if (!row) return;
+    // Rows normally carry a bare name with the comparator / value in their
+    // own fields; legacy rows embed the whole criterion (`age >= 18`) in
+    // `name`. Explicit fields win over anything parsed from the name.
+    const parsed = parseCriterion(typeof row.name === 'string' ? row.name : '');
+    const operator = row.attributeOperator ? normalizeOperator(row.attributeOperator) : parsed.operator;
+    const value = hasValue(row.value) ? String(row.value).trim() : parsed.value;
+    const personalization = specOrUndefined(row.personalization);
 
     // Match to a metamodel attribute by id first, then by name.
     const target =
-      (attrEl.attributeId && result.find((r) => r.attributeId === attrEl.attributeId)) ||
+      (row.attributeId && result.find((r) => r.attributeId === row.attributeId)) ||
       result.find((r) => r.name === parsed.name);
-
-    const personalization = isUserPersonalizationSpec(attrEl.personalization)
-      ? (attrEl.personalization as UserPersonalizationSpec)
-      : undefined;
 
     if (target) {
       target.operator = operator;
-      target.value = parsed.value;
-      if (!isPersonalizationSpecEmpty(personalization)) target.personalization = personalization;
+      target.value = value;
+      if (personalization) target.personalization = personalization;
     } else if (parsed.name) {
       // Criterion not present in the metamodel — keep it so nothing is lost.
       result.push({
-        attributeId: attrEl.attributeId,
+        attributeId: row.attributeId,
         name: parsed.name,
+        type: row.attributeType,
         operator,
-        value: parsed.value,
-        ...(isPersonalizationSpecEmpty(personalization) ? {} : { personalization }),
+        value,
+        ...(personalization ? { personalization } : {}),
       });
     }
   });
@@ -426,21 +495,17 @@ const buildProfileInstance = (subModel: UMLModel, rootBoxId: string, tree: MetaT
   const rootMeta = tree.root;
   if (!rootMeta) return null;
 
-  const elements = (subModel.elements || {}) as Record<string, any>;
-  const relationships = (subModel.relationships || {}) as Record<string, any>;
-
-  const boxById: Record<string, any> = {};
-  Object.values(elements)
-    .filter((el: any) => el?.type === 'UserModelName')
-    .forEach((el: any) => {
-      boxById[el.id] = el;
-    });
+  const allNodes = subModel.nodes ?? [];
+  const boxById: Record<string, UserNode> = {};
+  allNodes.filter(isUserNode).forEach((node) => {
+    boxById[node.id] = node;
+  });
 
   // Undirected box adjacency within this profile.
   const adjacency: Record<string, string[]> = {};
-  Object.values(relationships).forEach((rel: any) => {
-    const s = rel?.source?.element;
-    const t = rel?.target?.element;
+  (subModel.edges ?? []).forEach((edge) => {
+    const s = edge?.source;
+    const t = edge?.target;
     if (typeof s !== 'string' || typeof t !== 'string') return;
     if (!boxById[s] || !boxById[t]) return;
     (adjacency[s] ||= []).push(t);
@@ -452,13 +517,13 @@ const buildProfileInstance = (subModel: UMLModel, rootBoxId: string, tree: MetaT
   // Unvisited neighbour boxes, looking through hidden grouping containers the
   // tree has flattened away (develop-era canvases store User -> Accessibility
   // -> Disability); `via` is the container a box was reached through.
-  const neighbours = (metaNode: MetaNode, boxId: string): Array<{ box: any; via?: string }> => {
-    const out: Array<{ box: any; via?: string }> = [];
+  const neighbours = (metaNode: MetaNode, boxId: string): Array<{ box: UserNode; via?: string }> => {
+    const out: Array<{ box: UserNode; via?: string }> = [];
     (adjacency[boxId] || []).forEach((nid) => {
       const nbBox = boxById[nid];
       if (!nbBox || visited.has(nid)) return;
-      const flattened = !metaNode.children.some((c) => c.className === nbBox.className);
-      if (flattened && isHiddenUserModelContainer(nbBox.className)) {
+      const flattened = !metaNode.children.some((c) => c.className === nbBox.data.className);
+      if (flattened && isHiddenUserModelContainer(nbBox.data.className)) {
         visited.add(nid);
         neighbours(metaNode, nid).forEach((n) => out.push({ box: n.box, via: n.via ?? nid }));
       } else {
@@ -472,27 +537,25 @@ const buildProfileInstance = (subModel: UMLModel, rootBoxId: string, tree: MetaT
   // this class's metamodel children by className. `visited` is marked before
   // recursion so an in-profile diamond attaches each shared box to its first
   // parent only (first-parent-wins).
-  const build = (metaNode: MetaNode, box: any, via?: string): Instance => {
+  const build = (metaNode: MetaNode, box: UserNode, via?: string): Instance => {
     visited.add(box.id);
+    const personalization = specOrUndefined(box.data.personalization);
     const instance: Instance = {
       key: makeInstanceKey(metaNode.className),
+      boxId: box.id,
       className: metaNode.className,
       classId: metaNode.classId,
       icon: metaNode.icon,
-      attributes: readAttributes(metaNode, box, elements),
+      attributes: readAttributes(metaNode, box, allNodes),
       children: {},
-      boxId: box.id,
       ...(via ? { viaBoxId: via } : {}),
+      ...(personalization ? { personalization } : {}),
     };
 
-    if (isUserPersonalizationSpec(box.personalization) && !isPersonalizationSpecEmpty(box.personalization)) {
-      instance.personalization = box.personalization as UserPersonalizationSpec;
-    }
-
     // Group not-yet-visited neighbour boxes by class name.
-    const neighboursByClass: Record<string, Array<{ box: any; via?: string }>> = {};
+    const neighboursByClass: Record<string, Array<{ box: UserNode; via?: string }>> = {};
     neighbours(metaNode, box.id).forEach((nb) => {
-      const cn = nb.box.className || nb.box.name || '';
+      const cn = nb.box.data.className || nb.box.data.name || '';
       if (!cn) return;
       (neighboursByClass[cn] ||= []).push(nb);
     });
@@ -523,19 +586,16 @@ const buildProfileInstance = (subModel: UMLModel, rootBoxId: string, tree: MetaT
  * A profile is a `User` box plus its reachable subgraph ("Users are walls" —
  * see user-profile-graph). Returns [] when there is no `User` box.
  */
-export const parseUserDiagramProfiles = (
-  model: UMLModel | null | undefined,
-  tree: MetaTree,
-): Instance[] => {
+export const parseUserDiagramProfiles = (model: UMLModel | null | undefined, tree: MetaTree): Instance[] => {
   if (!tree.root) return [];
-  return splitUserDiagramIntoProfiles(model)
+  return splitUserDiagramIntoProfiles(toV4(model))
     .map((sub) => buildProfileInstance(sub.model, sub.rootBoxId, tree))
     .filter((instance): instance is Instance => instance !== null);
 };
 
 /**
- * Parse the *first* user profile on a model (back-compat single-profile view).
- * Falls back to an empty root instance when the diagram has no `User` box.
+ * Parse the *first* user profile on a model (single-profile view). Falls back
+ * to an empty root instance when the diagram has no `User` box.
  */
 export const parseUserDiagramModel = (model: UMLModel | null | undefined, tree: MetaTree): Instance | null => {
   const rootMeta = tree.root;

@@ -127,6 +127,28 @@ describe('SpecDrivenCard — live activity strip (feels alive on long runs)', ()
     expect(container.textContent).toContain('Big steps can take a few minutes');
   });
 
+  it('shows the latest note and folds what the agent wrote before its last action', () => {
+    const earlier = 'First I read the scaffold.';
+    const latest = 'Now I add the endpoint.';
+    const { container } = renderCard(baseSpecDriven({ text: earlier + latest, noteStart: earlier.length }));
+    expect(container.textContent).toContain(latest);
+    expect(container.textContent).not.toContain(earlier);
+
+    const toggle = screen.getByRole('button', { name: 'Show earlier notes' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(container.textContent).toContain(earlier);
+    expect(container.textContent).toContain(latest);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide earlier notes' }));
+    expect(container.textContent).not.toContain(earlier);
+  });
+
+  it('shows all the text of a card that has no note start, with no toggle', () => {
+    const { container } = renderCard(baseSpecDriven({ text: 'One note only.' }));
+    expect(container.textContent).toContain('One note only.');
+    expect(screen.queryByRole('button', { name: 'Show earlier notes' })).toBeNull();
+  });
+
   it('omits the reassurance early in a run', () => {
     const { container } = renderCard(baseSpecDriven({ elapsedSeconds: 10 }));
     expect(container.textContent).not.toContain('Big steps can take a few minutes');

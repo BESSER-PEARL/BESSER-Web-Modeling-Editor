@@ -45,8 +45,10 @@ The end-to-end flow
    starts a generation run on its own — it always waits for you to ask
    explicitly.
 4. **Authorise the run.** See `What you have to confirm`_ below.
-5. **Watch it run.** A run card appears in the chat with a live phase list, an
-   elapsed-time meter and streamed commentary. You can **Stop** at any moment.
+5. **Watch it run.** A run card appears in the chat with a live phase list, a
+   line saying what the agent is doing now, its checklist, an elapsed-time meter
+   and streamed commentary. You can **Stop** at any moment, or **Finish now**
+   when the work you asked for is done.
 6. **Download or save.** When the run finishes, the card offers **Download** and
    **Save to GitHub**. Nothing is saved to your machine until you click.
 7. **Iterate.** Ask for a change — *"add a search page"* — and the agent edits
@@ -93,10 +95,18 @@ While running, the card shows:
 * a **phase list** — *Selecting generator*, *Running deterministic generator*,
   *Analysing gaps*, *Customising output*, *Validating* — each ticking off as it
   completes;
-* a **Working…** strip with elapsed time against your runtime budget (after
-  about 45 seconds it reminds you that big steps take a few minutes);
+* a strip that says what the agent is doing now, in every phase: *Planning the
+  work*, then for each step of the work *Reading the code*, *Editing
+  src/App.jsx (checklist item 3)*, *Running the app's checks*, *Running a
+  command the agent wrote*, then each check and fix attempt of the validation.
+  These lines are built from what the agent does, never from its own text. A
+  step that runs long shows how long it has been running, and after about 45
+  seconds the strip reminds you that big steps take a few minutes;
+* the agent's **checklist**, collapsed to a count (*Checklist: 3 of 8 done*,
+  with the blocked items named); click it to see every item and whether it is
+  open, done, blocked or dropped (an item the request did not ask for);
 * streamed prose from the model;
-* a red **Stop** button.
+* **Finish now** and a red **Stop** button (see `Finish now or Stop`_).
 
 When it finishes the card collapses to a single line: *Application ready*, the
 generator that was used, the file count, and a clickable *N% deterministic*
@@ -146,6 +156,29 @@ Errors are reported on the card with a code:
 ``CANCELLED``
    You pressed Stop, or the connection was abandoned.
 
+Finish now or Stop
+------------------
+
+**Finish now** tells the agent to stop working and run its final checks on
+what it has made. It stops at its next step (the step in progress still
+finishes), then the run checks and packages the result as any finished run,
+without spending more turns on repairs: what the checks find is reported on
+the card. Use it when the
+change you asked for is done but the agent is still working, for example
+writing and running its own test scripts. The finished card says the run
+finished early at your request, and its checklist shows the items that were
+not done. The button is disabled once the final checks have begun, since there
+is nothing left to cut short, and it is shown only when the server offers it.
+If the request does not reach the run, the card says so and the run keeps
+working; try again or use Stop.
+
+**Stop** ends the run at once and skips what is left, the checks included. If
+the run had written files, they are kept: the card reads **Stopped — files
+kept**, offers **Download**, and says whether the run had reached its final
+checks (if not, nothing was built, started or checked). A follow-up request
+edits these files, as it would after a finished run. A stopped run is never
+pushed to GitHub on its own.
+
 **If the progress stream goes quiet** for 60 seconds the editor closes it and
 tells you the run may still be finishing on the server — it does not pretend the
 run froze. The stream reconnects automatically up to four times before giving
@@ -155,6 +188,14 @@ up.
 project id only — no key, prompt or content) is kept so the editor can reattach
 to a run in progress and replay the events you missed.
 
+**Resuming an interrupted run.** When the server restarts during a run, or stops
+it because no browser reconnected in time, it keeps the run's last saved step
+when it can. The run card then offers **Resume**: the run continues from that
+step on a new card, with the same request and model it started with. Resume is
+not offered for a run you stopped or one that finished, and it is offered only
+in the tab that started the run, before a reload or a newer run (the editor
+keeps the run's request only in that page's memory).
+
 Changing an application you already generated
 ---------------------------------------------
 
@@ -162,7 +203,7 @@ Ask for a change in the same project and the agent switches to *modify* mode:
 it starts from the previous run's output and edits it, instead of regenerating
 everything. This works while the previous run is still within the server's
 retention window (about 30 minutes by default); after that you get a fresh
-build.
+build. A run you stopped after it had written files counts as the previous run.
 
 Starting from a GitHub repository
 ---------------------------------
@@ -192,6 +233,33 @@ panel. Importing never overwrites the project you currently have open.
 When a run updates an existing application, its card shows **What changed**:
 how the model differs from the one the app was built from, and the code files
 the agent wrote, edited or deleted.
+
+.. _spec-driven-model-offer:
+
+When the change you asked for adds to the data model ("add a Course that groups
+quizzes"), the run adds the new classes, new attributes of existing classes and
+new enumeration literals to the model it builds from. The card then lists what
+the run added to the model, with two buttons:
+
+* **Update my diagram** loads the run's class diagram into your project. The
+  classes and attributes that were already there keep their place on the canvas;
+  your other diagrams are not touched.
+* **Not now** leaves your diagram as it is and folds the offer to one line,
+  **Show what the run added to the model**, which opens it again for as long as
+  the server keeps the run.
+
+The editor never loads it on its own: the run works the change out with an AI
+model, which can be wrong, and you may have edited the diagram while the run was
+working. If the diagram changed after the run started (or the editor cannot
+tell), the card says so and offers **Replace my diagram** instead: the run's
+class diagram then takes the place of yours, and the changes you made to it since
+the run started are lost.
+
+A project set to push every finished run to GitHub gets this model with the push
+(see `Saving the result to GitHub`_), so its card offers nothing. A model you
+took from the card is not taken or asked about again when you later save the run
+to GitHub; if you keep your own model when saving it, the card folds the offer as
+**Not now** does. The run's model stays available as long as its download.
 
 Coming back later
 ~~~~~~~~~~~~~~~~~
@@ -260,6 +328,8 @@ the model the run started from. If you edited the model during the run, the
 editor asks: **Take the run's model** (your edits since the run started are
 lost) or **Keep my model**, which keeps your edits as unsaved changes you can
 save to GitHub on top of the run's commit.
+If you already took the run's model from its card, and have not edited it since,
+the push neither asks nor loads it again.
 
 Pushes go to the repository's real owner, so a project linked to an
 organization's repository, or to one you collaborate on, pushes there. When

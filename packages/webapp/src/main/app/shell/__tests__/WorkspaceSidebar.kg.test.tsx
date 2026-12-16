@@ -114,3 +114,38 @@ describe('Agent sub-items share the same component', () => {
     expect(onNavigate).toHaveBeenCalledWith('/agent-components');
   });
 });
+
+describe('Personalize in the Agent group', () => {
+  const agentOpen = { activeUmlType: UMLDiagramType.AgentDiagram, activeDiagramType: 'AgentDiagram' as SupportedDiagramType };
+
+  it('is listed after Agent Configuration and opens the dialog', () => {
+    const onOpenPersonalizeDialog = vi.fn();
+    render(<WorkspaceSidebar {...props({ ...agentOpen, onOpenPersonalizeDialog })} />);
+
+    const names = screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'));
+    expect(names.indexOf('Agent Configuration')).toBeGreaterThan(-1);
+    expect(names.indexOf('Personalize')).toBeGreaterThan(names.indexOf('Agent Configuration'));
+    fireEvent.click(screen.getByRole('button', { name: 'Personalize' }));
+    expect(onOpenPersonalizeDialog).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps its name for the tooltip when the sidebar is collapsed', () => {
+    const onOpenPersonalizeDialog = vi.fn();
+    render(<WorkspaceSidebar {...props({ ...agentOpen, isSidebarExpanded: false, onOpenPersonalizeDialog })} />);
+
+    expect(screen.queryByText('Personalize')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Personalize' }));
+    expect(onOpenPersonalizeDialog).toHaveBeenCalledTimes(1);
+  });
+
+  it('is absent without the handler, or while another diagram is active', () => {
+    const { unmount } = render(<WorkspaceSidebar {...props(agentOpen)} />);
+    expect(screen.queryByRole('button', { name: 'Personalize' })).toBeNull();
+    unmount();
+
+    // The Agent group is open on its pages, but Personalize acts on the active diagram.
+    render(<WorkspaceSidebar {...props({ locationPath: '/agent-config', onOpenPersonalizeDialog: vi.fn() })} />);
+    expect(screen.getByRole('button', { name: 'Agent Configuration' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Personalize' })).toBeNull();
+  });
+});

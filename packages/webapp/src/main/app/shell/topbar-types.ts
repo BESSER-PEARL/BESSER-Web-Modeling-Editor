@@ -34,7 +34,6 @@ export interface WorkspaceTopBarProps {
   onOpenAssistantImportKg: () => void;
   onImportOwl: () => void;
   onGenerate: (type: GeneratorType, config?: Record<string, any>) => void;
-  onOpenPersonalizeDialog?: () => void;
   onOpenRecommendPersonalizationDialog?: () => void;
   onOpenPersonalizationOverview?: () => void;
   onQualityCheck: () => Promise<QualityCheckResult>;

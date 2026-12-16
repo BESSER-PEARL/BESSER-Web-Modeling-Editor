@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
-import type { UMLComponentDependency, UMLModel } from '@besser/wme';
+import type { UMLModel } from '@besser/wme';
 import { TemplateLibraryDialog } from '../TemplateLibraryDialog';
 import { TemplateFactory } from '../create-diagram-from-template-modal/template-factory';
 import {
@@ -82,22 +82,18 @@ describe('Multi-agent Bug Fixing template', () => {
     const coder = first.diagrams.AgentDiagram.find((diagram) => diagram.title === 'AgentCoder')!;
     const reviewer = first.diagrams.AgentDiagram.find((diagram) => diagram.title === 'AgentReviewer')!;
     const model = reviewer.model as any;
-    const names = new Map(Object.entries(model.elements).map(([id, element]: [string, any]) => [id, element.name]));
-    const intake = Object.values(model.relationships).filter(
-      (relationship: any) => names.get(relationship.source.element) === 'AgentReviewer_greet',
-    ) as any[];
-    expect(intake.map((relationship) => names.get(relationship.target.element))).toEqual([
-      'Label_report', 'Address_merge_decision',
-    ]);
-    expect(intake[0].custom).toEqual({ event: 'ReceiveTextEvent', condition: [] });
-    expect(intake[1].name).toContain(`ref=${coder.id};flow=gw-merge`);
+    const names = new Map(model.nodes.map((node: any) => [node.id, node.data.name]));
+    // Edge order is transition priority.
+    const intake = model.edges.filter((edge: any) => names.get(edge.source) === 'AgentReviewer_greet') as any[];
+    expect(intake.map((edge) => names.get(edge.target))).toEqual(['Label_report', 'Address_merge_decision']);
+    expect(intake[0].data.custom).toEqual({ event: 'ReceiveTextEvent', condition: [] });
+    expect(intake[1].data.name).toContain(`ref=${coder.id};flow=gw-merge`);
     expect(reviewer.config?.agentPlatformUseStreamlit).toBe(true);
     expect(coder.config?.agentPlatformUseStreamlit).toBe(false);
 
-    const components = Object.values((first.diagrams.ComponentDiagram[0].model as any).elements) as any[];
-    expect(components.find((element) => element.name === 'AgentReviewer').agentModelRef).toBe(reviewer.id);
-    const deployed = Object.values((first.diagrams.DeploymentDiagram[0].model as any).elements) as any[];
-    expect(deployed.find((element) => element.name === 'AgentCoder [2]').agentModelRef).toBe(coder.id);
+    const nodeNamed = (diagram: any, name: string) => diagram.model.nodes.find((node: any) => node.data.name === name);
+    expect(nodeNamed(first.diagrams.ComponentDiagram[0], 'AgentReviewer').data.agentModelRef).toBe(reviewer.id);
+    expect(nodeNamed(first.diagrams.DeploymentDiagram[0], 'AgentCoder [2]').data.agentModelRef).toBe(coder.id);
   });
 
   it('shows the new section and loads its entire project from the dialog', async () => {
@@ -128,17 +124,21 @@ describe('Multi-agent Bug Fixing template', () => {
   it('reopens the selected interface binding and the independent assignment directions', async () => {
     const imported = await importProjectFromJson(templateFile());
     const model = ProjectStorageRepository.loadProject(imported.id)?.diagrams.ComponentDiagram[0].model as UMLModel;
-    const knows = model.relationships['gen-3ly122u9v'] as UMLComponentDependency;
+    const edge = (id: string) => model.edges.find((e) => e.id === id);
+    const nameOf = (id: string) => model.nodes.find((n) => n.id === id)?.data.name;
+    const knows = edge('gen-3ly122u9v')!;
     expect(knows).toMatchObject({
       id: 'gen-3ly122u9v',
-      stereotype: 'knows',
-      interfaceBinding: { required: 'bug-fixing-query', provided: 'bug-fixing-run-tests' },
+      data: {
+        stereotype: 'knows',
+        interfaceBinding: { required: 'bug-fixing-query', provided: 'bug-fixing-run-tests' },
+      },
     });
-    expect(model.elements[knows.source.element].name).toBe('AgentCoder');
-    expect(model.elements[knows.target.element].name).toBe('test_skill_2');
-    expect(model.elements['bug-fixing-query'].name).toBe('Query');
-    expect(model.elements['bug-fixing-run-tests'].name).toBe('Run tests');
-    expect(model.relationships['gen-chvh1q8kq']).toMatchObject({ stereotype: 'supervises' });
-    expect(model.relationships['gen-f49six5mu']).toMatchObject({ stereotype: 'submits' });
+    expect(nameOf(knows.source)).toBe('AgentCoder');
+    expect(nameOf(knows.target)).toBe('test_skill_2');
+    expect(nameOf('bug-fixing-query')).toBe('Query');
+    expect(nameOf('bug-fixing-run-tests')).toBe('Run tests');
+    expect(edge('gen-chvh1q8kq')?.data).toMatchObject({ stereotype: 'supervises' });
+    expect(edge('gen-f49six5mu')?.data).toMatchObject({ stereotype: 'submits' });
   });
 });

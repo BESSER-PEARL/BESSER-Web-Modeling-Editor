@@ -30,7 +30,7 @@ describe('useGenerateComponentDiagram', () => {
     vi.mocked(useAppDispatch).mockReturnValue(dispatch as never);
     vi.mocked(useAppSelector).mockImplementation((selector) => selector(state as unknown as Parameters<typeof selector>[0]));
     vi.mocked(bpmnModelToComponentModel).mockReturnValue({
-      ok: true, model: { elements: {}, relationships: {} } as unknown as UMLModel, elementMapping: {}, warnings: [],
+      ok: true, model: { nodes: [], edges: [] } as unknown as UMLModel, elementMapping: {}, warnings: [],
     } as unknown as ReturnType<typeof bpmnModelToComponentModel>);
 
     const { result } = renderHook(() => useGenerateComponentDiagram());
@@ -43,15 +43,14 @@ describe('useGenerateComponentDiagram', () => {
 
   it('passes the saved per-agent default LLM name to capability derivation', async () => {
     const model = {
-      version: '3.0.0', type: 'AgentDiagram', size: { width: 800, height: 600 },
-      elements: {}, relationships: {}, interactive: { elements: {}, relationships: {} }, assessments: {},
+      version: '4.0.0', id: 'agent-1', title: 'Agent', type: 'AgentDiagram', nodes: [], edges: [], assessments: {},
       components: { llm: { id: 'llm', type: 'AgentLLM', name: 'gpt-6-luna', owner: null } },
     } as unknown as UMLModel;
     const dispatch = vi.fn();
     const state = {
       workspace: {
         activeDiagramType: 'BPMN',
-        activeDiagram: { id: 'bpmn', model: minimalAgentic },
+        activeDiagram: { id: 'bpmn', model: minimalAgentic as unknown as UMLModel },
         project: { diagrams: { AgentDiagram: [
           { id: 'agent-1', model, agentConfigForm: { default_llm_name: 'gpt-6-luna' } },
         ] } },

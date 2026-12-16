@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectHubDialog } from '../ProjectHubDialog';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { createDefaultProject } from '../../../shared/types/project';
+import {
+  CONTINUE_FROM_GITHUB_REPO_PICKER,
+  readContinueFromGithubIntent,
+} from '../../../shared/services/storage/githubStorage';
 
 const mockLoadProject = vi.fn();
 const mockCreateProject = vi.fn();
@@ -46,9 +50,10 @@ vi.mock('../../../app/store/hooks', () => ({
   useAppDispatch: () => vi.fn(),
 }));
 vi.mock('../FirstRunLanding', () => ({
-  FirstRunLanding: ({ onMoreOptions }: { onMoreOptions: () => void }) => (
+  FirstRunLanding: ({ onMoreOptions, github }: { onMoreOptions: () => void; github: { onOpenRepository: () => void } }) => (
     <div data-testid="first-run-landing">
       <button type="button" onClick={onMoreOptions}>More options</button>
+      <button type="button" onClick={github.onOpenRepository}>Open a repository</button>
     </div>
   ),
 }));
@@ -106,6 +111,24 @@ describe('ProjectHubDialog', () => {
     expect(screen.getByRole('button', { name: /^New Project/ })).toBeTruthy();
     expect(screen.queryByText('Create Blank')).toBeNull();
     expect(screen.getByRole('button', { name: /^Continue From GitHub/ })).toBeTruthy();
+  });
+
+  it("leads the landing's \"Open a repository\" to the Continue From GitHub repository picker", () => {
+    mockGithubAuthenticated = true;
+    render(<ProjectHubDialog open onOpenChange={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open a repository' }));
+
+    expect(screen.getByRole('heading', { name: 'Continue From GitHub' })).toBeTruthy();
+    expect(screen.getByText(/for any other, BESSER reads the code and proposes a model/)).toBeTruthy();
+    expect(mockGithubLogin).not.toHaveBeenCalled();
+  });
+
+  it('signs in first from the landing\'s "Open a repository", and comes back to the repository picker', () => {
+    render(<ProjectHubDialog open onOpenChange={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open a repository' }));
+
+    expect(mockGithubLogin).toHaveBeenCalledTimes(1);
+    expect(readContinueFromGithubIntent()).toBe(CONTINUE_FROM_GITHUB_REPO_PICKER);
   });
 
   it('offers a GitHub sign-in on File > From GitHub when not connected', () => {

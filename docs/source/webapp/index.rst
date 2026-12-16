@@ -10,8 +10,9 @@ Highlights
 ----------
 
 * **Project-first experience** – users work on named projects that bundle up to
-  five diagrams of each of the nine supported types (Class, Object, State
-  Machine, Agent, User, GUI No-Code, Quantum Circuit, Neural Network, BPMN),
+  five diagrams of each of the twelve supported types (Class, Object, State
+  Machine, Agent, User, GUI No-Code, Quantum Circuit, Neural Network, BPMN,
+  Component, Deployment, Knowledge Graph),
   stored in the browser via ``ProjectStorageRepository``.
 * **Redux Toolkit architecture** – the store composes ``workspaceSlice``
   (``app/store/``), ``errorManagementSlice`` (``app/store/``) and
@@ -39,8 +40,8 @@ Directory tour
    Root component that wires routing, modals, the application bar, sidebar
    layout, project settings, and the editor containers.
 
-``features/editors/uml/ApollonEditorComponent.tsx``
-   React wrapper around ``ApollonEditor``. Handles local editing with
+``features/editors/uml/BesserEditorComponent.tsx``
+   React wrapper around ``BesserEditor``. Handles local editing with
    autosave and palette integration.
 
 ``app/store``

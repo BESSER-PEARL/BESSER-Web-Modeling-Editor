@@ -94,32 +94,31 @@ interface SpecEntry {
 
 /** Collect every non-empty personalization spec in a single-profile sub-model. */
 function collectSpecsFromProfile(subModel: UMLModel): SpecEntry[] {
-  const elements = (subModel.elements || {}) as Record<string, any>;
+  const nodes = (Array.isArray((subModel as any)?.nodes) ? (subModel as any).nodes : []) as any[];
   const entries: SpecEntry[] = [];
 
-  const boxes = Object.values(elements).filter((el: any) => el?.type === 'UserModelName');
+  const boxes = nodes.filter((node) => node?.type === 'UserModelName');
 
   for (const box of boxes) {
-    const isRoot = box.className === ROOT_CLASS_NAME;
+    const data = box.data ?? {};
+    const isRoot = data.className === ROOT_CLASS_NAME;
     const boxLabel: string = isRoot
       ? i18n.t('validation.personalization.profileLevel')
-      : box.displayLabel || box.className || box.name || i18n.t('validation.personalization.element');
+      : data.displayLabel || data.className || data.name || i18n.t('validation.personalization.element');
 
-    if (isUserPersonalizationSpec(box.personalization) && !isPersonalizationSpecEmpty(box.personalization)) {
-      entries.push({ label: boxLabel, fields: extractLeafFields(box.personalization as UserPersonalizationSpec) });
+    if (isUserPersonalizationSpec(data.personalization) && !isPersonalizationSpecEmpty(data.personalization)) {
+      entries.push({ label: boxLabel, fields: extractLeafFields(data.personalization as UserPersonalizationSpec) });
     }
 
     // Legacy: attribute-level specs written before the UI moved personalization
-    // to the box level are still present on individual UserModelAttribute rows.
-    const attrIds: string[] = Array.isArray(box.attributes) ? box.attributes : [];
-    for (const attrId of attrIds) {
-      const attr = elements[attrId];
-      if (!attr || attr.type !== 'UserModelAttribute') continue;
-      if (!isUserPersonalizationSpec(attr.personalization) || isPersonalizationSpecEmpty(attr.personalization)) continue;
-      const attrName = String(attr.name || '').split(/[<>=]/)[0].trim() || attrId;
+    // to the box level are still present on individual criterion rows.
+    const rows: any[] = Array.isArray(data.attributes) ? data.attributes : [];
+    for (const row of rows) {
+      if (!isUserPersonalizationSpec(row?.personalization) || isPersonalizationSpecEmpty(row.personalization)) continue;
+      const attrName = String(row.name || '').split(/[<>=]/)[0].trim() || row.id;
       entries.push({
         label: `${boxLabel}.${attrName}`,
-        fields: extractLeafFields(attr.personalization as UserPersonalizationSpec),
+        fields: extractLeafFields(row.personalization as UserPersonalizationSpec),
       });
     }
   }

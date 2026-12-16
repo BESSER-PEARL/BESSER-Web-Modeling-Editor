@@ -1,11 +1,14 @@
 /**
- * Component Diagram Modifier
+ * Component Diagram Modifier (v4-native)
  * Handles incremental modify_model operations for ComponentDiagram.
  *
  * Actions: add_component, add_subsystem, add_dependency,
  *          modify_element, remove_element, remove_dependency.
+ * Elements are referenced by node id or name; `changes.owner` names the
+ * Subsystem a new element goes into.
  */
 
+import type { BesserEdge, BesserNode, CollaborationDirection, InterfaceBinding } from '@besser/wme';
 import {
   DEFAULT_COMPONENT_AGENT_ROLE,
   getCollaborationDirection,
@@ -13,12 +16,16 @@ import {
   getComponentEdgeKind,
   isValidComponentRoleEdge,
 } from '@besser/wme';
-import type { CollaborationDirection, InterfaceBinding } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
 import { agentDependencyStereotype } from '../converters/ComponentDiagramConverter';
 import { BESSERModel } from '../UMLModelingService';
+import { buildV4Edge, buildV4Node } from '../shared/v4Builders';
 
-const COMPONENT_TYPES = ['Component', 'Subsystem'];
+const COMPONENT_TYPES = ['component', 'componentSubsystem'];
+// Inner layout of a Subsystem (matches the converter).
+const SUBSYSTEM_PADDING = 30;
+const TOP_PADDING = 70;
+const CHILD_GAP = 20;
 
 type ComponentModification = ModelModification & {
   changes: {
@@ -45,7 +52,6 @@ export class ComponentDiagramModifier implements DiagramModifier {
 
   applyModification(model: BESSERModel, modification: ComponentModification): BESSERModel {
     const updated = ModifierHelpers.cloneModel(model);
-    if (!updated.relationships) updated.relationships = {};
     switch (modification.action) {
       case 'add_component':
         return this.addComponent(updated, modification);
@@ -64,108 +70,130 @@ export class ComponentDiagramModifier implements DiagramModifier {
     }
   }
 
-  /** Place new elements to the right of existing content, near the vertical mean. */
-  private nextPosition(model: BESSERModel): { x: number; y: number } {
-    let maxRight = 0;
-    let sumY = 0;
-    let count = 0;
-    for (const el of Object.values(model.elements)) {
-      if (!COMPONENT_TYPES.includes(el.type)) continue;
-      maxRight = Math.max(maxRight, el.bounds.x + el.bounds.width);
-      sumY += el.bounds.y;
-      count += 1;
+  /**
+   * Top-level elements go right of the existing ones, near their vertical
+   * mean; inside a Subsystem they stack below its children (Subsystem-relative).
+   */
+  private nextPosition(model: BESSERModel, parentId?: string): { x: number; y: number } {
+    const siblings = ModifierHelpers.nodes(model).filter(
+      (n) => COMPONENT_TYPES.includes(n.type) && n.parentId === parentId,
+    );
+    if (parentId) {
+      const bottom = Math.max(TOP_PADDING - CHILD_GAP, ...siblings.map((n) => n.position.y + (n.height || 0)));
+      return { x: SUBSYSTEM_PADDING, y: bottom + CHILD_GAP };
     }
-    return { x: count ? maxRight + 40 : 0, y: count ? Math.round(sumY / count) : 0 };
+    if (!siblings.length) return { x: 0, y: 0 };
+    const maxRight = Math.max(...siblings.map((n) => n.position.x + (n.width || 0)));
+    const meanY = siblings.reduce((sum, n) => sum + n.position.y, 0) / siblings.length;
+    return { x: maxRight + 40, y: Math.round(meanY) };
   }
 
-  private requireElement(model: BESSERModel, m: ModelModification): string {
-    const id =
-      ModifierHelpers.resolveElementRef(model, m.target.elementId, COMPONENT_TYPES) ??
-      ModifierHelpers.resolveElementRef(model, m.target.elementName, COMPONENT_TYPES);
-    if (!id) {
+  private addChild(model: BESSERModel, node: BesserNode): void {
+    ModifierHelpers.addNode(model, node);
+    ModifierHelpers.growParentToFit(model, node, SUBSYSTEM_PADDING);
+  }
+
+  private requireElement(model: BESSERModel, m: ModelModification): BesserNode {
+    const node =
+      ModifierHelpers.resolveNodeRef(model, m.target.elementId, COMPONENT_TYPES) ??
+      ModifierHelpers.resolveNodeRef(model, m.target.elementName, COMPONENT_TYPES);
+    if (!node) {
       throw new Error(`Element '${m.target.elementName ?? m.target.elementId ?? ''}' not found in the model.`);
     }
-    return id;
+    return node;
   }
 
   /** The Subsystem a new element goes into; a named Subsystem that does not exist is an error. */
-  private ownerSubsystem(model: BESSERModel, ref?: string): string | null {
-    if (!ref) return null;
-    const id = ModifierHelpers.resolveElementRef(model, ref, ['Subsystem']);
-    if (!id) throw new Error(`Subsystem '${ref}' not found in the model.`);
-    return id;
+  private ownerSubsystem(model: BESSERModel, ref?: string): string | undefined {
+    if (!ref) return undefined;
+    const node = ModifierHelpers.resolveNodeRef(model, ref, ['componentSubsystem']);
+    if (!node) throw new Error(`Subsystem '${ref}' not found in the model.`);
+    return node.id;
   }
 
   private addComponent(model: BESSERModel, m: ModelModification): BESSERModel {
-    const { x, y } = this.nextPosition(model);
-    const id = ModifierHelpers.generateUniqueId('comp');
-    model.elements[id] = {
-      id,
-      type: 'Component',
-      name: m.target.elementName || m.changes.name || 'Component',
-      owner: this.ownerSubsystem(model, m.changes.owner),
-      stereotype: m.changes.stereotype || DEFAULT_COMPONENT_AGENT_ROLE,
-      displayStereotype: true,
-      bounds: { x, y, width: 160, height: 80 },
-      realizes: [],
-      processModelRefs: [],
-    };
+    const parentId = this.ownerSubsystem(model, m.changes.owner);
+    this.addChild(
+      model,
+      buildV4Node(
+        ModifierHelpers.generateUniqueId('comp'),
+        'component',
+        this.nextPosition(model, parentId),
+        { width: 160, height: 80 },
+        {
+          name: m.target.elementName || m.changes.name || 'Component',
+          stereotype: m.changes.stereotype || DEFAULT_COMPONENT_AGENT_ROLE,
+          isComponentHeaderShown: true,
+          realizes: [],
+          processModelRefs: [],
+        },
+        parentId,
+      ),
+    );
     return model;
   }
 
   private addSubsystem(model: BESSERModel, m: ModelModification): BESSERModel {
-    const { x, y } = this.nextPosition(model);
-    const id = ModifierHelpers.generateUniqueId('sub');
-    model.elements[id] = {
-      id,
-      type: 'Subsystem',
-      name: m.target.elementName || m.changes.name || 'Subsystem',
-      owner: this.ownerSubsystem(model, m.changes.owner),
-      stereotype: 'subsystem',
-      displayStereotype: true,
-      bounds: { x, y, width: 300, height: 160 },
-    };
+    const parentId = this.ownerSubsystem(model, m.changes.owner);
+    this.addChild(
+      model,
+      buildV4Node(
+        ModifierHelpers.generateUniqueId('sub'),
+        'componentSubsystem',
+        this.nextPosition(model, parentId),
+        { width: 300, height: 160 },
+        {
+          name: m.target.elementName || m.changes.name || 'Subsystem',
+          stereotype: 'subsystem',
+          isComponentSubsystemHeaderShown: true,
+        },
+        parentId,
+      ),
+    );
     return model;
   }
 
   private addDependency(model: BESSERModel, m: ComponentModification): BESSERModel {
-    const srcId = ModifierHelpers.resolveElementRef(model, m.changes.source, COMPONENT_TYPES);
-    const tgtId = ModifierHelpers.resolveElementRef(model, m.changes.target, COMPONENT_TYPES);
-    if (!srcId || !tgtId) throw new Error('Could not locate source or target element for the dependency.');
+    const source = ModifierHelpers.resolveNodeRef(model, m.changes.source, COMPONENT_TYPES);
+    const target = ModifierHelpers.resolveNodeRef(model, m.changes.target, COMPONENT_TYPES);
+    if (!source || !target) throw new Error('Could not locate source or target element for the dependency.');
+    const srcId = source.id;
+    const tgtId = target.id;
     const { interfaceBinding, collaborationDirection } = m.changes;
+    const sourceStereotype = source.data?.stereotype as string | undefined;
+    const targetStereotype = target.data?.stereotype as string | undefined;
     const dependencyStereotype = agentDependencyStereotype(
       m.changes.dependencyStereotype,
-      model.elements[srcId]?.stereotype,
-      model.elements[tgtId]?.stereotype,
+      sourceStereotype,
+      targetStereotype,
       srcId !== tgtId,
     );
     const kind = getComponentEdgeKind(dependencyStereotype);
     if (
       !isValidComponentRoleEdge(
         kind,
-        getComponentAgentRole(model.elements[srcId]?.stereotype),
-        getComponentAgentRole(model.elements[tgtId]?.stereotype),
+        getComponentAgentRole(sourceStereotype),
+        getComponentAgentRole(targetStereotype),
         srcId !== tgtId,
       )
     ) {
       throw new Error(
-        `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${model.elements[srcId].name}' and '${model.elements[tgtId].name}'.`,
+        `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${source.data?.name}' and '${target.data?.name}'.`,
       );
     }
     if (kind === 'collaborates') {
       // One collaboration per unordered pair, as the backend requires.
-      const existing = Object.values(model.relationships).find(
-        (rel) =>
-          rel.type === 'ComponentDependency' &&
-          getComponentEdgeKind(rel.stereotype) === 'collaborates' &&
-          ((rel.source?.element === srcId && rel.target?.element === tgtId) ||
-            (rel.source?.element === tgtId && rel.target?.element === srcId)),
+      const existing = ModifierHelpers.edges(model).find(
+        (edge) =>
+          edge.type === 'ComponentDependency' &&
+          getComponentEdgeKind(edge.data?.stereotype as string | undefined) === 'collaborates' &&
+          ((edge.source === srcId && edge.target === tgtId) || (edge.source === tgtId && edge.target === srcId)),
       );
-      if (existing?.source?.element === srcId) {
-        throw new Error(`'${model.elements[srcId].name}' and '${model.elements[tgtId].name}' already collaborate.`);
+      if (existing?.source === srcId) {
+        throw new Error(`'${source.data?.name}' and '${target.data?.name}' already collaborate.`);
       }
       if (existing) {
-        existing.collaborationDirection = 'reciprocal';
+        existing.data.collaborationDirection = 'reciprocal';
         return model;
       }
     }
@@ -173,95 +201,108 @@ export class ComponentDiagramModifier implements DiagramModifier {
       if (kind !== 'knows' && kind !== 'uses') {
         throw new Error('An interface binding requires a KNOWS or USES dependency.');
       }
-      if (
-        model.elements[interfaceBinding.required]?.type !== 'ComponentInterface' ||
-        model.elements[interfaceBinding.provided]?.type !== 'ComponentInterface'
-      ) {
+      const isInterface = (id: string) =>
+        ModifierHelpers.nodes(model).some((n) => n.id === id && n.type === 'componentInterface');
+      if (!isInterface(interfaceBinding.required) || !isInterface(interfaceBinding.provided)) {
         throw new Error('A Component dependency binding must reference two existing interfaces.');
       }
     }
-    const id = ModifierHelpers.generateUniqueId('cdep');
-    model.relationships[id] = {
-      id,
-      type: 'ComponentDependency',
-      name: '',
-      owner: null,
-      bounds: { x: 0, y: 0, width: 100, height: 1 },
-      path: [
-        { x: 0, y: 0 },
-        { x: 100, y: 0 },
-      ],
-      source: { element: srcId, direction: 'Right' },
-      target: { element: tgtId, direction: 'Left' },
-      isManuallyLayouted: false,
-      ...(dependencyStereotype ? { stereotype: dependencyStereotype } : {}),
-      ...(interfaceBinding ? {
-        interfaceBinding: { required: interfaceBinding.required, provided: interfaceBinding.provided },
-      } : {}),
-      ...(kind === 'collaborates' && collaborationDirection !== undefined && { collaborationDirection }),
-    };
+    ModifierHelpers.addEdge(
+      model,
+      buildV4Edge(
+        ModifierHelpers.generateUniqueId('cdep'),
+        'ComponentDependency',
+        srcId,
+        tgtId,
+        { source: 'right', target: 'left' },
+        {
+          name: '',
+          label: '',
+          ...(dependencyStereotype ? { stereotype: dependencyStereotype } : {}),
+          ...(interfaceBinding
+            ? { interfaceBinding: { required: interfaceBinding.required, provided: interfaceBinding.provided } }
+            : {}),
+          ...(kind === 'collaborates' && collaborationDirection !== undefined && { collaborationDirection }),
+        },
+      ),
+    );
     return model;
   }
 
   private modifyElement(model: BESSERModel, m: ModelModification): BESSERModel {
-    const id = this.requireElement(model, m);
-    const el = model.elements[id];
-    if (m.changes.stereotype && getComponentAgentRole(el.stereotype) !== getComponentAgentRole(m.changes.stereotype)) {
+    const node = this.requireElement(model, m);
+    const id = node.id;
+    const data = node.data;
+    const stereotypeOf = (n: BesserNode | undefined) => n?.data?.stereotype as string | undefined;
+    if (m.changes.stereotype && getComponentAgentRole(stereotypeOf(node)) !== getComponentAgentRole(m.changes.stereotype)) {
+      const byId = new Map(ModifierHelpers.nodes(model).map((n) => [n.id, n]));
       const roleOf = (elementId: string) =>
-        getComponentAgentRole(elementId === id ? m.changes.stereotype : model.elements[elementId]?.stereotype);
-      const invalid = Object.values(model.relationships).filter((rel) => {
-        if (rel.type !== 'ComponentDependency') return false;
-        const source = rel.source?.element;
-        const target = rel.target?.element;
-        if (source !== id && target !== id) return false;
+        getComponentAgentRole(elementId === id ? m.changes.stereotype : stereotypeOf(byId.get(elementId)));
+      const invalid = ModifierHelpers.edges(model).filter((edge) => {
+        if (edge.type !== 'ComponentDependency') return false;
+        if (edge.source !== id && edge.target !== id) return false;
         return !isValidComponentRoleEdge(
-          getComponentEdgeKind(rel.stereotype),
-          roleOf(source),
-          roleOf(target),
-          source !== target,
+          getComponentEdgeKind(edge.data?.stereotype as string | undefined),
+          roleOf(edge.source),
+          roleOf(edge.target),
+          edge.source !== edge.target,
         );
       });
       if (invalid.length) {
-        const ids = invalid.map((relationship) => relationship.id);
+        const ids = invalid.map((edge) => edge.id);
         throw new Error(`Changing the role would invalidate ${ids.join(', ')}. Use the role picker to review these dependencies.`);
       }
     }
-    if (m.changes.name) el.name = m.changes.name;
-    if (m.changes.stereotype) el.stereotype = m.changes.stereotype;
+    if (m.changes.name) data.name = m.changes.name;
+    if (m.changes.stereotype) data.stereotype = m.changes.stereotype;
     return model;
   }
 
-  /** Removes the element, everything it owns and every dependency touching them. */
+  /** Removes the element, everything it contains and every dependency touching them. */
   private removeElement(model: BESSERModel, m: ModelModification): BESSERModel {
-    return ModifierHelpers.removeElementWithChildren(model, this.requireElement(model, m));
+    return ModifierHelpers.removeNodeWithChildren(model, this.requireElement(model, m).id);
   }
 
   private removeDependency(model: BESSERModel, m: ComponentModification): BESSERModel {
     const exactId = m.target.relationshipId;
     if (exactId) {
-      if (model.relationships[exactId]?.type !== 'ComponentDependency') {
+      if (!ModifierHelpers.edges(model).some((e) => e.id === exactId && e.type === 'ComponentDependency')) {
         throw new Error(`No Component dependency with id '${exactId}' found.`);
       }
-      delete model.relationships[exactId];
+      model.edges = ModifierHelpers.edges(model).filter((e: BesserEdge) => e.id !== exactId);
       return model;
     }
-    const srcId = ModifierHelpers.resolveElementRef(model, m.changes.source, COMPONENT_TYPES);
-    const tgtId = ModifierHelpers.resolveElementRef(model, m.changes.target, COMPONENT_TYPES);
-    const { dependencyStereotype, interfaceBinding } = m.changes;
-    const matches = Object.entries(model.relationships).filter(([, rel]) => {
-      if (rel.type !== 'ComponentDependency' || !srcId || !tgtId) return false;
-      const kind = getComponentEdgeKind(rel.stereotype);
-      if (dependencyStereotype && (kind ?? rel.stereotype) !== dependencyStereotype) return false;
+    const srcId = ModifierHelpers.resolveNodeRef(model, m.changes.source, COMPONENT_TYPES)?.id;
+    const tgtId = ModifierHelpers.resolveNodeRef(model, m.changes.target, COMPONENT_TYPES)?.id;
+    const { interfaceBinding } = m.changes;
+    const requestedStereotype = m.changes.dependencyStereotype;
+    // Normalise retired tokens exactly as add_dependency does, so a dependency
+    // added with one can be removed with the same one.
+    const dependencyStereotype = agentDependencyStereotype(
+      requestedStereotype,
+      ModifierHelpers.resolveNodeRef(model, m.changes.source, COMPONENT_TYPES)?.data?.stereotype as string | undefined,
+      ModifierHelpers.resolveNodeRef(model, m.changes.target, COMPONENT_TYPES)?.data?.stereotype as string | undefined,
+      srcId !== tgtId,
+    );
+    const matches = ModifierHelpers.edges(model).filter((edge) => {
+      if (edge.type !== 'ComponentDependency' || !srcId || !tgtId) return false;
+      const stereotype = edge.data?.stereotype as string | undefined;
+      const binding = edge.data?.interfaceBinding as InterfaceBinding | undefined;
+      const kind = getComponentEdgeKind(stereotype);
+      if (dependencyStereotype && (kind ?? stereotype) !== dependencyStereotype) return false;
+      // A retired token with no successor is stored as a plain dependency.
+      if (requestedStereotype && !dependencyStereotype && kind) return false;
       if (
         interfaceBinding &&
-        (rel.interfaceBinding?.required !== interfaceBinding.required ||
-          rel.interfaceBinding?.provided !== interfaceBinding.provided)
+        (binding?.required !== interfaceBinding.required || binding?.provided !== interfaceBinding.provided)
       ) return false;
-      const from = rel.source?.element;
-      const to = rel.target?.element;
+      const direction = getCollaborationDirection({
+        stereotype,
+        collaborationDirection: edge.data?.collaborationDirection as CollaborationDirection | undefined,
+      });
       return (
-        (from === srcId && to === tgtId) ||
-        (getCollaborationDirection(rel) === 'reciprocal' && from === tgtId && to === srcId)
+        (edge.source === srcId && edge.target === tgtId) ||
+        (direction === 'reciprocal' && edge.source === tgtId && edge.target === srcId)
       );
     });
     if (matches.length === 0) {
@@ -270,7 +311,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
     if (matches.length > 1) {
       throw new Error('Several Component dependencies match. Specify the dependencyStereotype, relationship id or interface binding.');
     }
-    delete model.relationships[matches[0][0]];
+    model.edges = ModifierHelpers.edges(model).filter((e: BesserEdge) => e.id !== matches[0].id);
     return model;
   }
 }

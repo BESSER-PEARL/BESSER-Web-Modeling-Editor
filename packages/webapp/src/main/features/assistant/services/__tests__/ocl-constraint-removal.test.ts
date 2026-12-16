@@ -12,36 +12,43 @@ import { ClassDiagramModifier } from '../modifiers/ClassDiagramModifier';
 import { classesNamedForRemoval, type ModelModification } from '../modifiers/base';
 import type { BESSERModel } from '../UMLModelingService';
 
+const node = (id: string, type: string, data: Record<string, unknown>) => ({
+  id, type, position: { x: 0, y: 0 }, width: 200, height: 100, measured: { width: 200, height: 100 }, data,
+});
+const oclLink = (id: string, source: string, target: string) => ({
+  id, type: 'ClassOCLLink', source, target, sourceHandle: 'right', targetHandle: 'left', data: { points: [] },
+});
+
 function libraryModel(): BESSERModel {
   return {
-    version: '3.0.0',
+    version: '4.0.0',
+    id: 'library',
+    title: 'Library',
     type: 'ClassDiagram',
-    size: { width: 1000, height: 800 },
-    elements: {
-      'c-book': { id: 'c-book', name: 'Book', type: 'Class', owner: null, attributes: ['a-title'], methods: [],
-        bounds: { x: 0, y: 0, width: 200, height: 100 } },
-      'a-title': { id: 'a-title', name: '+ title: str', type: 'ClassAttribute', owner: 'c-book',
-        bounds: { x: 0, y: 40, width: 200, height: 30 } },
-      'c-account': { id: 'c-account', name: 'Account', type: 'Class', owner: null, attributes: [], methods: [],
-        bounds: { x: 400, y: 0, width: 200, height: 100 } },
-      'ocl-book': { id: 'ocl-book', name: '', type: 'ClassOCLConstraint', owner: null,
-        bounds: { x: -700, y: 0, width: 640, height: 130 }, description: '',
-        constraint: "context Book inv book_has_title: self.title <> ''\n\n" +
-          'context Book inv title_is_short: self.title.size() < 200' },
-      'ocl-acc': { id: 'ocl-acc', name: 'OCL', type: 'ClassOCLConstraint', owner: null,
-        bounds: { x: 700, y: 0, width: 240, height: 80 }, description: '',
-        constraint: 'context Account::deposit(amount: Integer) pre: amount > 0' },
-    },
-    relationships: {
-      'l-book': { id: 'l-book', type: 'ClassOCLLink', name: '',
-        source: { element: 'ocl-book', direction: 'Right' }, target: { element: 'c-book', direction: 'Left' } },
-      'l-acc': { id: 'l-acc', type: 'ClassOCLLink', name: '',
-        source: { element: 'ocl-acc', direction: 'Right' }, target: { element: 'c-account', direction: 'Left' } },
-    },
-    interactive: { elements: {}, relationships: {} },
+    nodes: [
+      node('c-book', 'class', { name: 'Book', attributes: [{ id: 'a-title', name: 'title', attributeType: 'str' }], methods: [] }),
+      node('c-account', 'class', { name: 'Account', attributes: [], methods: [] }),
+      node('ocl-book', 'ClassOCLConstraint', {
+        name: '',
+        description: '',
+        expression: "context Book inv book_has_title: self.title <> ''\n\n" +
+          'context Book inv title_is_short: self.title.size() < 200',
+      }),
+      node('ocl-acc', 'ClassOCLConstraint', {
+        name: 'OCL',
+        description: '',
+        expression: 'context Account::deposit(amount: Integer) pre: amount > 0',
+      }),
+    ],
+    edges: [oclLink('l-book', 'ocl-book', 'c-book'), oclLink('l-acc', 'ocl-acc', 'c-account')],
     assessments: {},
   } as unknown as BESSERModel;
 }
+
+type V4 = { nodes: Array<{ id: string; type: string; data: Record<string, any> }>; edges: Array<{ id: string; type: string }> };
+const el = (model: BESSERModel, id: string) => (model as unknown as V4).nodes.find((n) => n.id === id);
+const rel = (model: BESSERModel, id: string) => (model as unknown as V4).edges.find((e) => e.id === id);
+const expression = (model: BESSERModel, id: string) => el(model, id)?.data.expression;
 
 const remove = (target: Record<string, string>): ModelModification =>
   ({ action: 'remove_element', target, changes: {} }) as unknown as ModelModification;
@@ -53,34 +60,34 @@ describe('ClassDiagramModifier — remove an OCL constraint', () => {
     const result = modifier.applyModification(
       libraryModel(), remove({ className: 'Book', constraintName: 'book_has_title' }));
 
-    expect(result.elements['c-book']).toBeDefined();
-    expect(result.elements['a-title']).toBeDefined();
+    expect(el(result, 'c-book')).toBeDefined();
+    expect(el(result, 'c-book')!.data.attributes.map((a: { id: string }) => a.id)).toEqual(['a-title']);
     // The other invariant in the same box stays.
-    expect(result.elements['ocl-book'].constraint).toBe('context Book inv title_is_short: self.title.size() < 200');
-    expect(result.relationships['l-book']).toBeDefined();
-    expect(result.elements['ocl-acc']).toBeDefined();
+    expect(expression(result, 'ocl-book')).toBe('context Book inv title_is_short: self.title.size() < 200');
+    expect(rel(result, 'l-book')).toBeDefined();
+    expect(el(result, 'ocl-acc')).toBeDefined();
   });
 
   it('never removes the class, even when className alone would match it', () => {
     const result = modifier.applyModification(libraryModel(), remove({ className: 'Book', constraintName: 'nope' }));
-    expect(result.elements['c-book']).toBeDefined();
-    expect(result.elements['ocl-book'].constraint).toContain('book_has_title');
+    expect(el(result, 'c-book')).toBeDefined();
+    expect(expression(result, 'ocl-book')).toContain('book_has_title');
   });
 
   it('deletes the box and its link once its last constraint is removed', () => {
     let model = modifier.applyModification(libraryModel(), remove({ constraintName: 'book_has_title' }));
     model = modifier.applyModification(model, remove({ constraintName: 'TITLE_IS_SHORT' }));
 
-    expect(model.elements['ocl-book']).toBeUndefined();
-    expect(model.relationships['l-book']).toBeUndefined();
-    expect(model.elements['c-book']).toBeDefined();
+    expect(el(model, 'ocl-book')).toBeUndefined();
+    expect(rel(model, 'l-book')).toBeUndefined();
+    expect(el(model, 'c-book')).toBeDefined();
   });
 
   it('removes an unnamed precondition by its label', () => {
     const result = modifier.applyModification(libraryModel(), remove({ constraintName: 'Account::deposit pre' }));
-    expect(result.elements['ocl-acc']).toBeUndefined();
-    expect(result.relationships['l-acc']).toBeUndefined();
-    expect(result.elements['c-account']).toBeDefined();
+    expect(el(result, 'ocl-acc')).toBeUndefined();
+    expect(rel(result, 'l-acc')).toBeUndefined();
+    expect(el(result, 'c-account')).toBeDefined();
   });
 
   it('removes every constraint when each is named, leaving all classes (BESSER#837)', () => {
@@ -93,27 +100,28 @@ describe('ClassDiagramModifier — remove an OCL constraint', () => {
       model = modifier.applyModification(model, remove(target));
     }
 
-    expect(Object.values(model.elements).filter((el: any) => el.type === 'ClassOCLConstraint')).toHaveLength(0);
-    expect(Object.values(model.relationships).filter((rel: any) => rel.type === 'ClassOCLLink')).toHaveLength(0);
-    expect(model.elements['c-book']).toBeDefined();
-    expect(model.elements['c-account']).toBeDefined();
+    const v4 = model as unknown as V4;
+    expect(v4.nodes.filter((n) => n.type === 'ClassOCLConstraint')).toHaveLength(0);
+    expect(v4.edges.filter((e) => e.type === 'ClassOCLLink')).toHaveLength(0);
+    expect(el(model, 'c-book')).toBeDefined();
+    expect(el(model, 'c-account')).toBeDefined();
   });
 
   it('removes one of two unnamed blocks per op, so "remove all" removes both', () => {
     const model = libraryModel();
-    model.elements['ocl-book'].constraint = "context Book inv: self.title <> ''\n\ncontext Book inv: self.title.size() < 200";
+    el(model, 'ocl-book')!.data.expression = "context Book inv: self.title <> ''\n\ncontext Book inv: self.title.size() < 200";
 
     const once = modifier.applyModification(model, remove({ constraintName: 'Book inv' }));
-    expect(once.elements['ocl-book'].constraint).toBe('context Book inv: self.title.size() < 200');
+    expect(expression(once, 'ocl-book')).toBe('context Book inv: self.title.size() < 200');
     const twice = modifier.applyModification(once, remove({ constraintName: 'Book inv' }));
-    expect(twice.elements['ocl-book']).toBeUndefined();
+    expect(el(twice, 'ocl-book')).toBeUndefined();
   });
 
   it('finds non-ASCII names, as the agent lists them', () => {
     const model = libraryModel();
-    model.elements['ocl-book'].constraint = "context Bücher inv größe_ok: self.title <> ''";
+    el(model, 'ocl-book')!.data.expression = "context Bücher inv größe_ok: self.title <> ''";
     const result = modifier.applyModification(model, remove({ constraintName: 'größe_ok' }));
-    expect(result.elements['ocl-book']).toBeUndefined();
+    expect(el(result, 'ocl-book')).toBeUndefined();
   });
 
   it('is not an intended class removal for the collateral-deletion check', () => {
@@ -122,8 +130,8 @@ describe('ClassDiagramModifier — remove an OCL constraint', () => {
 
   it('removes a whole box by its id', () => {
     const result = modifier.applyModification(libraryModel(), remove({ constraintId: 'ocl-book' }));
-    expect(result.elements['ocl-book']).toBeUndefined();
-    expect(result.relationships['l-book']).toBeUndefined();
-    expect(result.elements['c-book']).toBeDefined();
+    expect(el(result, 'ocl-book')).toBeUndefined();
+    expect(rel(result, 'l-book')).toBeUndefined();
+    expect(el(result, 'c-book')).toBeDefined();
   });
 });

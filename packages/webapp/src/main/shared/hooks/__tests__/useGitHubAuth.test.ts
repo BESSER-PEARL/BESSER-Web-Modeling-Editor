@@ -9,11 +9,20 @@ vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), in
 
 const SESSION = 'session_token_1234567890';
 
-const storeSession = () => {
-  sessionStorage.setItem('github_session', SESSION);
-  sessionStorage.setItem('github_session_timestamp', String(Date.now()));
+const storeSession = (session = SESSION) => {
+  localStorage.setItem('besser_github_session', session);
+  localStorage.setItem('besser_github_session_timestamp', String(Date.now()));
   localStorage.setItem('github_username', 'octocat');
 };
+
+/** What a change made in another tab of the same site looks like to this one. */
+const storageEventFromOtherTab = (key: string | null) =>
+  act(() => {
+    const event = new StorageEvent('storage', { key });
+    // The test localStorage is a shim that jsdom's StorageEvent constructor refuses.
+    Object.defineProperty(event, 'storageArea', { value: localStorage });
+    window.dispatchEvent(event);
+  });
 
 const statusResponse = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
 
@@ -36,7 +45,7 @@ describe('useGitHubAuth', () => {
 
     await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
     expect(result.current.githubSession).toBe(SESSION);
-    expect(sessionStorage.getItem('github_session')).toBe(SESSION);
+    expect(localStorage.getItem('besser_github_session')).toBe(SESSION);
     expect(window.location.hash).toBe('');
   });
 
@@ -70,12 +79,12 @@ describe('useGitHubAuth', () => {
     const { result } = renderHook(() => useGitHubAuth());
 
     expect(result.current.isAuthenticated).toBe(false);
-    expect(sessionStorage.getItem('github_session')).toBeNull();
+    expect(localStorage.getItem('besser_github_session')).toBeNull();
     expect(window.location.search).toBe('');
   });
 
-  it('is "not connected in this tab", not expired, in a new tab of a signed-in user', () => {
-    // Review repro: the username is in localStorage, the session in another tab's sessionStorage.
+  it('is "not connected in this tab", not expired, for a sign-in kept from before sessions were shared', () => {
+    // The username is in localStorage, the old session in another tab's sessionStorage.
     localStorage.setItem('github_username', 'octocat');
 
     const { result } = renderHook(() => useGitHubAuth());
@@ -88,12 +97,12 @@ describe('useGitHubAuth', () => {
 
   it('is expired when the stored session is over a day old', () => {
     storeSession();
-    sessionStorage.setItem('github_session_timestamp', String(Date.now() - 25 * 60 * 60 * 1000));
+    localStorage.setItem('besser_github_session_timestamp', String(Date.now() - 25 * 60 * 60 * 1000));
 
     const { result } = renderHook(() => useGitHubAuth());
 
     expect(result.current.isExpired).toBe(true);
-    expect(sessionStorage.getItem('github_session')).toBeNull();
+    expect(localStorage.getItem('besser_github_session')).toBeNull();
   });
 
   it('verifies a stored session with a header, never in the URL', async () => {
@@ -129,7 +138,7 @@ describe('useGitHubAuth', () => {
     const { result } = renderHook(() => useGitHubAuth());
 
     await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
-    expect(sessionStorage.getItem('github_session')).toBe(SESSION);
+    expect(localStorage.getItem('besser_github_session')).toBe(SESSION);
   });
 
   it('signs out every component at once, and tells the backend', async () => {
@@ -144,7 +153,7 @@ describe('useGitHubAuth', () => {
 
     expect(pushDialog.result.current.isAuthenticated).toBe(false);
     expect(pushDialog.result.current.githubSession).toBeNull();
-    expect(sessionStorage.getItem('github_session')).toBeNull();
+    expect(localStorage.getItem('besser_github_session')).toBeNull();
     const logout = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/github/auth/logout'));
     expect(JSON.parse(logout![1].body)).toEqual({ session_id: SESSION });
   });
@@ -174,7 +183,7 @@ describe('useGitHubAuth', () => {
     const { result } = renderHook(() => useGitHubAuth());
 
     await waitFor(() => expect(result.current.isExpired).toBe(true));
-    expect(sessionStorage.getItem('github_session')).toBeNull();
+    expect(localStorage.getItem('besser_github_session')).toBeNull();
   });
 
   it('still offers Reconnect after a reload once the session was rejected', async () => {
@@ -201,5 +210,96 @@ describe('useGitHubAuth', () => {
     const { result } = renderHook(() => useGitHubAuth());
 
     expect(result.current.status).toBe('signed-out');
+  });
+
+  it('keeps the sign-in when the tab is closed and the editor opened again', async () => {
+    window.history.replaceState({}, '', `/#github_session=${SESSION}&username=octocat`);
+    const first = renderHook(() => useGitHubAuth());
+    await waitFor(() => expect(first.result.current.isAuthenticated).toBe(true));
+    first.unmount();
+
+    // The tab closes (its sessionStorage goes) and a new one opens the editor.
+    sessionStorage.clear();
+    resetGitHubAuthForTests();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(statusResponse({ success: true, username: 'octocat' })));
+    const { result } = renderHook(() => useGitHubAuth());
+
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    expect(result.current.githubSession).toBe(SESSION);
+  });
+
+  it('signs this tab out when another tab signs out', async () => {
+    storeSession();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(statusResponse({ success: true, username: 'octocat' })));
+    const { result } = renderHook(() => useGitHubAuth());
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+
+    // The other tab's signOutOfGitHub: every sign-in key goes, one storage event each.
+    for (const key of ['besser_github_session', 'besser_github_session_timestamp', 'besser_github_session_expired', 'github_username']) {
+      localStorage.removeItem(key);
+      await storageEventFromOtherTab(key);
+    }
+
+    expect(result.current.status).toBe('signed-out');
+    expect(result.current.githubSession).toBeNull();
+    expect(result.current.username).toBeNull();
+  });
+
+  it('offers Reconnect here when another tab finds the session expired', async () => {
+    storeSession();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(statusResponse({ success: true, username: 'octocat' })));
+    const { result } = renderHook(() => useGitHubAuth());
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+
+    localStorage.removeItem('besser_github_session');
+    localStorage.setItem('besser_github_session_expired', '1');
+    await storageEventFromOtherTab('besser_github_session');
+
+    expect(result.current.isExpired).toBe(true);
+    expect(result.current.githubSession).toBeNull();
+    expect(result.current.username).toBe('octocat');
+  });
+
+  it('picks up a sign-in made in another tab', async () => {
+    const { result } = renderHook(() => useGitHubAuth());
+    expect(result.current.status).toBe('signed-out');
+
+    storeSession();
+    await storageEventFromOtherTab('github_username');
+
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(result.current.githubSession).toBe(SESSION);
+  });
+
+  it('signs this tab out when another tab resets the editor', async () => {
+    storeSession();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(statusResponse({ success: true, username: 'octocat' })));
+    const { result } = renderHook(() => useGitHubAuth());
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+
+    localStorage.clear();
+    await storageEventFromOtherTab(null);
+
+    expect(result.current.status).toBe('signed-out');
+  });
+
+  it('keeps a newer session another tab stored when an older one gets a 401', async () => {
+    storeSession();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(statusResponse({ success: true, username: 'octocat' })));
+    const { result } = renderHook(() => useGitHubAuth());
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    const NEWER = 'newer_session_1234567890';
+    localStorage.setItem('besser_github_session', NEWER); // its storage event is still on its way
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false, status: 401, statusText: 'Unauthorized', json: async () => ({ detail: 'GitHub session expired' }),
+    }));
+    await act(async () => {
+      await apiClient.get('/github/repos', { headers: { 'X-GitHub-Session': SESSION } }).catch(() => undefined);
+    });
+
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(result.current.githubSession).toBe(NEWER);
+    expect(localStorage.getItem('besser_github_session')).toBe(NEWER);
   });
 });

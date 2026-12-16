@@ -1,5 +1,5 @@
 /**
- * The tab's GitHub sign-in (shared/services/github/githubAuth.ts): every
+ * The browser's GitHub sign-in (shared/services/github/githubAuth.ts): every
  * component using this hook sees the same session, sign-out and expiry.
  */
 import { useEffect, useSyncExternalStore } from 'react';
@@ -22,7 +22,7 @@ export const useGitHubAuth = () => {
     isChecking: auth.status === 'checking',
     /** The session was rejected or aged out; offer "Reconnect" instead of "Connect". */
     isExpired: auth.status === 'expired',
-    /** Signed in elsewhere, but not in this tab: a neutral "Connect", not an error. */
+    /** A username kept from a tab-scoped sign-in of an older release: a neutral "Connect", not an error. */
     isNotInTab: auth.status === 'not-in-tab',
     username: auth.username,
     githubSession: isAuthenticated ? auth.session : null,

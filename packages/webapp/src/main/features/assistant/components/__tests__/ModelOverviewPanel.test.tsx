@@ -7,15 +7,23 @@ const project = {
   diagrams: {
     ClassDiagram: [{
       model: {
-        elements: {
-          c1: { id: 'c1', type: 'Class', name: 'User', attributes: ['a1'], methods: [] },
-          a1: { id: 'a1', type: 'ClassAttribute', name: 'email', attributeType: 'str', owner: 'c1' },
-          e1: { id: 'e1', type: 'Enumeration', name: 'Role', attributes: ['l1'], methods: [] },
-          l1: { id: 'l1', type: 'ClassAttribute', name: 'ADMIN', owner: 'e1' },
-        },
-        relationships: {
-          r1: { id: 'r1', type: 'ClassBidirectional', source: { element: 'c1' }, target: { element: 'e1' } },
-        },
+        version: '4.0.0',
+        type: 'ClassDiagram',
+        nodes: [
+          {
+            id: 'c1',
+            type: 'class',
+            position: { x: 0, y: 0 },
+            data: { name: 'User', attributes: [{ id: 'a1', name: 'email', attributeType: 'str' }], methods: [] },
+          },
+          {
+            id: 'e1',
+            type: 'class',
+            position: { x: 0, y: 0 },
+            data: { name: 'Role', stereotype: 'Enumeration', attributes: [{ id: 'l1', name: 'ADMIN' }], methods: [] },
+          },
+        ],
+        edges: [{ id: 'r1', type: 'ClassBidirectional', source: 'c1', target: 'e1', data: {} }],
       },
     }],
   },

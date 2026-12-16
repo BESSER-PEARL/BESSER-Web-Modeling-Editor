@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { diffGuiModel, guiBindings, isTracedComponent, pageSources } from '../guiModelDiff';
 import type { GuiComponentLike, GuiModelLike } from '../guiModelDiff';
 import type { ClassModelLike } from '../classModelDiff';
+import { assoc, attr, classModel, cls, method } from './classModelFixtures';
 import { GUI_BINDING_RULE, GUI_GENERATOR_NAME, recordElementChanges } from '../traceRecorder';
 import { indexTrace, outOfDate } from '../traceQueries';
 import { flushTraceSaves, loadProjectTrace, recordGuiDiagramUpdate, setTraceStorage } from '../traceStore';
@@ -11,19 +12,17 @@ import type { TraceFile } from '../../types/traceability';
 import type { BesserProject } from '../../types/project';
 
 /** A library class diagram, as the editor stores it. */
-const LIBRARY: ClassModelLike = {
-  elements: {
-    book: { id: 'book', type: 'Class', name: 'Book', owner: null },
-    title: { id: 'title', type: 'ClassAttribute', name: 'title', owner: 'book' },
-    pages: { id: 'pages', type: 'ClassAttribute', name: 'pages', owner: 'book' },
-    borrow: { id: 'borrow', type: 'ClassMethod', name: 'borrow()', owner: 'book' },
-    author: { id: 'author', type: 'Class', name: 'Author', owner: null },
-    authorName: { id: 'authorName', type: 'ClassAttribute', name: 'name', owner: 'author' },
-  },
-  relationships: {
-    writtenBy: { id: 'writtenBy', type: 'ClassBidirectional', source: { element: 'book', role: 'books' }, target: { element: 'author', role: 'author' } },
-  },
-};
+const LIBRARY: ClassModelLike = classModel(
+  [
+    cls('book', 'Book'),
+    attr('title', 'book', 'title'),
+    attr('pages', 'book', 'pages'),
+    method('borrow', 'book', 'borrow'),
+    cls('author', 'Author'),
+    attr('authorName', 'author', 'name'),
+  ],
+  [assoc('writtenBy', 'book', 'author', { sourceRole: 'books', targetRole: 'author' })],
+);
 
 const page = (id: string, name: string, components: GuiComponentLike[]) => ({
   id, name, frames: [{ component: { type: 'wrapper', components } }],
@@ -125,13 +124,13 @@ describe('recording GUI edits', () => {
     const gui = trace.artifacts.find((a) => isModelArtifact(a) && a.elementId === 'gui');
     expect(gui).toMatchObject({ elementType: 'GUIModel', name: 'Library GUI' });
     expect(linksOf(trace)).toEqual([
-      ['Book', 'Table of Book', GUI_BINDING_RULE], ['Book', 'Borrow', GUI_BINDING_RULE], ['borrow()', 'Borrow', GUI_BINDING_RULE],
+      ['Book', 'Table of Book', GUI_BINDING_RULE], ['Book', 'Borrow', GUI_BINDING_RULE], ['borrow', 'Borrow', GUI_BINDING_RULE],
       // Each column from what it shows: an attribute, the association a lookup follows.
       ['title', 'title', GUI_BINDING_RULE], ['Book – Author', 'author', GUI_BINDING_RULE],
     ]);
     const [session] = trace.operations;
     expect(session.type).toBe('ModelingSession');
-    expect(session.reads.map((id) => nameOf(trace, id))).toEqual(['Book', 'borrow()', 'title', 'Book – Author']);
+    expect(session.reads.map((id) => nameOf(trace, id))).toEqual(['Book', 'borrow', 'title', 'Book – Author']);
     // The bound elements are filed under the class diagram, an attribute under its class.
     const title = trace.artifacts.find((a) => isModelArtifact(a) && a.elementId === 'title')!;
     expect(nameOf(trace, (title as { parentId: string }).parentId)).toBe('Book');
