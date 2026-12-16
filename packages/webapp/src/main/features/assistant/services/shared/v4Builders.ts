@@ -156,6 +156,9 @@ export function buildClassNode(opts: {
   };
 }
 
+/** Height an object box is drawn with: its links end at this edge, so it must not be larger. */
+export const objectNodeHeight = (attributeCount: number): number => 40 + attributeCount * 30;
+
 /** Widest generated agent state. */
 const AGENT_NODE_MAX_WIDTH = 320;
 

@@ -151,8 +151,18 @@ function centerEditorViewport(getEditor: () => any, staleEditor?: unknown, delay
   setTimeout(fit, delayMs);
 }
 
-/** ELK-arrange a freshly generated class diagram; the unarranged model if layout fails. */
-async function layoutGeneratedClassDiagram(model: any): Promise<any> {
+/** Types whose generated diagrams the editor arranges; the other converters place their elements themselves. */
+const ARRANGED_DIAGRAM_TYPES = new Set([
+  'ClassDiagram',
+  'ObjectDiagram',
+  'StateMachineDiagram',
+  'AgentDiagram',
+  'UserDiagram',
+]);
+
+/** ELK-arrange a freshly generated diagram; the unarranged model if layout fails. */
+async function layoutGeneratedDiagram(model: any, diagramType: string): Promise<any> {
+  if (!ARRANGED_DIAGRAM_TYPES.has(diagramType)) return model;
   try {
     return await layoutModel(model);
   } catch (error) {
@@ -485,10 +495,9 @@ export function useModelInjection({
           if (newModelForTab && targetDiagramType === 'GUINoCodeDiagram') {
             markTextEditable(newModelForTab);
           }
-          // Freshly generated class diagram in a new tab -> ELK-arrange it
-          // before it is stored, so the new editor loads (and fits) the result.
-          if (targetDiagramType === 'ClassDiagram' && newModelForTab) {
-            newModelForTab = await layoutGeneratedClassDiagram(newModelForTab);
+          // Arranged before it is stored, so the new editor loads (and fits) the result.
+          if (newModelForTab) {
+            newModelForTab = await layoutGeneratedDiagram(newModelForTab, targetDiagramType);
           }
 
           const created = await dispatch(
@@ -572,7 +581,10 @@ export function useModelInjection({
               ? reuseExistingClassIds(command.systemSpec, currentModel, { guessRenames: !mergeIntoCurrent })
               : command.systemSpec;
           const built = converter.convertCompleteSystem(spec);
-          return mergeIntoCurrent ? mergeSystemIntoModel(currentModel, placeBelow(built, currentModel)) : built;
+          if (!mergeIntoCurrent) return built;
+          // Only the added part is arranged. Its routes would not survive the move below the existing content.
+          const arranged = { ...(await layoutGeneratedDiagram(built, targetDiagramType)), edges: built.edges };
+          return mergeSystemIntoModel(currentModel, placeBelow(arranged, currentModel));
         };
 
         switch (command.action) {
@@ -784,10 +796,9 @@ export function useModelInjection({
               },
             );
           } else {
-            // A freshly generated complete class diagram is ELK-arranged.
-            // Incremental edits and merges keep their positions.
-            if (command.action === 'inject_complete_system' && targetDiagramType === 'ClassDiagram' && !mergeIntoCurrent) {
-              newModel = await layoutGeneratedClassDiagram(newModel);
+            // A freshly generated complete diagram is ELK-arranged; incremental edits keep their positions.
+            if (command.action === 'inject_complete_system' && !mergeIntoCurrent) {
+              newModel = await layoutGeneratedDiagram(newModel, targetDiagramType);
             }
             assertTargetStillShown();
             if (liveEditor && liveEditor === editorRef.current && modelingServiceRef.current) {
