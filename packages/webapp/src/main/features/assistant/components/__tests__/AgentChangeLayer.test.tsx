@@ -93,6 +93,26 @@ describe('AgentChangeLayer', () => {
     expect(banner.textContent).toContain('Removed: Loan');
   });
 
+  it('outlines a wholly new diagram without a "New" on every element', async () => {
+    recordAgentIteration(PROJECT_ID, DIAGRAM_ID, model(), model(BOOK, MEMBER));
+    state.project = project(model(BOOK, MEMBER));
+
+    renderBoth();
+
+    await waitFor(() => expect(screen.getAllByTestId('agent-added-element')).toHaveLength(2));
+    expect(screen.queryByText('New')).toBeNull();
+    expect(screen.getByRole('region').textContent).toContain('Added: Book, Member');
+  });
+
+  it('labels what was added to a diagram that had content', async () => {
+    recordAgentIteration(PROJECT_ID, DIAGRAM_ID, model(BOOK), model(BOOK, MEMBER));
+    state.project = project(model(BOOK, MEMBER));
+
+    renderBoth();
+
+    await waitFor(() => expect(screen.getAllByText('New')).toHaveLength(1));
+  });
+
   it('clears the marks and leaves the model alone', async () => {
     recordAgentIteration(PROJECT_ID, DIAGRAM_ID, BEFORE, AFTER);
     const current = project(AFTER);
