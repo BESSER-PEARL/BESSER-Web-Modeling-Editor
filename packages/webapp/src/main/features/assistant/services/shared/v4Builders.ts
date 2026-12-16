@@ -156,7 +156,7 @@ export function buildClassNode(opts: {
   };
 }
 
-/** Widest generated agent state. The modeling agent spaces states with the same cap. */
+/** Widest generated agent state. */
 const AGENT_NODE_MAX_WIDTH = 320;
 
 /**
