@@ -12,6 +12,7 @@ import {
   readRunModelOutcome,
   recordRunResultModel,
   recordRunSeedModel,
+  withoutPlannedDiagrams,
   writeProjectLastRun,
 } from '../../../../shared/services/storage/specDrivenRunRecords';
 import { readChangeTarget } from '../../../assistant';
@@ -223,6 +224,31 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
     expect(stable.project.loadProject).toHaveBeenCalledWith('p1');
     // Synced at the pushed commit, its fingerprint taken once the editor settles on the new model.
     expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: 'c'.repeat(40), baselinePending: true });
+  });
+
+  it('asks nothing about the architecture planned during the run, and keeps it', async () => {
+    const before = { id: 'p1', name: 'Library', diagrams: {
+      ClassDiagram: [{ id: 'cd1', title: 'Classes', model: { version: '4.0.0', edges: [],
+        nodes: [{ id: 'cls-book', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book' } }] } }],
+    } };
+    const during = { ...before, diagrams: { ...before.diagrams, ComponentDiagram: [{ id: 'plan', title: 'Planned architecture',
+      plannedBy: 'run-1', model: { version: '4.0.0', edges: [],
+        nodes: [{ id: 'api', type: 'component', position: { x: 0, y: 0 }, data: { name: 'API, edited by the user' } }] } }] } } as never;
+    recordRunSeedModel(RUN_ID, modelFingerprint(before as never), {
+      withoutPlan: modelFingerprint(withoutPlannedDiagrams(before as never)) });
+    post.mockResolvedValue(response({ project: { ...before, currentDiagramIndices: { ClassDiagram: 0 }, diagrams: {
+      ClassDiagram: [{ id: 'cd1', title: 'Classes', model: { version: '4.0.0', edges: [], nodes: [
+        { id: 'cls-loan', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Loan' } }] } }] } } }));
+
+    const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: during }));
+    await act(async () => {
+      await result.current.dialog.push({ useExisting: true, repoName: 'library', isPrivate: true });
+    });
+
+    expect(confirm.fn).not.toHaveBeenCalled();
+    const taken = storeRepoModelAsProject.mock.calls[0][0] as unknown as Record<string, any>;
+    expect(taken.diagrams.ClassDiagram[0].model.nodes.map((n: { id: string }) => n.id)).toEqual(['cls-loan']);
+    expect(taken.diagrams.ComponentDiagram).toEqual((during as Record<string, any>).diagrams.ComponentDiagram);
   });
 
   it("takes only the run's class diagram: the rest of the project stays the editor's", async () => {

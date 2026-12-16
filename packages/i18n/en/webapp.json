@@ -1801,7 +1801,9 @@
       },
       "architecture": {
         "title": "Planned architecture",
-        "updated": "This edit changes the architecture.",
+        "inProject": "In the project as a component diagram.",
+        "duringRun": "Not what you want? Stop the run. Changes you make to the diagram now count from the next run.",
+        "updated": "This edit plans a change to the architecture.",
         "unchanged": "This edit leaves the architecture as it is.",
         "failed": "The run could not plan the architecture and went on without a plan.",
         "add": "Add the diagram to the project",
@@ -4573,7 +4575,7 @@
     },
     "planArchitecture": {
       "label": "Plan the architecture before generating",
-      "hint": "Spec-Driven runs plan the app's components first, write the code to that plan, and add it to the project as a component diagram."
+      "hint": "Spec-Driven runs plan the app's components first, add that plan to the project as a component diagram, and write the code to it."
     },
     "clear": {
       "button": "Clear",

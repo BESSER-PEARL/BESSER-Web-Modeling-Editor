@@ -70,7 +70,7 @@ import { isTraceabilityEnabled, projectRequirements, traceActorName } from '../.
 import { addPlannedDiagram } from '../plannedArchitecture';
 import { newRunTraceState, noteRunEvent, recordRunInTrace, type RunTraceState } from '../runTrace';
 import { getProjectGitHubLink, modelContentFingerprint, modelFingerprint } from '../../../shared/services/storage/projectGitHubLink';
-import { recordProjectRunRequest, recordRunSeedModel } from '../../../shared/services/storage/specDrivenRunRecords';
+import { recordProjectRunRequest, recordRunSeedModel, withoutPlannedDiagrams } from '../../../shared/services/storage/specDrivenRunRecords';
 import {
   SseHttpError,
   SseStallError,
@@ -679,6 +679,12 @@ export function useSpecDrivenTrigger(
           // Pure card-state events — fully handled by the slice reducer.
           return;
         }
+        case 'architecture': {
+          // At the start of the run, so the user can look at the plan and stop the run when it is wrong.
+          const runId = currentRunIdRef.current;
+          if (runId && run.projectId) void dispatch(addPlannedDiagram(run.projectId, runId, event.plan, event.diagram));
+          return;
+        }
         case 'cost': {
           lastCostRef.current = event.usd;
           return;
@@ -764,9 +770,8 @@ export function useSpecDrivenTrigger(
             );
             writeProjectLastRun(run.projectId, doneRunId, finishedAt);
           }
-          // A newly planned architecture joins the project as a diagram of its own; a changed one
-          // replaces a diagram the user may have edited, so the card offers it.
-          if (doneRunId && event.architecture?.status === 'planned') {
+          // For a run whose `architecture` event this editor missed; otherwise the diagram was handed over then.
+          if (doneRunId && event.architecture) {
             void dispatch(addPlannedDiagram(run.projectId, doneRunId, event.architecture));
           }
           // A whole result of a project: a linked one may push it to GitHub.
@@ -1321,6 +1326,9 @@ export function useSpecDrivenTrigger(
       const seedContext = () => ({
         baseCommitSha: getProjectGitHubLink(seedProject.id)?.baseCommitSha,
         content: modelContentFingerprint(seedProject),
+        ...(project.settings?.planArchitecture === true && {
+          withoutPlan: modelFingerprint(withoutPlannedDiagrams(seedProject)),
+        }),
       });
 
       // Reserve the GLOBAL run slot as `preparing`. All code from the guard

@@ -6,6 +6,7 @@
  * and renders them into the existing assistant chat message list.
  */
 
+import type { PlannedDiagram } from '../../shared/api/specDriven';
 import type { LlmProviderId } from '../../shared/services/llmKeyStorage';
 
 // Every provider a run can use (LLM_PROVIDERS); the SSE client maps 'local' to
@@ -330,6 +331,14 @@ export interface DoneEvent {
   trace?: unknown;
 }
 
+/** The architecture plan, as soon as it is settled: `done` repeats `plan` at the end. Mirrors `ArchitectureEvent`. */
+export interface ArchitectureEvent {
+  event: 'architecture';
+  plan: PlannedArchitecture;
+  /** The Component diagram of a `planned` or `updated` plan: a stopped or failed run keeps none on the server. */
+  diagram?: PlannedDiagram | null;
+}
+
 /** Mirrors `PlannedArchitecture` in the backend's `sse_events.py`. */
 export interface PlannedArchitecture {
   /** `planned`: a new diagram; `updated`: the project's planned diagram, changed; `unchanged`: it still
@@ -342,6 +351,13 @@ export interface PlannedArchitecture {
   plannedBy?: string | null;
   replaces?: string | null;
 }
+
+/** Whether `value`, off the wire or out of a stored conversation, is a diagram that can join the project. */
+export const isPlannedDiagram = (value: unknown): value is PlannedDiagram => {
+  const { id, title, model, plannedBy } = (value ?? {}) as Partial<PlannedDiagram>;
+  return [id, title, plannedBy].every((text) => typeof text === 'string' && text !== '')
+    && Array.isArray((model as { nodes?: unknown } | undefined)?.nodes);
+};
 
 /** Whether `value`, off the wire or out of a stored conversation, is a plan the run card can show. */
 export const isPlannedArchitecture = (value: unknown): value is PlannedArchitecture => {
@@ -375,6 +391,7 @@ export type SpecDrivenEvent = (
   | ToolFinishedEvent
   | CostEvent
   | FindingsEvent
+  | ArchitectureEvent
   | DoneEvent
   | SpecDrivenErrorEvent
 ) & {
@@ -631,6 +648,8 @@ export interface SpecDrivenMessageState {
   updatedModel?: { changes: string[] };
   /** The architecture the run planned (`settings.planArchitecture`). */
   architecture?: PlannedArchitecture;
+  /** Its diagram, until the run is done and the server keeps it. */
+  plannedDiagram?: PlannedDiagram;
   /** Total LLM tokens this run consumed. NOT shown as a headline number —
    * it is a cumulative sum that re-counts context re-sent each turn, so it
    * overstates effort. Kept only for the deterministic-split badge's tooltip. */

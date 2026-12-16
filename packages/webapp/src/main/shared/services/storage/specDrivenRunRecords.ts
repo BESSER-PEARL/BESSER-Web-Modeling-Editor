@@ -15,7 +15,7 @@ import {
   localStorageSpecDrivenRunRequestPrefix,
   localStorageSpecDrivenRunSeedModels,
 } from '../../constants/constant';
-import type { BesserProject } from '../../types/project';
+import { diagramHasContent, type BesserProject } from '../../types/project';
 import { llmKeyRedactor } from '../llmKeyStorage';
 import { archiveTtlSeconds, peekServerSpecDrivenConfig } from '../specDrivenConfig';
 import { getProjectGitHubLink, modelContentFingerprint, modelFingerprint } from './projectGitHubLink';
@@ -145,7 +145,22 @@ export interface RunSeedContext {
   baseCommitSha?: string;
   /** `modelContentFingerprint` of the model. */
   content?: string;
+  /** `modelFingerprint` of the model without planned diagrams (`withoutPlannedDiagrams`), on a run that plans one. */
+  withoutPlan?: string;
 }
+
+/**
+ * `project` without the Component diagrams a run planned, and without empty Component tabs, which such a diagram
+ * takes: what a run's class model is compared on. The planned diagram arrives, and may be edited or deleted,
+ * while the run goes on; that is no change to the model the run works from.
+ */
+export const withoutPlannedDiagrams = (project: BesserProject): BesserProject => ({
+  ...project,
+  diagrams: {
+    ...project.diagrams,
+    ComponentDiagram: (project.diagrams?.ComponentDiagram ?? []).filter((d) => !d.plannedBy && diagramHasContent(d)),
+  },
+});
 
 type RunSeedEntry = [string, string, RunSeedContext?];
 
@@ -178,6 +193,10 @@ export interface RunModelOutcome {
   resultContent?: string;
   /** The run card folds the offer to one line: the user said "Not now", or kept their model on a push. */
   closed?: boolean;
+  /** `resultContent` without planned diagrams. */
+  resultWithoutPlan?: string;
+  /** The run's planned diagram was put in the project once: if it is gone, the user deleted it. */
+  planHandedOver?: boolean;
 }
 
 type StoredRunModelOutcome = RunModelOutcome & { at: number };
@@ -215,9 +234,19 @@ export function readRunModelOutcome(runId: string): RunModelOutcome {
   return outcome;
 }
 
-/** Remember that the project now holds run `runId`'s own model. */
-export function recordRunResultModel(runId: string, content: string): void {
-  writeRunModelOutcome(runId, { resultContent: content });
+/** Remember that the project now holds run `runId`'s own model; `withoutPlan`: the same without planned diagrams. */
+export function recordRunResultModel(runId: string, content: string, withoutPlan?: string): void {
+  writeRunModelOutcome(runId, { resultContent: content, resultWithoutPlan: withoutPlan });
+}
+
+/** Remember that `project` now holds run `runId`'s own model. */
+export function recordRunResult(runId: string, project: BesserProject): void {
+  recordRunResultModel(runId, modelContentFingerprint(project), modelContentFingerprint(withoutPlannedDiagrams(project)));
+}
+
+/** Remember that run `runId`'s planned diagram was put in the project. */
+export function recordPlanHandedOver(runId: string): void {
+  writeRunModelOutcome(runId, { planHandedOver: true });
 }
 
 /** Fold the offer of run `runId`'s model on its card to one line. */
@@ -251,6 +280,7 @@ export function projectHoldsRunSeed(runId: string, project: BesserProject): bool
   if (seed && seed === modelFingerprint(project)) return true;
   const link = getProjectGitHubLink(project.id);
   const started = readRunSeed(runId);
+  if (started.withoutPlan && started.withoutPlan === modelFingerprint(withoutPlannedDiagrams(project))) return true;
   return !!(
     link?.syncedModel
     && !link.baselinePending
@@ -262,6 +292,7 @@ export function projectHoldsRunSeed(runId: string, project: BesserProject): bool
 
 /** Whether the project holds run `runId`'s own model, as the editor took it, unedited since. */
 export function projectHoldsRunResult(runId: string, project: BesserProject): boolean {
-  const result = readRunModelOutcome(runId).resultContent;
-  return result !== undefined && result === modelContentFingerprint(project);
+  const { resultContent, resultWithoutPlan } = readRunModelOutcome(runId);
+  return (resultContent !== undefined && resultContent === modelContentFingerprint(project))
+    || (resultWithoutPlan !== undefined && resultWithoutPlan === modelContentFingerprint(withoutPlannedDiagrams(project)));
 }

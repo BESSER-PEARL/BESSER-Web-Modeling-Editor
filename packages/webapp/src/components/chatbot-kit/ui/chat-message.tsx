@@ -1381,18 +1381,25 @@ function RunModelOfferPanel({
 function PlannedArchitecturePanel({
   runId,
   plan,
-  expired,
+  diagram,
+  running = false,
+  expired = false,
 }: {
   runId: string | undefined
   plan: PlannedArchitecture
-  expired: boolean
+  /** Its diagram while the card holds it: until the run is done, or for good when it was stopped or failed. */
+  diagram?: SpecDrivenMessageState["plannedDiagram"]
+  running?: boolean
+  expired?: boolean
 }) {
   const { t } = useTranslation()
-  const { state, busy, take, open } = usePlannedDiagram(runId, plan)
+  const { state, busy, take, open } = usePlannedDiagram(runId, plan, diagram)
   const title = t("assistant.runCard.architecture.title", { defaultValue: "Planned architecture" })
   const note = {
-    planned: undefined,
-    updated: t("assistant.runCard.architecture.updated", { defaultValue: "This edit changes the architecture." }),
+    planned: state === "held"
+      ? t("assistant.runCard.architecture.inProject", { defaultValue: "In the project as a component diagram." })
+      : undefined,
+    updated: t("assistant.runCard.architecture.updated", { defaultValue: "This edit plans a change to the architecture." }),
     unchanged: t("assistant.runCard.architecture.unchanged", {
       defaultValue: "This edit leaves the architecture as it is.",
     }),
@@ -1406,6 +1413,13 @@ function PlannedArchitecturePanel({
       <p className="font-medium text-foreground">{title}</p>
       {note ? <p className="text-muted-foreground">{note}</p> : null}
       {plan.components.length ? <p className="text-muted-foreground">{plan.components.join(", ")}</p> : null}
+      {running && plan.status !== "failed" ? (
+        <p className="text-muted-foreground">
+          {t("assistant.runCard.architecture.duringRun", {
+            defaultValue: "Not what you want? Stop the run. Changes you make to the diagram now count from the next run.",
+          })}
+        </p>
+      ) : null}
       {state === "held" ? (
         <Button type="button" size="xs" variant="outline" onClick={open}>
           {t("assistant.runCard.architecture.open", { defaultValue: "Open the diagram" })}
@@ -1903,6 +1917,7 @@ function SpecDrivenCard({
     modelChanges,
     updatedModel,
     architecture,
+    plannedDiagram,
     detPct,
     aiPct,
     modPct,
@@ -2316,7 +2331,9 @@ function SpecDrivenCard({
             changedFileCount={changedFileCount ?? changedFiles?.length ?? 0}
           />
         ) : null}
-        {architecture ? <PlannedArchitecturePanel runId={runId} plan={architecture} expired={resultExpired} /> : null}
+        {architecture ? (
+          <PlannedArchitecturePanel runId={runId} plan={architecture} diagram={plannedDiagram} expired={resultExpired} />
+        ) : null}
         {updatedModel && runId && !resultExpired ? (
           <RunModelOfferPanel
             runId={runId}
@@ -2591,6 +2608,10 @@ function SpecDrivenCard({
             </span>
           ) : null}
         </div>
+      ) : null}
+
+      {architecture ? (
+        <PlannedArchitecturePanel runId={runId} plan={architecture} diagram={plannedDiagram} running={status === "running"} />
       ) : null}
 
       {checklist ? <SpecDrivenChecklist items={checklist} /> : null}

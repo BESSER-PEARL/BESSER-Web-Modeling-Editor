@@ -1,4 +1,4 @@
-/** The run card says what became of the architecture plan, and opens, adds or updates its diagram. */
+/** The run card says what became of the architecture plan, from the start of the run, and opens, adds or updates its diagram. */
 import React from 'react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
@@ -31,12 +31,12 @@ const version = (plannedBy: string, name: string) =>
 
 let project: BesserProject;
 
-async function renderCard(architecture?: PlannedArchitecture) {
+async function renderCard(architecture?: PlannedArchitecture, more: Partial<SpecDrivenMessageState> = {}) {
   ProjectStorageRepository.saveProject(project);
   const store = configureStore({ reducer: { workspace: workspaceReducer, specDriven: specDrivenReducer } });
   await store.dispatch(loadProjectThunk(project.id));
   const card: SpecDrivenMessageState = {
-    runId: RUN_ID, phases: [], warnings: [], text: '', status: 'done', fileName: 'app.zip', isZip: true, architecture,
+    runId: RUN_ID, phases: [], warnings: [], text: '', status: 'done', fileName: 'app.zip', isZip: true, architecture, ...more,
   };
   render(
     <Provider store={store}>
@@ -98,6 +98,40 @@ describe('the planned architecture on the run card', () => {
     fireEvent.click(update);
     await screen.findByRole('button', { name: 'Open the diagram' });
     expect(nameOf(ProjectStorageRepository.loadProject(project.id)!)).toBe('New');
+  });
+
+  const duringRun = 'Changes you make to the diagram now count from the next run.';
+  const planned: PlannedArchitecture = {
+    status: 'planned', components: ['FastAPI backend'], diagramId: 'plan', plannedBy: 'run-1' };
+
+  it('is there while the run goes on: the diagram is in the project and opens', async () => {
+    project.diagrams.ComponentDiagram = [version('run-1', 'FastAPI backend')];
+    const store = await renderCard(planned, { status: 'running' });
+    expect(region()!.textContent).toContain('In the project as a component diagram.');
+    expect(region()!.textContent).toContain(duringRun);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the diagram' }));
+    await waitFor(() => expect(store.getState().workspace.activeDiagram?.id).toBe('plan'));
+  });
+
+  it('offers a changed version during the run from what the event carried, and asks first', async () => {
+    project.diagrams.ComponentDiagram = [version('run-1', 'Old')];
+    confirm.mockResolvedValue(true);
+    await renderCard({ ...planned, status: 'updated', plannedBy: 'run-2', replaces: 'run-1' },
+      { status: 'running', plannedDiagram: version('run-2', 'New') as never });
+    fireEvent.click(screen.getByRole('button', { name: 'Update the diagram' }));
+    await screen.findByRole('button', { name: 'Open the diagram' });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(get).not.toHaveBeenCalled();
+    expect(nameOf(ProjectStorageRepository.loadProject(project.id)!)).toBe('New');
+  });
+
+  it('on a run that failed, keeps the plan without saying anything was built to it', async () => {
+    await renderCard(planned, { status: 'error', plannedDiagram: version('run-1', 'FastAPI backend') as never });
+    expect(region()!.textContent).not.toContain(duringRun);
+    expect(region()!.textContent).not.toMatch(/built|follow/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Add the diagram to the project' }));
+    await screen.findByRole('button', { name: 'Open the diagram' });
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('says that planning failed, with nothing to click', async () => {

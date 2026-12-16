@@ -1801,7 +1801,9 @@
       },
       "architecture": {
         "title": "Arquitectura planificada",
-        "updated": "Aquesta edició canvia l'arquitectura.",
+        "inProject": "Al projecte, com a diagrama de components.",
+        "duringRun": "No és el que vols? Atura l'execució. Els canvis que facis ara al diagrama compten a partir de la propera execució.",
+        "updated": "Aquesta edició planifica un canvi en l'arquitectura.",
         "unchanged": "Aquesta edició deixa l'arquitectura com està.",
         "failed": "L'execució no ha pogut planificar l'arquitectura i ha continuat sense pla.",
         "add": "Afegeix el diagrama al projecte",
@@ -4573,7 +4575,7 @@
     },
     "planArchitecture": {
       "label": "Planificar l'arquitectura abans de generar",
-      "hint": "Les execucions Spec-Driven planifiquen primer els components de l'aplicació, escriuen el codi segons aquest pla i l'afegeixen al projecte com a diagrama de components."
+      "hint": "Les execucions Spec-Driven planifiquen primer els components de l'aplicació, afegeixen aquest pla al projecte com a diagrama de components i escriuen el codi seguint-lo."
     },
     "clear": {
       "button": "Esborra",

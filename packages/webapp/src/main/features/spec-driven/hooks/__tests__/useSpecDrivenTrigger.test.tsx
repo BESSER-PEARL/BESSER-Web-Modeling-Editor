@@ -710,13 +710,17 @@ describe('useSpecDrivenTrigger — whether the run is traced', () => {
 });
 
 describe('useSpecDrivenTrigger — the planned architecture', () => {
-  const architecture = { status: 'planned' as const, components: ['FastAPI backend'], diagramId: 'plan', plannedBy: 'run-1' };
+  const RUN = 'a'.repeat(32);
+  const plan = { status: 'planned' as const, components: ['FastAPI backend'], diagramId: 'plan', plannedBy: 'run-1' };
+  const diagram = { id: 'plan', title: 'Planned architecture', model: { nodes: [] }, plannedBy: 'run-1' };
+  const early = { event: 'architecture' as const, plan, diagram };
+  const start = HAPPY_EVENTS[0];
+  const done = HAPPY_EVENTS[HAPPY_EVENTS.length - 1];
 
-  async function run(planning: boolean, planned?: Omit<typeof architecture, 'status'> & { status: 'planned' | 'updated' }) {
+  async function run(planning: boolean, events: SpecDrivenEvent[]) {
     const add = vi.mocked(plannedArchitecture.addPlannedDiagram).mockReset().mockReturnValue(async () => {});
     setSessionKey();
-    _mockController.events = HAPPY_EVENTS.map((event) =>
-      event.event === 'done' && planned ? { ...event, architecture: planned } : event);
+    _mockController.events = events;
     const onRunFinished = vi.fn();
     const { apiRef } = renderHarness({ planning, onRunFinished });
     await act(async () => {
@@ -725,28 +729,28 @@ describe('useSpecDrivenTrigger — the planned architecture', () => {
     await waitFor(() => expect(onRunFinished).toHaveBeenCalledTimes(1));
     const sseClientModule = await import('../../services/specDrivenSseClient');
     const card = (apiRef.current!.getMessages() as any[]).find((message) => message.specDriven)!.specDriven;
-    const calls = add.mock.calls.map((call) => [...call]);
-    return { args: vi.mocked(sseClientModule.startSpecDrivenRun).mock.calls[0][0], calls, card };
+    return { args: vi.mocked(sseClientModule.startSpecDrivenRun).mock.calls[0][0], calls: add.mock.calls.map((call) => [...call]), card };
   }
 
   it('asks for no plan unless the project does', async () => {
-    const { args, calls, card } = await run(false);
+    const { args, calls, card } = await run(false, HAPPY_EVENTS);
     expect(args.planArchitecture).toBe(false);
     expect(calls).toEqual([]);
     expect('architecture' in card).toBe(false);
   });
 
-  it('asks for a plan and adds the new diagram when the run ends', async () => {
-    const { args, calls, card } = await run(true, architecture);
+  it('hands the diagram to the project on the early event, and again at the end for an editor that missed it', async () => {
+    const { args, calls, card } = await run(true, [start, early, { ...done, architecture: plan } as SpecDrivenEvent]);
     expect(args.planArchitecture).toBe(true);
-    expect(calls).toEqual([['test-project', 'a'.repeat(32), architecture]]);
-    expect(card.architecture).toEqual(architecture);
+    expect(calls).toEqual([['test-project', RUN, plan, diagram], ['test-project', RUN, plan]]);
+    expect(card.architecture).toEqual(plan);
+    expect(card.plannedDiagram).toBeUndefined();
   });
 
-  it('leaves a changed diagram to the run card', async () => {
-    const { calls, card } = await run(true, { ...architecture, status: 'updated' });
-    expect(calls).toEqual([]);
-    expect(card.architecture.status).toBe('updated');
+  it('a run that fails after planning keeps the plan and its diagram on the card', async () => {
+    const { calls, card } = await run(true, [start, early, { event: 'error', code: 'UPSTREAM_LLM', message: 'down' }]);
+    expect(calls).toEqual([['test-project', RUN, plan, diagram]]);
+    expect(card).toMatchObject({ status: 'error', architecture: plan, plannedDiagram: diagram });
   });
 });
 
