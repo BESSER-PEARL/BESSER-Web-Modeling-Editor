@@ -272,7 +272,7 @@ export const localStorageAssistantConversationPrefix = localStoragePrefix + 'ass
 export const sessionStorageAssistantSessionId = 'besser-assistant-session-id';
 // Per-tab `?demo=` token; never localStorage, a demo must not outlive the tab.
 export const sessionStorageDemoToken = 'besser-demo-token';
-// Set when a stale lazy chunk forced one reload this tab (no reload loop).
+// The build whose stale lazy chunk last reloaded this tab (no reload loop).
 export const sessionStorageChunkReloaded = localStoragePrefix + 'chunkReloaded';
 // The tab's run principal (`X-BESSER-Principal`): it owns the Spec-Driven runs the tab starts or imports.
 export const sessionStorageRunPrincipal = localStoragePrefix + 'run_principal';

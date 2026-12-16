@@ -28,17 +28,23 @@ describe('tab storage', () => {
     expect(readPilotParticipant()).toBe('P1');
   });
 
-  it('allows one chunk reload per tab', () => {
-    expect(claimChunkReload()).toBe(true);
-    expect(sessionStorage.getItem(sessionStorageChunkReloaded)).toBe('1');
-    expect(claimChunkReload()).toBe(false);
+  it('allows one chunk reload per build', () => {
+    expect(claimChunkReload('/assets/index-A.js')).toBe(true);
+    expect(sessionStorage.getItem(sessionStorageChunkReloaded)).toBe('/assets/index-A.js');
+    expect(claimChunkReload('/assets/index-A.js')).toBe(false);
+  });
+
+  it('allows a tab kept open over a second deploy to reload again', () => {
+    expect(claimChunkReload('/assets/index-A.js')).toBe(true);
+    expect(claimChunkReload('/assets/index-B.js')).toBe(true);
+    expect(claimChunkReload('/assets/index-B.js')).toBe(false);
   });
 
   it('still allows the reload when storage fails', () => {
     vi.spyOn(sessionStorage, 'getItem').mockImplementation(() => {
       throw new Error('private mode');
     });
-    expect(claimChunkReload()).toBe(true);
+    expect(claimChunkReload('/assets/index-A.js')).toBe(true);
   });
 });
 
