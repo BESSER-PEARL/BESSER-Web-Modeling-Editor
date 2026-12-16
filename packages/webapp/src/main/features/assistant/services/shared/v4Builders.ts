@@ -156,10 +156,15 @@ export function buildClassNode(opts: {
   };
 }
 
+/** Height an object box is drawn with: its links end at this edge, so it must not be larger. */
+export const objectNodeHeight = (attributeCount: number): number => 40 + attributeCount * 30;
+
+/** Widest generated agent state. */
+const AGENT_NODE_MAX_WIDTH = 320;
+
 /**
- * Estimate the rendered width of an agent state/intent from its longest
- * text line (~8px per character + padding, matching editor font metrics).
- * The editor auto-sizes elements, so we must match to avoid overlaps.
+ * Estimate the width of an agent state from its longest text line (~8px per
+ * character + padding). A longer line ends in an ellipsis, with the full text on hover.
  */
 export function estimateAgentNodeWidth(texts: Array<string | undefined>, baseWidth: number): number {
   let maxW = baseWidth;
@@ -169,7 +174,7 @@ export function estimateAgentNodeWidth(texts: Array<string | undefined>, baseWid
       maxW = Math.max(maxW, estimated);
     }
   }
-  return Math.max(maxW, baseWidth);
+  return Math.min(maxW, AGENT_NODE_MAX_WIDTH);
 }
 
 /**

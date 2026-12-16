@@ -1326,16 +1326,19 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             )}
             <div className="relative min-h-0 flex-1 overflow-hidden">
               {children}
-              {location.pathname === '/' && <ModelAttributionLayer />}
-              {location.pathname === '/' && <AgentChangeLayer />}
-              {location.pathname === '/' && <ModelFocusLayer />}
               {location.pathname === '/' && <QualityCheckFindingsPanel diagramKey={diagram?.id} />}
-              {location.pathname === '/' && <RepoChangePreview />}
-              {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
-              <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2 px-4">
-                <ModelProposalBanner />
-                {location.pathname === '/' && <ModelAttributionBanner />}
-                {location.pathname === '/' && <AgentChangeBanner />}
+              {/* Marks and notices on the canvas end where the properties panel starts. */}
+              <div className="pointer-events-none absolute inset-y-0 left-0 right-[var(--besser-properties-panel-width,0px)] overflow-hidden">
+                {location.pathname === '/' && <ModelAttributionLayer />}
+                {location.pathname === '/' && <AgentChangeLayer />}
+                {location.pathname === '/' && <ModelFocusLayer />}
+                {location.pathname === '/' && <RepoChangePreview />}
+                {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
+                <div className="pointer-events-none absolute left-0 top-3 z-20 flex w-full min-w-80 flex-col items-center gap-2 px-4">
+                  <ModelProposalBanner />
+                  {location.pathname === '/' && <ModelAttributionBanner />}
+                  {location.pathname === '/' && <AgentChangeBanner />}
+                </div>
               </div>
             </div>
 
