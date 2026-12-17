@@ -96,8 +96,11 @@ export function useAgentChangeMarks() {
       const owner = items.get(id)?.ownerId;
       return !(owner && marks.get(owner)?.kind === 'added');
     });
+    // Where every element came with the last edit, a "New" on each says nothing and hides the names below it.
+    const isNew = (id: string) => marks.get(id)?.kind === 'added' && marks.get(id)?.age === 0;
+    const allNew = ghosts.size === 0 && [...items].every(([id, { kind }]) => kind !== 'node' || isNew(id));
     const label = (id: string) => (items.get(id)?.kind === 'edge' ? relationshipName(id, items) : elementName(id, items));
-    return { projectId: currentProject?.id, diagramId: diagram?.id, items, iterations, drawn, ghosts: [...ghosts.values()], label };
+    return { projectId: currentProject?.id, diagramId: diagram?.id, items, iterations, drawn, ghosts: [...ghosts.values()], label, allNew };
   }, [model, iterations, currentProject?.id, diagram?.id]);
 }
 
@@ -112,7 +115,7 @@ function referenceElement(items: Map<string, ModelItem>): { id: string; bounds: 
 
 export const AgentChangeLayer: React.FC = () => {
   const { t } = useTranslation();
-  const { items, drawn, ghosts } = useAgentChangeMarks();
+  const { items, drawn, ghosts, allNew } = useAgentChangeMarks();
   const layer = useRef<HTMLDivElement>(null);
   const reference = useMemo(() => (ghosts.length ? referenceElement(items) : undefined), [ghosts.length, items]);
   const tracked = useMemo(
@@ -143,7 +146,7 @@ export const AgentChangeLayer: React.FC = () => {
         if (points) {
           return (
             <div key={id} className="absolute inset-0" style={style}>
-              <RelationshipMark testId={`agent-${kind}-relationship`} color={color} label={age === 0 ? chipLabel(kind) : null} points={points} />
+              <RelationshipMark testId={`agent-${kind}-relationship`} color={color} label={!allNew && age === 0 ? chipLabel(kind) : null} points={points} />
             </div>
           );
         }
@@ -151,7 +154,7 @@ export const AgentChangeLayer: React.FC = () => {
         return (
           <div key={id} className="absolute inset-0" style={style}>
             <ElementMark testId={`agent-${kind}-element`} color={color} box={box} />
-            {age === 0 && (
+            {!allNew && age === 0 && (
               <Chip
                 label={chipLabel(kind)}
                 color={color}
