@@ -1333,8 +1333,17 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                 {location.pathname === '/' && <AgentChangeLayer />}
                 {location.pathname === '/' && <ModelFocusLayer />}
                 {location.pathname === '/' && <RepoChangePreview />}
-                {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
-                <div className="pointer-events-none absolute left-0 top-3 z-20 flex w-full min-w-80 flex-col items-center gap-2 px-4">
+                {/* Between the palette and the open assistant popup, whose buttons and theirs stay within reach;
+                    over the palette only where the window is too narrow for both. */}
+                <div
+                  data-canvas-notices
+                  className="pointer-events-none absolute top-3 z-20 flex min-w-80 flex-col items-center gap-2 px-4"
+                  style={{
+                    left: 'clamp(0px, 100% - var(--besser-assistant-panel-width, 0px) - 20rem, var(--besser-palette-width, 0px))',
+                    right: 'var(--besser-assistant-panel-width, 0px)',
+                  }}
+                >
+                  {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
                   <ModelProposalBanner />
                   {location.pathname === '/' && <ModelAttributionBanner />}
                   {location.pathname === '/' && <AgentChangeBanner />}
