@@ -20,13 +20,15 @@ export const writePilotParticipant = (label: string): void =>
   window.sessionStorage.setItem(sessionStoragePilotParticipant, label);
 
 /**
- * True when a stale lazy chunk may reload the page: once per tab, recorded
- * here. Without storage it is always true (once per page lifetime instead).
+ * True when a stale lazy chunk of `build` may reload the page: once per build
+ * in this tab, recorded here. A tab kept open over several deploys reloads
+ * after each, and a broken deploy, which serves the same build again, does not
+ * loop. Without storage it is always true (once per page lifetime instead).
  */
-export function claimChunkReload(): boolean {
+export function claimChunkReload(build: string): boolean {
   try {
-    if (sessionStorage.getItem(sessionStorageChunkReloaded) === '1') return false;
-    sessionStorage.setItem(sessionStorageChunkReloaded, '1');
+    if (sessionStorage.getItem(sessionStorageChunkReloaded) === build) return false;
+    sessionStorage.setItem(sessionStorageChunkReloaded, build);
   } catch {
     // private mode
   }
