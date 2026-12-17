@@ -283,6 +283,8 @@
       "rangeWholeNumber": "Whole numbers only",
       "rangeNotNumber": "Not a number",
       "rangeMinAboveMax": "Min must not be greater than Max",
+      "maxLength": "Maximum length (optional)",
+      "maxLengthWholeNumber": "Enter a whole number of at least 1",
       "visibility": "Visibility",
       "literalName": "Literal name",
       "name": "Attribute name",

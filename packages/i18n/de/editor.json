@@ -283,6 +283,8 @@
       "rangeWholeNumber": "Nur ganze Zahlen",
       "rangeNotNumber": "Keine Zahl",
       "rangeMinAboveMax": "Min darf nicht größer als Max sein",
+      "maxLength": "Maximale Länge (optional)",
+      "maxLengthWholeNumber": "Geben Sie eine ganze Zahl von mindestens 1 ein",
       "visibility": "Sichtbarkeit",
       "literalName": "Literalname",
       "name": "Attributname",
