@@ -87,7 +87,7 @@ export interface PortEdgeInput {
   target: string
   sourceHandle?: string | null
   targetHandle?: string | null
-  /** Curved edge: ports only, no route and no bends (`points` = both ends). */
+  /** Curved edge: live ports and, when needed, a live obstacle-clearing route. */
   curved?: boolean
   /** Stacked nodes connect top / bottom even when far apart sideways (BPMN message flows). */
   preferVertical?: boolean
@@ -1196,7 +1196,24 @@ export const computePortGeometry = (
     const tp = pointOnSide(st.tRect, st.target.side, st.target.pos)
     let points: LayoutPoint[]
     if (st.edge.curved) {
+      // Keep the original smooth curve where it is clear. For an obstructed
+      // curve, the obstacle router supplies a live corridor, never model bends.
       points = [sp, tp]
+      if (st.edge.source !== st.edge.target) {
+        const [c1, c2] = bezierControls(sp, st.source.side, tp, st.target.side)
+        const samples = Array.from({ length: CURVE_SAMPLES + 1 }, (_, i) => {
+          const u = i / CURVE_SAMPLES
+          const v = 1 - u
+          return {
+            x: v ** 3 * sp.x + 3 * v ** 2 * u * c1.x + 3 * v * u ** 2 * c2.x + u ** 3 * tp.x,
+            y: v ** 3 * sp.y + 3 * v ** 2 * u * c1.y + 3 * v * u ** 2 * c2.y + u ** 3 * tp.y,
+          }
+        })
+        const others = nearby(set, st.sRect, st.tRect, boxOfPoints(samples, 20))
+        if (routeCrosses(samples, others)) {
+          points = routeBetweenPorts(sp, st.source.side, tp, st.target.side, st.sRect, st.tRect, set, 0, moving)
+        }
+      }
     } else if (st.edge.source === st.edge.target) {
       const n = NORMAL[st.source.side]
       const nt = NORMAL[st.target.side]
@@ -1222,7 +1239,9 @@ export const computePortGeometry = (
     const so = st.source.shape ? outlinePoint(st.source.shape, st.sRect, st.source.side, st.source.pos) : sp
     const to = st.target.shape ? outlinePoint(st.target.shape, st.tRect, st.target.side, st.target.pos) : tp
     if (!samePoint(so, sp) || !samePoint(to, tp)) {
-      points = st.edge.curved ? [so, to] : simplifyOrthogonal([so, ...points, to])
+      points = st.edge.curved
+        ? [so, ...points.slice(1, -1), to]
+        : simplifyOrthogonal([so, ...points, to])
     }
     out.set(st.edge.id, {
       source: { x: so.x, y: so.y, side: st.source.side, pinned: st.source.pinned },

@@ -11,6 +11,8 @@ import {
 } from "../../lib/utils/autoLayout"
 
 import { computeFloatingLayout } from "../../lib/utils/floatingEdges"
+import { getCurvedPath } from "../../lib/edges/curvedPath"
+import { Position } from "@xyflow/react"
 import { routeOrthogonalEdges } from "../../lib/utils/orthogonalRouter"
 import { LANE_HEADER_WIDTH } from "../../lib/utils/bpmnConstraints"
 import { POOL_HEADER_WIDTH, SWIMLANE_MIN_HEIGHT } from "../../lib/hooks/useSwimlaneLayout"
@@ -299,6 +301,64 @@ describe("flow diagrams", () => {
     )
     const r = rects(out.nodes)
     expect(r.get("b")!.y).toBeGreaterThan(r.get("a")!.y + r.get("a")!.height - 1)
+  })
+})
+
+describe("agent transition visibility", () => {
+  const nodes = ["start", "left", "right", "join", "end"].map((id) =>
+    node(id, "AgentState", { data: { name: id, initial: id === "start" } })
+  )
+  const edges = [
+    edge("a", "start", "left", "AgentStateTransition", { name: "Begin" }),
+    edge("b", "start", "right", "AgentStateTransition", { name: "Alternative" }),
+    edge("c", "left", "join", "AgentStateTransition", { name: "Continue" }),
+    edge("d", "right", "join", "AgentStateTransition", { name: "Rejoin" }),
+    edge("e", "join", "end", "AgentStateTransition", { name: "Finish" }),
+    edge("f", "join", "start", "AgentStateTransition", { name: "Retry" }),
+  ]
+  const visible = (ns: Node[], es: Edge[]) => {
+    const layout = computeFloatingLayout(ns, es)
+    const boxes = rects(ns)
+    let intrusions = 0
+    const traces: { edge: Edge; points: P[] }[] = []
+    for (const e of es) {
+      const g = layout.get(e.id)!
+      const curve = getCurvedPath({
+        sourceX: g.source.x, sourceY: g.source.y, sourcePosition: g.source.side as Position,
+        targetX: g.target.x, targetY: g.target.y, targetPosition: g.target.side as Position,
+        bow: g.bow,
+        waypoints: g.points.length > 2 ? g.points : undefined,
+      })
+      const commands = [...curve.path.matchAll(/(?:M|C|L)\s*(-?[\d.]+),(-?[\d.]+)/g)]
+      const pts = commands.map((m) => ({ x: Number(m[1]), y: Number(m[2]) }))
+      traces.push({ edge: e, points: pts })
+      for (const n of ns) {
+        if (n.id === e.source || n.id === e.target) continue
+        if (routeHits(pts, boxes.get(n.id)!)) intrusions++
+      }
+    }
+    const crossings = traces.reduce((count, a, i) => count + traces.slice(i + 1).reduce((inner, b) => {
+      if ([a.edge.source, a.edge.target].some((id) => id === b.edge.source || id === b.edge.target)) return inner
+      for (let j = 1; j < a.points.length; j++) for (let k = 1; k < b.points.length; k++) {
+        const p = a.points[j - 1], q = a.points[j], r = b.points[k - 1], s = b.points[k]
+        const cross = (u: P, v: P, w: P) => (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x)
+        if (cross(p, q, r) * cross(p, q, s) < 0 && cross(r, s, p) * cross(r, s, q) < 0) return inner + 1
+      }
+      return inner
+    }, 0), 0)
+    return { intrusions, crossings }
+  }
+
+  it.each(["horizontal", "vertical"] as const)("keeps %s branching and feedback clear without changing transitions", async (strategy) => {
+    const before = visible(nodes, edges)
+    const out = await computeAutoLayout(nodes, edges, UMLDiagramType.AgentDiagram, { strategy })
+    expect(visible(out.nodes, out.edges).intrusions).toBe(0)
+    expect(visible(out.nodes, out.edges).crossings).toBeLessThanOrEqual(before.crossings)
+    expect(out.edges.map((e) => ({ id: e.id, name: e.data?.name, source: e.source, target: e.target })))
+      .toEqual(edges.map((e) => ({ id: e.id, name: e.data?.name, source: e.source, target: e.target })))
+    expect(out.nodes.map((n) => n.position)).toEqual(
+      (await computeAutoLayout(nodes, edges, UMLDiagramType.AgentDiagram, { strategy })).nodes.map((n) => n.position)
+    )
   })
 })
 

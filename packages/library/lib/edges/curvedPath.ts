@@ -24,6 +24,8 @@ export interface CurvedPathParams {
   targetY: number
   targetPosition: Position
   selfLoop?: boolean
+  /** Live obstacle-clearing corridor, not persisted waypoints. */
+  waypoints?: IPoint[]
   /** Offset added to both control points (bows a curve away from its siblings). */
   bow?: IPoint
   /** Where the label sits along the curve, 0..1 from the source. */
@@ -53,11 +55,34 @@ export const getCurvedPath = ({
   targetY,
   targetPosition,
   selfLoop = false,
+  waypoints,
   bow,
   labelAt = 0.5,
 }: CurvedPathParams): CurvedPath => {
   const s = { x: sourceX, y: sourceY }
   const t = { x: targetX, y: targetY }
+  if (!selfLoop && waypoints && waypoints.length > 2) {
+    // Round each corridor corner into two short, straight segments. The
+    // rounded polyline stays close to the obstacle router's clear path.
+    const radius = 8
+    let path = `M${sourceX},${sourceY}`
+    let previous = s
+    for (let i = 1; i < waypoints.length - 1; i++) {
+      const corner = waypoints[i]
+      const next = waypoints[i + 1]
+      const beforeLen = Math.hypot(corner.x - previous.x, corner.y - previous.y)
+      const afterLen = Math.hypot(next.x - corner.x, next.y - corner.y)
+      if (beforeLen < 0.01 || afterLen < 0.01) continue
+      const d = Math.min(radius, beforeLen / 3, afterLen / 3)
+      const enter = { x: corner.x + ((previous.x - corner.x) / beforeLen) * d, y: corner.y + ((previous.y - corner.y) / beforeLen) * d }
+      const leave = { x: corner.x + ((next.x - corner.x) / afterLen) * d, y: corner.y + ((next.y - corner.y) / afterLen) * d }
+      path += ` L${enter.x},${enter.y} Q${corner.x},${corner.y} ${leave.x},${leave.y}`
+      previous = leave
+    }
+    path += ` L${targetX},${targetY}`
+    const midpoint = waypoints[Math.floor(waypoints.length / 2)]
+    return { path, label: midpoint }
+  }
   if (!selfLoop) {
     const [c1, c2] = bezierControls(s, sourcePosition as PortSide, t, targetPosition as PortSide)
     if (bow) {
@@ -176,7 +201,7 @@ const sideTowards = (p: IPoint, q: IPoint): Position | undefined => {
  */
 export const curveEnds = (
   points: IPoint[],
-  floating: { source: { side: string }; target: { side: string }; bow?: IPoint; labelAt?: number },
+  floating: { source: { side: string }; target: { side: string }; points?: IPoint[]; bow?: IPoint; labelAt?: number },
   selfLoop: boolean
 ): CurvedPathParams => {
   const s = points[0]
@@ -190,6 +215,7 @@ export const curveEnds = (
     targetY: t.y,
     targetPosition: (preview && sideTowards(t, points[points.length - 2])) || (floating.target.side as Position),
     selfLoop,
+    waypoints: !preview && floating.points && floating.points.length > 2 ? floating.points : undefined,
     // A dragged end has left its bundle.
     bow: preview ? undefined : floating.bow,
     labelAt: preview ? undefined : floating.labelAt,

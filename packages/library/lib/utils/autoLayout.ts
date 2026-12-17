@@ -406,7 +406,8 @@ const containerPadding = (type: string | undefined): string => {
 
 const layeredOptions = (
   direction: "DOWN" | "RIGHT",
-  family: Family
+  family: Family,
+  agent = false
 ): LayoutOptions => {
   const structural = family === "structural"
   return {
@@ -416,8 +417,8 @@ const layeredOptions = (
     "elk.hierarchyHandling": "INCLUDE_CHILDREN",
     "elk.json.edgeCoords": "ROOT",
     "elk.portConstraints": "FREE",
-    "elk.spacing.nodeNode": structural ? "60" : "50",
-    "elk.layered.spacing.nodeNodeBetweenLayers": structural ? "90" : "70",
+    "elk.spacing.nodeNode": agent ? "100" : structural ? "60" : "50",
+    "elk.layered.spacing.nodeNodeBetweenLayers": agent ? "140" : structural ? "90" : "70",
     "elk.spacing.edgeNode": "25",
     "elk.layered.spacing.edgeNodeBetweenLayers": "25",
     "elk.spacing.edgeEdge": "15",
@@ -1390,7 +1391,8 @@ const layeredPipeline = async (
   nodes: Node[],
   edges: Edge[],
   family: Family,
-  direction: "DOWN" | "RIGHT"
+  direction: "DOWN" | "RIGHT",
+  agent = false
 ): Promise<{ nodes: Node[]; edges: Edge[] }> => {
   const prep = prepare(nodes, edges)
   const positional = modelOrder(prep.visible, direction)
@@ -1405,7 +1407,7 @@ const layeredPipeline = async (
       : flowOrder(positional, prep.nodeEdges, (n) => layerConstraintOf(n, prep.info))
   const roleOf = family === "structural" ? structuralEdgeRole : flowEdgeRole
   const plainEdges = prep.nodeEdges.map((edge) => ({ edge, role: roleOf(edge, prep.info) }))
-  const options = layeredOptions(direction, family)
+  const options = layeredOptions(direction, family, agent)
   const input: LayoutInput = {
     nodes: ordered,
     parentOf,
@@ -2144,7 +2146,7 @@ export const computeAutoLayout = async (
   } else {
     const direction =
       strategy === "horizontal" ? "RIGHT" : strategy === "vertical" ? "DOWN" : getLayoutDirection(diagramType)
-    result = await layeredPipeline(nodes, edges, family, direction)
+    result = await layeredPipeline(nodes, edges, family, direction, diagramType === UMLDiagramType.AgentDiagram)
   }
   const touched = new Set(
     result.edges.filter((e, i) => e !== edges[i]).map((e) => e.id)

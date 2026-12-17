@@ -77,6 +77,11 @@ Translation *strings* for both packages live outside the workspaces, in
   in ``store/`` and consumed via the context hooks in ``store/context.tsx``.
 - The public API (``besser-editor.tsx`` + ``index.tsx``) is the ONLY stable
   interface. Internal modules can change without notice.
+- Agent auto-layout uses extra ELK spacing for transition labels and feedback
+  corridors. Its curved transitions use continuous ports: when a direct curve
+  would cross another state, ``edgePorts.ts`` computes a live obstacle-clearing
+  corridor and ``curvedPath.ts`` draws it. Do not persist that route as model
+  points: after a node drag the curve must reroute from the new geometry.
 
 
 Web Application (``packages/webapp``)
