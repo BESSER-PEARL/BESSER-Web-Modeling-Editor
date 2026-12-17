@@ -211,7 +211,7 @@ export const AgentChangeBanner: React.FC = () => {
     <div
       role="region"
       aria-label={t('assistant.changes.title')}
-      className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur"
+      className="pointer-events-auto flex max-w-[min(42rem,100%)] items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur"
     >
       <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
       <div className="min-w-0 flex-1">

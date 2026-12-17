@@ -7,7 +7,7 @@
  * diagram switching via route navigation.
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowDown, Check, CircleHelp, Code, Flag, KeyRound, X } from 'lucide-react';
@@ -80,6 +80,11 @@ export const WELCOME_SUGGESTION_KEYS = [
   'assistant.welcome.suggestions.payment',
   'assistant.welcome.suggestions.stateMachine',
 ] as const;
+
+/** Width the open popup takes from the canvas's right edge, read by the notices in `WorkspaceShell`. */
+const ASSISTANT_PANEL_WIDTH_VAR = '--besser-assistant-panel-width';
+/** The popup's distance from that edge (`right-[15px]`). */
+const PANEL_EDGE_GAP = 15;
 
 /* ------------------------------------------------------------------ */
 /*  Props                                                              */
@@ -211,6 +216,22 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isVisible]);
+
+  /* ---- The notices on the canvas end where the open popup starts ---- */
+  useLayoutEffect(() => {
+    if (!isVisible) return;
+    const publish = () => {
+      const panel = containerRef.current?.querySelector<HTMLElement>('#assistant-widget-panel');
+      const width = panel ? panel.offsetWidth + PANEL_EDGE_GAP : 0;
+      document.documentElement.style.setProperty(ASSISTANT_PANEL_WIDTH_VAR, `${width}px`);
+    };
+    publish();
+    window.addEventListener('resize', publish);
+    return () => {
+      window.removeEventListener('resize', publish);
+      document.documentElement.style.setProperty(ASSISTANT_PANEL_WIDTH_VAR, '0px');
+    };
   }, [isVisible]);
 
   /* ---- Opening moves focus into the composer ---- */

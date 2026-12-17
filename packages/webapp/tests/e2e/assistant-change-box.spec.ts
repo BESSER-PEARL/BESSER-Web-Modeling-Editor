@@ -53,6 +53,28 @@ test.describe('What the assistant changed, next to the properties panel', () => 
       })
       .toBe(true);
   });
+
+  test('the box stands between the palette and the open assistant, its button within reach', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openFreshApp(page);
+    await createBlankProject(page, 'ChangeBoxAssistant_E2E');
+    await markNewClassesAndSelectOne(page);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.dispatchEvent(new Event('besser:toggle-agent-widget')));
+    const assistant = page.locator('#assistant-widget-panel');
+    await expect(assistant).toHaveAttribute('aria-hidden', 'false');
+
+    await expect
+      .poll(async () => {
+        const boxRect = (await box(page).boundingBox())!;
+        const assistantRect = (await assistant.boundingBox())!;
+        const paletteRect = (await page.getByRole('complementary', { name: 'Element palette' }).boundingBox())!;
+        return boxRect.x >= paletteRect.x + paletteRect.width && boxRect.x + boxRect.width <= assistantRect.x;
+      })
+      .toBe(true);
+    await box(page).getByRole('button', { name: 'Clear marks' }).click();
+    await expect(box(page)).toBeHidden();
+  });
 });
 
 /** Marks every stored class as added by the assistant; returns how many. */
