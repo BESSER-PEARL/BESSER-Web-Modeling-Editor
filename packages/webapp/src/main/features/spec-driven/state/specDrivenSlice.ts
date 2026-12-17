@@ -25,7 +25,7 @@
  */
 
 import { createSlice, type Dispatch, type PayloadAction } from '@reduxjs/toolkit';
-import { CHECKS_OFF_FIELD } from '../types';
+import { CHECKS_OFF_FIELD, isPlannedArchitecture, isPlannedDiagram } from '../types';
 import type {
   SpecDrivenChecklistItem,
   SpecDrivenErrorCode,
@@ -487,6 +487,14 @@ export function applySpecDrivenEvent(
       }
       return { ...card, phases };
     }
+    case 'architecture': {
+      if (!isPlannedArchitecture(event.plan)) return card;
+      return {
+        ...card,
+        architecture: event.plan,
+        plannedDiagram: isPlannedDiagram(event.diagram) ? event.diagram : undefined,
+      };
+    }
     case 'done': {
       const checksOff = readChecksOff(event[CHECKS_OFF_FIELD]);
       return {
@@ -566,6 +574,7 @@ export function applySpecDrivenEvent(
         ...(event.updatedModel && Array.isArray(event.updatedModel.changes) && {
           updatedModel: { changes: event.updatedModel.changes.filter((change) => typeof change === 'string') },
         }),
+        ...(isPlannedArchitecture(event.architecture) && { architecture: event.architecture, plannedDiagram: undefined }),
         status: 'done',
         step: undefined,
         // The run never auto-saves the artifact (consent fix) — the card

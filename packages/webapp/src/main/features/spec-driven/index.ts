@@ -13,4 +13,4 @@ export { canResumeSpecDrivenRun, useSpecDrivenTrigger } from './hooks/useSpecDri
 export { readGenerationContext, readGenerationKey, useGenerationKey, type GenerationKey } from './generationKey';
 export { readLastGeneration, type LastGeneration } from './lastGeneration';
 export { SPEC_DRIVEN_RUN_SUCCEEDED_EVENT, type SpecDrivenRunSucceededDetail } from './runSucceeded';
-export type { TriggerSpecDrivenPayload } from './types';
+export { isPlannedArchitecture, isPlannedDiagram, type TriggerSpecDrivenPayload } from './types';

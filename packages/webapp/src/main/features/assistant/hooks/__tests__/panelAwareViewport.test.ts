@@ -68,6 +68,26 @@ describe('fitEditorAroundAssistantPanel', () => {
     expect(editor.fitView).not.toHaveBeenCalled();
   });
 
+  it('keeps clear of the notices at the top of the canvas', async () => {
+    mount('assistant-widget-panel', WIDGET, { 'aria-hidden': 'false' });
+    mount('notices', { x: PANE.x, y: 108, width: WIDGET.x - PANE.x, height: 60 }, { 'data-canvas-notices': '' });
+    const editor = editorWithFitInto();
+
+    await fitEditorAroundAssistantPanel(editor);
+
+    const area = await editor.fitViewInto.mock.results[0].value;
+    expect(area).toEqual({ x: PANE.x, y: 168, width: WIDGET.x - PANE.x, height: PANE.y + PANE.height - 168 });
+  });
+
+  it('ignores the notices while there are none', async () => {
+    mount('notices', { x: PANE.x, y: 108, width: PANE.width, height: 0 }, { 'data-canvas-notices': '' });
+    const editor = editorWithFitInto();
+
+    await fitEditorAroundAssistantPanel(editor);
+
+    expect(await editor.fitViewInto.mock.results[0].value).toEqual(PANE);
+  });
+
   it('fits the whole canvas when the panel is hidden', async () => {
     mount('assistant-widget-panel', WIDGET, { 'aria-hidden': 'true' });
     const editor = editorWithFitInto();

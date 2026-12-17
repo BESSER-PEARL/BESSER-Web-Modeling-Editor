@@ -34,10 +34,11 @@ initDemoModeFromUrl();
 // Every deploy replaces the content-hashed lazy chunks, so a tab that stayed
 // open across a deploy fails its next dynamic import ("Failed to fetch
 // dynamically imported module") and surfaced an Editor Error. Vite emits
-// vite:preloadError for exactly this — reload ONCE to pick up the new build
-// (guarded per-session so a genuinely broken deploy can't reload-loop).
+// vite:preloadError for exactly this — reload ONCE per build to pick up the new
+// one (a genuinely broken deploy can't reload-loop). The entry chunk's URL
+// carries its content hash, so it names the running build.
 window.addEventListener('vite:preloadError', (event) => {
-  if (!claimChunkReload()) return;
+  if (!claimChunkReload(import.meta.url)) return;
   event.preventDefault();
   window.location.reload();
 });

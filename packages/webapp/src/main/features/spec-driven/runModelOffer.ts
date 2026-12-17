@@ -16,12 +16,12 @@ import { fetchSpecDrivenRunModel } from '../../shared/api/specDriven';
 import { reportError } from '../../shared/services/errors/reportError';
 import { storeRepoModelAsProject } from '../../shared/services/project-import/projectImport';
 import { RunDiagramGoneError, withRunClassDiagram } from '../../shared/services/project-import/runClassDiagram';
-import { getProjectGitHubLink, modelContentFingerprint } from '../../shared/services/storage/projectGitHubLink';
+import { getProjectGitHubLink } from '../../shared/services/storage/projectGitHubLink';
 import {
   closeRunModelOffer,
   projectHoldsRunSeed,
   readRunModelOutcome,
-  recordRunResultModel,
+  recordRunResult,
   reopenRunModelOffer,
 } from '../../shared/services/storage/specDrivenRunRecords';
 import type { BesserProject } from '../../shared/types/project';
@@ -63,7 +63,7 @@ export async function takeRunModel(
   if (!replaceEdits && !projectHoldsRunSeed(runId, project)) return null;
   const { project_export: runExport } = await fetchSpecDrivenRunModel(runId);
   const updated = storeRepoModelAsProject(withRunClassDiagram(project, runExport), project.id);
-  recordRunResultModel(runId, modelContentFingerprint(updated));
+  recordRunResult(runId, updated);
   return updated;
 }
 

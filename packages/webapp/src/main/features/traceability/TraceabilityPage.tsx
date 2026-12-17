@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useProject } from '../../app/hooks/useProject';
 import { useAppDispatch } from '../../app/store/hooks';
-import { setTraceabilityEnabledThunk } from '../../app/store/workspaceSlice';
+import { setPlanArchitectureThunk, setTraceabilityEnabledThunk } from '../../app/store/workspaceSlice';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import { lineageOf } from '../../shared/traceability/lineage';
 import { indexTrace, resolveArtifactId } from '../../shared/traceability/traceQueries';
@@ -20,6 +20,7 @@ import { LineageView } from './LineageView';
 import { RequirementsView } from './RequirementsView';
 import { TimelineView } from './TimelineView';
 import { TraceSummaryHeader } from './TraceSummaryHeader';
+import { Hint } from './components/Hint';
 import { PageTabs, TabPanel } from './components/PageTabs';
 import { TRACEABILITY_TABS } from './navigation';
 import { useTraceabilityUrlState } from './useTraceabilityUrlState';
@@ -104,6 +105,16 @@ export const TraceabilityPage: React.FC = () => {
               >
                 {t(enabled ? 'traceability.toggle.on' : 'traceability.toggle.off')}
               </span>
+            </div>
+            {/* A Spec-Driven option of its own: it works with recording on or off. */}
+            <div className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5">
+              <Checkbox
+                id="plan-architecture"
+                checked={currentProject.settings?.planArchitecture === true}
+                onCheckedChange={(checked) => void dispatch(setPlanArchitectureThunk(checked === true))}
+              />
+              <Label htmlFor="plan-architecture" className="text-sm font-normal">{t('traceability.planArchitecture.label')}</Label>
+              <Hint hint={t('traceability.planArchitecture.hint')} />
             </div>
             <Button variant="outline" size="sm" onClick={clearTrace} disabled={isEmpty && !loadProblem} className="gap-1">
               <Trash2 className="size-4" />

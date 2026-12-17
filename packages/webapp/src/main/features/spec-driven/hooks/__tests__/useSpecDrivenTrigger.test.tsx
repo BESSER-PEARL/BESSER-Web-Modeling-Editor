@@ -39,6 +39,7 @@ import {
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { useSpecDrivenTrigger, type SpecDrivenRunResult } from '../useSpecDrivenTrigger';
+import * as plannedArchitecture from '../../plannedArchitecture';
 import { sanitizeMessageForPersist } from '../../../assistant';
 import { SseHttpError } from '../../../../shared/api/sseClient';
 import { readProjectRunRequest } from '../../../../shared/services/storage/specDrivenRunRecords';
@@ -65,6 +66,11 @@ vi.mock('react-toastify', () => ({
 }));
 
 // Mock the download util so the test doesn't attempt a real browser download.
+vi.mock('../../plannedArchitecture', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../plannedArchitecture')>()),
+  addPlannedDiagram: vi.fn(),
+}));
+
 vi.mock('../../../../shared/utils/download', () => ({
   downloadFile: vi.fn(),
 }));
@@ -153,6 +159,7 @@ function Harness(props: {
   apiRef: { current: HarnessAPI | null };
   hasProject?: boolean;
   recording?: boolean;
+  planning?: boolean;
   onRunFinished?: (result: SpecDrivenRunResult) => void;
 }) {
   const [messages, setMessages] = React.useState<any[]>([]);
@@ -166,6 +173,7 @@ function Harness(props: {
           diagrams: { ClassDiagram: [{ id: 'cd1', title: 'lib', model: {} }] },
           currentDiagramIndices: { ClassDiagram: 0 },
           ...(props.recording ? { owner: 'Ada', settings: { traceabilityEnabled: true } } : {}),
+          ...(props.planning ? { settings: { planArchitecture: true } } : {}),
         },
   );
   const hook = useSpecDrivenTrigger({
@@ -190,6 +198,7 @@ function renderHarness(
   opts: {
     hasProject?: boolean;
     recording?: boolean;
+    planning?: boolean;
     onRunFinished?: (result: SpecDrivenRunResult) => void;
   } = {},
 ) {
@@ -201,6 +210,7 @@ function renderHarness(
         apiRef={apiRef}
         hasProject={opts.hasProject}
         recording={opts.recording}
+        planning={opts.planning}
         onRunFinished={opts.onRunFinished}
       />
     </Provider>,
@@ -696,6 +706,51 @@ describe('useSpecDrivenTrigger — whether the run is traced', () => {
     const args = await runArgs(true);
     expect(args.traceabilityEnabled).toBe(true);
     expect(args.actorName).toBe('Ada');
+  });
+});
+
+describe('useSpecDrivenTrigger — the planned architecture', () => {
+  const RUN = 'a'.repeat(32);
+  const plan = { status: 'planned' as const, components: ['FastAPI backend'], diagramId: 'plan', plannedBy: 'run-1' };
+  const diagram = { id: 'plan', title: 'Planned architecture', model: { nodes: [] }, plannedBy: 'run-1' };
+  const early = { event: 'architecture' as const, plan, diagram };
+  const start = HAPPY_EVENTS[0];
+  const done = HAPPY_EVENTS[HAPPY_EVENTS.length - 1];
+
+  async function run(planning: boolean, events: SpecDrivenEvent[]) {
+    const add = vi.mocked(plannedArchitecture.addPlannedDiagram).mockReset().mockReturnValue(async () => {});
+    setSessionKey();
+    _mockController.events = events;
+    const onRunFinished = vi.fn();
+    const { apiRef } = renderHarness({ planning, onRunFinished });
+    await act(async () => {
+      await apiRef.current!.handleTrigger({ ...PAYLOAD, planApproved: undefined });
+    });
+    await waitFor(() => expect(onRunFinished).toHaveBeenCalledTimes(1));
+    const sseClientModule = await import('../../services/specDrivenSseClient');
+    const card = (apiRef.current!.getMessages() as any[]).find((message) => message.specDriven)!.specDriven;
+    return { args: vi.mocked(sseClientModule.startSpecDrivenRun).mock.calls[0][0], calls: add.mock.calls.map((call) => [...call]), card };
+  }
+
+  it('asks for no plan unless the project does', async () => {
+    const { args, calls, card } = await run(false, HAPPY_EVENTS);
+    expect(args.planArchitecture).toBe(false);
+    expect(calls).toEqual([]);
+    expect('architecture' in card).toBe(false);
+  });
+
+  it('hands the diagram to the project on the early event, and again at the end for an editor that missed it', async () => {
+    const { args, calls, card } = await run(true, [start, early, { ...done, architecture: plan } as SpecDrivenEvent]);
+    expect(args.planArchitecture).toBe(true);
+    expect(calls).toEqual([['test-project', RUN, plan, diagram], ['test-project', RUN, plan]]);
+    expect(card.architecture).toEqual(plan);
+    expect(card.plannedDiagram).toBeUndefined();
+  });
+
+  it('a run that fails after planning keeps the plan and its diagram on the card', async () => {
+    const { calls, card } = await run(true, [start, early, { event: 'error', code: 'UPSTREAM_LLM', message: 'down' }]);
+    expect(calls).toEqual([['test-project', RUN, plan, diagram]]);
+    expect(card).toMatchObject({ status: 'error', architecture: plan, plannedDiagram: diagram });
   });
 });
 

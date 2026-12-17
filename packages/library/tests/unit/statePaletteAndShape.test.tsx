@@ -51,6 +51,28 @@ describe("state drawing", () => {
     expect(rows).toEqual(["entry /on_enter", "fallback /on_error"])
   })
 
+  it("shows a row's own keyword once, not after a second `entry /`", () => {
+    const { container } = render(
+      <StateSVG
+        id="preview"
+        width={160}
+        height={130}
+        data={{
+          name: "Paid",
+          bodies: [
+            { id: "a", name: "entry / sendReceipt" },
+            { id: "b", name: "do / prepareParcel" },
+            { id: "c", name: "exit/close" },
+          ],
+        }}
+      />
+    )
+    const rows = Array.from(container.querySelectorAll("foreignObject div")).map(
+      (row) => row.textContent
+    )
+    expect(rows).toEqual(["entry /sendReceipt", "do /prepareParcel", "exit /close"])
+  })
+
   it("previews a code block with its own code", () => {
     const { container } = render(
       <StateCodeBlockSVG

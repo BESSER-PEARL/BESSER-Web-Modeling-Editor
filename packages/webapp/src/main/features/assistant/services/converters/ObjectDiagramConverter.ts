@@ -17,7 +17,7 @@
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
 import { DiagramConverter, PositionGenerator, generateUniqueId } from './base';
-import { createEmptyV4Model, directionToHandle } from '../shared/v4Builders';
+import { createEmptyV4Model, directionToHandle, objectNodeHeight } from '../shared/v4Builders';
 
 type ObjectAttributeRow = {
   id: string;
@@ -52,8 +52,7 @@ export class ObjectDiagramConverter implements DiagramConverter {
 
     const attributes = this.createAttributeRows(spec);
 
-    const baseHeight = 80;
-    const totalHeight = baseHeight + attributes.length * 30;
+    const totalHeight = objectNodeHeight(attributes.length);
 
     const data: Record<string, unknown> = {
       // The header appends " : ClassName" (bridge or `className`), so

@@ -1798,6 +1798,22 @@
         "failed": "No s'ha pogut carregar el model de l'execució.",
         "diagramGone": "El diagrama de classes que ha canviat aquesta execució ja no és al projecte.",
         "invalidModel": "No s'ha pogut llegir el model de l'execució."
+      },
+      "architecture": {
+        "title": "Arquitectura planificada",
+        "inProject": "Al projecte, com a diagrama de components.",
+        "duringRun": "No és el que vols? Atura l'execució. Els canvis que facis ara al diagrama compten a partir de la propera execució.",
+        "updated": "Aquesta edició planifica un canvi en l'arquitectura.",
+        "unchanged": "Aquesta edició deixa l'arquitectura com està.",
+        "failed": "L'execució no ha pogut planificar l'arquitectura i ha continuat sense pla.",
+        "add": "Afegeix el diagrama al projecte",
+        "update": "Actualitza el diagrama",
+        "open": "Obre el diagrama",
+        "replaceTitle": "Vols actualitzar l'arquitectura planificada?",
+        "replaceDescription": "El diagrama se substitueix pel que ha planificat aquesta execució. Es perden els canvis que hi hagis fet després que comencés.",
+        "limit": "Aquest projecte ja té {{max}} diagrames de components. Elimina'n un per afegir l'arquitectura planificada.",
+        "expired": "El diagrama planificat ja no és al servidor.",
+        "loadFailed": "No s'ha pogut carregar el diagrama planificat."
       }
     },
     "runFinished": {
@@ -4556,6 +4572,10 @@
       "label": "Registra les traces d'aquest projecte",
       "on": "Activat",
       "off": "Desactivat"
+    },
+    "planArchitecture": {
+      "label": "Planificar l'arquitectura abans de generar",
+      "hint": "Les execucions Spec-Driven planifiquen primer els components de l'aplicació, afegeixen aquest pla al projecte com a diagrama de components i escriuen el codi seguint-lo."
     },
     "clear": {
       "button": "Esborra",

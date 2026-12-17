@@ -1798,6 +1798,22 @@
         "failed": "De Modell vum Laf konnt net geluede ginn.",
         "diagramGone": "D'Klassendiagramm, dat dëse Laf geännert huet, ass net méi am Projet.",
         "invalidModel": "De Modell vum Laf konnt net gelies ginn."
+      },
+      "architecture": {
+        "title": "Geplangt Architektur",
+        "inProject": "Am Projet als Komponentendiagramm.",
+        "duringRun": "Net dat, wat Dir wëllt? Stoppt de Laf. Ännerungen um Diagramm zielen eréischt vum nächste Laf un.",
+        "updated": "Dës Ännerung plangt eng Upassung vun der Architektur.",
+        "unchanged": "Dës Ännerung léisst d'Architektur, wéi se ass.",
+        "failed": "De Laf konnt d'Architektur net plangen an ass ouni Plang weidergaangen.",
+        "add": "Diagramm an de Projet setzen",
+        "update": "Diagramm aktualiséieren",
+        "open": "Diagramm opmaachen",
+        "replaceTitle": "Geplangt Architektur aktualiséieren?",
+        "replaceDescription": "Den Diagramm gëtt duerch deen ersat, deen dëse Laf geplangt huet. Ännerungen, déi Dir no sengem Start drun gemaach hutt, gi verluer.",
+        "limit": "Dëse Projet huet schonn {{max}} Komponentendiagrammer. Läscht een, fir déi geplangt Architektur dobäizesetzen.",
+        "expired": "De geplangten Diagramm ass net méi um Server.",
+        "loadFailed": "De geplangten Diagramm konnt net geluede ginn."
       }
     },
     "runFinished": {
@@ -4556,6 +4572,10 @@
       "label": "Traces fir dëse Projet opuehmen",
       "on": "Un",
       "off": "Aus"
+    },
+    "planArchitecture": {
+      "label": "Architektur virum Generéiere plangen",
+      "hint": "Spec-Driven-Leef plangen als éischt d'Komponente vun der App, setzen dëse Plang als Komponentendiagramm an de Projet a schreiwen de Code dono."
     },
     "clear": {
       "button": "Läschen",

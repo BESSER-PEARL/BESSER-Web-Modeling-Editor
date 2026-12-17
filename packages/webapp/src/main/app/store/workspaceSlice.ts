@@ -392,6 +392,19 @@ export const setTraceabilityEnabledThunk = createAsyncThunk(
   },
 );
 
+/** Turn architecture planning by Spec-Driven runs on or off for the open project (no revision bump). */
+export const setPlanArchitectureThunk = createAsyncThunk(
+  'workspace/setPlanArchitecture',
+  async (enabled: boolean, { getState }) => {
+    const { project } = (getState() as { workspace: WorkspaceState }).workspace;
+    if (!project) throw new Error('No active project');
+    ProjectStorageRepository.withoutNotify(() => {
+      ProjectStorageRepository.saveProject({ ...project, settings: { ...project.settings, planArchitecture: enabled } });
+    });
+    return enabled;
+  },
+);
+
 export const updateQuantumDiagramThunk = createAsyncThunk(
   'workspace/updateQuantumDiagram',
   async (
@@ -1237,6 +1250,14 @@ const workspaceSlice = createSlice({
       })
       .addCase(setTraceabilityEnabledThunk.rejected, (state, action) => {
         state.error = action.error.message || 'Failed to update traceability';
+      })
+      .addCase(setPlanArchitectureThunk.fulfilled, (state, action) => {
+        if (state.project) {
+          state.project.settings = { ...state.project.settings, planArchitecture: action.payload };
+        }
+      })
+      .addCase(setPlanArchitectureThunk.rejected, (state, action) => {
+        state.error = action.error.message || 'Failed to update architecture planning';
       })
       .addCase(applyPerspectivePresetThunk.rejected, (state, action) => {
         state.error = action.error.message || 'Failed to apply perspective preset';

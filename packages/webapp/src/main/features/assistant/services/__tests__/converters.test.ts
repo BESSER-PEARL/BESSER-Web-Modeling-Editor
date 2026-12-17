@@ -284,6 +284,14 @@ describe('StateMachineConverter (v4)', () => {
 describe('AgentDiagramConverter (v4)', () => {
   const converter = new AgentDiagramConverter();
 
+  it('keeps a state with a long reply at a normal width', () => {
+    const long = 'Tell me the title of the book that you want to buy. '.repeat(4);
+    const width = (spec: object) => converter.convertSingleElement({ type: 'state', stateName: 'S', ...spec }).nodes[0].width;
+    expect(width({ replies: [long] })).toBe(320);
+    expect(width({ replies: ['Hi'], fallbackBodies: [long] })).toBe(320);
+    expect(width({ replies: ['Hi'] })).toBe(210);
+  });
+
   const systemSpec = {
     name: 'SupportAgent',
     intents: [{ intentName: 'Greet', trainingPhrases: ['hello', 'hi there'] }],
@@ -410,6 +418,15 @@ describe('ObjectDiagramConverter (v4)', () => {
     ],
     links: [{ source: 'book1', target: 'author1', relationshipType: 'writtenBy' }],
   };
+
+  it('gives an object the height it is drawn with, so its links reach the box', () => {
+    const { nodes } = new ObjectDiagramConverter().convertSingleElement({
+      objectName: 'b1',
+      className: 'Book',
+      attributes: [{ name: 'title', value: 'Dune' }, { name: 'pages', value: '412' }],
+    });
+    expect(nodes[0].height).toBe(100);
+  });
 
   it('emits a canonical v4 model that passes the editor load guard', () => {
     const model = converter.convertCompleteSystem(systemSpec);

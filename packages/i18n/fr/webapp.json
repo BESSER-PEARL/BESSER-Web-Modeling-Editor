@@ -1798,6 +1798,22 @@
         "failed": "Impossible de charger le modèle de l'exécution.",
         "diagramGone": "Le diagramme de classes que cette exécution a modifié n'est plus dans le projet.",
         "invalidModel": "Le modèle de l'exécution n'a pas pu être lu."
+      },
+      "architecture": {
+        "title": "Architecture prévue",
+        "inProject": "Dans le projet, sous forme de diagramme de composants.",
+        "duringRun": "Ce n'est pas ce que vous voulez ? Arrêtez l'exécution. Vos modifications du diagramme compteront à partir de la prochaine exécution.",
+        "updated": "Cette modification prévoit de changer l'architecture.",
+        "unchanged": "Cette modification laisse l'architecture telle quelle.",
+        "failed": "L'exécution n'a pas pu planifier l'architecture et a continué sans plan.",
+        "add": "Ajouter le diagramme au projet",
+        "update": "Mettre à jour le diagramme",
+        "open": "Ouvrir le diagramme",
+        "replaceTitle": "Mettre à jour l'architecture prévue ?",
+        "replaceDescription": "Le diagramme est remplacé par celui que cette exécution a prévu. Les modifications que vous y avez apportées après son démarrage sont perdues.",
+        "limit": "Ce projet contient déjà {{max}} diagrammes de composants. Supprimez-en un pour ajouter l'architecture prévue.",
+        "expired": "Le diagramme prévu n'est plus sur le serveur.",
+        "loadFailed": "Impossible de charger le diagramme prévu."
       }
     },
     "runFinished": {
@@ -4556,6 +4572,10 @@
       "label": "Enregistrer les traces de ce projet",
       "on": "Activé",
       "off": "Désactivé"
+    },
+    "planArchitecture": {
+      "label": "Planifier l'architecture avant de générer",
+      "hint": "Les exécutions Spec-Driven planifient d'abord les composants de l'application, ajoutent ce plan au projet sous forme de diagramme de composants, puis écrivent le code en le suivant."
     },
     "clear": {
       "button": "Effacer",

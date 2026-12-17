@@ -1326,16 +1326,28 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             )}
             <div className="relative min-h-0 flex-1 overflow-hidden">
               {children}
-              {location.pathname === '/' && <ModelAttributionLayer />}
-              {location.pathname === '/' && <AgentChangeLayer />}
-              {location.pathname === '/' && <ModelFocusLayer />}
               {location.pathname === '/' && <QualityCheckFindingsPanel diagramKey={diagram?.id} />}
-              {location.pathname === '/' && <RepoChangePreview />}
-              {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
-              <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2 px-4">
-                <ModelProposalBanner />
-                {location.pathname === '/' && <ModelAttributionBanner />}
-                {location.pathname === '/' && <AgentChangeBanner />}
+              {/* Marks and notices on the canvas end where the properties panel starts. */}
+              <div className="pointer-events-none absolute inset-y-0 left-0 right-[var(--besser-properties-panel-width,0px)] overflow-hidden">
+                {location.pathname === '/' && <ModelAttributionLayer />}
+                {location.pathname === '/' && <AgentChangeLayer />}
+                {location.pathname === '/' && <ModelFocusLayer />}
+                {location.pathname === '/' && <RepoChangePreview />}
+                {/* Between the palette and the open assistant popup, whose buttons and theirs stay within reach;
+                    over the palette only where the window is too narrow for both. */}
+                <div
+                  data-canvas-notices
+                  className="pointer-events-none absolute top-3 z-20 flex min-w-80 flex-col items-center gap-2 px-4"
+                  style={{
+                    left: 'clamp(0px, 100% - var(--besser-assistant-panel-width, 0px) - 20rem, var(--besser-palette-width, 0px))',
+                    right: 'var(--besser-assistant-panel-width, 0px)',
+                  }}
+                >
+                  {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
+                  <ModelProposalBanner />
+                  {location.pathname === '/' && <ModelAttributionBanner />}
+                  {location.pathname === '/' && <AgentChangeBanner />}
+                </div>
               </div>
             </div>
 

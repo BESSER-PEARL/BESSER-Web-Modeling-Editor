@@ -203,6 +203,21 @@ describe('reviveStoredConversation drops what the renderers would crash on', () 
     expect(revived!.messages[1].specDriven!.updatedModel).toBeUndefined();
   });
 
+  it("keeps a stopped run's planned diagram, and drops a malformed plan or diagram", () => {
+    const plan = { status: 'planned', components: ['API'], diagramId: 'p', plannedBy: 'r' };
+    const diagram = { id: 'p', title: 'Planned architecture', plannedBy: 'r', model: { nodes: [] } };
+    const card = (id: string, architecture: unknown, plannedDiagram: unknown) => ({
+      id, role: 'assistant', content: '',
+      specDriven: { status: 'error', text: '', phases: [], warnings: [], architecture, plannedDiagram },
+    });
+    const revived = reviveStoredConversation(
+      stored([card('kept', plan, diagram), card('malformed', { status: 'x' }, { id: 'p' })]),
+    );
+    expect(revived!.messages[0].specDriven).toMatchObject({ architecture: plan, plannedDiagram: diagram });
+    expect(revived!.messages[1].specDriven!.architecture).toBeUndefined();
+    expect(revived!.messages[1].specDriven!.plannedDiagram).toBeUndefined();
+  });
+
   it('keeps only the validation rounds of the right shape', () => {
     const round = { attempt: 0, blockers: ['Login fails'], blockerCount: 1, issueCount: 2, restored: false, afterToolCalls: 3 };
     const phase = (findings: unknown) => ({ phase: 'validate', label: 'Validate', message: '', toolCalls: [], findings });

@@ -1,7 +1,7 @@
 import { Position } from "@xyflow/react"
 import type { IPoint } from "./Connection"
 import type { LabelRect } from "./labelTypes/middleLabelPlacement"
-import { bezierControl, type PortSide } from "@/utils/edgePorts"
+import { bezierControls, type PortSide } from "@/utils/edgePorts"
 
 const NORMAL: Record<Position, IPoint> = {
   [Position.Top]: { x: 0, y: -1 },
@@ -59,8 +59,7 @@ export const getCurvedPath = ({
   const s = { x: sourceX, y: sourceY }
   const t = { x: targetX, y: targetY }
   if (!selfLoop) {
-    const c1 = bezierControl(s, sourcePosition as PortSide, t)
-    const c2 = bezierControl(t, targetPosition as PortSide, s)
+    const [c1, c2] = bezierControls(s, sourcePosition as PortSide, t, targetPosition as PortSide)
     if (bow) {
       c1.x += bow.x
       c1.y += bow.y

@@ -20,6 +20,7 @@
 import type { BesserEdge, BesserNode } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
+import { objectNodeHeight } from '../shared/v4Builders';
 
 type ObjectAttributeRow = {
   id: string;
@@ -160,8 +161,7 @@ export class ObjectDiagramModifier implements DiagramModifier {
       return row;
     });
 
-    const baseHeight = 80;
-    const totalHeight = baseHeight + attributeRows.length * 30;
+    const totalHeight = objectNodeHeight(attributeRows.length);
     const width = 240;
 
     const nodeData: Record<string, unknown> = {

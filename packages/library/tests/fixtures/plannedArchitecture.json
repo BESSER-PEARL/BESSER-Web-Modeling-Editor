@@ -1,0 +1,322 @@
+{
+  "version": "4.0.0",
+  "type": "ComponentDiagram",
+  "title": "Planned architecture",
+  "size": {
+    "width": 1072,
+    "height": 600
+  },
+  "nodes": [
+    {
+      "id": "96d1f771-be38-4fe0-94e0-d08f6614b5fe",
+      "type": "component",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "width": 160,
+      "height": 100,
+      "measured": {
+        "width": 160,
+        "height": 100
+      },
+      "data": {
+        "name": "React frontend",
+        "stereotype": "frontend",
+        "isComponentHeaderShown": true,
+        "realizes": [],
+        "processModelRefs": []
+      }
+    },
+    {
+      "id": "eac05c2e-57cc-4d01-b4b0-74a45348f7bb",
+      "type": "component",
+      "position": {
+        "x": 420,
+        "y": 0
+      },
+      "width": 160,
+      "height": 100,
+      "measured": {
+        "width": 160,
+        "height": 100
+      },
+      "data": {
+        "name": "FastAPI backend",
+        "stereotype": "backend",
+        "isComponentHeaderShown": true,
+        "realizes": [],
+        "processModelRefs": []
+      }
+    },
+    {
+      "id": "bc6af568-732d-4dc3-8598-863d1eacd739",
+      "type": "component",
+      "position": {
+        "x": 420,
+        "y": 180
+      },
+      "width": 160,
+      "height": 100,
+      "measured": {
+        "width": 160,
+        "height": 100
+      },
+      "data": {
+        "name": "Support agent",
+        "stereotype": "solution",
+        "isComponentHeaderShown": true,
+        "realizes": [],
+        "processModelRefs": []
+      }
+    },
+    {
+      "id": "b3e72b42-36b9-46a2-9bdd-a591c5deb809",
+      "type": "component",
+      "position": {
+        "x": 840,
+        "y": 0
+      },
+      "width": 192,
+      "height": 100,
+      "measured": {
+        "width": 192,
+        "height": 100
+      },
+      "data": {
+        "name": "PostgreSQL database",
+        "stereotype": "db",
+        "isComponentHeaderShown": true,
+        "realizes": [],
+        "processModelRefs": []
+      }
+    },
+    {
+      "id": "315ad714-586c-4426-bcf8-d283703bd887",
+      "type": "component",
+      "position": {
+        "x": 840,
+        "y": 180
+      },
+      "width": 160,
+      "height": 100,
+      "measured": {
+        "width": 160,
+        "height": 100
+      },
+      "data": {
+        "name": "Stripe",
+        "stereotype": "external",
+        "isComponentHeaderShown": true,
+        "realizes": [],
+        "processModelRefs": []
+      }
+    },
+    {
+      "id": "e2f81cba-a78d-447b-a278-347567eac3cc",
+      "type": "component",
+      "position": {
+        "x": 840,
+        "y": 360
+      },
+      "width": 160,
+      "height": 100,
+      "measured": {
+        "width": 160,
+        "height": 100
+      },
+      "data": {
+        "name": "GPT model",
+        "stereotype": "llm",
+        "isComponentHeaderShown": true,
+        "realizes": [],
+        "processModelRefs": []
+      }
+    },
+    {
+      "id": "692298f3-cd35-4f13-bf60-8db536192454",
+      "type": "componentInterface",
+      "position": {
+        "x": 290,
+        "y": 40
+      },
+      "width": 20,
+      "height": 20,
+      "measured": {
+        "width": 20,
+        "height": 20
+      },
+      "data": {
+        "name": "REST API"
+      }
+    },
+    {
+      "id": "9c368a36-aa3a-4d1c-b1e1-9d471d32cb3a",
+      "type": "componentInterface",
+      "position": {
+        "x": 290,
+        "y": 220
+      },
+      "width": 20,
+      "height": 20,
+      "measured": {
+        "width": 20,
+        "height": 20
+      },
+      "data": {
+        "name": "Chat"
+      }
+    },
+    {
+      "id": "e34f8497-53f3-441a-b338-e7320ada4609",
+      "type": "componentInterface",
+      "position": {
+        "x": 710,
+        "y": 220
+      },
+      "width": 20,
+      "height": 20,
+      "measured": {
+        "width": 20,
+        "height": 20
+      },
+      "data": {
+        "name": "Payments API"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "bc85b354-9b1f-413c-af49-588e7be12d00",
+      "source": "eac05c2e-57cc-4d01-b4b0-74a45348f7bb",
+      "target": "692298f3-cd35-4f13-bf60-8db536192454",
+      "type": "ComponentProvidedInterface",
+      "sourceHandle": "left",
+      "targetHandle": "right",
+      "data": {
+        "name": "",
+        "label": "",
+        "points": [],
+        "isManuallyLayouted": false
+      }
+    },
+    {
+      "id": "f54c0bf9-e1a5-45a3-8409-4a092f159db0",
+      "source": "96d1f771-be38-4fe0-94e0-d08f6614b5fe",
+      "target": "692298f3-cd35-4f13-bf60-8db536192454",
+      "type": "ComponentRequiredInterface",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "name": "",
+        "label": "",
+        "points": [],
+        "isManuallyLayouted": false
+      }
+    },
+    {
+      "id": "38532d96-3358-467b-a6c8-ce0ae01ab2e0",
+      "source": "bc6af568-732d-4dc3-8598-863d1eacd739",
+      "target": "9c368a36-aa3a-4d1c-b1e1-9d471d32cb3a",
+      "type": "ComponentProvidedInterface",
+      "sourceHandle": "left",
+      "targetHandle": "right",
+      "data": {
+        "name": "",
+        "label": "",
+        "points": [],
+        "isManuallyLayouted": false
+      }
+    },
+    {
+      "id": "709298fb-5e4f-4712-9987-e38adfe973d1",
+      "source": "96d1f771-be38-4fe0-94e0-d08f6614b5fe",
+      "target": "9c368a36-aa3a-4d1c-b1e1-9d471d32cb3a",
+      "type": "ComponentRequiredInterface",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "name": "",
+        "label": "",
+        "points": [],
+        "isManuallyLayouted": false
+      }
+    },
+    {
+      "id": "75351978-8b62-42ac-a6e3-13c61b7221bf",
+      "source": "eac05c2e-57cc-4d01-b4b0-74a45348f7bb",
+      "target": "b3e72b42-36b9-46a2-9bdd-a591c5deb809",
+      "type": "ComponentDependency",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "name": "SQL",
+        "label": "SQL",
+        "points": [],
+        "isManuallyLayouted": false
+      }
+    },
+    {
+      "id": "f7896e9c-a0dd-410b-a0e3-3c246797eb01",
+      "source": "315ad714-586c-4426-bcf8-d283703bd887",
+      "target": "e34f8497-53f3-441a-b338-e7320ada4609",
+      "type": "ComponentProvidedInterface",
+      "sourceHandle": "left",
+      "targetHandle": "right",
+      "data": {
+        "name": "",
+        "label": "",
+        "points": [],
+        "isManuallyLayouted": false
+      }
+    },
+    {
+      "id": "e7cacfec-76d6-4128-843d-97db0f63b558",
+      "source": "eac05c2e-57cc-4d01-b4b0-74a45348f7bb",
+      "target": "e34f8497-53f3-441a-b338-e7320ada4609",
+      "type": "ComponentRequiredInterface",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "name": "",
+        "label": "",
+        "points": [],
+        "isManuallyLayouted": false
+      }
+    },
+    {
+      "id": "7675ad0e-349f-4347-a08b-a4f556c838f1",
+      "source": "bc6af568-732d-4dc3-8598-863d1eacd739",
+      "target": "e2f81cba-a78d-447b-a278-347567eac3cc",
+      "type": "ComponentDependency",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "name": "",
+        "label": "",
+        "points": [],
+        "isManuallyLayouted": false,
+        "stereotype": "uses"
+      }
+    },
+    {
+      "id": "958424da-d7c5-4dc7-89b9-341e265f5f0b",
+      "source": "bc6af568-732d-4dc3-8598-863d1eacd739",
+      "target": "692298f3-cd35-4f13-bf60-8db536192454",
+      "type": "ComponentRequiredInterface",
+      "sourceHandle": "top",
+      "targetHandle": "bottom",
+      "data": {
+        "name": "",
+        "label": "",
+        "points": [],
+        "isManuallyLayouted": false
+      }
+    }
+  ],
+  "interactive": {
+    "elements": {},
+    "relationships": {}
+  },
+  "assessments": {}
+}

@@ -16,8 +16,10 @@ const _env = (viteValue: string | undefined, metaValue: string | undefined): str
 
 export const APPLICATION_SERVER_VERSION = _env(process.env.APPLICATION_SERVER_VERSION, import.meta.env.VITE_APPLICATION_SERVER_VERSION);
 export const DEPLOYMENT_URL = _env(process.env.DEPLOYMENT_URL, import.meta.env.VITE_DEPLOYMENT_URL);
+// A dev build talks to the local backend unless `VITE_DEV_BACKEND_URL` names another one: the preview of
+// BESSER Bootstrapped serves the editor's dev server behind its own backend.
 export const BACKEND_URL = import.meta.env.DEV
-  ? 'http://localhost:9000/besser_api'
+  ? _env(undefined, import.meta.env.VITE_DEV_BACKEND_URL) ?? 'http://localhost:9000/besser_api'
   : _env(process.env.BACKEND_URL, import.meta.env.VITE_BACKEND_URL);
 export const SENTRY_DSN = _env(process.env.SENTRY_DSN, import.meta.env.VITE_SENTRY_DSN);
 export const POSTHOG_HOST = _env(process.env.POSTHOG_HOST, import.meta.env.VITE_POSTHOG_HOST);
@@ -270,7 +272,7 @@ export const localStorageAssistantConversationPrefix = localStoragePrefix + 'ass
 export const sessionStorageAssistantSessionId = 'besser-assistant-session-id';
 // Per-tab `?demo=` token; never localStorage, a demo must not outlive the tab.
 export const sessionStorageDemoToken = 'besser-demo-token';
-// Set when a stale lazy chunk forced one reload this tab (no reload loop).
+// The build whose stale lazy chunk last reloaded this tab (no reload loop).
 export const sessionStorageChunkReloaded = localStoragePrefix + 'chunkReloaded';
 // The tab's run principal (`X-BESSER-Principal`): it owns the Spec-Driven runs the tab starts or imports.
 export const sessionStorageRunPrincipal = localStoragePrefix + 'run_principal';

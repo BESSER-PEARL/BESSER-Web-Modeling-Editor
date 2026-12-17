@@ -6,7 +6,8 @@ import { StateBodyRow } from "@/types"
  * palette preview: a rounded UML state with a tinted header (optional
  * «stereotype» above the name) and one compartment per body kind. Each row
  * names the action it runs, after a muted `entry /` (body: runs when a
- * transition enters the state) or `fallback /` (runs on an error) keyword.
+ * transition enters the state) or `fallback /` (runs on an error) keyword,
+ * unless it is written with a keyword of its own.
  */
 
 export const STATE_ROW_HEIGHT = 30
@@ -15,6 +16,16 @@ export const STATE_CORNER_RADIUS = 12
 const MONO_FONT =
   "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
 const MUTED = "var(--besser-gray-variant, #64748b)"
+
+/** A row written with its own UML keyword, as the inspector suggests and the assistant does: `do / poll`. */
+const OWN_KEYWORD = /^\s*(entry|do|exit|on)\s*\/\s*/i
+
+const rowText = (name = "", keyword: string) => {
+  const own = OWN_KEYWORD.exec(name)
+  return own
+    ? { keyword: own[1].toLowerCase(), action: name.slice(own[0].length) }
+    : { keyword, action: name }
+}
 
 export interface StateShapeProps {
   width: number
@@ -65,7 +76,7 @@ const Row = ({
       }}
     >
       <span style={{ flex: "0 0 auto", fontSize: 11, color: MUTED }}>
-        {keyword} /
+        {rowText(row.name, keyword).keyword} /
       </span>
       <span
         style={{
@@ -77,7 +88,7 @@ const Row = ({
           color: row.textColor || textColor,
         }}
       >
-        {row.name ?? ""}
+        {rowText(row.name, keyword).action}
       </span>
     </div>
   </foreignObject>

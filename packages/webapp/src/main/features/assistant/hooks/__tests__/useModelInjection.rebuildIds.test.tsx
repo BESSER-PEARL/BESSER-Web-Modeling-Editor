@@ -247,7 +247,9 @@ describe('replaceExisting=false keeps the existing diagram', () => {
     expect(memberId(model, 'total', orderId)).toBeTruthy();
     // Placed below the existing content, and the user's layout is not rearranged.
     expect(nodeNamed(model, 'Order').position.y).toBeGreaterThan(500);
-    expect(layoutModel).not.toHaveBeenCalled();
+    // Only the added part is arranged.
+    expect(layoutModel).toHaveBeenCalledTimes(1);
+    expect(layoutModel.mock.calls[0][0].nodes.map((n: any) => n.data.name)).toEqual(['Order']);
   });
 
   it('adds a new association between two existing classes', async () => {

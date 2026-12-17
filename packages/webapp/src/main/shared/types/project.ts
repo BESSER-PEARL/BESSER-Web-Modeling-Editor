@@ -303,6 +303,9 @@ export interface ProjectDiagram {
   /** Set by inter-diagram derivation hooks. Undefined on
    *  user-imported diagrams and on the source side of any derivation. */
   derivedFrom?: DiagramLineage;
+  /** Public id of the Spec-Driven run that planned this Component diagram (`settings.planArchitecture`);
+   *  a later run updates it. Unset on every diagram the user drew. */
+  plannedBy?: string;
 }
 
 /**
@@ -364,6 +367,11 @@ export interface BesserProject {
      * `shared/traceability/traceStore.ts`). Optional, so no schema bump.
      */
     traceabilityEnabled?: boolean;
+    /**
+     * Spec-Driven runs plan the app's architecture before they write code and add it as a Component
+     * diagram. Opt-in, turned on on the Traceability page. Optional, so no schema bump.
+     */
+    planArchitecture?: boolean;
     /**
      * Save the assistant conversation (and the trace, which holds its requests) in the project's GitHub repo.
      * The chat goes when unset; the trace only on an explicit `true`, set by a push from the dialog.

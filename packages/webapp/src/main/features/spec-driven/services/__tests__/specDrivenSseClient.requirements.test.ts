@@ -8,7 +8,7 @@ import { startSpecDrivenRun } from '../specDrivenSseClient';
 import type { RequirementInput } from '../specDrivenSseClient';
 import * as sse from '../../../../shared/api/sseClient';
 
-async function bodyOf(requirements: RequirementInput[] | undefined, actorName?: string, traceabilityEnabled?: boolean) {
+async function bodyOf(requirements: RequirementInput[] | undefined, actorName?: string, traceabilityEnabled?: boolean, planArchitecture?: boolean) {
   const spy = vi.spyOn(sse, 'streamSse');
   spy.mockImplementation(() => (async function* () {
     yield { event: 'done', sequence: 1 };
@@ -16,6 +16,7 @@ async function bodyOf(requirements: RequirementInput[] | undefined, actorName?: 
   const handle = startSpecDrivenRun({
     project: { id: 'p1' }, instructions: 'Build a hotel app', provider: 'anthropic', apiKey: 'sk-test', requirements, actorName,
     ...(traceabilityEnabled !== undefined ? { traceabilityEnabled } : {}),
+    planArchitecture,
   } as Parameters<typeof startSpecDrivenRun>[0]);
   // Drain the run; the body is read from the spy.
   while (!(await handle.events.next()).done);
@@ -60,5 +61,34 @@ describe('whether the run is traced', () => {
 
   it('sends false when the caller does not say (recording is opt-in)', async () => {
     expect((await bodyOf(undefined)).traceabilityEnabled).toBe(false);
+  });
+});
+
+describe('whether the run plans the architecture first', () => {
+  it('asks for it only when the project does', async () => {
+    expect((await bodyOf(undefined, undefined, undefined, true)).planArchitecture).toBe(true);
+    expect('planArchitecture' in (await bodyOf(undefined, undefined, undefined, false))).toBe(false);
+    expect('planArchitecture' in (await bodyOf(undefined))).toBe(false);
+  });
+});
+
+describe('the architecture event', () => {
+  it('reaches the run with its diagram', async () => {
+    const early = {
+      event: 'architecture', sequence: 2, plan: { status: 'planned', components: ['API'], diagramId: 'p', plannedBy: 'r' },
+      diagram: { id: 'p', title: 'Planned architecture', plannedBy: 'r', model: { nodes: [] } },
+    };
+    vi.spyOn(sse, 'streamSse').mockImplementation(() => (async function* () {
+      yield { event: 'start', sequence: 1, runId: 'a'.repeat(32) };
+      yield early;
+      yield { event: 'done', sequence: 3 };
+    })() as ReturnType<typeof sse.streamSse>);
+    const handle = startSpecDrivenRun({
+      project: { id: 'p1' }, instructions: 'Build it', provider: 'anthropic', apiKey: 'sk-test', planArchitecture: true,
+    });
+    const seen = [];
+    for await (const event of handle.events) seen.push(event);
+    expect(seen.map((event) => event.event)).toEqual(['start', 'architecture', 'done']);
+    expect(seen[1]).toEqual(early);
   });
 });
