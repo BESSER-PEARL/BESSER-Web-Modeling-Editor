@@ -40,15 +40,15 @@ const liveEditor = () => ({
   fitView: vi.fn(async () => true),
 });
 
-function setup(editor: any) {
+function setup(editor: any, diagramType = 'ClassDiagram') {
   const dispatch: any = vi.fn(() => ({ unwrap: () => Promise.resolve() }));
   const injectToEditor = vi.fn().mockResolvedValue(true);
   const options = {
     dispatch,
     modelingServiceRef: { current: { injectToEditor } } as any,
-    currentModelRef: { current: { version: '4.0.0', type: 'ClassDiagram', nodes: [], edges: [] } } as any,
+    currentModelRef: { current: { version: '4.0.0', type: diagramType, nodes: [], edges: [] } } as any,
     currentProjectRef: { current: project } as any,
-    currentDiagramTypeRef: { current: 'ClassDiagram' } as any,
+    currentDiagramTypeRef: { current: diagramType } as any,
     switchDiagramRef: { current: vi.fn().mockResolvedValue(true) } as any,
     setMessages: vi.fn(),
     setMessageMeta: vi.fn(),
@@ -63,7 +63,9 @@ function setup(editor: any) {
 
 afterEach(() => {
   vi.useRealTimers();
-  layoutModel.mockClear();
+  layoutModel.mockReset();
+  layoutModel.mockImplementation(async (model: any) => ({ ...model, laidOut: true }));
+  document.body.innerHTML = '';
 });
 
 describe('assistant create on the diagram on the canvas', () => {
@@ -121,6 +123,38 @@ describe('who places the elements of a generated diagram', () => {
     expect(layoutModel).toHaveBeenCalledTimes(1);
     expect(layoutModel.mock.calls[0][0].type).toBe(type);
     expect(layoutModel.mock.calls[0][1]?.strategy).toBe(strategy);
+  });
+
+  // The canvas beside the open assistant panel: 500 x 800.
+  const layoutSizes = (sizes: Record<string, { width: number; height: number }>) => {
+    const canvas = document.createElement('div');
+    canvas.className = 'react-flow';
+    canvas.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 500, bottom: 800, width: 500, height: 800 }) as DOMRect;
+    document.body.appendChild(canvas);
+    layoutModel.mockImplementation(async (model: any, options?: any) => ({
+      ...model,
+      arranged: options?.strategy,
+      nodes: [{ ...model.nodes[0], position: { x: 0, y: 0 }, ...sizes[options?.strategy] }],
+    }));
+  };
+  const flow = { states: [{ stateName: 'Idle', replies: ['Hi'] }], intents: [], transitions: [] };
+  const arrangedFlow = async () => {
+    const editor = liveEditor();
+    const { hook, injectToEditor } = setup(editor, 'AgentDiagram');
+    await act(async () => {
+      await hook.result.current.handleInjection({ action: 'inject_complete_system', diagramType: 'AgentDiagram', systemSpec: flow } as any);
+    });
+    return injectToEditor.mock.calls[0][0].data.arranged;
+  };
+
+  it('a flow too wide top to bottom runs left to right', async () => {
+    layoutSizes({ vertical: { width: 1300, height: 350 }, horizontal: { width: 850, height: 500 } });
+    expect(await arrangedFlow()).toBe('horizontal');
+  });
+
+  it('a flow too wide left to right runs top to bottom', async () => {
+    layoutSizes({ vertical: { width: 400, height: 1100 }, horizontal: { width: 1450, height: 300 } });
+    expect(await arrangedFlow()).toBe('vertical');
   });
 
   it('a converter that places its elements itself is left alone', async () => {

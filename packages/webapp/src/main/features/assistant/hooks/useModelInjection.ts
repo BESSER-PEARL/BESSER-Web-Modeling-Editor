@@ -27,7 +27,7 @@ import {
 } from '../../../app/store/workspaceSlice';
 import { popUndo, canUndo, pushUndoSnapshot } from '../services/undoStack';
 import { applyModelToEditor } from '../services/UMLModelingService';
-import { fitEditorAroundAssistantPanel, isAssistantPanelOpen } from './panelAwareViewport';
+import { freeCanvasSize, fitEditorAroundAssistantPanel, isAssistantPanelOpen } from './panelAwareViewport';
 
 /** User-facing notice for a modification batch that only partly applied. */
 export function describeSkippedChanges(appliedCount: number, skipped: string[]): string {
@@ -160,14 +160,34 @@ const ARRANGED_DIAGRAM_TYPES = new Set([
   'UserDiagram',
 ]);
 
-/** Flows run top to bottom: the space beside the assistant panel is narrow, and left to right they opened too small to read. */
-const TOP_DOWN_DIAGRAM_TYPES = new Set(['StateMachineDiagram', 'AgentDiagram']);
+/** Flows read in either direction: which one opens large enough to read depends on their shape. */
+const FLOW_DIAGRAM_TYPES = new Set(['StateMachineDiagram', 'AgentDiagram']);
+
+/** Zoom at which `model` fits into `area`, at most 100%. */
+function fitZoom(model: any, area: { width: number; height: number }): number {
+  const bounds = getModelBounds(model);
+  if (!bounds || bounds.width <= 0 || bounds.height <= 0) return 1;
+  return Math.min(1, area.width / bounds.width, area.height / bounds.height);
+}
+
+/**
+ * Arrange a flow top to bottom, or left to right where that opens larger in the
+ * canvas area beside the assistant panel: a chain of states is too wide left to
+ * right, an agent with many states next to each other too wide top to bottom.
+ */
+async function layoutFlow(model: any): Promise<any> {
+  const vertical = await layoutModel(model, { strategy: 'vertical' });
+  const area = freeCanvasSize();
+  if (!area || fitZoom(vertical, area) >= 1) return vertical;
+  const horizontal = await layoutModel(model, { strategy: 'horizontal' });
+  return fitZoom(horizontal, area) > fitZoom(vertical, area) ? horizontal : vertical;
+}
 
 /** ELK-arrange a freshly generated diagram; the unarranged model if layout fails. */
 async function layoutGeneratedDiagram(model: any, diagramType: string): Promise<any> {
   if (!ARRANGED_DIAGRAM_TYPES.has(diagramType)) return model;
   try {
-    return await layoutModel(model, TOP_DOWN_DIAGRAM_TYPES.has(diagramType) ? { strategy: 'vertical' } : {});
+    return FLOW_DIAGRAM_TYPES.has(diagramType) ? await layoutFlow(model) : await layoutModel(model);
   } catch (error) {
     console.warn('[useModelInjection] Auto-layout of the generated diagram failed:', error);
     return model;
