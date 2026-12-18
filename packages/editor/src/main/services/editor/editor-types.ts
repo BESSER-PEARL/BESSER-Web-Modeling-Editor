@@ -32,6 +32,7 @@ export type EditorState = {
   readonly mode: ApollonMode;
   readonly readonly: boolean;
   readonly enablePopups: boolean;
+  readonly enablePersonalization: boolean;
   readonly enableCopyPasteToClipboard: boolean;
   readonly view: ApollonView;
   readonly features: UMLElementFeatures;

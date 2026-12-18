@@ -1,18 +1,19 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks';
-import { selectProjectId } from '../../app/store/workspaceSlice';
+import { selectProject, selectProjectId } from '../../app/store/workspaceSlice';
 import { reportError } from '../../shared/services/errors/reportError';
 import { downloadFile } from '../../shared/utils/download';
-import { selectGovernanceDraft, updateGovernanceDraft } from './drafts';
+import { selectGovernanceDraft, updateGovernanceDraft, syncGovernanceParticipants } from './drafts';
 import { ParticipantForms } from './ParticipantForms';
 import { PolicyForms } from './PolicyForms';
 import { ScopeForms } from './ScopeForms';
 import { TemplateForm } from './TemplateForm';
 import { GovernanceHelp } from './GovernanceHelp';
 import { serializeGovernance } from './serialize';
+import { teamProfileOptions } from './teamProfiles';
 import type { DraftFieldsProps, GovernanceDraft } from './model';
 
 const sections = {
@@ -79,6 +80,7 @@ export function GovernanceWorkspace({
   updateDraft,
   dsl,
   embedded = false,
+  teamProfiles,
 }: DraftFieldsProps & { dsl: string; embedded?: boolean }) {
   const { t } = useTranslation();
   const CurrentSection = sections[draft.tab];
@@ -113,7 +115,7 @@ export function GovernanceWorkspace({
           ))}
         </nav>
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <CurrentSection draft={draft} updateDraft={updateDraft} allowEntryEdits={embedded} />
+          <CurrentSection draft={draft} updateDraft={updateDraft} allowEntryEdits={embedded} teamProfiles={teamProfiles} />
           <PolicyPreview dsl={dsl} />
         </div>
       </div>
@@ -124,9 +126,14 @@ export function GovernanceWorkspace({
 function ProjectGovernanceWorkspace({ projectId }: { projectId: string }) {
   const dispatch = useAppDispatch();
   const draft = useAppSelector((state) => selectGovernanceDraft(state, projectId));
+  const project = useAppSelector(selectProject);
+  const teamProfiles = useMemo(() => teamProfileOptions(project?.teamCardModel), [project?.teamCardModel]);
+  useEffect(() => {
+    if (project?.teamCardModel) dispatch(syncGovernanceParticipants({ projectId, profiles: teamProfiles }));
+  }, [dispatch, projectId, project?.teamCardModel, teamProfiles]);
   const dsl = useMemo(() => serializeGovernance(draft.document), [draft.document]);
   const updateDraft = (changes: Partial<GovernanceDraft>) => dispatch(updateGovernanceDraft({ projectId, changes }));
-  return <GovernanceWorkspace draft={draft} updateDraft={updateDraft} dsl={dsl} />;
+  return <GovernanceWorkspace draft={draft} updateDraft={updateDraft} dsl={dsl} teamProfiles={teamProfiles} />;
 }
 
 export function GovernanceEditor() {

@@ -9,6 +9,7 @@ import { useAppDispatch, useAppSelector } from '../../app/store/hooks';
 import { selectProject, updateTeamCardModel } from '../../app/store/workspaceSlice';
 import { createTeamMetamodel, updateGroupIcons } from './team-metamodel';
 import { teamCardFromModel } from './team-card-serialization';
+import { includeTeamSummaryDetails } from './team-card-summary';
 
 let pendingDestroy: Promise<void> = Promise.resolve();
 
@@ -39,7 +40,7 @@ export const TeamCardPage: React.FC = () => {
       diagramBridge.setClassDiagramData(metamodel);
       instance = new ApollonEditor(container.current, {
         type: UMLDiagramType.UserDiagram, mode: ApollonMode.Modelling, locale: Locale.en,
-        readonly: false, enablePopups: true, colorEnabled: true,
+        readonly: false, enablePopups: true, enablePersonalization: false, colorEnabled: true,
       });
       const current = instance;
       editor.current = current;
@@ -73,6 +74,7 @@ export const TeamCardPage: React.FC = () => {
     try {
       const teamCard = teamCardFromModel(editor.current.model);
       const result = await apiClient.post<{ document: unknown; markdown: string }>('/generate-team-card', { name: project.name, description: project.description, teamCard });
+      result.markdown = includeTeamSummaryDetails(result.markdown, teamCard);
       if (format === 'preview') {
         setPreviewFormat('markdown');
         setGenerated(result);

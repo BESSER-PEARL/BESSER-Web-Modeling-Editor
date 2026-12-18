@@ -16,14 +16,16 @@ import type { GovernanceDraft } from './model';
 import { parseGovernance } from './parse';
 import { serializeGovernance } from './serialize';
 import { validateGatewayDocument } from './validation';
+import type { TeamProfileOption } from './teamProfiles';
 
 interface Props {
   request: GatewayGovernanceRequest;
   onApply: (dsl: string) => boolean;
   onClose: () => void;
+  teamProfiles?: TeamProfileOption[];
 }
 
-export function GatewayGovernanceDialog({ request, onApply, onClose }: Props) {
+export function GatewayGovernanceDialog({ request, onApply, onClose, teamProfiles }: Props) {
   const { t } = useTranslation();
   const [returnFocus] = useState(() => document.activeElement);
   const original = useMemo(() => (request.dsl.trim() ? parseGovernance(request.dsl) : undefined), [request.dsl]);
@@ -82,6 +84,7 @@ export function GatewayGovernanceDialog({ request, onApply, onClose }: Props) {
           <GovernanceWorkspace
             embedded
             draft={draft}
+            teamProfiles={teamProfiles}
             dsl={dsl}
             updateDraft={(changes) => setDraft((current) => ({ ...current, ...changes }))}
           />

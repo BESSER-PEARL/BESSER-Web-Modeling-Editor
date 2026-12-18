@@ -24,6 +24,8 @@ export type ApollonOptions = {
   mode?: ApollonMode;
   readonly?: boolean;
   enablePopups?: boolean;
+  /** Show personalization controls on user-model elements (enabled by default). */
+  enablePersonalization?: boolean;
   model?: UMLModel;
   theme?: DeepPartial<Styles>;
   locale?: Locale;

@@ -7,6 +7,7 @@ const initialState: EditorState = {
   colorEnabled: false,
   agenticEnabled: false,
   enablePopups: true,
+  enablePersonalization: true,
   enableCopyPasteToClipboard: false,
   mode: ApollonMode.Exporting,
   view: ApollonView.Modelling,

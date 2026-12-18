@@ -2,20 +2,30 @@ import React from 'react';
 import { configureStore, createAction } from '@reduxjs/toolkit';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { downloadFile } from '../../../shared/utils/download';
 import { GovernanceEditor } from '../GovernanceEditor';
 import { governanceReducer } from '../drafts';
+import { createProjectThunk, updateTeamCardModel, workspaceReducer } from '../../../app/store/workspaceSlice';
+import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
+import { teamProfileOptions } from '../teamProfiles';
 
 vi.mock('../../../shared/utils/download', () => ({ downloadFile: vi.fn() }));
 
 const switchProject = createAction<string>('workspace/testSwitchProject');
+const setTeamModel = createAction<any>('workspace/testSetTeamModel');
+
+function CurrentPath() {
+  return <span data-testid="current-path">{useLocation().pathname}</span>;
+}
 
 function mount() {
   const workspace = (state = { project: { id: 'project-a' } }, action: { type: string }) =>
-    switchProject.match(action) ? { project: { id: action.payload } } : state;
+    switchProject.match(action) ? { project: { id: action.payload } } :
+      setTeamModel.match(action) ? { project: { ...state.project, teamCardModel: action.payload } } : state;
   const store = configureStore({ reducer: { governance: governanceReducer, workspace } });
-  const view = (open: boolean) => <Provider store={store}>{open && <GovernanceEditor />}</Provider>;
+  const view = (open: boolean) => <Provider store={store}><MemoryRouter><CurrentPath />{open && <GovernanceEditor />}</MemoryRouter></Provider>;
   const utils = render(view(true));
   return { ...utils, store, view };
 }
@@ -43,6 +53,59 @@ afterEach(() => {
 });
 
 describe('Governance editor', () => {
+  it('restores participant options from the project saved in local storage', async () => {
+    localStorage.clear();
+    const store = configureStore({ reducer: { workspace: workspaceReducer } });
+    await store.dispatch(createProjectThunk({ name: 'Team', description: '', owner: 'Ada' })).unwrap();
+    const projectId = store.getState().workspace.project!.id;
+    const model = { elements: {
+      person: { id: 'person', type: 'UserModelName', className: 'Participant', name: 'Grace', attributes: [] },
+    }, relationships: {} };
+    store.dispatch(updateTeamCardModel({ projectId, model: model as never }));
+    const restored = ProjectStorageRepository.loadProject(projectId);
+    expect(teamProfileOptions(restored?.teamCardModel)).toEqual([{ id: 'person', label: 'Grace', value: 'Grace' }]);
+    localStorage.clear();
+  });
+  it('uses the current team model for individual profiles and keeps the policy reference', () => {
+    const { store } = mount();
+    act(() => store.dispatch(setTeamModel({ elements: {
+      person: { id: 'person', type: 'UserModelName', className: 'Participant', name: 'Participant', attributes: ['label'] },
+      label: { name: 'label = Ada Lovelace' },
+      group: { id: 'group', type: 'UserModelName', className: 'Group', name: 'Team' },
+    }, relationships: {} })));
+    fireEvent.click(screen.getByRole('button', { name: 'Participants' }));
+    expect(screen.queryByRole('button', { name: 'Profiles' })).not.toBeInTheDocument();
+    openConstruct('Individuals');
+    const individuals = within(screen.getByRole('region', { name: 'Individuals' }));
+    const profile = individuals.getByRole('combobox', { name: 'Profile' });
+    expect(within(profile).getByRole('option', { name: 'Ada Lovelace' })).toHaveValue('Ada_Lovelace');
+    expect(within(profile).queryByRole('option', { name: 'Team' })).not.toBeInTheDocument();
+    expect(individuals.queryByRole('textbox', { name: /^Name/ })).not.toBeInTheDocument();
+    expect(individuals.queryByRole('combobox', { name: 'Role' })).not.toBeInTheDocument();
+    expect(individuals.getByRole('spinbutton', { name: 'Vote value' })).toBeInTheDocument();
+    expect(individuals.getByRole('link', { name: 'Team Card' })).toHaveAttribute('href', '/team-card');
+    fireEvent.click(individuals.getByRole('button', { name: 'Add individual' }));
+    expect(individuals.getByRole('alert')).toBeInTheDocument();
+    choose(profile, 'Ada_Lovelace');
+    fireEvent.click(individuals.getByRole('button', { name: 'Add individual' }));
+    const document = store.getState().governance['project:project-a'].document;
+    expect(document.individuals).toContainEqual(expect.objectContaining({ name: 'Ada_Lovelace', profile: 'Ada_Lovelace' }));
+    expect(document.profiles).toContainEqual({ name: 'Ada_Lovelace' });
+    expect(individuals.getByText('Ada Lovelace', { selector: 'span' })).toBeInTheDocument();
+    act(() => store.dispatch(setTeamModel({ elements: {
+      person: { id: 'person', type: 'UserModelName', className: 'Participant', name: 'Participant', attributes: ['label'] },
+      label: { name: 'label = Grace Hopper' },
+    }, relationships: {} })));
+    expect(individuals.getByText('Grace Hopper', { selector: 'span' })).toBeInTheDocument();
+    expect(store.getState().governance['project:project-a'].document.individuals).toContainEqual(
+      expect.objectContaining({ name: 'Grace_Hopper', profile: 'Grace_Hopper', teamParticipantId: 'person' }),
+    );
+    act(() => store.dispatch(setTeamModel({ elements: {}, relationships: {} })));
+    expect(store.getState().governance['project:project-a'].document.individuals).toEqual([]);
+    expect(within(profile).queryByRole('option', { name: 'Ada Lovelace' })).not.toBeInTheDocument();
+    fireEvent.click(individuals.getByRole('link', { name: 'Team Card' }));
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/team-card');
+  });
   it('applies a template and copies or downloads its local DSL', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { writeText } } }));
@@ -70,7 +133,7 @@ describe('Governance editor', () => {
     mount();
     const constructs = [
       { tab: 'Scopes', sections: ['Projects', 'Activities', 'Tasks'], add: 'Add project' },
-      { tab: 'Participants', sections: ['Roles', 'Individuals', 'Agents', 'Profiles'], add: 'Add role' },
+      { tab: 'Participants', sections: ['Roles', 'Individuals', 'Agents'], add: 'Add role' },
       { tab: 'Policies', sections: ['Single policies', 'Composed policies'], add: 'Add composed policy' },
     ];
     for (const { tab, sections, add } of constructs) {

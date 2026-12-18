@@ -186,6 +186,7 @@ export class ApollonEditor {
         zoomFactor: options.scale || 1.0,
         readonly: options.readonly || false,
         enablePopups: options.enablePopups === true || options.enablePopups === undefined,
+        enablePersonalization: options.enablePersonalization !== false,
         enableCopyPasteToClipboard: options.copyPasteToClipboard === true,
         features: {
           hoverable: true,

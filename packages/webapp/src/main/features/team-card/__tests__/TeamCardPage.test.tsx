@@ -7,6 +7,18 @@ import { teamCardFromModel } from '../team-card-serialization';
 import userMetaModel from '../../../../../../editor/src/main/packages/user-modeling/usermetamodel_buml_short.json';
 
 describe('Team Card shared user modeling', () => {
+  it('lets existing culture elements acquire a name without losing their other fields', () => {
+    const meta: any = createTeamMetamodel();
+    const culture: any = Object.values(meta.elements).find((element: any) => element.type === 'Class' && element.name === 'Culture');
+    expect(culture.attributes.map((id: string) => meta.elements[id].name)).toContain('name');
+    const model: any = { elements: {
+      c: { id: 'c', type: 'UserModelName', className: 'Culture', attributes: ['r'] },
+      r: { id: 'r', name: 'religion = Example' },
+    }, relationships: {} };
+    const updated: any = updateGroupIcons(model, meta);
+    expect(updated.elements.r.name).toBe('religion = Example');
+    expect(updated.elements.c.attributes.map((id: string) => updated.elements[id].name)).toContain('name = ');
+  });
   it('extends the user metamodel without modifying the original', () => {
     const meta = createTeamMetamodel() as any;
     const classes = Object.values(meta.elements).filter((x: any) => x.type === 'Class') as any[];

@@ -369,7 +369,7 @@ class ObjectNameComponent extends Component<Props, State> {
             }}
           /> */}
         </section>
-        {isUserModelElement && (
+        {isUserModelElement && this.props.enablePersonalization && (
           <section>
             <Divider />
             <PersonalizationEditor
@@ -462,6 +462,7 @@ interface OwnProps {
 // same reason.
 type StateProps = {
   elements: ModelState['elements'];
+  enablePersonalization: boolean;
 };
 
 interface DispatchProps {
@@ -476,7 +477,7 @@ type Props = OwnProps & StateProps & DispatchProps & I18nContext;
 const enhance = compose<ComponentClass<OwnProps>>(
   localized,
   connect<StateProps, DispatchProps, OwnProps, ModelState>(
-    (state) => ({ elements: state.elements }),
+    (state) => ({ elements: state.elements, enablePersonalization: state.editor.enablePersonalization !== false }),
     {
       create: UMLElementRepository.create,
       update: UMLElementRepository.update,

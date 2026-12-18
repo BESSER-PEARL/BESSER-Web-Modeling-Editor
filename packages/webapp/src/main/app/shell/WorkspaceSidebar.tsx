@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UMLDiagramType } from '@besser/wme';
-import { FlaskConical, Star, Users } from 'lucide-react';
+import { FlaskConical, ShieldCheck, Star, Users } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PerspectiveSettings, SupportedDiagramType } from '../../shared/types/project';
 import { hasCustomEditor, isPerspectiveVisible, toSupportedDiagramType } from '../../shared/types/project';
+import { GOVERNANCE_EDITOR_PATH } from '../../shared/constants/constant';
 import {
   DIAGRAM_ROUTE_ITEMS,
   NON_UML_EDITOR_ITEMS,
@@ -255,11 +256,23 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
           ));
           return <React.Fragment key={item.type}>
             {button}
-            {item.type === UMLDiagramType.UserDiagram && <DiagramNavButton
-              label="Team Card" count={0} icon={<Users className="size-4" />}
-              active={locationPath === '/team-card'} onClick={() => onNavigate('/team-card')}
-              {...subItemProps}
-            />}
+            {item.type === UMLDiagramType.UserDiagram && (
+              <DiagramNavGroup
+                expanded={locationPath === '/team-card' || locationPath === GOVERNANCE_EDITOR_PATH}
+                button={<DiagramNavButton
+                  label="Team Card" count={0} icon={<Users className="size-4" />}
+                  active={locationPath === '/team-card'} onClick={() => onNavigate('/team-card')}
+                  expanded={locationPath === '/team-card' || locationPath === GOVERNANCE_EDITOR_PATH}
+                  {...subItemProps}
+                />}
+              >
+                <SidebarSubItem
+                  label={t('nav.route.governance')} icon={<ShieldCheck className="size-4" />}
+                  active={locationPath === GOVERNANCE_EDITOR_PATH} onClick={() => onNavigate(GOVERNANCE_EDITOR_PATH)}
+                  {...subItemProps}
+                />
+              </DiagramNavGroup>
+            )}
           </React.Fragment>;
         })}
 

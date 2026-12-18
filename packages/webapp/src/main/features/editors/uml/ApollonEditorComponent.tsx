@@ -27,6 +27,7 @@ import { isAgenticModeEnabled } from '../../../shared/perspectives';
 import { useAgentDiagramLinker, useElementPickerProvider } from '../../inter-diagram';
 import { useTraceabilityProvider } from '../../traceability';
 import { loadGatewayGovernanceDialog } from '../../governance';
+import { teamProfileOptions } from '../../governance/teamProfiles';
 
 const GatewayGovernanceDialog = lazy(() =>
   loadGatewayGovernanceDialog().then(({ GatewayGovernanceDialog }) => ({
@@ -462,6 +463,7 @@ export const ApollonEditorComponent: React.FC = () => {
         <Suspense fallback={null}>
           <GatewayGovernanceDialog
             request={gatewayGovernance.request}
+            teamProfiles={teamProfileOptions(project?.teamCardModel)}
             onApply={gatewayGovernance.apply}
             onClose={() => setGatewayGovernance(null)}
           />

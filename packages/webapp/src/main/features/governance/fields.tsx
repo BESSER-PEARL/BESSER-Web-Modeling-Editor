@@ -109,7 +109,7 @@ export function SelectField<T extends string>({
   options: readonly T[];
   optional?: boolean;
   optionLabel?: (option: T) => string;
-  helperText?: string;
+  helperText?: ReactNode;
 }) {
   const { t } = useTranslation();
   const missing = value !== '' && !options.includes(value);

@@ -76,6 +76,8 @@ export interface Role {
 export interface Individual extends Role {
   profile?: string;
   role?: string;
+  /** Local link to the Team Card element; omitted from governance DSL. */
+  teamParticipantId?: string;
 }
 
 export interface Agent extends Role {
@@ -187,6 +189,7 @@ export interface DraftFieldsProps {
   draft: GovernanceDraft;
   updateDraft: (changes: Partial<GovernanceDraft>) => void;
   allowEntryEdits?: boolean;
+  teamProfiles?: Array<{ id: string; value: string; label: string }>;
 }
 
 export const emptyDocument: GovernanceDocument = {

@@ -172,7 +172,7 @@ describe('WorkspaceSidebar', () => {
     expect(onNavigate).toHaveBeenCalledWith('/project-settings');
   });
 
-  it('opens Governance from the User diagram and keeps it selected on its page', () => {
+  it('opens Governance under Team Card and keeps it selected on its page', () => {
     const onNavigate = vi.fn();
     const { rerender } = render(<WorkspaceSidebar {...defaultProps({ onNavigate })} />);
     expect(screen.queryByRole('button', { name: 'Governance' })).not.toBeInTheDocument();
@@ -182,6 +182,9 @@ describe('WorkspaceSidebar', () => {
         {...defaultProps({ activeUmlType: UMLDiagramType.UserDiagram, activeDiagramType: 'UserDiagram', onNavigate })}
       />,
     );
+    expect(screen.queryByRole('button', { name: 'Governance' })).not.toBeInTheDocument();
+    rerender(<WorkspaceSidebar {...defaultProps({ locationPath: '/team-card', onNavigate })} />);
+    expect(screen.getByRole('button', { name: 'Team Card' })).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Governance' }));
     expect(onNavigate).toHaveBeenCalledWith('/governance');
 

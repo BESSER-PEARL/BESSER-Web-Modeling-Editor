@@ -37,6 +37,14 @@ export function createTeamMetamodel(): UMLModel {
       end.multiplicity = '0..*';
     }
   }
+  // Team cultures have a name for the summary; retain the inherited fields too.
+  const culture = Object.values(elements).find((element: any) => element.type === 'Class' && element.name === 'Culture') as any;
+  if (culture) {
+    const id = 'team-card-Culture-name';
+    elements[id] = { id, name: 'name', type: 'ClassAttribute', owner: culture.id,
+      bounds: { x: 0, y: 0, width: 160, height: 30 }, attributeType: 'str', visibility: 'public' };
+    culture.attributes = [id, ...culture.attributes];
+  }
   // New team concepts are first-class UserModelName nodes, not another renderer.
   const participant = addClass('Participant', ['label', 'roles', 'startDate', 'endDate']);
   // Retained to read existing cards. New models can use the typed dimension
@@ -147,7 +155,7 @@ export function updateGroupIcons(model: UMLModel, teamMetamodel: UMLModel): UMLM
   // Saved nodes predate newer fields. Add missing blank slots without changing
   // any existing values or IDs, so older cards can use the expanded palette.
   for (const element of Object.values(elements) as any[]) {
-    if (element.type !== 'UserModelName' || !['Group', 'Participant', 'Organization', 'Gender_Distribution'].includes(element.className)) continue;
+    if (element.type !== 'UserModelName' || !['Group', 'Participant', 'Organization', 'Gender_Distribution', 'Culture'].includes(element.className)) continue;
     const classInfo = Object.values(teamMetamodel.elements).find((item: any) => item.type === 'Class' && item.name === element.className) as any;
     if (!classInfo) continue;
     const attributeIds: string[] = element.attributes ?? (element.attributes = []);

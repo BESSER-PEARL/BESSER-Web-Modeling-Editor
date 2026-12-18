@@ -11,7 +11,7 @@ interface FormFieldProps {
   /** Validation error message. When set, the field shows an error state. */
   error?: string;
   /** Helper text shown below the input (hidden when an error is displayed). */
-  helperText?: string;
+  helperText?: React.ReactNode;
   /** Whether to show a red asterisk indicating the field is required. */
   required?: boolean;
   /** Additional class names for the outermost wrapper. */
