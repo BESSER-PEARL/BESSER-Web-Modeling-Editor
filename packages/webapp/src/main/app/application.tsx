@@ -21,6 +21,7 @@ import { useGeneratorExecution } from '../features/generation/useGeneratorExecut
 import { useKgFlows } from '../features/knowledge-graph';
 import { useKgRouting } from './hooks/useKgRouting';
 import { SuspenseFallback } from '../shared/components/loading/SuspenseFallback';
+import { GOVERNANCE_EDITOR_PATH } from '../shared/constants/constant';
 import { GlobalConfirmProvider } from '../shared/services/confirm/GlobalConfirmProvider';
 import { ErrorBoundary } from '../shared/components/error-handling/AppErrorBoundary';
 import { NotFound } from '../shared/components/NotFound';
@@ -57,6 +58,10 @@ const TraceabilityPage = React.lazy(() =>
 
 const AgentSimulationPage = React.lazy(() =>
   import('../features/agent-simulation/AgentSimulationPage').then((m) => ({ default: m.AgentSimulationPage })),
+);
+
+const GovernanceEditor = React.lazy(() =>
+  import('../features/governance/GovernanceEditor').then((m) => ({ default: m.GovernanceEditor })),
 );
 
 // Lazy-loaded dialogs (only fetched when opened)
@@ -231,6 +236,7 @@ function AppContentInner() {
             <Route path="/kg-settings" element={<KnowledgeGraphSettingsPanel />} />
             <Route path="/traceability" element={<TraceabilityPage />} />
             <Route path="/agent-simulation" element={<AgentSimulationPage />} />
+            <Route path={GOVERNANCE_EDITOR_PATH} element={<GovernanceEditor />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

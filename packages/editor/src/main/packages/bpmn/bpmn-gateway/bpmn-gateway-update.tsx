@@ -25,6 +25,7 @@ import { generateGovernanceDsl, GOV_POLICY_TYPES, GovPolicyType } from '../commo
 import { BPMNGatewayRole, clampTrustScore } from '../common/types';
 import { ResizableCodeMirrorWrapper } from '../../agent-state-diagram/agent-state/agent-state-update-styles';
 import { memoizeOnElements } from '../../../utils/memoize-on-elements';
+import { gatewayGovernanceContext } from '../../../components/gateway-governance/GatewayGovernanceContext';
 
 // BPMN 2.0.2 § 8.3.13 / §§ 10.5.4 / 10.5.6: Parallel and Event-Based gateways
 // cannot carry a default outgoing sequence flow.
@@ -131,6 +132,20 @@ const GovHeaderRow = styled.div`
   justify-content: space-between;
   margin-bottom: 4px;
 `;
+
+function EditGovernanceButton({ element, translate }: Pick<Props, 'element' | 'translate'>) {
+  const editor = gatewayGovernanceContext.useValue();
+  if (!editor) return null;
+  return (
+    <Button color="link" onClick={() => editor.open({
+      gatewayId: element.id,
+      gatewayName: element.name,
+      dsl: element.governanceDsl ?? '',
+    })}>
+      {translate('packages.BPMNDiagram.BPMNGovernanceEdit')}
+    </Button>
+  );
+}
 
 type State = { colorOpen: boolean; confirmRegenerate: boolean; govPolicyType: GovPolicyType };
 
@@ -248,6 +263,7 @@ class BPMNGatewayUpdateComponent extends Component<Props, State> {
                         </Button>
                       )}
                     </GovHeaderRow>
+                    <EditGovernanceButton element={element} translate={this.props.translate} />
                     {/* Pick the governance policy to seed; Generate writes the skeleton. */}
                     <Flex>
                       <span>{this.props.translate('packages.BPMNDiagram.BPMNGovernancePolicyTypeLabel')}</span>

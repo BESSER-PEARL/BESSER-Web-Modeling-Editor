@@ -111,6 +111,7 @@ export type { LineageProvider, ResolvedSource } from './components/lineage/Linea
 // Public type for the traceability provider; the host implements `TraceabilityProvider` and passes it to
 // `editor.setTraceabilityProvider` so element popups link to the element's traceability.
 export type { TraceabilityProvider } from './components/traceability/TraceabilityContext';
+export type { GatewayGovernanceRequest } from './components/gateway-governance/GatewayGovernanceContext';
 
 // Export only the UMLModelCompat type for compatibility purposes
 // Provides type definitions for compatibility with different UML model versions

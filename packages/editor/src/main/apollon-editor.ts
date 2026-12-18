@@ -28,6 +28,11 @@ import { TraceabilityProvider, traceabilityContext } from './components/traceabi
 import { ElementPickerProvider, elementPickerContext } from './components/element-picker/ElementPickerContext';
 import { AgentDiagramLinker, agentDiagramLinkerContext } from './components/agent-diagram-linker/AgentDiagramLinkerContext';
 import { HostProviderSlot } from './components/host-provider/host-provider';
+import {
+  GatewayGovernanceRequest,
+  gatewayGovernanceContext,
+} from './components/gateway-governance/GatewayGovernanceContext';
+import { BPMNGateway } from './packages/bpmn/bpmn-gateway/bpmn-gateway';
 
 export class ApollonEditor {
   private ensureInitialized() {
@@ -156,6 +161,7 @@ export class ApollonEditor {
   private readonly elementPickerSlot = new HostProviderSlot<ElementPickerProvider>(elementPickerContext);
   private readonly traceabilitySlot = new HostProviderSlot<TraceabilityProvider>(traceabilityContext);
   private readonly agentDiagramLinkerSlot = new HostProviderSlot<AgentDiagramLinker>(agentDiagramLinkerContext);
+  private readonly gatewayGovernanceSlot = new HostProviderSlot(gatewayGovernanceContext);
 
   constructor(
     private container: HTMLElement,
@@ -358,10 +364,35 @@ export class ApollonEditor {
     this.agentDiagramLinkerSlot.set(linker);
   }
 
+  setGatewayGovernanceEditor(open: ((request: GatewayGovernanceRequest) => void) | null): void {
+    this.gatewayGovernanceSlot.set(open ? { open } : null);
+  }
+
+  /** Apply to the original gateway only if its policy is still the one that was opened. */
+  updateGatewayGovernance({ gatewayId, dsl: original }: GatewayGovernanceRequest, dsl: string): boolean {
+    const store = this.store;
+    if (!store || this.options.readonly) return false;
+    const { elements, editor } = store.getState();
+    if (!editor.agenticEnabled) return false;
+    const element = UMLElementRepository.get(elements[gatewayId]);
+    if (
+      !(element instanceof BPMNGateway) ||
+      !element.isAgentic ||
+      element.gatewayRole !== 'merging' ||
+      (element.governanceDsl ?? '') !== original
+    ) return false;
+    if (dsl !== original) {
+      (store.dispatch as Dispatch)(UMLElementRepository.update<BPMNGateway>(gatewayId, { governanceDsl: dsl }));
+    }
+    return true;
+  }
+
   /** Wraps the application element in the host-provider roots read by the popups. */
   private wrapWithHostProviders(app: ReactElement): ReactElement {
-    return this.traceabilitySlot.wrap(
-      this.elementPickerSlot.wrap(this.lineageSlot.wrap(this.agentDiagramLinkerSlot.wrap(app))),
+    return this.gatewayGovernanceSlot.wrap(
+      this.traceabilitySlot.wrap(
+        this.elementPickerSlot.wrap(this.lineageSlot.wrap(this.agentDiagramLinkerSlot.wrap(app))),
+      ),
     );
   }
 

@@ -172,6 +172,23 @@ describe('WorkspaceSidebar', () => {
     expect(onNavigate).toHaveBeenCalledWith('/project-settings');
   });
 
+  it('opens Governance from the User diagram and keeps it selected on its page', () => {
+    const onNavigate = vi.fn();
+    const { rerender } = render(<WorkspaceSidebar {...defaultProps({ onNavigate })} />);
+    expect(screen.queryByRole('button', { name: 'Governance' })).not.toBeInTheDocument();
+
+    rerender(
+      <WorkspaceSidebar
+        {...defaultProps({ activeUmlType: UMLDiagramType.UserDiagram, activeDiagramType: 'UserDiagram', onNavigate })}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Governance' }));
+    expect(onNavigate).toHaveBeenCalledWith('/governance');
+
+    rerender(<WorkspaceSidebar {...defaultProps({ locationPath: '/governance' })} />);
+    expect(screen.getByRole('button', { name: 'Governance' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('calls onToggleExpanded when clicking the collapse/expand button', () => {
     const onToggleExpanded = vi.fn();
     render(<WorkspaceSidebar {...defaultProps({ onToggleExpanded })} />);
