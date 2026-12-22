@@ -8,13 +8,14 @@ import { defaultTableColumns } from './utils/tableColumns';
  *
  * Their look is in class rules, not in each component's own `style`: the code generator turns the rule of a single
  * element into an inline style, which no media query can override, and copies class and `@media` rules as they are.
+ * On a phone the panel is a header above the content; its links wrap, and past three and a half rows they scroll.
  */
 export const DEFAULT_SCREENS_CSS = `
 .screen-layout { display: flex; height: 100vh; font-family: Arial, sans-serif; }
 .screen-nav { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; width: 250px; padding: 20px; overflow-y: auto; background: linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%); color: white; }
 .screen-app-name { margin: 0 0 30px 0; font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
 .screen-links { display: flex; flex-direction: column; gap: 5px; }
-.screen-link { display: block; padding: 10px 15px; border-radius: 4px; color: white; text-decoration: none; overflow-wrap: anywhere; }
+.screen-link { display: block; padding: 10px 15px; border-radius: 4px; color: white; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
 .screen-link:hover { background-color: rgba(255, 255, 255, 0.1); }
 .screen-link-current { background-color: rgba(255, 255, 255, 0.2); }
 .screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: #f5f5f5; }
@@ -25,7 +26,7 @@ export const DEFAULT_SCREENS_CSS = `
   .screen-layout { flex-direction: column; height: auto; min-height: 100vh; }
   .screen-nav { width: 100%; padding: 16px; overflow-y: visible; }
   .screen-app-name { margin-bottom: 12px; font-size: 20px; }
-  .screen-links { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .screen-links { flex-direction: row; flex-wrap: wrap; gap: 6px; max-height: 172px; overflow-y: auto; }
   .screen-link { padding: 10px 12px; }
   .screen-content { flex: 1 0 auto; width: 100%; padding: 20px 16px; overflow-y: visible; }
   .screen-title { font-size: 26px; }
