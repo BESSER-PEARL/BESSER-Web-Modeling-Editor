@@ -18,6 +18,7 @@ export const DEFAULT_SCREENS_CSS = `
 .screen-link { display: block; padding: 10px 15px; border-radius: 4px; color: white; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
 .screen-link:hover { background-color: rgba(255, 255, 255, 0.1); }
 .screen-link-current { background-color: rgba(255, 255, 255, 0.2); }
+.screen-link-current:hover { background-color: rgba(255, 255, 255, 0.2); }
 .screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: #f5f5f5; }
 .screen-title { margin: 0 0 10px 0; color: #333; font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
 .screen-intro { margin: 0 0 30px 0; color: #666; }
