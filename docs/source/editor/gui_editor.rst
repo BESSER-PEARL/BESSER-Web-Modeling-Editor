@@ -21,6 +21,11 @@ Usage
 3.  **Style Elements**: Select an element on the canvas and use the Style Manager to adjust its appearance.
 4.  **Preview**: Switch to preview mode to see how your interface behaves.
 
+Default Screens
+---------------
+
+**Generate GUI** replaces the GUI's pages with one page per class of the class diagram: a navigation panel, a table of the class's records and a button per method. The panel shows the project's name, or the class diagram's title while the project still has its default name. On a phone the panel becomes a header above the content. The pages share one set of ``.screen-*`` class rules for their layout and colours.
+
 Navigation Map
 --------------
 
