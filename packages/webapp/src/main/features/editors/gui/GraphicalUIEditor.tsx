@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { Editor } from 'grapesjs';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import '../../../shared/styles/grapesjs-styles.css';
-import { getClassOptions, getAttributeOptionsByClassId, getClassMetadata, getMethodsByClassId } from './diagram-helpers';
+import { getClassOptions, getAttributeOptionsByClassId, getClassMetadata } from './diagram-helpers';
 import { GuiEmptyState, pluralize } from './GuiEmptyState';
 import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
@@ -17,7 +17,8 @@ import { downloadFile } from '../../../shared/utils/download';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
-import { buildPageComponents } from './defaultScreens';
+import { buildDefaultScreens } from './defaultScreens';
+import { appDisplayName } from './utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
@@ -1351,81 +1352,7 @@ async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> 
   const traceRecorder = guiTraceRecorderOf(editor);
   traceRecorder.beginDerivation();
   try {
-    // Clear all existing pages
-    const pages = editor.Pages;
-    if (pages) {
-      const existingPages = pages.getAll();
-      existingPages.forEach((page: any) => {
-        pages.remove(page);
-      });
-    }
-
-    // Create all pages and force render each one to ensure proper styling
-    const createdPages: any[] = [];
-
-    classes.forEach((classOption: any, index: number) => {
-      const className = classOption.label;
-      const classId = classOption.value;
-      const pageName = className.toLowerCase().replace(/\s+/g, '-');
-      const pageRoute = `/${pageName}`;
-
-      // Get class metadata (attributes and methods)
-      const classMetadata = getClassMetadata(classId);
-      const methods = getMethodsByClassId(classId);
-
-      // Create the page with route_path
-      const page = pages.add({
-        id: `page-${pageName}-${index}`,
-        name: className,
-      });
-
-      // Set the route_path on the page
-      if (page) {
-        page.set('route_path', pageRoute);
-      }
-
-      // Store created page
-      createdPages.push({ page, className, classId, classMetadata, methods, index });
-    });
-
-    // Process each page sequentially with delays to ensure GrapesJS renders each one
-    // This ensures all pages get proper IDs and normalized styles
-    const processPages = async () => {
-      const initializations: Promise<void>[] = [];
-      for (let i = 0; i < createdPages.length; i++) {
-        const { page, className, classId, classMetadata, methods, index } = createdPages[i];
-
-        // Select the page to force GrapesJS to render it
-        pages.select(page);
-
-        // Build the page components
-        initializations.push(buildPageComponents(editor, page, className, classId, classMetadata, methods, classes, index));
-
-        // Wait for GrapesJS to process the page (render and assign IDs)
-        await new Promise(resolve => setTimeout(resolve, 150));
-
-        // Trigger a canvas refresh to ensure components are processed
-        editor.refresh();
-      }
-
-      // Every page's components are initialized before the GUI is saved and recorded.
-      await Promise.all(initializations);
-
-      // Return to the first page after all pages are processed
-      if (createdPages.length > 0) {
-        pages.select(createdPages[0].page);
-      }
-
-      await new Promise(resolve => setTimeout(resolve, 120));
-      await editor.store();
-
-      // Auto-generate replaced every page: the undo history behind it mixes
-      // the old and new documents. Reset it so Ctrl+Z can't corrupt the result.
-      editor.UndoManager?.clear?.();
-    };
-
-    await processPages();
-    return createdPages.length;
+    return await buildDefaultScreens(editor, classes, appDisplayName(project.name, classDiagramData?.title));
   } finally {
     traceRecorder.endDerivation();
   }
