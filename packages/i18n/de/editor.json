@@ -435,7 +435,11 @@
     "multiplicityInvalid": "Verwenden Sie z. B. 1, 0..1, *, 1..* oder 2..5",
     "associationNameHiddenHint": "Auf der Arbeitsfläche ausgeblendet. Aktivieren Sie „Assoziationsnamen anzeigen“ in den Einstellungen.",
     "personalization": "Personalisierung",
-    "showTraceability": "Rückverfolgbarkeit anzeigen"
+    "showTraceability": "Rückverfolgbarkeit anzeigen",
+    "nameHint": {
+      "savedAs": "Wird als {{name}} gespeichert",
+      "unusable": "Verwenden Sie in Namen die Buchstaben A bis Z, Ziffern und _."
+    }
   },
   "assessment": {
     "assessment": "Bewertung für",
@@ -461,7 +465,10 @@
       "ClassInheritance": "Generalisierung",
       "ClassRealization": "Realisierung",
       "ClassOCLConstraint": "OCL-Einschränkung",
-      "Comments": "Kommentare"
+      "Comments": "Kommentare",
+      "palette": {
+        "classWithMethod": "Klasse mit Methode"
+      }
     },
     "ObjectDiagram": {
       "ObjectName": "Objekt",
@@ -479,7 +486,11 @@
       "ActivityMergeNode": "Bedingung",
       "ActivityObjectNode": "Objekt",
       "ActivityControlFlow": "Kontrollfluss",
-      "Comments": "Kommentare"
+      "Comments": "Kommentare",
+      "palette": {
+        "verticalFork": "Verzweigungsknoten, vertikal",
+        "horizontalFork": "Verzweigungsknoten, horizontal"
+      }
     },
     "UseCaseDiagram": {
       "UseCase": "Anwendungsfall",
@@ -531,7 +542,10 @@
       "ComponentStereotypePlaceholder": "z. B. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "z. B. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "z. B. subsystem, solution",
-      "Realizes": "Realisiert"
+      "Realizes": "Realisiert",
+      "palette": {
+        "agent": "Agentenkomponente"
+      }
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Knoten",
@@ -718,7 +732,12 @@
       "palette": {
         "states": "Zustände",
         "startEnd": "Start und Ende",
-        "code": "Code"
+        "code": "Code",
+        "stateWithEntry": "Zustand mit Eintrittsaktion",
+        "stateWithEntryAndError": "Zustand mit Eintritts- und Fehleraktion",
+        "codeEntryAction": "Codeblock: Eintrittsaktion",
+        "codeCondition": "Codeblock: Übergangsbedingung",
+        "codeErrorAction": "Codeblock: Fehleraktion"
       }
     },
     "AgentDiagram": {
@@ -727,7 +746,8 @@
         "flow": "Ablauf",
         "reasoning": "Reasoning",
         "knowledge": "Wissen",
-        "capabilities": "Fähigkeiten"
+        "capabilities": "Fähigkeiten",
+        "agentState": "Agentenzustand"
       },
       "AgentState": "Agentenzustand",
       "AgentStateBody": "Rumpf",
@@ -1166,7 +1186,8 @@
       "stateCodeBlock": "Codeblöcke werden nicht verbunden; verweisen Sie über den Namen aus einem Zustandsrumpf oder einer Transition auf sie.",
       "stateFinalOutgoing": "Ein Endzustand beendet den Zustandsautomaten; keine Transition verlässt ihn.",
       "stateInitialIncoming": "Der Anfangszustand startet nur den Zustandsautomaten; keine Transition führt in ihn hinein.",
-      "generic": "Diese Elemente können nicht verbunden werden."
+      "generic": "Diese Elemente können nicht verbunden werden.",
+      "edgeTypeMismatch": "Diese Verbindung kann diese Elemente nicht verbinden. Zeichnen Sie stattdessen eine neue zwischen ihnen."
     }
   },
   "personalizationEditor": {

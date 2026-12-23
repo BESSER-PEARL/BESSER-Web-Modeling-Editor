@@ -102,6 +102,14 @@ export class UserDiagramModifier implements DiagramModifier {
     return { x: 100, y: maxY + 40 };
   }
 
+  private findAttributeRow(node: BesserNode, attributeName: string): UserAttributeRow | undefined {
+    const rows = (node.data as any)?.attributes;
+    const wanted = attributeName.trim().toLowerCase();
+    return (Array.isArray(rows) ? (rows as UserAttributeRow[]) : []).find(
+      (row) => rowAttributeName(row).toLowerCase() === wanted,
+    );
+  }
+
   private resizeProfile(node: BesserNode): void {
     const rows = (node.data as any)?.attributes;
     const height = userNodeHeight(Array.isArray(rows) ? rows.length : 0);
@@ -153,10 +161,9 @@ export class UserDiagramModifier implements DiagramModifier {
   private modifyProfile(model: BESSERModel, modification: ModelModification): BESSERModel {
     const target = modification.target || {};
     const node = this.findProfile(model, target.objectId, target.profileName, target.className, target.name);
-    if (node) {
-      const newName = modification.changes?.profileName || modification.changes?.name;
-      if (newName) (node.data as any).name = newName;
-    }
+    if (!node) throw new Error(`Profile '${target.profileName || target.className || target.name}' not found in the model.`);
+    const newName = modification.changes?.profileName || modification.changes?.name;
+    if (newName) (node.data as any).name = newName;
     return model;
   }
 
@@ -166,7 +173,7 @@ export class UserDiagramModifier implements DiagramModifier {
     const newValue = modification.changes?.value;
     const newOperator = modification.changes?.operator;
 
-    if (!attributeName || (newValue === undefined && newOperator === undefined)) {
+    if (!attributeName || (newValue == null && newOperator == null)) {
       throw new Error(
         'modify_attribute_value requires target.attributeName and changes.value and/or changes.operator',
       );
@@ -177,10 +184,7 @@ export class UserDiagramModifier implements DiagramModifier {
       throw new Error(`Profile '${target.profileName || target.className || target.objectName}' not found in the model.`);
     }
 
-    const data = node.data as any;
-    const rows: UserAttributeRow[] = Array.isArray(data.attributes) ? data.attributes : [];
-    const wanted = attributeName.trim().toLowerCase();
-    const row = rows.find((r) => rowAttributeName(r).toLowerCase() === wanted);
+    const row = this.findAttributeRow(node, attributeName);
     if (!row) {
       throw new Error(`Attribute '${attributeName}' not found on the target profile.`);
     }
@@ -188,7 +192,7 @@ export class UserDiagramModifier implements DiagramModifier {
     // Normalise legacy fused names ("age >= 18") to the structured shape.
     row.name = rowAttributeName(row) || attributeName;
     row.attributeOperator = normalizeUserModelOperator(newOperator ?? row.attributeOperator);
-    if (newValue !== undefined) row.value = newValue;
+    if (newValue != null) row.value = newValue;
     return model;
   }
 
@@ -223,18 +227,41 @@ export class UserDiagramModifier implements DiagramModifier {
 
   private removeElement(model: BESSERModel, modification: ModelModification): BESSERModel {
     const target = modification.target || {};
+    const { attributeName, sourceProfile, targetProfile } = target;
+
+    // A link or an attribute that cannot be resolved must never remove a profile instead.
+    if (sourceProfile || targetProfile) {
+      if (!sourceProfile || !targetProfile) {
+        throw new Error('Removing a link requires target.sourceProfile and target.targetProfile.');
+      }
+      return ModifierHelpers.removeLinkBetween(
+        model,
+        this.findProfile(model, sourceProfile),
+        this.findProfile(model, targetProfile),
+        modification.changes?.relationshipType || modification.changes?.name,
+      );
+    }
+
     const candidates: string[] = [];
     for (const key of ['objectId', 'profileName', 'name', 'className', 'objectName', 'targetName', 'elementName']) {
       const v = (target as any)[key];
       if (typeof v === 'string' && v.trim()) candidates.push(v.trim());
     }
-    if (modification.changes) {
+    if (modification.changes && !attributeName) {
       for (const v of Object.values(modification.changes)) {
         if (typeof v === 'string' && v.trim()) candidates.push(v.trim());
       }
     }
 
     const node = this.findProfile(model, ...candidates);
+    if (node && attributeName) {
+      const data = node.data as any;
+      const doomed = this.findAttributeRow(node, attributeName);
+      if (!doomed) throw new Error(`Attribute '${attributeName}' not found on profile '${data.name}'.`);
+      data.attributes = data.attributes.filter((row: UserAttributeRow) => row !== doomed);
+      this.resizeProfile(node);
+      return model;
+    }
     if (node) {
       return ModifierHelpers.removeNodeWithChildren(model, node.id);
     }

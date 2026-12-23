@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react"
 import { useReactFlow, type InternalNode } from "@xyflow/react"
-import { useDiagramStoreApi } from "@/store/context"
+import { useDiagramStoreApi, useMetadataStore } from "@/store/context"
 import type { IPoint } from "@/edges/Connection"
 import type { FloatingEdgeLayout } from "@/utils/floatingEdges"
 import type { LayoutRect } from "@/utils/autoLayoutHandles"
@@ -24,8 +24,9 @@ import {
   type NodeShape,
 } from "@/utils/nodeShapes"
 import { simplifyOrthogonal } from "@/utils/orthogonalRouter"
-import { canConnectEndpoints } from "@/utils/bpmnConstraints"
-import { defaultFlagAfterSourceChange } from "@/utils/bpmnDefaultFlow"
+import { planReconnect, REFUSAL_MESSAGES } from "@/edges/connectRules"
+import { showConnectionNotice } from "@/edges/connectionNotice"
+import { useTranslation } from "@/i18n"
 
 /** Distance from a node outline within which a dropped endpoint is pinned. */
 export const PORT_BAND = 12
@@ -78,6 +79,8 @@ export const useFloatingEndpointDrag = ({
 }) => {
   const { screenToFlowPosition, getNodes, getInternalNode } = useReactFlow()
   const storeApi = useDiagramStoreApi()
+  const diagramType = useMetadataStore((state) => state.diagramType)
+  const { t } = useTranslation()
   /** Ends the drag in progress without committing it (unmount / cancel). */
   const abortRef = useRef<(() => void) | null>(null)
   useEffect(() => () => abortRef.current?.(), [])
@@ -207,22 +210,27 @@ export const useFloatingEndpointDrag = ({
         const reconnecting = d.id !== currentNodeId
         const newSource = endType === "source" ? d.id : source
         const newTarget = endType === "target" ? d.id : target
-        if (reconnecting && !canConnectEndpoints(nodes, newSource, newTarget, undefined, edges)) return
+        const moved = edges.find((edge) => edge.id === id)
+        if (!moved) return
+        const plan = reconnecting
+          ? planReconnect(diagramType, nodes, edges, moved, newSource, newTarget)
+          : { data: { ...moved.data } as Record<string, unknown> }
+        if ("refused" in plan) {
+          showConnectionNotice(
+            t(`connection.refused.${plan.refused}`, REFUSAL_MESSAGES[plan.refused]),
+            { x: ev.clientX, y: ev.clientY },
+            ev.target
+          )
+          return
+        }
         const portKey = endType === "source" ? "sourcePort" : "targetPort"
         const handleKey = endType === "source" ? "sourceHandle" : "targetHandle"
         setEdges((eds) =>
           eds.map((edge) => {
             if (edge.id !== id) return edge
-            const data: Record<string, unknown> = { ...edge.data }
+            const data = { ...plan.data }
             if (d.port) data[portKey] = d.port
             else delete data[portKey]
-            if (reconnecting) data.points = []
-            // BPMN: a default flow moved onto a source that cannot carry a
-            // default loses the flag (same rule as `useReconnect`).
-            if (reconnecting && endType === "source" && data.isDefault) {
-              const newSourceNode = nodes.find((n) => n.id === newSource)
-              if (!defaultFlagAfterSourceChange(edge, newSourceNode)) data.isDefault = false
-            }
             const handle = d.port
               ? sideHandleId(d.port.side)
               : endType === "source"
@@ -257,6 +265,8 @@ export const useFloatingEndpointDrag = ({
       isReconnectingRef,
       setTempReconnectPoints,
       storeApi,
+      diagramType,
+      t,
     ]
   )
 }

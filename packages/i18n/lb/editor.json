@@ -435,7 +435,11 @@
     "multiplicityInvalid": "Benotzt z. B. 1, 0..1, *, 1..* oder 2..5",
     "associationNameHiddenHint": "Op der Aarbechtsfläch verstoppt. Aktivéiert „Associatiounsnimm weisen“ an den Astellungen.",
     "personalization": "Personaliséierung",
-    "showTraceability": "Réckverfolgbarkeet weisen"
+    "showTraceability": "Réckverfolgbarkeet weisen",
+    "nameHint": {
+      "savedAs": "Gëtt als {{name}} gespäichert",
+      "unusable": "Benotzt an den Nimm d'Buschtawen A bis Z, Zifferen an _."
+    }
   },
   "assessment": {
     "assessment": "Bewäertung fir",
@@ -461,7 +465,10 @@
       "ClassInheritance": "Generaliséierung",
       "ClassRealization": "Realiséierung",
       "ClassOCLConstraint": "OCL-Constraint",
-      "Comments": "Kommentaren"
+      "Comments": "Kommentaren",
+      "palette": {
+        "classWithMethod": "Klass mat Method"
+      }
     },
     "ObjectDiagram": {
       "ObjectName": "Objet",
@@ -479,7 +486,11 @@
       "ActivityMergeNode": "Bedéngung",
       "ActivityObjectNode": "Objet",
       "ActivityControlFlow": "Kontrollfloss",
-      "Comments": "Kommentaren"
+      "Comments": "Kommentaren",
+      "palette": {
+        "verticalFork": "Verzweigungsknued, vertikal",
+        "horizontalFork": "Verzweigungsknued, horizontal"
+      }
     },
     "UseCaseDiagram": {
       "UseCase": "Notzungsfall",
@@ -531,7 +542,10 @@
       "ComponentStereotypePlaceholder": "z. B. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "z. B. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "z. B. subsystem, solution",
-      "Realizes": "Realiséiert"
+      "Realizes": "Realiséiert",
+      "palette": {
+        "agent": "Agentekomponent"
+      }
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Knued",
@@ -718,7 +732,12 @@
       "palette": {
         "states": "Zoustänn",
         "startEnd": "Ufank an Enn",
-        "code": "Code"
+        "code": "Code",
+        "stateWithEntry": "Zoustand mat Entréesaktioun",
+        "stateWithEntryAndError": "Zoustand mat Entrées- a Feeleraktioun",
+        "codeEntryAction": "Codeblock: Entréesaktioun",
+        "codeCondition": "Codeblock: Iwwergangsbedingung",
+        "codeErrorAction": "Codeblock: Feeleraktioun"
       }
     },
     "AgentDiagram": {
@@ -727,7 +746,8 @@
         "flow": "Flux",
         "reasoning": "Reasoning",
         "knowledge": "Wëssen",
-        "capabilities": "Fäegkeeten"
+        "capabilities": "Fäegkeeten",
+        "agentState": "Agentzoustand"
       },
       "AgentState": "Agentzoustand",
       "AgentStateBody": "Kierper",
@@ -1166,7 +1186,8 @@
       "stateCodeBlock": "Codeblocke ginn net verbonnen; verweist mam Numm op si aus engem Zoustandskierper oder enger Transitioun.",
       "stateFinalOutgoing": "En Endzoustand schléisst den Zoustandsautomat of; keng Transitioun verléisst en.",
       "stateInitialIncoming": "Den Ufankszoustand start nëmmen den Zoustandsautomat; keng Transitioun féiert dran.",
-      "generic": "Dës Elementer kënnen net verbonne ginn."
+      "generic": "Dës Elementer kënnen net verbonne ginn.",
+      "edgeTypeMismatch": "Dës Verbindung kann dës Elementer net verbannen. Zeechent amplaz eng nei tëscht hinnen."
     }
   },
   "personalizationEditor": {

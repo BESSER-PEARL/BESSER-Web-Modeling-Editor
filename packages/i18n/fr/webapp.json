@@ -138,7 +138,8 @@
       "importProjectFile": "Fichier de projet (.json / .py)…",
       "fromSpreadsheet": "Depuis des données…",
       "fromGithub": "Depuis GitHub…",
-      "importKgOwl": "Importer un KG"
+      "importKgOwl": "Importer un KG",
+      "importDiagram": "Fichier de diagramme (.json / .py / .bpmn)…"
     },
     "generate": {
       "title": "Générer",
@@ -574,7 +575,6 @@
       "noProjectLoaded": "Aucun projet chargé. Créez ou chargez d'abord un projet.",
       "untitled": "(sans titre)",
       "missing": "(manquant)",
-      "emptyWillBeSkipped": " (vide - sera ignoré)",
       "referencesClassDiagram": "Références : diagramme de classes \"{{title}}\"",
       "diagramRequired": "Ce diagramme est requis pour la génération de l'application web.",
       "diagramEmpty": "Ce diagramme est vide. La génération peut produire des résultats incomplets.",
@@ -597,7 +597,13 @@
         "missing": "Manquant",
         "empty": "Vide",
         "skipped": "Sera ignoré"
-      }
+      },
+      "noClassesHint": "Ajoutez au moins une classe : les écrans et les données de l'application proviennent de vos classes.",
+      "createsScreensHint": "Pas encore d'écrans. Une page par classe sera créée à partir de votre diagramme de classes.",
+      "noScreensHint": "Pas encore d'écrans. L'application web a besoin d'au moins une page avec du contenu.",
+      "openClassEditor": "Ouvrir l'éditeur de classes",
+      "createScreensAndGenerate": "Créer les écrans et générer",
+      "emptyNote": "(vide)"
     },
     "toasts": {
       "validationFailed": "Échec de la validation",
@@ -1597,7 +1603,8 @@
       "autoScroll": "Défilement automatique",
       "autoScrollOn": "Défilement automatique activé : les nouveaux messages s’affichent",
       "autoScrollOff": "Défilement automatique désactivé : la conversation reste où vous êtes",
-      "openTrace": "Ouvrir la trace"
+      "openTrace": "Ouvrir la trace",
+      "scrollToBottom": "Faire défiler jusqu'en bas"
     },
     "drawer": {
       "pushToClose": "Poussez vers le bas pour fermer l'assistant",
@@ -1636,7 +1643,8 @@
       "sendFailed": "Impossible d'envoyer votre message — veuillez réessayer.",
       "sendVoiceFailed": "Impossible d'envoyer votre message vocal — veuillez réessayer.",
       "voiceProcessFailed": "Impossible de traiter votre message vocal. Veuillez réessayer.",
-      "backendUnreachable": "Impossible de joindre l'assistant IA — assurez-vous que le backend est en cours d'exécution."
+      "backendUnreachable": "Impossible de joindre l'assistant IA — assurez-vous que le backend est en cours d'exécution.",
+      "targetDiagramGone": "le diagramme concerné par cette modification n'est plus ouvert, rien n'a donc été modifié"
     },
     "chatKit": {
       "copiedToClipboard": "Copié dans le presse-papiers !",
@@ -1729,7 +1737,8 @@
         "aggregation": "agrégation",
         "realization": "réalisation",
         "dependency": "dépendance"
-      }
+      },
+      "showInDiagram": "Afficher {{name}} dans le diagramme"
     },
     "openingGitHubSave": "Ouverture de « Enregistrer sur GitHub ».",
     "generationKey": {
@@ -1884,6 +1893,9 @@
         "modified": "Modifié",
         "deleted": "Supprimé"
       }
+    },
+    "edit": {
+      "transitionsRemoved": "Également supprimées, car leur intention n'existe plus : {{transitions}}."
     }
   },
   "deploy": {
@@ -2298,7 +2310,8 @@
       "categories": {
         "editors": "Éditeurs",
         "navigation": "Navigation",
-        "actions": "Actions"
+        "actions": "Actions",
+        "elements": "Éléments"
       },
       "actions": {
         "switchClass": "Passer au diagramme de classes",
@@ -2311,7 +2324,13 @@
         "goQualityCheck": "Aller au contrôle qualité",
         "exportJson": "Exporter en JSON",
         "exportBuml": "Exporter en B-UML"
-      }
+      },
+      "searchPlaceholder": "Saisissez une commande ou un nom d'élément…",
+      "searchAllLabel": "Rechercher des commandes et des éléments",
+      "nothingFound": "Aucune commande ni aucun élément correspondant",
+      "moreElements": "Éléments non affichés : {{number}}. Saisissez d'autres lettres pour réduire la liste.",
+      "enumerationLiteral": "Littéral",
+      "openFailed": "Impossible d'ouvrir le diagramme de cet élément."
     },
     "appErrorBoundary": {
       "title": "Une erreur s'est produite",
@@ -2407,7 +2426,8 @@
       "description": "L'éditeur a rencontré une erreur inattendue. Votre travail a été enregistré.",
       "unknownError": "Erreur inconnue",
       "tryAgainLabel": "Réessayer après l'erreur",
-      "tryAgain": "Réessayer"
+      "tryAgain": "Réessayer",
+      "overlayFailed": "Une partie de l'éditeur n'a pas pu être ouverte. Rechargez la page pour réessayer."
     },
     "notFound": {
       "title": "Page introuvable",
@@ -2432,6 +2452,63 @@
         "freeSelected": "Offre gratuite sélectionnée. Les générations utiliseront {{model}}.",
         "freeDefaultModel": "le modèle gratuit inclus",
         "keyRemoved": "Clé API supprimée de cet onglet."
+      },
+      "description": "Utilisez votre propre clé Anthropic, OpenAI, Mistral ou Nebius pour faire fonctionner l'assistant de modélisation et le générateur Spec-Driven avec votre propre modèle et éviter les limites d'utilisation partagées.",
+      "privacy": "Votre clé reste uniquement dans cet onglet du navigateur et sert à faire fonctionner votre assistant de modélisation et le générateur Spec-Driven avec votre propre modèle. Elle n'est jamais stockée sur nos serveurs et elle est effacée lorsque vous fermez l'onglet.",
+      "provider": "Fournisseur",
+      "providerAutoSelected": "Fournisseur sélectionné automatiquement d'après le préfixe de la clé.",
+      "otherProvider": "l'autre fournisseur",
+      "freeLabel": "Gratuit — inclus, sans clé",
+      "freeNote": "Aucune clé API requise — fonctionne avec les modèles gratuits hébergés par le serveur. S'applique au générateur Spec-Driven ; la qualité est inférieure à celle des fournisseurs payants.",
+      "localNote": "C'est le backend BESSER qui ouvre cette URL, pas votre navigateur — exécutez donc tout le WME en local, sur la même machine ou le même réseau que votre serveur de modèles.",
+      "freeModelLegend": "Modèle",
+      "freeModel": "Modèle gratuit",
+      "freeModelDefault": "{{model}} (par défaut)",
+      "freeModelSelfHosted": "{{model}} (auto-hébergé)",
+      "freeModelNote": "Toutes les options sont gratuites. Le modèle auto-hébergé fonctionne sur l'infrastructure de BESSER ; s'il est indisponible, votre exécution signale une erreur au lieu de changer de modèle.",
+      "localUrl": "URL du serveur local",
+      "localUrlHint": "Votre point d'accès compatible avec OpenAI. Pour Ollama, utilisez <code>{{url}}</code>.",
+      "apiKey": "Clé API",
+      "keyMismatch": "Cette clé ressemble à une clé {{detected}}, mais le fournisseur choisi est {{selected}}. Modifiez l'un des deux pour qu'ils correspondent, sinon l'API refusera la clé.",
+      "keyKept": "Votre clé enregistrée est conservée. Laissez ce champ vide pour ne changer que le modèle.",
+      "keyUnusual": "Cela ne ressemble pas à une clé {{provider}}, mais le préfixe est trop inhabituel pour que nous en soyons sûrs. L'enregistrement reste possible.",
+      "model": "Modèle (facultatif)",
+      "modelRecommended": "Valeur par défaut recommandée",
+      "modelCustom": "ID de modèle personnalisé…",
+      "modelExample": "p. ex. {{example}}",
+      "modelHelp": "Chaque option indique son compromis : les modèles les plus performants (« most capable ») donnent les meilleurs résultats mais coûtent plus cher et sont plus lents, tandis que les modèles rapides et économiques (« fast & cheap ») sont plus rapides et moins chers. Laissez « Valeur par défaut recommandée » pour que le backend choisisse un modèle adapté à votre fournisseur, ou choisissez un ID personnalisé pour tout modèle accessible à votre compte.",
+      "budget": {
+        "title": "Paramètres du Spec-Driven Agent",
+        "intro": "Limites pour une seule exécution de génération Spec-Driven (facturée sur votre clé). Le serveur applique aussi ces plafonds.",
+        "cost": "Dépense max. / exécution (USD)",
+        "runtime": "Durée max. / exécution (min)",
+        "limit": "Jusqu'à ${{cost}} et {{minutes}} min par exécution."
+      },
+      "removeKey": "Supprimer la clé",
+      "removePending": "Votre clé sera supprimée lorsque vous enregistrerez.",
+      "undo": "Annuler la suppression",
+      "error": {
+        "mismatch": "Cette clé ressemble à une clé {{detected}}, mais le fournisseur choisi est {{selected}}. Modifiez l'un des deux pour qu'ils correspondent, ou collez une autre clé.",
+        "customEmpty": "L'ID de modèle personnalisé est vide — choisissez un modèle proposé ou saisissez un nom de modèle.",
+        "customInvalid": "L'ID de modèle ne peut contenir que des lettres, des chiffres, des tirets, des points, des traits de soulignement ou des barres obliques.",
+        "localUrlMissing": "Saisissez l'URL de votre serveur local, p. ex. {{url}}",
+        "localUrlScheme": "L'URL du serveur local doit commencer par http:// ou https://",
+        "storage": "Impossible d'enregistrer la clé dans cet onglet du navigateur (sessionStorage est indisponible). Autorisez le stockage du site ou utilisez un autre navigateur."
+      },
+      "placeholder": {
+        "mistral": "Votre clé API Mistral",
+        "nebius": "Votre clé API Nebius Token Factory",
+        "gateway": "Votre clé API",
+        "local": "ollama (n'importe quelle valeur)"
+      },
+      "hint": {
+        "anthropic": "Les clés commencent généralement par sk-ant-",
+        "openai": "Les clés commencent généralement par sk-",
+        "mistral": "Collez votre clé API Mistral (pas de préfixe fixe)",
+        "nebius": "Modèles à poids ouverts sur Nebius. Fait fonctionner le générateur Spec-Driven ; l'assistant de modélisation continue d'utiliser son modèle par défaut. Pas de préfixe de clé fixe.",
+        "pia": "Votre clé personnelle de passerelle.",
+        "gateway": "Votre clé personnelle de passerelle.",
+        "local": "Un serveur local compatible avec OpenAI (Ollama, llama.cpp, vLLM, LM Studio…). La plupart n'ont pas besoin de clé — saisissez simplement « ollama »."
       }
     },
     "storageQuota": {
@@ -2935,6 +3012,7 @@
         "requestTimedOut": "La requête a expiré.",
         "personalized": "✓ \"{{pageName}}\" a été personnalisée pour {{profileName}}.",
         "personalizationFailed": "Échec de la personnalisation par IA",
+        "personalizedFor": "Page « {{page}} » personnalisée pour {{profile}}.",
         "personalizationFailedDescription": "{{error}}\n\nSouhaitez-vous tout de même créer une copie à personnaliser manuellement ?",
         "somethingWentWrong": "Une erreur s'est produite.",
         "createCopy": "Créer une copie",
@@ -3957,13 +4035,25 @@
       "diagram": "Diagramme {{diagramType}} importé avec succès et ajouté au projet « {{projectName}} ». Ce diagramme a été converti du format {{fileType}} vers le nouveau format de projet.",
       "kg": "Diagramme {{diagramType}} importé avec succès depuis Knowledge Graph et ajouté au projet « {{projectName}} ».",
       "image": "Diagramme {{diagramType}} importé avec succès depuis une image et ajouté au projet « {{projectName}} ».",
-      "diagramImported": "Diagramme {{diagramType}} importé dans le projet « {{projectName}} »."
+      "diagramImported": "Diagramme {{diagramType}} importé dans le projet « {{projectName}} ».",
+      "diagramUpdated": "Diagramme « {{title}} » mis à jour depuis {{file}}."
     },
     "descriptions": {
       "imported": "Diagramme {{diagramType}} importé",
       "importedFromKg": "Diagramme {{diagramType}} importé depuis Knowledge Graph",
       "importedFromImage": "Diagramme {{diagramType}} importé depuis une image",
       "importedFromBpmnXml": "Importé depuis BPMN 2.0 XML"
+    },
+    "update": {
+      "confirmTitle": "Mettre à jour « {{title}} » ({{type}}) ?",
+      "confirmDescription": "« {{title}} » porte le même nom que {{file}}. La mise à jour remplace son contenu par celui du fichier et conserve la disposition des éléments qui correspondent. Cette action est irréversible. Vous pouvez aussi ajouter le fichier comme nouveau diagramme et laisser « {{title}} » inchangé.",
+      "confirm": "Mettre à jour le diagramme",
+      "addNew": "Ajouter comme nouveau diagramme",
+      "kept": "Éléments de « {{title}} » restés en place : {{total}}",
+      "renamed": "Renommés ({{total}}) : {{names}}",
+      "added": "Ajoutés ({{total}}) : {{names}}",
+      "newConnections": "Nouvelles connexions : {{total}}",
+      "notInFile": "Absents du fichier, donc supprimés ({{total}}) : {{names}}"
     },
     "errors": {
       "title": "Échec de l'import",

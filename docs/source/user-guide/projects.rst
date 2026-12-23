@@ -100,7 +100,7 @@ You can import existing projects to continue your work or use templates.
   :alt: Import Project Dialog
   :align: center
 
-1.  Click **File > Import Project**.
+1.  Click **File > Import > Project file**.
 2.  Select the file to import. Supported formats are:
     *   **B-UML (.py)**: The standard Python-based format for BESSER models.
     *   **JSON (.json)**: The internal format used by the web editor.
@@ -108,17 +108,51 @@ You can import existing projects to continue your work or use templates.
 Importing always creates a **new** project — it never overwrites the one you
 have open.
 
-Individual diagrams can also be imported into the current project from the
-**File** menu; those accept ``.json``, ``.py``, ``.bpmn`` and ``.xml``, and are
-added as a new tab rather than replacing an existing diagram. Two AI-assisted
-importers convert external material into a class diagram:
+Individual diagrams can also be imported into the current project with
+**File > Import > Diagram file**. It accepts ``.json``, ``.py``, ``.bpmn`` and
+``.xml``, and adds a new tab. Only a ``.py`` file can also update a diagram you
+already have, and only after you confirm it (see `Updating a diagram from its
+B-UML file`_). Two AI-assisted importers under **File > Import > Class Diagram
+from** convert external material into a class diagram:
 
-*   **Import Class Diagram from Image** (``.png``, ``.jpg``) — reads a picture
-    of a class diagram.
-*   **Import Class Diagram from KG** (``.json``, ``.ttl``, ``.rdf``) — reads a
-    knowledge graph.
+*   **Image** (``.png``, ``.jpg``) — reads a picture of a class diagram.
+*   **Knowledge Graph** (``.json``, ``.ttl``, ``.rdf``) — reads a knowledge graph.
 
 Both of these write into the **active** class diagram.
+
+Updating a diagram from its B-UML file
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+You can export a class, agent or state machine diagram as B-UML, edit the
+``.py`` file outside the editor, and bring it back without losing your layout:
+
+1.  Export the diagram as **B-UML**. The file is named after the diagram:
+    *Library System* becomes ``library_system.py``.
+2.  Edit the file and keep its name. The ``(1)`` a browser adds to a second
+    download does not matter.
+3.  Choose **File > Import > Diagram file** and select the file. When exactly one
+    diagram of that type has the file's name, the editor asks what to do:
+
+    *   **Update diagram** replaces the diagram's content with the file. Elements
+        that are still in the file keep their position, size and links; new ones
+        are placed next to an element they are connected to. This cannot be
+        undone, and what a B-UML file does not hold, such as colors, is lost.
+    *   **Add as new diagram** leaves the diagram unchanged and adds the file as a
+        new tab.
+
+After an update, a message lists what was kept in place, renamed and added, and
+what was removed because it is not in the file.
+
+In every other case the file is added as a new tab, with a new layout: a name no
+diagram has or several share, an empty diagram, or another diagram type.
+**Import Project** always creates a new project, with a new layout for these
+three diagram types.
+
+.. note::
+
+   The backend currently reads an exported state machine file as an **agent**
+   diagram, so for now it is added as a new agent tab. The dialog names the type
+   of the diagram it would update.
 
 Diagram tabs
 ------------
@@ -154,11 +188,12 @@ To save your work or use it with other BESSER tools:
 1.  Click **File > Export Project**.
 2.  The dialog has two halves.
 
-**Multiple diagrams** — tick the diagram types to include, then:
+**Multiple diagrams** — every diagram type is ticked; untick what you do not
+want in the file, then:
 
-*   **Export as JSON**: the whole project as ``<Project_Name>.json``. This is
+*   **Export as JSON**: the ticked diagrams as ``<Project_Name>.json``. This is
     the file the import flow reads back.
-*   **Export as B-UML**: the whole project as a single ``<project>_besser.py``.
+*   **Export as B-UML**: the ticked diagrams as a single ``<project>_besser.py``.
 
 **Current diagram** — requires a UML diagram to be open:
 

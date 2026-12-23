@@ -30,7 +30,10 @@ export interface CommandAction {
   label: string;
   icon: React.ReactNode;
   shortcut?: string;
-  category: 'Editors' | 'Navigation' | 'Actions';
+  /** Muted text after the label: what an element is and where. Not searched. */
+  detail?: string;
+  /** 'Elements' are listed only once something is typed. */
+  category: 'Editors' | 'Navigation' | 'Actions' | 'Elements';
   onSelect: () => void;
 }
 
@@ -53,7 +56,10 @@ function fuzzyMatch(query: string, label: string): boolean {
   return label.toLowerCase().includes(query.toLowerCase());
 }
 
-const CATEGORY_ORDER: CommandAction['category'][] = ['Editors', 'Navigation', 'Actions'];
+const CATEGORY_ORDER: CommandAction['category'][] = ['Editors', 'Navigation', 'Actions', 'Elements'];
+
+/** A project can hold thousands of elements; the rest is announced below the list. */
+const MAX_ELEMENTS = 50;
 
 /* ------------------------------------------------------------------ */
 /*  Keyboard shortcut hook                                             */
@@ -95,10 +101,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
   const optionId = (actionId: string) => `${idPrefix}-option-${actionId}`;
 
   // Filter actions by query
-  const filtered = useMemo(
-    () => actions.filter((a) => fuzzyMatch(query, a.label)),
-    [query, actions],
-  );
+  const { filtered, hiddenElements } = useMemo(() => {
+    const matches = actions.filter((a) => (query.trim() || a.category !== 'Elements') && fuzzyMatch(query.trim(), a.label));
+    // Exact names, then names that start with the query, then the rest.
+    const typed = query.trim().toLowerCase();
+    const rank = ({ label }: CommandAction) =>
+      label.toLowerCase() === typed ? 0 : label.toLowerCase().startsWith(typed) ? 1 : 2;
+    const elements = matches.filter((a) => a.category === 'Elements').sort((a, b) => rank(a) - rank(b));
+    return {
+      filtered: [...matches.filter((a) => a.category !== 'Elements'), ...elements.slice(0, MAX_ELEMENTS)],
+      hiddenElements: Math.max(0, elements.length - MAX_ELEMENTS),
+    };
+  }, [query, actions]);
 
   // Group by category, preserving category order
   const grouped = useMemo(() => {
@@ -143,7 +157,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
 
   const handleSelect = useCallback(
     (action: CommandAction) => {
-      track('ui_action', { action: 'command_palette_action', action_id: action.id });
+      const actionId = action.category === 'Elements' ? 'open-element' : action.id;
+      track('ui_action', { action: 'command_palette_action', action_id: actionId });
       close();
       // Run callback after closing so dialogs opened by the action don't collide
       requestAnimationFrame(() => action.onSelect());
@@ -207,10 +222,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                 setQuery(e.target.value);
                 setSelectedIndex(0);
               }}
-              placeholder={t('shared.commandPalette.placeholder')}
+              placeholder={t('shared.commandPalette.searchPlaceholder', { defaultValue: 'Type a command or an element name…' })}
               className="flex-1 bg-transparent text-sm text-popover-foreground outline-none placeholder:text-muted-foreground"
               role="combobox"
-              aria-label={t('shared.commandPalette.searchLabel')}
+              aria-label={t('shared.commandPalette.searchAllLabel', { defaultValue: 'Search commands and elements' })}
               aria-autocomplete="list"
               aria-expanded={flatItems.length > 0}
               aria-controls={listboxId}
@@ -225,7 +240,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
           <div ref={listRef} className="max-h-[360px] overflow-y-auto overscroll-contain p-2">
             {flatItems.length === 0 && (
               <div className="px-3 py-8 text-center text-sm text-muted-foreground">
-                {t('shared.commandPalette.noResults')}
+                {t('shared.commandPalette.nothingFound', { defaultValue: 'No matching commands or elements' })}
               </div>
             )}
             <div id={listboxId} role="listbox" aria-label={t('shared.commandPalette.dialogLabel')}>
@@ -238,7 +253,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                       role="presentation"
                       className="mb-1 mt-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground first:mt-0"
                     >
-                      {t(`shared.commandPalette.categories.${category.toLowerCase()}`)}
+                      {t(`shared.commandPalette.categories.${category.toLowerCase()}`, { defaultValue: category })}
                     </div>
                     {items.map((action) => {
                       const itemIndex = runningIndex++;
@@ -268,6 +283,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                             {action.icon}
                           </span>
                           <span className="flex-1 truncate">{action.label}</span>
+                          {action.detail && (
+                            <span className="max-w-[60%] truncate text-xs text-muted-foreground">{action.detail}</span>
+                          )}
                           {action.shortcut && (
                             <Kbd className="ml-auto shrink-0">{action.shortcut}</Kbd>
                           )}
@@ -279,6 +297,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                 return categoryNode;
               })}
             </div>
+            {hiddenElements > 0 && (
+              <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
+                {t('shared.commandPalette.moreElements', {
+                  number: hiddenElements,
+                  defaultValue: 'Elements not shown: {{number}}. Type more letters to narrow the list.',
+                })}
+              </p>
+            )}
           </div>
 
           {/* Footer hint */}

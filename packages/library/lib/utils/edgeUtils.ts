@@ -2,6 +2,7 @@ import { EDGES, INTERFACE, MARKER_CONFIGS } from "@/constants"
 import { IPoint } from "@/edges/Connection"
 import { DiagramEdgeType, UMLDiagramType } from "@/typings"
 import {
+  type Edge,
   Node,
   Position,
   Rect,
@@ -1446,4 +1447,32 @@ export const placeEdgeToolbar = (
     }
   })
   return best
+}
+
+/**
+ * The edge drawn from the other end: endpoints, handles, bends and pinned
+ * ports change places. `endPairs` names further data keys that belong to an
+ * end, such as `["sourceRole", "targetRole"]`.
+ */
+export const flipEdge = <E extends Edge>(
+  edge: E,
+  endPairs: readonly (readonly [string, string])[] = []
+): E => {
+  const before = edge.data ?? {}
+  const data: Record<string, unknown> = { ...before }
+  for (const [a, b] of [["sourcePort", "targetPort"], ...endPairs]) {
+    if (b in before) data[a] = before[b]
+    else delete data[a]
+    if (a in before) data[b] = before[a]
+    else delete data[b]
+  }
+  if (Array.isArray(before.points)) data.points = [...before.points].reverse()
+  return {
+    ...edge,
+    source: edge.target,
+    sourceHandle: edge.targetHandle,
+    target: edge.source,
+    targetHandle: edge.sourceHandle,
+    data,
+  }
 }

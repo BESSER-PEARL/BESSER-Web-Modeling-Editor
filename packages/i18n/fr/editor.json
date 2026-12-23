@@ -435,7 +435,11 @@
     "multiplicityInvalid": "Utilisez p. ex. 1, 0..1, *, 1..* ou 2..5",
     "associationNameHiddenHint": "Masqué sur le canevas. Activez « Afficher les noms d'association » dans les paramètres.",
     "personalization": "Personnalisation",
-    "showTraceability": "Afficher la traçabilité"
+    "showTraceability": "Afficher la traçabilité",
+    "nameHint": {
+      "savedAs": "Enregistré sous {{name}}",
+      "unusable": "Utilisez les lettres A à Z, des chiffres et _ dans les noms."
+    }
   },
   "assessment": {
     "assessment": "Évaluation pour",
@@ -461,7 +465,10 @@
       "ClassInheritance": "Généralisation",
       "ClassRealization": "Réalisation",
       "ClassOCLConstraint": "Contrainte OCL",
-      "Comments": "Commentaires"
+      "Comments": "Commentaires",
+      "palette": {
+        "classWithMethod": "Classe avec méthode"
+      }
     },
     "ObjectDiagram": {
       "ObjectName": "Objet",
@@ -479,7 +486,11 @@
       "ActivityMergeNode": "Condition",
       "ActivityObjectNode": "Objet",
       "ActivityControlFlow": "Flux de contrôle",
-      "Comments": "Commentaires"
+      "Comments": "Commentaires",
+      "palette": {
+        "verticalFork": "Nœud de bifurcation, vertical",
+        "horizontalFork": "Nœud de bifurcation, horizontal"
+      }
     },
     "UseCaseDiagram": {
       "UseCase": "Cas d'utilisation",
@@ -531,7 +542,10 @@
       "ComponentStereotypePlaceholder": "p. ex. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "p. ex. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "p. ex. subsystem, solution",
-      "Realizes": "Réalise"
+      "Realizes": "Réalise",
+      "palette": {
+        "agent": "Composant agent"
+      }
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Nœud",
@@ -718,7 +732,12 @@
       "palette": {
         "states": "États",
         "startEnd": "Début et fin",
-        "code": "Code"
+        "code": "Code",
+        "stateWithEntry": "État avec action d'entrée",
+        "stateWithEntryAndError": "État avec actions d'entrée et d'erreur",
+        "codeEntryAction": "Bloc de code : action d'entrée",
+        "codeCondition": "Bloc de code : condition de transition",
+        "codeErrorAction": "Bloc de code : action d'erreur"
       }
     },
     "AgentDiagram": {
@@ -727,7 +746,8 @@
         "flow": "Flux",
         "reasoning": "Raisonnement",
         "knowledge": "Connaissances",
-        "capabilities": "Capacités"
+        "capabilities": "Capacités",
+        "agentState": "État de l'agent"
       },
       "AgentState": "État de l'agent",
       "AgentStateBody": "Corps",
@@ -1166,7 +1186,8 @@
       "stateCodeBlock": "Les blocs de code ne se relient pas ; référencez-les par leur nom depuis le corps d'un état ou une transition.",
       "stateFinalOutgoing": "Un état final termine la machine à états ; aucune transition n'en part.",
       "stateInitialIncoming": "L'état initial démarre seulement la machine à états ; aucune transition n'y entre.",
-      "generic": "Ces éléments ne peuvent pas être reliés."
+      "generic": "Ces éléments ne peuvent pas être reliés.",
+      "edgeTypeMismatch": "Cette connexion ne peut pas relier ces éléments. Tracez-en plutôt une nouvelle entre eux."
     }
   },
   "personalizationEditor": {

@@ -72,7 +72,8 @@ The code receives a ``session`` parameter for accessing state machine context.
 Code Generation
 ~~~~~~~~~~~~~~~
 
-State machine diagrams do not support direct code generation. They are used as
-**method implementations** within Class Diagrams. To generate code that includes
-state machine behavior, generate from the Class Diagram that references the
-state machine.
+State machine diagrams have no generator of their own. A method of a class diagram
+can name a state machine as its **implementation**, but the generators in the
+Generate menu do not translate it yet: the generated method is a stub that reports
+it is not implemented. The :doc:`../spec-driven-agent` receives the state machines
+of the project, so use it when the generated application has to follow one.

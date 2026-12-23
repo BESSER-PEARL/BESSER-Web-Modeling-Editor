@@ -166,6 +166,8 @@ export {
   parseMaxLength,
 } from "./utils/classifierMemberDisplay"
 export type { ClassifierMemberLike } from "./utils/classifierMemberDisplay"
+export { renameTypeReferences } from "./utils/typeReferences"
+export { getTypeLabel } from "./components/propertiesPanel/typeLabel"
 
 // Re-export the user-modelling reference metamodel as a JSON
 // import so the webapp can `import { userMetaModel } from '@besser/wme'`.

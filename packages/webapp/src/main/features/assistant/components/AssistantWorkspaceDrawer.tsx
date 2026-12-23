@@ -1016,7 +1016,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                 {showScrollToBottom && (
                   <button
                     type="button"
-                    aria-label="Scroll to bottom"
+                    aria-label={t('assistant.chat.scrollToBottom', 'Scroll to bottom')}
                     onClick={scrollMessagesToBottom}
                     className="absolute bottom-4 right-6 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
                   >

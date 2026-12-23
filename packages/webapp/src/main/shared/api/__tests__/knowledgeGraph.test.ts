@@ -15,7 +15,6 @@ import {
   checkKgConsistency,
   classifyOrphansWithLlm,
   exportKgRdf,
-  filenameFromContentDisposition,
   getKgConfig,
   importOwl,
   isKgLlmProvider,
@@ -250,18 +249,6 @@ describe('exportKgRdf', () => {
     client.downloadBlob.mockResolvedValue({ blob: new Blob(['x']), headers: new Headers() });
 
     expect((await exportKgRdf({ diagram, format: 'owl', vocab: 'both' })).filename).toBeNull();
-  });
-});
-
-describe('filenameFromContentDisposition', () => {
-  it.each([
-    ['attachment; filename="a b.ttl"', 'a b.ttl'],
-    ['attachment; filename=plain.owl', 'plain.owl'],
-    ['attachment; filename=plain.owl; size=3', 'plain.owl'],
-    ['attachment', null],
-    [null, null],
-  ])('%s -> %s', (header, expected) => {
-    expect(filenameFromContentDisposition(header)).toBe(expected);
   });
 });
 

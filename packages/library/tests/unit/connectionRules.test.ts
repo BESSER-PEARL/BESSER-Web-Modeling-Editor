@@ -154,6 +154,21 @@ describe("objectLinkConnectionRule — UserModelName parity (gap 3)", () => {
   })
 })
 
+describe("comment links on a class-linked instance", () => {
+  // A comment has no class, so it was refused as an unlinked instance: a note
+  // could be linked from the object but not dragged onto it.
+  it.each(["objectName", "UserModelName"])("allows comment -> %s", (type) => {
+    const target = { id: "o1", type, data: { classId: "cls-dog" } }
+    const comment = { id: "c1", type: "comment", data: { name: "note" } }
+    const unlinked = { id: "o2", type, data: {} }
+    const nodes = [comment, target, unlinked]
+    expect(canConnectEndpoints(nodes, "c1", "o1")).toBe(true)
+    expect(canConnectEndpoints(nodes, "o1", "c1")).toBe(true)
+    // An instance without a class stays refused.
+    expect(canConnectEndpoints(nodes, "o2", "o1")).toBe(false)
+  })
+})
+
 describe("canConnectEndpoints consults the object-diagram rules", () => {
   const nodes = [
     obj("alice", "cls-person"),

@@ -34,6 +34,10 @@ interface UseCircuitDragDropReturn {
     placeGateAt: (gate: GateType, clientX: number, clientY: number) => boolean;
 }
 
+/** The wires a gate covers: a gate that is moved keeps the height it was drawn with. */
+const heightOf = (gateType: GateType, movedGate?: Gate): number =>
+    movedGate?.height || GATES.find((g) => g.type === gateType)?.height || 1;
+
 /**
  * Custom hook to handle all drag and drop logic for the circuit editor
  */
@@ -116,9 +120,7 @@ export function useCircuitDragDrop({
             // Calculate snapped grid position based on gate center
             const { col, row } = cellAt(gateCenterX - rect.left, gateCenterY - rect.top);
 
-            // Get gate height
-            const gateDefinition = GATES.find((g) => g.type === gateType);
-            const gateHeight = gateDefinition?.height || 1;
+            const gateHeight = heightOf(gateType, draggedGate.originalGate);
 
             // Check if position is valid
             const isWithinBounds = col >= 0 && row >= 0 && row + gateHeight <= 16;
@@ -205,7 +207,10 @@ export function useCircuitDragDrop({
                 const newColumns = [...prev.columns];
                 if (newColumns[pos.col]) {
                     const newGates = [...newColumns[pos.col].gates];
-                    newGates[pos.row] = null;
+                    const height = newGates[pos.row]?.height || 1;
+                    for (let i = 0; i < height; i++) {
+                        newGates[pos.row + i] = null;
+                    }
                     newColumns[pos.col] = { ...newColumns[pos.col], gates: newGates };
                 }
                 return trimCircuit({ ...prev, columns: newColumns });
@@ -224,7 +229,7 @@ export function useCircuitDragDrop({
                     return prev;
                 }
 
-                const gateHeight = gateDefinition.height || 1;
+                const gateHeight = heightOf(gateType, originalGate);
 
                 // Calculate required wire count (ensure gate fits + expand up to 16)
                 const requiredWires = Math.max(prev.qubitCount, row + gateHeight);
@@ -346,7 +351,7 @@ export function useCircuitDragDrop({
 
                 newColumns[targetCol] = { ...newColumns[targetCol], gates: newGates };
 
-                return trimCircuit({ qubitCount: newWireCount, columns: newColumns });
+                return trimCircuit({ ...prev, qubitCount: newWireCount, columns: newColumns });
             });
         },
         [setCircuit]
@@ -367,8 +372,7 @@ export function useCircuitDragDrop({
 
             const { col, row } = cellAt(relX, relY);
 
-            const gateDefinition = GATES.find((g) => g.type === gateType);
-            const gateHeight = gateDefinition?.height || 1;
+            const gateHeight = heightOf(gateType, originalGate);
 
             // Check if any qubit in the gate's range has been measured before this column
             // But allow gates that are specifically permitted after measurement

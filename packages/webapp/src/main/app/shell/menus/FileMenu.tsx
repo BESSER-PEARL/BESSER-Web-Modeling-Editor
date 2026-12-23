@@ -117,6 +117,11 @@ export const FileMenu: React.FC<FileMenuProps> = ({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onImportSingleDiagram} disabled={!hasProject}>
+              <FileInput className="mr-2 size-4" />
+              {t('menu.file.importDiagram', { defaultValue: 'Diagram file (.json / .py / .bpmn)…' })}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuLabel className={menuGroupLabelClass}>
                 {t('menu.file.importGroupClassDiagram', { defaultValue: 'Class Diagram from' })}
@@ -142,9 +147,6 @@ export const FileMenu: React.FC<FileMenuProps> = ({
           {t('menu.file.exportProject')}
         </DropdownMenuItem>
         {hasDiagramImport && <DropdownMenuSeparator />}
-        {/* <DropdownMenuItem onClick={onImportSingleDiagram} disabled={!hasProject}>
-          Import Single Diagram to Project
-        </DropdownMenuItem> */}
         {activeDiagramType === 'BPMN' && (
           <DropdownMenuItem onClick={onImportBpmnDiagram} disabled={!hasProject}>
             <FileInput className="mr-2 size-4" />

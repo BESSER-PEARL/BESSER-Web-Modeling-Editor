@@ -37,7 +37,9 @@ export interface paths {
          * Github Callback
          * @description Handle GitHub OAuth callback.
          *
-         *     Exchange authorization code for access token.
+         *     Exchange authorization code for access token. Without a ``code`` (GitHub sends
+         *     ``error=access_denied`` when the user cancels) the user goes back to the editor
+         *     with ``?error=access_denied``.
          */
         get: operations["github_callback_besser_api_github_auth_callback_get"];
         put?: never;
@@ -4317,9 +4319,9 @@ export interface operations {
     };
     github_callback_besser_api_github_auth_callback_get: {
         parameters: {
-            query: {
-                code: string;
-                state: string;
+            query?: {
+                code?: string | null;
+                state?: string | null;
             };
             header?: never;
             path?: never;

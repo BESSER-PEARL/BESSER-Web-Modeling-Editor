@@ -135,6 +135,14 @@ describe('conversion', () => {
     expect(formEntries(lastCall()[1]).map(([name]) => name)).toEqual(['buml_file']);
   });
 
+  it('sends the diagram a B-UML file updates as existing_model', async () => {
+    const existing = { version: '4.0.0', type: 'ClassDiagram', title: 'Shop', nodes: [], edges: [], assessments: {} };
+    await getJsonModel(new File(['x'], 'shop.py'), existing as unknown as Parameters<typeof getJsonModel>[1]);
+    const entries = formEntries(lastCall()[1]);
+    expect(entries.map(([name]) => name)).toEqual(['buml_file', 'existing_model']);
+    expect(entries[1][1]).toBe(JSON.stringify(existing));
+  });
+
   it('uploads every spreadsheet as files', async () => {
     await csvToDomainModel([new File(['a'], 'a.csv'), new File(['b'], 'b.csv')]);
     const [url, init] = lastCall();

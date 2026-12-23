@@ -16,7 +16,7 @@
  * that AssistantWidget and AssistantWorkspaceDrawer require zero changes.
  */
 
-import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useStore } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -2038,13 +2038,19 @@ export function useAssistantLogic({
 
   // The widget and the drawer each stop their own turn (a Spec-Driven run, the
   // streaming state) on a project switch, so each keeps the project it last
-  // saw; the conversation store they share is opened once.
+  // saw; the conversation store they share is opened once. Stopping is a layout
+  // effect: every surface writes the end of its run into the old project's chat
+  // before the effect below opens the new one.
   const surfaceProjectIdRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (currentProjectId === undefined) return;
     const previousHere = surfaceProjectIdRef.current;
     surfaceProjectIdRef.current = currentProjectId;
     if (previousHere !== undefined && previousHere !== currentProjectId) resetTurnState();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentProjectId]);
+  useEffect(() => {
+    if (currentProjectId === undefined) return;
     if (conversationStore.getProjectId() !== currentProjectId) {
       conversationStore.openProject(currentProjectId);
       if (conversationStore.getMessages().length > 0) assistantClient.sendHistoryWithNextMessage();

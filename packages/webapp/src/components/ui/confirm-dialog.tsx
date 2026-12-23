@@ -2,7 +2,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
-import { DialogFooter, DialogOverlay, dialogContentBaseClass } from './dialog';
+import { DialogContentBase, DialogFooter, DialogOverlay, dialogContentBaseClass } from './dialog';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -32,7 +32,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     <DialogPrimitive.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onCancel(); }}>
       <DialogPrimitive.Portal>
         <DialogOverlay />
-        <DialogPrimitive.Content
+        <DialogContentBase
           className={cn(dialogContentBaseClass, 'max-w-md')}
           onEscapeKeyDown={onCancel}
         >
@@ -58,7 +58,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               {confirmLabel}
             </Button>
           </DialogFooter>
-        </DialogPrimitive.Content>
+        </DialogContentBase>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
