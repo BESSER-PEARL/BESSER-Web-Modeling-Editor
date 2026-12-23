@@ -53,7 +53,8 @@ export function reportError(rawMessage: ToastContent, options: ReportErrorOption
     getSentry()?.captureException(error, { tags: { handled: 'reportError' } });
   }
   if (updateToast !== undefined) {
-    toast.update(updateToast, { render: message, type: 'error', ...toastOptions });
+    // A loading toast has no close button, and open details stop the timer: without one the toast could not be closed.
+    toast.update(updateToast, { render: message, type: 'error', ...(hasDetails && { closeButton: true }), ...toastOptions });
     return updateToast;
   }
   return Object.keys(toastOptions).length > 0 ? toast.error(message, toastOptions) : toast.error(message);

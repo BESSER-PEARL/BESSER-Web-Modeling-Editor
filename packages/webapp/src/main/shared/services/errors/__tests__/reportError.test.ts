@@ -107,6 +107,15 @@ describe('reportError on technical text', () => {
     expect(toastError.mock.calls[0][1]).toEqual({ autoClose: 12000 });
   });
 
+  it.each([
+    [413, /^The request is too large for the server\. Use a smaller model or file/],
+    [429, /^There are too many requests right now\. Wait a minute/],
+    [404, /^The server refused this request\. Open Details/],
+  ])('says what a %i means instead of blaming the server', (status, plain) => {
+    reportError(`HTTP error! status: ${status}`, { error: new ApiError(status, 'x', 'the reason') });
+    expect(shown()).toMatchObject({ props: { message: expect.stringMatching(plain), details: 'the reason' } });
+  });
+
   it("keeps a caller's own message, also when it is the server's explanation", () => {
     const error = new ApiError(409, 'A branch with this name exists', 'A branch with this name exists');
     reportError(error.message, { error });
@@ -141,6 +150,11 @@ describe('reportError on a loading toast', () => {
     ]);
     expect(toastError).not.toHaveBeenCalled();
     expect(captureException).toHaveBeenCalledWith(error, HANDLED);
+  });
+
+  it('gives it back the close button a loading toast lacks, when it has details to open', () => {
+    reportError('HTTP error! status: 502', { updateToast: 'loading-id', isLoading: false, error: new ApiError(502, 'Bad Gateway') });
+    expect(toastUpdate).toHaveBeenCalledWith('loading-id', expect.objectContaining({ closeButton: true, autoClose: 12000 }));
   });
 
   it('keeps an expected failure out of Sentry', () => {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'react-toastify';
 
@@ -48,6 +48,17 @@ const generate = async () => {
   });
 };
 
+/** The one error toast: its message, and the technical text folded under "Details". */
+const failure = () => {
+  expect(toast.error).toHaveBeenCalledTimes(1);
+  const { container } = render(<>{vi.mocked(toast.error).mock.calls[0][0] as ReactNode}</>);
+  const details = container.querySelector('details')!;
+  expect(details).not.toHaveAttribute('open');
+  const technical = details.querySelector('p')!.textContent;
+  details.remove();
+  return { message: container.textContent, technical };
+};
+
 describe('useGenerateDockerCompose', () => {
   const project = untraced(createDefaultProject('My Project', '', ''));
 
@@ -87,19 +98,16 @@ describe('useGenerateDockerCompose', () => {
     expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('No agent is linked'));
   });
 
-  it('shows concise Governance DSL guidance for the matching backend 422 detail', async () => {
+  it('names the gateway with an invalid governance policy, with the reason under Details', async () => {
     const detail = "Invalid Governance DSL on merging gateway 'gw1': Unexpected token at line 3";
     vi.stubGlobal('fetch', errorResponse(422, detail));
 
     await generate();
 
-    expect(console.error).toHaveBeenCalledWith('Invalid Governance DSL:', detail);
-    const toastContent = vi.mocked(toast.error).mock.calls[0]?.[0] as ReactNode;
-    render(<>{toastContent}</>);
-    expect(screen.getByText('Invalid Governance DSL')).toBeInTheDocument();
-    expect(
-      screen.getByText('Check the governance policy on gateway “gw1”. See the browser console for details.'),
-    ).toBeInTheDocument();
+    expect(failure()).toEqual({
+      message: 'The governance policy on gateway “gw1” is not valid. Open Details to see why, then try again.',
+      technical: detail,
+    });
   });
 
   it('explains a missing Deployment diagram', async () => {
@@ -112,12 +120,17 @@ describe('useGenerateDockerCompose', () => {
     );
   });
 
-  it('preserves generic 422 details that are not Governance DSL errors', async () => {
-    vi.stubGlobal('fetch', errorResponse(422, 'A different validation error'));
+  it.each([
+    [400, /^The server could not use this model\. Open Details to see what to change, then try again\.$/],
+    [422, /^The server could not use this model\. Open Details to see what to change, then try again\.$/],
+    [500, /^Something went wrong on the server\. Try again\./],
+  ])('says in plain words what to do on any other %i, with the server text under Details', async (status, plain) => {
+    const raw = "'NoneType' object has no attribute 'name'";
+    vi.stubGlobal('fetch', errorResponse(status, raw));
 
     await generate();
 
-    expect(toast.error).toHaveBeenCalledWith('A different validation error');
+    expect(failure()).toEqual({ message: expect.stringMatching(plain), technical: raw });
   });
 });
 

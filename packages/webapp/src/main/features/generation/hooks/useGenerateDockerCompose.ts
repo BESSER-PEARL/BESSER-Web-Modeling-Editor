@@ -6,7 +6,8 @@ import { useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagram, selectProject } from '../../../app/store/workspaceSlice';
 import { isUMLModel, type ProjectDiagram } from '../../../shared/types/project';
 import { elapsedMs } from '../../../shared/services/analytics/events';
-import { trackGeneration } from '../useGeneratorExecution';
+import { FailureMessage } from '../../../shared/services/errors/describeRequestFailure';
+import { describeServerError, trackGeneration } from '../useGeneratorExecution';
 import { useGenerateCode } from './useGenerateCode';
 
 const GOVERNANCE_DSL_ERROR = /^Invalid Governance DSL on merging gateway '([^']+)'(?=:|$)/;
@@ -34,21 +35,18 @@ export function useGenerateDockerCompose(): { generate: () => Promise<void>; isL
   const [isLoading, setIsLoading] = useState(false);
 
   const describeError = useCallback(
-    (status: number, detail: string): ReactNode | null => {
+    (status: number, detail: string): ReactNode => {
       const governance = status === 422 ? detail.match(GOVERNANCE_DSL_ERROR) : null;
       if (governance) {
-        console.error('Invalid Governance DSL:', detail);
-        return createElement(
-          'div',
-          undefined,
-          createElement('strong', undefined, t('generation.dockerCompose.invalidGovernanceTitle')),
-          createElement('div', undefined, t('generation.dockerCompose.invalidGovernance', { gateway: governance[1] })),
-        );
+        return createElement(FailureMessage, {
+          message: t('generation.dockerCompose.invalidGovernance', { gateway: governance[1] }),
+          details: detail,
+        });
       }
       if (DEPLOYMENT_DIAGRAM_REQUIRED.test(detail)) {
         return t('generation.dockerCompose.deploymentDiagramRequired');
       }
-      return null;
+      return describeServerError(status, detail);
     },
     [t],
   );

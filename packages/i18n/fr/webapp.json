@@ -609,10 +609,8 @@
       "validationFailed": "Échec de la validation",
       "noDiagram": "Aucun diagramme pour générer du code",
       "localDeploymentInProgress": "Déploiement local en cours… Cela peut prendre quelques minutes.",
-      "httpError": "Erreur HTTP ! statut : {{status}}",
       "localDeploymentCompleted": "Déploiement local terminé !",
       "accessApplicationAt": "Vous pouvez maintenant accéder à votre application à : ",
-      "unknownDeploymentError": "Erreur inconnue survenue lors du déploiement",
       "noProjectAvailable": "Aucun projet disponible pour la génération de code",
       "codeGenerationCompleted": "Génération de code terminée avec succès",
       "requestTimedOut": "Délai de la requête dépassé. Veuillez réessayer.",
@@ -620,7 +618,7 @@
       "createOrLoadProject": "Créez ou chargez un projet avant de générer du code.",
       "couldNotSwitchToGui": "Impossible de passer au diagramme GUI pour l'auto-génération.",
       "guiEditorNotReady": "L'éditeur GUI n'a pas été prêt à temps.",
-      "couldNotAutoGenerateGui": "Les écrans n'ont pas pu être créés à partir de vos classes. Réessayez.",
+      "couldNotAutoGenerateGui": "Les écrans n'ont pas pu être créés à partir de vos classes. Ouvrez « Détails » pour voir pourquoi, puis réessayez.",
       "guiDiagramEmpty": "Impossible de générer l'application web : le diagramme GUI est vide.",
       "openQuantumEditor": "Ouvrez l'éditeur Quantum avant de générer du code Qiskit.",
       "openNnEditor": "Ouvrez l'éditeur de diagramme NN avant de générer du code de réseau de neurones.",
@@ -665,8 +663,7 @@
       "stepParsing": "Analyse du diagramme…"
     },
     "dockerCompose": {
-      "invalidGovernanceTitle": "DSL de gouvernance invalide",
-      "invalidGovernance": "Vérifiez la politique de gouvernance de la passerelle « {{gateway}} ». Voir la console du navigateur pour les détails.",
+      "invalidGovernance": "La politique de gouvernance de la passerelle « {{gateway}} » n'est pas valide. Ouvrez « Détails » pour voir pourquoi, puis réessayez.",
       "deploymentDiagramRequired": "Aucun contenu dans le diagramme de déploiement — ajoutez au moins un élément avant de générer.",
       "noLinkedAgents": "Aucun agent n'est encore lié à un artefact. Dérivez le diagramme de déploiement via BPMN → Composant pour relier les contextes d'agent."
     },
@@ -4592,6 +4589,9 @@
   "errors": {
     "request": {
       "rejected": "Le serveur ne peut pas utiliser ce modèle tel quel. Ouvrez « Détails » pour voir ce qu’il faut modifier, puis réessayez.",
+      "tooLarge": "La requête est trop volumineuse pour le serveur. Utilisez un modèle ou un fichier plus petit, puis réessayez.",
+      "tooMany": "Il y a trop de requêtes en ce moment. Attendez une minute, puis réessayez.",
+      "refused": "Le serveur a refusé cette requête. Ouvrez « Détails » pour voir pourquoi.",
       "server": "Un problème est survenu sur le serveur. Réessayez. Si cela se reproduit, signalez-le avec le texte sous « Détails ».",
       "timeout": "Le serveur a mis trop de temps à répondre. Réessayez dans quelques minutes.",
       "details": "Détails"

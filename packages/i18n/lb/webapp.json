@@ -609,10 +609,8 @@
       "validationFailed": "Validatioun feelgeschloen",
       "noDiagram": "Et ass keen Diagramm verfügbar, aus deem Code generéiert ka ginn.",
       "localDeploymentInProgress": "Lokalen Deployment am Gaang… Dat kann e puer Minutten daueren.",
-      "httpError": "HTTP-Feeler! Status: {{status}}",
       "localDeploymentCompleted": "Lokalen Deployment ofgeschloss!",
       "accessApplicationAt": "Dir kënnt elo op Är Applikatioun zougräifen op: ",
-      "unknownDeploymentError": "Onbekannte Feeler beim Deployment opgetrueden",
       "noProjectAvailable": "Kee Projet fir d'Code-Generéierung verfügbar",
       "codeGenerationCompleted": "Code-Generéierung erfollegräich ofgeschloss",
       "requestTimedOut": "Ufro huet d'Grenzzäit iwwerschratt. Probéiert w.e.g. nach eng Kéier.",
@@ -620,7 +618,7 @@
       "createOrLoadProject": "Erstellt oder lued e Projet ier Dir Code generéiert.",
       "couldNotSwitchToGui": "Konnt net op de GUI-Diagramm fir d'Auto-Generéierung wiesselen.",
       "guiEditorNotReady": "GUI-Editor war net rechtzäiteg prett.",
-      "couldNotAutoGenerateGui": "D'Schiermer konnten net aus Äre Klassen erstallt ginn. Probéiert w.e.g. nach eng Kéier.",
+      "couldNotAutoGenerateGui": "D'Schiermer konnten net aus Äre Klassen erstallt ginn. Maacht „Detailer“ op, fir de Grond ze gesinn, a probéiert nach eng Kéier.",
       "guiDiagramEmpty": "Web-Applikatioun kann net generéiert ginn: GUI-Diagramm ass eidel.",
       "openQuantumEditor": "Maacht de Quantum-Editor op ier Dir Qiskit-Code generéiert.",
       "openNnEditor": "Maacht den NN-Diagramm-Editor op ier Dir neuronalen Netzwierk-Code generéiert.",
@@ -665,8 +663,7 @@
       "stepParsing": "Diagramm gëtt analyséiert…"
     },
     "dockerCompose": {
-      "invalidGovernanceTitle": "Ongëlteg Governance-DSL",
-      "invalidGovernance": "Kontrolléiert d'Governance-Politik um Gateway „{{gateway}}“. Detailer an der Browser-Konsol.",
+      "invalidGovernance": "D'Governance-Politik um Gateway „{{gateway}}“ ass ongëlteg. Maacht „Detailer“ op, fir de Grond ze gesinn, a probéiert nach eng Kéier.",
       "deploymentDiagramRequired": "Keen Inhalt am Deployment-Diagramm fonnt – setzt op d'mannst een Element derbäi, ier Dir generéiert.",
       "noLinkedAgents": "Nach keen Agent ass mat engem Artefakt verlinkt. Leet d'Deployment-Diagramm iwwer BPMN → Komponent of, fir d'Agent-Kontexter ze verbannen."
     },
@@ -4591,13 +4588,16 @@
   },
   "errors": {
     "request": {
-      "rejected": "De Server kann dëse Modell esou net benotzen. Maach „Detailer“ op, fir ze gesinn, wat ze änneren ass, a probéier nach eng Kéier.",
-      "server": "Um Server ass eppes schifgaangen. Probéier nach eng Kéier. Wann et nees geschitt, mell et mam Text ënner „Detailer“.",
-      "timeout": "De Server huet ze laang net geäntwert. Probéier an e puer Minutten nach eng Kéier.",
+      "rejected": "De Server kann dëse Modell esou net benotzen. Maacht „Detailer“ op, fir ze gesinn, wat ze änneren ass, a probéiert nach eng Kéier.",
+      "tooLarge": "D'Ufro ass ze grouss fir de Server. Benotzt e méi klenge Modell oder e méi klenge Fichier a probéiert nach eng Kéier.",
+      "tooMany": "Am Moment ginn et ze vill Ufroen. Waart eng Minutt a probéiert nach eng Kéier.",
+      "refused": "De Server huet dës Ufro refuséiert. Maacht „Detailer“ op, fir de Grond ze gesinn.",
+      "server": "Um Server ass eppes schifgaangen. Probéiert nach eng Kéier. Wann et nees geschitt, mellt et mam Text ënner „Detailer“.",
+      "timeout": "De Server huet ze laang net geäntwert. Probéiert an e puer Minutten nach eng Kéier.",
       "details": "Detailer"
     },
     "network": {
-      "unreachable": "De Server ass net erreechbar. Kontrolléier deng Verbindung a probéier nach eng Kéier."
+      "unreachable": "De Server ass net erreechbar. Kontrolléiert Är Verbindung a probéiert nach eng Kéier."
     }
   },
   "interDiagram": {

@@ -312,6 +312,7 @@ function AppContentInner() {
         djangoProjectName={configState.djangoProjectName}
         djangoAppName={configState.djangoAppName}
         useDocker={configState.useDocker}
+        isDeploying={configState.isDeploying}
         // ── Spring config ────────────────────────────────────────────
         springProjectName={configState.springProjectName}
         springAppName={configState.springAppName}

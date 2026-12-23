@@ -17,7 +17,7 @@ import { normalizeUmlModelSnapshot as asV4 } from '../../shared/services/storage
  *  - `isGenerating` flag
  */
 
-import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BesserEditor, UMLDiagramType, UMLModel } from '@besser/wme';
 import { toast } from 'react-toastify';
@@ -50,7 +50,7 @@ import {
   type SpringBootVersion,
   type SpringJavaVersion,
 } from './hooks/useGenerateCode';
-import type { GenerationOptions, GenerationResult } from './types';
+import type { GenerationResult } from './types';
 import type { QualityCheckResult } from '../../shared/types/quality-check';
 import { useDeployLocally } from './hooks/useDeployLocally';
 import { GrapesJSProjectData, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
@@ -224,7 +224,7 @@ interface ExecuteGeneratorOptions {
 type FailedGeneration = Extract<GenerationResult, { ok: false }>;
 
 /** The toast of a generation the server answered with an explanation: plain words, its own text under "Details". */
-const describeError: GenerationOptions['describeError'] = (status, detail) =>
+export const describeServerError = (status: number, detail: string): ReactNode =>
   describeRequestFailure(new ApiError(status, detail, detail));
 
 /**
@@ -400,7 +400,13 @@ function waitForGuiEditorReady(timeoutMs = 12000): Promise<boolean> {
   });
 }
 
-function triggerAssistantGuiAutoGenerate(timeoutMs = 25000): Promise<{ ok: boolean; error?: string }> {
+/**
+ * How long the GUI editor may take to create the screens: it builds them page by page, about half a second each, and
+ * always answers, also when it fails. This only stops a wait for an editor that is gone.
+ */
+const CREATE_SCREENS_TIMEOUT_MS = 300_000;
+
+function triggerAssistantGuiAutoGenerate(timeoutMs = CREATE_SCREENS_TIMEOUT_MS): Promise<{ ok: boolean; error?: string }> {
   if (typeof window === 'undefined') {
     return Promise.resolve({ ok: false, error: 'Window is not available.' });
   }
@@ -580,6 +586,8 @@ export interface GeneratorConfigState {
   djangoProjectName: string;
   djangoAppName: string;
   useDocker: boolean;
+  /** The app is being deployed on this computer. */
+  isDeploying: boolean;
 
   // ── Spring ───────────────────────────────────────────────────────────────
   springProjectName: string;
@@ -691,6 +699,24 @@ export interface UseGeneratorExecutionReturn {
   isLocalEnvironment: boolean;
 }
 
+/** Counts the runs of one kind that are in progress. */
+function useRuns() {
+  const [isRunning, setIsRunning] = useState(false);
+  /** A ref, because a second click can come before React has disabled the button. */
+  const activeRuns = useRef(0);
+  const during = useCallback(async <T,>(run: () => Promise<T>): Promise<T> => {
+    activeRuns.current += 1;
+    setIsRunning(true);
+    try {
+      return await run();
+    } finally {
+      activeRuns.current -= 1;
+      setIsRunning(activeRuns.current > 0);
+    }
+  }, []);
+  return { isRunning, activeRuns, during };
+}
+
 export function useGeneratorExecution(editor: BesserEditor | undefined): UseGeneratorExecutionReturn {
   const location = useLocation();
   const navigate = useNavigate();
@@ -721,19 +747,10 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
   // ── Generator config state ─────────────────────────────────────────────────
 
-  const [isGenerating, setIsGenerating] = useState(false);
-  /** Runs in progress. A ref, because a second click can come before React has disabled the button. */
-  const activeRuns = useRef(0);
-  const whileGenerating = useCallback(async <T,>(run: () => Promise<T>): Promise<T> => {
-    activeRuns.current += 1;
-    setIsGenerating(true);
-    try {
-      return await run();
-    } finally {
-      activeRuns.current -= 1;
-      setIsGenerating(activeRuns.current > 0);
-    }
-  }, []);
+  const generations = useRuns();
+  const { isRunning: isGenerating, activeRuns, during: whileGenerating } = generations;
+  /** Counted apart: a deployment takes minutes, generates nothing the user gets, and code can be generated meanwhile. */
+  const deployments = useRuns();
   const [configDialog, setConfigDialog] = useState<ConfigDialog>('none');
 
   const [djangoProjectName, setDjangoProjectName] = useState('');
@@ -887,7 +904,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         return { ok: false, error: t('generation.toasts.guiEditorNotReady') };
       }
 
-      const autoGenerateResult = await triggerAssistantGuiAutoGenerate(30000);
+      const autoGenerateResult = await triggerAssistantGuiAutoGenerate();
       if (!autoGenerateResult.ok) {
         return { ok: false, error: autoGenerateResult.error || t('generation.toasts.couldNotAutoGenerateGui') };
       }
@@ -913,7 +930,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         const refused = editorArg && model ? await checkModel(editorArg, titleArg, overrideArg) : null;
         return refused ?? generateCode(null, typeArg, titleArg, cfgArg, refArg, model, {
           ...optsArg,
-          describeError,
+          describeError: describeServerError,
           autoDownload: !options?.deferDownload,
         });
       };
@@ -1669,9 +1686,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   }, [dispatch, location.pathname, navigate]);
 
   /** Starts the run a dialog's button asks for. While one is going, another click does nothing. */
-  const startRun = (context: string, run: () => Promise<void>): void => {
-    if (activeRuns.current > 0) return;
-    whileGenerating(run).catch(notifyError(context));
+  const startRun = (context: string, run: () => Promise<void>, runs = generations): void => {
+    if (runs.activeRuns.current > 0) return;
+    runs.during(run).catch(notifyError(context));
   };
 
   // ── Return ─────────────────────────────────────────────────────────────────
@@ -1688,6 +1705,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     djangoProjectName,
     djangoAppName,
     useDocker,
+    isDeploying: deployments.isRunning,
     springProjectName,
     springAppName,
     springPackageName,
@@ -1734,7 +1752,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     onSelectedAgentVariantIdChange: setSelectedAgentVariantId,
     onAgentGenerationModeChange: setAgentGenerationMode,
     onDjangoGenerate: () => startRun(t('generation.context.djangoGeneration'), handleDjangoGenerate),
-    onDjangoDeploy: () => startRun(t('generation.context.djangoDeployment'), handleDjangoDeploy),
+    onDjangoDeploy: () => startRun(t('generation.context.djangoDeployment'), handleDjangoDeploy, deployments),
     onSpringGenerate: () => startRun(t('generation.context.springGeneration'), handleSpringGenerate),
     onSqlGenerate: () => startRun(t('generation.context.sqlGeneration'), handleSqlGenerate),
     onSupabaseGenerate: () => startRun(t('generation.context.supabaseGeneration'), handleSupabaseGenerate),

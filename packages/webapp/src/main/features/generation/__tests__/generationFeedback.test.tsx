@@ -1,5 +1,5 @@
 /**
- * What the user gets back from Generate: one request however often they click, a button that shows the run, and for
+ * What the user gets back from Generate and Deploy: one request however often they click, a button that shows the run, and for
  * a failure one message in plain words. The dialogs, the hooks, the model check and the toasts are the real ones;
  * only `fetch` answers for the server.
  */
@@ -32,11 +32,11 @@ const guiModel = (components: unknown[]) => ({ pages: [{ id: 'p', name: 'Home', 
 const VALID = { isValid: true, message: 'ok', errors: [], warnings: [], valid_constraints: [], invalid_constraints: [], failure: null };
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-/** The server: `check` answers the model check, `generate` the generation. */
+/** The server: `check` answers the model check, `generate` the generation and the local deployment. */
 function serve({ check = () => json(VALID), generate }: { check?: () => Promise<Response>; generate: () => Promise<Response> }) {
   const fetchMock = vi.fn((url: string) => (url.includes('/validate-diagram') ? check() : generate()));
   vi.stubGlobal('fetch', fetchMock);
-  return () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/generate-output')).length;
+  return () => fetchMock.mock.calls.filter(([url]) => /\/(generate-output|deploy-app)/.test(String(url))).length;
 }
 
 let hook: UseGeneratorExecutionReturn;
@@ -52,7 +52,7 @@ function openEditor({ screens = true, tab = 'ClassDiagram' as SupportedDiagramTy
     hook = useGeneratorExecution({ model: classModel } as never);
     return (
       <>
-        <GeneratorConfigDialogs {...hook.configState} isGenerating={hook.isGenerating} isLocalEnvironment={false} />
+        <GeneratorConfigDialogs {...hook.configState} isGenerating={hook.isGenerating} isLocalEnvironment />
         <ToastContainer />
       </>
     );
@@ -133,6 +133,28 @@ describe('Generate, clicked more than once', () => {
   });
 });
 
+const deploy = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deploy' }));
+
+describe('Deploy, clicked more than once', () => {
+  it('sends one request for ten clicks, and shows it on Deploy and not on Generate', async () => {
+    let answer!: (response: Response) => void;
+    const requests = serve({ generate: () => new Promise((resolve) => { answer = resolve; }) });
+    openEditor();
+    open('django');
+    act(() => { for (let i = 0; i < 10; i++) hook.configState.onDjangoDeploy(); });
+    await waitFor(() => expect(requests()).toBe(1));
+
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('button', { name: 'Deploy' })).toBeDisabled();
+    expect(dialog.getByRole('button', { name: 'Generate' })).toBeEnabled();
+    expect(hook.isGenerating).toBe(false);
+
+    await act(async () => answer(new Response(null, { status: 204 })));
+    await waitFor(() => expect(dialog.getByRole('button', { name: 'Deploy' })).toBeEnabled());
+    expect(requests()).toBe(1);
+  });
+});
+
 describe('Generate, when it fails', () => {
   const RAW = "'NoneType' object has no attribute 'name'";
   const stopped = () => Promise.reject(new TypeError('Failed to fetch'));
@@ -146,7 +168,7 @@ describe('Generate, when it fails', () => {
   ];
 
   const expectOneMessage = async (plain: RegExp, technical: string | null) => {
-    await waitFor(() => expect(hook.isGenerating).toBe(false));
+    await waitFor(() => expect(hook.isGenerating || hook.configState.isDeploying).toBe(false));
     await waitFor(() => expect(errorToasts()).toHaveLength(1));
     const [message] = errorToasts();
     const details = message.querySelector('details');
@@ -176,6 +198,44 @@ describe('Generate, when it fails', () => {
     submit();
     await expectOneMessage(plain, technical);
     expect(requests()).toBe(0);
+  });
+
+  it.each(failures)('says one plain thing when Deploy meets %s', async (_name, generate, plain, technical) => {
+    serve({ generate });
+    openEditor();
+    open('django');
+    deploy();
+    await expectOneMessage(plain, technical);
+    // The model check before it passed: that is no news either.
+    expect(document.querySelector('.Toastify__toast--success')).toBeNull();
+  });
+
+  it.each(failures)('says one plain thing when the model check before Deploy meets %s', async (_name, check, plain, technical) => {
+    const requests = serve({ check, generate: () => Promise.resolve(new Response(null, { status: 204 })) });
+    openEditor();
+    open('django');
+    deploy();
+    await expectOneMessage(plain, technical);
+    expect(requests()).toBe(0);
+  });
+
+  it('points to the reason when the screens cannot be created', async () => {
+    serve({ generate: () => Promise.resolve(new Response('zip')) });
+    openEditor({ screens: false });
+    const refuse = () => window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui-done', { detail: { ok: false, error: 'model: Field required' } }));
+    const flushed = () => window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation-done', { detail: { ok: true } }));
+    (window as any).__WME_GUI_EDITOR_READY__ = true;
+    window.addEventListener('wme:assistant-auto-generate-gui', refuse);
+    window.addEventListener('wme:flush-gui-for-generation', flushed);
+    try {
+      open('web_app_checklist');
+      submit();
+      await expectOneMessage(/^The screens could not be created from your classes\. Open Details to see why, then try again\.$/, 'model: Field required');
+    } finally {
+      window.removeEventListener('wme:assistant-auto-generate-gui', refuse);
+      window.removeEventListener('wme:flush-gui-for-generation', flushed);
+      delete (window as any).__WME_GUI_EDITOR_READY__;
+    }
   });
 
   it('shows the errors of an invalid model once', async () => {

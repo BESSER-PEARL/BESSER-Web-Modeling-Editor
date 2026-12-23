@@ -29,6 +29,7 @@ const baseProps = (overrides: Partial<React.ComponentProps<typeof GeneratorConfi
   djangoProjectName: '',
   djangoAppName: '',
   useDocker: false,
+  isDeploying: false,
   springProjectName: '',
   springAppName: '',
   springPackageName: 'com.example',

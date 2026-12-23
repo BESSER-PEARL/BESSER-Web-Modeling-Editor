@@ -1,7 +1,6 @@
 /**
- * A failed local deploy turns its loading toast into an error toast. That toast
- * must look as before, and the caught error must reach Sentry like any other
- * reported failure (4xx answers stay toast-only).
+ * A failed local deploy turns its loading toast into an error toast: plain words, the technical text under "Details".
+ * The caught error must reach Sentry like any other reported failure (4xx answers stay toast-only).
  */
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -72,6 +71,12 @@ describe('useDeployLocally analytics', () => {
     expect(deployEvents()).toEqual([['local_deploy_blocked', { generator_type: 'django', reason: 'validation' }]]);
   });
 
+  it('adds no message of its own when the check refuses the model: the check has shown the reason', async () => {
+    vi.mocked(validateDiagram).mockResolvedValueOnce({ isValid: false, errors: ['Class has no name'] } as never);
+    await deploy();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('blocks on a validation request that failed as a request failure, not an invalid model', async () => {
     vi.mocked(validateDiagram).mockResolvedValueOnce({
       isValid: false,
@@ -104,39 +109,34 @@ describe('useDeployLocally with validation warnings', () => {
 });
 
 describe('useDeployLocally failures', () => {
-  it("shows the server's detail of a 500 and reports the error", async () => {
-    const error = new ApiError(500, 'Request failed', 'docker compose up failed');
+  /** The loading toast, turned into the error: it can be closed, and stays long enough to open the details. */
+  const errorToast = (render: unknown) => ['deploy-toast', { render, type: 'error', isLoading: false, autoClose: 12000, closeButton: true }];
+  const plain = (message: RegExp, details: string) => expect.objectContaining({ props: { message: expect.stringMatching(message), details } });
+
+  it.each([
+    ['a 500', new ApiError(500, 'Request failed', 'docker compose up failed'), /^Something went wrong on the server\. Try again/, 'docker compose up failed', true],
+    ['a 422 without a detail', new ApiError(422, 'Unprocessable'), /^The server could not use this model/, 'HTTP 422', false],
+    ['a refusal', new ApiError(403, 'Forbidden', 'Docker deployment is disabled'), /^The server refused this request\. Open Details/, 'Docker deployment is disabled', false],
+    ['any other error', new Error('Unexpected end of JSON input'), /^Something went wrong on the server/, 'Unexpected end of JSON input', true],
+  ])('explains %s in plain words, with the technical text under Details', async (_name, error, message, details, toSentry) => {
     vi.mocked(deployApp).mockRejectedValueOnce(error);
     await deploy();
 
-    expect(vi.mocked(toast.update).mock.calls).toEqual([
-      ['deploy-toast', { render: 'docker compose up failed', type: 'error', isLoading: false, autoClose: 5000 }],
-    ]);
+    expect(vi.mocked(toast.update).mock.calls).toEqual([errorToast(plain(message, details))]);
     expect(toast.error).not.toHaveBeenCalled();
-    expect(captureException).toHaveBeenCalledWith(error, { tags: { handled: 'reportError' } });
+    if (toSentry) expect(captureException).toHaveBeenCalledWith(error, { tags: { handled: 'reportError' } });
+    else expect(captureException).not.toHaveBeenCalled();
   });
 
-  it('explains a 4xx without a detail, with its status under Details, and does not report it', async () => {
-    vi.mocked(deployApp).mockRejectedValueOnce(new ApiError(422, 'Unprocessable'));
-    await deploy();
-
-    expect(vi.mocked(toast.update).mock.calls).toEqual([
-      ['deploy-toast', {
-        render: expect.objectContaining({ props: { message: expect.stringMatching(/^The server could not use this model/), details: 'HTTP 422' } }),
-        type: 'error', isLoading: false, autoClose: 5000,
-      }],
-    ]);
-    expect(captureException).not.toHaveBeenCalled();
-  });
-
-  it('shows the message of any other error and reports it', async () => {
-    const error = new Error('Docker is not running');
+  it.each([
+    ['a stopped server', new TypeError('Failed to fetch'), /^Couldn.t reach the server\. Check your connection and try again\.$/],
+    ['a time-out', new DOMException('Request timed out after 1800000ms', 'TimeoutError'), /^The server took too long to answer\. Try again/],
+  ])('says what to do about %s', async (_name, error, message) => {
     vi.mocked(deployApp).mockRejectedValueOnce(error);
     await deploy();
 
     expect(vi.mocked(toast.update).mock.calls).toEqual([
-      ['deploy-toast', { render: 'Docker is not running', type: 'error', isLoading: false, autoClose: 5000 }],
+      ['deploy-toast', { render: expect.stringMatching(message), type: 'error', isLoading: false, autoClose: 12000 }],
     ]);
-    expect(captureException).toHaveBeenCalledWith(error, { tags: { handled: 'reportError' } });
   });
 });

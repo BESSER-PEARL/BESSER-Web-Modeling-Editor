@@ -45,6 +45,24 @@ export function FailureMessage({ message, details, toastProps }: FailureMessageP
   );
 }
 
+/** What an answer of the server means for the user, by its HTTP status. */
+function messageForStatus(status: number | undefined): string {
+  switch (status) {
+    // The backend read the request and says what is wrong with the model or the settings.
+    case 400:
+    case 422:
+      return i18n.t('errors.request.rejected');
+    case 413:
+      return i18n.t('errors.request.tooLarge');
+    case 429:
+      return i18n.t('errors.request.tooMany');
+    default:
+      return status !== undefined && status >= 400 && status < 500
+        ? i18n.t('errors.request.refused')
+        : i18n.t('errors.request.server');
+  }
+}
+
 /** What a failed request means for the user and what to do next. The server's own text goes under "Details". */
 export function describeRequestFailure(error: unknown): ReactNode {
   if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
@@ -52,8 +70,6 @@ export function describeRequestFailure(error: unknown): ReactNode {
   }
   if (isNetworkError(error)) return describeNetworkError(error);
   const status = error instanceof ApiError ? error.status : undefined;
-  // 400 and 422: the backend read the request and says what is wrong with the model or the settings.
-  const message = i18n.t(status === 400 || status === 422 ? 'errors.request.rejected' : 'errors.request.server');
   const text = error instanceof ApiError ? error.detail : String((error as Error | undefined)?.message ?? error);
-  return <FailureMessage message={message} details={text || `HTTP ${status}`} />;
+  return <FailureMessage message={messageForStatus(status)} details={text || `HTTP ${status}`} />;
 }
