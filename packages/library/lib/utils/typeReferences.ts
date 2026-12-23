@@ -114,8 +114,8 @@ export class ClassRename {
 
   apply<N extends ClassifierNode>(nodes: N[], newName: string): N[] {
     const from = this.typeName
-    // An emptied field keeps the last type name until a letter follows.
-    const to = newName || from
+    // While the field is empty the references say the old name again.
+    const to = newName || this.oldName
     this.name = newName
     this.typeName = to
     return mapRows(nodes, (row) => {

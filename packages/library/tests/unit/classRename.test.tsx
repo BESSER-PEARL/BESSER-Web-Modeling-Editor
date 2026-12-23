@@ -105,6 +105,28 @@ describe("renaming a class in the class panel", () => {
     expect(book.methods[0].parameters?.[1].parameterType).toBe("Author")
   })
 
+  // Emptying the field letter by letter left the types at the last letter
+  // ("G"), and typing the name again did not bring them back.
+  it("puts the types back when the field is emptied letter by letter and left", async () => {
+    const { data, field } = open("Genre")
+    await userEvent.type(field, "{Backspace>5/}")
+    expect(data("Genre").name).toBe("")
+    expect(typesOfBook(data("Book"))).toEqual(Array(4).fill("Genre"))
+    fireEvent.blur(field)
+
+    await userEvent.type(field, "Genre")
+    fireEvent.blur(field)
+    expect(data("Genre").name).toBe("Genre")
+    expect(typesOfBook(data("Book"))).toEqual(Array(4).fill("Genre"))
+    expect(data("Book").methods[1].name).toBe("+ find(genre: Genre, by: Author): Genre")
+  })
+
+  it("carries a name typed after the field was emptied letter by letter", async () => {
+    const { data, field } = open("Genre")
+    await userEvent.type(field, "{Backspace>5/}Category")
+    expect(typesOfBook(data("Book"))).toEqual(Array(4).fill("Category"))
+  })
+
   it("restores the name and its uses in one undo step", () => {
     const { store, data, field } = open("Genre")
     fireEvent.change(field, { target: { value: "Category" } })
