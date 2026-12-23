@@ -3252,6 +3252,8 @@
         "endpoint": "Endpoint (optional)",
         "endpointPlaceholder": "/stats/sales?year=2025 or https://… (needs a data source; default: the class's records)",
         "pickColor": "Pick color",
+        "themeColor": "Theme color",
+        "useThemeColor": "Use theme color",
         "addSeries": "Add Series",
         "chooseField": "Choose a field",
         "groupByOptions": {

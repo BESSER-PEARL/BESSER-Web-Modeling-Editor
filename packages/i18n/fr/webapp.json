@@ -3228,6 +3228,8 @@
         "endpoint": "Point d'accès (facultatif)",
         "endpointPlaceholder": "/stats/ventes?annee=2025 ou https://… (nécessite une source de données ; par défaut : les enregistrements de la classe)",
         "pickColor": "Choisir une couleur",
+        "themeColor": "Couleur du thème",
+        "useThemeColor": "Utiliser la couleur du thème",
         "addSeries": "Ajouter une série",
         "chooseField": "Choisir un champ",
         "groupByOptions": {

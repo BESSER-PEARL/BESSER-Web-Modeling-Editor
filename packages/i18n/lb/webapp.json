@@ -3228,6 +3228,8 @@
         "endpoint": "Endpunkt (fakultativ)",
         "endpointPlaceholder": "/stats/verkaf?joer=2025 oder https://… (brauch eng Datequell; Standard: d'Donnéeë vun der Klass)",
         "pickColor": "Faarf wielen",
+        "themeColor": "Designfaarf",
+        "useThemeColor": "Designfaarf benotzen",
         "addSeries": "Serie dobäisetzen",
         "chooseField": "E Feld wielen",
         "groupByOptions": {

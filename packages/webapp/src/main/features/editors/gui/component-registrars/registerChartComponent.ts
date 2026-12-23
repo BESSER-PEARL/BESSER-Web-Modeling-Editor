@@ -18,7 +18,6 @@ const buildChartProps = (attrs: Record<string, any>, config: ChartConfig): any =
   // Common props for all charts
   const props: any = {
     title: attrs['chart-title'] || config.defaultTitle,
-    color: attrs['chart-color'] || config.defaultColor,
     showGrid: attrs['show-grid'] !== undefined ? attrs['show-grid'] === true || attrs['show-grid'] === 'true' : true,
     showLegend: attrs['show-legend'] !== undefined ? attrs['show-legend'] === true || attrs['show-legend'] === 'true' : true,
   };
@@ -53,12 +52,23 @@ const buildChartProps = (attrs: Record<string, any>, config: ChartConfig): any =
   return props;
 };
 
+/** Charts work out their colours from the values of the theme: draw those of the open page again when its styles change. */
+const redrawWithTheme = (editor: any, type: string) =>
+  editor.on('canvas:frame:load:body', ({ window: { document: page } }: { window: Window }) => {
+    const observer = new MutationObserver(() =>
+      editor.getWrapper()?.findType(type).forEach((chart: any) => chart.renderReactChart()));
+    observer.observe(page.documentElement, { attributeFilter: ['style'] }); // while a colour is dragged
+    const rules = page.querySelector('.gjs-css-rules');
+    if (rules) observer.observe(rules, { childList: true, characterData: true, subtree: true });
+  });
+
 /**
  * Register a chart component in the GrapesJS editor
  * @param editor - GrapesJS editor instance
  * @param config - Chart configuration
  */
 export const registerChartComponent = (editor: any, config: ChartConfig) => {
+  redrawWithTheme(editor, config.id);
   // Register the custom series-manager trait type (safe to call multiple times)
   registerSeriesManagerTrait(editor);
   // Build trait values inside the attributes object
@@ -205,9 +215,12 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
 
   // The chart with sample values under the real labels, and what it is connected to.
   const renderChart = (attrs: Record<string, any>, config: ChartConfig) => {
-    const { series, caption } = previewSeries(parseSeries(attrs['series'] || '[]'), attrs['aggregation']);
+    const { series, caption, unnamed } = previewSeries(parseSeries(attrs['series'] || '[]'), attrs['aggregation']);
+    const props = buildChartProps(attrs, config);
+    // The legend of a pie or radial chart names its labels.
+    if (unnamed && ['line-chart', 'bar-chart', 'radar-chart'].includes(config.id)) props.showLegend = false;
     return React.createElement('div', { style: { position: 'relative' } },
-      React.createElement(config.component, { ...buildChartProps(attrs, config), series }),
+      React.createElement(config.component, { ...props, series }),
       React.createElement(PreviewCaption, { text: caption }));
   };
 
@@ -219,7 +232,6 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         defaultSeries = [
           {
             name: 'Series 1',
-            color: '#4CAF50',
             data: [
               { name: 'Category A', value: 40 },
               { name: 'Category B', value: 65 },
@@ -233,7 +245,6 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         defaultSeries = [
           {
             name: 'Series 1',
-            color: '#3498db',
             data: [
               { name: 'Category A', value: 40 },
               { name: 'Category B', value: 65 },
@@ -247,7 +258,6 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         defaultSeries = [
           {
             name: 'Series 1',
-            color: '#8884d8',
             data: [
               { subject: 'Category A', value: 85, fullMark: 100 },
               { subject: 'Category B', value: 75, fullMark: 100 },
@@ -259,7 +269,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         ];
       } else {
         defaultSeries = [
-          { name: 'Series 1', color: '#4CAF50', data: [] }
+          { name: 'Series 1', data: [] }
         ];
       }
       traitAttributes['series'] = JSON.stringify(defaultSeries);

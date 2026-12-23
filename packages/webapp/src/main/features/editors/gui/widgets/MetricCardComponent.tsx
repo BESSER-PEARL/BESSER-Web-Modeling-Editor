@@ -38,6 +38,8 @@ export const MetricCardComponent: React.FC<MetricCardComponentProps> = ({
   value = null,
   caption = '',
 }) => {
+  const text = value === null ? '–' : formatValue(value, format, currency);
+
   return (
     <div
       className="metric-card-container"
@@ -66,17 +68,18 @@ export const MetricCardComponent: React.FC<MetricCardComponentProps> = ({
         {metricTitle}
       </div>
 
-      {/* Metric Value */}
-      <div
-        style={{
-          fontSize: `${valueSize}px`,
-          fontWeight: 'bold',
-          color: valueColor,
-          marginBottom: '8px',
-          wordBreak: 'break-word',
-        }}
-      >
-        {value === null ? '–' : formatValue(value, format, currency)}
+      {/* Metric Value, on one line: a long number gets smaller where the card is narrow */}
+      <div style={{ containerType: 'inline-size', marginBottom: '8px' }}>
+        <div
+          style={{
+            fontSize: `min(${valueSize}px, ${(100 / (text.length * 0.62)).toFixed(1)}cqi)`,
+            fontWeight: 'bold',
+            color: valueColor,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {text}
+        </div>
       </div>
 
       <PreviewCaption text={caption} />

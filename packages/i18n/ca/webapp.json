@@ -3228,6 +3228,8 @@
         "endpoint": "Endpoint (opcional)",
         "endpointPlaceholder": "/stats/vendes?any=2025 o https://… (cal una font de dades; per defecte: els registres de la classe)",
         "pickColor": "Tria un color",
+        "themeColor": "Color del tema",
+        "useThemeColor": "Fes servir el color del tema",
         "addSeries": "Afegeix una sèrie",
         "chooseField": "Tria un camp",
         "groupByOptions": {

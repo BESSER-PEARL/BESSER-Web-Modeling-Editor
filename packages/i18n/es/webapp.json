@@ -3228,6 +3228,8 @@
         "endpoint": "Endpoint (opcional)",
         "endpointPlaceholder": "/stats/ventas?anio=2025 o https://… (requiere una fuente de datos; por defecto: los registros de la clase)",
         "pickColor": "Elegir color",
+        "themeColor": "Color del tema",
+        "useThemeColor": "Usar el color del tema",
         "addSeries": "Añadir serie",
         "chooseField": "Elige un campo",
         "groupByOptions": {

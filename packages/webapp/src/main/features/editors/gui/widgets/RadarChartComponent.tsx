@@ -1,105 +1,67 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { AXIS_COLOR, GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
-
-interface SeriesItem {
-  name: string;
-  color?: string;
-  data: Array<{ subject?: string; name?: string; value: number; fullMark?: number }>;
-}
+import React from 'react';
+import type { DrawnSeries } from '../utils/chartBinding';
+import { chartColors } from './chartColors';
+import { useChartBox } from './ChartFrame';
+import { labelsAround } from './chartLabels';
+import { ChartPreview } from './ChartPreview';
+import { AXIS_COLOR, compactNumber, GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
+import { mergeSeries } from './mergeSeries';
+import { useRecharts } from './useRecharts';
 
 interface RadarChartComponentProps {
-  series?: SeriesItem[];
+  series: DrawnSeries[];
   title?: string;
   showGrid?: boolean;
+  showLegend?: boolean;
   showTooltip?: boolean;
   showRadiusAxis?: boolean;
 }
 
-const defaultSeries: SeriesItem[] = [
-  { name: 'Series 1', color: '#8884d8', data: [
-    { subject: 'Category A', value: 85, fullMark: 100 },
-    { subject: 'Category B', value: 75, fullMark: 100 },
-    { subject: 'Category C', value: 90, fullMark: 100 },
-    { subject: 'Category D', value: 80, fullMark: 100 },
-    { subject: 'Category E', value: 70, fullMark: 100 },
-    { subject: 'Category F', value: 88, fullMark: 100 },
-  ]},
-];
-
-// Merge all subjects/names for the axis
-function mergeRadarData(series: SeriesItem[]) {
-  // Accept both 'subject' and 'name' as the axis key
-  const allSubjects = Array.from(new Set(series.flatMap(s => s.data.map(d => d.subject ?? d.name))));
-  return allSubjects.map(subject => {
-    const entry: any = { subject };
-    series.forEach(s => {
-      const found = s.data.find(d => (d.subject ?? d.name) === subject);
-      entry[s.name] = found ? found.value : 0;
-      if (found && found.fullMark !== undefined) entry.fullMark = found.fullMark;
-    });
-    return entry;
-  });
-}
-
+/** Draws as RadarChartComponent of the generated app. */
 export const RadarChartComponent: React.FC<RadarChartComponentProps> = ({
-  series = defaultSeries,
-  title = 'Radar Chart Title',
+  series,
+  title,
   showGrid = true,
+  showLegend = true,
   showTooltip = true,
   showRadiusAxis = true,
 }) => {
-  const { t } = useTranslation();
-  const [Recharts, setRecharts] = useState<typeof import('recharts') | null>(null);
+  const Recharts = useRecharts();
+  const { ref, width, theme } = useChartBox();
+  const { rows, labels } = mergeSeries(series, 0);
+  const colors = chartColors(series.length, series.map((s) => s.color), theme);
+  const { radius, tick } = labelsAround(labels, width, 320);
 
-  useEffect(() => {
-    let cancelled = false;
-    import('recharts').then((mod) => {
-      if (!cancelled) setRecharts(mod);
-    });
-    return () => { cancelled = true; };
-  }, []);
-
-  // Memoize expensive radar data merge to avoid recomputation on every render
-  const mergedData = useMemo(() => mergeRadarData(series), [series]);
-  const isEmpty = !series || series.length === 0 || mergedData.length === 0;
-
-  if (!Recharts) {
-    return (
-      <div style={{ width: '100%', height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#888' }}>
-        {t('editors.charts.loadingChart')}
-      </div>
-    );
-  }
-
-  const { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Tooltip, Legend, ResponsiveContainer } = Recharts;
+  const draw = ({ RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Tooltip }: typeof import('recharts')) => (
+    <RadarChart data={rows} width={width} height={320} outerRadius={radius}>
+      {showGrid && <PolarGrid stroke={GRID_COLOR} />}
+      <PolarAngleAxis dataKey="name" stroke={GRID_COLOR} tick={tick} />
+      {showRadiusAxis && <PolarRadiusAxis angle={90} axisLine={false} stroke={AXIS_COLOR} tick={{ fontSize: 11 }} tickFormatter={compactNumber} />}
+      {showTooltip && <Tooltip {...TOOLTIP_THEME} />}
+      {series.map((s, index) => (
+        <Radar
+          key={index}
+          name={s.name}
+          dataKey={`value${index}`}
+          stroke={colors[index]}
+          fill={colors[index]}
+          fillOpacity={0.3}
+          dot={{ r: 3, fill: colors[index], fillOpacity: 1 }}
+          strokeWidth={2}
+        />
+      ))}
+    </RadarChart>
+  );
 
   return (
-    <div style={{ width: '100%', height: 400, marginBottom: 20 }}>
-      {title && <h3 style={{ textAlign: 'center', marginBottom: 10 }}>{title}</h3>}
-      {isEmpty ? (
-        <div style={{ textAlign: 'center', paddingTop: 160, color: '#888' }}>{t('editors.charts.noDataAvailable')}</div>
-      ) : (
-        <ResponsiveContainer width="100%" height={320}>
-          <RadarChart data={mergedData}>
-            {showGrid && <PolarGrid stroke={GRID_COLOR} />}
-            <PolarAngleAxis dataKey="subject" stroke={AXIS_COLOR} />
-            {showRadiusAxis && <PolarRadiusAxis stroke={AXIS_COLOR} />}
-            {series.map((s, idx) => (
-              <Radar
-                key={s.name || idx}
-                name={s.name}
-                dataKey={s.name}
-                stroke={s.color || '#8884d8'}
-                fill={s.color || '#8884d8'}
-                fillOpacity={0.5}
-              />
-            ))}
-            {showTooltip && <Tooltip {...TOOLTIP_THEME} />}
-            <Legend />
-          </RadarChart>
-        </ResponsiveContainer>
-      )}
-    </div>
+    <ChartPreview
+      title={title}
+      legend={showLegend ? series.map((s, index) => ({ key: `${index}`, text: s.name, color: colors[index] })) : []}
+      plotRef={ref}
+      height={320}
+      loading={!Recharts}
+      isEmpty={rows.length === 0}
+      plot={Recharts && width > 0 && draw(Recharts)}
+    />
   );
 };

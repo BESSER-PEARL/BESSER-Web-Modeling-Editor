@@ -5,14 +5,21 @@ import { parseConditions } from './conditions';
 import { readableLabel } from './displayNames';
 import { FieldOption, getFieldOptions } from './fieldOptions';
 
-export const DEFAULT_PALETTE = ['#00C49F', '#0088FE', '#FFBB28', '#FF8042', '#A569BD'];
+/** What new charts and their slices were given before the theme decided on them; the same list as in BESSER (react/serialization.py). */
+const NEW_SERIES_COLORS = [
+  '#2563eb', '#3498db', '#4caf50', '#8884d8', '#f39c12', '#00c49f', '#0088fe', '#ffbb28', '#ff8042', '#a569bd',
+];
 
-/** One colour per slice or bar, by the rule of the generated app. Older projects keep the palette in their sample rows. */
+/** A stored colour somebody chose. Undefined leaves it to the theme. */
+export const chosenColor = (color?: string): string | undefined =>
+  color && !NEW_SERIES_COLORS.includes(color.toLowerCase()) ? color : undefined;
+
+/** The chosen colours of the slices or bars of a chart, by the rule of the generated app. Older projects keep them in their sample rows. */
 export function paletteOf({ palette, color, data }: SeriesItem): string[] {
-  if (palette?.length) return palette;
-  const colors = (data ?? []).map((row) => row.color ?? row.fill);
-  if (colors.length && colors.every(Boolean)) return colors as string[];
-  return color ? [color, ...DEFAULT_PALETTE.filter((one) => one.toLowerCase() !== color.toLowerCase())] : DEFAULT_PALETTE;
+  const rows = (data ?? []).map((row) => row.color ?? row.fill);
+  const stored = palette?.length ? palette : rows.every(Boolean) ? (rows as string[]) : [];
+  if (stored.some(chosenColor)) return stored;
+  return chosenColor(color) ? [color!] : [];
 }
 
 /** The id of a class that is stored by id, or by name in an imported model. */
@@ -81,23 +88,29 @@ function sampleLabels(label?: FieldOption, groupBy?: string): string[] {
   return SAMPLE_VALUES.map((_, index) => (label?.isNumeric ? `${index + 1}` : `${label?.label ?? text('category')} ${index + 1}`));
 }
 
+/** A series as a chart widget draws it: with the colours somebody chose, the theme has the others. */
+export type DrawnSeries = Pick<SeriesItem, 'name' | 'color' | 'palette' | 'data'>;
+
 /**
  * The series as the canvas draws them: invented values under the real labels. Nothing of it is stored.
+ * `unnamed`: the only series has the name of a new one, so a legend would say nothing; the tooltip says what the numbers are.
  * `chartAggregation` is the one setting an older line chart has for all its series.
  */
-export function previewSeries(series: SeriesItem[], chartAggregation?: string): { series: SeriesItem[]; caption: string } {
+export function previewSeries(series: SeriesItem[], chartAggregation?: string): { series: DrawnSeries[]; caption: string; unnamed: boolean } {
   const bindings = series.map(seriesBinding);
+  const unnamed = series.length === 1 && /^Series( \d+)?$/.test(series[0].name);
   const drawn = series.map((one, index) => {
-    const { classId, label } = bindings[index];
-    const palette = paletteOf(one);
-    if (!classId) return { ...one, data: one.data ?? [], palette };
+    const { classId, label, data } = bindings[index];
+    const name = unnamed ? data?.label ?? i18n.t('editors.gui.numberOfRecords') : one.name;
+    const look = { name, color: chosenColor(one.color), palette: paletteOf(one) };
+    if (!classId) return { ...look, data: (one.data ?? []).map((row) => ({ name: row.name ?? row.subject ?? '', value: row.value })) };
     const values = one.data?.length ? one.data.map(({ value }) => value) : SAMPLE_VALUES;
     const names = sampleLabels(label, one['group-by']);
-    return { ...one, palette, data: names.map((name, row) => ({ name, value: values[row % values.length] })) };
+    return { ...look, data: names.map((name, row) => ({ name, value: values[row % values.length] })) };
   });
   const connected = bindings
     .map((binding, index) => ({ ...binding, aggregation: series[index].aggregation || chartAggregation, filter: series[index].filter }))
     .filter(({ classId }) => classId);
   const caption = connected.length ? connected.map(describeBinding).join(' · ') : text('notConnected');
-  return { series: drawn, caption: `${text('sample')} · ${caption}` };
+  return { series: drawn, unnamed, caption: `${text('sample')} · ${caption}` };
 }
