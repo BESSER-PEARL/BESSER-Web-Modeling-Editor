@@ -20,6 +20,8 @@ interface TableComponentProps {
   columns?: TableColumn[];
   actionButtons?: boolean;
   searchable?: boolean;
+  /** A first column to select a row in. */
+  selectRows?: boolean;
   /** The class whose records it shows, as its readers call it; undefined when none is chosen. */
   entity?: string;
   currency?: string;
@@ -27,10 +29,15 @@ interface TableComponentProps {
 
 const SAMPLE_ROWS = 5;
 
-/** White or dark text, whichever can be read on a colour; the same rule as in the generated app. */
+/**
+ * White or dark text, whichever can be read on a colour: #rrggbb, or rgb() and rgba() on a white page.
+ * The same rule as in the generated app (tableData.ts in BESSER).
+ */
 const textColorOn = (color: string): string => {
-  const [red, green, blue] = (/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(color) ?? []).slice(1).map((part) => Number.parseInt(part, 16));
-  return red * 0.299 + green * 0.587 + blue * 0.114 > 160 ? '#0f172a' : '#ffffff';
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(color)?.slice(1).map((part) => Number.parseInt(part, 16));
+  const [red, green, blue, opacity = 1] = hex ?? color.match(/[\d.]+/g)?.map(Number) ?? [];
+  const brightness = (red * 0.299 + green * 0.587 + blue * 0.114) * opacity + 255 * (1 - opacity);
+  return brightness > 160 ? '#0f172a' : '#ffffff';
 };
 
 const BORDER = '1px solid var(--ds-border, #e2e8f0)';
@@ -44,6 +51,9 @@ const buttonStyle: React.CSSProperties = {
   fontSize: '13px',
   fontWeight: 600,
 };
+
+/** The row buttons stay in view while a wide table scrolls sideways. */
+const actionsStyle: React.CSSProperties = { position: 'sticky', right: 0, width: '1%', padding: '4px 8px', background: 'inherit' };
 
 const iconButtonStyle: React.CSSProperties = { display: 'flex', padding: '2px', border: 'none', background: 'none' };
 
@@ -59,6 +69,7 @@ export const TableComponent: React.FC<TableComponentProps> = ({
   columns = [],
   actionButtons = true,
   searchable = true,
+  selectRows = false,
   entity,
   currency,
 }) => {
@@ -128,14 +139,15 @@ export const TableComponent: React.FC<TableComponentProps> = ({
             <thead>
               <tr
                 style={{
-                  background: color ?? 'var(--ds-text, #1e293b)',
+                  background: color ? `linear-gradient(${color}, ${color}) #ffffff` : 'var(--ds-text, #1e293b)',
                   color: color ? textColorOn(color) : 'var(--ds-surface, #ffffff)',
                 }}
               >
+                {selectRows && <th style={{ width: '1%' }} />}
                 {shownColumns.map((column, index) => (
                   <th key={index} style={{ textAlign: 'left', padding: '12px', fontWeight: 600 }}>{column.label}</th>
                 ))}
-                {actionButtons && <th style={{ width: '1%' }} />}
+                {actionButtons && <th style={actionsStyle} />}
               </tr>
             </thead>
           )}
@@ -144,17 +156,25 @@ export const TableComponent: React.FC<TableComponentProps> = ({
               <tr
                 key={index}
                 style={{
-                  background: striped && index % 2 === 1 ? 'var(--ds-background, #f8fafc)' : 'transparent',
+                  background: striped && index % 2 === 1 ? 'var(--ds-background, #f8fafc)' : 'var(--ds-surface, #ffffff)',
                   borderBottom: BORDER,
                 }}
               >
+                {selectRows && (
+                  <td style={{ padding: '4px 4px 4px 12px' }}>
+                    <input type="radio" readOnly checked={false} aria-hidden tabIndex={-1} style={{ display: 'block', width: '16px', height: '16px', margin: 0 }} />
+                  </td>
+                )}
                 {shownColumns.map((column, columnIndex) => (
-                  <td key={columnIndex} style={{ padding: '10px 12px' }}>
+                  <td
+                    key={columnIndex}
+                    style={{ padding: '10px 12px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '200px' }}
+                  >
                     {row ? row[column.field ?? ''] ?? '' : <SampleValue column={column} index={index} currency={currency} />}
                   </td>
                 ))}
                 {actionButtons && (
-                  <td style={{ padding: '4px 8px' }}>
+                  <td style={actionsStyle}>
                     <div style={{ display: 'flex', justifyContent: 'center', gap: '2px' }}>
                       <button type="button" style={iconButtonStyle} title={t('editors.table.edit')} aria-label={t('editors.table.editRow')}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e42" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>

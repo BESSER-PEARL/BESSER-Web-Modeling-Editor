@@ -9,7 +9,7 @@ import { registerButtonComponent } from '../component-registrars/registerButtonC
 import { registerCardListComponent } from '../component-registrars/registerCardListComponent';
 import { registerChartComponent } from '../component-registrars/registerChartComponent';
 import { registerMetricCardComponent } from '../component-registrars/registerMetricCardComponent';
-import { registerTableComponent } from '../component-registrars/registerTableComponent';
+import { needsRowSelection, registerTableComponent } from '../component-registrars/registerTableComponent';
 import { getChartConfigs } from '../configs/chartConfigs';
 import { getMetricCardConfig } from '../configs/metricCardConfigs';
 import { getTableConfig } from '../configs/tableConfig';
@@ -18,6 +18,8 @@ import registerColumnsManagerTrait from '../traits/registerColumnsManagerTrait';
 import { formatsFor, formulaProblem, type TableColumn } from '../utils/columnEdits';
 import { CardListPreview } from '../widgets/CardListPreview';
 import { TableComponent } from '../widgets/TableComponent';
+// The generators' tests have a copy: tests/generators/react/formula_cases.json
+import formulaCases from './formula_cases.json';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
 
@@ -178,6 +180,10 @@ describe('the columns of a table', () => {
     expect(Object.fromEntries(Object.keys(problems).map((formula) => [formula, formulaProblem(formula, 'c-visit')]))).toEqual(problems);
   });
 
+  it.each(formulaCases)('take the formula "$formula" when the app calculates it: $ok', ({ formula, ok }) => {
+    expect(formulaProblem(formula, 'c-visit') === undefined).toBe(ok);
+  });
+
   it('come back with one undo after one is removed', async () => {
     const columns = [NAME, { field: 'cost', label: 'Cost', columnType: 'field' }];
     const table = add('table', { 'data-source': 'c-visit', columns });
@@ -297,6 +303,33 @@ describe('the settings of a table', () => {
   });
 });
 
+describe('a class that is stored by its name, as in imported code', () => {
+  it('gives a table the same preview, columns and choices as its id', () => {
+    const table = add('table', { 'data-source': 'Visit', columns: [{ field: 'cost', label: 'Cost', columnType: 'field' }] });
+    expect(table.getAttributes()['data-source']).toBe('c-visit');
+    expect(optionsOf(table, 'sort-field')).toContain('a-cost');
+    const panel = openPanel(table);
+    panel.open(0);
+    expect(panel.control<HTMLSelectElement>('Attribute').value).toBe('a-cost');
+    expect(panel.el.querySelector('.column-hint')).toBeNull();
+  });
+
+  it('gives a card list its choices, and a button its table', () => {
+    expect(optionsOf(add('card-list', { 'data-source': 'Room' }), 'title-field')).toEqual(['', 'a-floor', 'a-name']);
+    add('table', { id: 'visits', 'data-source': 'Visit' });
+    const button = add('action-button');
+    button.set('action-type' as never, 'run-method' as never);
+    button.set('method-class' as never, 'c-visit' as never);
+    button.set('method' as never, 'm-close' as never);
+    expect(optionsOf(button, 'instance-source')).toEqual(['', 'visits']);
+  });
+
+  it('stays as it is when the diagram has no such class', () => {
+    expect(add('table', { 'data-source': 'Gone' }).getAttributes()['data-source']).toBe('Gone');
+    expect(add('table').getAttributes()).not.toHaveProperty('data-source');
+  });
+});
+
 describe('the settings of a card list', () => {
   it('name attributes of its class', () => {
     const cards = add('card-list');
@@ -326,6 +359,18 @@ describe('a method button', () => {
     button.set('method' as never, 'm-all' as never);
     expect(button.getTrait('instance-source')).toBeFalsy();
     expect(button.get('instance-source' as never)).toBe('');
+  });
+
+  it('makes its table show a column to select a row in, once a click on a row opens a page', () => {
+    const table = add('table', { id: 'visits', 'data-source': 'c-visit' });
+    const button = add('action-button');
+    for (const [name, value] of [['action-type', 'run-method'], ['method-class', 'c-visit'], ['method', 'm-close']]) {
+      button.set(name as never, value as never);
+    }
+    expect(needsRowSelection(table)).toBe(false);
+    table.addAttributes({ 'row-screen': 'page:visit' });
+    expect(needsRowSelection(table)).toBe(true);
+    expect(needsRowSelection(add('table', { id: 'others', 'data-source': 'c-visit', 'row-screen': 'page:visit' }))).toBe(false);
   });
 
   it('knows which methods give something back', () => {
@@ -360,6 +405,26 @@ describe('the previews', () => {
   it('keep the text of a light header readable', () => {
     render(<TableComponent color="#fde68a" columns={COLUMNS} />);
     expect(screen.getByRole('columnheader', { name: 'Cost' }).parentElement!.style.color).toBe('rgb(15, 23, 42)');
+  });
+
+  it.each([
+    ['rgba(246,243,229,0.5)', 'rgb(15, 23, 42)'], ['rgba(0, 0, 0, 0.1)', 'rgb(15, 23, 42)'],
+    ['rgba(30,41,59,0.9)', 'rgb(255, 255, 255)'], ['#1e293b', 'rgb(255, 255, 255)'],
+  ])('keep the text readable on the header colour %s', (color, text) => {
+    render(<TableComponent color={color} columns={COLUMNS} />);
+    expect(screen.getByRole('columnheader', { name: 'Cost' }).parentElement!.style.color).toBe(text);
+  });
+
+  it('show the column to select a row in, which the app adds beside rows that open a page', () => {
+    const { container } = render(<TableComponent columns={COLUMNS} selectRows />);
+    expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(5);
+  });
+
+  it('keep each row on one line and the row buttons in view, as the app does', () => {
+    const { container } = render(<TableComponent columns={COLUMNS} actionButtons color="rgba(246,243,229,0.5)" />);
+    const cells = [...container.querySelectorAll<HTMLElement>('tbody tr:first-child td')];
+    expect(cells[0].style.whiteSpace).toBe('nowrap');
+    expect(cells[cells.length - 1].style.position).toBe('sticky');
   });
 
   it('show a card list with the chosen attributes', () => {

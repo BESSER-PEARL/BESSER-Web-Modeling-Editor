@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import type { Component, Editor } from 'grapesjs';
 import { TableConfig } from '../configs/tableConfig';
+import { descendants } from '../defaultScreens';
 import { getClassMetadata, getEnumerationValues } from '../diagram-helpers';
 import { getGuiCurrency } from '../setup/setupGuiCurrency';
 import { columnsFit, readColumns, shownAttribute, type TableColumn } from '../utils/columnEdits';
@@ -15,6 +16,15 @@ import { unmountReactRootLater } from './unmountReactRootLater';
 const OLD_DEFAULT_COLOR = '#2c3e50';
 
 const ATTRIBUTE_TRAITS = ['sort-field'];
+
+/** Whether a click on a row opens a page while a button beside the table works on the row that is selected. */
+export const needsRowSelection = (table: Component): boolean => {
+  const { id = table.getId(), 'row-screen': rowScreen } = table.getAttributes();
+  return Boolean(rowScreen) && descendants(table.closestType('wrapper') ?? table).some((component) => {
+    const { 'data-instance-source': source, 'data-action-type': action } = component.getAttributes();
+    return source === id && action !== 'create';
+  });
+};
 
 /**
  * Build table props from attributes
@@ -88,7 +98,10 @@ export const registerTableComponent = (editor: Editor, config: TableConfig) => {
     view: {
       renderTable(this: any) {
         this.__reactRoot ??= ReactDOM.createRoot(this.el);
-        const props = buildTableProps(this.model.get('attributes') || {}, config, getGuiCurrency(editor));
+        const props = {
+          ...buildTableProps(this.model.get('attributes') || {}, config, getGuiCurrency(editor)),
+          selectRows: needsRowSelection(this.model),
+        };
         this.__reactRoot.render(React.createElement(config.component, props));
       },
       onRender(this: any) {
@@ -106,7 +119,9 @@ export const registerTableComponent = (editor: Editor, config: TableConfig) => {
   });
 
   editor.on('component:selected', (component: Component) => {
-    if (component?.get('type') === config.id) offerRecordChoices(editor, component, ATTRIBUTE_TRAITS);
+    if (component?.get('type') !== config.id) return;
+    offerRecordChoices(editor, component, ATTRIBUTE_TRAITS);
+    (component as any).renderReactTable();
   });
 
   // Add block to Block Manager

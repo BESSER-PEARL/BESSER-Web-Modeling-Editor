@@ -28,7 +28,7 @@ Default Screens
 The wand in the toolbar, and **Generate from class diagram** on an empty page, create screens for the classes of the class diagram. A dialog shows what will be made; every class can be left out or added there.
 
 * **Overview**: the start page, with cards that count the records of the classes (up to eight) and up to two charts of classes with an enumeration attribute.
-* **A list page per class**: a table that starts with what names a record. A click on a row opens its record.
+* **A list page per class**: a table that starts with what names a record. A click on a row opens its record. When you add a button that works on a row of such a table, the table gets a column to select a row in.
 * **A record page per class**: the fields of one record, the class's methods as buttons, a form to edit it, and a table for each kind of related record. **Add** in such a table already fills in the open record.
 
 Parts of a class (composition) and classes that only link two others get no page of their own unless you tick them: they are shown on the pages of the records they belong to. An abstract class has no records of its own, so its subclasses get the pages.

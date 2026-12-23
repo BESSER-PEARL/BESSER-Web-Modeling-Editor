@@ -115,7 +115,7 @@ export function formulaProblem(formula: string, classId: string): { unknown: str
   const unknown = formula.match(/[\p{L}_][\p{L}\p{N}_]*/gu)?.find((name) => !names.includes(name));
   if (unknown) return { unknown };
   // Every number and name becomes "n"; what can be calculated then shrinks to a single "n"
-  let rest = formula.replace(/[\p{L}_][\p{L}\p{N}_]*|\d+(\.\d+)?/gu, 'n').replace(/\s/g, '');
+  let rest = formula.replace(/[\p{L}_][\p{L}\p{N}_]*|\d+(\.\d+)?|\.\d+/gu, 'n').replace(/\s/g, '');
   for (let before = ''; before !== rest;) {
     before = rest;
     rest = rest.replace(/(^|[(+\-*/])[+-]n/, '$1n').replace(/\(n\)/, 'n').replace(/n[+\-*/]n/, 'n');

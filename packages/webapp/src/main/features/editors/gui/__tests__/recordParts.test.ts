@@ -72,6 +72,11 @@ describe('the parts that show records', () => {
     expect(cards).toMatchObject(PROJECT.pages[0].frames[0].component.components[1]);
   });
 
+  it('take a class that is stored by its name, as in imported code', () => {
+    const details = editor.addComponents({ type: 'record-details', attributes: { 'data-source': 'Book' } })[0];
+    expect(details.getAttributes()['data-source']).toBe('cls-Book');
+  });
+
   it('offer the classes of the project and store the chosen one', () => {
     for (const type of ['record-details', 'card-list']) {
       const component = editor.addComponents({ type })[0];
