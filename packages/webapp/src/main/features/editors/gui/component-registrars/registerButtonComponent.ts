@@ -1,6 +1,30 @@
 import { getPageOptions } from '../utils/pageUtils';
 import { getClassOptions, getMethodOptions, getMethodsByClassId, getTableOptions } from '../diagram-helpers';
 import i18n from '@/main/shared/i18n';
+import { readSettings } from '../utils/componentSettings';
+
+const BUTTON_SETTINGS = {
+  'button-label': 'button-label',
+  'button-style': 'data-button-style',
+  'action-type': 'data-action-type',
+  'target-screen': 'target-screen',
+  'entity-class': 'data-entity-class',
+  'method-class': 'data-method-class',
+  method: 'data-method-name',
+  'instance-source': 'data-instance-source',
+  'confirmation-required': 'data-confirmation',
+  'confirmation-message': 'data-confirmation-message',
+};
+
+/** The attributes only some actions have; another action must not keep them. */
+const ACTION_ATTRIBUTES = [
+  'target-screen', 'data-target-screen', 'data-entity-class', 'data-method-class', 'data-method-name', 'data-method',
+  'data-instance-source', 'instance-method',
+];
+
+/** The method a button runs, saved by id or (older projects) by name. */
+const findMethod = (methodClass: string, method: string) =>
+  getMethodsByClassId(methodClass).find((m) => m.id === method || m.name === method);
 
 /**
  * Register enhanced button component with actions (navigation, CRUD operations)
@@ -47,6 +71,8 @@ export const registerButtonComponent = (editor: any) => {
         'success-message': 'Action completed successfully',
       },
       init(this: any) {
+        readSettings(this, BUTTON_SETTINGS);
+
         // Initialize components array with textnode for label extraction
         const label = this.get('button-label') || 'Button';
         const components = this.get('components');
@@ -62,7 +88,7 @@ export const registerButtonComponent = (editor: any) => {
         const methodClass = this.get('method-class');
         const methodName = this.get('method') || this.get('data-method');
         if (methodClass && methodName) {
-          const methodMetadata = getMethodsByClassId(methodClass).find(m => m.name === methodName);
+          const methodMetadata = findMethod(methodClass, methodName);
           if (methodMetadata) {
             const attrs = this.getAttributes();
             attrs['instance-method'] = methodMetadata.isInstanceMethod ? 'true' : 'false';
@@ -323,6 +349,7 @@ export const registerButtonComponent = (editor: any) => {
           'data-confirmation': confirmRequired ? 'true' : 'false',
           'data-confirmation-message': confirmMessage,
           'button-label': label, // Store label in attributes
+          'data-button-style': buttonStyle,
         };
         
         if (actionType === 'navigate' && targetScreen) {
@@ -342,13 +369,15 @@ export const registerButtonComponent = (editor: any) => {
           }
           
           // Get method metadata to determine if it's an instance method
-          const methodMetadata = getMethodsByClassId(methodClass).find(m => m.name === methodName);
+          const methodMetadata = findMethod(methodClass, methodName);
           if (methodMetadata) {
             attrs['instance-method'] = methodMetadata.isInstanceMethod ? 'true' : 'false';
           }
         }
         
-        this.addAttributes(attrs);
+        const kept = this.getAttributes();
+        ACTION_ATTRIBUTES.forEach((name) => delete kept[name]);
+        this.setAttributes({ ...kept, ...attrs });
         
         // Update styling based on button style
         const styleColors: Record<string, {bg: string, text: string, shadow: string}> = {

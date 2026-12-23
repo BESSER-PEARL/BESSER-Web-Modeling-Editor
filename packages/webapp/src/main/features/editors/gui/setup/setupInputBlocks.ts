@@ -1,5 +1,6 @@
 import type { Editor } from 'grapesjs';
 import { getClassOptions, getClassMetadata } from '../diagram-helpers';
+import { readSettings } from '../utils/componentSettings';
 
 /**
  * Setup Input blocks for the GUI editor palette.
@@ -201,6 +202,46 @@ function iconInput(innerSvg: string): string {
 }
 
 
+// ─── Settings and the attributes they are saved in ──────────────────────────
+
+const INPUT_SETTINGS = {
+  'input-label': 'data-label',
+  placeholder: 'data-placeholder',
+  'field-name': 'data-field-name',
+  required: 'data-required',
+  'input-min': 'data-min',
+  'input-max': 'data-max',
+  'input-step': 'data-step',
+  'select-options': 'data-options',
+  'default-checked': 'data-default-checked',
+  'textarea-rows': 'data-rows',
+  'max-length': 'data-max-length',
+  'max-stars': 'data-max-stars',
+  'accept-types': 'data-accept',
+  'multiple-files': 'data-multiple',
+};
+
+const FORM_SETTINGS = {
+  'data-source': 'data-source',
+  'form-name': 'data-form-name',
+  'form-method': 'method',
+  'form-action': 'data-form-action',
+};
+
+const ALERT_SETTINGS = {
+  'alert-severity': 'data-severity',
+  'alert-title': 'data-title',
+  'alert-content': 'data-content',
+  'alert-dismissible': 'data-dismissible',
+};
+
+/** Read the settings of an input field before its `init` saves them, and show them on the canvas. */
+function readInputSettings(model: any): void {
+  const changed = readSettings(model, INPUT_SETTINGS);
+  if (changed.has('input-label')) updateLabel(model);
+  if (changed.has('placeholder')) updatePlaceholder(model);
+}
+
 // ─── Field-name binding (attribute dropdown fed by the parent form) ──────────
 
 /**
@@ -318,6 +359,7 @@ function registerWrappedInputType(
         components: buildWrappedInputHtml(displayName, htmlInputType, ''),
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         // Sync current values immediately (handles both fresh placement and load from saved JSON)
         storeAttr(this, 'data-label', this.get('input-label') || '');
@@ -398,6 +440,7 @@ function registerSliderType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-field-name', this.get('field-name') || '');
@@ -441,6 +484,7 @@ function registerSpinnerType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-placeholder', this.get('placeholder') || '');
@@ -496,6 +540,7 @@ function registerDropdownType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-placeholder', this.get('placeholder') || '');
@@ -544,6 +589,7 @@ function registerToggleType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-field-name', this.get('field-name') || '');
@@ -582,6 +628,7 @@ function registerCheckboxType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-field-name', this.get('field-name') || '');
@@ -632,6 +679,7 @@ function registerRadioGroupType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-field-name', this.get('field-name') || '');
@@ -683,6 +731,7 @@ function registerCheckboxGroupType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-field-name', this.get('field-name') || '');
@@ -727,6 +776,7 @@ function registerMultiSelectType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-placeholder', this.get('placeholder') || '');
@@ -774,6 +824,7 @@ function registerTextareaType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-placeholder', this.get('placeholder') || '');
@@ -821,6 +872,7 @@ function registerRatingType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-field-name', this.get('field-name') || '');
@@ -860,6 +912,7 @@ function registerColorPickerType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-field-name', this.get('field-name') || '');
@@ -898,6 +951,7 @@ function registerFileUploadType(domc: any): void {
         `,
       },
       init(this: any) {
+        readInputSettings(this);
         setupFieldNameBinding(this);
         storeAttr(this, 'data-label', this.get('input-label') || '');
         storeAttr(this, 'data-field-name', this.get('field-name') || '');
@@ -973,10 +1027,7 @@ function registerGuiFormType(domc: any): void {
       init(this: any) {
         const dsTrait = this.get('traits')?.where?.({ name: 'data-source' })?.[0];
         if (dsTrait) dsTrait.set('options', [{ value: '', label: '—' }, ...getClassOptions()]);
-        const storedClass = this.getAttributes()['data-source'];
-        if (storedClass && !this.get('data-source')) {
-          this.set('data-source', storedClass, { silent: true });
-        }
+        readSettings(this, FORM_SETTINGS);
         this.on('change:data-source', () => {
           const attrs = { ...this.getAttributes() };
           attrs['data-source'] = this.get('data-source') || '';
@@ -1085,6 +1136,7 @@ function registerAlertType(domc: any): void {
           attrs['data-dismissible'] = dismissible ? 'true' : 'false';
           this.setAttributes(attrs);
         };
+        if (readSettings(this, ALERT_SETTINGS).size || !('data-content' in this.getAttributes())) rebuild();
         this.on('change:alert-severity change:alert-title change:alert-content change:alert-dismissible', rebuild);
       },
     },
