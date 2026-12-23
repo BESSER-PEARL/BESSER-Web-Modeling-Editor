@@ -162,7 +162,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           const swatch = document.createElement('span');
           swatch.className = 'series-row-swatch';
           swatch.setAttribute('aria-hidden', 'true');
-          swatch.style.background = s.color || '#4CAF50';
+          swatch.style.backgroundColor = s.color || '#4CAF50';
 
           // Series name (inline editable)
           let editingName = false;
@@ -221,8 +221,8 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           removeBtn.type = 'button';
           removeBtn.className = 'remove-btn remove-btn-x';
 
-          header.appendChild(chevron);
           header.appendChild(swatch);
+          header.appendChild(chevron);
           header.appendChild(nameSpan);
           header.appendChild(removeBtn);
           row.appendChild(header);

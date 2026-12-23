@@ -53,7 +53,19 @@ describe('name of a chart series', () => {
 
   it('has the series colour on a swatch beside it', () => {
     const swatch = openPanel('#22223B').panel.querySelector<HTMLElement>('.series-row-swatch')!;
-    expect(swatch.style.background).toBe('rgb(34, 34, 59)');
-    expect(swatch.nextElementSibling?.className).toBe('series-row-name');
+    expect(swatch.style.backgroundColor).toBe('rgb(34, 34, 59)');
+    expect(swatch.parentElement!.className).toBe('series-row-header');
+  });
+
+  it('takes no width from the name: the swatch lies in the padding of the row', () => {
+    const rule = css.slice(css.indexOf('.series-row-swatch {')).split('}')[0];
+    const [, right, left] = rule.match(/margin: 0 (-?\d+)px 0 (-?\d+)px;/)!.map(Number);
+    expect(rule).toContain('box-sizing: border-box;');
+    expect(Number(rule.match(/\n  width: (\d+)px;/)![1]) + left + right).toBe(0);
+  });
+
+  it('loads nothing when the stored colour is the address of an image', () => {
+    const swatch = openPanel('url(https://example.org/a.png)').panel.querySelector<HTMLElement>('.series-row-swatch')!;
+    expect(swatch.getAttribute('style') ?? '').not.toContain('url(');
   });
 });

@@ -148,6 +148,11 @@ export const inspectorTheme: Theme = createTheme({
             backgroundColor:
               "color-mix(in srgb, var(--besser-primary, #35798c) 14%, transparent)",
           },
+          // Headings of a menu ("── classes ──") are disabled items: MUI fades them to 38%.
+          "&.Mui-disabled": {
+            opacity: 1,
+            color: "var(--besser-gray-variant, #495057)",
+          },
         },
       },
     },
