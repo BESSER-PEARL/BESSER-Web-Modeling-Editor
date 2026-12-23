@@ -154,11 +154,12 @@ To save your work or use it with other BESSER tools:
 1.  Click **File > Export Project**.
 2.  The dialog has two halves.
 
-**Multiple diagrams** — tick the diagram types to include, then:
+**Multiple diagrams** — every diagram type is ticked; untick what you do not
+want in the file, then:
 
-*   **Export as JSON**: the whole project as ``<Project_Name>.json``. This is
+*   **Export as JSON**: the ticked diagrams as ``<Project_Name>.json``. This is
     the file the import flow reads back.
-*   **Export as B-UML**: the whole project as a single ``<project>_besser.py``.
+*   **Export as B-UML**: the ticked diagrams as a single ``<project>_besser.py``.
 
 **Current diagram** — requires a UML diagram to be open:
 
