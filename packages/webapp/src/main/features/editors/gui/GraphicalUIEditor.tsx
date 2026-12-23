@@ -18,6 +18,7 @@ import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import { guiTraceRecorderOf } from './guiTraceRecording';
+import { resolveAppName } from './utils/appName';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import grapesjsLocaleLb from './i18n/grapesjsLocaleLb';
@@ -1359,6 +1360,8 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
       });
     }
 
+    const appName = resolveAppName(project.name, classDiagramData.title);
+
     // Create all pages and force render each one to ensure proper styling
     const createdPages: any[] = [];
 
@@ -1398,7 +1401,7 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
         pages.select(page);
 
         // Build the page components
-        initializations.push(buildPageComponents(editor, page, className, classId, classMetadata, methods, classes, index));
+        initializations.push(buildPageComponents(editor, page, appName, className, classId, classMetadata, methods, classes, index));
 
         // Wait for GrapesJS to process the page (render and assign IDs)
         await new Promise(resolve => setTimeout(resolve, 150));
@@ -1458,6 +1461,7 @@ function addPhoneLayoutRules(editor: Editor): void {
 function buildPageComponents(
   editor: Editor,
   page: any,
+  appName: string,
   className: string,
   classId: string,
   classMetadata: any,
@@ -1545,11 +1549,11 @@ function buildPageComponents(
           'flex-direction': 'column',
         },
         components: [
-          // BESSER Title
+          // App name
           {
             tagName: 'h2',
             type: 'text',
-            components: [{ type: 'textnode', content: 'BESSER' }],
+            components: [{ type: 'textnode', content: appName }],
             style: {
               'margin-top': '0',
               'font-size': '24px',
@@ -1567,20 +1571,6 @@ function buildPageComponents(
               flex: '1',
             },
             components: navLinksComponents,
-          },
-          // Copyright footer
-          {
-            tagName: 'div',
-            type: 'text',
-            components: [{ type: 'textnode', content: '© 2026 BESSER. All rights reserved.' }],
-            style: {
-              'margin-top': 'auto',
-              'padding-top': '20px',
-              'border-top': '1px solid rgba(255,255,255,0.2)',
-              'font-size': '11px',
-              opacity: '0.8',
-              'text-align': 'center',
-            }
           }
         ]
       },

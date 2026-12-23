@@ -1257,7 +1257,7 @@
                                   "components": [
                                     {
                                       "type": "textnode",
-                                      "content": "BESSER"
+                                      "content": "Library"
                                     }
                                   ]
                                 },
@@ -1310,18 +1310,6 @@
                                           "content": "Author"
                                         }
                                       ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "text",
-                                  "attributes": {
-                                    "id": "ixx2i"
-                                  },
-                                  "components": [
-                                    {
-                                      "type": "textnode",
-                                      "content": "© 2026 BESSER. All rights reserved."
                                     }
                                   ]
                                 }
@@ -1656,7 +1644,7 @@
                                   "components": [
                                     {
                                       "type": "textnode",
-                                      "content": "BESSER"
+                                      "content": "Library"
                                     }
                                   ]
                                 },
@@ -1709,18 +1697,6 @@
                                           "content": "Author"
                                         }
                                       ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "text",
-                                  "attributes": {
-                                    "id": "iijek"
-                                  },
-                                  "components": [
-                                    {
-                                      "type": "textnode",
-                                      "content": "© 2026 BESSER. All rights reserved."
                                     }
                                   ]
                                 }
@@ -1996,7 +1972,7 @@
                                   "components": [
                                     {
                                       "type": "textnode",
-                                      "content": "BESSER"
+                                      "content": "Library"
                                     }
                                   ]
                                 },
@@ -2049,18 +2025,6 @@
                                           "content": "Author"
                                         }
                                       ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "text",
-                                  "attributes": {
-                                    "id": "il285"
-                                  },
-                                  "components": [
-                                    {
-                                      "type": "textnode",
-                                      "content": "© 2026 BESSER. All rights reserved."
                                     }
                                   ]
                                 }
@@ -2300,19 +2264,6 @@
               },
               {
                 "selectors": [
-                  "#ixx2i"
-                ],
-                "style": {
-                  "margin-top": "auto",
-                  "padding-top": "20px",
-                  "border-top": "1px solid rgba(255,255,255,0.2)",
-                  "font-size": "11px",
-                  "opacity": "0.8",
-                  "text-align": "center"
-                }
-              },
-              {
-                "selectors": [
                   "#ihyzm"
                 ],
                 "style": {
@@ -2472,19 +2423,6 @@
               },
               {
                 "selectors": [
-                  "#iijek"
-                ],
-                "style": {
-                  "margin-top": "auto",
-                  "padding-top": "20px",
-                  "border-top": "1px solid rgba(255,255,255,0.2)",
-                  "font-size": "11px",
-                  "opacity": "0.8",
-                  "text-align": "center"
-                }
-              },
-              {
-                "selectors": [
                   "#i5v1l"
                 ],
                 "style": {
@@ -2640,19 +2578,6 @@
                   "display": "flex",
                   "flex-direction": "column",
                   "flex": "1"
-                }
-              },
-              {
-                "selectors": [
-                  "#il285"
-                ],
-                "style": {
-                  "margin-top": "auto",
-                  "padding-top": "20px",
-                  "border-top": "1px solid rgba(255,255,255,0.2)",
-                  "font-size": "11px",
-                  "opacity": "0.8",
-                  "text-align": "center"
                 }
               },
               {

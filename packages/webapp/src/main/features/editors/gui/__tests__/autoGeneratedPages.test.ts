@@ -76,4 +76,24 @@ describe('pages generated from the class diagram', () => {
     expect(nav.getClasses()).toHaveLength(1);
     expect(nav.classes.getStyleable()).toEqual([]);
   });
+
+  // Every page was headed "BESSER" and claimed "© 2026 BESSER. All rights reserved." for the user's own app.
+  it.each([
+    ['the project name', { projectName: 'My_cake_shop' }, 'My cake shop'],
+    ['the class diagram title for a project with the default name', { projectName: 'New_Project', classDiagramTitle: 'Bakery' }, 'Bakery'],
+    ['a neutral name when nothing was named', { projectName: 'New_Project', classDiagramTitle: 'Class Diagram 2' }, 'Generated app'],
+  ])('are headed with %s, not with BESSER', async (_case, names, heading) => {
+    const data = await generate(names);
+    for (const page of data.pages) {
+      expect(find(rootOf(page), 'h2').components[0].content).toBe(heading);
+      expect(JSON.stringify(page)).not.toContain('BESSER');
+    }
+  });
+
+  it('carry no BESSER heading or copyright line in the bundled library project', () => {
+    for (const page of libraryProject.project.diagrams.GUINoCodeDiagram[0].model.pages) {
+      expect(find(rootOf(page), 'h2').components[0].content).toBe('Library');
+      expect(JSON.stringify(page)).not.toContain('All rights reserved');
+    }
+  });
 });
