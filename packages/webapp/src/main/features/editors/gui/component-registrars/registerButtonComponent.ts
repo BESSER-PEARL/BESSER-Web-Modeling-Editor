@@ -135,32 +135,16 @@ export const registerButtonComponent = (editor: any) => {
           this.updateTraitVisibility();
         });
         
-        // Refresh options when components or pages change
-        this.__onComponentChange = () => {
-          setTimeout(() => this.updateTraitVisibility(), 100);
+        // Refresh the options when components or pages change: once, however many a new page brings
+        this.__refreshOptions = () => {
+          clearTimeout(this.__refreshTimer);
+          this.__refreshTimer = setTimeout(() => this.updateTraitVisibility(), 100);
         };
-        editor.on('component:add component:remove', this.__onComponentChange);
-
-        // Refresh Instance Source options when page changes
-        this.__onPageChange = () => {
-          setTimeout(() => {
-            const actionType = this.get('action-type');
-            if (['navigate', 'run-method', 'create', 'update', 'delete'].includes(actionType)) {
-              this.updateTraitVisibility();
-            }
-          }, 100);
-        };
-        editor.on('page', this.__onPageChange);
+        editor.on('component:add component:remove page', this.__refreshOptions);
       },
       removed(this: any) {
-        if (this.__onComponentChange) {
-          editor.off('component:add component:remove', this.__onComponentChange);
-          this.__onComponentChange = null;
-        }
-        if (this.__onPageChange) {
-          editor.off('page', this.__onPageChange);
-          this.__onPageChange = null;
-        }
+        clearTimeout(this.__refreshTimer);
+        editor.off('component:add component:remove page', this.__refreshOptions);
       },
       /** The class of the record the button acts on; undefined for a method that needs none. */
       instanceClass(this: any): string | undefined {

@@ -152,3 +152,18 @@ describe('a renamed attribute', () => {
     expect(table.getAttributes().columns).toEqual([{ field: 'fullName', fieldId: 'Customer.name', label: 'Client', columnType: 'field' }]);
   });
 });
+
+it('a button refreshes its choices once for a whole new page, and not at all when it is gone', () => {
+  vi.useFakeTimers();
+  try {
+    const [button, removed] = editor.getWrapper()!.append([{ type: 'action-button' }, { type: 'action-button' }]) as any[];
+    vi.runAllTimers();
+    const refresh = [button, removed].map((one) => vi.spyOn(one, 'updateTraitVisibility'));
+    addPage(editor, 'Reports');
+    removed.remove();
+    vi.runAllTimers();
+    expect(refresh.map((calls) => calls.mock.calls.length)).toEqual([1, 0]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
