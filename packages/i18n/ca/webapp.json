@@ -2792,6 +2792,10 @@
       "armedHint": "Fes clic en una cel·la del circuit per col·locar {{gate}}. Prem Esc per cancel·lar."
     },
     "gui": {
+      "blocks": {
+        "recordDetails": "Detalls del registre",
+        "cardList": "Llista de targetes"
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Títol de l'agent",
@@ -2962,7 +2966,12 @@
         "latitudeField": "Camp latitud",
         "longitudeField": "Camp longitud",
         "markerLabelField": "Camp etiqueta marcador",
-        "layers": "Capes"
+        "layers": "Capes",
+        "listLayout": "Disposició",
+        "listLayoutOptions": {
+          "cards": "Targetes",
+          "list": "Llista"
+        }
       },
       "pages": {
         "title": "Pàgines",

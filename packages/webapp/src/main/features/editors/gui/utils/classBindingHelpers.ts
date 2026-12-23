@@ -12,6 +12,29 @@ export interface AttributeMetadata {
   type: string;
   isNumeric: boolean;
   isString: boolean;
+  /** Identifies a record. */
+  isId: boolean;
+  /** May be left empty. */
+  isOptional: boolean;
+  /** As typed in the class diagram; undefined without one. */
+  defaultValue?: unknown;
+}
+
+/**
+ * An association end that can be followed from a class. `value` is the class it leads to, `label` its role.
+ */
+export interface EndMetadata {
+  value: string;
+  label: string;
+  /** The association (edge) it belongs to; both ends of a class linked to itself share it. */
+  associationId: string;
+  /** What a GUI stores to name the end (`field` of a lookup column, `context-end`): its role, or without one
+   *  the name of the class it leads to. */
+  role: string;
+  /** As in the class diagram ("1", "0..*"); "1" when empty. */
+  multiplicity: string;
+  /** Whether it can lead to more than one record. */
+  isMany: boolean;
 }
 
 /**

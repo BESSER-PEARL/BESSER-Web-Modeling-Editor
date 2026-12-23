@@ -1,8 +1,8 @@
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
-import { ClassMetadata, AttributeMetadata, isNumericType, isStringType } from './utils/classBindingHelpers';
+import { ClassMetadata, AttributeMetadata, EndMetadata, isNumericType, isStringType } from './utils/classBindingHelpers';
 import i18n from '@/main/shared/i18n';
-import { resolveAssociationNavigability, supportsNavigability } from '@besser/wme';
+import { parseMultiplicity, resolveAssociationNavigability, supportsNavigability } from '@besser/wme';
 
 /**
  * Remove UML visibility characters (+, -, #, ~) from the beginning of a string
@@ -134,6 +134,23 @@ export function getAttributeOptionsByType(classId: string, requireNumeric: boole
   return attributes;
 }
 
+function toAttributeMetadata(attr: any): AttributeMetadata {
+  const cleanName = stripVisibility(attr.name);
+  // Use attributeType property if available (new format), otherwise parse from name (legacy)
+  const type = attr.attributeType || cleanName?.split(':')[1]?.trim() || 'str';
+  return {
+    id: attr.id,
+    // Just the attribute name (without type suffix)
+    name: cleanName?.split(':')[0]?.trim() || cleanName,
+    type,
+    isNumeric: isNumericType(type),
+    isString: isStringType(type),
+    isId: attr.isId === true,
+    isOptional: attr.isOptional === true,
+    defaultValue: attr.defaultValue === '' ? undefined : (attr.defaultValue ?? undefined),
+  };
+}
+
 /**
  * Get full class metadata including attributes with types
  * @param classId - The ID of the class
@@ -154,21 +171,7 @@ export function getClassMetadata(classId: string, includeInherited: boolean = tr
     return undefined;
   }
 
-  // Get direct attributes (rows on node.data.attributes)
-  const attributes: AttributeMetadata[] = classNodeAttributes(classNode).map((attr: any) => {
-    const cleanName = stripVisibility(attr.name);
-    // Use attributeType property if available (new format), otherwise parse from name (legacy)
-    const type = attr.attributeType || cleanName?.split(':')[1]?.trim() || 'str';
-    // Extract just the attribute name (without type suffix)
-    const justName = cleanName?.split(':')[0]?.trim() || cleanName;
-    return {
-      id: attr.id,
-      name: justName,
-      type: type,
-      isNumeric: isNumericType(type),
-      isString: isStringType(type)
-    };
-  });
+  const attributes = classNodeAttributes(classNode).map(toAttributeMetadata);
 
   // Add inherited attributes (walk inheritance edges to parent classes)
   if (includeInherited && Array.isArray(classDiagram.edges)) {
@@ -190,18 +193,7 @@ export function getClassMetadata(classId: string, includeInherited: boolean = tr
     if (parentIds.length > 0) {
       const parentNodes = classDiagram.nodes.filter((n: any) => parentIds.includes(n.id));
       for (const parentNode of parentNodes) {
-        for (const attr of classNodeAttributes(parentNode)) {
-          const cleanName = stripVisibility(attr.name);
-          const type = attr.attributeType || cleanName?.split(':')[1]?.trim() || 'str';
-          const justName = cleanName?.split(':')[0]?.trim() || cleanName;
-          attributes.push({
-            id: attr.id,
-            name: justName,
-            type,
-            isNumeric: isNumericType(type),
-            isString: isStringType(type),
-          });
-        }
+        attributes.push(...classNodeAttributes(parentNode).map(toAttributeMetadata));
       }
     }
   }
@@ -214,7 +206,8 @@ export function getClassMetadata(classId: string, includeInherited: boolean = tr
 }
 
 /**
- * Map a v4 edge to the association end navigable from any of the given classes.
+ * Map a v4 edge to the association ends navigable from any of the given classes: one, or both when the
+ * association links a class to itself.
  * Only real association types (bidirectional, legacy unidirectional, composition,
  * aggregation) produce ends, and only towards an end that is navigable
  * (`edge.data.sourceNavigable` / `targetNavigable`; legacy data without the
@@ -227,28 +220,27 @@ export function getClassMetadata(classId: string, includeInherited: boolean = tr
  *   - role / multiplicity live on edge.data.{sourceRole, sourceMultiplicity,
  *     targetRole, targetMultiplicity}.
  */
-function getNavigableEndForClassIds(
-  edge: any,
-  classIds: string[],
-  nodes: any[],
-): { value: string; label: string } | null {
-  const endFor = (otherId: string, role: string | undefined): { value: string; label: string } | null => {
-    const otherNode = nodes.find((n: any) => n?.id === otherId);
-    if (otherNode?.type === 'ClassOCLConstraint') return null;
-    let label = role;
-    if (!label || label.trim() === '') label = classNodeName(otherNode);
-    return { value: otherId, label };
-  };
-
-  if (!edge || !supportsNavigability(edge.type)) return null;
+function getNavigableEndsForClassIds(edge: any, classIds: string[], nodes: any[]): EndMetadata[] {
+  if (!edge || !supportsNavigability(edge.type)) return [];
   const navigable = resolveAssociationNavigability(edge);
+  const ends: EndMetadata[] = [];
+  const addEnd = (otherId: string, roleText: string | undefined, multiplicityText: string | undefined) => {
+    const otherNode = nodes.find((n: any) => n?.id === otherId);
+    if (otherNode?.type === 'ClassOCLConstraint') return;
+    const role = roleText?.trim() || classNodeName(otherNode);
+    // Without roles, both ends of a class linked to itself have the same name: they cannot be told apart
+    if (ends.some((end) => end.role === role)) return;
+    const multiplicity = multiplicityText?.trim() || '1';
+    const max = parseMultiplicity(multiplicity)?.max;
+    ends.push({ value: otherId, label: role, associationId: edge.id, role, multiplicity, isMany: max === '*' || Number(max) > 1 });
+  };
   if (navigable.target && classIds.includes(edge.source)) {
-    return endFor(edge.target, edge?.data?.targetRole);
+    addEnd(edge.target, edge.data?.targetRole, edge.data?.targetMultiplicity);
   }
   if (navigable.source && classIds.includes(edge.target)) {
-    return endFor(edge.source, edge?.data?.sourceRole);
+    addEnd(edge.source, edge.data?.sourceRole, edge.data?.sourceMultiplicity);
   }
-  return null;
+  return ends;
 }
 
 /**
@@ -269,7 +261,7 @@ export function getDisplayAttribute(classMetadata: ClassMetadata | undefined): A
   );
 }
 
-export function getEndsByClassId(classId: string, includeInherited: boolean = true): { value: string; label: string }[] {
+export function getEndsByClassId(classId: string, includeInherited: boolean = true): EndMetadata[] {
   const classDiagram = getClassDiagramModel();
 
   if (!isUMLModel(classDiagram) || !Array.isArray(classDiagram.edges)) {
@@ -279,8 +271,7 @@ export function getEndsByClassId(classId: string, includeInherited: boolean = tr
   // Only return association ends with navigability from the given class
   const nodes = classDiagram.nodes ?? [];
   const directEnds = (classDiagram.edges as any[])
-    .map((edge: any) => getNavigableEndForClassIds(edge, [classId], nodes))
-    .filter((end): end is { value: string; label: string } => end !== null);
+    .flatMap((edge: any) => getNavigableEndsForClassIds(edge, [classId], nodes));
 
   // Add inherited association ends if requested
   if (includeInherited) {
@@ -344,7 +335,7 @@ export function getInheritedAttributeOptionsByClassId(classId: string): { value:
 /**
  * Get relationships inherited from parent classes (traverse up the inheritance tree)
  */
-export function getInheritedEndsByClassId(classId: string): { value: string; label: string }[] {
+export function getInheritedEndsByClassId(classId: string): EndMetadata[] {
   const classDiagram = getClassDiagramModel();
 
   if (!isUMLModel(classDiagram) || !Array.isArray(classDiagram.edges)) {
@@ -370,8 +361,7 @@ export function getInheritedEndsByClassId(classId: string): { value: string; lab
   // Collect association ends from all parent classes — same navigability and
   // OCL filtering as the direct ends in getEndsByClassId
   const inheritedEnds = (classDiagram.edges as any[])
-    .map((edge: any) => getNavigableEndForClassIds(edge, parentIds, classDiagram.nodes ?? []))
-    .filter((end: any): end is { value: string; label: string } => end !== null);
+    .flatMap((edge: any) => getNavigableEndsForClassIds(edge, parentIds, classDiagram.nodes ?? []));
 
   return inheritedEnds;
 }

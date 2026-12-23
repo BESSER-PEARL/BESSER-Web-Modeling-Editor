@@ -2792,6 +2792,10 @@
       "armedHint": "Klicke auf eine Schaltkreiszelle, um {{gate}} zu platzieren. Esc bricht ab."
     },
     "gui": {
+      "blocks": {
+        "recordDetails": "Datensatzdetails",
+        "cardList": "Kartenliste"
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Agent-Titel",
@@ -2962,7 +2966,12 @@
         "latitudeField": "Breitengrad-Feld",
         "longitudeField": "Längengrad-Feld",
         "markerLabelField": "Markierungsbeschriftungsfeld",
-        "layers": "Ebenen"
+        "layers": "Ebenen",
+        "listLayout": "Anordnung",
+        "listLayoutOptions": {
+          "cards": "Karten",
+          "list": "Liste"
+        }
       },
       "pages": {
         "title": "Seiten",

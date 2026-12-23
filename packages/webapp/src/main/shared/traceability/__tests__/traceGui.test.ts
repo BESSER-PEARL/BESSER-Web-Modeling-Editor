@@ -48,6 +48,11 @@ const GUI: GuiModelLike = {
 };
 
 describe('the GUI diff', () => {
+  it('traces the components that show records, bound to their class', () => {
+    const gui = { pages: [page('p1', 'Book', ['record-details', 'card-list'].map((type) => ({ type, attributes: { id: type, 'data-source': 'book' } })))] };
+    expect(diffGuiModel(undefined, gui, LIBRARY).slice(1).map((c) => c.elementType)).toEqual(['RecordDetails', 'DataList']);
+  });
+
   it('traces pages and the components with a persistent id that show, edit or act on data', () => {
     const changes = diffGuiModel(undefined, GUI, LIBRARY);
     expect(changes.map((c) => [c.kind, c.elementType, c.name, c.parentElementId])).toEqual([

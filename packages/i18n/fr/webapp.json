@@ -2792,6 +2792,10 @@
       "armedHint": "Cliquez sur une cellule du circuit pour placer {{gate}}. Échap pour annuler."
     },
     "gui": {
+      "blocks": {
+        "recordDetails": "Détails de la fiche",
+        "cardList": "Liste de cartes"
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Titre de l'agent",
@@ -2962,7 +2966,12 @@
         "latitudeField": "Champ latitude",
         "longitudeField": "Champ longitude",
         "markerLabelField": "Champ libellé marqueur",
-        "layers": "Couches"
+        "layers": "Couches",
+        "listLayout": "Disposition",
+        "listLayoutOptions": {
+          "cards": "Cartes",
+          "list": "Liste"
+        }
       },
       "pages": {
         "title": "Pages",

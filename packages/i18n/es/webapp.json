@@ -2792,6 +2792,10 @@
       "armedHint": "Haz clic en una celda del circuito para colocar {{gate}}. Pulsa Esc para cancelar."
     },
     "gui": {
+      "blocks": {
+        "recordDetails": "Detalles del registro",
+        "cardList": "Lista de tarjetas"
+      },
       "traits": {
         "agent": "Agente",
         "agentTitle": "Título del agente",
@@ -2962,7 +2966,12 @@
         "latitudeField": "Campo latitud",
         "longitudeField": "Campo longitud",
         "markerLabelField": "Campo etiqueta marcador",
-        "layers": "Capas"
+        "layers": "Capas",
+        "listLayout": "Disposición",
+        "listLayoutOptions": {
+          "cards": "Tarjetas",
+          "list": "Lista"
+        }
       },
       "pages": {
         "title": "Páginas",

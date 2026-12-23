@@ -113,6 +113,8 @@ export interface GrapesJSProjectData {
   assets: any[];
   symbols: any[];
   version: string;
+  /** ISO 4217 code of the amounts shown in the generated app; absent = USD. */
+  currency?: string;
 }
 
 // Quantum Circuit data structure
@@ -1470,5 +1472,6 @@ export const normalizeToGrapesJSProjectData = (data: unknown): GrapesJSProjectDa
     assets: Array.isArray(candidate.assets) ? candidate.assets : [],
     symbols: Array.isArray(candidate.symbols) ? candidate.symbols : [],
     version: typeof candidate.version === 'string' ? candidate.version : '0.21.13',
+    ...(typeof candidate.currency === 'string' && candidate.currency ? { currency: candidate.currency } : {}),
   };
 };

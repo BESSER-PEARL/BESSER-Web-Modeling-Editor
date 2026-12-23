@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAgentOptions, getClassOptions, getEndsByClassId, getInheritedEndsByClassId, getMethodsByClassId } from '../diagram-helpers';
+import { getAgentOptions, getClassMetadata, getClassOptions, getEndsByClassId, getInheritedEndsByClassId, getMethodsByClassId } from '../diagram-helpers';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { BesserProject, createDefaultProject, ProjectDiagram } from '../../../../shared/types/project';
 
@@ -164,17 +164,20 @@ describe('getEndsByClassId / getInheritedEndsByClassId', () => {
     setCurrentProject(project);
   }
 
+  /** Where each end leads and what it is called. */
+  const targets = (ends: { value: string; label: string }[]) => ends.map(({ value, label }) => ({ value, label }));
+
   it('returns direct association ends without OCL constraints', () => {
     setHotelLikeProject();
     const ends = getEndsByClassId('person', false);
-    expect(ends).toEqual([{ value: 'booking', label: 'bookings' }]);
+    expect(targets(ends)).toEqual([{ value: 'booking', label: 'bookings' }]);
   });
 
   it('does not leak OCL links attached to a parent class into children (hotel-booking bug)', () => {
     setHotelLikeProject();
     const inherited = getInheritedEndsByClassId('guest');
     expect(inherited.map((e) => e.value)).not.toContain('ocl1');
-    expect(inherited).toEqual([{ value: 'booking', label: 'bookings' }]);
+    expect(targets(inherited)).toEqual([{ value: 'booking', label: 'bookings' }]);
   });
 
   it('does not leak non-association relationships of a parent into children', () => {
@@ -182,13 +185,13 @@ describe('getEndsByClassId / getInheritedEndsByClassId', () => {
     const ends = getEndsByClassId('employee');
     // ClassLinkRel and the incoming ClassUnidirectional (not navigable from
     // target) must not surface; only the inherited Booking association does.
-    expect(ends).toEqual([{ value: 'booking', label: 'bookings' }]);
+    expect(targets(ends)).toEqual([{ value: 'booking', label: 'bookings' }]);
   });
 
   it('keeps unidirectional navigability when the class is the source', () => {
     setHotelLikeProject();
     const ends = getEndsByClassId('admin', false);
-    expect(ends).toEqual([{ value: 'person', label: 'managedPersons' }]);
+    expect(targets(ends)).toEqual([{ value: 'person', label: 'managedPersons' }]);
   });
 
   // Per-end navigability: the `navigable` flags on each end decide the ends,
@@ -234,7 +237,7 @@ describe('getEndsByClassId / getInheritedEndsByClassId', () => {
 
   it('follows explicit navigable flags on a ClassBidirectional association', () => {
     setNavigabilityProject();
-    expect(getEndsByClassId('order', false)).toEqual([
+    expect(targets(getEndsByClassId('order', false))).toEqual([
       { value: 'customer', label: 'customer' },
       { value: 'line', label: 'items' },
     ]);
@@ -244,9 +247,60 @@ describe('getEndsByClassId / getInheritedEndsByClassId', () => {
 
   it('navigates from the target class when only the source end is navigable', () => {
     setNavigabilityProject();
-    expect(getEndsByClassId('product', false)).toEqual([{ value: 'line', label: 'lines' }]);
+    expect(targets(getEndsByClassId('product', false))).toEqual([{ value: 'line', label: 'lines' }]);
     // OrderLine reaches neither Product nor the non-navigable whole end of the composition.
     expect(getEndsByClassId('line', false)).toEqual([]);
+  });
+
+  function setSchoolProject() {
+    const model = v4ClassModel(
+      {
+        person: { id: 'person', type: 'Class', name: 'Person' },
+        student: { id: 'student', type: 'Class', name: 'Student' },
+        course: { id: 'course', type: 'Class', name: 'Course' },
+      },
+      {
+        inh: { id: 'inh', type: 'ClassInheritance', source: { element: 'student' }, target: { element: 'person' } },
+        attends: { id: 'attends', type: 'ClassBidirectional', source: { element: 'student' }, target: { element: 'course', role: 'courses' } },
+        mentors: { id: 'mentors', type: 'ClassBidirectional', source: { element: 'person', role: 'mentor' }, target: { element: 'person', role: 'mentees' } },
+        knows: { id: 'knows', type: 'ClassBidirectional', source: { element: 'person' }, target: { element: 'person' } },
+      },
+    ) as any;
+    const edge = (id: string) => model.edges.find((e: any) => e.id === id).data;
+    Object.assign(edge('attends'), { sourceMultiplicity: '1..30', targetMultiplicity: '0..*' });
+    Object.assign(edge('mentors'), { sourceMultiplicity: '0..1', targetMultiplicity: '*' });
+    const node = (id: string) => model.nodes.find((n: any) => n.id === id).data;
+    node('person').attributes = [
+      { id: 'a-no', name: 'number', attributeType: 'int', isId: true },
+      { id: 'a-nick', name: '+ nickname', attributeType: 'str', isOptional: true, defaultValue: '' },
+    ];
+    node('student').attributes = [{ id: 'a-year', name: 'year', attributeType: 'int', defaultValue: 0 }];
+    const project = createDefaultProject('Test', '', 'user');
+    project.diagrams.ClassDiagram = [{ id: 'cd1', title: 'Classes', model, lastUpdate: new Date().toISOString() }];
+    setCurrentProject(project);
+  }
+
+  it('gives the association, role and multiplicity of an end', () => {
+    setSchoolProject();
+    expect(getEndsByClassId('student', false)).toEqual([
+      { value: 'course', label: 'courses', associationId: 'attends', role: 'courses', multiplicity: '0..*', isMany: true },
+    ]);
+    // No role: the end is called like the class it leads to
+    expect(getEndsByClassId('course')).toEqual([
+      { value: 'student', label: 'Student', associationId: 'attends', role: 'Student', multiplicity: '1..30', isMany: true },
+    ]);
+  });
+
+  it('gives both ends of a class linked to itself, once when they have no roles to tell them apart', () => {
+    setSchoolProject();
+    const ends = getInheritedEndsByClassId('student');
+    expect(ends.map(({ role, isMany }) => [role, isMany])).toEqual([['mentees', true], ['mentor', false], ['Person', false]]);
+  });
+
+  it('gives what an own or inherited attribute requires', () => {
+    setSchoolProject();
+    const facts = getClassMetadata('student')?.attributes.map(({ name, isId, isOptional, defaultValue }) => [name, isId, isOptional, defaultValue]);
+    expect(facts).toEqual([['year', false, false, 0], ['number', true, false, undefined], ['nickname', false, true, undefined]]);
   });
 });
 

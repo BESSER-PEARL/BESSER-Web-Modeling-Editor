@@ -6,12 +6,15 @@ import { getMapConfig } from './configs/mapConfig';
 import { registerChartComponent } from './component-registrars/registerChartComponent';
 import { registerTableComponent } from './component-registrars/registerTableComponent';
 import { registerMetricCardComponent } from './component-registrars/registerMetricCardComponent';
+import { registerRecordDetailsComponent } from './component-registrars/registerRecordDetailsComponent';
+import { registerCardListComponent } from './component-registrars/registerCardListComponent';
 import { registerMapComponent } from './component-registrars/registerMapComponent';
 import { registerButtonComponent } from './component-registrars/registerButtonComponent';
 import { registerLayoutComponents } from './component-registrars/registerLayoutComponents';
 import { registerAgentComponent } from './component-registrars/registerAgentComponent';
 import { setupLayoutBlocks } from './setup/setupLayoutBlocks';
 import { setupInputBlocks } from './setup/setupInputBlocks';
+import { setupGuiCurrency } from './setup/setupGuiCurrency';
 import registerColumnsManagerTrait from './traits/registerColumnsManagerTrait';
 
 /**
@@ -29,11 +32,14 @@ export const CANVAS_FRAME_CONTENT =
  */
 export function registerAllComponents(editor: Editor): void {
   registerColumnsManagerTrait(editor);
+  setupGuiCurrency(editor);
   setupLayoutBlocks(editor);
   setupInputBlocks(editor);
   getChartConfigs().forEach((config) => registerChartComponent(editor, config));
   registerTableComponent(editor, getTableConfig());
   registerMetricCardComponent(editor, getMetricCardConfig());
+  registerRecordDetailsComponent(editor);
+  registerCardListComponent(editor);
   registerMapComponent(editor, getMapConfig());
   registerButtonComponent(editor);
   // registerFormComponents(editor); // Uncomment when form components are re-enabled

@@ -2792,6 +2792,10 @@
       "armedHint": "Klick op eng Zell vum Circuit fir {{gate}} ze placéieren. Esc fir ofzebriechen."
     },
     "gui": {
+      "blocks": {
+        "recordDetails": "Detailer vum Datesaz",
+        "cardList": "Kaartelëscht"
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Agent-Titel",
@@ -2962,7 +2966,12 @@
         "latitudeField": "Breedegrad-Feld",
         "longitudeField": "Längegrad-Feld",
         "markerLabelField": "Marker-Titel-Feld",
-        "layers": "Schichten"
+        "layers": "Schichten",
+        "listLayout": "Uuerdnung",
+        "listLayoutOptions": {
+          "cards": "Kaarten",
+          "list": "Lëscht"
+        }
       },
       "pages": {
         "title": "Säiten",

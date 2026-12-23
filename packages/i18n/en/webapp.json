@@ -2816,6 +2816,10 @@
           "canceled": "Preview canceled"
         }
       },
+      "blocks": {
+        "recordDetails": "Record details",
+        "cardList": "Card list"
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Agent Title",
@@ -2986,7 +2990,12 @@
         "latitudeField": "Latitude Field",
         "longitudeField": "Longitude Field",
         "markerLabelField": "Marker Label Field",
-        "layers": "Layers"
+        "layers": "Layers",
+        "listLayout": "Layout",
+        "listLayoutOptions": {
+          "cards": "Cards",
+          "list": "List"
+        }
       },
       "pages": {
         "title": "Pages",
