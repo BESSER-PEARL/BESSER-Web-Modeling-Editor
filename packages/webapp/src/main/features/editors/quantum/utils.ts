@@ -176,6 +176,7 @@ export function serializeCircuit(circuit: Circuit): any {
             const gateHeight = gate.height || 1;
             const symbol = mapGateToQuirkSymbol(gate);
             const metadataKey = `${colIndex}_${row}`;
+            const symbolGate = mapQuirkSymbolToGate(symbol);
 
             if (isUnchangedStoredGate(gate)) {
                 if (gateHeight > 1) gateMetadata[metadataKey] = { type: symbol, height: gateHeight };
@@ -191,7 +192,7 @@ export function serializeCircuit(circuit: Circuit): any {
                     height: gateHeight,
                     backgroundColor: gate.backgroundColor,
                 };
-            } else if (gateHeight > 1 || mapQuirkSymbolToGate(symbol)?.type !== gate.type) {
+            } else if (gateHeight > 1 || symbolGate?.type !== gate.type || (symbolGate.height ?? 1) !== gateHeight) {
                 // What the symbol does not say: the wires a gate spans, and which of two gates with one label it is.
                 gateMetadata[metadataKey] = { type: gate.type, height: gateHeight };
             }

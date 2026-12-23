@@ -87,6 +87,14 @@ describe('circuits written by others', () => {
   });
 });
 
+describe('the wires a gate is stored with', () => {
+  // A B-UML import can hold a gate on one wire that the palette draws over two; the first save dropped its height.
+  it('keeps a gate on one wire that the palette draws over two', () => {
+    const model = { cols: [['A < B', 1]], gateMetadata: { '0_0': { type: 'COMPARE', height: 1 } } };
+    expect(drawn(stored(deserializeCircuit(model)))).toEqual([[[0, 'COMPARE', 1]]]);
+  });
+});
+
 describe('gates the palette lacks', () => {
   // They are shown as function gates, and one save made them custom gates: an imported Rx or RXX lost its meaning.
   it('saves them with the symbol they had', () => {
