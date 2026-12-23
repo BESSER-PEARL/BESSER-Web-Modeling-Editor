@@ -110,7 +110,7 @@ export const LineChartComponent: React.FC<LineChartComponentProps> = ({
             <XAxis dataKey="name" stroke="#666" />
             <YAxis stroke="#666" />
             {showTooltip && <Tooltip />}
-            {showLegend && <Legend />}
+            {showLegend && <Legend verticalAlign="top" />}
             {chartSeries.map((s, idx) => (
               <Line
                 key={s.name || idx}

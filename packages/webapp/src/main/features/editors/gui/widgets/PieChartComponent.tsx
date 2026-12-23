@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-
+import { DEFAULT_PALETTE } from '../utils/chartBinding';
 
 interface PieDataItem {
   name: string;
@@ -11,7 +10,7 @@ interface PieDataItem {
 
 interface SeriesItem {
   name: string;
-  color?: string;
+  palette?: string[];
   data: PieDataItem[];
 }
 
@@ -34,8 +33,23 @@ const defaultData = [
   { name: 'Other', value: 5 },
 ];
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
-
+// The share of a slice, in the middle of it, as in the generated app.
+const renderInsideLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+  if (percent < 0.04) return null;
+  const radius = (innerRadius + outerRadius) / 2;
+  const angle = (-midAngle * Math.PI) / 180;
+  return (
+    <text
+      x={cx + radius * Math.cos(angle)}
+      y={cy + radius * Math.sin(angle)}
+      textAnchor="middle"
+      dominantBaseline="central"
+      style={{ fill: '#ffffff', stroke: 'rgba(15, 23, 42, 0.55)', strokeWidth: 3, paintOrder: 'stroke', fontSize: 13 }}
+    >
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+};
 
 export const PieChartComponent: React.FC<PieChartComponentProps> = ({
   title = 'Pie Chart Title',
@@ -64,11 +78,8 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
     if (Array.isArray(series)) {
       items = series.length > 0 ? (series[0].data as PieDataItem[]) : [];
     }
-    // Ensure every data item has a color property (for palette changes)
-    return items.map((item, idx) => ({
-      ...item,
-      color: item.color || COLORS[idx % COLORS.length],
-    }));
+    const palette = series?.[0]?.palette ?? DEFAULT_PALETTE;
+    return items.map((item, idx) => ({ ...item, color: palette[idx % palette.length] }));
   }, [data, series]);
 
   const isEmpty = !chartData || chartData.length === 0;
@@ -96,26 +107,25 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
               cx="50%"
               cy="50%"
               labelLine={showLabels ? labelPosition === 'outside' : false}
-              label={showLabels ? (entry: any) => {
-                const percent = entry.percent;
-                return labelPosition === 'inside' ?
-                  `${(percent * 100).toFixed(0)}%` :
-                  `${entry.name}: ${(percent * 100).toFixed(0)}%`;
-              } : undefined}
-              outerRadius={100}
+              label={showLabels && (labelPosition === 'outside'
+                ? ({ name, percent }: any) => `${name}: ${(percent * 100).toFixed(0)}%`
+                : renderInsideLabel)}
+              outerRadius="80%"
               fill="#8884d8"
               dataKey="value"
               paddingAngle={paddingAngle}
             >
               {(chartData as PieDataItem[]).map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color || COLORS[index % COLORS.length]} />
+                <Cell key={`cell-${index}`} fill={entry.color} />
               ))}
             </Pie>
             <Tooltip />
             {showLegend && (
               <Legend
+                layout={legendPosition === 'left' || legendPosition === 'right' ? 'vertical' : 'horizontal'}
                 verticalAlign={legendPosition === 'top' || legendPosition === 'bottom' ? legendPosition : 'middle'}
                 align={legendPosition === 'left' || legendPosition === 'right' ? legendPosition : 'center'}
+                formatter={(name: string) => <span style={{ color: '#374151' }}>{name}</span>}
               />
             )}
           </PieChart>

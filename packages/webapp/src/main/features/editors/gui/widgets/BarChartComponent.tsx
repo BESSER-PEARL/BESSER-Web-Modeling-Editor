@@ -101,7 +101,7 @@ export const BarChartComponent: React.FC<BarChartComponentProps> = ({
               width={orientation === 'horizontal' ? 100 : 60}
             />
             <Tooltip />
-            {showLegend && <Legend />}
+            {showLegend && <Legend verticalAlign="top" />}
             {series.map((s, idx) => (
               <Bar
                 key={s.name || idx}

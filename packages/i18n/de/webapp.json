@@ -2941,7 +2941,6 @@
         },
         "aggregation": "Aggregation",
         "aggregationOptions": {
-          "none": "Keine",
           "sum": "Summe",
           "avg": "Durchschnitt",
           "count": "Anzahl",
@@ -2949,7 +2948,8 @@
           "max": "Maximum",
           "median": "Median",
           "first": "Erster",
-          "last": "Letzter"
+          "last": "Letzter",
+          "automatic": "Automatisch (Summe oder Anzahl)"
         },
         "dataEndpoint": "Endpunkt (optional)",
         "dataEndpointPlaceholder": "/stats/umsatz?jahr=2025 oder https://… (braucht eine Datenquelle)",
@@ -3002,7 +3002,6 @@
         "showLegend": "Legende anzeigen",
         "showRadiusAxis": "Radiusachse anzeigen",
         "showTooltip": "Tooltip anzeigen",
-        "showTrend": "Trend anzeigen",
         "stacked": "Gestapelt",
         "barWidth": "Balkenbreite",
         "lineWidth": "Linienbreite",
@@ -3014,8 +3013,6 @@
         "zoom": "Zoom",
         "valueColor": "Wertfarbe",
         "valueSize": "Wertgröße",
-        "negativeTrendColor": "Farbe für einen negativen Trend",
-        "positiveTrendColor": "Farbe für einen positiven Trend",
         "latitudeField": "Breitengrad-Feld",
         "longitudeField": "Längengrad-Feld",
         "markerLabelField": "Markierungsbeschriftungsfeld",
@@ -3025,6 +3022,9 @@
           "cards": "Karten",
           "list": "Liste"
         },
+        "currency": "Währung",
+        "currencyHint": "Gilt für alle Beträge der App.",
+        "fitToData": "Auf die Daten zoomen",
         "chooseClass": "Klasse wählen",
         "noAttribute": "Keines",
         "sortField": "Sortieren nach",
@@ -3170,12 +3170,18 @@
         "labelField": "Beschriftungsfeld",
         "dataField": "Datenfeld",
         "color": "Farbe",
-        "filter": "Filter",
-        "filterPlaceholder": "Filterausdruck",
         "endpoint": "Endpunkt (optional)",
         "endpointPlaceholder": "/stats/umsatz?jahr=2025 oder https://… (braucht eine Datenquelle; Standard: die Datensätze der Klasse)",
         "pickColor": "Farbe wählen",
-        "addSeries": "Reihe hinzufügen"
+        "addSeries": "Reihe hinzufügen",
+        "chooseField": "Feld wählen",
+        "groupByOptions": {
+          "automatic": "Automatisch",
+          "day": "Tag",
+          "week": "Woche",
+          "month": "Monat",
+          "year": "Jahr"
+        }
       },
       "agentPreview": {
         "previewMode": "Vorschaumodus",
@@ -3278,7 +3284,8 @@
         "typeHeatmap": "Heatmap",
         "weightField": "Gewichtungsfeld",
         "geometryField": "Geometriefeld (GeoJSON)",
-        "valueField": "Wertfeld"
+        "valueField": "Wertfeld",
+        "layerType": "Ebenentyp"
       },
       "colorPalette": "Farbpalette",
       "colorPaletteOption": "Palette {{index}}",
@@ -3372,6 +3379,14 @@
           "less": "ist vor",
           "atMost": "ist bis"
         }
+      },
+      "numberOfRecords": "Anzahl der Datensätze",
+      "preview": {
+        "sample": "Beispieldaten",
+        "notConnected": "Nicht mit Daten verbunden",
+        "fieldOf": "{{aggregation}} von {{field}}",
+        "by": "nach {{label}}",
+        "where": "mit {{filter}}"
       },
       "forms": {
         "noField": "Nicht gespeichert",

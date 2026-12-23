@@ -2941,7 +2941,6 @@
         },
         "aggregation": "Agrégation",
         "aggregationOptions": {
-          "none": "Aucune",
           "sum": "Somme",
           "avg": "Moyenne",
           "count": "Nombre",
@@ -2949,7 +2948,8 @@
           "max": "Maximum",
           "median": "Médiane",
           "first": "Premier",
-          "last": "Dernier"
+          "last": "Dernier",
+          "automatic": "Automatique (somme ou nombre)"
         },
         "dataEndpoint": "Point d'accès (facultatif)",
         "dataEndpointPlaceholder": "/stats/ventes?annee=2025 ou https://… (nécessite une source de données)",
@@ -3002,7 +3002,6 @@
         "showLegend": "Afficher la légende",
         "showRadiusAxis": "Afficher l'axe des rayons",
         "showTooltip": "Afficher l'info-bulle",
-        "showTrend": "Afficher la tendance",
         "stacked": "Empilé",
         "barWidth": "Largeur des barres",
         "lineWidth": "Largeur de ligne",
@@ -3014,8 +3013,6 @@
         "zoom": "Zoom",
         "valueColor": "Couleur de la valeur",
         "valueSize": "Taille de la valeur",
-        "negativeTrendColor": "Couleur tendance négative",
-        "positiveTrendColor": "Couleur tendance positive",
         "latitudeField": "Champ latitude",
         "longitudeField": "Champ longitude",
         "markerLabelField": "Champ libellé marqueur",
@@ -3025,6 +3022,9 @@
           "cards": "Cartes",
           "list": "Liste"
         },
+        "currency": "Devise",
+        "currencyHint": "Utilisée pour tous les montants de l'application.",
+        "fitToData": "Zoomer sur les données",
         "chooseClass": "Choisir une classe",
         "noAttribute": "Aucun",
         "sortField": "Trier par",
@@ -3170,12 +3170,18 @@
         "labelField": "Champ d'étiquette",
         "dataField": "Champ de données",
         "color": "Couleur",
-        "filter": "Filtre",
-        "filterPlaceholder": "Expression de filtre",
         "endpoint": "Point d'accès (facultatif)",
         "endpointPlaceholder": "/stats/ventes?annee=2025 ou https://… (nécessite une source de données ; par défaut : les enregistrements de la classe)",
         "pickColor": "Choisir une couleur",
-        "addSeries": "Ajouter une série"
+        "addSeries": "Ajouter une série",
+        "chooseField": "Choisir un champ",
+        "groupByOptions": {
+          "automatic": "Automatique",
+          "day": "Jour",
+          "week": "Semaine",
+          "month": "Mois",
+          "year": "Année"
+        }
       },
       "agentPreview": {
         "previewMode": "Mode aperçu",
@@ -3278,7 +3284,8 @@
         "typeHeatmap": "Carte de chaleur",
         "weightField": "Champ de pondération",
         "geometryField": "Champ de géométrie (GeoJSON)",
-        "valueField": "Champ de valeur"
+        "valueField": "Champ de valeur",
+        "layerType": "Type de couche"
       },
       "colorPalette": "Palette de couleurs",
       "colorPaletteOption": "Palette {{index}}",
@@ -3372,6 +3379,14 @@
           "less": "est avant",
           "atMost": "est jusqu’à"
         }
+      },
+      "numberOfRecords": "Nombre d'enregistrements",
+      "preview": {
+        "sample": "Données d'exemple",
+        "notConnected": "Non relié à des données",
+        "fieldOf": "{{aggregation}} de {{field}}",
+        "by": "par {{label}}",
+        "where": "où {{filter}}"
       },
       "forms": {
         "noField": "Non enregistré",

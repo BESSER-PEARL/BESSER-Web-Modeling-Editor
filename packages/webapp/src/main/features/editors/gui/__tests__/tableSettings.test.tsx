@@ -253,7 +253,6 @@ describe('the settings of a table', () => {
     const table = add('table', { 'striped-rows': 'false', 'show-pagination': 'true', searchable: 'false' });
     expect([table.get('striped-rows' as never), table.get('show-pagination' as never), table.get('searchable' as never)]).toEqual([false, true, false]);
     expect(add('bar-chart', { stacked: 'false' }).get('stacked' as never)).toBe(false);
-    expect(add('metric-card', { 'show-trend': 'false' }).get('show-trend' as never)).toBe(false);
     table.getTrait('striped-rows').setValue(true);
     expect(table.getAttributes()['striped-rows']).toBe(true);
   });

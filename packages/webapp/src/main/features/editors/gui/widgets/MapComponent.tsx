@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
+// As text: the canvas is an iframe, which the stylesheets of the editor do not reach.
+import leafletCss from 'leaflet/dist/leaflet.css?inline';
 import { LayerItem } from '../traits/registerLayerManagerTrait';
 
 // Leaflet resolves its default marker icons relative to the stylesheet, which a
@@ -109,6 +111,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
         overflow: 'hidden',
       }}
     >
+      <style>{leafletCss}</style>
       {title && (
         <h3
           style={{

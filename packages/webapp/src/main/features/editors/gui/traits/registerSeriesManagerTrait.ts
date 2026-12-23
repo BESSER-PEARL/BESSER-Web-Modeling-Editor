@@ -1,17 +1,14 @@
 
 import './seriesManagerPanel.css';
 import { Z_INDEX } from '../../../../shared/constants/z-index';
-import {
-  getAttributeOptionsByClassId,
-  getClassOptions,
-  getEndsByClassId,
-  getInheritedAttributeOptionsByClassId,
-  getInheritedEndsByClassId,
-  getRelatedClassAttributeOptions,
-} from '../diagram-helpers';
+import { getClassOptions } from '../diagram-helpers';
 import 'vanilla-colorful/hex-color-picker.js';
 import i18n from '@/main/shared/i18n';
+import { getAggregationOptions } from '../configs/aggregation';
 import { isValidEndpoint, markEndpointInput, normalizeEndpoint } from '../configs/endpoint';
+import { DEFAULT_PALETTE, isDateField, paletteOf, seriesBinding } from '../utils/chartBinding';
+import type { FieldOption } from '../utils/fieldOptions';
+import { createConditionEditor } from './conditionTrait';
 
 // Types for GrapesJS editor and component (minimal, for this file)
 type GrapesJSEditor = any;
@@ -25,11 +22,21 @@ export interface SeriesItem {
   'data-source'?: string;
   'label-field'?: string;
   'data-field'?: string;
+  // The names of fields of related records, as an imported model writes them
+  'label-field-path'?: string;
+  'data-field-path'?: string;
+  // How the records with one label are reduced to a number; none sums the data field, or counts without one
+  aggregation?: string;
+  // Puts date labels together per day, week, month or year
+  'group-by'?: string;
   filter?: string;
   // Optional backend path the series reads its records from instead of the class's CRUD list
   'data-endpoint'?: string;
   color?: string;
-  data: Array<{ name: string; value: number }>;
+  // The colours of the slices or bars of a pie or radial chart
+  palette?: string[];
+  // Sample values for the canvas
+  data: Array<{ name: string; value: number; color?: string; fill?: string }>;
   _expanded?: boolean;
 }
 
@@ -82,29 +89,45 @@ export function setSeriesEndpoint(item: SeriesItem, typed: string): boolean {
   return true;
 }
 
+/** Store a field, by id; another one takes the place of what an imported model wrote. */
+function setSeriesField(item: SeriesItem, key: 'label-field' | 'data-field', value: string): void {
+  item[key] = value;
+  delete item[`${key}-path`];
+}
+
+/** The first "Series N" and the first colour that no series of the chart has yet. */
+export function newSeries(series: SeriesItem[], colors: string[]): SeriesItem {
+  let number = 1;
+  while (series.some(({ name }) => name === `Series ${number}`)) number += 1;
+  const color = colors.find((one) => !series.some((other) => other.color?.toLowerCase() === one.toLowerCase()));
+  return {
+    name: `Series ${number}`,
+    color: color ?? colors[series.length % colors.length],
+    data: ['A', 'B', 'C', 'D', 'E'].map((letter, index) => ({
+      name: `Category ${letter}`, value: [40, 65, 85, 55, 75][(index + series.length) % 5],
+    })),
+  };
+}
+
+const SERIES_COLORS = ['#3498db', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#4CAF50', '#8884d8', '#F39C12'];
+
+const PERIODS = ['day', 'week', 'month', 'year'];
+
+const PALETTES = [
+  DEFAULT_PALETTE,
+  ['#2D3142', '#4F5D75', '#BFC0C0', '#EF8354', '#1B263B'],
+  ['#A3C4BC', '#E6B89C', '#ED6A5A', '#F6DFEB', '#C9BBCF'],
+  ['#22223B', '#4A4E69', '#9A8C98', '#C9ADA7', '#F2E9E4'],
+  ['#A98467', '#6F432A', '#C6AC8F', '#99775C', '#432818'],
+  ['#264653', '#2A9D8F', '#E9C46A', '#F4A261', '#E76F51'],
+  ['#F72585', '#B5179E', '#7209B7', '#3A0CA3', '#4361EE'],
+];
+
 export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
   editor.TraitManager.addType('series-manager', {
     createInput({ trait, component }: { trait: any; component: GrapesJSComponent }) {
   const el = document.createElement('div');
   el.className = 'series-manager-panel';
-
-      // Helper to get dropdown options for a classId (all fields including relationships)
-      function getFieldOptions(classId: string) {
-        const attrOptions = getAttributeOptionsByClassId(classId);
-        const inheritedAttrOptions = getInheritedAttributeOptionsByClassId(classId);
-        const relOptions = getEndsByClassId(classId);
-        const inheritedRelOptions = getInheritedEndsByClassId(classId);
-        return [...attrOptions, ...inheritedAttrOptions, ...relOptions, ...inheritedRelOptions];
-      }
-
-      // Helper to get only attribute options (no relationships) - used for Data Field
-      // Includes direct attributes, inherited attributes, and related class attributes via relationships
-      function getAttributeOnlyOptions(classId: string) {
-        const attrOptions = getAttributeOptionsByClassId(classId);
-        const inheritedAttrOptions = getInheritedAttributeOptionsByClassId(classId);
-        const relatedAttrOptions = getRelatedClassAttributeOptions(classId);
-        return [...attrOptions, ...inheritedAttrOptions, ...relatedAttrOptions];
-      }
 
       // Parse current series from attributes or default, with robust check
       let series: SeriesItem[] = parseSeries(component.getAttributes()['series']);
@@ -129,9 +152,8 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
   hr.className = 'series-title-separator';
   el.appendChild(hr);
 
-  // Detect chart type from component class (for single-series restriction)
-  const chartClass = (component.getAttributes()?.class || '').toLowerCase();
-  const isPieOrRadial = chartClass.includes('pie-chart') || chartClass.includes('radial-bar-chart');
+  // Detect the chart type (for single-series restriction)
+  const isPieOrRadial = ['pie-chart', 'radial-bar-chart'].includes((component as any).get('type'));
 
 
         series.forEach((s: SeriesItem, idx: number) => {
@@ -244,68 +266,92 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             const classOptions = getClassOptions();
             dataSourceOptions = classOptions.map((opt: any) => ({ value: opt.value, name: opt.label || opt.value }));
           } catch (e) {}
+          const { classId, options: fields, label: labelField, data: dataField } = seriesBinding(s);
           dataSourceOptions.forEach(opt => {
             const option = document.createElement('option');
             option.value = opt.value;
             option.textContent = opt.name;
-            if (opt.value === s['data-source']) option.selected = true;
+            if (opt.value === classId) option.selected = true;
             dsSelect.appendChild(option);
           });
 
-          // Label Field (dropdown only)
-          const labelFieldLabel = document.createElement('label');
-          labelFieldLabel.textContent = i18n.t('editors.gui.seriesManager.labelField');
-          const labelFieldSelect = document.createElement('select');
-          labelFieldSelect.setAttribute('data-label-idx', idx.toString());
-          const labelBlank = document.createElement('option');
-          labelBlank.value = '';
-          labelBlank.textContent = '';
-          labelFieldSelect.appendChild(labelBlank);
-          // Get label/data field options for the selected data source
-          let labelFieldOptions: Array<{ value: string; label: string }> = [];
-          if (s['data-source']) {
-            labelFieldOptions = getFieldOptions(s['data-source']);
-          }
-          labelFieldOptions.forEach(opt => {
-            const option = document.createElement('option');
-            option.value = opt.value;
-            option.textContent = opt.label;
-            if (opt.value === s['label-field']) option.selected = true;
-            labelFieldSelect.appendChild(option);
-          });
+          const addSelect = (
+            labelText: string,
+            options: { value: string; label: string }[],
+            selected: string,
+            onChange: (value: string) => void,
+          ): HTMLElement[] => {
+            const label = document.createElement('label');
+            label.textContent = labelText;
+            const select = document.createElement('select');
+            select.setAttribute('aria-label', labelText);
+            // A value that is no longer offered stays visible: opening the settings must not change the chart.
+            const shown = options.some(({ value }) => value === selected)
+              ? options
+              : [...options, { value: selected, label: i18n.t('editors.gui.conditions.unknown', { name: selected }) }];
+            shown.forEach(({ value, label: text }) => select.add(new Option(text, value, false, value === selected)));
+            select.addEventListener('change', () => { onChange(select.value); update(); });
+            return [label, select];
+          };
 
-          // Data Field (dropdown only) - use only attributes, not relationships
-          const dataFieldLabel = document.createElement('label');
-          dataFieldLabel.textContent = i18n.t('editors.gui.seriesManager.dataField');
-          const dataFieldSelect = document.createElement('select');
-          dataFieldSelect.setAttribute('data-datafield-idx', idx.toString());
-          const dataBlank = document.createElement('option');
-          dataBlank.value = '';
-          dataBlank.textContent = '';
-          dataFieldSelect.appendChild(dataBlank);
-          let dataFieldOptions: Array<{ value: string; label: string }> = [];
-          if (typeof s['data-source'] === 'string' && s['data-source']) {
-            // Use attribute-only options for data field (numeric values)
-            dataFieldOptions = getAttributeOnlyOptions(s['data-source']);
-          }
-          dataFieldOptions.forEach(opt => {
-            const option = document.createElement('option');
-            option.value = opt.value;
-            option.textContent = opt.label;
-            if (opt.value === s['data-field']) option.selected = true;
-            dataFieldSelect.appendChild(option);
-          });
+          const labelSelect = addSelect(
+            i18n.t('editors.gui.seriesManager.labelField'),
+            [{ value: '', label: i18n.t('editors.gui.seriesManager.chooseField') }, ...fields],
+            labelField?.value ?? (s['label-field'] || s['label-field-path'] || ''),
+            (value) => {
+              setSeriesField(s, 'label-field', value);
+              if (!isDateField(fields.find((field) => field.value === value))) delete s['group-by'];
+            },
+          );
 
-          // Filter (text input)
+          const groupBySelect = isDateField(labelField)
+            ? addSelect(
+                i18n.t('editors.gui.traits.groupBy'),
+                [
+                  { value: '', label: i18n.t('editors.gui.seriesManager.groupByOptions.automatic') },
+                  ...PERIODS.map((value) => ({ value, label: i18n.t(`editors.gui.seriesManager.groupByOptions.${value}`) })),
+                ],
+                s['group-by'] ?? '',
+                (value) => { if (value) s['group-by'] = value; else delete s['group-by']; },
+              )
+            : [];
+
+          const dataSelect = addSelect(
+            i18n.t('editors.gui.seriesManager.dataField'),
+            [
+              { value: '', label: i18n.t('editors.gui.numberOfRecords') },
+              ...fields.filter((field: FieldOption) => field.isNumeric || field === dataField),
+            ],
+            dataField?.value ?? (s['data-field'] || s['data-field-path'] || ''),
+            (value) => setSeriesField(s, 'data-field', value),
+          );
+
+          const chartAggregation = component.getAttributes().aggregation;
+          const aggregationSelect = addSelect(
+            i18n.t('editors.gui.traits.aggregation'),
+            getAggregationOptions(),
+            s.aggregation || chartAggregation || '',
+            (value) => {
+              // An older line chart has one setting for all its series: each takes its own copy.
+              if (chartAggregation) {
+                series.forEach((one) => { one.aggregation ||= chartAggregation; });
+                component.addAttributes({ aggregation: '' });
+              }
+              if (value) s.aggregation = value; else delete s.aggregation;
+            },
+          );
+
           const filterLabel = document.createElement('label');
-          filterLabel.textContent = i18n.t('editors.gui.seriesManager.filter');
-          const filterInput = document.createElement('input');
-          filterInput.type = 'text';
-          filterInput.value = s.filter || '';
-          filterInput.placeholder = i18n.t('editors.gui.seriesManager.filterPlaceholder');
-          filterInput.setAttribute('data-filter-idx', idx.toString());
-          filterInput.style.width = '100%';
-          filterInput.style.margin = '4px 0 8px 0';
+          filterLabel.textContent = i18n.t('editors.gui.conditions.title');
+          const filterEditor = createConditionEditor({
+            classId,
+            value: s.filter,
+            onChange: (filter) => {
+              if (filter) s.filter = filter; else delete s.filter;
+              // Without a render, which would close the row being filled in.
+              persistSeries(true);
+            },
+          });
 
           // Endpoint (text input, optional)
           const endpointLabel = document.createElement('label');
@@ -324,55 +370,23 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           const colorLabel = document.createElement('label');
           colorLabel.textContent = i18n.t('editors.gui.seriesManager.color');
           let colorInputContainer: HTMLElement;
-          // Predefined palette
-          const palette = [
-            '#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#F39C12', '#4CAF50', '#8884d8', '#3498db'
-          ];
           if (isPieOrRadial) {
             // Dropdown for palette sets (list of lists)
             colorInputContainer = document.createElement('div');
             colorInputContainer.className = 'color-picker-container';
-            // Define palette sets (7+ options: grays, elegant, pastel, vibrant, earth, blue/green, default)
-            const paletteSets = [
-              ['#00C49F', '#0088FE', '#FFBB28', '#FF8042', '#A569BD'],
-              ['#2D3142', '#4F5D75', '#BFC0C0', '#EF8354', '#1B263B'],
-              ['#A3C4BC', '#E6B89C', '#ED6A5A', '#F6DFEB', '#C9BBCF'],
-              ['#22223B', '#4A4E69', '#9A8C98', '#C9ADA7', '#F2E9E4'],
-              ['#A98467', '#6F432A', '#C6AC8F', '#99775C', '#432818'],
-              ['#264653', '#2A9D8F', '#E9C46A', '#F4A261', '#E76F51'],
-              ['#F72585', '#B5179E', '#7209B7', '#3A0CA3', '#4361EE'],
-            ];
-            // Find which palette matches current data colors (using .fill for RadialBarChart, .color for PieChart)
-            let selectedPaletteIdx = 0;
-            if (s.data && s.data.length > 0) {
-              paletteSets.forEach((palette, pIdx) => {
-                if ('fill' in s.data[0]) {
-                  if (s.data.every((d, i) => (d as any).fill === palette[i % palette.length])) {
-                    selectedPaletteIdx = pIdx;
-                  }
-                } else {
-                  if (s.data.every((d, i) => (d as any).color === palette[i % palette.length])) {
-                    selectedPaletteIdx = pIdx;
-                  }
-                }
-              });
-            }
+            // The colours in use are the first choice when they are not one of the sets.
+            const current = paletteOf(s);
+            const known = PALETTES.findIndex((palette) => palette.join() === current.join());
+            const palettes = known === -1 ? [current, ...PALETTES] : PALETTES;
             // Mount React PaletteDropdown
             import('./mountPaletteDropdown').then(({ mountPaletteDropdown }) => {
               const paletteRoot = mountPaletteDropdown({
                 container: colorInputContainer,
-                palettes: paletteSets,
-                value: selectedPaletteIdx,
+                palettes,
+                value: Math.max(known, 0),
                 onChange: (idx: number) => {
-                  const palette = paletteSets[idx];
-                  if (s.data && Array.isArray(s.data)) {
-                    if ('fill' in s.data[0]) {
-                      s.data.forEach((d, i) => { (d as any).fill = palette[i % palette.length]; });
-                    } else {
-                      s.data.forEach((d, i) => { (d as any).color = palette[i % palette.length]; });
-                    }
-                  }
-                  s.color = palette[0];
+                  s.palette = palettes[idx];
+                  s.color = palettes[idx][0];
                   update();
                 },
               });
@@ -479,12 +493,9 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           // Append all fields to details
           details.appendChild(dsLabel);
           details.appendChild(dsSelect);
-          details.appendChild(labelFieldLabel);
-          details.appendChild(labelFieldSelect);
-          details.appendChild(dataFieldLabel);
-          details.appendChild(dataFieldSelect);
+          details.append(...labelSelect, ...groupBySelect, ...dataSelect, ...aggregationSelect);
           details.appendChild(filterLabel);
-          details.appendChild(filterInput);
+          details.appendChild(filterEditor);
           details.appendChild(endpointLabel);
           details.appendChild(endpointInput);
           details.appendChild(colorLabel);
@@ -520,44 +531,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
       addBtn.className = 'add-btn add-btn-circle';
       addBtn.title = i18n.t('editors.gui.seriesManager.addSeries');
       addBtn.onclick = () => {
-        // Generate random but close values for each new series
-        const defaultNames = ['A', 'B', 'C', 'D', 'E'];
-        const idx = series.length;
-        function randNear(base: number, spread: number): number {
-          return Math.round(base + (Math.random() - 0.5) * spread);
-        }
-        const barBase = 50 + idx * 10;
-        const barData = defaultNames.map((n) => ({ name: `Category ${n}`, value: randNear(barBase, 40) }));
-        const radarBase = 75 + idx * 6;
-        const radarData = defaultNames.map((n) => ({ subject: `Category ${n}`, value: randNear(radarBase, 30), fullMark: 100 }));
-        // PieChart and RadialBarChart: 5 categories, use color/fill keys
-        if (isPieOrRadial) {
-          // Use palette 0 as default
-          const palette = ['#00C49F', '#0088FE', '#FFBB28', '#FF8042', '#A569BD'];
-          if (chartClass.includes('pie-chart')) {
-            const pieData = defaultNames.map((n, i) => ({ name: `Category ${n}`, value: randNear(barBase, 40), color: palette[i] }));
-            series.push({ name: `Series ${idx + 1}`, color: palette[0], data: pieData });
-          } else {
-            // RadialBarChart
-            const radialData = defaultNames.map((n, i) => ({ name: `Category ${n}`, value: randNear(barBase, 40), fill: palette[i] }));
-            series.push({ name: `Series ${idx + 1}`, color: palette[0], data: radialData });
-          }
-        } else if (chartClass.includes('radar-chart') || chartClass.includes('line-chart') || chartClass.includes('bar-chart')) {
-          // Assign a random color from the palette for radar, line, and bar charts
-          const palette = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#F39C12', '#4CAF50', '#8884d8', '#3498db'];
-          const randomColor = palette[Math.floor(Math.random() * palette.length)];
-          let data;
-          if (chartClass.includes('radar-chart')) {
-            // Map radarData to use 'name' instead of 'subject' for type compatibility
-            data = radarData.map((d) => ({ name: d.subject, value: d.value, fullMark: d.fullMark }));
-          } else {
-            data = barData;
-          }
-          series.push({ name: `Series ${idx + 1}`, 'data-source': '', 'label-field': '', 'data-field': '', color: randomColor, data });
-        } else {
-          // Default fallback
-          series.push({ name: `Series ${idx + 1}`, 'data-source': '', 'label-field': '', 'data-field': '', color: '#4CAF50', data: barData });
-        }
+        series.push(newSeries(series, isPieOrRadial ? DEFAULT_PALETTE : SERIES_COLORS));
         update();
       };
       el.appendChild(addBtn);
@@ -604,28 +578,10 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           const idx = Number(target.dataset.dsIdx);
           series[idx]['data-source'] = target.value;
           // Reset label-field and data-field when data-source changes
-          series[idx]['label-field'] = '';
-          series[idx]['data-field'] = '';
+          setSeriesField(series[idx], 'label-field', '');
+          setSeriesField(series[idx], 'data-field', '');
+          delete series[idx]['group-by'];
           update(); // This will re-render and update the dropdowns
-        }
-        // Label Field
-        if (target.tagName === 'SELECT' && target.dataset.labelIdx !== undefined) {
-          const idx = Number(target.dataset.labelIdx);
-          series[idx]['label-field'] = target.value;
-          update();
-        }
-        // Data Field
-        if (target.tagName === 'SELECT' && target.dataset.datafieldIdx !== undefined) {
-          const idx = Number(target.dataset.datafieldIdx);
-          series[idx]['data-field'] = target.value;
-          update();
-        }
-        // Filter
-        if (target.tagName === 'INPUT' && target.dataset.filterIdx !== undefined) {
-          const idx = Number(target.dataset.filterIdx);
-          series[idx].filter = target.value;
-          // Persist without re-render to avoid chart refresh on each keystroke
-          persistSeries(true);
         }
         // Endpoint
         if (target.tagName === 'INPUT' && target.dataset.endpointIdx !== undefined) {

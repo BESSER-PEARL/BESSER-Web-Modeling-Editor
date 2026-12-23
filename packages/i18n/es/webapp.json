@@ -2941,7 +2941,6 @@
         },
         "aggregation": "Agregación",
         "aggregationOptions": {
-          "none": "Ninguna",
           "sum": "Suma",
           "avg": "Promedio",
           "count": "Recuento",
@@ -2949,7 +2948,8 @@
           "max": "Máximo",
           "median": "Mediana",
           "first": "Primero",
-          "last": "Último"
+          "last": "Último",
+          "automatic": "Automática (suma o recuento)"
         },
         "dataEndpoint": "Endpoint (opcional)",
         "dataEndpointPlaceholder": "/stats/ventas?anio=2025 o https://… (requiere una fuente de datos)",
@@ -3002,7 +3002,6 @@
         "showLegend": "Mostrar leyenda",
         "showRadiusAxis": "Mostrar eje radial",
         "showTooltip": "Mostrar información",
-        "showTrend": "Mostrar tendencia",
         "stacked": "Apilado",
         "barWidth": "Ancho de barra",
         "lineWidth": "Ancho de línea",
@@ -3014,8 +3013,6 @@
         "zoom": "Zoom",
         "valueColor": "Color del valor",
         "valueSize": "Tamaño del valor",
-        "negativeTrendColor": "Color tendencia negativa",
-        "positiveTrendColor": "Color tendencia positiva",
         "latitudeField": "Campo latitud",
         "longitudeField": "Campo longitud",
         "markerLabelField": "Campo etiqueta marcador",
@@ -3025,6 +3022,9 @@
           "cards": "Tarjetas",
           "list": "Lista"
         },
+        "currency": "Moneda",
+        "currencyHint": "Se usa para todos los importes de la aplicación.",
+        "fitToData": "Ajustar el zoom a los datos",
         "chooseClass": "Elegir una clase",
         "noAttribute": "Ninguno",
         "sortField": "Ordenar por",
@@ -3170,12 +3170,18 @@
         "labelField": "Campo de etiqueta",
         "dataField": "Campo de datos",
         "color": "Color",
-        "filter": "Filtro",
-        "filterPlaceholder": "Expresión de filtro",
         "endpoint": "Endpoint (opcional)",
         "endpointPlaceholder": "/stats/ventas?anio=2025 o https://… (requiere una fuente de datos; por defecto: los registros de la clase)",
         "pickColor": "Elegir color",
-        "addSeries": "Añadir serie"
+        "addSeries": "Añadir serie",
+        "chooseField": "Elige un campo",
+        "groupByOptions": {
+          "automatic": "Automático",
+          "day": "Día",
+          "week": "Semana",
+          "month": "Mes",
+          "year": "Año"
+        }
       },
       "agentPreview": {
         "previewMode": "Modo de vista previa",
@@ -3278,7 +3284,8 @@
         "typeHeatmap": "Mapa de calor",
         "weightField": "Campo de peso",
         "geometryField": "Campo de geometría (GeoJSON)",
-        "valueField": "Campo de valor"
+        "valueField": "Campo de valor",
+        "layerType": "Tipo de capa"
       },
       "colorPalette": "Paleta de colores",
       "colorPaletteOption": "Paleta {{index}}",
@@ -3372,6 +3379,14 @@
           "less": "es anterior a",
           "atMost": "es igual o anterior a"
         }
+      },
+      "numberOfRecords": "Número de registros",
+      "preview": {
+        "sample": "Datos de ejemplo",
+        "notConnected": "Sin conexión a datos",
+        "fieldOf": "{{aggregation}} de {{field}}",
+        "by": "por {{label}}",
+        "where": "donde {{filter}}"
       },
       "forms": {
         "noField": "No se guarda",

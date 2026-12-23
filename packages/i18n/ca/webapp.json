@@ -2941,7 +2941,6 @@
         },
         "aggregation": "Agregació",
         "aggregationOptions": {
-          "none": "Cap",
           "sum": "Suma",
           "avg": "Mitjana",
           "count": "Recompte",
@@ -2949,7 +2948,8 @@
           "max": "Màxim",
           "median": "Mediana",
           "first": "Primer",
-          "last": "Últim"
+          "last": "Últim",
+          "automatic": "Automàtica (suma o recompte)"
         },
         "dataEndpoint": "Endpoint (opcional)",
         "dataEndpointPlaceholder": "/stats/vendes?any=2025 o https://… (cal una font de dades)",
@@ -3002,7 +3002,6 @@
         "showLegend": "Mostra la llegenda",
         "showRadiusAxis": "Mostra l'eix radial",
         "showTooltip": "Mostra l'indicador",
-        "showTrend": "Mostra la tendència",
         "stacked": "Apilat",
         "barWidth": "Amplada de barra",
         "lineWidth": "Amplada de línia",
@@ -3014,8 +3013,6 @@
         "zoom": "Zoom",
         "valueColor": "Color del valor",
         "valueSize": "Mida del valor",
-        "negativeTrendColor": "Color tendència negativa",
-        "positiveTrendColor": "Color tendència positiva",
         "latitudeField": "Camp latitud",
         "longitudeField": "Camp longitud",
         "markerLabelField": "Camp etiqueta marcador",
@@ -3025,6 +3022,9 @@
           "cards": "Targetes",
           "list": "Llista"
         },
+        "currency": "Moneda",
+        "currencyHint": "S'utilitza per a tots els imports de l'aplicació.",
+        "fitToData": "Ajusta el zoom a les dades",
         "chooseClass": "Trieu una classe",
         "noAttribute": "Cap",
         "sortField": "Ordena per",
@@ -3170,12 +3170,18 @@
         "labelField": "Camp d'etiqueta",
         "dataField": "Camp de dades",
         "color": "Color",
-        "filter": "Filtre",
-        "filterPlaceholder": "Expressió de filtre",
         "endpoint": "Endpoint (opcional)",
         "endpointPlaceholder": "/stats/vendes?any=2025 o https://… (cal una font de dades; per defecte: els registres de la classe)",
         "pickColor": "Tria un color",
-        "addSeries": "Afegeix una sèrie"
+        "addSeries": "Afegeix una sèrie",
+        "chooseField": "Tria un camp",
+        "groupByOptions": {
+          "automatic": "Automàtic",
+          "day": "Dia",
+          "week": "Setmana",
+          "month": "Mes",
+          "year": "Any"
+        }
       },
       "agentPreview": {
         "previewMode": "Mode de previsualització",
@@ -3278,7 +3284,8 @@
         "typeHeatmap": "Mapa de calor",
         "weightField": "Camp de pes",
         "geometryField": "Camp de geometria (GeoJSON)",
-        "valueField": "Camp de valor"
+        "valueField": "Camp de valor",
+        "layerType": "Tipus de capa"
       },
       "colorPalette": "Paleta de colors",
       "colorPaletteOption": "Paleta {{index}}",
@@ -3372,6 +3379,14 @@
           "less": "és anterior a",
           "atMost": "és igual o anterior a"
         }
+      },
+      "numberOfRecords": "Nombre de registres",
+      "preview": {
+        "sample": "Dades d'exemple",
+        "notConnected": "Sense connexió a dades",
+        "fieldOf": "{{aggregation}} de {{field}}",
+        "by": "per {{label}}",
+        "where": "on {{filter}}"
       },
       "forms": {
         "noField": "No es desa",
