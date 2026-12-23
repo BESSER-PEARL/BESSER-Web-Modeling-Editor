@@ -19,6 +19,7 @@ import { markDiagramShown } from '../../../../features/editors/uml/besser-editor
 import { ProjectStorageRepository } from '../../../services/storage/ProjectStorageRepository';
 import { createDefaultProject, type BesserProject } from '../../../types/project';
 import { consumeElementFocusRequest } from '../../../utils/elementFocusSignal';
+import lstmModel from '../../../../templates/pattern/nn/lstm_nn.json';
 import { CommandPalette } from '../CommandPalette';
 import { buildElementActions } from '../elementActions';
 
@@ -92,6 +93,12 @@ const makeProject = (): BesserProject => {
   return project;
 };
 
+const makeNeuralNetworkProject = (): BesserProject => {
+  const project = makeProject();
+  Object.assign(project.diagrams.NNDiagram[0], { title: 'Sentiment', model: lstmModel });
+  return project;
+};
+
 const build = (project: BesserProject, perspectives?: BesserProject['settings']['perspectives']) =>
   buildElementActions(project, { language: 'en', t: i18n.t, perspectives, onOpenElement: () => {} });
 
@@ -107,6 +114,13 @@ describe('buildElementActions', () => {
       ['badge', 'Attribute · Librarian · Staff'],
       ['Overdue', 'State · Loan'],
     ]);
+  });
+
+  // A layer keeps its settings as an object under `attributes`, which was read
+  // as a list of rows: "TypeError: object is not iterable".
+  it('lists the layers of a neural network, without their settings', () => {
+    const found = build(makeNeuralNetworkProject()).filter((action) => action.detail?.endsWith('Sentiment'));
+    expect(found.map((action) => action.label)).toEqual(lstmModel.nodes.map((layer) => layer.data.name));
   });
 
   it('leaves out the diagram types hidden from the project', () => {
@@ -212,6 +226,19 @@ describe('opening an element from the workspace', () => {
     expect(editor.select).toHaveBeenCalledWith(['a-title']);
     expect(shown()).toEqual(['ClassDiagram', 0]);
     expect(consumeElementFocusRequest()).toBeNull();
+  });
+
+  // The exception was thrown while the shell rendered, which took the whole app down.
+  it('opens in a project with a neural network, whichever diagram is shown', async () => {
+    const project = makeNeuralNetworkProject();
+    ProjectStorageRepository.saveProject(project);
+    await act(async () => {
+      await store.dispatch(loadProjectThunk(project.id)).unwrap();
+    });
+    open();
+    await pick('lstm');
+    await waitFor(() => expect(shown()).toEqual(['NNDiagram', 0]));
+    expect(consumeElementFocusRequest()).toBe(lstmModel.nodes[0].id);
   });
 
   it('opens the second diagram of the type for an attribute that is on it', async () => {

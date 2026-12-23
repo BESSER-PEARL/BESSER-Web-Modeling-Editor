@@ -25,9 +25,12 @@ export interface ElementLocation {
 interface ElementData {
   name?: unknown;
   stereotype?: unknown;
-  attributes?: { id: string; name?: unknown }[];
-  methods?: { id: string; name?: unknown }[];
+  attributes?: unknown;
+  methods?: unknown;
 }
+
+/** The member rows of a class-like node. A neural-network layer has an object of settings here instead. */
+const rowsOf = (value: unknown): { id: string; name?: unknown }[] => (Array.isArray(value) ? value : []);
 
 const textOf = (name: unknown): string => (typeof name === 'string' ? name.trim() : '');
 
@@ -74,8 +77,8 @@ export function buildElementActions(
         const rowKind = isEnumeration
           ? t('shared.commandPalette.enumerationLiteral', { defaultValue: 'Literal' })
           : kind('ClassAttribute');
-        for (const row of data.attributes ?? []) add(row.id, textOf(row.name), rowKind, owner);
-        for (const row of data.methods ?? []) add(row.id, textOf(row.name), kind('ClassMethod'), owner);
+        for (const row of rowsOf(data.attributes)) add(row.id, textOf(row.name), rowKind, owner);
+        for (const row of rowsOf(data.methods)) add(row.id, textOf(row.name), kind('ClassMethod'), owner);
       }
     });
   }
