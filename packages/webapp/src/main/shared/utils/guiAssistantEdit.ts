@@ -4,8 +4,12 @@
  * The assistant answers with the whole GUI it was sent (`base`), changed. What the user did while it answered is
  * in `live`, so only what the assistant changed since `base` is taken over: pages, page order, style rules (per
  * property) and the other keys of the project data. Undoing an edit is the same merge with the two sides swapped.
+ *
+ * An edit reaches the version of a page that was open when it was asked for. The stored versions of other user profiles
+ * stay as the user has them now.
  */
 import type { GrapesJSProjectData } from '../types/project';
+import { ACTIVE_VARIANT_FIELD, BASE_SNAPSHOT_FIELD, getPageVariants, openVariantId, VARIANT_FIELD } from './buildWebAppVersions';
 
 type Page = { id?: string; name?: string } & Record<string, unknown>;
 type Rule = { style?: Record<string, unknown> } & Record<string, unknown>;
@@ -48,6 +52,8 @@ export interface GuiLoadResult {
   error?: string;
   /** The pages that keep the user's version, by the user's choice. */
   keptPages?: string[];
+  /** The changed pages with versions for other user profiles, which stay as they were. */
+  otherVersions?: string[];
   /** What to load to go back; missing when nothing changed. */
   undo?: { model: GrapesJSProjectData; base: GrapesJSProjectData };
 }
@@ -66,12 +72,33 @@ function sorted(value: unknown): unknown {
 export const sameGuiPart = (a: unknown, b: unknown): boolean =>
   a === b || JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 
-/** The page without the copy the editor takes of it for its profiles, at any time, while none of them is open. */
-const withoutBaseCopy = (page: any): unknown =>
-  page?.besserActiveVariantId ? page : { ...page, besserBaseSnapshot: undefined };
+/** The page as it is open, without its stored versions. */
+const asOpen = (page: any): unknown => ({
+  ...page, [VARIANT_FIELD]: undefined, [BASE_SNAPSHOT_FIELD]: undefined, [ACTIVE_VARIANT_FIELD]: openVariantId(page) ?? undefined,
+});
 
-/** Whether two versions of a page are the same to the user. */
-export const sameGuiPage = (a: unknown, b: unknown): boolean => sameGuiPart(withoutBaseCopy(a), withoutBaseCopy(b));
+/** Whether two pages show the same. */
+export const sameGuiPage = (a: unknown, b: unknown): boolean => sameGuiPart(asOpen(a), asOpen(b));
+
+/** Whether the stored versions of a page are the same. */
+const sameVersions = (a: Page, b: Page): boolean =>
+  sameGuiPart(getPageVariants(a), getPageVariants(b)) && (!openVariantId(a) || a[BASE_SNAPSHOT_FIELD] === b[BASE_SNAPSHOT_FIELD]);
+
+/** `page` with the stored versions of `mine`. */
+const withVersionsOf = (mine: Page, page: Page): Page => {
+  const merged = { ...page };
+  for (const field of [VARIANT_FIELD, BASE_SNAPSHOT_FIELD]) {
+    if (mine[field] === undefined) delete merged[field];
+    else merged[field] = mine[field];
+  }
+  return merged;
+};
+
+/** Whether the version of a page that `page` shows was deleted from `mine`. */
+const isVersionGone = (page: Page, mine: Page): boolean => {
+  const open = openVariantId(page);
+  return open !== null && !getPageVariants(mine).some((variant) => variant.id === open);
+};
 
 /** An older agent rewrites this attribute on every table, also on the pages it was not asked about. */
 const withoutMethodButtons = (page: Page): Page =>
@@ -152,7 +179,9 @@ export function mergeGuiEdit({
   const pages: Page[] = [];
   const editedByUser = (id: string) => {
     const [mine, before] = [livePages.get(id), basePages.get(id)];
-    return Boolean(mine && before && !isBlank(mine) && !isUntouched(mine, before));
+    if (!mine || !before) return false;
+    const losesVersions = !replyPages.has(id) && !sameVersions(mine, before);
+    return losesVersions || (!isBlank(mine) && !isUntouched(mine, before));
   };
   const take = (id: string, page: Page | undefined) => {
     const mine = livePages.get(id);
@@ -168,12 +197,16 @@ export function mergeGuiEdit({
       }
     }
     changed.push(id);
-    if (page) pages.push(page);
+    if (page) pages.push(mine ? withVersionsOf(mine, page) : page);
   };
 
   for (const [id, page] of replyPages) {
     const [mine, before] = [livePages.get(id), basePages.get(id)];
     if (before && !mine) continue; // the user deleted it meanwhile
+    if (mine && isVersionGone(page, mine)) {
+      pages.push(mine);
+      continue;
+    }
     const isChanged = !mine || !before
       ? !mine || !changedPages || changedPages.includes(id)
       : changedPages

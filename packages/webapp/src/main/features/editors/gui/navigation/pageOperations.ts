@@ -187,6 +187,11 @@ export function movePage(editor: Editor, page: Page, by: -1 | 1): void {
 
 // ---- Deleting ---------------------------------------------------------------
 
+const removeLink = (link: PageNode): void => {
+  const wrapper = link.parent;
+  (wrapper?.tag === 'li' && wrapper.children.length === 1 ? wrapper : link).remove();
+};
+
 /** Deletes a page and its links in the menus, headers and footers of the others. */
 export function deletePage(editor: Editor, page: Page): void {
   editPages(editor, (contents) => {
@@ -194,10 +199,7 @@ export function deletePage(editor: Editor, page: Page): void {
     contents.filter((content) => content.page !== page).forEach(({ root }) =>
       descendants(root)
         .filter((node) => isLink(node) && isInShell(node) && pageOfLink(node.attributes) === page)
-        .forEach((link) => {
-          const wrapper = link.parent;
-          (wrapper?.tag === 'li' && wrapper.children.length === 1 ? wrapper : link).remove();
-        }));
+        .forEach(removeLink));
   });
   const pages = editor.Pages.getAll();
   if (editor.Pages.getSelected() === page) {
@@ -205,6 +207,30 @@ export function deletePage(editor: Editor, page: Page): void {
     editor.Pages.select(pages[index + 1] ?? pages[index - 1]);
   }
   editor.Pages.remove(page);
+}
+
+// ---- Edits of the assistant --------------------------------------------------
+
+/**
+ * Brings the menus of the stored versions in step with the pages after an edit of the assistant, which changes the open
+ * versions only. `before` are the pages it started from.
+ */
+export function followPagesInVersions(editor: Editor, before: Page[]): void {
+  const pages = editor.Pages.getAll();
+  const known = new Set(before.map((page) => page.getId()));
+  editPages(editor, (contents) => {
+    const stored = contents.filter((content) => content.isStored);
+    const pageOfLink = linkResolver(before);
+    stored.flatMap(({ root }) => descendants(root)).filter(isLink).forEach((link) => {
+      const old = pageOfLink(link.attributes);
+      const page = old && editor.Pages.get(old.getId());
+      if (old && !page && isInShell(link)) removeLink(link);
+      if (!old || !page || page.getName() === old.getName()) return;
+      if (link.attributes['data-navigate-to'] || link.attributes.href !== '/') pointLinkAt(link, page);
+      if (isInShell(link) && isPageName(link.text, old.getName())) link.setText(page.getName());
+    });
+    pages.filter((page) => !known.has(page.getId()) && !isRecordPage(page)).forEach((page) => addToMenus(stored, pages, page, page));
+  });
 }
 
 // ---- Use on all pages -------------------------------------------------------

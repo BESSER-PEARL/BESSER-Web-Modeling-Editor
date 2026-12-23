@@ -9,7 +9,8 @@ import { GuiEmptyState } from './GuiEmptyState';
 import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
+import { escapeHtml, openVersionsOf, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
+import { followPagesInVersions } from './navigation/pageOperations';
 import { CANVAS_CSS, CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents } from './registerAllComponents';
 import { BINDING_SETTINGS, isDataBindable, removeUnusedBinding } from './utils/dataBinding';
 import { ensureDesignSystemStyles } from './designSystem';
@@ -41,6 +42,7 @@ import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import {
   mergeGuiEdit, pageToShow, sameGuiPage, sameGuiPart, type GuiLoadRequest, type GuiLoadResult,
 } from '../../../shared/utils/guiAssistantEdit';
+import { BASE_SNAPSHOT_FIELD, getPageVariants, VARIANT_FIELD, VERSION_FIELDS } from '../../../shared/utils/buildWebAppVersions';
 import { setGuiFocusReader } from '../../../shared/services/guiFocus';
 import { buildDefaultScreens } from './defaultScreens';
 import { applyAdditions, fillPage, hasContent } from './screenAdditions';
@@ -61,12 +63,6 @@ import grapesjsLocaleLb from './i18n/grapesjsLocaleLb';
 // model because per-version web-app generation reads from project storage, not
 // the live editor. GrapesJS may already serialize these custom page attributes,
 // but we copy them explicitly to be robust regardless of its serializer.
-const VARIANT_PERSIST_FIELDS = [
-  'besserPageVariants',
-  'besserBaseSnapshot',
-  'besserActiveVariantId',
-] as const;
-
 function applyVariantFieldsToSerializedPages(
   editor: Editor,
   grapesData: GrapesJSProjectData,
@@ -80,10 +76,12 @@ function applyVariantFieldsToSerializedPages(
     (grapesData.pages ?? []).forEach((page: any) => {
       const live = page?.id ? byId.get(page.id) : undefined;
       if (!live) return;
-      VARIANT_PERSIST_FIELDS.forEach((field) => {
+      VERSION_FIELDS.forEach((field) => {
         const value = live.get?.(field);
         if (value !== undefined && value !== null) page[field] = value;
       });
+      // Without versions it would only double what the page holds, its pictures too.
+      if ([undefined, '[]'].includes(page[VARIANT_FIELD])) delete page[BASE_SNAPSHOT_FIELD];
     });
   } catch (err) {
     console.warn('[GraphicalUIEditor] Failed to persist variant fields:', err);
@@ -160,6 +158,9 @@ export async function loadAssistantGui(
       loaded.gui!.given.some((gui) => sameGuiPage(pageOf(gui, now.id), before)) &&
       sameGuiPage(pageOf(loaded.gui!.written, now.id), now));
 
+  // The edit goes to the version it was made for; the user may have opened another one since.
+  const wantedPages = mergeGuiEdit({ reply, base, live: currentGui(editor), changedPages: request.changedPages, isUntouched }).changed;
+  const versions = openVersionsOf(editor, reply, wantedPages);
   const live = currentGui(editor);
   const edit = { reply, base, live, changedPages: request.changedPages, isUntouched };
   let merged = mergeGuiEdit(edit);
@@ -181,12 +182,15 @@ export async function loadAssistantGui(
     }
   }
   // Nothing to load (an older agent also answers a refusal with the model): the undo history stays.
-  if (sameGuiPart(merged.model, live)) return { ok: true, keptPages };
+  if (sameGuiPart(merged.model, live)) {
+    versions.reopen();
+    return { ok: true, keptPages };
+  }
 
   // A copy: the live pages in it are also the undo.
   const model = structuredClone(merged.model);
   const selectedId = String(editor.Pages.getSelected()?.getId() ?? '');
-  const isWorking = Boolean(base) && !isUntouched(pageOf(live, selectedId) ?? {}, pageOf(base, selectedId) ?? {});
+  const isWorking = versions.pages.includes(selectedId) || (Boolean(base) && !isUntouched(pageOf(live, selectedId) ?? {}, pageOf(base, selectedId) ?? {}));
 
   // Only a component with both type 'text' and `editable` opens for typing on a double-click, and
   // loadProjectData takes the components as they are: mark them in the model, for the editor and the saved copy.
@@ -194,15 +198,18 @@ export async function loadAssistantGui(
   nameFormParts(model);
 
   const pages = editor.Pages;
-  pages.getAll().forEach((page: any) => pages.remove(page));
+  const before = [...pages.getAll()];
+  before.forEach((page: any) => pages.remove(page));
   editor.loadProjectData(structuredClone(model));
   prepareLoadedGui(editor);
+  followPagesInVersions(editor, before);
   const written = currentGui(editor);
   loaded.gui = { given: [merged.model, model], written };
 
   const added = merged.changed.filter((id) => !pageOf(live, id));
   const wanted = pageToShow(selectedId, merged.changed, added, isWorking, model.pages.map((page) => page.id));
   if (wanted) editor.Pages.select(wanted);
+  versions.reopen();
 
   // The undo stack now spans two unrelated documents — Ctrl+Z would
   // walk back into a mix of the old and new pages. Programmatic loads
@@ -216,13 +223,17 @@ export async function loadAssistantGui(
   if (project && diagram) {
     ProjectStorageRepository.updateDiagram(project.id, 'GUINoCodeDiagram', {
       ...diagram,
-      model: normalizeToGrapesJSProjectData(model),
+      model: currentGui(editor),
       lastUpdate: new Date().toISOString(),
     });
     guiTraceRecorderOf(editor).recordLoaded(project, diagram, request.source ?? 'assistant');
   }
   // As the editor writes it, so that an undo after another undo still knows the pages the user left alone.
-  return { ok: true, keptPages, undo: { model: live, base: written } };
+  const names = (gui: GrapesJSProjectData) => gui.pages.map((page) => page.name).sort();
+  const otherVersions = sameGuiPart(names(live), names(model)) // else only the menus follow, and they do in every version
+    ? model.pages.filter((page) => merged.changed.includes(page.id) && getPageVariants(page).length > 0).map((page) => page.name)
+    : [];
+  return { ok: true, keptPages, otherVersions, undo: { model: live, base: written } };
 }
 
 export const GraphicalUIEditor: React.FC = () => {
@@ -329,13 +340,10 @@ export const GraphicalUIEditor: React.FC = () => {
         window.dispatchEvent(new CustomEvent('wme:assistant-load-gui-model-done', { detail: result }));
       };
 
-      // Pre-generation sync: capture the active page's live canvas into its
-      // snapshot and persist the full model (incl. variant fields) to storage,
-      // so per-version web-app generation reads the latest content. Uses the
-      // event pattern (not window.editor, which is DEV-only) so it works in prod.
+      // Save what is on screen now, for a generation or a message to the assistant.
+      // Uses the event pattern (not window.editor, which is DEV-only) so it works in prod.
       const handleFlushForGeneration = () => {
         try {
-          editor.runCommand('personalization:flush-active');
           if (mountProject && mountDiagramId) saveToDiagram(editor, mountProject.id, mountDiagramId);
           window.dispatchEvent(
             new CustomEvent('wme:flush-gui-for-generation-done', { detail: { ok: true } }),
