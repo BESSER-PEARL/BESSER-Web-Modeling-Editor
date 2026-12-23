@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { reportError } from '../../shared/services/errors/reportError';
 import { Trans, useTranslation } from 'react-i18next';
@@ -32,6 +32,8 @@ import { BesserProject, InterfaceMode, PerspectiveSettings, SupportedDiagramType
 import { trackInterfaceChoice, trackProjectCreated } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure, type ProjectCreationSource } from '../../shared/services/analytics/events';
 import { FirstRunLanding } from './FirstRunLanding';
+import { reportTemplateError } from './reportTemplateError';
+import type { SoftwarePatternType } from './create-diagram-from-template-modal/software-pattern/software-pattern-types';
 import { repoSlug, saveProjectOnGithub } from './saveProjectOnGithub';
 import { clearHubGithubResume, peekHubGithubResume, stashHubGithubResume } from './hubGithubResume';
 import {
@@ -64,6 +66,10 @@ import { useImportDiagramToProject } from '../import';
 import { useGitHubAuth } from '../../shared/hooks/useGitHubAuth';
 import { RepoBrowser, type RepoChoice } from '../../shared/components/github/RepoBrowser';
 import { continueFromGithubRepo } from '../../shared/services/github/continueFromGithub';
+
+const TemplateLibraryDialog = React.lazy(() =>
+  import('./TemplateLibraryDialog').then((m) => ({ default: m.TemplateLibraryDialog })),
+);
 
 /** Steps the File menu can open the hub directly at (New / Open / Import Project). */
 export type ProjectHubOpenStep = 'create' | 'open' | 'import' | 'spreadsheet' | 'github';
@@ -168,6 +174,8 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   const [sdmxSource, setSdmxSource] = useState<SdmxSourceValue>(DEFAULT_SDMX_SOURCE);
   const sdmxProviders = useSdmxProviders(step === 'spreadsheet' && dataSource === 'sdmx');
   const [isBusy, setIsBusy] = useState(false);
+  const [openingExample, setOpeningExample] = useState<SoftwarePatternType | null>(null);
+  const [showAllExamples, setShowAllExamples] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
   const spreadsheetFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -384,6 +392,20 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     const firstRun = ProjectStorageRepository.getAllProjects().length === 0;
     trackInterfaceChoice(mode, firstRun ? 'first_run' : 'new_project', { remembered: remember });
     setStep('create');
+  };
+
+  // One click on an example: it opens as a new project, with nothing to fill in.
+  const handleOpenExample = async (type: SoftwarePatternType) => {
+    setOpeningExample(type);
+    try {
+      const { openTemplateAsProject } = await import('./openTemplateAsProject');
+      await openTemplateAsProject(type, loadProject);
+      closeWithProject();
+    } catch (error) {
+      reportTemplateError(error);
+    } finally {
+      setOpeningExample(null);
+    }
   };
 
   // "Back" on a hub sub-step. A step opened directly (from the File menu via
@@ -1049,6 +1071,11 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             onChoose={handleChooseInterface}
             onMoreOptions={() => setStep('start')}
             defaultRemember={readPreferredInterface() !== null}
+            examples={{
+              opening: openingExample,
+              onOpen: (type) => void handleOpenExample(type),
+              onSeeAll: () => setShowAllExamples(true),
+            }}
             github={{
               connected: isGithubAuthenticated,
               username: githubUsername ?? null,
@@ -1528,6 +1555,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
         onConfirm={handleConfirm}
         onCancel={handleCancel}
       />
+
+      {showAllExamples && (
+        <Suspense fallback={null}>
+          <TemplateLibraryDialog open onOpenChange={setShowAllExamples} onProjectOpened={closeWithProject} />
+        </Suspense>
+      )}
     </Dialog>
   );
 };

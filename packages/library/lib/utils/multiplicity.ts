@@ -1,3 +1,6 @@
+import type { Edge } from "@xyflow/react"
+import { supportsNavigability } from "./uml-association-navigability"
+
 /**
  * Parse a UML multiplicity string into an explicit {min, max} pair.
  * Accepts the range form ("1..1", "0..*", "2..5") and the UML shorthands:
@@ -57,3 +60,80 @@ export const erCardinalityToUML = (value: string | undefined): string => {
   const max = /^n$/i.test(rawMax) ? '*' : rawMax;
   return `${min}..${max}`;
 };
+
+type End = "source" | "target"
+const otherEnd = (end: End): End => (end === "source" ? "target" : "source")
+
+/**
+ * The end that has the `1` of a relation whose multiplicities nobody edited:
+ * the class it was drawn from, in a composition the whole (the diamond).
+ */
+const newRelationOneEnd = ({ type, data }: Edge): End | undefined => {
+  const drawnFrom = data?.multiplicitiesAsDrawn
+  if (drawnFrom !== "source" && drawnFrom !== "target") return undefined
+  return type === "ClassComposition" || type === "ClassAggregation" ? "target" : drawnFrom
+}
+
+/**
+ * Gives each relation whose multiplicities nobody edited
+ * (`data.multiplicitiesAsDrawn`) `1` and `0..*`, or `0..1` and `0..*` when
+ * - one of its classes takes part in a generalization, as parent or child, or
+ * - it is part of a circle of relations in which each class needs the next one:
+ *   none of them could get a first record.
+ *
+ * It reads only the relations as they are now, never the order they were drawn
+ * in. The diagram store runs it after every change of the edges. Returns
+ * `edges` itself when there is nothing to change.
+ */
+export const applyNewRelationMultiplicities = (edges: Edge[]): Edge[] => {
+  if (!edges.some(newRelationOneEnd)) return edges
+
+  const inherits = new Set(
+    edges.flatMap((e) => (e.type === "ClassInheritance" ? [e.source, e.target] : []))
+  )
+  /** The classes of which a record of each class needs one. */
+  const needs = new Map<string, Set<string>>()
+  for (const edge of edges) {
+    if (!supportsNavigability(edge.type)) continue
+    const one = newRelationOneEnd(edge)
+    for (const end of ["source", "target"] as const) {
+      const isNeeded = one
+        ? end === one && !inherits.has(edge.source) && !inherits.has(edge.target)
+        : // No multiplicity is 1 to the backend.
+          parseMultiplicity(String(edge.data?.[`${end}Multiplicity`] ?? ""))?.min !== "0"
+      const other = edge[otherEnd(end)]
+      if (isNeeded) needs.set(other, (needs.get(other) ?? new Set()).add(edge[end]))
+    }
+  }
+  const leadsTo = (from: string, to: string) => {
+    const seen = new Set([from])
+    // A Set also visits what is added while it is being read.
+    for (const id of seen) {
+      if (id === to) return true
+      needs.get(id)?.forEach((next) => seen.add(next))
+    }
+    return false
+  }
+
+  let changed = false
+  const next = edges.map((edge) => {
+    const one = newRelationOneEnd(edge)
+    if (!one) return edge
+    const { sourceMultiplicity, targetMultiplicity, multiplicitiesAsDrawn, ...rest } = edge.data!
+    // A generalization has none, and starts over when it becomes an association.
+    let data: Edge["data"] = rest
+    if (supportsNavigability(edge.type)) {
+      const isOptional =
+        inherits.has(edge.source) ||
+        inherits.has(edge.target) ||
+        leadsTo(edge[one], edge[otherEnd(one)])
+      const least = isOptional ? "0..1" : "1"
+      const [source, target] = one === "source" ? [least, "0..*"] : ["0..*", least]
+      if (sourceMultiplicity === source && targetMultiplicity === target) return edge
+      data = { ...rest, sourceMultiplicity: source, targetMultiplicity: target, multiplicitiesAsDrawn }
+    }
+    changed = true
+    return { ...edge, data }
+  })
+  return changed ? next : edges
+}

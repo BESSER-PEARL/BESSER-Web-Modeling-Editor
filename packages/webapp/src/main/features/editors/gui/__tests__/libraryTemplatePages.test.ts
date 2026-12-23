@@ -46,6 +46,8 @@ describe('pages of the bundled library project', () => {
   it('carry no BESSER heading or copyright line', () => {
     for (const page of data.pages) {
       expect(find(rootOf(page), 'h2').components[0].content).toBe('Library');
+      // A rename of the project reaches this header too (defaultScreens.ts).
+      expect(find(rootOf(page), 'h2')).toMatchObject({ classes: ['screen-app-name'], appName: 'Library' });
       expect(JSON.stringify(page)).not.toContain('All rights reserved');
     }
   });

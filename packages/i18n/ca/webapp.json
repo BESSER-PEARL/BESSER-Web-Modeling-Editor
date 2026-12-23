@@ -609,10 +609,8 @@
       "validationFailed": "La validació ha fallat",
       "noDiagram": "No hi ha cap diagrama per generar codi",
       "localDeploymentInProgress": "Desplegament local en curs… Això pot trigar uns minuts.",
-      "httpError": "Error HTTP! estat: {{status}}",
       "localDeploymentCompleted": "Desplegament local completat!",
       "accessApplicationAt": "Ara pots accedir a la teva aplicació a: ",
-      "unknownDeploymentError": "S'ha produït un error desconegut durant el desplegament",
       "noProjectAvailable": "No hi ha cap projecte disponible per a la generació de codi",
       "codeGenerationCompleted": "Generació de codi completada correctament",
       "requestTimedOut": "S'ha esgotat el temps d'espera de la sol·licitud. Torna-ho a provar.",
@@ -620,14 +618,14 @@
       "createOrLoadProject": "Crea o carrega un projecte abans de generar codi.",
       "couldNotSwitchToGui": "No s'ha pogut canviar al diagrama GUI per a la generació automàtica.",
       "guiEditorNotReady": "L'editor GUI no ha estat a punt a temps.",
-      "couldNotAutoGenerateGui": "No s'ha pogut generar automàticament el GUI a partir del diagrama de classes.",
+      "couldNotAutoGenerateGui": "No s'han pogut crear les pantalles a partir de les teves classes. Obre «Detalls» per veure per què i torna-ho a provar.",
       "guiDiagramEmpty": "No es pot generar l'aplicació web: el diagrama GUI està buit.",
       "openQuantumEditor": "Obre l'editor quàntic abans de generar codi Qiskit.",
       "openNnEditor": "Obre l'editor de diagrames de xarxa neuronal abans de generar codi de xarxa neuronal.",
       "switchToUmlDiagram": "Canvia a un diagrama UML per utilitzar aquest generador.",
       "noUmlEditor": "No hi ha cap instància de l'editor UML disponible. Obre primer un diagrama UML.",
       "switchToObjectOrUserDiagram": "Canvia a un diagrama d'objectes o un diagrama d'usuari per utilitzar el generador JSON Object.",
-      "generationFailed": "La generació ha fallat: {{error}}",
+      "generationFailed": "No s'ha pogut generar el codi. Torna-ho a provar.",
       "createOrLoadProjectValidate": "Crea o carrega un projecte abans de validar.",
       "comingSoon": "properament",
       "noDiagramToValidate": "No hi ha cap diagrama disponible per validar",
@@ -665,8 +663,7 @@
       "stepParsing": "S'està analitzant el diagrama…"
     },
     "dockerCompose": {
-      "invalidGovernanceTitle": "DSL de governança no vàlid",
-      "invalidGovernance": "Reviseu la política de governança de la comporta «{{gateway}}». Vegeu la consola del navegador per als detalls.",
+      "invalidGovernance": "La política de governança de la comporta «{{gateway}}» no és vàlida. Obre «Detalls» per veure per què i torna-ho a provar.",
       "deploymentDiagramRequired": "No s'ha trobat contingut al diagrama de desplegament: afegiu almenys un element abans de generar.",
       "noLinkedAgents": "Encara no hi ha cap agent enllaçat a un artefacte. Deriveu el diagrama de desplegament mitjançant BPMN → Component per connectar els contextos d'agent."
     },
@@ -980,7 +977,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Plantilla de projecte «{{name}}» carregada",
-        "loadFailed": "No s'ha pogut carregar la plantilla: {{error}}"
+        "loadFailed": "No s'ha pogut carregar la plantilla: {{error}}",
+        "unknownLink": "Aquest exemple no existeix."
       }
     },
     "toasts": {
@@ -991,6 +989,13 @@
       "eyebrow": "Benvingut a BESSER",
       "heading": "Com vols <em>començar</em>?",
       "subtitle": "Dos camins cap al mateix editor. Tria'n un per començar — pots canviar quan vulguis.",
+      "examples": {
+        "label": "O obre un exemple:",
+        "library": "App de biblioteca",
+        "museum": "Guia de museu",
+        "bugFixing": "Agents que corregeixen errors",
+        "seeAll": "Mostra-ho tot"
+      },
       "model": {
         "kicker": "Low-code · Visual",
         "illustration": "Un diagrama de classes UML",
@@ -4269,8 +4274,6 @@
       "noDiagramToValidate": "No hi ha cap diagrama per validar",
       "diagramEmpty": "El diagrama és buit. Afegeix-hi elements abans d'executar la comprovació de qualitat.",
       "validating": "S'està validant el diagrama…",
-      "timedOut": "La validació ha excedit el temps d'espera. És possible que el servidor estigui sobrecarregat.",
-      "validationFailed": "La validació ha fallat",
       "errorsLabel": "Errors de validació:",
       "warningsLabel": "Avisos:",
       "validConstraintsLabel": "Restriccions vàlides:",
@@ -4607,6 +4610,15 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "El servidor no pot fer servir aquest model tal com està. Obre «Detalls» per veure què cal canviar i torna-ho a provar.",
+      "tooLarge": "La sol·licitud és massa gran per al servidor. Fes servir un model o un fitxer més petit i torna-ho a provar.",
+      "tooMany": "Hi ha massa sol·licituds en aquest moment. Espera un minut i torna-ho a provar.",
+      "refused": "El servidor ha rebutjat aquesta sol·licitud. Obre «Detalls» per veure per què.",
+      "server": "Alguna cosa ha fallat al servidor. Torna-ho a provar. Si torna a passar, informa'n amb el text de «Detalls».",
+      "timeout": "El servidor ha trigat massa a respondre. Torna-ho a provar d'aquí a uns minuts.",
+      "details": "Detalls"
+    },
     "network": {
       "unreachable": "No s’ha pogut connectar amb el servidor. Comprova la connexió i torna-ho a provar."
     },

@@ -23,9 +23,18 @@ export interface EndLabelLayout {
   multiplicity?: LabelPos
 }
 
+interface Box {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
 export interface EdgeLabelLayout {
   source: EndLabelLayout
   target: EndLabelLayout
+  /** The areas the placed labels take. */
+  boxes?: Box[]
 }
 
 export interface EdgeLabelInput {
@@ -45,13 +54,6 @@ const ASCENT = 13
 const DESCENT = 4
 /** Gap between a label and the line it labels. */
 const LINE_GAP = 5
-
-interface Box {
-  x0: number
-  y0: number
-  x1: number
-  y1: number
-}
 
 const boxOf = (pos: LabelPos, width: number): Box => {
   const x0 = pos.anchor === "start" ? pos.x : pos.anchor === "end" ? pos.x - width : pos.x - width / 2
@@ -180,6 +182,20 @@ export const placeEdgeLabels = (
       segments.push([p, q, e.id])
     }
   }
+  const place = (box: Box) => {
+    placedIndex.insert(placed.length, box.x0, box.y0, box.x1, box.y1)
+    placed.push(box)
+  }
+  // An arrowhead or diamond covers a label like another label does.
+  for (const e of edges) {
+    for (const atSource of [true, false]) {
+      const half = ((atSource ? e.sourceMarkerLength : e.targetMarkerLength) ?? 0) / 2
+      const end = half && endInput(e.points, atSource, half * 2, "marker")
+      if (!end) continue
+      const [x, y] = [end.port.x + end.dir.x * half, end.port.y + end.dir.y * half]
+      place({ x0: x - half, y0: y - half, x1: x + half, y1: y + half })
+    }
+  }
   const out = new Map<string, EdgeLabelLayout>()
   const ordered = [...edges].sort((a, b) => a.id.localeCompare(b.id))
   for (const e of ordered) {
@@ -227,10 +243,8 @@ export const placeEdgeLabels = (
         if (!prev && best && best.cost < 1 + step * 0.6) break
       }
       if (best) {
-        for (const b of best.boxes) {
-          placedIndex.insert(placed.length, b.x0, b.y0, b.x1, b.y1)
-          placed.push(b)
-        }
+        best.boxes.forEach(place)
+        layout.boxes = [...(layout.boxes ?? []), ...best.boxes]
         const target = atSource ? layout.source : layout.target
         if (best.role) target.role = best.role
         if (best.mult) target.multiplicity = best.mult

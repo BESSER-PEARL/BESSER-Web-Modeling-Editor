@@ -20,8 +20,7 @@ import { validateDiagram } from '../../../shared/services/validation/validateDia
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
-import { buildDefaultScreens } from './defaultScreens';
-import { appDisplayName } from './utils/displayNames';
+import { appNameOf, buildDefaultScreens, followAppName } from './defaultScreens';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
@@ -265,6 +264,7 @@ export const GraphicalUIEditor: React.FC = () => {
       window.addEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
       window.addEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
       window.addEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
+      const stopFollowingAppName = followAppName(editor, mountDiagramId);
 
       // Empty-page state: re-check after anything that can add/remove components or switch pages.
       const updateEmptyState = () => {
@@ -349,6 +349,7 @@ export const GraphicalUIEditor: React.FC = () => {
         window.removeEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
         window.removeEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
         window.removeEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
+        stopFollowingAppName();
         editor.off('load page:select component:add component:remove', deferEmptyCheck);
         editor.off('block:drag:start', onBlockDragStart);
         editor.off('block:drag:stop', onBlockDragStop);
@@ -1341,7 +1342,10 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
   const traceRecorder = guiTraceRecorderOf(editor);
   traceRecorder.beginDerivation();
   try {
-    return await buildDefaultScreens(editor, classes, appDisplayName(project.name, classDiagramData?.title));
+    return await buildDefaultScreens(editor, classes, () => {
+      const current = ProjectStorageRepository.loadProject(project.id) ?? project;
+      return appNameOf(current, current.diagrams.GUINoCodeDiagram.find(({ id }) => id === activeGUI?.id));
+    });
   } finally {
     traceRecorder.endDerivation();
   }

@@ -609,10 +609,8 @@
       "validationFailed": "Validatioun feelgeschloen",
       "noDiagram": "Et ass keen Diagramm verfügbar, aus deem Code generéiert ka ginn.",
       "localDeploymentInProgress": "Lokalen Deployment am Gaang… Dat kann e puer Minutten daueren.",
-      "httpError": "HTTP-Feeler! Status: {{status}}",
       "localDeploymentCompleted": "Lokalen Deployment ofgeschloss!",
       "accessApplicationAt": "Dir kënnt elo op Är Applikatioun zougräifen op: ",
-      "unknownDeploymentError": "Onbekannte Feeler beim Deployment opgetrueden",
       "noProjectAvailable": "Kee Projet fir d'Code-Generéierung verfügbar",
       "codeGenerationCompleted": "Code-Generéierung erfollegräich ofgeschloss",
       "requestTimedOut": "Ufro huet d'Grenzzäit iwwerschratt. Probéiert w.e.g. nach eng Kéier.",
@@ -620,14 +618,14 @@
       "createOrLoadProject": "Erstellt oder lued e Projet ier Dir Code generéiert.",
       "couldNotSwitchToGui": "Konnt net op de GUI-Diagramm fir d'Auto-Generéierung wiesselen.",
       "guiEditorNotReady": "GUI-Editor war net rechtzäiteg prett.",
-      "couldNotAutoGenerateGui": "Konnt GUI net automatesch aus dem Klassendiagramm generéieren.",
+      "couldNotAutoGenerateGui": "D'Schiermer konnten net aus Äre Klassen erstallt ginn. Maacht „Detailer“ op, fir de Grond ze gesinn, a probéiert nach eng Kéier.",
       "guiDiagramEmpty": "Web-Applikatioun kann net generéiert ginn: GUI-Diagramm ass eidel.",
       "openQuantumEditor": "Maacht de Quantum-Editor op ier Dir Qiskit-Code generéiert.",
       "openNnEditor": "Maacht den NN-Diagramm-Editor op ier Dir neuronalen Netzwierk-Code generéiert.",
       "switchToUmlDiagram": "Wiesselt op en UML-Diagramm fir dëse Generator ze benotzen.",
       "noUmlEditor": "Keng UML-Editor-Instanz verfügbar. Maacht fir d'éischt e UML-Diagramm op.",
       "switchToObjectOrUserDiagram": "Wiesselt op en Object-Diagramm oder User-Diagramm fir de JSON-Object-Generator ze benotzen.",
-      "generationFailed": "Generéierung feelgeschloen: {{error}}",
+      "generationFailed": "De Code konnt net generéiert ginn. Probéiert w.e.g. nach eng Kéier.",
       "createOrLoadProjectValidate": "Erstellt oder lued e Projet ier Dir validéiert.",
       "comingSoon": "geschwë verfügbar",
       "noDiagramToValidate": "Kee Diagramm verfügbar fir ze validéieren",
@@ -665,8 +663,7 @@
       "stepParsing": "Diagramm gëtt analyséiert…"
     },
     "dockerCompose": {
-      "invalidGovernanceTitle": "Ongëlteg Governance-DSL",
-      "invalidGovernance": "Kontrolléiert d'Governance-Politik um Gateway „{{gateway}}“. Detailer an der Browser-Konsol.",
+      "invalidGovernance": "D'Governance-Politik um Gateway „{{gateway}}“ ass ongëlteg. Maacht „Detailer“ op, fir de Grond ze gesinn, a probéiert nach eng Kéier.",
       "deploymentDiagramRequired": "Keen Inhalt am Deployment-Diagramm fonnt – setzt op d'mannst een Element derbäi, ier Dir generéiert.",
       "noLinkedAgents": "Nach keen Agent ass mat engem Artefakt verlinkt. Leet d'Deployment-Diagramm iwwer BPMN → Komponent of, fir d'Agent-Kontexter ze verbannen."
     },
@@ -980,7 +977,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Projet-Template \"{{name}}\" gelueden",
-        "loadFailed": "Template konnt net geluede ginn: {{error}}"
+        "loadFailed": "Template konnt net geluede ginn: {{error}}",
+        "unknownLink": "Dëst Beispill gëtt et net."
       }
     },
     "toasts": {
@@ -991,6 +989,13 @@
       "eyebrow": "Wëllkomm bei BESSER",
       "heading": "Wéi wëllt Dir <em>ufänken</em>?",
       "subtitle": "Zwee Weeër an deeselwechten Editor. Wielt ee fir unzefänken — Dir kënnt ëmmer wiesselen.",
+      "examples": {
+        "label": "Oder maacht e Beispill op:",
+        "library": "Bibliothéiks-App",
+        "museum": "Musée-Guide",
+        "bugFixing": "Agente fir Feelerbehiewung",
+        "seeAll": "Alles weisen"
+      },
       "model": {
         "kicker": "Low-Code · Visuell",
         "illustration": "En UML-Klassendiagramm",
@@ -4269,8 +4274,6 @@
       "noDiagramToValidate": "Keen Diagramm fir ze validéieren",
       "diagramEmpty": "Den Diagramm ass eidel. Füügt Elementer bäi ier Dir d'Qualitéitskontroll ausféiert.",
       "validating": "Den Diagramm gëtt validéiert…",
-      "timedOut": "D'Validéierung huet d'Zäitlimit iwwerschratt. De Backend ass villäicht iwwerlaascht.",
-      "validationFailed": "Validéierung feelgeschloen",
       "errorsLabel": "Validéierungsfeeler:",
       "warningsLabel": "Warnungen:",
       "validConstraintsLabel": "Gülteg Contrainten:",
@@ -4607,15 +4610,24 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "De Server kann dëse Modell esou net benotzen. Maacht „Detailer“ op, fir ze gesinn, wat ze änneren ass, a probéiert nach eng Kéier.",
+      "tooLarge": "D'Ufro ass ze grouss fir de Server. Benotzt e méi klenge Modell oder e méi klenge Fichier a probéiert nach eng Kéier.",
+      "tooMany": "Am Moment ginn et ze vill Ufroen. Waart eng Minutt a probéiert nach eng Kéier.",
+      "refused": "De Server huet dës Ufro refuséiert. Maacht „Detailer“ op, fir de Grond ze gesinn.",
+      "server": "Um Server ass eppes schifgaangen. Probéiert nach eng Kéier. Wann et nees geschitt, mellt et mam Text ënner „Detailer“.",
+      "timeout": "De Server huet ze laang net geäntwert. Probéiert an e puer Minutten nach eng Kéier.",
+      "details": "Detailer"
+    },
     "network": {
-      "unreachable": "De Server ass net erreechbar. Kontrolléier deng Verbindung a probéier nach eng Kéier."
+      "unreachable": "De Server ass net erreechbar. Kontrolléiert Är Verbindung a probéiert nach eng Kéier."
     },
     "aiRequest": {
-      "signIn": "Dës Funktioun benotzt d’KI vum Server. Logg dech bei GitHub an, fir se ze benotzen, a probéier dann nach eng Kéier.",
-      "sessionExpired": "Deng GitHub-Sessioun ass ofgelaf. Logg dech nees bei GitHub an a probéier nach eng Kéier.",
-      "signInNotSetUp": "Dës Funktioun benotzt d’KI vum Server, mee d’Umeldung mat GitHub ass op dësem Server net ageriicht. Fro den Administrateur, {{setting}} op true ze setzen.",
-      "tooLarge": "D’Ufro ass ze grouss. Kierz den Inhalt a probéier nach eng Kéier.",
-      "rateLimited": "Du hues d’Limitt fir KI-Ufroen erreecht. Probéier méi spéit nach eng Kéier."
+      "signIn": "Dës Funktioun benotzt d’KI vum Server. Loggt Iech bei GitHub an, fir se ze benotzen, a probéiert dann nach eng Kéier.",
+      "sessionExpired": "Är GitHub-Sessioun ass ofgelaf. Loggt Iech nees bei GitHub an a probéiert nach eng Kéier.",
+      "signInNotSetUp": "Dës Funktioun benotzt d’KI vum Server, mee d’Umeldung mat GitHub ass op dësem Server net ageriicht. Frot den Administrateur, {{setting}} op true ze setzen.",
+      "tooLarge": "D’Ufro ass ze grouss. Kierzt den Inhalt a probéiert nach eng Kéier.",
+      "rateLimited": "Dir hutt d’Limitt fir KI-Ufroen erreecht. Probéiert méi spéit nach eng Kéier."
     }
   },
   "interDiagram": {

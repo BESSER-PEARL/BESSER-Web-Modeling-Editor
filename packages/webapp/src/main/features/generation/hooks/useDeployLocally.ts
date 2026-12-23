@@ -1,12 +1,12 @@
 import { useCallback } from 'react';
 import { BesserEditor } from '@besser/wme';
-import { toast, Id } from 'react-toastify';
+import { toast } from 'react-toastify';
+import { describeRequestFailure } from '../../../shared/services/errors/describeRequestFailure';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { useTranslation } from 'react-i18next';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { confirmValidationWarnings } from '../../../shared/services/validation/confirmValidationWarnings';
 import { deployApp } from '../../../shared/api/generation';
-import { ApiError } from '../../../shared/api/api-client';
 import { prepareAgentModelForBackend } from '../../../shared/utils/projectExportUtils';
 import { elapsedMs, errorProperties, track } from '../../../shared/services/analytics/events';
 import React from 'react';
@@ -29,9 +29,9 @@ export const useDeployLocally = () => {
     async (editor: BesserEditor, generatorType: string, diagramTitle: string, config?: GeneratorConfig[keyof GeneratorConfig]): Promise<void> => {
       
       // Validate diagram before generation
-      const validationResult = await validateDiagram(editor, diagramTitle);
+      const validationResult = await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true });
       if (!validationResult.isValid) {
-        reportError(validationResult.message || t('generation.toasts.validationFailed'));
+        // The check has told the user what is wrong.
         // `failure` is set when the validation request itself failed, not the model.
         const reason = validationResult.failure !== undefined ? 'request' : 'validation';
         track('local_deploy_blocked', { generator_type: generatorType, reason });
@@ -95,25 +95,8 @@ export const useDeployLocally = () => {
         track('local_deploy_succeeded', { duration_ms: elapsedMs(startedAt) });
       } catch (error) {
         track('local_deploy_failed', { duration_ms: elapsedMs(startedAt), ...errorProperties(error) });
-        if (error instanceof ApiError) {
-          console.error('Response not OK:', error.status, error.message);
-          // Update the toast to an error state
-          reportError(
-            error.detail && (error.status === 400 || error.status === 500)
-              ? error.detail
-              : t('generation.toasts.httpError', { status: error.status }),
-            { updateToast: toastId, isLoading: false, autoClose: 5000, error },
-          );
-          return;
-        }
-
-        let errorMessage = t('generation.toasts.unknownDeploymentError');
-        if (error instanceof Error) {
-          errorMessage = error.message;
-        }
-
-        // Update the toast to error
-        reportError(errorMessage, { updateToast: toastId, isLoading: false, autoClose: 5000, error });
+        console.error('Local deployment failed:', error);
+        reportError(describeRequestFailure(error), { updateToast: toastId, isLoading: false, autoClose: 12000, error });
       }
     },
     [t]

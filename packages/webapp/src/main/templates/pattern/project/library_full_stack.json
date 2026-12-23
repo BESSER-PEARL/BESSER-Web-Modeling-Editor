@@ -3,7 +3,7 @@
     "id": "project_1778067071085_63id4cn1x",
     "type": "Project",
     "schemaVersion": 5,
-    "name": "Library (Full Stack)",
+    "name": "Library",
     "description": "A library management system: class diagram, agent and GUI no-code page (with the agent component) wired together.",
     "owner": "BESSER User",
     "createdAt": "2026-05-06T11:31:11.085Z",
@@ -1251,6 +1251,10 @@
                                 {
                                   "tagName": "h2",
                                   "type": "text",
+                                  "classes": [
+                                    "screen-app-name"
+                                  ],
+                                  "appName": "Library",
                                   "attributes": {
                                     "id": "i7thg"
                                   },
@@ -1638,6 +1642,10 @@
                                 {
                                   "tagName": "h2",
                                   "type": "text",
+                                  "classes": [
+                                    "screen-app-name"
+                                  ],
+                                  "appName": "Library",
                                   "attributes": {
                                     "id": "iopqh"
                                   },
@@ -1966,6 +1974,10 @@
                                 {
                                   "tagName": "h2",
                                   "type": "text",
+                                  "classes": [
+                                    "screen-app-name"
+                                  ],
+                                  "appName": "Library",
                                   "attributes": {
                                     "id": "i3xv3"
                                   },

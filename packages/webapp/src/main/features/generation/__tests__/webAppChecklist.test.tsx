@@ -4,7 +4,8 @@
  */
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { toast } from 'react-toastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createDefaultProject, getActiveDiagram, type BesserProject } from '../../../shared/types/project';
@@ -47,11 +48,11 @@ function openDialog({ nodes = [] as unknown[], components = [] as unknown[] } = 
   project.current = created;
 
   const Harness = () => {
-    const { configState } = useGeneratorExecution(undefined);
+    const { configState, isGenerating } = useGeneratorExecution(undefined);
     return (
       <>
         <button onClick={() => configState.setConfigDialog('web_app_checklist')}>open</button>
-        <GeneratorConfigDialogs {...configState} isLocalEnvironment={false} />
+        <GeneratorConfigDialogs {...configState} isGenerating={isGenerating} isLocalEnvironment={false} />
       </>
     );
   };
@@ -97,6 +98,25 @@ describe('Web Application checklist', () => {
     expect(autoGenerate).toHaveBeenCalledTimes(1);
     expect(switchDiagramType).toHaveBeenCalledWith({ diagramType: 'GUINoCodeDiagram' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('waits for the screens of a large model, which take longer than half a minute', async () => {
+    vi.useFakeTimers();
+    try {
+      const created = openDialog({ nodes: [node('c1', 'Cake')] });
+      autoGenerate.mockImplementationOnce(() => { setTimeout(() => autoGenerate(created), 90_000); });
+      fireEvent.click(screen.getByRole('button', { name: 'Create screens and generate' }));
+
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Generating…' })).toBeDisabled();
+
+      await act(() => vi.advanceTimersByTimeAsync(31_000));
+      expect(generateFromProject).toHaveBeenCalledTimes(1);
+      expect(toast.error).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not replace a page that got content after the dialog was opened', async () => {

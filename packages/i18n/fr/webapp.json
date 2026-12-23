@@ -609,10 +609,8 @@
       "validationFailed": "Échec de la validation",
       "noDiagram": "Aucun diagramme pour générer du code",
       "localDeploymentInProgress": "Déploiement local en cours… Cela peut prendre quelques minutes.",
-      "httpError": "Erreur HTTP ! statut : {{status}}",
       "localDeploymentCompleted": "Déploiement local terminé !",
       "accessApplicationAt": "Vous pouvez maintenant accéder à votre application à : ",
-      "unknownDeploymentError": "Erreur inconnue survenue lors du déploiement",
       "noProjectAvailable": "Aucun projet disponible pour la génération de code",
       "codeGenerationCompleted": "Génération de code terminée avec succès",
       "requestTimedOut": "Délai de la requête dépassé. Veuillez réessayer.",
@@ -620,14 +618,14 @@
       "createOrLoadProject": "Créez ou chargez un projet avant de générer du code.",
       "couldNotSwitchToGui": "Impossible de passer au diagramme GUI pour l'auto-génération.",
       "guiEditorNotReady": "L'éditeur GUI n'a pas été prêt à temps.",
-      "couldNotAutoGenerateGui": "Impossible de générer automatiquement le GUI à partir du diagramme de classes.",
+      "couldNotAutoGenerateGui": "Les écrans n'ont pas pu être créés à partir de vos classes. Ouvrez « Détails » pour voir pourquoi, puis réessayez.",
       "guiDiagramEmpty": "Impossible de générer l'application web : le diagramme GUI est vide.",
       "openQuantumEditor": "Ouvrez l'éditeur Quantum avant de générer du code Qiskit.",
       "openNnEditor": "Ouvrez l'éditeur de diagramme NN avant de générer du code de réseau de neurones.",
       "switchToUmlDiagram": "Passez à un diagramme UML pour utiliser ce générateur.",
       "noUmlEditor": "Aucune instance d'éditeur UML disponible. Ouvrez d'abord un diagramme UML.",
       "switchToObjectOrUserDiagram": "Passez à un diagramme d'objets ou un diagramme utilisateur pour utiliser le générateur JSON Object.",
-      "generationFailed": "Échec de la génération : {{error}}",
+      "generationFailed": "Le code n'a pas pu être généré. Réessayez.",
       "createOrLoadProjectValidate": "Créez ou chargez un projet avant de valider.",
       "comingSoon": "bientôt disponible",
       "noDiagramToValidate": "Aucun diagramme disponible pour la validation",
@@ -665,8 +663,7 @@
       "stepParsing": "Analyse du diagramme…"
     },
     "dockerCompose": {
-      "invalidGovernanceTitle": "DSL de gouvernance invalide",
-      "invalidGovernance": "Vérifiez la politique de gouvernance de la passerelle « {{gateway}} ». Voir la console du navigateur pour les détails.",
+      "invalidGovernance": "La politique de gouvernance de la passerelle « {{gateway}} » n'est pas valide. Ouvrez « Détails » pour voir pourquoi, puis réessayez.",
       "deploymentDiagramRequired": "Aucun contenu dans le diagramme de déploiement — ajoutez au moins un élément avant de générer.",
       "noLinkedAgents": "Aucun agent n'est encore lié à un artefact. Dérivez le diagramme de déploiement via BPMN → Composant pour relier les contextes d'agent."
     },
@@ -980,7 +977,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Modèle de projet « {{name}} » chargé",
-        "loadFailed": "Échec du chargement du modèle : {{error}}"
+        "loadFailed": "Échec du chargement du modèle : {{error}}",
+        "unknownLink": "Cet exemple n'existe pas."
       }
     },
     "toasts": {
@@ -991,6 +989,13 @@
       "eyebrow": "Bienvenue sur BESSER",
       "heading": "Comment voulez-vous <em>commencer</em> ?",
       "subtitle": "Deux chemins vers le même éditeur. Choisissez-en un pour commencer — vous pourrez changer à tout moment.",
+      "examples": {
+        "label": "Ou ouvrez un exemple :",
+        "library": "Application de bibliothèque",
+        "museum": "Guide de musée",
+        "bugFixing": "Agents de correction de bugs",
+        "seeAll": "Tout voir"
+      },
       "model": {
         "kicker": "Low-code · Visuel",
         "illustration": "Un diagramme de classes UML",
@@ -4269,8 +4274,6 @@
       "noDiagramToValidate": "Aucun diagramme à valider",
       "diagramEmpty": "Le diagramme est vide. Ajoutez des éléments avant de lancer le contrôle qualité.",
       "validating": "Validation du diagramme…",
-      "timedOut": "La validation a expiré. Le backend est peut-être surchargé.",
-      "validationFailed": "Échec de la validation",
       "errorsLabel": "Erreurs de validation :",
       "warningsLabel": "Avertissements :",
       "validConstraintsLabel": "Contraintes valides :",
@@ -4607,6 +4610,15 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "Le serveur ne peut pas utiliser ce modèle tel quel. Ouvrez « Détails » pour voir ce qu’il faut modifier, puis réessayez.",
+      "tooLarge": "La requête est trop volumineuse pour le serveur. Utilisez un modèle ou un fichier plus petit, puis réessayez.",
+      "tooMany": "Il y a trop de requêtes en ce moment. Attendez une minute, puis réessayez.",
+      "refused": "Le serveur a refusé cette requête. Ouvrez « Détails » pour voir pourquoi.",
+      "server": "Un problème est survenu sur le serveur. Réessayez. Si cela se reproduit, signalez-le avec le texte sous « Détails ».",
+      "timeout": "Le serveur a mis trop de temps à répondre. Réessayez dans quelques minutes.",
+      "details": "Détails"
+    },
     "network": {
       "unreachable": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
     },
