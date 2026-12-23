@@ -1901,7 +1901,9 @@
       "transitionsRemoved": "També s'han eliminat, perquè la seva intenció ja no existeix: {{transitions}}.",
       "unnamedLink": "(sense nom)",
       "severalLinks": "Hi ha més d'una connexió que coincideix: {{names}}. Indica quina.",
-      "linkNotFound": "No hi ha cap connexió «{{wanted}}» entre «{{source}}» i «{{target}}», només: {{names}}."
+      "linkNotFound": "No hi ha cap connexió «{{wanted}}» entre «{{source}}» i «{{target}}», només: {{names}}.",
+      "linkGone": "Aquesta connexió ja no és al diagrama.",
+      "sameNameLinks": "Hi ha diverses connexions que coincideixen i són iguals: {{name}}. Canvia la que vulguis al llenç."
     }
   },
   "deploy": {

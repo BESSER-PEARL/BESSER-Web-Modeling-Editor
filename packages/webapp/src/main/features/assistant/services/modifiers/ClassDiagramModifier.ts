@@ -616,9 +616,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     let matchedEdge: BesserEdge | undefined;
 
     if (target.relationshipId) {
-      matchedEdge = edges.find((e) => e.id === target.relationshipId);
-    }
-    if (!matchedEdge) {
+      matchedEdge = ModifierHelpers.linkById(model, target.relationshipId);
+    } else {
       matchedEdge = this.findRelationship(
         model,
         changes.sourceClass || target.sourceClass || target.className,
@@ -672,8 +671,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (endpoints && !attributeId && !attributeName && !methodId && !methodName) {
       const edgeList: BesserEdge[] = Array.isArray(m.edges) ? m.edges : [];
       const resolvedRelId =
-        relationshipId && edgeList.some((e) => e.id === relationshipId)
-          ? relationshipId
+        relationshipId
+          ? ModifierHelpers.linkById(model, relationshipId).id
           : this.findRelationship(
               // An arrow label ("Book → BookCopy") gives the ends, not a name.
               model, endpoints.source, endpoints.target, modification.target.sourceClass ? relationshipName : null,
@@ -730,8 +729,9 @@ export class ClassDiagramModifier implements DiagramModifier {
     // Remove relationship: by id, else the one with that name
     if (relationshipId || relationshipName) {
       const edgeList: BesserEdge[] = m.edges ?? [];
-      const byId = relationshipId ? edgeList.find((e) => e.id === relationshipId) : undefined;
-      const doomed = byId ?? this.findRelationship(model, null, null, relationshipName);
+      const doomed = relationshipId
+        ? ModifierHelpers.linkById(model, relationshipId)
+        : this.findRelationship(model, null, null, relationshipName);
       if (doomed) m.edges = edgeList.filter((e) => e !== doomed);
       return model;
     }

@@ -1901,7 +1901,9 @@
       "transitionsRemoved": "Also removed, because their intent is gone: {{transitions}}.",
       "unnamedLink": "(no name)",
       "severalLinks": "More than one connection fits: {{names}}. Say which one you mean.",
-      "linkNotFound": "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}."
+      "linkNotFound": "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}.",
+      "linkGone": "That connection is no longer in the diagram.",
+      "sameNameLinks": "Several connections fit and look the same: {{name}}. Change the one you mean on the canvas."
     }
   },
   "deploy": {

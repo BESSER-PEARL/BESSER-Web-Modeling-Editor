@@ -1901,7 +1901,9 @@
       "transitionsRemoved": "Également supprimées, car leur intention n'existe plus : {{transitions}}.",
       "unnamedLink": "(sans nom)",
       "severalLinks": "Plusieurs connexions correspondent : {{names}}. Précisez laquelle.",
-      "linkNotFound": "Il n'y a pas de connexion « {{wanted}} » entre « {{source}} » et « {{target}} », seulement : {{names}}."
+      "linkNotFound": "Il n'y a pas de connexion « {{wanted}} » entre « {{source}} » et « {{target}} », seulement : {{names}}.",
+      "linkGone": "Cette connexion n'est plus dans le diagramme.",
+      "sameNameLinks": "Plusieurs connexions correspondent et se ressemblent : {{name}}. Modifiez celle que vous voulez sur le canevas."
     }
   },
   "deploy": {

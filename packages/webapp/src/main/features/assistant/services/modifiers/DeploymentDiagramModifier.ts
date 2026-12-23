@@ -182,15 +182,18 @@ export class DeploymentDiagramModifier implements DiagramModifier {
   }
 
   private removeDependency(model: BESSERModel, m: ModelModification): BESSERModel {
+    if (m.target?.relationshipId) {
+      const gone = ModifierHelpers.linkById(model, m.target.relationshipId);
+      model.edges = ModifierHelpers.edges(model).filter((e: BesserEdge) => e !== gone);
+      return model;
+    }
     const source = ModifierHelpers.resolveNodeRef(model, m.changes.source, DEPLOY_TYPES);
     const target = ModifierHelpers.resolveNodeRef(model, m.changes.target, DEPLOY_TYPES);
     const links = ModifierHelpers.edges(model).filter((e) => e.source === source?.id && e.target === target?.id);
     if (!source || !target || links.length === 0) {
       throw new Error(`No dependency from '${m.changes.source ?? ''}' to '${m.changes.target ?? ''}' found.`);
     }
-    const edge =
-      links.find((e) => e.id === m.target?.relationshipId) ??
-      ModifierHelpers.pickLabelled(links, source, target, m.changes.label);
+    const edge = ModifierHelpers.pickLabelled(links, source, target, m.changes.label);
     model.edges = ModifierHelpers.edges(model).filter((e: BesserEdge) => e.id !== edge.id);
     return model;
   }

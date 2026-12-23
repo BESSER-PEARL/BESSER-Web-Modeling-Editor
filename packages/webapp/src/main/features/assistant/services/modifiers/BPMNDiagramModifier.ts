@@ -505,8 +505,9 @@ export class BPMNDiagramModifier implements DiagramModifier {
   private removeFlow(model: BESSERModel, m: ModelModification): BESSERModel {
     const mm = model as any;
     const flowId = m.target.flowId || m.target.transitionId;
-    if (flowId && ModifierHelpers.findEdgeById(model, flowId)) {
-      mm.edges = (mm.edges ?? []).filter((e: BesserEdge) => e.id !== flowId);
+    if (flowId) {
+      const flow = ModifierHelpers.linkById(model, flowId);
+      mm.edges = mm.edges.filter((e: BesserEdge) => e !== flow);
       return model;
     }
     const source = this.resolveNode(model, m.changes.source);

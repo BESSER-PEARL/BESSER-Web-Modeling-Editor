@@ -11,6 +11,7 @@ import { BPMNDiagramModifier } from '../modifiers/BPMNDiagramModifier';
 import { ClassDiagramModifier } from '../modifiers/ClassDiagramModifier';
 import { ComponentDiagramModifier } from '../modifiers/ComponentDiagramModifier';
 import { DeploymentDiagramModifier } from '../modifiers/DeploymentDiagramModifier';
+import { ObjectDiagramModifier } from '../modifiers/ObjectDiagramModifier';
 import { StateMachineModifier } from '../modifiers/StateMachineModifier';
 import { applyChange } from '../modifiers/applyChange';
 
@@ -94,6 +95,68 @@ describe.each(CASES)('$label', ({ modifier, action, model, target, changes, id, 
     expect(applied).toBe(true);
     expect(edge(after, 'e2')).not.toEqual(edge(model, 'e2'));
   });
+
+  it('changes no other link when the one with its id is gone', () => {
+    const left = { ...model, edges: [model.edges[0]] };
+    const by = { ...name, target: { ...name.target, [id]: 'e2' } };
+    const { model: after, applied } = apply(by, left);
+    expect(applied).toBe(false);
+    expect(after).toEqual(left);
+  });
+
+  it('removes one link when the same removal comes twice', () => {
+    if (!action.startsWith('remove')) return;
+    const change = { action, target: { ...target, ...name.target, [id]: 'e2' }, changes: { ...changes, ...name.changes } } as any;
+    const once = applyChange(modifier, model, model, change);
+    const twice = applyChange(modifier, model, once.model, change);
+    expect(twice.applied).toBe(true);
+    expect((twice.model as any).edges.map((e: any) => e.id)).toEqual(['e1']);
+  });
+});
+
+describe('the closest spelling wins', () => {
+  const pick = (first: any, second: any, transitionName: string) => {
+    const model = diagram('StateMachineDiagram', 'State', 'StateTransition', first, second);
+    const { model: after } = applyChange(new StateMachineModifier(), model, model, {
+      action: 'remove_transition', target: { ...states, transitionName }, changes: null } as any);
+    return (after as any).edges.map((e: any) => e.id);
+  };
+
+  it.each([
+    [{ name: 'approve' }, { name: 'approve', guard: 'x' }, 'approve', 'e2'],
+    [{ name: 'approve' }, { name: 'approve', guard: 'x' }, 'Approve [x]', 'e1'],
+    [{ name: 'Approve' }, { name: 'approve' }, 'approve', 'e1'],
+  ])('%j beside %j, "%s"', (first, second, wanted, left) => {
+    expect(pick(first, second, wanted)).toEqual([left]);
+  });
+});
+
+describe('the only link, called by another name', () => {
+  const remove = (modifier: any, model: any, change: any) => {
+    const single = { ...model, edges: [model.edges[0]] };
+    return applyChange(modifier, single, single, { target: {}, ...change });
+  };
+  const objects = diagram('ObjectDiagram', 'objectName', 'ObjectLink', { name: 'likes' }, {});
+  const link = { action: 'remove_element', target: { sourceObject: 'Review', targetObject: 'Done' } };
+  const flow = (label: string) => ({ action: 'remove_flow', changes: { ...ends, label } });
+
+  it.each([
+    ['object link', new ObjectDiagramModifier(), objects, { ...link, changes: { relationshipType: 'knows' } }],
+    ['BPMN flow', new BPMNDiagramModifier(), diagram('BPMN', 'bpmnTask', 'BPMNSequenceFlow', named.first, {}), flow('reject')],
+  ])('keeps a named %s', (_kind, modifier, model, change) => {
+    expect(remove(modifier, model, change).applied).toBe(false);
+  });
+
+  it('takes one without a name', () => {
+    expect(remove(new BPMNDiagramModifier(), diagram('BPMN', 'bpmnTask', 'BPMNSequenceFlow', {}, {}), flow('yes')).applied).toBe(true);
+  });
+});
+
+it('sends links that look the same to the canvas', () => {
+  const model = diagram('BPMN', 'bpmnTask', 'BPMNSequenceFlow', {}, {});
+  const { skipped } = applyChange(new BPMNDiagramModifier(), model, model, { action: 'remove_flow', target: {}, changes: ends } as any);
+  expect(skipped).toContain('canvas');
+  expect(skipped).not.toContain('(no name), (no name)');
 });
 
 describe('a name that no link between the two states has', () => {
