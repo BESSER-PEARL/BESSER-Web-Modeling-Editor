@@ -735,9 +735,8 @@ export function useModelInjection({
                 }
                 const outcome = applyChange(modifier, modelBefore, modifiedModel, mod as ModelModification);
                 modifiedModel = outcome.model;
-                if (outcome.applied) {
-                  appliedActions.push(mod.action);
-                } else {
+                if (outcome.applied) appliedActions.push(mod.action);
+                if (!outcome.applied || outcome.skipped) {
                   // With the reason: which element was not found, or what is not supported.
                   failedActions.push(outcome.skipped ? `${mod.action} (${outcome.skipped})` : mod.action);
                 }
@@ -798,6 +797,9 @@ export function useModelInjection({
               const modifiedModel = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
               const outcome = applyChange(modifier, modifiedModel, modifiedModel, command.modification as ModelModification);
               if (!outcome.applied) throw new Error(outcome.skipped || 'modify_model did not apply the modification');
+              if (outcome.skipped) {
+                toast.warning(describeSkippedChanges(1, [`${command.modification.action} (${outcome.skipped})`]));
+              }
               newModel = outcome.model;
             } else if (command.modification) {
               throw new Error('modify_model payload is missing required action or target fields');

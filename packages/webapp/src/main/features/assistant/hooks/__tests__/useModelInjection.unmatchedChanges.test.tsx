@@ -1,6 +1,9 @@
 /**
  * Removing something the diagram does not hold (a misspelled name) changed nothing, and the chat
  * still said it was done, with no notice.
+ *
+ * A rename sent together with a new container was dropped with the refused move, and naming the
+ * container the element is in was refused when the same request had renamed that container.
  */
 import { act, renderHook } from '@testing-library/react';
 import { toast } from 'react-toastify';
@@ -126,5 +129,68 @@ describe('removing what is not in the diagram', () => {
     );
     expect(result.model.nodes[1].data.expression).not.toContain('has_title');
     expect(result.warnings).toEqual([]);
+  });
+});
+
+describe('an edit that also names a container', () => {
+  const shop = () =>
+    diagram('BPMN', [
+      node('p', 'bpmnPool', 'Shop'),
+      node('l1', 'bpmnSwimlane', 'Sales', 'p'),
+      node('l2', 'bpmnSwimlane', 'Stock', 'p'),
+      node('t', 'bpmnTask', 'Check', 'l1'),
+    ]);
+  const boxes = (type: string, container: string, child: string) =>
+    diagram(type, [node('p', container, 'Shop'), node('l1', container, 'Sales'), node('l2', container, 'Stock'), node('t', child, 'Check', 'l1')]);
+  const editTask = (changes: unknown) => ({ action: 'modify_node', target: { nodeName: 'Check' }, changes });
+  const editElement = (changes: unknown) => ({ action: 'modify_element', target: { elementName: 'Check' }, changes });
+  const renameLane = { action: 'modify_swimlane', target: { swimlaneName: 'Sales' }, changes: { name: 'Front' } };
+
+  it.each([
+    ['BPMN', shop(), editTask],
+    ['component', boxes('ComponentDiagram', 'componentSubsystem', 'component'), editElement],
+    ['deployment', boxes('DeploymentDiagram', 'deploymentNode', 'deploymentArtifact'), editElement],
+  ])('keeps the rename and reports only the move on a %s diagram', async (_label, model, edit) => {
+    const modification = edit({ name: 'Verify', owner: 'Stock', stereotype: null });
+    for (const command of [{ modifications: [modification] }, { modification }]) {
+      vi.clearAllMocks();
+      const result = await apply(model, command);
+      expect(result.model.nodes[3]).toMatchObject({ parentId: 'l1', data: { name: 'Verify' } });
+      expect(result.message).toBe('Done.');
+      expect(result.warnings).toEqual([
+        `Applied 1 of 2 requested changes; skipped: ${modification.action} ` +
+          "('Check' cannot be moved into 'Stock' from the chat; drag it there on the canvas).",
+      ]);
+    }
+  });
+
+  it.each([
+    ['the move is all it asks', { owner: 'Stock' }],
+    ['the rest is what the element already has', { name: 'Check', owner: 'Stock' }],
+  ])('is refused when %s', async (_label, changes) => {
+    const result = await apply(shop(), { modifications: [editTask(changes)] });
+    expect(result.model).toBeUndefined();
+    expect(result.message).toMatch(/wasn't able to apply.*cannot be moved into 'Stock'/);
+  });
+
+  it('accepts the old name of its own lane when the lane was renamed in the same request', async () => {
+    const result = await apply(shop(), { modifications: [renameLane, editTask({ name: 'Verify', owner: 'Sales' })] });
+    expect(result.model.nodes.map((n: any) => n.data.name)).toEqual(['Shop', 'Front', 'Stock', 'Verify']);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('gives one reason for an element that is not there', async () => {
+    const result = await apply(shop(), {
+      modification: { action: 'modify_node', target: { nodeName: 'Ghost' }, changes: { name: 'x', owner: 'Stock' } },
+    });
+    expect(result.message).toContain("wasn't able to apply that change \u2014 Node 'Ghost' not found in the model.");
+  });
+
+  it('does not add an element whose container does not exist', async () => {
+    const result = await apply(shop(), {
+      modification: { action: 'add_task', target: { nodeName: 'Pack' }, changes: { owner: 'Ghost' } },
+    });
+    expect(result.model).toBeUndefined();
+    expect(result.message).toContain("Lane 'Ghost' not found");
   });
 });

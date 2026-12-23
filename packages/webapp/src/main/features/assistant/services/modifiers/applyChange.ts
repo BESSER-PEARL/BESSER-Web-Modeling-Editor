@@ -5,7 +5,7 @@ export interface ChangeOutcome {
   /** The model after the change, or the given one when nothing was applied. */
   model: BESSERModel;
   applied: boolean;
-  /** Why the change was left out. */
+  /** Why the change was left out, or, when `applied`, why its move into another container was. */
   skipped?: string;
 }
 
@@ -35,6 +35,16 @@ function removedEarlier(modifier: DiagramModifier, before: BESSERModel, current:
   return [...idsIn(before)].every((id) => kept.has(id) || !present.has(id));
 }
 
+/** Whether `owner` is where the element was before the batch: its container may have been renamed since. */
+function wasIn(modifier: DiagramModifier, before: BESSERModel, move: ModelModification): boolean {
+  try {
+    modifier.applyModification(before, move);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The names and ids a removal was given, quoted for the notice. */
 function namesIn({ target, changes }: ModelModification): string {
   const values = [...Object.values(target ?? {}), ...Object.values(changes ?? {})];
@@ -44,7 +54,8 @@ function namesIn({ target, changes }: ModelModification): string {
 
 /**
  * Apply one requested change. `before` is the model the batch started from: a removal that finds
- * nothing is done when an earlier change removed its target, and is skipped otherwise.
+ * nothing is done when an earlier change removed its target, and is skipped otherwise. An edit whose
+ * `owner` is refused keeps its other fields.
  */
 export function applyChange(
   modifier: DiagramModifier,
@@ -62,5 +73,12 @@ export function applyChange(
     skipped = error instanceof Error ? error.message.replace(/\.+$/, '') : '';
   }
   if (isRemoval && removedEarlier(modifier, before, current, modification)) return { model: current, applied: true };
+
+  const { owner, ...others } = modification.changes ?? {};
+  if (owner && modification.action.startsWith('modify_')) {
+    const rest = applyChange(modifier, before, current, { ...modification, changes: others });
+    if (!rest.applied || wasIn(modifier, before, { ...modification, changes: { owner } })) return rest;
+    return { model: rest.model, applied: !sameModel(current, rest.model), skipped };
+  }
   return { model: current, applied: false, skipped };
 }
