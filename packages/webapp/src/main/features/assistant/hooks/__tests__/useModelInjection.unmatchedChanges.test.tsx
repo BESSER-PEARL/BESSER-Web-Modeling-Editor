@@ -221,6 +221,6 @@ describe('an edit that also names a container', () => {
       modification: { action: 'add_task', target: { nodeName: 'Pack' }, changes: { owner: 'Ghost' } },
     });
     expect(result.model).toBeUndefined();
-    expect(result.message).toContain("Lane 'Ghost' not found");
+    expect(result.message).toContain("Lane or pool 'Ghost' not found");
   });
 });
