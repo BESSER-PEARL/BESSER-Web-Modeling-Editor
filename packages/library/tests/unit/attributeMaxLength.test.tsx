@@ -224,6 +224,29 @@ describe("attribute max length — type changes", () => {
     expect(getAttr(store).maxLength).toBeUndefined()
   })
 
+  // Closing the panel removes the focused field without a blur.
+  it("clears the length when the panel closes with the shorthand still focused", async () => {
+    const { store, unmount } = renderPanel([attribute("str", { maxLength: 50 })])
+    await userEvent.type(screen.getByDisplayValue("name"), ": int")
+    unmount()
+    expect(getAttr(store).attributeType).toBe("int")
+    expect(getAttr(store).maxLength).toBeUndefined()
+  })
+
+  it("keeps the length when the panel closes on a type that ends as str", async () => {
+    const { store, unmount } = renderPanel([attribute("str", { maxLength: 50 })])
+    await userEvent.type(screen.getByDisplayValue("name"), ": str")
+    unmount()
+    expect(getAttr(store)).toMatchObject({ attributeType: "str", maxLength: 50 })
+  })
+
+  it("writes nothing when the panel closes and no length has to go", () => {
+    const { store, unmount } = renderPanel([attribute("str", { maxLength: 50 })])
+    const nodes = store.getState().nodes
+    unmount()
+    expect(store.getState().nodes).toBe(nodes)
+  })
+
   it("keeps the length when the same type is retyped in the name field", async () => {
     const { store } = renderPanel([attribute("str", { maxLength: 50 })])
     await userEvent.type(screen.getByDisplayValue("name"), "{Backspace}e")

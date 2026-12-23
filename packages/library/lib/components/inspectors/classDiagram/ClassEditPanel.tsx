@@ -510,6 +510,22 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
     })
   }
 
+  // The shorthand passes through transient types ("i" on the way to "int"),
+  // so the range and the length are matched to the type typed in the end.
+  const matchLimitsToType = () => {
+    const typePatch = {
+      ...rangePatchForTypeChange(row, attributeType),
+      ...lengthPatchForTypeChange(row, attributeType),
+    }
+    if (Object.keys(typePatch).length > 0) onPatch(typePatch)
+  }
+  // A panel that closes while the name is typed gives the field no blur.
+  const onClose = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    onClose.current = nameDraft === null ? null : matchLimitsToType
+  })
+  useEffect(() => () => onClose.current?.(), [])
+
   // Metamodel rule (v3 `style-pane.tsx:264-270`): an attribute marked as
   // an identifier (primary or external) cannot also be optional. Lock
   // the conflicting checkbox on each side — bidirectional, like develop —
@@ -720,16 +736,10 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                   : replaced && { defaultValue: replaced.value }),
               })
             }}
-            // The shorthand passes through transient types ("i" on the way
-            // to "int"), so the range is matched to the type typed in the end.
             onBlur={() => {
               setNameDraft(null)
               defaultBeforeDraft.current = null
-              const typePatch = {
-                ...rangePatchForTypeChange(row, attributeType),
-                ...lengthPatchForTypeChange(row, attributeType),
-              }
-              if (Object.keys(typePatch).length > 0) onPatch(typePatch)
+              matchLimitsToType()
             }}
           />
           {!isEnumerationParent && (
