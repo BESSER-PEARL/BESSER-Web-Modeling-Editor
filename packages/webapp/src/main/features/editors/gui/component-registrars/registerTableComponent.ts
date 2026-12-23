@@ -3,11 +3,11 @@ import ReactDOM from 'react-dom/client';
 import type { Component, Editor } from 'grapesjs';
 import { TableConfig } from '../configs/tableConfig';
 import { descendants } from '../defaultScreens';
-import { getClassMetadata, getEnumerationValues } from '../diagram-helpers';
+import { getClassMetadata, getEnumerationValues, isAbstractClass } from '../diagram-helpers';
 import { getGuiCurrency } from '../setup/setupGuiCurrency';
 import { columnsFit, readColumns, shownAttribute, type TableColumn } from '../utils/columnEdits';
 import { readableLabel } from '../utils/displayNames';
-import { bindTraits, offerRecordChoices } from '../utils/recordSettings';
+import { bindTraits, offerRecordChoices, showsOneRecord } from '../utils/recordSettings';
 import { defaultTableColumns, recordColumns } from '../utils/tableColumns';
 import { isOn } from '../utils/traitValues';
 import { unmountReactRootLater } from './unmountReactRootLater';
@@ -45,6 +45,8 @@ const buildTableProps = (attrs: Record<string, any>, config: TableConfig, curren
     striped: isOn(attrs['striped-rows']),
     showPagination: isOn(attrs['show-pagination'], true),
     actionButtons: isOn(attrs['action-buttons'], true),
+    // The records of an abstract class are made as one of its subclasses
+    canCreate: !isAbstractClass(classId),
     searchable: isOn(attrs['searchable'], true),
     rowsPerPage: rowsPerPage > 0 ? rowsPerPage : 5,
     columns: columns.map((column) => {
@@ -102,6 +104,7 @@ export const registerTableComponent = (editor: Editor, config: TableConfig) => {
         const props = {
           ...buildTableProps(this.model.get('attributes') || {}, config, getGuiCurrency(editor)),
           selectRows: needsRowSelection(this.model),
+          single: showsOneRecord(this.model, editor),
         };
         this.__reactRoot.render(React.createElement(config.component, props));
       },
