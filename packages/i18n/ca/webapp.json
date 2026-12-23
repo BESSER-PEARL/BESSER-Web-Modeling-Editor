@@ -1444,6 +1444,12 @@
     }
   },
   "assistant": {
+    "partial": {
+      "count": "He fet {{applied}} dels {{total}} canvis.",
+      "done": "Fet:",
+      "partly": "Fet només en part:",
+      "left": "No fet:"
+    },
     "guiEdit": {
       "undo": "Desfés aquest canvi",
       "undoLast": "Desfés l'últim canvi de l'assistent",

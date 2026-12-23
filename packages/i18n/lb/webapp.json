@@ -1444,6 +1444,12 @@
     }
   },
   "assistant": {
+    "partial": {
+      "count": "Ech hunn {{applied}} vun den {{total}} Ännerunge gemaach.",
+      "done": "Gemaach:",
+      "partly": "Nëmmen deelweis gemaach:",
+      "left": "Net gemaach:"
+    },
     "guiEdit": {
       "undo": "Dës Ännerung réckgängeg maachen",
       "undoLast": "Lescht Ännerung vum Assistent réckgängeg maachen",

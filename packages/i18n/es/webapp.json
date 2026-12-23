@@ -1444,6 +1444,12 @@
     }
   },
   "assistant": {
+    "partial": {
+      "count": "He hecho {{applied}} de los {{total}} cambios.",
+      "done": "Hecho:",
+      "partly": "Hecho solo en parte:",
+      "left": "No hecho:"
+    },
     "guiEdit": {
       "undo": "Deshacer este cambio",
       "undoLast": "Deshacer el último cambio del asistente",
