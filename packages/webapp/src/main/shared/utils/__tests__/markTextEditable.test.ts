@@ -107,6 +107,13 @@ describe('markTextEditable', () => {
     expect(node.components[1].type).toBeUndefined();
   });
 
+  // Nothing can be dropped into a text, so a box still to be filled was lost to the next edit of the assistant.
+  it('leaves an empty box a box', () => {
+    expect(markTextEditable<any>({ tagName: 'div', classes: ['column'] }).type).toBeUndefined();
+    expect(markTextEditable<any>({ tagName: 'div', components: [] }).type).toBeUndefined();
+    expect(markTextEditable<any>({ tagName: 'div', content: 'Words' }).type).toBe('text');
+  });
+
   it('leaves boxes, links in a sentence and buttons as they are', () => {
     const box: any = markTextEditable({ tagName: 'div', components: [{ tagName: 'span', components: [text('a')] }] });
     expect(box.type).toBeUndefined();
