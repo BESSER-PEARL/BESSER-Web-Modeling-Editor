@@ -23,6 +23,9 @@ vi.mock('../hooks/useGenerateCode', async (importOriginal) => ({
   useGenerateCode: () => generateCode,
 }));
 vi.mock('../hooks/useDeployLocally', () => ({ useDeployLocally: () => vi.fn() }));
+vi.mock('../../../shared/services/validation/validateDiagram', () => ({
+  validateDiagram: vi.fn().mockResolvedValue({ isValid: true, errors: [], warnings: [] }),
+}));
 vi.mock('../../../shared/services/analytics/events', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../shared/services/analytics/events')>()),
   track: vi.fn(),

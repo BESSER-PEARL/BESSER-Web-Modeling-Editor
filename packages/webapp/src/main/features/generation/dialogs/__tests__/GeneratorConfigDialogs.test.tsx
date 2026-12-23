@@ -39,9 +39,11 @@ const renderDialogs = (overrides: Record<string, unknown> = {}) => {
     ...handlers,
     configDialog: 'django',
     isLocalEnvironment: true,
+    isGenerating: false,
     djangoProjectName: 'my_project',
     djangoAppName: 'my_app',
     useDocker: false,
+    isDeploying: false,
     springProjectName: 'p', springAppName: 'App', springPackageName: 'com.example',
     springBootVersion: '3.4.5', springJavaVersion: '21',
     sqlDialect: 'sqlite', supabaseUserRoot: 'User', sqlAlchemyDbms: 'sqlite', jsonSchemaMode: 'regular',
@@ -136,6 +138,36 @@ describe('GeneratorConfigDialogs — Django', () => {
     const handlers = renderDialogs();
     fireEvent.click(screen.getByRole('checkbox', { name: i18n.t('generation.django.includeDocker') }));
     expect(handlers.onUseDockerChange).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('GeneratorConfigDialogs — while a generation runs', () => {
+  it.each([
+    ['django'], ['spring'], ['sql'], ['supabase'], ['sqlalchemy'], ['jsonschema'], ['agent'], ['qiskit'], ['forecaster'],
+    ['web_app_checklist'],
+  ])('%s shows a busy button that takes no click', (configDialog) => {
+    renderDialogs({ configDialog, isGenerating: true });
+    const dialog = screen.getByRole('dialog');
+    const button = within(dialog).getByRole('button', { name: i18n.t('menu.generate.generating') });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    // Closing the dialog does not stop the run, so nothing says "Cancel".
+    expect(within(dialog).queryByRole('button', { name: i18n.t('common.cancel') })).not.toBeInTheDocument();
+  });
+});
+
+describe('GeneratorConfigDialogs — while the app is deployed', () => {
+  it('shows it on Deploy, not on Generate, which still works', () => {
+    const handlers = renderDialogs({ isDeploying: true });
+    const dialog = screen.getByRole('dialog');
+    const deploy = within(dialog).getByRole('button', { name: i18n.t('generation.deploy') });
+    expect(deploy).toBeDisabled();
+    expect(deploy).toHaveAttribute('aria-busy', 'true');
+    expect(within(dialog).queryByRole('button', { name: i18n.t('menu.generate.generating') })).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: i18n.t('generation.generate') }));
+    expect(handlers.onDjangoGenerate).toHaveBeenCalledTimes(1);
+    // Closing the dialog does not stop the deployment, so nothing says "Cancel".
+    expect(within(dialog).queryByRole('button', { name: i18n.t('common.cancel') })).not.toBeInTheDocument();
   });
 });
 

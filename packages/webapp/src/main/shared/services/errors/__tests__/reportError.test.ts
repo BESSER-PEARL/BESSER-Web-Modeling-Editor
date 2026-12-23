@@ -89,6 +89,40 @@ describe('reportError', () => {
   });
 });
 
+describe('reportError on technical text', () => {
+  /** What a toast shows: a plain string, or a message with the technical text folded under "Details". */
+  const shown = () => toastError.mock.calls[0][0] as string | { props: { message: string; details: string } };
+
+  it.each([
+    ['the browser wording of an unreachable server', new TypeError('Failed to fetch'), /Couldn.t reach the server\. Check your connection/],
+    ['a time-out', new DOMException('Request timed out after 300000ms', 'TimeoutError'), /took too long to answer\. Try again/],
+  ])('replaces %s with what happened and what to do', (_label, error, plain) => {
+    reportError(error.message, { error });
+    expect(shown()).toMatch(plain);
+  });
+
+  it('replaces a bare HTTP status, keeps it under Details and leaves time to open them', () => {
+    reportError('HTTP error! status: 502', { error: new ApiError(502, 'Bad Gateway') });
+    expect(shown()).toMatchObject({ props: { message: expect.stringMatching(/^Something went wrong on the server\. Try again/), details: 'HTTP 502' } });
+    expect(toastError.mock.calls[0][1]).toEqual({ autoClose: 12000 });
+  });
+
+  it.each([
+    [413, /^The request is too large for the server\. Use a smaller model or file/],
+    [429, /^There are too many requests right now\. Wait a minute/],
+    [404, /^The server refused this request\. Open Details/],
+  ])('says what a %i means instead of blaming the server', (status, plain) => {
+    reportError(`HTTP error! status: ${status}`, { error: new ApiError(status, 'x', 'the reason') });
+    expect(shown()).toMatchObject({ props: { message: expect.stringMatching(plain), details: 'the reason' } });
+  });
+
+  it("keeps a caller's own message, also when it is the server's explanation", () => {
+    const error = new ApiError(409, 'A branch with this name exists', 'A branch with this name exists');
+    reportError(error.message, { error });
+    expect(toastError.mock.calls).toEqual([['A branch with this name exists']]);
+  });
+});
+
 describe('notifyError', () => {
   it('logs, toasts "<context> failed: <detail>" and reports to Sentry', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -116,6 +150,11 @@ describe('reportError on a loading toast', () => {
     ]);
     expect(toastError).not.toHaveBeenCalled();
     expect(captureException).toHaveBeenCalledWith(error, HANDLED);
+  });
+
+  it('gives it back the close button a loading toast lacks, when it has details to open', () => {
+    reportError('HTTP error! status: 502', { updateToast: 'loading-id', isLoading: false, error: new ApiError(502, 'Bad Gateway') });
+    expect(toastUpdate).toHaveBeenCalledWith('loading-id', expect.objectContaining({ closeButton: true, autoClose: 12000 }));
   });
 
   it('keeps an expected failure out of Sentry', () => {

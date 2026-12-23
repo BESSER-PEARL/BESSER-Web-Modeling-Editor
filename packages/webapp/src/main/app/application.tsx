@@ -307,10 +307,12 @@ function AppContentInner() {
         configDialog={configState.configDialog}
         setConfigDialog={configState.setConfigDialog}
         isLocalEnvironment={isLocalEnvironment}
+        isGenerating={isGenerating}
         // ── Django config ────────────────────────────────────────────
         djangoProjectName={configState.djangoProjectName}
         djangoAppName={configState.djangoAppName}
         useDocker={configState.useDocker}
+        isDeploying={configState.isDeploying}
         // ── Spring config ────────────────────────────────────────────
         springProjectName={configState.springProjectName}
         springAppName={configState.springAppName}

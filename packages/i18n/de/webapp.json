@@ -609,10 +609,8 @@
       "validationFailed": "Validierung fehlgeschlagen",
       "noDiagram": "Kein Diagramm, aus dem Code generiert werden kann",
       "localDeploymentInProgress": "Lokale Bereitstellung läuft… Dies kann einige Minuten dauern.",
-      "httpError": "HTTP-Fehler! Status: {{status}}",
       "localDeploymentCompleted": "Lokale Bereitstellung abgeschlossen!",
       "accessApplicationAt": "Sie können jetzt auf Ihre Anwendung zugreifen unter: ",
-      "unknownDeploymentError": "Bei der Bereitstellung ist ein unbekannter Fehler aufgetreten.",
       "noProjectAvailable": "Kein Projekt für die Code-Generierung verfügbar",
       "codeGenerationCompleted": "Code-Generierung erfolgreich abgeschlossen",
       "requestTimedOut": "Zeitüberschreitung der Anfrage. Bitte versuchen Sie es erneut.",
@@ -620,14 +618,14 @@
       "createOrLoadProject": "Erstellen oder laden Sie ein Projekt, bevor Sie Code generieren.",
       "couldNotSwitchToGui": "Es konnte nicht zum GUI-Diagramm für die automatische Generierung gewechselt werden.",
       "guiEditorNotReady": "Der GUI-Editor war nicht rechtzeitig bereit.",
-      "couldNotAutoGenerateGui": "GUI konnte nicht automatisch aus dem Klassendiagramm generiert werden.",
+      "couldNotAutoGenerateGui": "Die Bildschirme konnten nicht aus Ihren Klassen erstellt werden. Öffnen Sie „Details“, um den Grund zu sehen, und versuchen Sie es erneut.",
       "guiDiagramEmpty": "Webanwendung kann nicht generiert werden: GUI-Diagramm ist leer.",
       "openQuantumEditor": "Öffnen Sie den Quanteneditor, bevor Sie Qiskit-Code generieren.",
       "openNnEditor": "Öffnen Sie den NN-Diagramm-Editor, bevor Sie Code für neuronale Netze generieren.",
       "switchToUmlDiagram": "Wechseln Sie zu einem UML-Diagramm, um diesen Generator zu verwenden.",
       "noUmlEditor": "Keine UML-Editor-Instanz verfügbar. Öffnen Sie zuerst ein UML-Diagramm.",
       "switchToObjectOrUserDiagram": "Wechseln Sie zu einem Objekt- oder Benutzerdiagramm, um den JSON-Objektgenerator zu verwenden.",
-      "generationFailed": "Generierung fehlgeschlagen: {{error}}",
+      "generationFailed": "Der Code konnte nicht generiert werden. Bitte versuchen Sie es erneut.",
       "createOrLoadProjectValidate": "Erstellen oder laden Sie ein Projekt, bevor Sie validieren.",
       "comingSoon": "demnächst verfügbar",
       "noDiagramToValidate": "Kein Diagramm zum Validieren verfügbar",
@@ -665,8 +663,7 @@
       "stepParsing": "Diagramm wird analysiert…"
     },
     "dockerCompose": {
-      "invalidGovernanceTitle": "Ungültige Governance-DSL",
-      "invalidGovernance": "Prüfen Sie die Governance-Richtlinie am Gateway „{{gateway}}“. Details finden Sie in der Browser-Konsole.",
+      "invalidGovernance": "Die Governance-Richtlinie am Gateway „{{gateway}}“ ist ungültig. Öffnen Sie „Details“, um den Grund zu sehen, und versuchen Sie es erneut.",
       "deploymentDiagramRequired": "Kein Inhalt im Deployment-Diagramm gefunden – fügen Sie vor dem Generieren mindestens ein Element hinzu.",
       "noLinkedAgents": "Noch ist kein Agent mit einem Artefakt verknüpft. Leiten Sie das Deployment-Diagramm über BPMN → Komponente ab, um die Agentenkontexte zu verbinden."
     },
@@ -4269,8 +4266,6 @@
       "noDiagramToValidate": "Kein Diagramm zum Validieren",
       "diagramEmpty": "Das Diagramm ist leer. Fügen Sie Elemente hinzu, bevor Sie die Qualitätsprüfung ausführen.",
       "validating": "Diagramm wird validiert…",
-      "timedOut": "Zeitüberschreitung bei der Validierung. Das Backend ist möglicherweise überlastet.",
-      "validationFailed": "Validierung fehlgeschlagen",
       "errorsLabel": "Validierungsfehler:",
       "warningsLabel": "Warnungen:",
       "validConstraintsLabel": "Gültige Constraints:",
@@ -4607,15 +4602,24 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "Der Server kann dieses Modell so nicht verwenden. Öffnen Sie „Details“, um zu sehen, was zu ändern ist, und versuchen Sie es erneut.",
+      "tooLarge": "Die Anfrage ist zu groß für den Server. Verwenden Sie ein kleineres Modell oder eine kleinere Datei und versuchen Sie es erneut.",
+      "tooMany": "Zurzeit gibt es zu viele Anfragen. Warten Sie eine Minute und versuchen Sie es erneut.",
+      "refused": "Der Server hat diese Anfrage abgelehnt. Öffnen Sie „Details“, um den Grund zu sehen.",
+      "server": "Auf dem Server ist etwas schiefgelaufen. Versuchen Sie es erneut. Wenn es wieder passiert, melden Sie es mit dem Text unter „Details“.",
+      "timeout": "Der Server hat zu lange nicht geantwortet. Versuchen Sie es in ein paar Minuten erneut.",
+      "details": "Details"
+    },
     "network": {
-      "unreachable": "Server nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+      "unreachable": "Server nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
     },
     "aiRequest": {
-      "signIn": "Diese Funktion nutzt die KI des Servers. Melde dich bei GitHub an, um sie zu verwenden, und versuche es dann erneut.",
-      "sessionExpired": "Deine GitHub-Sitzung ist abgelaufen. Melde dich erneut bei GitHub an und versuche es noch einmal.",
-      "signInNotSetUp": "Diese Funktion nutzt die KI des Servers, aber die Anmeldung mit GitHub ist auf diesem Server nicht eingerichtet. Bitte den Administrator, {{setting}} auf true zu setzen.",
-      "tooLarge": "Die Anfrage ist zu groß. Kürze den Inhalt und versuche es erneut.",
-      "rateLimited": "Du hast das Limit für KI-Anfragen erreicht. Versuche es später erneut."
+      "signIn": "Diese Funktion nutzt die KI des Servers. Melden Sie sich bei GitHub an, um sie zu verwenden, und versuchen Sie es dann erneut.",
+      "sessionExpired": "Ihre GitHub-Sitzung ist abgelaufen. Melden Sie sich erneut bei GitHub an und versuchen Sie es noch einmal.",
+      "signInNotSetUp": "Diese Funktion nutzt die KI des Servers, aber die Anmeldung mit GitHub ist auf diesem Server nicht eingerichtet. Bitten Sie den Administrator, {{setting}} auf true zu setzen.",
+      "tooLarge": "Die Anfrage ist zu groß. Kürzen Sie den Inhalt und versuchen Sie es erneut.",
+      "rateLimited": "Sie haben das Limit für KI-Anfragen erreicht. Versuchen Sie es später erneut."
     }
   },
   "interDiagram": {
