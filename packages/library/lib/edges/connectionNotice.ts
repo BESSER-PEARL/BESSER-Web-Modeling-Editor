@@ -47,15 +47,25 @@ export const showConnectionNotice = (
   }, NOTICE_MS)
 }
 
+const nodeElement = (nodeId: string) =>
+  document.querySelector<HTMLElement>(
+    `.react-flow__node[data-id="${CSS.escape(nodeId)}"]`
+  )
+
+/** The notice at the middle of a node, for a gesture without a pointer event. */
+export const showConnectionNoticeAtNode = (message: string, nodeId: string) => {
+  const box = nodeElement(nodeId)?.getBoundingClientRect()
+  showConnectionNotice(message, {
+    x: box ? box.x + box.width / 2 : 0,
+    y: box ? box.y + box.height / 2 : 0,
+  })
+}
+
 let markedTarget: HTMLElement | null = null
 
 /** Outline `nodeId`'s element as an invalid drop target (null clears it). */
 export const markInvalidTarget = (nodeId: string | null) => {
-  const el = nodeId
-    ? (document.querySelector(
-        `.react-flow__node[data-id="${CSS.escape(nodeId)}"]`
-      ) as HTMLElement | null)
-    : null
+  const el = nodeId ? nodeElement(nodeId) : null
   if (el === markedTarget) return
   markedTarget?.classList.remove(INVALID_TARGET_CLASS)
   markedTarget = el

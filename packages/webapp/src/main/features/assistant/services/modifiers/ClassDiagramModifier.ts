@@ -20,7 +20,7 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
-import { VISIBILITY_SYMBOLS } from '@besser/wme';
+import { VISIBILITY_SYMBOLS, renameTypeReferences } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
@@ -320,7 +320,11 @@ export class ClassDiagramModifier implements DiagramModifier {
     const data = node.data as any;
     const changes = modification.changes as any;
 
-    if (changes.name) data.name = changes.name;
+    if (changes.name) {
+      const renamed = renameTypeReferences(model.nodes, node.id, data.name, changes.name);
+      model.nodes.forEach((n, i) => Object.assign(n.data as object, renamed[i].data));
+      data.name = changes.name;
+    }
 
     if (changes.visibility) data.visibility = changes.visibility;
 

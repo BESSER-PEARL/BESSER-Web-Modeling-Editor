@@ -145,6 +145,11 @@ The canvas is the main drawing area where you design your model. You can:
   open, clicking anywhere else (another element, several elements, or the
   empty canvas) closes it; double-click an element to open it for that element.
 - Pan and zoom to navigate large diagrams.
+- Find an element by name: press *Ctrl+K* (*Cmd+K* on a Mac) and type part of
+  the name of a class, attribute, method, state or other element. The list
+  covers all diagrams of the project except the GUI, quantum circuit and
+  knowledge graph ones; choosing an entry opens its diagram and centres the
+  canvas on the element.
 
 11. AI Assistant
 ~~~~~~~~~~~~~~~~

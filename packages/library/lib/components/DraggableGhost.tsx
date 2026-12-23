@@ -121,6 +121,17 @@ export const resolvePaletteDefaultData = (
   }
 }
 
+/** Accessible name of a palette item. */
+export const paletteLabel = (
+  config: DropElementConfig,
+  locale: Locale
+): string => {
+  if (config.labelKey) return translate(config.labelKey, config.label, locale)
+  if (config.label) return config.label
+  const name = resolvePaletteDefaultData(config, locale)?.name
+  return typeof name === "string" && name ? name : config.type
+}
+
 /* ========================================================================
    Click / keyboard insert
    ======================================================================== */
@@ -555,12 +566,6 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
     }
   }, [isDragging, handlePointerMove, handlePointerUp])
 
-  const paletteName = resolvePaletteDefaultData(dropElementConfig, locale)?.name
-  const paletteLabel =
-    typeof paletteName === "string" && paletteName
-      ? paletteName
-      : dropElementConfig.type
-
   /* ----------------------------------------------------------------------
      Render the ghost element via a portal when dragging
      ---------------------------------------------------------------------- */
@@ -589,7 +594,7 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
       <div
         role="button"
         tabIndex={disabled ? -1 : 0}
-        aria-label={paletteLabel}
+        aria-label={paletteLabel(dropElementConfig, locale)}
         aria-disabled={disabled || undefined}
         className={`besser-palette-item${disabled ? " besser-palette-item--disabled" : ""}`}
         onPointerDown={disabled ? undefined : handlePointerDown}

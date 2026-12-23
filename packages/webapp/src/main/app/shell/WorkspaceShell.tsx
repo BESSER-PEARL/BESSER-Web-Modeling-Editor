@@ -85,6 +85,7 @@ import { useAssistantImport } from './hooks/useAssistantImport';
 import { useImportOwlToKg } from '../../features/import/useImportOwlToKg';
 import { useProjectBumlPreview } from '../../features/export/useProjectBumlPreview';
 import { useGitHubStar } from './hooks/useGitHubStar';
+import { useOpenElement } from './hooks/useOpenElement';
 import { useDialogStates } from './hooks/useDialogStates';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import type { QualityCheckResult, QualityCheckState } from '../../shared/types/quality-check';
@@ -124,6 +125,7 @@ const KgImportTargetModal = React.lazy(() =>
 // mixed static/dynamic import warning (the module is already in this chunk).
 import { KeyboardShortcutsDialog, useKeyboardShortcutsToggle } from '../../shared/dialogs/KeyboardShortcutsDialog';
 import { CommandPalette, useCommandPaletteShortcut, buildDefaultActions } from '../../shared/components/command-palette/CommandPalette';
+import { buildElementActions } from '../../shared/components/command-palette/elementActions';
 import { HiddenPerspectivesBanner } from '../../features/editors/HiddenPerspectivesBanner';
 
 export type { GeneratorType, GeneratorMenuMode } from '../../shared/types/workspace-types';
@@ -217,7 +219,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useAppDispatch();
   const diagram = useAppSelector(selectActiveDiagram);
   const { currentProject, currentDiagramType, switchDiagramType, updateProject } = useProject();
@@ -1106,6 +1108,19 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     [handleSwitchUml, handleSwitchDiagramType, handleSafeNavigate, onExportProject, handleTrackedQualityCheck, perspectives],
   );
 
+  const openElement = useOpenElement(ensureUserModelValidationBeforeNavigation);
+  const elementActions = useMemo(
+    () =>
+      isCommandPaletteOpen
+        ? buildElementActions(currentProject, { perspectives, language: i18n.language, t, onOpenElement: openElement })
+        : [],
+    [isCommandPaletteOpen, currentProject, perspectives, i18n.language, t, openElement],
+  );
+  const paletteActions = useMemo(
+    () => [...commandPaletteActions, ...elementActions],
+    [commandPaletteActions, elementActions],
+  );
+
   // Primitive key so the memoized sidebar only re-renders when a count changes.
   const diagramCountsKey = ALL_DIAGRAM_TYPES.map((type) => currentProject?.diagrams?.[type]?.length ?? 0).join(',');
   const diagramCounts = useMemo(() => {
@@ -1481,7 +1496,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       <CommandPalette
         open={isCommandPaletteOpen}
         onOpenChange={setIsCommandPaletteOpen}
-        actions={commandPaletteActions}
+        actions={paletteActions}
       />
 
       <CredentialsDialog

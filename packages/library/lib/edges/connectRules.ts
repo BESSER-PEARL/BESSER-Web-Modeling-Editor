@@ -1,7 +1,8 @@
 /**
- * Pure decisions behind creating an edge by drag (`useConnect`): which
- * handle a drop on a node body lands on, BPMN flows across pools, object
- * link association preselection and why a connection is refused.
+ * Pure decisions behind creating an edge by drag (`useConnect`) and moving an
+ * end of one (`useReconnect`, `useFloatingEndpointDrag`): which handle a drop
+ * on a node body lands on, the edge type, BPMN flows across pools, object
+ * link associations and why a connection is refused.
  */
 import {
   chooseFacingSidesForRects,
@@ -10,9 +11,20 @@ import {
   type LayoutPoint,
   type LayoutRect,
 } from "@/utils/autoLayoutHandles"
-import { getAllowedBpmnFlowEdgeTypes } from "@/utils/edgeUtils"
-import { isEnumerationClassNode } from "@/utils/bpmnConstraints"
-import { diagramBridge } from "@/services/diagramBridge"
+import type { Edge } from "@xyflow/react"
+import {
+  getAllowedBpmnFlowEdgeTypes,
+  getDefaultEdgeType,
+  resolveAgentEdgeType,
+  resolveBpmnEdgeType,
+  resolveCommentEdgeType,
+  resolveInterfaceEdgeType,
+  resolveNNEdgeType,
+} from "@/utils/edgeUtils"
+import { canConnectEndpoints, isEnumerationClassNode } from "@/utils/bpmnConstraints"
+import { defaultFlagAfterSourceChange } from "@/utils/bpmnDefaultFlow"
+import { diagramBridge, type IAssociationInfo } from "@/services/diagramBridge"
+import type { DiagramEdgeType, UMLDiagramType } from "@/typings"
 
 interface MinimalNode {
   id: string
@@ -172,37 +184,185 @@ const classIdOf = (node: MinimalNode | undefined): string | undefined => {
 }
 
 /**
+ * Edge-type predicate. When the user drops a connection
+ * between an OCL constraint node and any other node, auto-pick
+ * `ClassOCLLink` (only meaningful for that endpoint pair). Otherwise
+ * fall back to the diagram default. Mirrors v3's
+ * `ClassOCLConstraint.supportedRelationships = [ClassOCLLink]`.
+ */
+const resolveClassEdgeType = (
+  sourceType: string | undefined,
+  targetType: string | undefined,
+  defaultType: DiagramEdgeType
+): DiagramEdgeType => {
+  const isOcl = (t?: string) => t === "ClassOCLConstraint"
+  const isClassEnd = (t?: string) =>
+    t === "class" || t === "Enumeration" || t === "AbstractClass"
+  const sourceIsOcl = isOcl(sourceType)
+  const targetIsOcl = isOcl(targetType)
+  // Only flip to ClassOCLLink when exactly one endpoint is OCL and the
+  // other endpoint is a class. OCL→OCL and OCL→non-class connections
+  // would otherwise silently flip and produce semantically meaningless
+  // links (finding #3).
+  if (sourceIsOcl !== targetIsOcl) {
+    const otherType = sourceIsOcl ? targetType : sourceType
+    if (isClassEnd(otherType)) return "ClassOCLLink"
+  }
+  return defaultType
+}
+
+/**
+ * Type of a new edge between two node types. Comments sit in every diagram's
+ * palette, so their dashed link comes before the rules of the diagram.
+ */
+export const resolveConnectionType = (
+  diagramType: UMLDiagramType,
+  sourceType: string | undefined,
+  targetType: string | undefined
+): DiagramEdgeType => {
+  const fallback = getDefaultEdgeType(diagramType)
+  const comment = resolveCommentEdgeType(sourceType, targetType)
+  if (comment) return comment
+  switch (diagramType) {
+    case "ClassDiagram":
+      return resolveClassEdgeType(sourceType, targetType, fallback)
+    case "NNDiagram":
+      return resolveNNEdgeType(sourceType, targetType, fallback)
+    case "AgentDiagram":
+      return resolveAgentEdgeType(sourceType, targetType, fallback)
+    case "BPMNDiagram":
+      return resolveBpmnEdgeType(sourceType, targetType, fallback)
+    case "ComponentDiagram":
+    case "DeploymentDiagram":
+      return resolveInterfaceEdgeType(sourceType, targetType, fallback)
+    default:
+      return fallback
+  }
+}
+
+/** Whether a new edge may join two nodes, in either editor gesture. */
+export const isConnectionAllowed = (
+  nodes: readonly MinimalNode[],
+  edges: readonly MinimalEdge[],
+  source: string | null | undefined,
+  target: string | null | undefined
+): boolean =>
+  canConnectEndpoints(nodes, source, target, undefined, edges) &&
+  !isRefusedCrossPoolFlow(nodes, source, target) &&
+  !isRefusedSamePoolMessageFlow(nodes, source, target)
+
+export const LINK_EDGE_TYPES: ReadonlySet<string | undefined> = new Set([
+  "ObjectLink",
+  "UserModelLink",
+])
+
+/** Associations that join the classes of two instances. */
+const linkAssociations = (
+  sourceNode: MinimalNode | undefined,
+  targetNode: MinimalNode | undefined
+): IAssociationInfo[] => {
+  const sourceClassId = classIdOf(sourceNode)
+  const targetClassId = classIdOf(targetNode)
+  if (!sourceClassId || !targetClassId) return []
+  try {
+    return diagramBridge.getAvailableAssociations(
+      sourceClassId,
+      targetClassId,
+      sourceNode?.type === "UserModelName" && targetNode?.type === "UserModelName"
+    )
+  } catch {
+    return []
+  }
+}
+
+/** Association data of a link, named like the link panel names it. */
+const associationData = (
+  association: IAssociationInfo,
+  sourceNode: MinimalNode | undefined,
+  targetNode: MinimalNode | undefined
+): { associationId: string; name: string } => {
+  const nameOf = (n: MinimalNode | undefined) =>
+    ((n?.data as { name?: string } | undefined)?.name || "Object")
+  return {
+    associationId: association.id,
+    name: diagramBridge.getRelationshipDisplayName(
+      association,
+      nameOf(sourceNode),
+      nameOf(targetNode)
+    ),
+  }
+}
+
+/**
  * Initial data for a new object / user-model link: when exactly one
- * association joins the two instances' classes it is preselected (named like
- * the link panel names it).
+ * association joins the two instances' classes it is preselected.
  */
 export const preselectLinkAssociation = (
   sourceNode: MinimalNode | undefined,
   targetNode: MinimalNode | undefined
 ): { associationId: string; name: string } | undefined => {
-  const sourceClassId = classIdOf(sourceNode)
-  const targetClassId = classIdOf(targetNode)
-  if (!sourceClassId || !targetClassId) return undefined
-  try {
-    const associations = diagramBridge.getAvailableAssociations(
-      sourceClassId,
-      targetClassId,
-      sourceNode?.type === "UserModelName" && targetNode?.type === "UserModelName"
-    )
-    if (associations.length !== 1) return undefined
-    const nameOf = (n: MinimalNode | undefined) =>
-      ((n?.data as { name?: string } | undefined)?.name || "Object")
-    return {
-      associationId: associations[0].id,
-      name: diagramBridge.getRelationshipDisplayName(
-        associations[0],
-        nameOf(sourceNode),
-        nameOf(targetNode)
-      ),
-    }
-  } catch {
-    return undefined
+  const associations = linkAssociations(sourceNode, targetNode)
+  return associations.length === 1
+    ? associationData(associations[0], sourceNode, targetNode)
+    : undefined
+}
+
+/**
+ * Data of an existing edge whose end moves to another node, or why it can't.
+ * The edge keeps its type, so it is refused where a new edge would get another
+ * type - unless its old ends had that type too (a composition between classes,
+ * whose default is an association). Bends are dropped with the old route.
+ */
+export const planReconnect = (
+  diagramType: UMLDiagramType,
+  nodes: readonly MinimalNode[],
+  edges: readonly (MinimalEdge & { id: string })[],
+  edge: Edge,
+  source: string,
+  target: string
+): { data: Record<string, unknown> } | { refused: RefusalReason } => {
+  const data: Record<string, unknown> = { ...edge.data, points: [] }
+  if (source === edge.source && target === edge.target) return { data }
+
+  const others = edges.filter((e) => e.id !== edge.id)
+  if (!isConnectionAllowed(nodes, others, source, target)) {
+    return { refused: refusalReason(nodes, source, target) }
   }
+  const nodeOf = (id: string) => nodes.find((n) => n.id === id)
+  const newTypeBetween = (from: string, to: string) =>
+    resolveCrossPoolFlowType(
+      resolveConnectionType(diagramType, nodeOf(from)?.type, nodeOf(to)?.type),
+      nodes,
+      from,
+      to
+    )
+  const type = newTypeBetween(source, target)
+  if (type !== edge.type && type !== newTypeBetween(edge.source, edge.target)) {
+    return {
+      refused:
+        edge.type === "BPMNMessageFlow" && !crossesPools(nodes, source, target)
+          ? "bpmnMessageSamePool"
+          : "edgeTypeMismatch",
+    }
+  }
+
+  // A default flow moved onto a source that cannot carry one loses the flag.
+  if (data.isDefault && !defaultFlagAfterSourceChange(edge, nodeOf(source))) {
+    data.isDefault = false
+  }
+  if (LINK_EDGE_TYPES.has(edge.type)) {
+    const fitting = linkAssociations(nodeOf(source), nodeOf(target))
+    if (!fitting.some((a) => a.id === data.associationId)) {
+      if (data.associationId) {
+        delete data.associationId
+        delete data.name
+      }
+      if (fitting.length === 1) {
+        Object.assign(data, associationData(fitting[0], nodeOf(source), nodeOf(target)))
+      }
+    }
+  }
+  return { data }
 }
 
 export type RefusalReason =
@@ -216,6 +376,7 @@ export type RefusalReason =
   | "stateCodeBlock"
   | "stateFinalOutgoing"
   | "stateInitialIncoming"
+  | "edgeTypeMismatch"
   | "generic"
 
 const isNNSpecial = (t?: string) =>
@@ -273,5 +434,7 @@ export const REFUSAL_MESSAGES: Record<RefusalReason, string> = {
   stateFinalOutgoing: "A final state ends the state machine; no transition leaves it.",
   stateInitialIncoming:
     "The initial state only starts the state machine; no transition enters it.",
+  edgeTypeMismatch:
+    "This connection can't join these elements. Draw a new one between them instead.",
   generic: "These elements can't be connected.",
 }
