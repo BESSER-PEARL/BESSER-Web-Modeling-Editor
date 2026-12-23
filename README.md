@@ -205,7 +205,8 @@ The Docker image builds the same way and serves `build/server/bundle.js` with No
 
 ### Configuration
 
-There is no `.env` file in this repository. The webapp's configuration is injected **at build time** by Vite's
+The only `.env` file in this repository is `packages/webapp/.env.localhost`, which holds the localhost URLs for
+`npm run build:local`. The webapp's configuration is injected **at build time** by Vite's
 `define` (see `packages/webapp/vite.config.ts`), from either `process.env.<NAME>` or a `VITE_<NAME>` fallback. The
 Dockerfile exposes the same names as build args.
 

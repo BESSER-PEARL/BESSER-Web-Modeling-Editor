@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { UMLDiagramType } from '@besser/wme';
@@ -99,6 +99,7 @@ import {
 } from './userModelValidation';
 import type { AgentVariantOption } from './topbar-types';
 import { useHasOpened } from '../hooks/useHasOpened';
+import { LazyOverlay } from '../../shared/components/loading/LazyOverlay';
 import { useStableCallback } from '../hooks/useStableCallback';
 import { sanitizeRepoName } from '../../shared/utils/validation';
 
@@ -1183,6 +1184,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const feedbackDialogMounted = useHasOpened(isFeedbackDialogOpen);
   const helpDialogMounted = useHasOpened(isHelpDialogOpen);
   const goLiveDialogMounted = useHasOpened(isGoLiveOpen);
+  const kgImportTargetMounted = useHasOpened(kgImportTargetModalProps.open);
 
   return (
     <TooltipProvider delayDuration={400}>
@@ -1383,7 +1385,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             run started from the drawer streams its events into the same
             chat as the modeling-agent conversation.
           */}
-          <Suspense fallback={null}>
+          <LazyOverlay>
             <AssistantWorkspaceDrawer
               open={isAssistantWorkspaceOpen}
               onOpenChange={setIsAssistantWorkspaceOpen}
@@ -1393,7 +1395,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               // The repository this conversation works on, when the project is linked.
               chatHeader={<RepoChatHeader className="mb-4" />}
             />
-          </Suspense>
+          </LazyOverlay>
         </div>
       </div>
 
@@ -1418,25 +1420,27 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
       {/* Destination prompt for an OWL/RDF import when the active Knowledge
           Graph tab already has content: merge alongside, or a new tab. */}
-      <Suspense fallback={null}>
-        <KgImportTargetModal {...kgImportTargetModalProps} />
-      </Suspense>
+      {kgImportTargetMounted && (
+        <LazyOverlay>
+          <KgImportTargetModal {...kgImportTargetModalProps} />
+        </LazyOverlay>
+      )}
 
       {feedbackDialogMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <FeedbackDialog open={isFeedbackDialogOpen} onOpenChange={setIsFeedbackDialogOpen} />
-        </Suspense>
+        </LazyOverlay>
       )}
 
       {helpDialogMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <HelpGuideDialog open={isHelpDialogOpen} onOpenChange={setIsHelpDialogOpen} initialSection={helpSection} />
-        </Suspense>
+        </LazyOverlay>
       )}
 
       <KeyboardShortcutsDialog open={isKeyboardShortcutsOpen} onOpenChange={setIsKeyboardShortcutsOpen} />
 
-      <Suspense fallback={null}>
+      <LazyOverlay>
         {goLiveDialogMounted && canGoLive && repoSync.link && repoSync.githubSession && currentProject && (
           <GoLiveDialog
             open={isGoLiveOpen}
@@ -1450,7 +1454,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             }}
           />
         )}
-      </Suspense>
+      </LazyOverlay>
 
       <DeployDialog
         open={isDeployDialogOpen}

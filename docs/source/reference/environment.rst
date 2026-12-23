@@ -2,9 +2,8 @@ Environment Variables
 =====================
 
 The web application has **no runtime configuration**: every variable is baked
-into the JavaScript bundle when the webapp is built. There is therefore no
-committed ``.env`` file in the repository and no configuration endpoint the browser can
-call — changing any of these values requires a rebuild.
+into the JavaScript bundle when the webapp is built. There is no configuration
+endpoint the browser can call — changing any of these values requires a rebuild.
 
 How the values reach the bundle
 -------------------------------
@@ -39,6 +38,10 @@ or in ``packages/webapp/.env`` (git-ignored, not committed):
 
    DEPLOYMENT_URL=http://localhost:8080
    BACKEND_URL=http://localhost:9000/besser_api
+
+``npm run build:local`` takes these two values from ``packages/webapp/.env.localhost``,
+the only ``.env`` file committed to the repository. A process environment variable
+of the same name wins over it.
 
 Web application (build time)
 ----------------------------

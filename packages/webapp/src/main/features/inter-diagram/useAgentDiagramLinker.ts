@@ -98,7 +98,11 @@ function linkAgentDiagramInStorage(
  *
  * Open (popup → `openByRef`): switch to the referenced Agent diagram.
  */
-export function useAgentDiagramLinker(editorRef: MutableRefObject<BesserEditor | null>): AgentDiagramLinker {
+export function useAgentDiagramLinker(
+  editorRef: MutableRefObject<BesserEditor | null>,
+  /** Drops the editor's debounced save. */
+  cancelPendingSave?: () => void,
+): AgentDiagramLinker {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const activeDiagram = useAppSelector(selectActiveDiagram);
@@ -138,6 +142,8 @@ export function useAgentDiagramLinker(editorRef: MutableRefObject<BesserEditor |
       const editor = editorRef.current;
       if (editor) {
         sourceModel = editor.model;
+        // Saved here; a later save of the same edit would overwrite the link step 3 writes to storage.
+        cancelPendingSave?.();
         try {
           await dispatch(updateDiagramModelThunk({ model: sourceModel })).unwrap();
         } catch (err) {
@@ -226,7 +232,7 @@ export function useAgentDiagramLinker(editorRef: MutableRefObject<BesserEditor |
 
       return newDiagramId;
     },
-    [activeDiagram, activeDiagramType, dispatch, editorRef, t],
+    [activeDiagram, activeDiagramType, cancelPendingSave, dispatch, editorRef, t],
   );
 
   const openByRef = useCallback(
