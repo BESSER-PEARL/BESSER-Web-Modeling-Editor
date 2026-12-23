@@ -39,6 +39,7 @@ const renderDialogs = (overrides: Record<string, unknown> = {}) => {
     ...handlers,
     configDialog: 'django',
     isLocalEnvironment: true,
+    isGenerating: false,
     djangoProjectName: 'my_project',
     djangoAppName: 'my_app',
     useDocker: false,
@@ -136,6 +137,21 @@ describe('GeneratorConfigDialogs — Django', () => {
     const handlers = renderDialogs();
     fireEvent.click(screen.getByRole('checkbox', { name: i18n.t('generation.django.includeDocker') }));
     expect(handlers.onUseDockerChange).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('GeneratorConfigDialogs — while a generation runs', () => {
+  it.each([
+    ['django'], ['spring'], ['sql'], ['supabase'], ['sqlalchemy'], ['jsonschema'], ['agent'], ['qiskit'], ['forecaster'],
+    ['web_app_checklist'],
+  ])('%s shows a busy button that takes no click', (configDialog) => {
+    renderDialogs({ configDialog, isGenerating: true });
+    const dialog = screen.getByRole('dialog');
+    const button = within(dialog).getByRole('button', { name: i18n.t('menu.generate.generating') });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    // Closing the dialog does not stop the run, so nothing says "Cancel".
+    expect(within(dialog).queryByRole('button', { name: i18n.t('common.cancel') })).not.toBeInTheDocument();
   });
 });
 

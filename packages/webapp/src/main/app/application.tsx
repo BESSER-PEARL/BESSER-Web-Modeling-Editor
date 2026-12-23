@@ -307,6 +307,7 @@ function AppContentInner() {
         configDialog={configState.configDialog}
         setConfigDialog={configState.setConfigDialog}
         isLocalEnvironment={isLocalEnvironment}
+        isGenerating={isGenerating}
         // ── Django config ────────────────────────────────────────────
         djangoProjectName={configState.djangoProjectName}
         djangoAppName={configState.djangoAppName}

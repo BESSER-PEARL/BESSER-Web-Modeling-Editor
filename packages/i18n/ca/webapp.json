@@ -620,14 +620,14 @@
       "createOrLoadProject": "Crea o carrega un projecte abans de generar codi.",
       "couldNotSwitchToGui": "No s'ha pogut canviar al diagrama GUI per a la generació automàtica.",
       "guiEditorNotReady": "L'editor GUI no ha estat a punt a temps.",
-      "couldNotAutoGenerateGui": "No s'ha pogut generar automàticament el GUI a partir del diagrama de classes.",
+      "couldNotAutoGenerateGui": "No s'han pogut crear les pantalles a partir de les teves classes. Torna-ho a provar.",
       "guiDiagramEmpty": "No es pot generar l'aplicació web: el diagrama GUI està buit.",
       "openQuantumEditor": "Obre l'editor quàntic abans de generar codi Qiskit.",
       "openNnEditor": "Obre l'editor de diagrames de xarxa neuronal abans de generar codi de xarxa neuronal.",
       "switchToUmlDiagram": "Canvia a un diagrama UML per utilitzar aquest generador.",
       "noUmlEditor": "No hi ha cap instància de l'editor UML disponible. Obre primer un diagrama UML.",
       "switchToObjectOrUserDiagram": "Canvia a un diagrama d'objectes o un diagrama d'usuari per utilitzar el generador JSON Object.",
-      "generationFailed": "La generació ha fallat: {{error}}",
+      "generationFailed": "No s'ha pogut generar el codi. Torna-ho a provar.",
       "createOrLoadProjectValidate": "Crea o carrega un projecte abans de validar.",
       "comingSoon": "properament",
       "noDiagramToValidate": "No hi ha cap diagrama disponible per validar",
@@ -4255,8 +4255,6 @@
       "noDiagramToValidate": "No hi ha cap diagrama per validar",
       "diagramEmpty": "El diagrama és buit. Afegeix-hi elements abans d'executar la comprovació de qualitat.",
       "validating": "S'està validant el diagrama…",
-      "timedOut": "La validació ha excedit el temps d'espera. És possible que el servidor estigui sobrecarregat.",
-      "validationFailed": "La validació ha fallat",
       "errorsLabel": "Errors de validació:",
       "warningsLabel": "Avisos:",
       "validConstraintsLabel": "Restriccions vàlides:",
@@ -4592,6 +4590,12 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "El servidor no pot fer servir aquest model tal com està. Obre «Detalls» per veure què cal canviar i torna-ho a provar.",
+      "server": "Alguna cosa ha fallat al servidor. Torna-ho a provar. Si torna a passar, informa'n amb el text de «Detalls».",
+      "timeout": "El servidor ha trigat massa a respondre. Torna-ho a provar d'aquí a uns minuts.",
+      "details": "Detalls"
+    },
     "network": {
       "unreachable": "No s’ha pogut connectar amb el servidor. Comprova la connexió i torna-ho a provar."
     }

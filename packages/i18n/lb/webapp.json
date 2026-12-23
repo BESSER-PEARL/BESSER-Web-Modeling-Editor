@@ -620,14 +620,14 @@
       "createOrLoadProject": "Erstellt oder lued e Projet ier Dir Code generéiert.",
       "couldNotSwitchToGui": "Konnt net op de GUI-Diagramm fir d'Auto-Generéierung wiesselen.",
       "guiEditorNotReady": "GUI-Editor war net rechtzäiteg prett.",
-      "couldNotAutoGenerateGui": "Konnt GUI net automatesch aus dem Klassendiagramm generéieren.",
+      "couldNotAutoGenerateGui": "D'Schiermer konnten net aus Äre Klassen erstallt ginn. Probéiert w.e.g. nach eng Kéier.",
       "guiDiagramEmpty": "Web-Applikatioun kann net generéiert ginn: GUI-Diagramm ass eidel.",
       "openQuantumEditor": "Maacht de Quantum-Editor op ier Dir Qiskit-Code generéiert.",
       "openNnEditor": "Maacht den NN-Diagramm-Editor op ier Dir neuronalen Netzwierk-Code generéiert.",
       "switchToUmlDiagram": "Wiesselt op en UML-Diagramm fir dëse Generator ze benotzen.",
       "noUmlEditor": "Keng UML-Editor-Instanz verfügbar. Maacht fir d'éischt e UML-Diagramm op.",
       "switchToObjectOrUserDiagram": "Wiesselt op en Object-Diagramm oder User-Diagramm fir de JSON-Object-Generator ze benotzen.",
-      "generationFailed": "Generéierung feelgeschloen: {{error}}",
+      "generationFailed": "De Code konnt net generéiert ginn. Probéiert w.e.g. nach eng Kéier.",
       "createOrLoadProjectValidate": "Erstellt oder lued e Projet ier Dir validéiert.",
       "comingSoon": "geschwë verfügbar",
       "noDiagramToValidate": "Kee Diagramm verfügbar fir ze validéieren",
@@ -4255,8 +4255,6 @@
       "noDiagramToValidate": "Keen Diagramm fir ze validéieren",
       "diagramEmpty": "Den Diagramm ass eidel. Füügt Elementer bäi ier Dir d'Qualitéitskontroll ausféiert.",
       "validating": "Den Diagramm gëtt validéiert…",
-      "timedOut": "D'Validéierung huet d'Zäitlimit iwwerschratt. De Backend ass villäicht iwwerlaascht.",
-      "validationFailed": "Validéierung feelgeschloen",
       "errorsLabel": "Validéierungsfeeler:",
       "warningsLabel": "Warnungen:",
       "validConstraintsLabel": "Gülteg Contrainten:",
@@ -4592,6 +4590,12 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "De Server kann dëse Modell esou net benotzen. Maach „Detailer“ op, fir ze gesinn, wat ze änneren ass, a probéier nach eng Kéier.",
+      "server": "Um Server ass eppes schifgaangen. Probéier nach eng Kéier. Wann et nees geschitt, mell et mam Text ënner „Detailer“.",
+      "timeout": "De Server huet ze laang net geäntwert. Probéier an e puer Minutten nach eng Kéier.",
+      "details": "Detailer"
+    },
     "network": {
       "unreachable": "De Server ass net erreechbar. Kontrolléier deng Verbindung a probéier nach eng Kéier."
     }

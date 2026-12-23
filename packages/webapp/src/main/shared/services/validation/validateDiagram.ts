@@ -1,6 +1,7 @@
 import React from 'react';
 import { toast } from 'react-toastify';
 import { getProfileRepairHost } from './profileRepairHost';
+import { describeRequestFailure } from '../errors/describeRequestFailure';
 import { reportError } from '../errors/reportError';
 import type { CSSProperties } from 'react';
 import { postValidateDiagram, type ValidationResponse } from '../../api/validation';
@@ -271,21 +272,14 @@ export async function validateDiagram(
     } catch (fetchError) {
       if (fetchError instanceof DOMException && (fetchError.name === 'TimeoutError' || fetchError.name === 'AbortError')) {
         toast.dismiss(VALIDATION_TOAST_ID);
-        reportError(i18n.t('validation.toasts.timedOut'), { error: fetchError });
+        if (!suppressToasts) reportError(describeRequestFailure(fetchError), { error: fetchError });
         return { isValid: false, errors: ['Validation timed out'], checkFailed: true, failure: fetchError };
       }
       if (!(fetchError instanceof ApiError)) throw fetchError;
       // A failed request carries a `detail`; only a validation result has `errors`.
       if (!suppressToasts) {
         toast.dismiss(VALIDATION_TOAST_ID);
-        reportError(i18n.t('validation.toasts.validationFailed'), {
-          toastId: replaceResultToast(),
-          position: "top-right",
-          autoClose: 12000,
-          style: {
-            ...longToastStyle
-          }
-        });
+        reportError(describeRequestFailure(fetchError), { toastId: replaceResultToast() });
       }
       // The backend reports model errors with a 200, so any non-2xx is the check failing.
       return { isValid: false, errors: ['Validation failed'], checkFailed: true, failure: fetchError };

@@ -116,12 +116,15 @@ describe('useDeployLocally failures', () => {
     expect(captureException).toHaveBeenCalledWith(error, { tags: { handled: 'reportError' } });
   });
 
-  it('shows the status of a 4xx without reporting it', async () => {
+  it('explains a 4xx without a detail, with its status under Details, and does not report it', async () => {
     vi.mocked(deployApp).mockRejectedValueOnce(new ApiError(422, 'Unprocessable'));
     await deploy();
 
     expect(vi.mocked(toast.update).mock.calls).toEqual([
-      ['deploy-toast', { render: 'HTTP error! status: 422', type: 'error', isLoading: false, autoClose: 5000 }],
+      ['deploy-toast', {
+        render: expect.objectContaining({ props: { message: expect.stringMatching(/^The server could not use this model/), details: 'HTTP 422' } }),
+        type: 'error', isLoading: false, autoClose: 5000,
+      }],
     ]);
     expect(captureException).not.toHaveBeenCalled();
   });

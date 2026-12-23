@@ -17,13 +17,15 @@ import { normalizeUmlModelSnapshot as asV4 } from '../../shared/services/storage
  *  - `isGenerating` flag
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BesserEditor, UMLDiagramType, UMLModel } from '@besser/wme';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 
 import { useAppDispatch } from '../../app/store/hooks';
+import { ApiError } from '../../shared/api/api-client';
+import { describeRequestFailure, FailureMessage } from '../../shared/services/errors/describeRequestFailure';
 import { notifyError, reportError } from '../../shared/services/errors/reportError';
 import { resolveAgentModelsForGeneration, withSharedAgentComponents } from '../../shared/services/agent-variants/agent-variants-service';
 import { useProject } from '../../app/hooks/useProject';
@@ -48,7 +50,7 @@ import {
   type SpringBootVersion,
   type SpringJavaVersion,
 } from './hooks/useGenerateCode';
-import type { GenerationResult } from './types';
+import type { GenerationOptions, GenerationResult } from './types';
 import type { QualityCheckResult } from '../../shared/types/quality-check';
 import { useDeployLocally } from './hooks/useDeployLocally';
 import { GrapesJSProjectData, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
@@ -66,6 +68,7 @@ import {
   validateProjectName,
 } from '../../shared/utils/validation';
 import { switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
+import { confirmValidationWarnings } from '../../shared/services/validation/confirmValidationWarnings';
 import { validateDiagram, type ValidateDiagramResult } from '../../shared/services/validation/validateDiagram';
 import {
   checkSemanticConsistency,
@@ -216,6 +219,32 @@ interface ExecuteGeneratorOptions {
   autoGenerateGuiIfEmpty?: boolean;
   agentModelOverride?: UMLModel;
   deferDownload?: boolean;
+}
+
+type FailedGeneration = Extract<GenerationResult, { ok: false }>;
+
+/** The toast of a generation the server answered with an explanation: plain words, its own text under "Details". */
+const describeError: GenerationOptions['describeError'] = (status, detail) =>
+  describeRequestFailure(new ApiError(status, detail, detail));
+
+/**
+ * Checks the model before it is sent; null when it can be generated. The check says itself what is wrong, so nothing
+ * is reported here.
+ */
+async function checkModel(editor: BesserEditor, title: string, override?: UMLModel): Promise<FailedGeneration | null> {
+  const check = await validateDiagram(override ? null : editor, title, override, { onlyProblems: true });
+  if (!check.isValid) {
+    return {
+      ok: false,
+      error: check.message || 'Validation failed',
+      // `failure` is set when the check could not run: that is a failed request, not an invalid model.
+      ...(check.failure === undefined ? { reason: 'validation' as const } : { cause: check.failure }),
+    };
+  }
+  if (!(await confirmValidationWarnings(check.warnings))) {
+    return { ok: false, error: 'Generation cancelled to fix the validation warnings', reason: 'warnings_declined' };
+  }
+  return null;
 }
 
 /** The generator's config dialog rejected the input, so it never ran. */
@@ -693,6 +722,18 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   // ── Generator config state ─────────────────────────────────────────────────
 
   const [isGenerating, setIsGenerating] = useState(false);
+  /** Runs in progress. A ref, because a second click can come before React has disabled the button. */
+  const activeRuns = useRef(0);
+  const whileGenerating = useCallback(async <T,>(run: () => Promise<T>): Promise<T> => {
+    activeRuns.current += 1;
+    setIsGenerating(true);
+    try {
+      return await run();
+    } finally {
+      activeRuns.current -= 1;
+      setIsGenerating(activeRuns.current > 0);
+    }
+  }, []);
   const [configDialog, setConfigDialog] = useState<ConfigDialog>('none');
 
   const [djangoProjectName, setDjangoProjectName] = useState('');
@@ -826,7 +867,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   // ── Core execution ─────────────────────────────────────────────────────────
 
   const ensureGuiForAssistantWebAppGeneration = useCallback(
-    async (): Promise<Extract<GenerationResult, { ok: false }> | null> => {
+    async (): Promise<FailedGeneration | null> => {
       if (!currentProject) {
         return { ok: false, error: t('generation.toasts.createOrLoadProject') };
       }
@@ -865,19 +906,23 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     ): Promise<GenerationResult> => {
       // The assistant flow defers the browser download so the result renders as
       // a card with a manual Download button; the menu path auto-downloads.
-      const runGen: typeof generateCode = (editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg, optsArg) =>
-        generateCode(editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg, {
+      // The model is checked here and sent without the editor: with one, `generateCode` checks it too and adds a
+      // second message to the one the check has shown.
+      const runGen: typeof generateCode = async (editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg, optsArg) => {
+        const model = overrideArg ?? editorArg?.model;
+        const refused = editorArg && model ? await checkModel(editorArg, titleArg, overrideArg) : null;
+        return refused ?? generateCode(null, typeArg, titleArg, cfgArg, refArg, model, {
           ...optsArg,
+          describeError,
           autoDownload: !options?.deferDownload,
         });
+      };
       if (!currentProject) {
         reportError(t('generation.toasts.createOrLoadProject'));
         return { ok: false, error: 'Create or load a project before generating code.', reason: 'no_project' };
       }
 
       try {
-        setIsGenerating(true);
-
         if (generatorType === 'web_app') {
           // Read from storage: the canvas was flushed there just before, and `currentProject` is still the
           // project of the last render. Creating screens on a stale "empty" would replace new content.
@@ -888,8 +933,14 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
             if (options?.autoGenerateGuiIfEmpty) {
               const autoGenerateError = await ensureGuiForAssistantWebAppGeneration();
               if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
-              if (autoGenerateError && !autoGenerateError.ok) {
-                reportError(autoGenerateError.error);
+              if (autoGenerateError) {
+                const { error } = autoGenerateError;
+                // The page editor lists the errors of an invalid class diagram in a dialog of its own.
+                if (error !== t('editors.gui.qualityCheckFailed')) {
+                  reportError(error === t('errors.network.unreachable')
+                    ? error
+                    : createElement(FailureMessage, { message: t('generation.toasts.couldNotAutoGenerateGui'), details: error }));
+                }
                 return { ...autoGenerateError, reason: 'auto_gui' };
               }
               // After auto-generation, read from storage as a safety net
@@ -948,7 +999,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
               reason: 'wrong_context',
             };
           }
-          const nnResult = await runGen(editor ?? null, generatorType, activeDiagramTitle, config as any);
+          const nnResult = await runGen(null, generatorType, activeDiagramTitle, config as any);
           if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
           return nnResult;
         }
@@ -1076,13 +1127,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
         return result;
       } catch (error) {
-        const errorMessage = t('generation.toasts.generationFailed', {
-          error: error instanceof Error ? error.message : t('generation.toasts.unknownError'),
-        });
-        reportError(errorMessage, { error });
-        return { ok: false, error: errorMessage, reason: 'exception', cause: error };
-      } finally {
-        setIsGenerating(false);
+        const details = error instanceof Error ? error.message : String(error);
+        reportError(createElement(FailureMessage, { message: t('generation.toasts.generationFailed'), details }), { error });
+        return { ok: false, error: details, reason: 'exception', cause: error };
       }
     },
     [
@@ -1095,7 +1142,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   const executeGenerator = useCallback(
     async (generatorType: GeneratorType, config?: unknown, options?: ExecuteGeneratorOptions): Promise<GenerationResult> => {
       const startedAt = performance.now();
-      const result = await executeGeneratorUntracked(generatorType, config, options);
+      const result = await whileGenerating(() => executeGeneratorUntracked(generatorType, config, options));
       trackGeneration(generatorType, result, {
         project: currentProject,
         source: options?.deferDownload ? 'assistant' : 'menu',
@@ -1103,7 +1150,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       });
       return result;
     },
-    [currentProject, executeGeneratorUntracked],
+    [currentProject, executeGeneratorUntracked, whileGenerating],
   );
 
   // ── Public handlers ────────────────────────────────────────────────────────
@@ -1120,6 +1167,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         setConfigDialog(requiredDialog);
         return;
       }
+      if (activeRuns.current > 0) return;
       await executeGenerator(generatorType, menuConfig);
     },
     [currentProject, executeGenerator, t],
@@ -1608,10 +1656,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       if (versions.length > 0) config = { webAppVersions: versions };
     }
 
-    const createsScreens = webAppChecklist?.createsScreens ?? false;
-    // The screens are created in the GUI editor: close first, so the user sees them appear.
-    if (createsScreens) setConfigDialog('none');
-    await executeGenerator('web_app', config, { autoGenerateGuiIfEmpty: createsScreens });
+    // Creating the screens opens the GUI editor behind the dialog, which stays: it shows that the run goes on and
+    // keeps further clicks off the editor.
+    await executeGenerator('web_app', config, { autoGenerateGuiIfEmpty: webAppChecklist?.createsScreens ?? false });
     setConfigDialog('none');
   }, [executeGenerator, currentProject, webAppChecklist, webAppVersionMode, webAppSelectedProfileId]);
 
@@ -1620,6 +1667,12 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     await dispatch(switchDiagramTypeThunk({ diagramType: 'ClassDiagram' })).unwrap();
     if (location.pathname !== '/') navigate('/');
   }, [dispatch, location.pathname, navigate]);
+
+  /** Starts the run a dialog's button asks for. While one is going, another click does nothing. */
+  const startRun = (context: string, run: () => Promise<void>): void => {
+    if (activeRuns.current > 0) return;
+    whileGenerating(run).catch(notifyError(context));
+  };
 
   // ── Return ─────────────────────────────────────────────────────────────────
 
@@ -1680,17 +1733,17 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     onStoredAgentConfigToggle: handleStoredAgentConfigToggle,
     onSelectedAgentVariantIdChange: setSelectedAgentVariantId,
     onAgentGenerationModeChange: setAgentGenerationMode,
-    onDjangoGenerate: () => { handleDjangoGenerate().catch(notifyError(t('generation.context.djangoGeneration'))); },
-    onDjangoDeploy: () => { handleDjangoDeploy().catch(notifyError(t('generation.context.djangoDeployment'))); },
-    onSpringGenerate: () => { handleSpringGenerate().catch(notifyError(t('generation.context.springGeneration'))); },
-    onSqlGenerate: () => { handleSqlGenerate().catch(notifyError(t('generation.context.sqlGeneration'))); },
-    onSupabaseGenerate: () => { handleSupabaseGenerate().catch(notifyError(t('generation.context.supabaseGeneration'))); },
-    onSqlAlchemyGenerate: () => { handleSqlAlchemyGenerate().catch(notifyError(t('generation.context.sqlAlchemyGeneration'))); },
-    onJsonSchemaGenerate: () => { handleJsonSchemaGenerate().catch(notifyError(t('generation.context.jsonSchemaGeneration'))); },
-    onAgentGenerate: () => { handleAgentGenerate().catch(notifyError(t('generation.context.agentGeneration'))); },
-    onQiskitGenerate: () => { handleQiskitGenerate().catch(notifyError(t('generation.context.qiskitGeneration'))); },
-    onForecasterGenerate: () => { handleForecasterGenerate().catch(notifyError(t('generation.context.forecasterGeneration'))); },
-    onWebAppGenerate: () => { handleWebAppGenerate().catch(notifyError(t('generation.context.webAppGeneration'))); },
+    onDjangoGenerate: () => startRun(t('generation.context.djangoGeneration'), handleDjangoGenerate),
+    onDjangoDeploy: () => startRun(t('generation.context.djangoDeployment'), handleDjangoDeploy),
+    onSpringGenerate: () => startRun(t('generation.context.springGeneration'), handleSpringGenerate),
+    onSqlGenerate: () => startRun(t('generation.context.sqlGeneration'), handleSqlGenerate),
+    onSupabaseGenerate: () => startRun(t('generation.context.supabaseGeneration'), handleSupabaseGenerate),
+    onSqlAlchemyGenerate: () => startRun(t('generation.context.sqlAlchemyGeneration'), handleSqlAlchemyGenerate),
+    onJsonSchemaGenerate: () => startRun(t('generation.context.jsonSchemaGeneration'), handleJsonSchemaGenerate),
+    onAgentGenerate: () => startRun(t('generation.context.agentGeneration'), handleAgentGenerate),
+    onQiskitGenerate: () => startRun(t('generation.context.qiskitGeneration'), handleQiskitGenerate),
+    onForecasterGenerate: () => startRun(t('generation.context.forecasterGeneration'), handleForecasterGenerate),
+    onWebAppGenerate: () => startRun(t('generation.context.webAppGeneration'), handleWebAppGenerate),
     onWebAppOpenClassEditor: () => { handleOpenClassEditor().catch(notifyError(t('generation.webApp.openClassEditor', 'Open the class editor'))); },
   };
 

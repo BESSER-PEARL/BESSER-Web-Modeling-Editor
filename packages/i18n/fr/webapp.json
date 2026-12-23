@@ -620,14 +620,14 @@
       "createOrLoadProject": "Créez ou chargez un projet avant de générer du code.",
       "couldNotSwitchToGui": "Impossible de passer au diagramme GUI pour l'auto-génération.",
       "guiEditorNotReady": "L'éditeur GUI n'a pas été prêt à temps.",
-      "couldNotAutoGenerateGui": "Impossible de générer automatiquement le GUI à partir du diagramme de classes.",
+      "couldNotAutoGenerateGui": "Les écrans n'ont pas pu être créés à partir de vos classes. Réessayez.",
       "guiDiagramEmpty": "Impossible de générer l'application web : le diagramme GUI est vide.",
       "openQuantumEditor": "Ouvrez l'éditeur Quantum avant de générer du code Qiskit.",
       "openNnEditor": "Ouvrez l'éditeur de diagramme NN avant de générer du code de réseau de neurones.",
       "switchToUmlDiagram": "Passez à un diagramme UML pour utiliser ce générateur.",
       "noUmlEditor": "Aucune instance d'éditeur UML disponible. Ouvrez d'abord un diagramme UML.",
       "switchToObjectOrUserDiagram": "Passez à un diagramme d'objets ou un diagramme utilisateur pour utiliser le générateur JSON Object.",
-      "generationFailed": "Échec de la génération : {{error}}",
+      "generationFailed": "Le code n'a pas pu être généré. Réessayez.",
       "createOrLoadProjectValidate": "Créez ou chargez un projet avant de valider.",
       "comingSoon": "bientôt disponible",
       "noDiagramToValidate": "Aucun diagramme disponible pour la validation",
@@ -4255,8 +4255,6 @@
       "noDiagramToValidate": "Aucun diagramme à valider",
       "diagramEmpty": "Le diagramme est vide. Ajoutez des éléments avant de lancer le contrôle qualité.",
       "validating": "Validation du diagramme…",
-      "timedOut": "La validation a expiré. Le backend est peut-être surchargé.",
-      "validationFailed": "Échec de la validation",
       "errorsLabel": "Erreurs de validation :",
       "warningsLabel": "Avertissements :",
       "validConstraintsLabel": "Contraintes valides :",
@@ -4592,6 +4590,12 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "Le serveur ne peut pas utiliser ce modèle tel quel. Ouvrez « Détails » pour voir ce qu’il faut modifier, puis réessayez.",
+      "server": "Un problème est survenu sur le serveur. Réessayez. Si cela se reproduit, signalez-le avec le texte sous « Détails ».",
+      "timeout": "Le serveur a mis trop de temps à répondre. Réessayez dans quelques minutes.",
+      "details": "Détails"
+    },
     "network": {
       "unreachable": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
     }

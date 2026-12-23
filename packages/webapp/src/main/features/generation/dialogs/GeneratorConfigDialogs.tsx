@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, Circle, Info, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, Info, Loader2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -66,6 +66,8 @@ interface GeneratorConfigDialogsProps {
   setConfigDialog: (dialog: ConfigDialog) => void;
   /** True when running against localhost — enables the Django "Deploy" button. */
   isLocalEnvironment: boolean;
+  /** A generation is running: the dialogs show it and start no second one. */
+  isGenerating: boolean;
 
   // ── Django ───────────────────────────────────────────────────────────────
   djangoProjectName: string;
@@ -187,10 +189,32 @@ const submitWith = (action: () => void, enabled = true) => (event: React.FormEve
   if (enabled) action();
 };
 
+/** The primary action of a dialog. While a generation runs it says so and takes no click. */
+const GenerateButton: React.FC<{ isGenerating: boolean; disabled?: boolean; label?: string }> = ({ isGenerating, disabled = false, label }) => {
+  const { t } = useTranslation();
+  return (
+    <Button type="submit" disabled={disabled || isGenerating} aria-busy={isGenerating || undefined}>
+      {isGenerating && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+      {isGenerating ? t('menu.generate.generating') : label ?? t('generation.generate')}
+    </Button>
+  );
+};
+
+/** Closing does not stop a running generation, so it is not called "Cancel" then. */
+const CloseButton: React.FC<{ isGenerating: boolean; onClick: () => void }> = ({ isGenerating, onClick }) => {
+  const { t } = useTranslation();
+  return (
+    <Button type="button" variant="outline" onClick={onClick}>
+      {isGenerating ? t('common.close') : t('common.cancel')}
+    </Button>
+  );
+};
+
 export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   configDialog,
   setConfigDialog,
   isLocalEnvironment,
+  isGenerating,
   djangoProjectName,
   djangoAppName,
   useDocker,
@@ -391,15 +415,13 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
+            <CloseButton isGenerating={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
             {isLocalEnvironment && (
-              <Button type="button" variant="outline" onClick={onDjangoDeploy} disabled={!djangoValidation.isValid}>
+              <Button type="button" variant="outline" onClick={onDjangoDeploy} disabled={isGenerating || !djangoValidation.isValid}>
                 {t('generation.deploy')}
               </Button>
             )}
-            <Button type="submit" disabled={!djangoValidation.isValid}>{t('generation.generate')}</Button>
+            <GenerateButton isGenerating={isGenerating} disabled={!djangoValidation.isValid} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -512,12 +534,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={!springValidation.isValid}>
-              {t('generation.generate')}
-            </Button>
+            <CloseButton isGenerating={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} disabled={!springValidation.isValid} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -547,10 +565,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </Select>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isGenerating={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -580,10 +596,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </p>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isGenerating={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -616,10 +630,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </Select>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isGenerating={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -645,10 +657,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </Select>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isGenerating={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -799,10 +809,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
 
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isGenerating={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -885,10 +893,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </FormField>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={!qiskitValidation.isValid}>{t('generation.generate')}</Button>
+            <CloseButton isGenerating={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} disabled={!qiskitValidation.isValid} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -971,17 +977,14 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             ))}
           </div>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
+            <CloseButton
+              isGenerating={isGenerating}
               onClick={() => {
                 closeDialog(setConfigDialog);
                 forecasterValidation.resetTouched();
               }}
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={!forecasterValidation.isValid}>{t('generation.generate')}</Button>
+            />
+            <GenerateButton isGenerating={isGenerating} disabled={!forecasterValidation.isValid} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -1068,19 +1071,19 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </div>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
+            <CloseButton isGenerating={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
             {webAppChecklist?.needsClasses && (
               <Button type="button" variant="outline" onClick={onWebAppOpenClassEditor}>
                 {t('generation.webApp.openClassEditor', 'Open the class editor')}
               </Button>
             )}
-            <Button type="submit" disabled={!webAppChecklist?.canGenerate}>
-              {webAppChecklist?.createsScreens
+            <GenerateButton
+              isGenerating={isGenerating}
+              disabled={!webAppChecklist?.canGenerate}
+              label={webAppChecklist?.createsScreens
                 ? t('generation.webApp.createScreensAndGenerate', 'Create screens and generate')
-                : t('generation.generate')}
-            </Button>
+                : undefined}
+            />
           </DialogFooter>
           </form>
         </DialogContent>

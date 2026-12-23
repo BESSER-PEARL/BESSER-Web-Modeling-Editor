@@ -620,14 +620,14 @@
       "createOrLoadProject": "Cree o cargue un proyecto antes de generar código.",
       "couldNotSwitchToGui": "No se pudo cambiar al diagrama GUI para la generación automática.",
       "guiEditorNotReady": "El editor GUI no estuvo listo a tiempo.",
-      "couldNotAutoGenerateGui": "No se pudo generar automáticamente el GUI a partir del diagrama de clases.",
+      "couldNotAutoGenerateGui": "No se pudieron crear las pantallas a partir de tus clases. Inténtalo de nuevo.",
       "guiDiagramEmpty": "No se puede generar la aplicación web: el diagrama GUI está vacío.",
       "openQuantumEditor": "Abre el editor Quantum antes de generar código Qiskit.",
       "openNnEditor": "Abre el editor de diagramas NN antes de generar código de red neuronal.",
       "switchToUmlDiagram": "Cambia a un diagrama UML para usar este generador.",
       "noUmlEditor": "No hay ninguna instancia del editor UML disponible. Abre primero un diagrama UML.",
       "switchToObjectOrUserDiagram": "Cambia a un diagrama de objetos o un diagrama de usuario para usar el generador JSON Object.",
-      "generationFailed": "La generación falló: {{error}}",
+      "generationFailed": "No se pudo generar el código. Inténtalo de nuevo.",
       "createOrLoadProjectValidate": "Cree o cargue un proyecto antes de validar.",
       "comingSoon": "próximamente",
       "noDiagramToValidate": "No hay ningún diagrama disponible para validar",
@@ -4255,8 +4255,6 @@
       "noDiagramToValidate": "No hay ningún diagrama para validar",
       "diagramEmpty": "El diagrama está vacío. Añade elementos antes de ejecutar la comprobación de calidad.",
       "validating": "Validando el diagrama…",
-      "timedOut": "La validación ha superado el tiempo de espera. Es posible que el backend esté sobrecargado.",
-      "validationFailed": "La validación ha fallado",
       "errorsLabel": "Errores de validación:",
       "warningsLabel": "Advertencias:",
       "validConstraintsLabel": "Restricciones válidas:",
@@ -4592,6 +4590,12 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "El servidor no puede usar este modelo tal como está. Abre «Detalles» para ver qué cambiar e inténtalo de nuevo.",
+      "server": "Algo ha fallado en el servidor. Inténtalo de nuevo. Si vuelve a ocurrir, comunícalo con el texto de «Detalles».",
+      "timeout": "El servidor ha tardado demasiado en responder. Inténtalo de nuevo en unos minutos.",
+      "details": "Detalles"
+    },
     "network": {
       "unreachable": "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo."
     }

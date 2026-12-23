@@ -1,9 +1,11 @@
+import { isValidElement } from 'react';
 import { toast, type Id, type ToastContent, type ToastOptions } from 'react-toastify';
 import { getSentry } from '../analytics/lazy-analytics';
 import { errorProperties, track } from '../analytics/events';
 import { ApiError } from '../../api/api-client';
 import { SseHttpError } from '../../api/sseClient';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
+import { describeRequestFailure, FailureMessage } from './describeRequestFailure';
 
 export interface ReportErrorOptions extends ToastOptions {
   /** The caught error. Sent to Sentry when the user consented to analytics; never shown. */
@@ -19,14 +21,33 @@ function isReportable(error: unknown): boolean {
   return true;
 }
 
+/** A caller's text for a response without an explanation. It says nothing to a user. */
+const BARE_STATUS = /^HTTP error! status: \d+$/;
+
+/** Long enough to read the message and open its details. */
+const DETAILS_AUTO_CLOSE_MS = 12000;
+
+/**
+ * The message to show: plain words instead of the browser's own ("Failed to fetch") or a bare HTTP status, when that
+ * is all the caller passed on. Any other message is the caller's and stays as it is.
+ */
+function plainMessage(message: ToastContent, error: unknown): ToastContent {
+  if (typeof message !== 'string' || error === undefined) return message;
+  const isBrowserText = isNetworkError(error) && message === (error as Error).message;
+  return isBrowserText || BARE_STATUS.test(message) ? describeRequestFailure(error) : message;
+}
+
 /**
  * The one way to tell the user an operation failed: an error toast, plus the
  * caught `error` to Sentry (scrubbed, and only with analytics consent). Pass text
  * already translated, like any other toast. It does not log: developer
  * diagnostics stay `console.*` at the call site.
  */
-export function reportError(message: ToastContent, options: ReportErrorOptions = {}): Id {
-  const { error, updateToast, ...toastOptions } = options;
+export function reportError(rawMessage: ToastContent, options: ReportErrorOptions = {}): Id {
+  const { error, updateToast, ...callerOptions } = options;
+  const message = plainMessage(rawMessage, error);
+  const hasDetails = isValidElement(message) && message.type === FailureMessage;
+  const toastOptions: ToastOptions = hasDetails ? { autoClose: DETAILS_AUTO_CLOSE_MS, ...callerOptions } : callerOptions;
   track('error_shown', errorProperties(error));
   if (error !== undefined && isReportable(error)) {
     getSentry()?.captureException(error, { tags: { handled: 'reportError' } });
