@@ -8,6 +8,7 @@ import { useEdgePopOver } from "@/hooks"
 import { PopoverProps } from "../types"
 import { CustomEdgeProps } from "@/edges"
 import { useTranslation } from "@/i18n"
+import { flipEdge } from "@/utils/edgeUtils"
 import { useDiagramStore } from "@/store/context"
 import { useShallow } from "zustand/shallow"
 import { LineageSourceLink, PresetField } from "@/components/inspectors/shared"
@@ -164,14 +165,16 @@ export const ComponentEdgeEditPopover: React.FC<PopoverProps> = ({
   // develop: SUPERVISES and SUBMITS swap with the direction; capabilities and reciprocal collaborations keep theirs.
   const flip = isDependency
     ? canFlipDependency(edge) &&
-      (() =>
+      (() => {
+        const { source, target, sourceHandle, targetHandle, data } = flipEdge(edge)
         changeRelationship(elementId, {
-          source: edge.target,
-          target: edge.source,
-          sourceHandle: edge.targetHandle,
-          targetHandle: edge.sourceHandle,
-          data: { stereotype: flippedDependencyStereotype(edgeData?.stereotype) },
-        }))
+          source,
+          target,
+          sourceHandle,
+          targetHandle,
+          data: { ...data, stereotype: flippedDependencyStereotype(edgeData?.stereotype) },
+        })
+      })
     : handleSwap
 
   return (
