@@ -20,7 +20,7 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
-import { SYMBOL_TO_VISIBILITY, VISIBILITY_SYMBOLS } from '@besser/wme';
+import { applyAssociationTypeChange, SYMBOL_TO_VISIBILITY, VISIBILITY_SYMBOLS } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModificationChanges, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
@@ -57,7 +57,11 @@ type ClassifierMember = {
 /** One entry of a method row's `parameters`, as the class inspector stores it. */
 type MethodParameter = { id: string; name: string; parameterType?: string; defaultValue?: unknown };
 
-import { applyAssistantRelationshipType, isWholePartType } from '../shared/relationshipMapping';
+import {
+  applyAssistantRelationshipType,
+  isWholePartType,
+  mapAssistantRelationshipType,
+} from '../shared/relationshipMapping';
 
 export class ClassDiagramModifier implements DiagramModifier {
   getDiagramType() {
@@ -638,13 +642,21 @@ export class ClassDiagramModifier implements DiagramModifier {
       );
     }
 
-    if (changes.relationshipType || (changes as any).type) {
+    const newType = changes.relationshipType || (changes as any).type;
+    if (newType) {
+      // Multiplicities nobody gave follow the type, as in the relation's panel.
+      const { type } = mapAssistantRelationshipType(newType);
+      Object.assign(matchedEdge, applyAssociationTypeChange(matchedEdge, type, edges));
       // Type + explicit per-end navigability (data.sourceNavigable /
       // data.targetNavigable); stale flags are dropped for inheritance etc.
-      applyAssistantRelationshipType(matchedEdge, changes.relationshipType || (changes as any).type);
+      applyAssistantRelationshipType(matchedEdge, newType);
     }
     const data = matchedEdge.data as any;
     // The agent sends an unset field as null; an empty string clears the field.
+    if (changes.sourceMultiplicity != null || changes.targetMultiplicity != null) {
+      // Given now, so they no longer follow the type.
+      delete data.multiplicitiesAsDrawn;
+    }
     if (changes.sourceMultiplicity != null) data.sourceMultiplicity = changes.sourceMultiplicity;
     if (changes.targetMultiplicity != null) data.targetMultiplicity = changes.targetMultiplicity;
     if (changes.name != null) data.name = changes.name;

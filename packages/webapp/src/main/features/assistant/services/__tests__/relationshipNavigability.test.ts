@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applyAssociationTypeChange } from '@besser/wme';
 import { ClassDiagramModifier } from '../modifiers/ClassDiagramModifier';
 import { ClassDiagramConverter } from '../converters/ClassDiagramConverter';
 import { mapAssistantRelationshipType } from '../shared/relationshipMapping';
@@ -121,6 +122,85 @@ describe('ClassDiagramModifier relationships', () => {
     model = modifyRelationship(model, { targetMultiplicity: '1' });
     const rel = onlyRelationship(model);
     expect(nav(rel)).toEqual([false, true]);
+  });
+});
+
+// A relation drawn from Customer to Order starts as 1 to 0..*, marked with the
+// end it was drawn from until somebody gives its multiplicities.
+describe('ClassDiagramModifier on a relation as drawn', () => {
+  const drawnModel = () =>
+    ({
+      ...makeEmptyModel(),
+      nodes: ['Customer', 'Order'].map((name, i) => ({
+        id: name,
+        type: 'class',
+        position: { x: i * 400, y: 0 },
+        width: 160,
+        height: 70,
+        data: { name, attributes: [], methods: [] },
+      })),
+      edges: [
+        {
+          id: 'r',
+          source: 'Customer',
+          target: 'Order',
+          type: 'ClassBidirectional',
+          data: {
+            sourceMultiplicity: '1',
+            targetMultiplicity: '0..*',
+            multiplicitiesAsDrawn: 'source',
+            sourceNavigable: true,
+            targetNavigable: true,
+            points: [],
+          },
+        },
+      ],
+    }) as unknown as BESSERModel;
+
+  const modify = (model: BESSERModel, changes: Record<string, unknown>) =>
+    new ClassDiagramModifier().applyModification(model, {
+      action: 'modify_relationship',
+      target: { sourceClass: 'Customer', targetClass: 'Order' },
+      changes: changes as any,
+    });
+  const relation = (model: BESSERModel) => ((model as any).edges as any[])[0];
+  const ends = ({ data }: any) => [data.sourceMultiplicity, data.targetMultiplicity];
+
+  it('gives a composition its 1 at the diamond, as the panel does', () => {
+    const composition = relation(modify(drawnModel(), { relationshipType: 'Composition' }));
+    expect(composition.type).toBe('ClassComposition');
+    expect(ends(composition)).toEqual(['0..*', '1']);
+    expect(composition).toEqual(applyAssociationTypeChange(relation(drawnModel()), 'ClassComposition'));
+  });
+
+  it('comes back as drawn when it is an association again', () => {
+    const composition = modify(drawnModel(), { relationshipType: 'Composition' });
+    expect(relation(modify(composition, { relationshipType: 'Association' }))).toEqual(relation(drawnModel()));
+  });
+
+  it('writes the multiplicities it was given, not the ones of the type', () => {
+    const changes = { relationshipType: 'Composition', sourceMultiplicity: '1..*', targetMultiplicity: '1' };
+    expect(ends(relation(modify(drawnModel(), changes)))).toEqual(['1..*', '1']);
+  });
+
+  it('leaves the multiplicities of any other relation where they are', () => {
+    const model = drawnModel();
+    delete relation(model).data.multiplicitiesAsDrawn;
+    expect(ends(relation(modify(model, { relationshipType: 'Composition' })))).toEqual(['1', '0..*']);
+  });
+
+  it.each([
+    [{ sourceMultiplicity: '1', targetMultiplicity: '0..*' }],
+    [{ targetMultiplicity: '0..*' }],
+  ])('counts the same numbers as given once it writes them: %o', (changes) => {
+    const given = relation(modify(drawnModel(), changes));
+    expect(ends(applyAssociationTypeChange(given, 'ClassComposition'))).toEqual(['1', '0..*']);
+  });
+
+  it('a change of the name leaves the relation as drawn', () => {
+    const named = relation(modify(drawnModel(), { name: 'places', sourceMultiplicity: null, targetMultiplicity: null }));
+    expect(named.data.name).toBe('places');
+    expect(ends(applyAssociationTypeChange(named, 'ClassComposition'))).toEqual(['0..*', '1']);
   });
 });
 
