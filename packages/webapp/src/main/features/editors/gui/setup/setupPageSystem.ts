@@ -495,7 +495,6 @@ const openPageDeleteModal = (
   }, 50);
 };
 
-/** Create the personalized variant of one page for the chosen profile. */
 /** What a person should know before deleting a page: which links and buttons of other pages open it. */
 const describeLinksLeft = (editor: Editor, page: any): string => {
   const graph = buildNavigationGraph(editor.Pages.getAll());
@@ -506,6 +505,7 @@ const describeLinksLeft = (editor: Editor, page: any): string => {
   return i18n.t('editors.gui.pages.deleteLeavesLinks', { count: links.length, links: shown });
 };
 
+/** Create the personalized variant of one page for the chosen profile. */
 const createVariantForPage = async (
   editor: Editor,
   page: any,
