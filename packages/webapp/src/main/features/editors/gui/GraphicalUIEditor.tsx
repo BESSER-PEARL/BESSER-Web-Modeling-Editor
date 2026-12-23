@@ -1291,7 +1291,7 @@ const generationFailureReason = (error: unknown): string =>
  * Auto-generate GUI pages and components from the class diagram.
  * Resolves to the number of pages created.
  */
-async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> {
+export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> {
   // Get class diagram model for validation
   const project = ProjectStorageRepository.getCurrentProject();
   if (!project) {
@@ -1410,6 +1410,8 @@ async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> 
       // Every page's components are initialized before the GUI is saved and recorded.
       await Promise.all(initializations);
 
+      addPhoneLayoutRules(editor);
+
       // Return to the first page after all pages are processed
       if (createdPages.length > 0) {
         pages.select(createdPages[0].page);
@@ -1428,6 +1430,26 @@ async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> 
   } finally {
     traceRecorder.endDerivation();
   }
+}
+
+/**
+ * On a phone the sidebar of a generated page goes on top of its content. `!important`, because the generated
+ * React app writes the layout's own styles inline.
+ */
+const PHONE_LAYOUT_RULES: Array<[className: string, style: Record<string, string>]> = [
+  ['auto-page', { 'flex-direction': 'column !important', height: 'auto !important', 'min-height': '100vh' }],
+  ['auto-page-nav', { width: 'auto !important', padding: '16px !important' }],
+  ['auto-page-links', { 'flex-direction': 'row !important', 'flex-wrap': 'wrap' }],
+  ['auto-page-main', { padding: '16px !important', 'min-width': '0' }],
+];
+
+/** Marks a layout element for PHONE_LAYOUT_RULES. Private: the Style Manager keeps styling the element itself. */
+const layoutClass = (name: string) => [{ name, private: true }];
+
+function addPhoneLayoutRules(editor: Editor): void {
+  PHONE_LAYOUT_RULES.forEach(([name, style]) => {
+    editor.Css.setRule(`.${name}`, style, { atRuleType: 'media', atRuleParams: '(max-width: 640px)' });
+  });
 }
 
 /**
@@ -1502,6 +1524,7 @@ function buildPageComponents(
   // Build the page structure
   const pageStructure = {
     tagName: 'div',
+    classes: layoutClass('auto-page'),
     style: {
       display: 'flex',
       height: '100vh',
@@ -1511,6 +1534,7 @@ function buildPageComponents(
       // Left Navigation Panel
       {
         tagName: 'nav',
+        classes: layoutClass('auto-page-nav'),
         style: {
           width: '250px',
           background: 'linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%)',
@@ -1536,6 +1560,7 @@ function buildPageComponents(
           // Navigation links container
           {
             tagName: 'div',
+            classes: layoutClass('auto-page-links'),
             style: {
               display: 'flex',
               'flex-direction': 'column',
@@ -1562,6 +1587,7 @@ function buildPageComponents(
       // Main Content Area
       {
         tagName: 'main',
+        classes: layoutClass('auto-page-main'),
         style: {
           flex: '1',
           padding: '40px',

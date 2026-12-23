@@ -1229,12 +1229,24 @@
                           "attributes": {
                             "id": "iir99"
                           },
+                          "classes": [
+                            {
+                              "name": "auto-page",
+                              "private": true
+                            }
+                          ],
                           "components": [
                             {
                               "tagName": "nav",
                               "attributes": {
                                 "id": "ihyzm"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-nav",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h2",
@@ -1253,6 +1265,12 @@
                                   "attributes": {
                                     "id": "iwntp"
                                   },
+                                  "classes": [
+                                    {
+                                      "name": "auto-page-links",
+                                      "private": true
+                                    }
+                                  ],
                                   "components": [
                                     {
                                       "type": "link",
@@ -1314,6 +1332,12 @@
                               "attributes": {
                                 "id": "i0mrm"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-main",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h1",
@@ -1604,12 +1628,24 @@
                           "attributes": {
                             "id": "ipfo8"
                           },
+                          "classes": [
+                            {
+                              "name": "auto-page",
+                              "private": true
+                            }
+                          ],
                           "components": [
                             {
                               "tagName": "nav",
                               "attributes": {
                                 "id": "i5v1l"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-nav",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h2",
@@ -1628,6 +1664,12 @@
                                   "attributes": {
                                     "id": "iui4i"
                                   },
+                                  "classes": [
+                                    {
+                                      "name": "auto-page-links",
+                                      "private": true
+                                    }
+                                  ],
                                   "components": [
                                     {
                                       "type": "link",
@@ -1689,6 +1731,12 @@
                               "attributes": {
                                 "id": "i845n"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-main",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h1",
@@ -1920,12 +1968,24 @@
                           "attributes": {
                             "id": "in05f"
                           },
+                          "classes": [
+                            {
+                              "name": "auto-page",
+                              "private": true
+                            }
+                          ],
                           "components": [
                             {
                               "tagName": "nav",
                               "attributes": {
                                 "id": "is7w8"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-nav",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h2",
@@ -1944,6 +2004,12 @@
                                   "attributes": {
                                     "id": "itt6j"
                                   },
+                                  "classes": [
+                                    {
+                                      "name": "auto-page-links",
+                                      "private": true
+                                    }
+                                  ],
                                   "components": [
                                     {
                                       "type": "link",
@@ -2005,6 +2071,12 @@
                               "attributes": {
                                 "id": "ih5us"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-main",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h1",
@@ -2655,6 +2727,67 @@
                   "width": "100%",
                   "min-height": "400px"
                 }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "flex-direction": "column !important",
+                  "height": "auto !important",
+                  "min-height": "100vh"
+                },
+                "mediaText": "(max-width: 640px)",
+                "atRuleType": "media",
+                "atRule": "media"
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-nav",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "width": "auto !important",
+                  "padding": "16px !important"
+                },
+                "mediaText": "(max-width: 640px)",
+                "atRuleType": "media",
+                "atRule": "media"
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-links",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "flex-direction": "row !important",
+                  "flex-wrap": "wrap"
+                },
+                "mediaText": "(max-width: 640px)",
+                "atRuleType": "media",
+                "atRule": "media"
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-main",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "padding": "16px !important",
+                  "min-width": "0"
+                },
+                "mediaText": "(max-width: 640px)",
+                "atRuleType": "media",
+                "atRule": "media"
               }
             ],
             "assets": [],
