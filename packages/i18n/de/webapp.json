@@ -1467,7 +1467,8 @@
       "clashDescription": "Während der Assistent gearbeitet hat, haben Sie {{pages}} geändert. Welche Version möchten Sie behalten?",
       "clashReplace": "Neue Version übernehmen",
       "clashKeep": "Meine behalten",
-      "kept": "{{pages}} behält Ihre Version, diese Änderung ist dort also nicht enthalten."
+      "kept": "{{pages}} behält Ihre Version, diese Änderung ist dort also nicht enthalten.",
+      "otherVersions": "{{pages}} hat personalisierte Varianten: Diese Änderung ist nur in der Version, die geöffnet war."
     },
     "generatedFiles": {
       "download": "Herunterladen",

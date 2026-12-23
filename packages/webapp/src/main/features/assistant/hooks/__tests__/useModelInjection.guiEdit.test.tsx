@@ -109,14 +109,19 @@ describe('useModelInjection of a GUI edit', () => {
     expect(chips()).toEqual([]);
   });
 
-  it('undoes two edits of one turn together', async () => {
-    const { result, chips } = render();
+  // One merged undo took what the user did between the two edits for a part of them, and removed it.
+  it('undoes two edits of one turn together, one after the other', async () => {
+    const { result, messages, chips } = render();
     await act(() => result.current.handleInjection(reply));
     answer = { undo: { model: gui('after'), base: gui('after both') } };
     await act(() => result.current.handleInjection({ ...reply, model: gui('second') }));
     expect(loads[1].base).toEqual(gui('reply'));
     await act(() => result.current.handleUndoGui());
-    expect(loads[2]).toMatchObject({ model: gui('before'), base: gui('after both') });
+    expect(loads.slice(2)).toMatchObject([
+      { model: gui('after'), base: gui('after both') },
+      { model: gui('before'), base: gui('after') },
+    ]);
+    expect(messages().filter((m) => /Undone/.test(m.content))).toHaveLength(1);
     expect(chips()).toEqual([]);
   });
 
@@ -125,6 +130,13 @@ describe('useModelInjection of a GUI edit', () => {
     const { result, messages } = render();
     await act(() => result.current.handleInjection(reply));
     expect(messages().map((m) => m.content).join()).toMatch(/Renamed it\.\s+Home keeps your own version/);
+  });
+
+  it('says which pages have other versions that stay as they were', async () => {
+    answer = { ...answer, otherVersions: ['Home'] };
+    const { result, messages } = render();
+    await act(() => result.current.handleInjection(reply));
+    expect(messages().map((m) => m.content).join()).toMatch(/Renamed it\.\s+Home has personalized variants: this change is only in/);
   });
 
   it('waits for an editor that is still opening', async () => {
