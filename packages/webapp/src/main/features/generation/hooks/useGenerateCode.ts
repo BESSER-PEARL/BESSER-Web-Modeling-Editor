@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { BesserEditor, UMLModel } from '@besser/wme';
 import { useFileDownload } from '../../../shared/services/file-download/useFileDownload';
 import { toast } from 'react-toastify';
+import { describeAiRefusal } from '../../../shared/services/errors/describeAiRefusal';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -193,6 +194,11 @@ function reportGenerationFailure(error: unknown, t: TFunction, opts?: Generation
   if (error instanceof ApiError && error.status === READ_ALOUD_AUDIO_STATUS) {
     // No toast: the caller explains it and offers to generate without audio.
     return { ok: false, error: error.detail ?? error.message, reason: 'read_aloud_audio_unavailable', cause: error };
+  }
+  const aiRefusal = describeAiRefusal(error);
+  if (aiRefusal) {
+    reportError(aiRefusal, { error });
+    return { ok: false, error: aiRefusal, cause: error };
   }
   if (error instanceof ApiError) {
     console.error('Response not OK:', error.status, error.message);

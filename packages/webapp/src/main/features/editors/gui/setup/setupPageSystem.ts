@@ -3,6 +3,7 @@ import { globalAlert, globalConfirm } from '../../../../shared/services/confirm/
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { ApiError } from '../../../../shared/api/api-client';
 import { personalizeGuiPage } from '../../../../shared/api/generation';
+import { describeAiRefusal } from '../../../../shared/services/errors/describeAiRefusal';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../../shared/services/analytics/events';
 import { GUI_PERSONALIZE_EVENT, GUI_VARIANTS_REQUEST_EVENT, GUI_VARIANTS_STATE_EVENT, GUI_VARIANT_SELECT_EVENT } from '../../../../shared/constants/gui-personalize-event';
@@ -594,7 +595,7 @@ const createVariantForPage = async (
     } catch (err) {
       failure =
         err instanceof ApiError
-          ? err.message
+          ? describeAiRefusal(err) ?? err.message
           : err instanceof DOMException && err.name === 'TimeoutError'
             ? i18n.t('editors.gui.pages.requestTimedOut')
             : err instanceof Error

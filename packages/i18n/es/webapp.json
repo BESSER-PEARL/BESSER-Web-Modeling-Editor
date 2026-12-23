@@ -4516,6 +4516,12 @@
   "errors": {
     "network": {
       "unreachable": "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo."
+    },
+    "aiRequest": {
+      "signIn": "Esta función usa la IA del servidor. Inicia sesión en GitHub para usarla e inténtalo de nuevo.",
+      "sessionExpired": "Tu sesión de GitHub ha caducado. Vuelve a iniciar sesión en GitHub e inténtalo de nuevo.",
+      "tooLarge": "La solicitud es demasiado grande. Acorta el contenido e inténtalo de nuevo.",
+      "rateLimited": "Has alcanzado el límite de solicitudes de IA. Inténtalo de nuevo más tarde."
     }
   },
   "interDiagram": {

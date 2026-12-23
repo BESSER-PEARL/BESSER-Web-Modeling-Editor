@@ -9,13 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useGenerateCode } from '../useGenerateCode';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
+import { getGitHubAuthState, markGitHubSessionExpired, resetGitHubAuthForTests, signInToGitHubForTests } from '../../../../shared/services/github/githubAuth';
 import { createDefaultProject } from '../../../../shared/types/project';
 import type { BesserProject } from '../../../../shared/types/project';
 
 /** These tests are about the plain endpoints: the project does not record traces (see the traceability test). */
 const untraced = (project: BesserProject): BesserProject => ({ ...project, settings: { ...project.settings, traceabilityEnabled: false } });
 import type { GenerationResult } from '../../types';
-import { ApiError } from '../../../../shared/api/api-client';
+import { ApiError, GITHUB_SESSION_REJECTED_EVENT } from '../../../../shared/api/api-client';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('../../../../shared/services/file-download/useFileDownload', () => ({ useFileDownload: () => vi.fn() }));
@@ -76,6 +77,33 @@ describe('useGenerateCode failures', () => {
       cause: expect.any(ApiError),
     });
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [401, JSON.stringify({ detail: 'Sign in with GitHub to use this AI feature.' }), /Sign in to GitHub/],
+    [413, 'Request too large', /too large/],
+    [429, JSON.stringify({ detail: 'Rate limit exceeded.' }), /limit for AI requests/],
+  ])('explains a refused AI request (%i)', async (status, body, message) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status })));
+    const outcome = await generate();
+    expect(outcome).toEqual({ ok: false, error: expect.stringMatching(message), cause: expect.any(ApiError) });
+    expect(vi.mocked(toast.error).mock.calls).toEqual([[expect.stringMatching(message)]]);
+  });
+
+  it('says the GitHub session expired when the backend refuses it, once also for a traced generation', async () => {
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue(createDefaultProject('P', '', ''));
+    window.addEventListener(GITHUB_SESSION_REJECTED_EVENT, markGitHubSessionExpired);
+    signInToGitHubForTests('session-0123456789');
+    const fetchMock = errorResponse(401, { detail: 'GitHub session expired.' });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const outcome = await generate();
+      expect(outcome).toEqual({ ok: false, error: expect.stringMatching(/session expired/), cause: expect.any(ApiError) });
+      expect(getGitHubAuthState().status).toBe('expired');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      resetGitHubAuthForTests();
+    }
   });
 
   it('shows the status when another status fails', async () => {

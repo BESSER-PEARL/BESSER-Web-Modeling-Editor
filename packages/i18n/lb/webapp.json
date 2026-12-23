@@ -4516,6 +4516,12 @@
   "errors": {
     "network": {
       "unreachable": "De Server ass net erreechbar. Kontrolléier deng Verbindung a probéier nach eng Kéier."
+    },
+    "aiRequest": {
+      "signIn": "Dës Funktioun benotzt d’KI vum Server. Logg dech bei GitHub an, fir se ze benotzen, a probéier dann nach eng Kéier.",
+      "sessionExpired": "Deng GitHub-Sessioun ass ofgelaf. Logg dech nees bei GitHub an a probéier nach eng Kéier.",
+      "tooLarge": "D’Ufro ass ze grouss. Kierz den Inhalt a probéier nach eng Kéier.",
+      "rateLimited": "Du hues d’Limitt fir KI-Ufroen erreecht. Probéier méi spéit nach eng Kéier."
     }
   },
   "interDiagram": {
