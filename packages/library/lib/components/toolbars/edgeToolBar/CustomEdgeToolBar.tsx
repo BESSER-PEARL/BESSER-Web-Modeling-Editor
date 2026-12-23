@@ -8,7 +8,10 @@ import {
 import { useIsOnlyThisElementSelected } from "@/hooks/useIsOnlyThisElementSelected"
 import { useMemo, useRef } from "react"
 import { useTranslation } from "@/i18n"
+import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { placeEdgeToolbar } from "@/utils/edgeUtils"
+import type { Box } from "@/utils/edgeLabelPlacement"
+import { COARSE_POINTER_QUERY, toolbarSize } from "@/utils/toolbarOffset"
 import type { LayoutRect } from "@/utils/autoLayoutHandles"
 import { LockToggleButton } from "../LockToggleButton"
 import { ToolbarButton } from "../ToolbarButton"
@@ -16,10 +19,11 @@ import { ToolbarButton } from "../ToolbarButton"
 /** Default offset from the midpoint (below-right) before any placement. */
 const TOOLBAR_GAP = 16
 
-/** What the toolbar keeps clear of: the edge's route and the node boxes. */
+/** What the toolbar keeps clear of: the edge's route, the node boxes and the labels at edge ends. */
 export interface EdgeToolbarSurroundings {
   points: readonly IPoint[]
   rects: readonly LayoutRect[]
+  labels: readonly Box[]
 }
 
 /**
@@ -60,7 +64,7 @@ interface CustomEdgeToolbarProps {
    * association class.
    */
   onAttachAssociationClass?: () => void
-  /** Route and nodes around the selected edge; without them, below-right. */
+  /** What is around the selected edge; without it, below-right. */
   surroundings?: EdgeToolbarSurroundings
 }
 
@@ -84,24 +88,26 @@ export const CustomEdgeToolbar: React.FC<CustomEdgeToolbarProps> = ({
     return selected && isDiagramModifiable
   }, [selected, isDiagramModifiable])
 
-  // 28px buttons, 2px gaps, 3px padding + 1px border on each side.
   const actionCount =
     1 + (locked ? 0 : 1) + (showEdit ? 1 : 0) + (attachAssociationClass ? 1 : 0)
-  const toolbarWidth = 28 * actionCount + 2 * (actionCount - 1) + 8
-  const toolbarHeight = 36
+  const { width: toolbarWidth, height: toolbarHeight } = toolbarSize(
+    actionCount,
+    useMediaQuery(COARSE_POINTER_QUERY)
+  )
 
-  // Beside the midpoint, off the route and off node boxes (below-right when
-  // clear).
+  // Beside the midpoint, off the route, node boxes and end labels
+  // (below-right when clear).
   const lastPlacement = useRef<IPoint | null>(null)
   const toolbarPosition = useMemo(() => {
     if (!showToolbar || !surroundings) {
       // Keep the anchor where it was (an open popover stays put).
       return lastPlacement.current ?? { x: position.x + TOOLBAR_GAP, y: position.y + TOOLBAR_GAP }
     }
-    const placed = placeEdgeToolbar(position, toolbarWidth, toolbarHeight, surroundings.points, surroundings.rects)
+    const { points, rects, labels } = surroundings
+    const placed = placeEdgeToolbar(position, toolbarWidth, toolbarHeight, points, rects, labels)
     lastPlacement.current = placed
     return placed
-  }, [showToolbar, surroundings, position, toolbarWidth])
+  }, [showToolbar, surroundings, position, toolbarWidth, toolbarHeight])
 
   return (
     <foreignObject

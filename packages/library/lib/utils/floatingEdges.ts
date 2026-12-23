@@ -79,20 +79,20 @@ const multiplicityText = (v: unknown, erNotation: boolean) => {
   return s && erNotation ? toERCardinality(s) : s
 }
 
-/** Where the role and multiplicity labels at one node are drawn. */
+/** Where the role and multiplicity labels are drawn, all or those at one node. */
 export const endLabelBoxes = (
-  nodeId: string,
   edges: readonly Edge[],
   layout: ReadonlyMap<string, FloatingEdgeLayout>,
   measure: (text: string) => number,
-  erNotation: boolean
+  erNotation: boolean,
+  nodeId?: string
 ): Box[] =>
   edges.flatMap((edge) => {
     const labels = layout.get(edge.id)?.labels
     if (!labels || NO_END_LABEL_TYPES.has(edge.type ?? "")) return []
     const d = (edge.data ?? {}) as Record<string, unknown>
     return (["source", "target"] as const).flatMap((end) => {
-      if (edge[end] !== nodeId) return []
+      if (nodeId !== undefined && edge[end] !== nodeId) return []
       const { role, multiplicity } = labels[end]
       const roleText = str(d[`${end}Role`])
       const text = multiplicityText(d[`${end}Multiplicity`], erNotation)

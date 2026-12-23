@@ -20,6 +20,9 @@ import { createPopoverStore } from "@/store/popoverStore"
 import { AgentDiagramEdge } from "@/edges/edgeTypes/AgentDiagramEdge"
 import { labelClearOfEnds } from "@/edges/curvedPath"
 import * as edgeUtils from "@/utils/edgeUtils"
+import { estimateLabelWidth } from "@/utils/edgeLabelPlacement"
+import { computeFloatingLayout, endLabelBoxes, nodeRects } from "@/utils/floatingEdges"
+import { toolbarSize } from "@/utils/toolbarOffset"
 
 const node = (id: string, x: number, y: number, width = 160, height = 80): Node => ({
   id,
@@ -140,6 +143,32 @@ describe("edge toolbar placement", () => {
     const p = edgeUtils.placeEdgeToolbar({ x: 150, y: 100 }, W, H, route, [])
     const crossesVertical = p.x < 160 && p.x + W > 160 && p.y < 300 && p.y + H > 100
     expect(crossesVertical).toBe(false)
+  })
+
+  // The 0..* of a new relation read "0 *": the toolbar lay on its dots.
+  it.each([
+    ["the pencil hidden", 3],
+    ["all four buttons", 4],
+  ])("keeps the multiplicities at both ends readable, with %s", (_label, buttons) => {
+    const classes = [node("a", 0, 0), node("b", 400, 0)].map((n) => ({ ...n, type: "class" }))
+    const edge: Edge = {
+      id: "e",
+      source: "a",
+      target: "b",
+      type: "ClassBidirectional",
+      data: { sourceMultiplicity: "1", targetMultiplicity: "0..*" },
+    }
+    const layout = computeFloatingLayout(classes, [edge])
+    const { points } = layout.get("e")!
+    const labels = endLabelBoxes([edge], layout, estimateLabelWidth, false)
+    expect(labels).toHaveLength(2)
+    const { width, height } = toolbarSize(buttons, false)
+    const mid = { x: 280, y: points[0].y }
+    const rects = [...nodeRects(classes).values()]
+    const covered = (p: { x: number; y: number }) =>
+      labels.filter((l) => p.x < l.x1 && p.x + width > l.x0 && p.y < l.y1 && p.y + height > l.y0)
+    expect(covered({ x: mid.x + 16, y: mid.y + 16 })).not.toEqual([])
+    expect(covered(edgeUtils.placeEdgeToolbar(mid, width, height, points, rects, labels))).toEqual([])
   })
 
   it("keeps below-right when it is clear", () => {

@@ -13,7 +13,7 @@ import { AddAssociatedObjectButton } from "./AddAssociatedObjectButton"
 import { LockToggleButton } from "./LockToggleButton"
 import { ToolbarButton } from "./ToolbarButton"
 import { useTranslation } from "@/i18n"
-import { NODE_TOOLBAR } from "@/utils/toolbarOffset"
+import { NODE_TOOLBAR_OFFSET } from "@/utils/toolbarOffset"
 
 // Keep a press on a toolbar icon away from React Flow (upstream Apollon
 // #708): without this, pressing a button starts a pane pan / selection box
@@ -36,7 +36,7 @@ interface Props {
 export const NodeToolbar: FC<Props> = ({
   elementId,
   showEdit = true,
-  offset = NODE_TOOLBAR.OFFSET,
+  offset = NODE_TOOLBAR_OFFSET,
 }) => {
   const { t } = useTranslation()
   const setPopOverElementId = usePopoverStore(

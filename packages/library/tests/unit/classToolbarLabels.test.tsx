@@ -3,8 +3,10 @@
  * drawn from, still selected after drawing, lay on the 0..* of a line that
  * leaves the class at the top, until another click removed it.
  */
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { useEffect, type ReactNode } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, render } from "@testing-library/react"
 import * as Y from "yjs"
 import { ReactFlowProvider, useStoreApi, type Edge, type Node } from "@xyflow/react"
@@ -23,7 +25,7 @@ import { finalizeNewEdge } from "@/hooks/useConnect"
 import { Class } from "@/nodes/classDiagram/Class"
 import { boxOf, estimateLabelWidth, type Box } from "@/utils/edgeLabelPlacement"
 import { computeFloatingLayout } from "@/utils/floatingEdges"
-import { NODE_TOOLBAR, offsetClearOfLabels } from "@/utils/toolbarOffset"
+import { NODE_TOOLBAR_OFFSET, offsetClearOfLabels, toolbarSize } from "@/utils/toolbarOffset"
 import { UMLDiagramType } from "@/types"
 
 // React Flow's toolbar needs a mounted canvas; only the distance matters here.
@@ -86,13 +88,17 @@ const toolbarOffset = (nodes: Node[], edges: Edge[], zoom = 1) => {
   return Number(getByTestId("toolbar").dataset.offset)
 }
 
-const covers = (offset: number, zoom: number, label: Box) => {
+/** Three buttons, as measured in the browser. */
+const MOUSE = { width: 96, height: 36 }
+const TOUCH = { width: 120, height: 44 }
+
+const covers = (offset: number, zoom: number, label: Box, toolbar = MOUSE, width = 160) => {
   const bottom = A.position.y - offset / zoom
-  const right = A.position.x + 160
+  const right = A.position.x + width
   return (
-    label.x1 > right - NODE_TOOLBAR.WIDTH / zoom &&
+    label.x1 > right - toolbar.width / zoom &&
     label.x0 < right &&
-    label.y1 > bottom - NODE_TOOLBAR.HEIGHT / zoom &&
+    label.y1 > bottom - toolbar.height / zoom &&
     label.y0 < bottom
   )
 }
@@ -124,7 +130,7 @@ describe("the toolbar of a selected class", () => {
     ["a zoomed out diagram", above, relation(above, "B"), 0.5],
   ])("leaves the numbers readable: %s", (_label, nodes, edge, zoom) => {
     const labels = labelsAtA(nodes, edge)
-    expect(labels.some((label) => covers(NODE_TOOLBAR.OFFSET, zoom, label))).toBe(true)
+    expect(labels.some((label) => covers(NODE_TOOLBAR_OFFSET, zoom, label))).toBe(true)
     const offset = toolbarOffset(nodes, [edge], zoom)
     expect(labels.filter((label) => covers(offset, zoom, label))).toEqual([])
   })
@@ -138,7 +144,7 @@ describe("the toolbar of a selected class", () => {
       [{ ...relation(above, "B"), type: "ClassInheritance" }],
     ],
   ])("keeps its usual place %s", (_label, nodes, edges) => {
-    expect(toolbarOffset(nodes, edges)).toBe(NODE_TOOLBAR.OFFSET)
+    expect(toolbarOffset(nodes, edges)).toBe(NODE_TOOLBAR_OFFSET)
   })
 
   it("rises past labels stacked above each other", () => {
@@ -147,6 +153,39 @@ describe("the toolbar of a selected class", () => {
       { x0: 100, x1: 130, y0: -70, y1: -53 },
       { x0: 100, x1: 130, y0: -30, y1: -13 },
     ]
-    expect(offsetClearOfLabels(rect, stacked, 1)).toBe(80)
+    expect(offsetClearOfLabels(rect, stacked, 1, MOUSE)).toBe(80)
+  })
+
+  // On touch screens the buttons are larger, and so is what the toolbar covers.
+  describe("on a touch screen", () => {
+    beforeEach(() => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(pointer: coarse)",
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }))
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it("leaves the numbers of a wide class readable", () => {
+      const wide = [A, classAt("B", 0, -300)].map((n) => ({ ...n, width: 290, measured: { width: 290, height: 70 } }))
+      const edge = relation(wide, "B", { sourceMultiplicity: "0..*" })
+      const labels = labelsAtA(wide, edge)
+      // Clear of the mouse-sized toolbar, but not of this one.
+      expect(labels.some((label) => covers(NODE_TOOLBAR_OFFSET, 1, label, MOUSE, 290))).toBe(false)
+      expect(labels.some((label) => covers(NODE_TOOLBAR_OFFSET, 1, label, TOUCH, 290))).toBe(true)
+      const offset = toolbarOffset(wide, [edge])
+      expect(labels.filter((label) => covers(offset, 1, label, TOUCH, 290))).toEqual([])
+    })
+  })
+
+  it("has the size app.css gives it", () => {
+    const css = readFileSync(resolve(__dirname, "../../lib/styles/app.css"), "utf8")
+    const buttons = [...css.matchAll(/\.besser-toolbar-button \{[^}]*?\bwidth: (\d+)px;\s*height: (\d+)px/g)]
+    expect(buttons.map((m) => [m[1], m[2]])).toEqual([["28", "28"], ["36", "36"]])
+    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.besser-toolbar-button \{/)
+    expect(css).toMatch(/\.besser-canvas-toolbar \{[^}]*gap: 2px;\s*padding: 3px;\s*border: 1px solid/)
+    expect(toolbarSize(3, false)).toEqual(MOUSE)
+    expect(toolbarSize(3, true)).toEqual(TOUCH)
   })
 })
