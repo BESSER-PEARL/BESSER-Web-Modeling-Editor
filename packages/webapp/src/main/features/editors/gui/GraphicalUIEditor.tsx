@@ -109,6 +109,24 @@ export function readFocus(editor: Editor) {
   return { pageName, path };
 }
 
+/**
+ * Save the GUI to the diagram this editor was opened for. Another diagram or project may be the open one by now, and an
+ * imported copy of a project has the same diagram ids.
+ */
+export function saveToDiagram(editor: Editor, projectId: string, diagramId: string): void {
+  const data = editor.getProjectData();
+  const diagram = ProjectStorageRepository.loadProject(projectId)?.diagrams.GUINoCodeDiagram?.find((d) => d.id === diagramId);
+  if (!diagram || !isGrapesJSProjectData(data)) return;
+  const openProjectId = ProjectStorageRepository.getLatestProjectId();
+  ProjectStorageRepository.updateDiagramById(projectId, 'GUINoCodeDiagram', {
+    ...diagram,
+    model: projectForStorage(editor, data),
+    lastUpdate: new Date().toISOString(),
+  });
+  // Saving a project makes it the open one
+  if (openProjectId) ProjectStorageRepository.setLatestProjectId(openProjectId);
+}
+
 export const GraphicalUIEditor: React.FC = () => {
   const editorRef = useRef<Editor | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -327,22 +345,7 @@ export const GraphicalUIEditor: React.FC = () => {
       const handleFlushForGeneration = () => {
         try {
           editor.runCommand('personalization:flush-active');
-          const data = editor.getProjectData();
-          if (isGrapesJSProjectData(data) && mountDiagramId) {
-            const project = ProjectStorageRepository.getCurrentProject();
-            if (project) {
-              const grapesData = projectForStorage(editor, data);
-              const diagrams = project.diagrams.GUINoCodeDiagram ?? [];
-              const targetIndex = diagrams.findIndex((d) => d.id === mountDiagramId);
-              if (targetIndex >= 0) {
-                ProjectStorageRepository.updateDiagram(project.id, 'GUINoCodeDiagram', {
-                  ...diagrams[targetIndex],
-                  model: grapesData,
-                  lastUpdate: new Date().toISOString(),
-                }, targetIndex);
-              }
-            }
-          }
+          if (mountProject && mountDiagramId) saveToDiagram(editor, mountProject.id, mountDiagramId);
           window.dispatchEvent(
             new CustomEvent('wme:flush-gui-for-generation-done', { detail: { ok: true } }),
           );
@@ -417,28 +420,9 @@ export const GraphicalUIEditor: React.FC = () => {
           clearTimeout(saveTimeoutRef.current);
           saveTimeoutRef.current = null;
           // Immediately persist current editor state so edits aren't lost.
-          // IMPORTANT: Use the diagram ID/index captured at mount time, NOT
-          // getActiveDiagram(), because a tab switch may have already changed
-          // the active index before React processes this unmount cleanup.
-          if (editorRef.current && mountDiagramId) {
+          if (editorRef.current && mountProject && mountDiagramId) {
             try {
-              const data = editorRef.current.getProjectData();
-              if (isGrapesJSProjectData(data)) {
-                const project = ProjectStorageRepository.getCurrentProject();
-                if (project) {
-                  const grapesData = projectForStorage(editorRef.current, data);
-                  // Find the diagram by the ID we captured at mount time
-                  const diagrams = project.diagrams.GUINoCodeDiagram ?? [];
-                  const targetIndex = diagrams.findIndex((d) => d.id === mountDiagramId);
-                  if (targetIndex >= 0) {
-                    ProjectStorageRepository.updateDiagram(project.id, 'GUINoCodeDiagram', {
-                      ...diagrams[targetIndex],
-                      model: grapesData,
-                      lastUpdate: new Date().toISOString(),
-                    }, targetIndex);
-                  }
-                }
-              }
+              saveToDiagram(editorRef.current, mountProject.id, mountDiagramId);
             } catch (e) {
               console.warn('[GraphicalUIEditor] Failed to flush pending save on unmount:', e);
             }
@@ -823,10 +807,11 @@ export function setupProjectStorageIntegration(
         }
 
         // Verify this editor is still for the active GUI diagram to prevent
-        // saving stale data to the wrong diagram slot during tab switches.
+        // saving stale data to the wrong diagram slot during tab or project switches.
         const activeIndex = project.currentDiagramIndices?.GUINoCodeDiagram ?? 0;
         const activeDiagram = project.diagrams?.GUINoCodeDiagram?.[activeIndex];
-        if (activeDiagram && initDiagramId && activeDiagram.id !== initDiagramId) {
+        const isOtherDiagram = activeDiagram && initDiagramId && activeDiagram.id !== initDiagramId;
+        if (project.id !== initProject?.id || isOtherDiagram) {
           console.warn('[Storage] Editor diagram mismatch — skipping save (stale editor)');
           setSaveStatus('error');
           return;

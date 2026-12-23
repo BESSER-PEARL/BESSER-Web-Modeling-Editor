@@ -6,7 +6,7 @@ import grapesjs from 'grapesjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultProject, createEmptyDiagram } from '../../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
-import { setupProjectStorageIntegration } from '../GraphicalUIEditor';
+import { saveToDiagram, setupProjectStorageIntegration } from '../GraphicalUIEditor';
 
 const openEditor = () => {
   const project = createDefaultProject('P', '', 'me');
@@ -49,5 +49,22 @@ describe('GUI editor save status', () => {
     await editor.store();
 
     expect(setSaveStatus).toHaveBeenLastCalledWith('error');
+  });
+
+  // Live: importing the B-UML export of the open project put the old canvas over the imported screens.
+  it('an editor never saves into an imported copy, which has the same diagram ids', async () => {
+    const { project, editor } = openEditor();
+    const copy = { ...structuredClone(project), id: 'copy' };
+    ProjectStorageRepository.saveProject(copy);
+    const [diagram] = project.diagrams.GUINoCodeDiagram;
+    editor.setComponents('<p>typed last</p>');
+
+    await editor.store();
+    saveToDiagram(editor, project.id, diagram.id);
+
+    expect(ProjectStorageRepository.getLatestProjectId()).toBe('copy');
+    expect(ProjectStorageRepository.loadProject('copy')!.diagrams.GUINoCodeDiagram).toEqual(copy.diagrams.GUINoCodeDiagram);
+    const saved = ProjectStorageRepository.loadProject(project.id)!.diagrams.GUINoCodeDiagram;
+    expect(JSON.stringify(saved[0].model)).toContain('typed last');
   });
 });
