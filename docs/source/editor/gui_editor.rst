@@ -74,7 +74,7 @@ The **Pages** panel lists the pages in the order of the menu, with the address o
 * **Set as start page**: the app opens on this page. Without a choice it opens on the first page.
 * **Move up**, **Move down**: change the order of the pages. The start page stays the start page.
 * **Rename page**: also renames the page in the menus, where they show its name. The address stays, so that links from outside the app keep working.
-* **Change address**: links to the page follow. Two pages never have the same address: the second page called "Author" gets ``/author-2``.
+* **Change address**: links to the page follow, and keep the section or query they name (``/about#team``). Two pages never have the same address: the second page called "Author" gets ``/author-2``.
 * **Duplicate page**: copies the content, with styles and element ids of its own. Personalized variants are not copied.
 * **Delete page**: also removes the page's links from the menus, headers and footers. The question before deleting names the links and buttons in the content of other pages that open it: these stay.
 

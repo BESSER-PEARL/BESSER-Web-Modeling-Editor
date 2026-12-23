@@ -2,7 +2,7 @@ import type { Component, Editor, Page } from 'grapesjs';
 import { isRecordPage, pageRoute, routeFromName, setStartPage, startPage, uniqueRoute } from '../utils/pageUtils';
 import {
   addToMenus, descendants, editPages, isInShell, isLink, isPageName, isShell, linkResolver, liveContent, markedEntry, moveCurrentLook, nodeOf,
-  orderInMenus, pageOf, pointLinkAt, type PageNode,
+  orderInMenus, pageOf, pointLinkAt, routeKey, type PageNode,
 } from './pageLinks';
 
 /**
@@ -145,6 +145,16 @@ export function duplicatePage(editor: Editor, source: Page, name: string): Page 
 
 // ---- Changing ---------------------------------------------------------------
 
+/** Points a link at its page again, at the same section or with the same query ("/about#team"). */
+function followPage(link: PageNode, page: Page): void {
+  const { href, 'data-navigate-to': opens } = link.attributes;
+  const [rest = ''] = String(href ?? '').replace(/^#(?=\/)/, '').match(/[?#].*/) ?? [];
+  pointLinkAt(link, page);
+  if (!rest) return;
+  // The generated app opens the page `data-navigate-to` names, at its top
+  link.attributes = { ...link.attributes, href: pageRoute(page) + rest, 'data-navigate-to': opens && link.attributes['data-navigate-to'] };
+}
+
 /** Changes a page, then points every link that opened it at it again: by address, or by name when that was its text. */
 function changePage(editor: Editor, page: Page, change: () => void): void {
   const oldName = page.getName();
@@ -154,7 +164,7 @@ function changePage(editor: Editor, page: Page, change: () => void): void {
     change();
     links.forEach((link) => {
       // "/" stays: it opens the start page, whichever that is.
-      if (link.attributes['data-navigate-to'] || link.attributes.href !== '/') pointLinkAt(link, page);
+      if (link.attributes['data-navigate-to'] || routeKey(link.attributes.href) !== '/') followPage(link, page);
       if (page.getName() !== oldName && isInShell(link) && isPageName(link.text, oldName)) link.setText(page.getName());
     });
   });
