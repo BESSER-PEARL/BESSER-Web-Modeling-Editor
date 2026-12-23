@@ -5,6 +5,15 @@
   padding: 4px 0;
 }
 
+/* Not the wide box of the text settings */
+.gjs-trt-trait .record-fields-choice input {
+  flex: none;
+  appearance: auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
 .record-fields-choice label {
   display: flex;
   align-items: center;

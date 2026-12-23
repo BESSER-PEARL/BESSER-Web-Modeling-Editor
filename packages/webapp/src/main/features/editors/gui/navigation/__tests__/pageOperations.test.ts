@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import grapesjs, { type Component, type Editor, type Page } from 'grapesjs';
 import { buildNavigationGraph, linksLeftBy } from '../navigationGraph';
-import { addPage, changeRoute, deletePage, duplicatePage, fillInShell, isPageBand, movePage, renamePage, useOnAllPages } from '../pageOperations';
+import { addPage, changeRoute, deletePage, duplicatePage, fillInShell, isInPageBand, movePage, renamePage, useOnAllPages } from '../pageOperations';
 import { pageRoute, separateSharedRoutes, setStartPage, startPage } from '../../utils/pageUtils';
 import assistantShop from './assistantShop.json';
 
@@ -417,7 +417,9 @@ describe('Use on all pages', () => {
   it('replaces the menu of the other pages, marks each page in its own, and adds a footer', () => {
     defaults();
     const nav = parts(page('Book')).find((c) => c.get('tagName') === 'nav')!;
-    expect([isPageBand(nav), isPageBand(nav.components().at(0))]).toEqual([true, false]);
+    // Also at a link in it: that is what a user changes, and then it is offered for the whole menu
+    const outside = parts(page('Book')).find((c) => c.get('tagName') === 'main')!;
+    expect([nav, nav.components().at(0), outside].map(isInPageBand)).toEqual([true, true, false]);
     nav.append(link('Help', 'https://example.org/help'));
     editor.UndoManager.clear();
     useOnAllPages(editor, nav);

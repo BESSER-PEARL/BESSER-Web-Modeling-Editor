@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import i18n from '@/main/shared/i18n';
 import { getPageOptions, isRecordPage } from '../utils/pageUtils';
 import { CURRENT_LINK_CLASS, descendants, isInShell, isLink, linkResolver, liveContent, nodeOf, pointLinkAt } from './pageLinks';
-import { isPageBand, useOnAllPages } from './pageOperations';
+import { isInPageBand, useOnAllPages } from './pageOperations';
 
 /** The choice of "Goes to" for an address outside the app. */
 const WEB_ADDRESS = 'custom';
@@ -84,7 +84,7 @@ export function markCurrentLinks(editor: Editor): void {
 
 const USE_ON_ALL_PAGES = 'use-on-all-pages';
 
-/** Offers "Use on all pages" in the settings of a menu, header or footer. */
+/** Offers "Use on all pages" in the settings of a menu, header or footer and of what is in it. */
 function offerUseOnAllPages(editor: Editor, component: Component): void {
   component.removeTrait(USE_ON_ALL_PAGES);
   if (editor.Pages.getAll().length < 2) return;
@@ -99,7 +99,7 @@ export function setupLinkSettings(editor: Editor): void {
     const component = editor.getSelected();
     if (!component) return;
     if (isLink(nodeOf(component))) showLinkSettings(editor, component);
-    if (isPageBand(component)) offerUseOnAllPages(editor, component);
+    if (isInPageBand(component)) offerUseOnAllPages(editor, component);
   };
   editor.on('component:selected page undo redo', offerSettings);
 

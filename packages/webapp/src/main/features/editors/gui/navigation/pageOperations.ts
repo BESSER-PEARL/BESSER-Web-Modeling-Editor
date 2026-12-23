@@ -245,8 +245,12 @@ export function followPagesInVersions(editor: Editor, before: Page[]): void {
 
 // ---- Use on all pages -------------------------------------------------------
 
-/** Whether `component` is a menu, a footer, or a header with a menu: what "Use on all pages" copies. */
-export const isPageBand = (component: Component): boolean => isBand(nodeOf(component));
+/** Whether `component` is a menu, a footer, or a header with a menu, or is in one: what "Use on all pages" copies. */
+export function isInPageBand(component: Component): boolean {
+  let node: PageNode | undefined = nodeOf(component);
+  while (node && !isBand(node)) node = node.parent;
+  return node !== undefined;
+}
 
 /** The bands of a page: not the menu inside a header or a footer, which goes with it. */
 const outerBands = (node: PageNode): PageNode[] => (isBand(node) ? [node] : node.children.flatMap(outerBands));
