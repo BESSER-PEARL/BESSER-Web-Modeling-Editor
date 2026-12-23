@@ -78,6 +78,7 @@ import {
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
+import { isPlainOrAbstractClassNode } from '../editors/gui/diagram-helpers';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
@@ -276,9 +277,20 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
   const guiDiagramHasContent = guiDiagramExists && !isGuiModelEmpty(guiModel);
 
   // Agent diagrams are referenced per-component inside the GUI editor (drag & drop).
-  // Count how many agent diagrams exist in the project for informational display.
-  const agentDiagrams = project.diagrams?.AgentDiagram ?? [];
-  const agentDiagramCount = agentDiagrams.length;
+  // Count the ones with content for informational display: every project has an empty default one.
+  const agentDiagramCount = (project.diagrams?.AgentDiagram ?? []).filter((diagram) => !isUMLModelEmpty(diagram)).length;
+
+  // Distinct user profiles that have at least one page variant. Drives the
+  // "which version(s) to generate" choice in the dialog. Empty ⇒ no variants
+  // anywhere ⇒ unchanged single-app generation.
+  const variantProfiles = collectVariantProfiles(guiModel);
+
+  // Screens are generated from classes (not from enumerations or interfaces) and replace every page,
+  // so pages that still hold personalized variants are left alone.
+  const classModel = classDiagram?.model;
+  const hasClasses = isUMLModel(classModel) && (classModel.nodes ?? []).some(isPlainOrAbstractClassNode);
+  const createsScreens = guiDiagramExists && !guiDiagramHasContent && hasClasses && variantProfiles.length === 0;
+  const needsClasses = !guiDiagramHasContent && !hasClasses;
 
   // Truncate long titles for display
   const truncate = (title: string | undefined, max: number = 40): string | null => {
@@ -292,6 +304,9 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     exists: classDiagramExists,
     hasContent: classDiagramHasContent,
     required: true,
+    emptyHint: needsClasses
+      ? i18n.t('generation.webApp.noClassesHint', 'Add at least one class: the screens and the data of the app come from your classes.')
+      : i18n.t('generation.webApp.diagramEmpty'),
   };
 
   const guiDiagramInfo: WebAppChecklistDiagramInfo = {
@@ -300,6 +315,9 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     exists: guiDiagramExists,
     hasContent: guiDiagramHasContent,
     required: true,
+    emptyHint: createsScreens
+      ? i18n.t('generation.webApp.createsScreensHint', 'No screens yet. One page per class will be created from your class diagram.')
+      : i18n.t('generation.webApp.noScreensHint', 'No screens yet. The web app needs at least one page with content.'),
     referencedFrom: classDiagramExists
       ? truncate(classDiagram?.title)
       : null,
@@ -316,19 +334,17 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     required: false,
   };
 
-  // canGenerate does NOT depend on agent diagrams -- they are optional and per-component
-  const canGenerate = classDiagramExists && guiDiagramExists;
-
-  // Distinct user profiles that have at least one page variant. Drives the
-  // "which version(s) to generate" choice in the dialog. Empty ⇒ no variants
-  // anywhere ⇒ unchanged single-app generation.
-  const variantProfiles = collectVariantProfiles(guiModel);
+  // canGenerate does NOT depend on agent diagrams -- they are optional and per-component.
+  // Screens without data are generated from an empty class diagram too.
+  const canGenerate = classDiagramExists && (guiDiagramHasContent || createsScreens);
 
   return {
     classDiagram: classDiagramInfo,
     guiDiagram: guiDiagramInfo,
     agentDiagram: agentDiagramInfo,
     canGenerate,
+    createsScreens,
+    needsClasses,
     variantProfiles,
     hasAnyVariant: variantProfiles.length > 0,
   };
@@ -451,6 +467,8 @@ export interface WebAppChecklistDiagramInfo {
   hasContent: boolean;
   /** Whether this diagram is required for generation. */
   required: boolean;
+  /** What an empty required diagram means for the generation. */
+  emptyHint?: string;
   /** Name of the referenced parent diagram, if any (e.g. ClassDiagram referenced by a GUI diagram). */
   referencedFrom?: string | null;
 }
@@ -460,8 +478,12 @@ export interface WebAppChecklistInfo {
   classDiagram: WebAppChecklistDiagramInfo;
   guiDiagram: WebAppChecklistDiagramInfo;
   agentDiagram: WebAppChecklistDiagramInfo;
-  /** True when all required diagrams exist (generation can proceed). */
+  /** True when the app has screens, or they can be created from the classes. */
   canGenerate: boolean;
+  /** The GUI is empty: generating creates its screens from the classes first. */
+  createsScreens: boolean;
+  /** Neither screens nor classes: the user has to add classes first. */
+  needsClasses: boolean;
   /** Distinct profiles that have at least one page variant (empty ⇒ none). */
   variantProfiles: VersionProfile[];
   /** Convenience flag: variantProfiles.length > 0. */
@@ -620,6 +642,8 @@ export interface GeneratorConfigState {
   onQiskitGenerate: () => void;
   onForecasterGenerate: () => void;
   onWebAppGenerate: () => void;
+  /** Close the checklist and open the class diagram editor. */
+  onWebAppOpenClassEditor: () => void;
 }
 
 export interface UseGeneratorExecutionReturn {
@@ -855,9 +879,10 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         setIsGenerating(true);
 
         if (generatorType === 'web_app') {
-          // Redux state is kept in sync with localStorage via useStorageSync,
-          // so currentProject already has the latest GUI model data.
-          let guiModel = getActiveDiagram(currentProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
+          // Read from storage: the canvas was flushed there just before, and `currentProject` is still the
+          // project of the last render. Creating screens on a stale "empty" would replace new content.
+          const storedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+          let guiModel = getActiveDiagram(storedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
 
           if (isGuiModelEmpty(guiModel)) {
             if (options?.autoGenerateGuiIfEmpty) {
@@ -1583,9 +1608,18 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       if (versions.length > 0) config = { webAppVersions: versions };
     }
 
-    await executeGenerator('web_app', config);
+    const createsScreens = webAppChecklist?.createsScreens ?? false;
+    // The screens are created in the GUI editor: close first, so the user sees them appear.
+    if (createsScreens) setConfigDialog('none');
+    await executeGenerator('web_app', config, { autoGenerateGuiIfEmpty: createsScreens });
     setConfigDialog('none');
-  }, [executeGenerator, currentProject, webAppVersionMode, webAppSelectedProfileId]);
+  }, [executeGenerator, currentProject, webAppChecklist, webAppVersionMode, webAppSelectedProfileId]);
+
+  const handleOpenClassEditor = useCallback(async () => {
+    setConfigDialog('none');
+    await dispatch(switchDiagramTypeThunk({ diagramType: 'ClassDiagram' })).unwrap();
+    if (location.pathname !== '/') navigate('/');
+  }, [dispatch, location.pathname, navigate]);
 
   // ── Return ─────────────────────────────────────────────────────────────────
 
@@ -1657,6 +1691,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     onQiskitGenerate: () => { handleQiskitGenerate().catch(notifyError(t('generation.context.qiskitGeneration'))); },
     onForecasterGenerate: () => { handleForecasterGenerate().catch(notifyError(t('generation.context.forecasterGeneration'))); },
     onWebAppGenerate: () => { handleWebAppGenerate().catch(notifyError(t('generation.context.webAppGeneration'))); },
+    onWebAppOpenClassEditor: () => { handleOpenClassEditor().catch(notifyError(t('generation.webApp.openClassEditor', 'Open the class editor'))); },
   };
 
   return {
