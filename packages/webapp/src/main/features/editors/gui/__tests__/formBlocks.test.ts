@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultProject } from '../../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { getFormFields } from '../diagram-helpers';
+import { followRenames } from '../followRenames';
 import { nameFormParts } from '../setup/formTypes';
 import { setupInputBlocks } from '../setup/setupInputBlocks';
+import { setProjectWithClasses } from './projectWithClasses';
 
 vi.mock('react-toastify', () => ({ toast: { info: vi.fn(), warning: vi.fn() } }));
 
@@ -18,7 +20,7 @@ const MODEL = {
       id: 'cls-Book', type: 'class', data: {
         name: 'Book', methods: [], attributes: [
           attribute('id', 'int'), attribute('unit_title', 'str'), attribute('price', 'float', { isOptional: true }),
-          attribute('genre', 'Genre', { isOptional: true }), attribute('in_stock', 'bool'), attribute('contact_email', 'str', { isOptional: true }),
+          attribute('genre', 'Genre', { isOptional: true }), attribute('in_stock', 'bool'), attribute('contact_email', 'str', { isOptional: true, defaultValue: 'me@shop.lu' }),
           attribute('created_at', 'datetime'), attribute('total', 'float', { isDerived: true }),
         ],
       },
@@ -145,6 +147,31 @@ describe('a form and its class', () => {
     expect(form.components().models.map((child) => child.get('type'))[0]).toBe('gui-input-text');
   });
 
+  it('offers no message while it opens a page after saving, where the app does not show it', () => {
+    const form = add({ type: 'gui-form' });
+    const settings = () => form.getTraits().map((trait) => trait.getName());
+    expect(settings()).toContain('success-message');
+
+    form.set('success-screen', 'page:home');
+    expect(settings()).not.toContain('success-message');
+    expect(reopen().getTrait('success-message')).toBeFalsy();
+
+    form.set('success-screen', '');
+    expect(settings()).toContain('success-message');
+  });
+
+  it('asks for the two records that a record of an association class links', () => {
+    vi.restoreAllMocks();
+    setProjectWithClasses(
+      { Student: { attributes: [['name', 'str']] }, Course: { attributes: [['title', 'str']] }, Enrollment: { attributes: [['grade', 'int']] } },
+      [[['Student', 'students', '*'], ['Course', 'courses', '*'], { linkClass: 'Enrollment' }]]);
+
+    expect(getFormFields('Enrollment').filter(({ isEnd }) => isEnd)).toMatchObject([
+      { name: 'students', type: 'Student', isMany: false, isRequired: true, isUsual: true },
+      { name: 'courses', type: 'Course', isMany: false, isRequired: true, isUsual: true },
+    ]);
+  });
+
   it('offers what the backend takes for a record', () => {
     expect(getFormFields('cls-Library').map(({ name, isUsual }) => [name, isUsual])).toEqual([['name', true], ['books', false]]);
   });
@@ -201,6 +228,61 @@ describe('an input', () => {
     const options = form.components().at(0).getTrait('field-name').getOptions().map(({ label }) => label);
     expect(options).toEqual(expect.arrayContaining(['unit_title', 'authors (Author)', 'library (Library)']));
     expect(options).not.toContain('created_at');
+  });
+
+  it('shows what it starts from in the app', () => {
+    const form = add({ type: 'gui-form', attributes: { 'data-source': 'cls-Book' }, components: [
+      { type: 'gui-input-text', 'default-value': 'Hello' }, { type: 'gui-input-textarea', 'default-value': 'Dear' },
+      { type: 'gui-input-spinner' }, { type: 'gui-input-slider', 'input-min': '5', 'input-max': '50' },
+      { type: 'gui-input-checkbox', 'default-checked': true }, { type: 'gui-input-toggle' },
+      { type: 'gui-input-radio', 'select-options': 'Red, Blue', 'default-value': 'Blue' },
+      { type: 'gui-input-checkbox-group', 'select-options': 'A, B, C', 'default-value': 'A, C' },
+      { type: 'gui-input-rating', 'default-value': '2' }, { type: 'gui-input-text', 'field-name': 'contact_email' },
+    ] });
+    const shown = () => {
+      const [text, area, spinner, slider, checkbox, toggle, radio, group, rating, email] = form.components().models;
+      const start = (input: Component, name = 'value') => parts(input, 'input').map((control) => control.getAttributes()[name]);
+      return [
+        start(text), parts(area, 'textarea')[0].components().at(0).get('content'), start(spinner),
+        [parts(slider, 'input')[0].getAttributes()].map(({ min, max, value }) => [min, max, value]).flat(),
+        start(checkbox, 'checked'), toggle.getAttributes()['data-default-checked'], start(radio, 'checked'), start(group, 'checked'),
+        parts(rating, 'span').map((star) => star.getAttributes()['data-empty'] ?? 'full'),
+        start(email),
+      ];
+    };
+    const expected = [
+      ['Hello'], 'Dear', [undefined], ['5', '50', '5'], ['true'], 'false', [undefined, true], [true, undefined, true],
+      ['full', 'full', 'true', 'true', 'true'], ['me@shop.lu'],
+    ];
+    expect(shown()).toEqual(expected);
+
+    form.components().at(0).set('default-value', '');
+    expect(shown()[0]).toEqual([undefined]);
+  });
+
+  it('stays connected to an attribute that got another name', () => {
+    const form = add({ type: 'gui-form' });
+    form.set('data-source', 'cls-Book');
+    form.components().at(1).set('input-label', 'What it costs');
+    const attributes = MODEL.nodes[0].data.attributes as { name: string }[];
+    const names = attributes.map(({ name }) => name);
+    try {
+      // The old name goes to another attribute: the name alone would lead to the wrong one
+      ['unit_title', 'price', 'contact_email'].forEach((name, index) => {
+        attributes[names.indexOf(name)].name = ['heading', 'cost', 'unit_title'][index];
+      });
+      reopen();
+      followRenames(editor);
+    } finally {
+      attributes.forEach((row, index) => { row.name = names[index]; });
+    }
+
+    const inputs = editor.getWrapper()!.components().at(0).components().models;
+    expect([0, 1, 4].map((index) => inputs[index].getAttributes())).toMatchObject([
+      { 'data-field-id': 'attr-unit_title', 'data-field-name': 'heading', 'data-label': 'Heading' },
+      { 'data-field-id': 'attr-price', 'data-field-name': 'cost', 'data-label': 'What it costs' },
+      { 'data-field-id': 'attr-contact_email', 'data-field-name': 'unit_title' },
+    ]);
   });
 
   it('keeps the settings a Python import has only in the attributes', () => {

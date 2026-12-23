@@ -150,11 +150,7 @@ export const INPUT_BLOCKS: InputBlock[] = [
   {
     type: 'gui-input-file', guiType: 'File', name: 'File Upload', className: 'gui-file-upload',
     settings: [LABEL, 'field-name', 'required', 'accept-types', 'multiple-files'],
-    control: `
-      <div style="border:2px dashed var(--ds-border, #e2e8f0);border-radius:8px;padding:20px;text-align:center;background:var(--ds-background, #f8fafc);cursor:pointer;">
-        <div style="font-size:28px;color:#9ca3af;margin-bottom:6px;">📁</div>
-        <div style="font-size:13px;color:var(--ds-muted, #64748b);">Click to upload or drag & drop</div>
-      </div>`,
+    control: '<input type="file" class="ds-input">',
   },
 ];
 
@@ -168,10 +164,13 @@ function classOfForm(component: Component): string | undefined {
   return undefined;
 }
 
-/** The attribute or end an input saves. */
+/** The attribute or end an input saves: the attribute with the stored id, also when it has another name by now. */
 function fieldOf(component: Component): FormField | undefined {
   const classId = classOfForm(component);
-  return classId ? getFormFields(classId).find(({ name }) => name === component.get('field-name')) : undefined;
+  const fields = classId ? getFormFields(classId) : [];
+  const { 'data-field-id': id, 'data-field-name': stored } = component.getAttributes();
+  const chosen = component.get('field-name');
+  return (id && chosen === stored && fields.find((field) => field.id === id)) || fields.find(({ name }) => name === chosen);
 }
 
 const fieldLabel = ({ name, type, isEnd }: FormField): string => (isEnd ? `${name} (${type})` : name);
@@ -221,46 +220,83 @@ function choicesOf(component: Component): string[] {
   return (field && getEnumerationValues(field.type)) || ['Option 1', 'Option 2'];
 }
 
-function showChoices(component: Component, { guiType }: InputBlock): void {
+function showChoices(component: Component, { guiType }: InputBlock, start: string): void {
   const choices = choicesOf(component);
+  const chosen = ['Dropdown', 'RadioGroup'].includes(guiType) ? [start] : start.split(',').map((choice) => choice.trim());
   const text = (content: string) => [{ type: 'textnode', content }];
   if (guiType === 'Dropdown' || guiType === 'MultiSelect') {
-    const options = guiType === 'Dropdown' ? ['Select an option...', ...choices] : choices;
-    partsOf(component, 'select')[0]?.components(options.map((choice) => ({ tagName: 'option', components: text(choice) })));
+    const options = guiType === 'Dropdown' ? ['— Select —', ...choices] : choices;
+    partsOf(component, 'select')[0]?.components(options.map((choice) => (
+      { tagName: 'option', ...(chosen.includes(choice) && { attributes: { selected: true } }), components: text(choice) })));
     return;
   }
   const type = guiType === 'RadioGroup' ? 'radio' : 'checkbox';
   component.components().at(1)?.components(choices.map((choice) => ({
     tagName: 'label',
-    components: [{ tagName: 'input', attributes: { type, name: `${type}-${component.getId()}` } }, ...text(` ${choice}`)],
+    components: [
+      { tagName: 'input', attributes: { type, name: `${type}-${component.getId()}`, ...(chosen.includes(choice) && { checked: true }) } },
+      ...text(` ${choice}`),
+    ],
   })));
+}
+
+function setAttribute(part: Component | undefined, name: string, value: string): void {
+  if (!part || String(part.getAttributes()[name] ?? '') === value) return;
+  if (value) part.addAttributes({ [name]: value });
+  else part.removeAttributes(name);
 }
 
 function showControl(component: Component, block: InputBlock): void {
   const value = (setting: string): string => component.getAttributes()[SETTINGS[setting].attribute] ?? '';
   const control = partsOf(component, 'input', 'textarea')[0];
+  // What the control starts from in the app
+  const start = value('default-value') || String(fieldOf(component)?.defaultValue ?? '');
   switch (block.guiType) {
     case 'Dropdown': case 'MultiSelect': case 'RadioGroup': case 'CheckboxGroup':
-      showChoices(component, block);
+      showChoices(component, block, start);
       break;
     case 'Rating': {
       const stars = Math.min(Math.max(Number(value('max-stars')) || 5, 1), 10);
       component.components().at(1)?.components(
-        Array.from({ length: stars }, () => ({ tagName: 'span', components: [{ type: 'textnode', content: '★' }] })));
+        Array.from({ length: stars }, (_, index) => ({
+          tagName: 'span', ...(index >= Number(start) && { attributes: { 'data-empty': 'true' } }),
+          components: [{ type: 'textnode', content: '★' }],
+        })));
       break;
     }
     case 'Slider':
       partsOf(component, 'span').forEach((end, index) => setText(end, value(index ? 'input-max' : 'input-min')));
+      setAttribute(control, 'min', value('input-min'));
+      setAttribute(control, 'max', value('input-max'));
+      setAttribute(control, 'value', start || value('input-min'));
       break;
     case 'TextArea':
       control?.addAttributes({ rows: value('textarea-rows') });
+      if (textOf(control) !== start) setText(control, start);
+      break;
+    case 'Checkbox':
+      setAttribute(control, 'checked', value('default-checked') === 'true' ? 'true' : '');
+      break;
+    case 'Color':
+      setAttribute(control, 'value', start || '#000000');
+      setText(partsOf(component, 'span')[0], start || (value('required') === 'true' ? '' : 'No colour chosen'));
+      break;
+    case 'Toggle': // CANVAS_STYLE reads its attribute
+    case 'File':
       break;
     default:
+      setAttribute(control, 'value', start);
   }
   if (block.settings.includes('placeholder') && component.get('placeholder') !== undefined) {
     control?.addAttributes({ placeholder: value('placeholder') });
   }
 }
+
+/** The parts of a picture that depend on a setting, as a style of the canvas only. */
+export const CANVAS_STYLE = `
+  .gui-toggle:not([data-default-checked="true"]) > div > div > :first-child { background: #cbd5e1 !important; }
+  .gui-toggle:not([data-default-checked="true"]) > div > div > :last-child { right: 22px !important; }
+  .gui-rating [data-empty] { color: #d1d5db; }`;
 
 /** A click anywhere in the block selects the block: its parts are a picture, of which only the label can be typed over. */
 function lockParts(component: Component): void {

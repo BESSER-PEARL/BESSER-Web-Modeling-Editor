@@ -375,6 +375,8 @@ export interface FormField {
   isEnd: boolean;
   isMany: boolean;
   isRequired: boolean;
+  /** What the class gives a new record without a value. */
+  defaultValue?: unknown;
   /** Whether a new form of the class gets it: not an optional end whose records are usually chosen on their own form. */
   isUsual: boolean;
 }
@@ -392,7 +394,7 @@ export function getFormFields(classId: string): FormField[] {
     edges.some((edge) => edge?.type === 'ClassLinkRel' && [edge.source, edge.target].includes(id));
   return [
     ...attributes.filter((attribute) => !isServerOwned(attribute)).map(({ id, name, type, isOptional, defaultValue }) => ({
-      id, name, type, isEnd: false, isMany: false, isUsual: true,
+      id, name, type, isEnd: false, isMany: false, isUsual: true, defaultValue,
       isRequired: !isOptional && defaultValue === undefined && !/^bool(ean)?$/i.test(type),
     })),
     ...getEndsByClassId(classId).filter((end) => !(end.isMany && hasLinkClass(end.associationId))).map((end) => {
