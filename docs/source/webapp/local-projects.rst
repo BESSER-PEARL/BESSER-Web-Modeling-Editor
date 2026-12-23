@@ -54,6 +54,14 @@ Data model
    when the chat is cleared or cut to its latest 50 turns, and still written to
    ``buml/diagrams.json`` when the chat is left out of the repository.
 
+``multiplicitiesAsDrawn`` (on ``edge.data`` in a class diagram)
+   Optional, ``"source"`` or ``"target"``: the editor chose the multiplicities
+   of this relationship when it was drawn from the class at that end, and nobody
+   has edited them. They follow the relationship's type until somebody does,
+   which removes the key. A relationship without it has multiplicities that were
+   given. The key changes nothing about what the numbers mean, and generators
+   ignore it (``packages/library/lib/utils/multiplicity.ts``).
+
 ``SupportedDiagramType`` / ``toUMLDiagramType``
    Guard the subset of diagram types available through the project UI.
 

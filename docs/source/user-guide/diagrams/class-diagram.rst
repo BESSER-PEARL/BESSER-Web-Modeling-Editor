@@ -111,15 +111,25 @@ To create relationships between classes:
 A new relationship starts as one to many, read from the class you draw it from:
 that class gets ``1`` and the other one ``0..*``. Drawn from ``Customer`` to
 ``Order``, it says that a customer has any number of orders and that an order
-belongs to one customer. A class related to itself starts with ``0..1`` and
-``0..*``, so that its first object does not need an earlier one.
+belongs to one customer.
+
+It starts with ``0..1`` instead of ``1`` where a ``1`` would leave no object to
+begin with. That is the case for a class related to itself, and for a
+relationship that closes a circle, such as a second one drawn back from
+``Order`` to ``Customer``: each class would need an object of the other first.
 
 As long as you have not edited the multiplicities or named a role, they follow
-the type. Choosing **Composition** swaps the two, because the ``1`` belongs at
-the diamond: a part has one whole. Flipping that composition keeps the ``1`` at
-the diamond. Choosing **Generalization** removes them. Multiplicities you typed,
-and those of an imported diagram or one saved by an earlier version, stay at
-their class.
+the type of the relationship, in whatever order you change its type or flip it:
+
+*   **Association**: the ``1`` is at the class you drew the relationship from. It
+    returns there when a composition, flipped or not, becomes an association
+    again.
+*   **Composition**: the ``1`` is at the diamond, because a part has one whole.
+    Flipping the composition moves the diamond and the ``1`` to the other class.
+*   **Generalization**: there are none.
+
+Multiplicities you typed, those the AI assistant was asked for, and those of an
+imported diagram or one saved by an earlier version stay at their class.
 
 Navigability rules:
 
