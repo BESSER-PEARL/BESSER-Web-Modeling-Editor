@@ -3,14 +3,16 @@ import grapesjs, { type Component, type Editor } from 'grapesjs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/main/shared/i18n';
 import { createDefaultProject } from '../../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { registerChartComponent } from '../component-registrars/registerChartComponent';
 import { registerMapComponent } from '../component-registrars/registerMapComponent';
-import { registerMetricCardComponent } from '../component-registrars/registerMetricCardComponent';
+import { buildMetricCardProps, registerMetricCardComponent } from '../component-registrars/registerMetricCardComponent';
 import { getChartConfigs } from '../configs/chartConfigs';
 import { getMapConfig } from '../configs/mapConfig';
 import { getMetricCardConfig } from '../configs/metricCardConfigs';
+import { countChart } from '../defaultScreens';
 import { getGuiCurrency } from '../setup/setupGuiCurrency';
 import { registerConditionTrait } from '../traits/conditionTrait';
 import { mountPaletteDropdown } from '../traits/mountPaletteDropdown';
@@ -18,6 +20,7 @@ import type { SeriesItem } from '../traits/registerSeriesManagerTrait';
 import { newSeries } from '../traits/registerSeriesManagerTrait';
 import { describeBinding, paletteOf, previewSeries, seriesBinding } from '../utils/chartBinding';
 import { MapComponent } from '../widgets/MapComponent';
+import { MetricCardComponent } from '../widgets/MetricCardComponent';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
 // jsdom has no layout, which the chart and map libraries need to draw.
@@ -151,6 +154,21 @@ describe('the settings of a series', () => {
     expect(value.isConnected).toBe(true);
   });
 
+  it('open the name of a series in the colours of the editor, also in its dark mode', () => {
+    const { el } = panel(chart('bar-chart', ORDERS), 'series-manager');
+    el.querySelector<HTMLElement>('.series-row-name')!.click();
+    const input = el.querySelector<HTMLInputElement>('.series-row-header input')!;
+    expect(input.getAttribute('style')).toContain('background: hsl(var(--background))');
+  });
+
+  it('redraw the caption with every change of the filter', () => {
+    const component = chart('bar-chart', { ...ORDERS, filter: "status = 'open'" });
+    const redraw = vi.spyOn(component as any, 'renderReactChart');
+    panel(component, 'series-manager').el.querySelector<HTMLButtonElement>('.condition-remove')!.click();
+    expect(seriesOf(component)[0]).not.toHaveProperty('filter');
+    expect(redraw).toHaveBeenCalled();
+  });
+
   it('read the fields of an imported model by their path, and replace them', () => {
     const imported = { ...ORDERS, 'data-source': 'Order', 'label-field-path': 'customer.full_name', 'data-field': 'total' };
     const component = chart('bar-chart', imported);
@@ -207,6 +225,37 @@ describe('the preview of a chart', () => {
     expect(preview.caption).toBe('Sample data · Order: Number of records by Customer › Full name');
   });
 
+  it('names the one aggregation an older line chart has for all its series', () => {
+    const series = [{ ...ORDERS, 'data-field': 'attr-total' }, { ...ORDERS, 'data-field': 'attr-total', aggregation: 'max' }];
+    expect(previewSeries(series, 'avg').caption)
+      .toBe('Sample data · Order: Average of Total · Order: Maximum of Total');
+  });
+
+  it('writes its own words in the language of the editor', async () => {
+    const names = (series: Partial<SeriesItem>) => previewSeries([{ ...ORDERS, ...series }]).series[0].data.map(({ name }) => name);
+    const byWeek = { 'label-field': 'attr-placed', 'group-by': 'week' };
+    expect(names(byWeek)[0]).toBe('Week 2, 2026');
+    await i18n.changeLanguage('fr');
+    try {
+      expect(names({})[0]).toBe('Catégorie 1');
+      expect(names(byWeek)[0]).toBe('Semaine 2, 2026');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
+  it('draws the count charts of the default screens, which bring no sample rows', () => {
+    const { attributes } = countChart({ value: 'cls-Order', label: 'Order' } as any, { id: 'attr-status', name: 'status', type: 'OrderStatus' } as any);
+    const { series, caption } = previewSeries(JSON.parse(attributes.series), attributes.aggregation);
+    expect(series[0].data.map(({ name }) => name)).toEqual(['Open', 'In progress']);
+    expect(series[0].data.every(({ value }) => value > 0)).toBe(true);
+    expect(caption).toBe('Sample data · Order: Number of records by Status');
+  });
+
+  it('draws a series without sample rows', () => {
+    expect(previewSeries([{ name: 'Mine' } as SeriesItem]).series[0].data).toEqual([]);
+  });
+
   it('says that a chart is not connected', () => {
     expect(previewSeries([{ name: 'Mine', data: [{ name: 'Mon', value: 28 }] }]).caption)
       .toBe('Sample data · Not connected to data');
@@ -220,6 +269,14 @@ describe('the preview of a chart', () => {
 });
 
 describe('a metric card', () => {
+  it('takes the colours of the theme, and a chosen colour for its value', () => {
+    const html = (props: object) => renderToStaticMarkup(createElement(MetricCardComponent, props));
+    const card = (attributes: object) => buildMetricCardProps(attributes, getMetricCardConfig(), 'USD');
+    expect(html(card({ 'value-color': '#2c3e50' }))).toContain('color:var(--ds-text, #2c3e50)');
+    expect(html(card({ 'value-color': '#2c3e50' }))).toContain('background:var(--ds-surface, white)');
+    expect(html(card({ 'value-color': '#aa0000' }))).toContain('color:#aa0000');
+  });
+
   it('offers its numbers, inherited ones included, and the number of records', () => {
     const card = add('metric-card', { 'data-source': 'cls-Shop' });
     expect(options(card, 'data-field')).toEqual(['Number of records', 'Staff', 'Latitude', 'Longitude']);
@@ -282,6 +339,12 @@ describe('a map', () => {
 
   it('brings the styles of its tiles along: the canvas is a document of its own', () => {
     expect(renderToStaticMarkup(createElement(MapComponent))).toContain('<style>');
+  });
+
+  it('takes the colours of the theme for its title and its layers', () => {
+    const layers = [{ name: 'Shops', type: 'points' }] as any;
+    const html = renderToStaticMarkup(createElement(MapComponent, { title: 'Shops', layers })).replace(/<style>.*?<\/style>/s, '');
+    expect([...html.matchAll(/(?:color|background|border(?:-bottom)?):[^;"]*#/g)].filter(([rule]) => !rule.includes('var(--ds-'))).toEqual([]);
   });
 
   it('zooms to its data until a centre is chosen, and stores only a choice', () => {

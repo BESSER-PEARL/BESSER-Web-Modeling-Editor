@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AXIS_COLOR, GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
 
 interface SeriesItem {
   name: string;
@@ -88,19 +89,19 @@ export const BarChartComponent: React.FC<BarChartComponentProps> = ({
               { top: 5, right: 30, left: 20, bottom: 20 }
             }
           >
-            {showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />}
+            {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />}
             <XAxis
               type={orientation === 'horizontal' ? 'number' : 'category'}
               dataKey={orientation === 'horizontal' ? undefined : 'name'}
-              stroke="#666"
+              stroke={AXIS_COLOR}
             />
             <YAxis
               type={orientation === 'horizontal' ? 'category' : 'number'}
               dataKey={orientation === 'horizontal' ? 'name' : undefined}
-              stroke="#666"
+              stroke={AXIS_COLOR}
               width={orientation === 'horizontal' ? 100 : 60}
             />
-            <Tooltip />
+            <Tooltip {...TOOLTIP_THEME} />
             {showLegend && <Legend verticalAlign="top" />}
             {series.map((s, idx) => (
               <Bar

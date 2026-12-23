@@ -3475,11 +3475,21 @@
           "atLeast": "is on or after",
           "less": "is before",
           "atMost": "is on or before"
+        },
+        "timeOperators": {
+          "is": "is",
+          "isNot": "is not",
+          "more": "is after",
+          "atLeast": "is at or after",
+          "less": "is before",
+          "atMost": "is at or before"
         }
       },
       "numberOfRecords": "Number of records",
       "preview": {
         "sample": "Sample data",
+        "category": "Category",
+        "week": "Week",
         "notConnected": "Not connected to data",
         "fieldOf": "{{aggregation}} of {{field}}",
         "by": "by {{label}}",

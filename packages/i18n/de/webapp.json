@@ -3475,11 +3475,21 @@
           "atLeast": "ist ab",
           "less": "ist vor",
           "atMost": "ist bis"
+        },
+        "timeOperators": {
+          "is": "ist",
+          "isNot": "ist nicht",
+          "more": "ist nach",
+          "atLeast": "ist ab",
+          "less": "ist vor",
+          "atMost": "ist bis"
         }
       },
       "numberOfRecords": "Anzahl der Datensätze",
       "preview": {
         "sample": "Beispieldaten",
+        "category": "Kategorie",
+        "week": "Woche",
         "notConnected": "Nicht mit Daten verbunden",
         "fieldOf": "{{aggregation}} von {{field}}",
         "by": "nach {{label}}",

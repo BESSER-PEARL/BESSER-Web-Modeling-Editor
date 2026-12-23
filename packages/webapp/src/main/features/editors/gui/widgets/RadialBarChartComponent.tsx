@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_PALETTE } from '../utils/chartBinding';
+import { GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
 
 interface SeriesItem {
   name: string;
@@ -79,7 +80,7 @@ export const RadialBarChartComponent: React.FC<RadialBarChartComponentProps> = (
             endAngle={endAngle}
           >
             <RadialBar
-              background
+              background={{ fill: GRID_COLOR }}
               dataKey="value"
             />
             <Legend
@@ -95,7 +96,7 @@ export const RadialBarChartComponent: React.FC<RadialBarChartComponentProps> = (
                 </div>
               )}
             />
-            <Tooltip />
+            <Tooltip {...TOOLTIP_THEME} />
           </RadialBarChart>
         </ResponsiveContainer>
       )}

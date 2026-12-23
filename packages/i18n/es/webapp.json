@@ -3475,11 +3475,21 @@
           "atLeast": "es igual o posterior a",
           "less": "es anterior a",
           "atMost": "es igual o anterior a"
+        },
+        "timeOperators": {
+          "is": "es",
+          "isNot": "no es",
+          "more": "es posterior a",
+          "atLeast": "es igual o posterior a",
+          "less": "es anterior a",
+          "atMost": "es igual o anterior a"
         }
       },
       "numberOfRecords": "Número de registros",
       "preview": {
         "sample": "Datos de ejemplo",
+        "category": "Categoría",
+        "week": "Semana",
         "notConnected": "Sin conexión a datos",
         "fieldOf": "{{aggregation}} de {{field}}",
         "by": "por {{label}}",

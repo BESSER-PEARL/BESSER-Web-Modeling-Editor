@@ -72,17 +72,20 @@ function sampleLabels(label?: FieldOption, groupBy?: string): string[] {
   if (isDateField(label)) {
     return SAMPLE_VALUES.map((_, index) => {
       if (groupBy === 'year') return `${2026 + index}`;
-      if (groupBy === 'week') return `Week ${index + 2}, 2026`;
+      if (groupBy === 'week') return `${text('week')} ${index + 2}, 2026`;
       const date = groupBy === 'month' ? new Date(2026, index, 1) : new Date(2026, 0, index + 5);
       return new Intl.DateTimeFormat(undefined, groupBy === 'month'
         ? { month: 'short', year: 'numeric' } : { dateStyle: 'medium' }).format(date);
     });
   }
-  return SAMPLE_VALUES.map((_, index) => (label?.isNumeric ? `${index + 1}` : `${label?.label ?? 'Category'} ${index + 1}`));
+  return SAMPLE_VALUES.map((_, index) => (label?.isNumeric ? `${index + 1}` : `${label?.label ?? text('category')} ${index + 1}`));
 }
 
-/** The series as the canvas draws them: invented values under the real labels. Nothing of it is stored. */
-export function previewSeries(series: SeriesItem[]): { series: SeriesItem[]; caption: string } {
+/**
+ * The series as the canvas draws them: invented values under the real labels. Nothing of it is stored.
+ * `chartAggregation` is the one setting an older line chart has for all its series.
+ */
+export function previewSeries(series: SeriesItem[], chartAggregation?: string): { series: SeriesItem[]; caption: string } {
   const bindings = series.map(seriesBinding);
   const drawn = series.map((one, index) => {
     const { classId, label } = bindings[index];
@@ -93,7 +96,7 @@ export function previewSeries(series: SeriesItem[]): { series: SeriesItem[]; cap
     return { ...one, palette, data: names.map((name, row) => ({ name, value: values[row % values.length] })) };
   });
   const connected = bindings
-    .map((binding, index) => ({ ...binding, aggregation: series[index].aggregation, filter: series[index].filter }))
+    .map((binding, index) => ({ ...binding, aggregation: series[index].aggregation || chartAggregation, filter: series[index].filter }))
     .filter(({ classId }) => classId);
   const caption = connected.length ? connected.map(describeBinding).join(' · ') : text('notConnected');
   return { series: drawn, caption: `${text('sample')} · ${caption}` };

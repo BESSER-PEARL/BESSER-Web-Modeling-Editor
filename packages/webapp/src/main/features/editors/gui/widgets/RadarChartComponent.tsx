@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AXIS_COLOR, GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
 
 interface SeriesItem {
   name: string;
@@ -81,9 +82,9 @@ export const RadarChartComponent: React.FC<RadarChartComponentProps> = ({
       ) : (
         <ResponsiveContainer width="100%" height={320}>
           <RadarChart data={mergedData}>
-            {showGrid && <PolarGrid stroke="#e0e0e0" />}
-            <PolarAngleAxis dataKey="subject" stroke="#666" />
-            {showRadiusAxis && <PolarRadiusAxis stroke="#666" />}
+            {showGrid && <PolarGrid stroke={GRID_COLOR} />}
+            <PolarAngleAxis dataKey="subject" stroke={AXIS_COLOR} />
+            {showRadiusAxis && <PolarRadiusAxis stroke={AXIS_COLOR} />}
             {series.map((s, idx) => (
               <Radar
                 key={s.name || idx}
@@ -94,7 +95,7 @@ export const RadarChartComponent: React.FC<RadarChartComponentProps> = ({
                 fillOpacity={0.5}
               />
             ))}
-            {showTooltip && <Tooltip />}
+            {showTooltip && <Tooltip {...TOOLTIP_THEME} />}
             <Legend />
           </RadarChart>
         </ResponsiveContainer>
