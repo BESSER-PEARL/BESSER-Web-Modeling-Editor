@@ -1,0 +1,354 @@
+import type { Component, Editor } from 'grapesjs';
+import i18n from '@/main/shared/i18n';
+import { type FormField, getEnumerationValues, getFormFields } from '../diagram-helpers';
+import { readSettings } from '../utils/componentSettings';
+import { readableLabel } from '../utils/displayNames';
+
+/** The input blocks of a form: a box with a label and a picture of the control the generated app shows. */
+
+const t = (key: string, values?: Record<string, unknown>): string => i18n.t(`editors.gui.forms.${key}`, values);
+
+interface Setting {
+  /** The attribute the generator reads. */
+  attribute: string;
+  label: string;
+  type?: 'text' | 'number' | 'checkbox' | 'select';
+  /** The value while nothing is set. */
+  initial?: string;
+}
+
+const SETTINGS: Record<string, Setting> = {
+  'input-label': { attribute: 'data-label', label: 'label' },
+  'field-name': { attribute: 'data-field-name', label: 'field', type: 'select' },
+  placeholder: { attribute: 'data-placeholder', label: 'placeholder' },
+  required: { attribute: 'data-required', label: 'required', type: 'checkbox' },
+  'default-value': { attribute: 'data-default-value', label: 'defaultValue' },
+  'default-checked': { attribute: 'data-default-checked', label: 'defaultOn', type: 'checkbox' },
+  'select-options': { attribute: 'data-options', label: 'choices' },
+  'input-min': { attribute: 'data-min', label: 'min', type: 'number' },
+  'input-max': { attribute: 'data-max', label: 'max', type: 'number' },
+  'input-step': { attribute: 'data-step', label: 'step', type: 'number' },
+  'textarea-rows': { attribute: 'data-rows', label: 'rows', type: 'number', initial: '4' },
+  'max-length': { attribute: 'data-max-length', label: 'maxLength', type: 'number' },
+  'max-stars': { attribute: 'data-max-stars', label: 'stars', type: 'number', initial: '5' },
+  'accept-types': { attribute: 'data-accept', label: 'fileTypes' },
+  'multiple-files': { attribute: 'data-multiple', label: 'severalFiles', type: 'checkbox' },
+};
+const ATTRIBUTES = Object.fromEntries(Object.entries(SETTINGS).map(([name, { attribute }]) => [name, attribute]));
+
+interface InputBlock {
+  type: string;
+  /** The input type of the model (`data-gui-type`). */
+  guiType: string;
+  /** What its label says until it gets one; the converter does not take this text for a label. */
+  name: string;
+  className?: string;
+  settings: string[];
+  /** Initial values that differ from those of `SETTINGS`. */
+  initial?: Record<string, string>;
+  /** The picture of the control; `{label}` is the place of a label that is not above it. */
+  control: string;
+}
+
+const LABEL = 'input-label';
+const TEXT_SETTINGS = [LABEL, 'field-name', 'placeholder', 'required', 'default-value'];
+const NUMBER_SETTINGS = [...TEXT_SETTINGS, 'input-min', 'input-max', 'input-step'];
+const CHOICE_SETTINGS = [LABEL, 'field-name', 'select-options', 'required', 'default-value'];
+
+const textInput = (type: string, htmlType: string, name: string, settings = TEXT_SETTINGS): InputBlock => ({
+  type: `gui-input-${type}`, guiType: htmlType, name, settings,
+  control: `<input class="ds-input" type="${htmlType}" placeholder="Enter ${name.toLowerCase()}">`,
+});
+
+const SIDE_LABEL = '<label style="font-size:13px;font-weight:600;color:var(--ds-text, #0f172a);cursor:pointer;">{label}</label>';
+
+export const INPUT_BLOCKS: InputBlock[] = [
+  textInput('text', 'text', 'Text', [...TEXT_SETTINGS, 'max-length']),
+  textInput('number', 'number', 'Number', NUMBER_SETTINGS),
+  textInput('password', 'password', 'Password', [LABEL, 'field-name', 'placeholder', 'required']),
+  textInput('email', 'email', 'Email'),
+  textInput('search', 'search', 'Search'),
+  textInput('url', 'url', 'URL'),
+  textInput('tel', 'tel', 'Phone'),
+  textInput('date', 'date', 'Date', [LABEL, 'field-name', 'required', 'default-value']),
+  textInput('time', 'time', 'Time', [LABEL, 'field-name', 'required', 'default-value']),
+  textInput('datetime', 'datetime-local', 'Date & Time', [LABEL, 'field-name', 'required', 'default-value']),
+  {
+    type: 'gui-input-slider', guiType: 'Slider', name: 'Slider', className: 'gui-slider',
+    settings: [LABEL, 'field-name', 'required', 'default-value', 'input-min', 'input-max', 'input-step'],
+    initial: { 'input-min': '0', 'input-max': '100', 'input-step': '1' },
+    control: `
+      <input type="range" min="0" max="100" value="50"
+             style="width:100%;accent-color:var(--ds-primary, #2563eb);cursor:pointer;">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ds-muted, #64748b);">
+        <span>0</span><span>100</span>
+      </div>`,
+  },
+  {
+    type: 'gui-input-spinner', guiType: 'Spinner', name: 'Spinner', className: 'gui-spinner', settings: NUMBER_SETTINGS,
+    control: '<input type="number" value="0" class="ds-input">',
+  },
+  {
+    type: 'gui-input-dropdown', guiType: 'Dropdown', name: 'Dropdown', className: 'gui-dropdown', settings: CHOICE_SETTINGS,
+    control: '<select class="ds-input" style="cursor:pointer;"></select>',
+  },
+  {
+    type: 'gui-input-toggle', guiType: 'Toggle', name: 'Toggle', className: 'gui-toggle',
+    settings: [LABEL, 'field-name', 'default-checked'],
+    control: `
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="position:relative;width:44px;height:24px;flex-shrink:0;">
+          <div style="position:absolute;inset:0;background:var(--ds-primary, #2563eb);border-radius:12px;"></div>
+          <div style="position:absolute;top:2px;right:2px;width:20px;height:20px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></div>
+        </div>
+        ${SIDE_LABEL}
+      </div>`,
+  },
+  {
+    type: 'gui-input-checkbox', guiType: 'Checkbox', name: 'Checkbox', className: 'gui-checkbox',
+    settings: [LABEL, 'field-name', 'required', 'default-checked'],
+    control: `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" style="width:16px;height:16px;accent-color:var(--ds-primary, #2563eb);cursor:pointer;">
+        ${SIDE_LABEL}
+      </div>`,
+  },
+  {
+    type: 'gui-input-radio', guiType: 'RadioGroup', name: 'Radio Group', className: 'gui-radio-group', settings: CHOICE_SETTINGS,
+    control: '<div style="display:flex;flex-direction:column;gap:6px;"></div>',
+  },
+  {
+    type: 'gui-input-checkbox-group', guiType: 'CheckboxGroup', name: 'Checkbox Group', className: 'gui-checkbox-group',
+    settings: CHOICE_SETTINGS,
+    control: '<div style="display:flex;flex-direction:column;gap:6px;"></div>',
+  },
+  {
+    type: 'gui-input-multi-select', guiType: 'MultiSelect', name: 'Multi-Select', className: 'gui-multi-select',
+    settings: CHOICE_SETTINGS,
+    control: '<select multiple class="ds-input" style="min-height:80px;"></select>',
+  },
+  {
+    type: 'gui-input-textarea', guiType: 'TextArea', name: 'Text Area', className: 'gui-textarea',
+    settings: [...TEXT_SETTINGS, 'textarea-rows', 'max-length'],
+    control: '<textarea rows="4" placeholder="Enter text here..." class="ds-input" style="resize:vertical;"></textarea>',
+  },
+  {
+    type: 'gui-input-rating', guiType: 'Rating', name: 'Rating', className: 'gui-rating',
+    settings: [LABEL, 'field-name', 'required', 'default-value', 'max-stars'],
+    control: '<div style="display:flex;gap:4px;font-size:24px;color:#f59e0b;cursor:pointer;"></div>',
+  },
+  {
+    type: 'gui-input-color', guiType: 'Color', name: 'Color Picker', className: 'gui-color-picker',
+    settings: [LABEL, 'field-name', 'required', 'default-value'],
+    control: `
+      <div style="display:flex;align-items:center;gap:10px;">
+        <input type="color" value="#6b47dc"
+               style="width:44px;height:36px;border:1px solid var(--ds-border, #e2e8f0);border-radius:6px;cursor:pointer;padding:2px;">
+        <span style="font-size:13px;color:var(--ds-muted, #64748b);">#6b47dc</span>
+      </div>`,
+  },
+  {
+    type: 'gui-input-file', guiType: 'File', name: 'File Upload', className: 'gui-file-upload',
+    settings: [LABEL, 'field-name', 'required', 'accept-types', 'multiple-files'],
+    control: `
+      <div style="border:2px dashed var(--ds-border, #e2e8f0);border-radius:8px;padding:20px;text-align:center;background:var(--ds-background, #f8fafc);cursor:pointer;">
+        <div style="font-size:28px;color:#9ca3af;margin-bottom:6px;">📁</div>
+        <div style="font-size:13px;color:var(--ds-muted, #64748b);">Click to upload or drag & drop</div>
+      </div>`,
+  },
+];
+
+// ─── The form around an input ────────────────────────────────────────────────
+
+/** The class of the form an element is in; undefined outside a form, '' in one without a class. */
+function classOfForm(component: Component): string | undefined {
+  for (let parent = component.parent(); parent; parent = parent.parent()) {
+    if (parent.get('tagName') === 'form') return parent.getAttributes()['data-source'] || '';
+  }
+  return undefined;
+}
+
+/** The attribute or end an input saves. */
+function fieldOf(component: Component): FormField | undefined {
+  const classId = classOfForm(component);
+  return classId ? getFormFields(classId).find(({ name }) => name === component.get('field-name')) : undefined;
+}
+
+const fieldLabel = ({ name, type, isEnd }: FormField): string => (isEnd ? `${name} (${type})` : name);
+
+/** The choices of a "Field" setting: what a record of the form's class holds, and the current value. */
+export function fieldOptions(component: Component, current: string): { id: string; label: string }[] {
+  const classId = classOfForm(component);
+  const fields = classId ? getFormFields(classId) : [];
+  const options = fields.map((field) => ({ id: field.name, label: fieldLabel(field) }));
+  if (current && !fields.some(({ name }) => name === current)) options.push({ id: current, label: current });
+  return [{ id: '', label: t(classId ? 'noField' : 'noClass') }, ...options];
+}
+
+// ─── What the canvas shows ───────────────────────────────────────────────────
+
+/** The elements inside a component with one of these tags. Unlike `find`, it needs no canvas. */
+export function partsOf(component: Component, ...tags: string[]): Component[] {
+  const parts: Component[] = [];
+  component.onAll((part) => {
+    if (part !== component && tags.includes(part.get('tagName') ?? '')) parts.push(part);
+  });
+  return parts;
+}
+
+export const textOf = (component?: Component): string => {
+  let text = component?.is('textnode') ? '' : component?.get('content') ?? '';
+  component?.onAll((part) => { if (part.is('textnode')) text += part.get('content') ?? ''; });
+  return text.trim();
+};
+
+export const setText = (component: Component | undefined, text: string): void => {
+  // As a text node: components() reads a string as HTML
+  component?.components([{ type: 'textnode', content: text }]);
+};
+
+function showLabel(component: Component, { name }: InputBlock): void {
+  const field = component.get('field-name') as string;
+  setText(partsOf(component, 'label')[0], component.get(LABEL) || (field ? readableLabel(field) : name));
+}
+
+/** What a user can choose from: the choices typed, else the values of the enumeration or related records. */
+function choicesOf(component: Component): string[] {
+  const typed = String(component.get('select-options') || '').split(',').map((choice) => choice.trim()).filter(Boolean);
+  if (typed.length) return typed;
+  const field = fieldOf(component);
+  if (field?.isEnd) return [1, 2].map((number) => `${readableLabel(field.type)} ${number}`);
+  return (field && getEnumerationValues(field.type)) || ['Option 1', 'Option 2'];
+}
+
+function showChoices(component: Component, { guiType }: InputBlock): void {
+  const choices = choicesOf(component);
+  const text = (content: string) => [{ type: 'textnode', content }];
+  if (guiType === 'Dropdown' || guiType === 'MultiSelect') {
+    const options = guiType === 'Dropdown' ? ['Select an option...', ...choices] : choices;
+    partsOf(component, 'select')[0]?.components(options.map((choice) => ({ tagName: 'option', components: text(choice) })));
+    return;
+  }
+  const type = guiType === 'RadioGroup' ? 'radio' : 'checkbox';
+  component.components().at(1)?.components(choices.map((choice) => ({
+    tagName: 'label',
+    components: [{ tagName: 'input', attributes: { type, name: `${type}-${component.getId()}` } }, ...text(` ${choice}`)],
+  })));
+}
+
+function showControl(component: Component, block: InputBlock): void {
+  const value = (setting: string): string => component.getAttributes()[SETTINGS[setting].attribute] ?? '';
+  const control = partsOf(component, 'input', 'textarea')[0];
+  switch (block.guiType) {
+    case 'Dropdown': case 'MultiSelect': case 'RadioGroup': case 'CheckboxGroup':
+      showChoices(component, block);
+      break;
+    case 'Rating': {
+      const stars = Math.min(Math.max(Number(value('max-stars')) || 5, 1), 10);
+      component.components().at(1)?.components(
+        Array.from({ length: stars }, () => ({ tagName: 'span', components: [{ type: 'textnode', content: '★' }] })));
+      break;
+    }
+    case 'Slider':
+      partsOf(component, 'span').forEach((end, index) => setText(end, value(index ? 'input-max' : 'input-min')));
+      break;
+    case 'TextArea':
+      control?.addAttributes({ rows: value('textarea-rows') });
+      break;
+    default:
+  }
+  if (block.settings.includes('placeholder') && component.get('placeholder') !== undefined) {
+    control?.addAttributes({ placeholder: value('placeholder') });
+  }
+}
+
+/** A click anywhere in the block selects the block: its parts are a picture, of which only the label can be typed over. */
+function lockParts(component: Component): void {
+  const [label] = partsOf(component, 'label');
+  component.onAll((part) => {
+    if (part === component || part.is('textnode')) return;
+    part.set({ selectable: false, hoverable: false, draggable: false, droppable: false, layerable: false, editable: part === label });
+  });
+}
+
+/** A label typed on the canvas is the label setting. */
+export function setupTypedLabels(editor: Editor): void {
+  editor.on('rte:disable', ({ model, el }: { model: Component; el: HTMLElement }) => {
+    const block = model.parents().find((parent) => String(parent.get('type')).startsWith('gui-input-'));
+    if (!block || model !== partsOf(block, 'label')[0]) return;
+    const typed = el.textContent?.trim() ?? '';
+    // After the text editor has written what was typed into the label
+    if (typed !== textOf(model)) setTimeout(() => { block.set(LABEL, ''); block.set(LABEL, typed); });
+  });
+}
+
+// ─── Registration ────────────────────────────────────────────────────────────
+
+export function registerInputType(editor: Editor, block: InputBlock): void {
+  const { type, guiType, name, className = '', settings, initial = {}, control } = block;
+  const show = (component: Component) => {
+    showLabel(component, block);
+    showControl(component, block);
+    lockParts(component);
+  };
+  editor.Components.addType(type, {
+    isComponent: (el: HTMLElement) => el?.getAttribute?.('data-gui-component') === type,
+    model: {
+      defaults: {
+        name: i18n.t(`editors.gui.blocks.${type}`, { defaultValue: name }),
+        tagName: 'div',
+        draggable: true,
+        droppable: false,
+        attributes: {
+          class: `gui-input-field ds-field ${className}`.trim(),
+          'data-gui-type': guiType,
+          'data-gui-component': type,
+        },
+        traits: settings.map((setting) => ({
+          type: SETTINGS[setting].type ?? 'text', name: setting, label: t(SETTINGS[setting].label), changeProp: true,
+          ...(setting === 'field-name' ? { options: [] } : {}),
+          ...(setting === 'select-options' ? { placeholder: t('choicesExample') } : {}),
+        })),
+        components: control.includes('{label}') ? control.replace('{label}', name) : `<label class="ds-label">${name}</label>${control}`,
+      },
+      init(this: Component) {
+        readSettings(this, ATTRIBUTES);
+        if (!this.get(LABEL)) {
+          // A label once typed on the canvas is the label
+          const typed = textOf(partsOf(this, 'label')[0]);
+          const field = this.get('field-name') as string | undefined;
+          if (typed && typed !== name && !(field && typed === readableLabel(field))) this.set(LABEL, typed, { silent: true });
+        }
+        const store = () => {
+          const values = settings.map((setting) => {
+            const value = this.get(setting);
+            const isSwitch = SETTINGS[setting].type === 'checkbox';
+            return [
+              SETTINGS[setting].attribute,
+              isSwitch ? String(value === true || value === 'true')
+                : String(value ?? '') || initial[setting] || SETTINGS[setting].initial || '',
+            ];
+          });
+          this.addAttributes({ 'data-gui-component': type, 'data-field-id': fieldOf(this)?.id ?? '', ...Object.fromEntries(values) });
+        };
+        store();
+        show(this);
+
+        let field = this.get('field-name') as string | undefined;
+        this.on(settings.map((setting) => `change:${setting}`).join(' '), () => {
+          const chosen = this.get('field-name') as string | undefined;
+          if (chosen && chosen !== field) {
+            // A new field brings its name, unless the user gave the input a label of its own
+            const label = this.get(LABEL);
+            if (!label || (field && label === readableLabel(field))) this.set(LABEL, readableLabel(chosen));
+            if (fieldOf(this)?.isRequired && settings.includes('required')) this.set('required', true);
+            field = chosen;
+          }
+          store();
+          // The picture follows the settings, so an undone setting draws it again
+          editor.UndoManager.skip(() => show(this));
+        });
+      },
+    },
+  });
+}

@@ -1,0 +1,20 @@
+/** Settings that are true or false on the component and text in its attributes. */
+const SWITCHES = new Set(['required', 'default-checked', 'multiple-files', 'alert-dismissible', 'confirmation-required']);
+
+/**
+ * Fill the settings of a component from the attributes that `attributeOf` says they are saved in. A project
+ * imported from Python has only the attributes, and the settings' own defaults would overwrite them.
+ *
+ * @returns the names of the settings that changed
+ */
+export function readSettings(model: any, attributeOf: Record<string, string>): Set<string> {
+  const attributes = model.getAttributes();
+  const settings: Record<string, unknown> = {};
+  for (const [setting, attribute] of Object.entries(attributeOf)) {
+    const stored = attributes[attribute];
+    if (stored === undefined || stored === '' || String(model.get(setting) ?? '') === String(stored)) continue;
+    settings[setting] = SWITCHES.has(setting) ? String(stored) === 'true' : stored;
+  }
+  model.set(settings, { silent: true });
+  return new Set(Object.keys(settings));
+}

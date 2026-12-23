@@ -83,6 +83,16 @@ export function getClassOptions(): { value: string; label: string }[] {
     .map((n: any) => ({ value: n.id, label: classNodeName(n) }));
 }
 
+/** The values of the enumeration with this name, in order; undefined when the name is no enumeration. */
+export function getEnumerationValues(typeName: string): string[] | undefined {
+  const classDiagram = getClassDiagramModel();
+  if (!isUMLModel(classDiagram) || !Array.isArray(classDiagram.nodes)) return undefined;
+  const enumeration = classDiagram.nodes.find(
+    (n: any) => String(n?.data?.stereotype).toLowerCase() === 'enumeration' && classNodeName(n) === typeName,
+  );
+  return enumeration && classNodeAttributes(enumeration).map((literal: any) => stripVisibility(literal.name));
+}
+
 export function getAttributeOptionsByClassId(classId: string): { value: string; label: string }[] {
   const classDiagram = getClassDiagramModel();
 
@@ -280,6 +290,50 @@ export function getEndsByClassId(classId: string, includeInherited: boolean = tr
   }
 
   return directEnds;
+}
+
+/** What a form can fill in for a record of a class: an attribute, or the related records of an association end. */
+export interface FormField {
+  /** The id of the attribute, which survives a rename; none for an end. */
+  id?: string;
+  /** What the form stores: the name of the attribute, or the role of the end. */
+  name: string;
+  /** The type of the attribute; for an end the name of the class it leads to. */
+  type: string;
+  isEnd: boolean;
+  isMany: boolean;
+  isRequired: boolean;
+  /** Whether a new form of the class gets it: not an optional end whose records are usually chosen on their own form. */
+  isUsual: boolean;
+}
+
+/** The fields the backend takes for a new record of a class (BESSER's `is_server_owned_attribute` and `form_ends`). */
+export function getFormFields(classId: string): FormField[] {
+  const model = getClassDiagramModel() as { nodes?: any[]; edges?: any[] } | undefined;
+  const attributes = getClassMetadata(classId)?.attributes ?? [];
+  const rows = new Map((model?.nodes ?? []).flatMap(classNodeAttributes).map((row: any) => [row.id, row]));
+  const isServerOwned = ({ id, name, isId }: AttributeMetadata) =>
+    !isId && (/^(id|created_?at|updated_?at)$/i.test(name) || rows.get(id)?.isDerived || rows.get(id)?.isReadOnly);
+  const edges = model?.edges ?? [];
+  // The links of an association class have values of their own: they are not a choice in a list
+  const hasLinkClass = (id: string) =>
+    edges.some((edge) => edge?.type === 'ClassLinkRel' && [edge.source, edge.target].includes(id));
+  return [
+    ...attributes.filter((attribute) => !isServerOwned(attribute)).map(({ id, name, type, isOptional, defaultValue }) => ({
+      id, name, type, isEnd: false, isMany: false, isUsual: true,
+      isRequired: !isOptional && defaultValue === undefined && !/^bool(ean)?$/i.test(type),
+    })),
+    ...getEndsByClassId(classId).filter((end) => !(end.isMany && hasLinkClass(end.associationId))).map((end) => {
+      const edge = edges.find(({ id }) => id === end.associationId);
+      const near = edge?.data?.[edge.target === end.value ? 'sourceMultiplicity' : 'targetMultiplicity'];
+      const nearMax = parseMultiplicity(near?.trim() || '1')?.max;
+      const isRequired = Number(parseMultiplicity(end.multiplicity)?.min) > 0;
+      return {
+        name: end.role, type: getElementNameById(end.value) ?? '', isEnd: true, isMany: end.isMany, isRequired,
+        isUsual: isRequired || nearMax === '*' || Number(nearMax) > 1,
+      };
+    }),
+  ];
 }
 
 export function getElementNameById(elementId: string): string | null {

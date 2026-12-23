@@ -16,6 +16,7 @@ import { setupLayoutBlocks } from './setup/setupLayoutBlocks';
 import { setupInputBlocks } from './setup/setupInputBlocks';
 import { setupGuiCurrency } from './setup/setupGuiCurrency';
 import registerColumnsManagerTrait from './traits/registerColumnsManagerTrait';
+import { registerConditionTrait } from './traits/conditionTrait';
 
 /**
  * Document of the canvas iframe. A project file can hold script in many places (on* attributes, `script`,
@@ -32,6 +33,7 @@ export const CANVAS_FRAME_CONTENT =
  */
 export function registerAllComponents(editor: Editor): void {
   registerColumnsManagerTrait(editor);
+  registerConditionTrait(editor);
   setupGuiCurrency(editor);
   setupLayoutBlocks(editor);
   setupInputBlocks(editor);
