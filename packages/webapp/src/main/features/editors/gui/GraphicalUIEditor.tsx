@@ -26,7 +26,7 @@ import { canRestoreScreens, keepScreens, restoreScreens } from './screensBackup'
 import { GuiProblems } from './GuiProblems';
 import { followRenames } from './followRenames';
 import { GenerateScreensDialog, type ScreensRequest } from './GenerateScreensDialog';
-import { appDisplayName, pluralize } from './utils/displayNames';
+import { appDisplayName, pluralize, readableLabel } from './utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
@@ -1206,7 +1206,9 @@ async function runScreensRequest(editor: Editor, request: ScreensRequest) {
       }
       if (request.kind === 'fill') {
         await fillPage(editor, request.page, request.classId);
-        message = i18n.t('editors.gui.generateScreens.filled', { name: request.page.getName() });
+        message = i18n.t('editors.gui.generateScreens.filled', {
+          name: request.page.getName(), className: readableLabel(getClassMetadata(request.classId)?.name ?? ''),
+        });
         return 1;
       }
       const { added, pagesWithoutMenu } = await applyAdditions(editor, request.additions);

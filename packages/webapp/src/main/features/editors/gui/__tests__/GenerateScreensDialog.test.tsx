@@ -1,11 +1,11 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { Editor } from 'grapesjs';
 import { GenerateScreensDialog } from '../GenerateScreensDialog';
 import { GuiProblems } from '../GuiProblems';
 import { setProjectWithClasses } from './projectWithClasses';
-import { headlessEditor, pageNames, setShop, shopEditor, SHOP_ASSOCIATIONS, SHOP_CLASSES, SHOP_ENUMS } from './screens';
+import { contentOf, headlessEditor, ofType, pageNamed, pageNames, setShop, shopEditor, SHOP_ASSOCIATIONS, SHOP_CLASSES, SHOP_ENUMS, withClass } from './screens';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
 
@@ -66,9 +66,49 @@ describe('the notice for lost classes', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('removes the page of a deleted class', async () => {
+  const deleteCustomer = () => {
     const { Customer: _, ...rest } = SHOP_CLASSES;
     setProjectWithClasses(rest, [SHOP_ASSOCIATIONS[0]], SHOP_ENUMS);
+  };
+
+  it('survives a page that was deleted elsewhere before it checked again', () => {
+    deleteCustomer();
+    const { rerender } = render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    editor.Pages.remove(editor.Pages.getAll().find((page) => page.getName() === 'Customers')!);
+    rerender(<GuiProblems editor={editor} />);
+    expect(screen.getAllByText('Remove page Customers')).toHaveLength(1);
+  });
+
+  it('shows another class in place of a deleted one, everywhere on the page', async () => {
+    Element.prototype.scrollIntoView = vi.fn(); // jsdom has none, the select calls it
+    deleteCustomer();
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    const row = screen.getByText('Page Customer opens a record of a class that was deleted.').closest('li')!;
+    fireEvent.keyDown(within(row).getByRole('combobox'), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Product' }));
+    await vi.waitFor(() => expect(screen.queryByText('Page Customer opens a record of a class that was deleted.')).toBeNull());
+    expect(pageNamed(editor, 'Customer').get('record_class' as any)).toBe('Product');
+    expect(ofType(contentOf(editor, 'Customer'), 'record-details')[0].getAttributes()['data-source']).toBe('Product');
+  }, 20000);
+
+  it('removes the lost parts of a page that shows more than the deleted class', async () => {
+    deleteCustomer();
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    expect(screen.queryByText('Remove page Overview')).toBeNull();
+    for (const [page, text] of [['Overview', /^Page Overview: /], ['Purchase orders', /^Page Purchase orders: /]] as const) {
+      fireEvent.click(within(screen.getByText(text).closest('li')!).getByText('Remove it'));
+      await vi.waitFor(() => expect(screen.queryByText(text), page).toBeNull());
+    }
+    expect(withClass(contentOf(editor, 'Overview'), 'screen-card')).toHaveLength(2);
+    const [table] = ofType(contentOf(editor, 'Purchase orders'), 'table');
+    expect(table.getAttributes().columns.map((column: any) => column.label)).toEqual(['Order date', 'Total price', 'Status']);
+  });
+
+  it('removes the page of a deleted class', async () => {
+    deleteCustomer();
     render(<GuiProblems editor={editor} />);
     click(/review/i);
     fireEvent.click(screen.getAllByText('Remove page Customers')[0]);

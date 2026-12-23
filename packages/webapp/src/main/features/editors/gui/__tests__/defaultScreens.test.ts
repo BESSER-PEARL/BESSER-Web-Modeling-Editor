@@ -82,7 +82,7 @@ describe('default screens', () => {
 
     const [form] = ofType(contentOf(editor, 'Purchase order'), 'gui-form');
     expect(form.getAttributes()).toMatchObject({ 'data-source': 'PurchaseOrder', 'data-mode': 'edit' });
-    expect(descendants(form).map((field) => field.getAttributes()['data-field-name']).filter(Boolean)).toEqual(['orderDate', 'total_price', 'status']);
+    expect(descendants(form).map((field) => field.getAttributes()['data-field-name']).filter(Boolean)).toEqual(['orderDate', 'total_price', 'status', 'customer']);
 
     const [items] = attributesOf('Purchase order', 'table');
     expect(items).toMatchObject({ 'data-source': 'OrderItem', 'context-end': 'items', 'chart-title': 'Items' });

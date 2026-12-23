@@ -3160,7 +3160,7 @@
         "created_other": "{{count}} Seiten erstellt.",
         "added": "Hinzugefügt: {{names}}.",
         "updated": "Ihre Seiten sind aktualisiert.",
-        "filled": "{{name}} listet jetzt ihre Datensätze auf.",
+        "filled": "{{name}} zeigt jetzt die Datensätze von {{className}}.",
         "withoutMenu": "Diese Seiten haben kein Menü, verlinken Sie die neuen Seiten dort selbst: {{names}}.",
         "noClassToShow": "Keine Klasse hat Datensätze zum Anzeigen. Geben Sie einer Klasse Attribute oder einer abstrakten Klasse eine Unterklasse."
       },
@@ -3178,6 +3178,7 @@
         "intro": "Das Klassendiagramm wurde geändert, nachdem diese Seiten entstanden sind. In der generierten App bleiben diese Teile leer.",
         "chooseClass": "Andere Klasse wählen",
         "show": "Anzeigen",
+        "remove": "Entfernen",
         "removePage": "Seite {{page}} entfernen",
         "andMore_one": "und 1 weitere",
         "andMore_other": "und {{count}} weitere"

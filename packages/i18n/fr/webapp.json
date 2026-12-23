@@ -3160,7 +3160,7 @@
         "created_other": "{{count}} pages créées.",
         "added": "Ajouté : {{names}}.",
         "updated": "Vos pages sont à jour.",
-        "filled": "{{name}} liste maintenant ses enregistrements.",
+        "filled": "{{name}} affiche maintenant les enregistrements de {{className}}.",
         "withoutMenu": "Ces pages n'ont pas de menu, ajoutez-y vous-même un lien vers les nouvelles pages : {{names}}.",
         "noClassToShow": "Aucune classe n'a d'enregistrements à afficher. Ajoutez des attributs à une classe, ou une sous-classe à une classe abstraite."
       },
@@ -3178,6 +3178,7 @@
         "intro": "Le diagramme de classes a changé après la création de ces pages. Dans l'application générée, ces parties restent vides.",
         "chooseClass": "Choisir une autre classe",
         "show": "Afficher",
+        "remove": "Le retirer",
         "removePage": "Supprimer la page {{page}}",
         "andMore_one": "et 1 autre",
         "andMore_other": "et {{count}} autres"

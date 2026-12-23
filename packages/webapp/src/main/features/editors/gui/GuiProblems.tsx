@@ -7,17 +7,62 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { descendants } from './defaultScreens';
 import { getScreenClasses } from './diagram-helpers';
-import { removePage } from './screenAdditions';
-import { checkGuiModel, type GuiProblem } from './utils/checkGuiModel';
+import { removePage, setColumns } from './screenAdditions';
+import { checkGuiModel, lostColumns, type GuiProblem } from './utils/checkGuiModel';
 import { readableLabel } from './utils/displayNames';
 import { problemText } from './utils/problemText';
+import { defaultTableColumns } from './utils/tableColumns';
+
+/** The pages as they are saved, with the id of every component: a saved page leaves out the ids that no rule uses. */
+const liveModel = (editor: Editor) => ({
+  pages: editor.Pages.getAll().map((page) => ({
+    id: page.getId(), name: page.getName(), record_class: page.get('record_class' as any), frames: [{ component: withIds(page.getMainComponent()) }],
+  })),
+});
+const withIds = (component: Component): object => ({
+  type: component.get('type'),
+  tagName: component.get('tagName'),
+  content: component.get('content'),
+  attributes: { ...component.getAttributes(), id: component.getId() },
+  components: component.components().models.map(withIds),
+});
+
+/** Let what a page shows of a deleted class show another one. */
+function replaceClass(page: Page, lost: string, classId: string): void {
+  if (page.get('record_class' as any) === lost) page.set('record_class' as any, classId);
+  descendants(page.getMainComponent()).forEach((component) => {
+    const { 'data-source': source, series } = component.getAttributes();
+    if (source === lost) {
+      component.addAttributes({ 'data-source': classId });
+      component.set('data-source' as any, classId);
+      if (component.get('type') === 'table') setColumns(component, defaultTableColumns(classId));
+    }
+    if (typeof series === 'string' && series.includes(lost)) component.addAttributes({ series: series.split(lost).join(classId) });
+  });
+}
+
+/** Take the lost columns out of a table or record, or the whole component off the page, with the link it leaves empty. */
+function removeLost(component: Component, { missing }: GuiProblem): void {
+  const attributes = component.getAttributes();
+  const key = ['columns', 'fields'].find((name) => Array.isArray(attributes[name]));
+  if (missing === 'field' && key) {
+    const lost = lostColumns(attributes['data-source'], attributes[key]);
+    const kept = attributes[key].filter((column: object) => !lost.includes(column));
+    component.addAttributes({ [key]: kept });
+    component.set(key as any, kept);
+    return;
+  }
+  const parent = component.parent();
+  component.remove();
+  if (parent?.get('type') === 'link' && parent.components().length === 0) parent.remove();
+}
 
 /** Says that pages show classes or fields that the class diagram does not have any more, and offers to repair them. */
 export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
   const { t } = useTranslation();
   const [problems, setProblems] = useState<GuiProblem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const check = useCallback(() => setProblems(checkGuiModel(editor.getProjectData())), [editor]);
+  const check = useCallback(() => setProblems(checkGuiModel(liveModel(editor))), [editor]);
   const hasProblems = problems.length > 0;
 
   useEffect(() => {
@@ -35,32 +80,20 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
 
   if (!hasProblems) return null;
 
-  const pageOf = (problem: GuiProblem): Page => editor.Pages.get(problem.pageId)!;
-  const componentOf = (problem: GuiProblem): Component | undefined =>
-    descendants(pageOf(problem).getMainComponent()).find((component) => problem.componentId && component.getId() === problem.componentId);
-
+  const componentOf = ({ componentId }: GuiProblem, page: Page): Component | undefined =>
+    descendants(page.getMainComponent()).find((component) => component.getId() === componentId);
   const show = (problem: GuiProblem) => {
-    editor.Pages.select(pageOf(problem));
+    const page = editor.Pages.get(problem.pageId)!;
+    editor.Pages.select(page);
     setIsOpen(false);
-    const component = componentOf(problem);
+    const component = componentOf(problem, page);
     if (component) editor.select(component);
   };
-  const repair = async (change: () => unknown) => {
-    await change();
+  const repair = async (change: (page: Page) => unknown, { pageId }: GuiProblem) => {
+    await change(editor.Pages.get(pageId)!);
     await editor.store();
     check();
   };
-  const chooseClass = (problem: GuiProblem, classId: string) => {
-    const component = componentOf(problem);
-    if (!component) pageOf(problem).set('record_class' as any, classId);
-    else {
-      component.addAttributes({ 'data-source': classId });
-      component.set('data-source' as any, classId);
-    }
-  };
-  // A chart keeps its class in each series, a button in its method: those are chosen in the settings
-  const canChooseClass = (problem: GuiProblem): boolean =>
-    problem.missing === 'class' && (!problem.componentId || Boolean(componentOf(problem)?.getAttributes()['data-source']));
 
   return (
     <>
@@ -82,8 +115,8 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
               <li key={index} className="space-y-2 py-3 text-sm">
                 <p>{problemText(problem)}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  {canChooseClass(problem) && (
-                    <Select onValueChange={(classId) => void repair(() => chooseClass(problem, classId))}>
+                  {problem.reference && (
+                    <Select onValueChange={(classId) => void repair((page) => replaceClass(page, problem.reference!, classId), problem)}>
                       <SelectTrigger className="h-8 w-56" aria-label={t('editors.gui.problems.chooseClass')}>
                         <SelectValue placeholder={t('editors.gui.problems.chooseClass')} />
                       </SelectTrigger>
@@ -93,8 +126,13 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
                     </Select>
                   )}
                   <Button variant="outline" size="sm" onClick={() => show(problem)}>{t('editors.gui.problems.show')}</Button>
-                  {problem.missing === 'class' && editor.Pages.getAll().length > 1 && (
-                    <Button variant="outline" size="sm" onClick={() => void repair(() => removePage(editor, pageOf(problem)))}>
+                  {!problem.isPage && (
+                    <Button variant="outline" size="sm" onClick={() => void repair((page) => removeLost(componentOf(problem, page)!, problem), problem)}>
+                      {t('editors.gui.problems.remove')}
+                    </Button>
+                  )}
+                  {problem.isWholePage && (
+                    <Button variant="outline" size="sm" onClick={() => void repair((page) => removePage(editor, page), problem)}>
                       {t('editors.gui.problems.removePage', { page: problem.page })}
                     </Button>
                   )}

@@ -3160,7 +3160,7 @@
         "created_other": "S'han creat {{count}} pàgines.",
         "added": "Afegit: {{names}}.",
         "updated": "Les teves pàgines estan actualitzades.",
-        "filled": "{{name}} ara mostra els seus registres.",
+        "filled": "{{name}} ara mostra els registres de {{className}}.",
         "withoutMenu": "Aquestes pàgines no tenen menú, enllaça-hi tu mateix les pàgines noves: {{names}}.",
         "noClassToShow": "Cap classe té registres per mostrar. Afegeix atributs a una classe o una subclasse a una classe abstracta."
       },
@@ -3178,6 +3178,7 @@
         "intro": "El diagrama de classes va canviar després de crear aquestes pàgines. A l'aplicació generada aquestes parts queden buides.",
         "chooseClass": "Tria una altra classe",
         "show": "Mostra",
+        "remove": "Treu-lo",
         "removePage": "Elimina la pàgina {{page}}",
         "andMore_one": "i 1 més",
         "andMore_other": "i {{count}} més"

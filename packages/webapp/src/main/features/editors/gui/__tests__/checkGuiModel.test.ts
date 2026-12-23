@@ -28,8 +28,10 @@ describe('the check for lost classes and fields', () => {
     setProjectWithClasses(rest, [SHOP_ASSOCIATIONS[0]], SHOP_ENUMS);
     const problems = checkGuiModel(editor.getProjectData());
     expect(new Set(problems.map((problem) => `${problem.page}: ${problem.missing}`))).toEqual(new Set([
-      'Overview: class', 'Purchase orders: field', 'Customers: class', 'Customer: class', 'Product: class',
+      'Overview: class', 'Purchase orders: field', 'Purchase order: field', 'Customers: class', 'Customer: class', 'Product: class',
     ]));
+    // The details, the edit form and the page itself show the same lost class
+    expect(problems.filter((problem) => problem.page === 'Customer')).toHaveLength(1);
     expect(problems.map(problemText)).toContain('Page Overview: "Customers" shows a class that was deleted.');
     expect(problems.map(problemText)).toContain('Page Customer opens a record of a class that was deleted.');
   });

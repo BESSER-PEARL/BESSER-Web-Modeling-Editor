@@ -1,6 +1,6 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import {
-  getClassMetadata, getEndsByClassId, getEnumAttributes, getMethodsByClassId, getScreenClasses, type MethodMetadata, type ScreenClass,
+  getClassMetadata, getEndsByClassId, getEnumAttributes, getLinkedEnds, getMethodsByClassId, getScreenClasses, type MethodMetadata, type ScreenClass,
 } from './diagram-helpers';
 import type { AttributeMetadata, EndMetadata } from './utils/classBindingHelpers';
 import { labelInSentence, pluralize, readableLabel } from './utils/displayNames';
@@ -318,23 +318,26 @@ const INPUT_TYPES: Record<string, string> = {
   int: 'number', integer: 'number', float: 'number', bool: 'toggle', boolean: 'toggle', date: 'date', datetime: 'datetime', time: 'time',
 };
 
-/** A form that changes the open record, with a field for each attribute. */
+/** A form that changes the open record, with a field for each attribute and each single related record. */
 function editForm(classId: string) {
   const enumerated = getEnumAttributes(classId).map(({ id }) => id);
-  const attributes = defaultTableColumns(classId)
-    .flatMap(({ fieldId }) => getClassMetadata(classId)!.attributes.find(({ id }) => id === fieldId) ?? []);
+  // The two records that a link joins identify it: they cannot be changed
+  const linked = getLinkedEnds(classId).map(({ role }) => role);
+  const mandatory = getEndsByClassId(classId).filter(({ multiplicity }) => !multiplicity.startsWith('0')).map(({ role }) => role);
+  const fields = defaultTableColumns(classId).filter(({ field, columnType }) => columnType === 'field' || !linked.includes(field)).map((column) => {
+    const attribute = getClassMetadata(classId)!.attributes.find(({ id }) => id === column.fieldId);
+    const input = !attribute || enumerated.includes(attribute.id) ? 'dropdown' : INPUT_TYPES[attribute.type] ?? 'text';
+    return {
+      type: `gui-input-${input}`,
+      'input-label': column.label,
+      'field-name': column.field,
+      required: attribute ? !attribute.isOptional && input !== 'toggle' : mandatory.includes(column.field),
+    };
+  });
   return {
     type: 'gui-form',
     attributes: { class: 'gui-form ds-card', 'data-gui-type': 'Form', method: 'POST', 'data-source': classId, 'data-mode': 'edit', 'data-submit-label': 'Save' },
     'data-source': classId,
-    components: attributes.map((attribute) => {
-      const input = enumerated.includes(attribute.id) ? 'dropdown' : INPUT_TYPES[attribute.type] ?? 'text';
-      return {
-        type: `gui-input-${input}`,
-        'input-label': readableLabel(attribute.name),
-        'field-name': attribute.name,
-        required: !attribute.isOptional && input !== 'toggle',
-      };
-    }),
+    components: fields,
   };
 }

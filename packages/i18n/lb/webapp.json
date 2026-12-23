@@ -3160,7 +3160,7 @@
         "created_other": "{{count}} Säiten erstallt.",
         "added": "Dobäigesat: {{names}}.",
         "updated": "Är Säite sinn aktualiséiert.",
-        "filled": "{{name}} lëscht elo seng Datesätz op.",
+        "filled": "{{name}} weist elo d'Datesäz vu {{className}}.",
         "withoutMenu": "Dës Säiten hu kee Menü, verlinkt déi nei Säiten do selwer: {{names}}.",
         "noClassToShow": "Keng Klass huet Datesätz ze weisen. Gitt enger Klass Attributer oder enger abstrakter Klass eng Ënnerklass."
       },
@@ -3178,6 +3178,7 @@
         "intro": "De Klassendiagramm gouf geännert, nodeems dës Säiten entstane sinn. An der generéierter App bleiwen dës Deeler eidel.",
         "chooseClass": "Eng aner Klass wielen",
         "show": "Weisen",
+        "remove": "Ewechhuelen",
         "removePage": "Säit {{page}} ewechhuelen",
         "andMore_one": "an 1 weidert",
         "andMore_other": "an {{count}} weiderer"

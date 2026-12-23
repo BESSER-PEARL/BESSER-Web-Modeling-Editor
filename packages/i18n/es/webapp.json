@@ -3160,7 +3160,7 @@
         "created_other": "Se han creado {{count}} páginas.",
         "added": "Añadido: {{names}}.",
         "updated": "Sus páginas están actualizadas.",
-        "filled": "{{name}} ahora muestra sus registros.",
+        "filled": "{{name}} ahora muestra los registros de {{className}}.",
         "withoutMenu": "Estas páginas no tienen menú, enlace usted las páginas nuevas desde ellas: {{names}}.",
         "noClassToShow": "Ninguna clase tiene registros que mostrar. Añada atributos a una clase o una subclase a una clase abstracta."
       },
@@ -3178,6 +3178,7 @@
         "intro": "El diagrama de clases cambió después de crear estas páginas. En la aplicación generada estas partes quedan vacías.",
         "chooseClass": "Elegir otra clase",
         "show": "Mostrar",
+        "remove": "Quitarlo",
         "removePage": "Eliminar la página {{page}}",
         "andMore_one": "y 1 más",
         "andMore_other": "y {{count}} más"

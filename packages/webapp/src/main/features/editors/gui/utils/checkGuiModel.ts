@@ -6,13 +6,18 @@ import {
 export interface GuiProblem {
   pageId: string;
   page: string;
-  /** Undefined when the page itself shows a record of the class. */
+  /** The page itself opens a record of the class; else it is one component of the page. */
+  isPage: boolean;
+  /** The page shows nothing but records of the lost class. */
+  isWholePage: boolean;
   componentId?: string;
   /** What the user calls it: its title or its text. */
   widget: string;
   missing: 'class' | 'field' | 'method';
   /** Name of the field; empty when only its id was stored. */
   name: string;
+  /** What the page still says of the lost class, where another class can take its place. */
+  reference?: string;
 }
 
 /** The class that a setting names by its id or, in imported projects, by its name. */
@@ -42,26 +47,26 @@ const parsed = (value: unknown): any[] => {
   }
 };
 
-type Finding = Pick<GuiProblem, 'missing' | 'name'>;
+type Finding = Pick<GuiProblem, 'missing' | 'name' | 'reference'>;
 
 /** What is missing from one source of records and the fields read from it. */
 function checkSource(source: unknown, fields: unknown[]): Finding[] {
   if (!source) return [];
   const classId = classIdOf(source);
-  if (!classId) return [{ missing: 'class', name: '' }];
+  if (!classId) return [{ missing: 'class', name: '', reference: String(source) }];
   return fields.filter((field): field is string => typeof field === 'string' && field !== '' && !hasField(classId, field))
     // Such a setting holds the id of the field, which says nothing to a reader
     .map(() => ({ missing: 'field', name: '' }));
 }
 
-function checkColumns(source: unknown, columns: any[]): Finding[] {
+/** The columns of a table, or the fields of a record, that the class does not have. */
+export function lostColumns(source: unknown, columns: any[]): any[] {
   const classId = classIdOf(source);
   if (!classId) return [];
   return columns
     .filter(({ columnType }) => columnType !== 'expression')
     .filter(({ field, fieldId, path, lookupEntity }) =>
-      ![fieldId, path, String(field ?? '').replace(/^\+\s*/, ''), lookupEntity].some((reference) => reference && hasField(classId, reference)))
-    .map(({ label, field }) => ({ missing: 'field', name: label || field || '' }));
+      ![fieldId, path, String(field ?? '').replace(/^\+\s*/, ''), lookupEntity].some((reference) => reference && hasField(classId, reference)));
 }
 
 function checkComponent(component: any, formSource: unknown): Finding[] {
@@ -74,15 +79,17 @@ function checkComponent(component: any, formSource: unknown): Finding[] {
     return isKnown ? [] : [{ missing: 'field', name: attrs['data-label'] || attrs['data-field-name'] }];
   }
   if (attrs['data-action-type'] === 'run-method' || component['action-type'] === 'run-method') {
-    const findings = checkSource(attrs['data-method-class'], []);
-    if (findings.length > 0 || !attrs['data-method']) return findings;
+    // Another class has other methods: this is repaired in the settings of the button
+    if (attrs['data-method-class'] && !classIdOf(attrs['data-method-class'])) return [{ missing: 'method', name: '' }];
+    if (!attrs['data-method-class'] || !attrs['data-method']) return [];
     const isKnown = getMethodsByClassId(attrs['data-method-class']).some((method) => names(attrs['data-method'], method));
     return isKnown ? [] : [{ missing: 'method', name: '' }];
   }
   return [
     ...checkSource(source, [attrs['data-field'], attrs['label-field'], attrs['title-field'], attrs['sort-field']]),
     ...checkSource(attrs['data-entity-class'], []),
-    ...checkColumns(source, [...parsed(attrs.columns), ...parsed(attrs.fields)]),
+    ...lostColumns(source, [...parsed(attrs.columns), ...parsed(attrs.fields)])
+      .map(({ label, field }): Finding => ({ missing: 'field', name: label || field || '' })),
     ...parsed(attrs.series).flatMap((series) => checkSource(series['data-source'] ?? series.dataSource, [
       series['label-field'] ?? series.labelField, series['data-field'] ?? series.dataField, series.features, series.values,
     ])),
@@ -105,18 +112,26 @@ export function checkGuiModel(gui: { pages?: any[] } | undefined): GuiProblem[] 
   if (getClassOptions().length === 0) return [];
   return (gui?.pages ?? []).flatMap((page) => {
     const found: GuiProblem[] = [];
-    const report = (component: any, findings: Finding[]) => findings.forEach((finding) => found.push({
-      pageId: page.id, page: page.name || page.id, componentId: component?.attributes?.id, widget: component ? titleOf(component) : '', ...finding,
+    // One lost class is one problem of a page, however many parts of the page show it
+    const isKnown = ({ reference }: Finding) => reference !== undefined && found.some((problem) => problem.reference === reference);
+    const report = (component: any, findings: Finding[]) => findings.filter((finding) => !isKnown(finding)).forEach((finding) => found.push({
+      pageId: page.id, page: page.name || page.id, isPage: !component, componentId: component?.attributes?.id,
+      isWholePage: !component, widget: component ? titleOf(component) : '', ...finding,
     }));
-    if (page.record_class && !classIdOf(page.record_class)) report(undefined, [{ missing: 'class', name: '' }]);
+    report(undefined, checkSource(page.record_class, []));
+    const sources = new Set<unknown>();
     const visit = (component: any, formSource?: unknown) => {
       if (!component || typeof component !== 'object') return;
+      const { 'data-source': source, series } = component.attributes ?? {};
+      [source, ...parsed(series).map((entry) => entry['data-source'])].filter(Boolean).forEach((shown) => sources.add(shown));
       report(component, checkComponent(component, formSource));
       const isForm = component.tagName === 'form' || component.attributes?.['data-gui-type'] === 'Form';
       (Array.isArray(component.components) ? component.components : [])
         .forEach((child: any) => visit(child, isForm ? component.attributes?.['data-source'] : formSource));
     };
     (page.frames ?? []).forEach((frame: any) => visit(frame.component));
-    return found;
+    return found.map((problem) => ({
+      ...problem, isWholePage: problem.isPage || (problem.reference !== undefined && [...sources].every((shown) => shown === problem.reference)),
+    }));
   });
 }

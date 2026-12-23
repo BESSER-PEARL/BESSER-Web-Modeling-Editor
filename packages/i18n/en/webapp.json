@@ -3184,7 +3184,7 @@
         "created_other": "Created {{count}} pages.",
         "added": "Added: {{names}}.",
         "updated": "Your pages are updated.",
-        "filled": "{{name}} now lists its records.",
+        "filled": "{{name}} now lists the records of {{className}}.",
         "withoutMenu": "These pages have no menu, so link to the new pages from them yourself: {{names}}.",
         "noClassToShow": "No class has records to show. Add attributes to a class, or a subclass to an abstract class."
       },
@@ -3202,6 +3202,7 @@
         "intro": "The class diagram changed after these pages were made. In the generated app these parts stay empty.",
         "chooseClass": "Choose another class",
         "show": "Show it",
+        "remove": "Remove it",
         "removePage": "Remove page {{page}}",
         "andMore_one": "and 1 more",
         "andMore_other": "and {{count}} more"
