@@ -147,6 +147,10 @@ describe('the only link, called by another name', () => {
     expect(remove(modifier, model, change).applied).toBe(false);
   });
 
+  it.each(['Likes', 'association', 'Link'])('takes the only object link for "%s"', (relationshipType) => {
+    expect(remove(new ObjectDiagramModifier(), objects, { ...link, changes: { relationshipType } }).applied).toBe(true);
+  });
+
   it('takes one without a name', () => {
     expect(remove(new BPMNDiagramModifier(), diagram('BPMN', 'bpmnTask', 'BPMNSequenceFlow', {}, {}), flow('yes')).applied).toBe(true);
   });

@@ -1903,7 +1903,7 @@
       "severalLinks": "Méi wéi eng Verbindung passt: {{names}}. Sot, wéi eng Dir mengt.",
       "linkNotFound": "Et gëtt keng Verbindung '{{wanted}}' tëscht '{{source}}' an '{{target}}', nëmmen: {{names}}.",
       "linkGone": "Déi Verbindung ass net méi am Diagramm.",
-      "sameNameLinks": "Méi Verbindunge passen a gesinn d'selwecht aus: {{name}}. Änner déi, déi s du mengs, op der Zeechefläch."
+      "sameNameLinks": "Méi Verbindunge passen a gesinn d'selwecht aus: {{name}}. Ännert déi, déi Dir mengt, op der Zeechefläch."
     }
   },
   "deploy": {

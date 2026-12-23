@@ -465,11 +465,12 @@ export class ModifierHelpers {
     }));
   }
 
-  /** `pickLink` by a label the agent may also make up: on the only link, one without a name, it does not count. */
+  /** `pickLink` by a label. For the only link, a word like "association" is no label, and none counts when it has no name. */
   static pickLabelled(links: BesserEdge[], source: BesserNode, target: BesserNode, label?: string | null): BesserEdge {
     const ends = { source: source.data.name, target: target.data.name };
-    const named = links.length > 1 || links[0].data?.name || links[0].data?.label;
-    return ModifierHelpers.pickLink(links, ends, named ? label : null);
+    const only = links.length === 1 ? links[0].data : undefined;
+    const anyLink = /^(link|association|relationship|connection)$/i.test(label?.trim() ?? '');
+    return ModifierHelpers.pickLink(links, ends, only && (anyLink || !(only.name || only.label)) ? null : label);
   }
 
   /**
