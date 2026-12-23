@@ -84,16 +84,14 @@ export function markCurrentLinks(editor: Editor): void {
 
 const USE_ON_ALL_PAGES = 'use-on-all-pages';
 
-/** Offers "Use on all pages" in the settings of a menu, header or footer. This is no change to undo either. */
+/** Offers "Use on all pages" in the settings of a menu, header or footer. */
 function offerUseOnAllPages(editor: Editor, component: Component): void {
-  editor.UndoManager.skip(() => {
-    component.removeTrait(USE_ON_ALL_PAGES);
-    if (editor.Pages.getAll().length < 2) return;
-    component.addTrait({
-      type: 'button', name: USE_ON_ALL_PAGES, label: false, full: true, command: USE_ON_ALL_PAGES,
-      text: i18n.t('editors.gui.pages.useOnAllPages'),
-    } as any);
-  });
+  component.removeTrait(USE_ON_ALL_PAGES);
+  if (editor.Pages.getAll().length < 2) return;
+  component.addTrait({
+    type: 'button', name: USE_ON_ALL_PAGES, label: false, full: true, command: USE_ON_ALL_PAGES,
+    text: i18n.t('editors.gui.pages.useOnAllPages'),
+  } as any);
 }
 
 export function setupLinkSettings(editor: Editor): void {

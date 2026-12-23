@@ -206,6 +206,31 @@ describe('the menus of the assistant', () => {
   });
 });
 
+// What the assistant writes today (`_nav_header_component`): the look is in classes, also in an app with one page left.
+describe('the newer menus of the assistant', () => {
+  const NAMES = ['Home', 'Shop', 'Cart'];
+  const header = (open: string) => ({ tagName: 'nav', attributes: { class: 'assistant-nav-header' }, components: [
+    { type: 'text', attributes: { class: 'assistant-nav-brand' }, components: text('Kiln') },
+    { attributes: { class: 'assistant-nav-links' }, components: NAMES.map((name) => ({
+      type: 'link', components: text(name), attributes: {
+        class: `assistant-nav-link${name === open ? ' assistant-nav-link-active' : ''}`, href: `/${name.toLowerCase()}`,
+        'data-navigate-to': name.toLowerCase(), ...(name === open ? { 'aria-current': 'page' } : {}),
+      } })) },
+  ] });
+  const active = (p: Page) => links(p).filter((a) => a.getClasses().includes('assistant-nav-link-active')).map(textOf);
+  const marked = (p: Page) => links(p).filter((a) => a.getAttributes()['aria-current']).map(textOf);
+  beforeEach(() => open(NAMES.map((name) => ({ id: `page-${name.toLowerCase()}`, name, component: [header(name)] }))));
+
+  it.each([[[]], [['Shop', 'Cart']]])('list each page once and highlight the open one, without %j', (deleted) => {
+    deleted.forEach((name) => deletePage(editor, page(name)));
+    addPage(editor, 'News');
+    duplicatePage(editor, page('Home'), 'Copy');
+    useOnAllPages(editor, links(page('Home'))[0].parent()!.parent()!);
+    const names = pages().map((p) => p.getName());
+    for (const p of pages()) expect([menu(p).map(([label]) => label), active(p), marked(p)]).toEqual([names, [p.getName()], [p.getName()]]);
+  });
+});
+
 describe('duplicating a page', () => {
   beforeEach(defaults);
 
