@@ -235,6 +235,7 @@ describe('Blocks panel', () => {
     setupLayoutBlocks(editor);
     setupInputBlocks(editor);
     registerButtonComponent(editor);
+    editor.Blocks.add('link', { label: 'Link', content: { type: 'link', content: 'Link', style: { color: '#d983a6' } } });
     editor.Blocks.add('made-elsewhere', { label: 'Made elsewhere', category: 'Charts', content: '<b>x</b>' });
     arrangePalette(editor);
   });
@@ -244,6 +245,11 @@ describe('Blocks panel', () => {
     expect(groups).toEqual({ basic: true, layout: false, charts: false, fields: false, templates: false });
     expect(editor.Blocks.get('gui-input-text').getLabel()).toBe('Text field');
     expect(editor.Blocks.get('made-elsewhere').getCategoryLabel()).toBe('Charts and numbers');
+  });
+
+  it('adds a link in the colour of the theme', () => {
+    addBlockToPage(editor.Blocks.get('link'), editor);
+    expect(editor.getSelected()!.getStyle().color).toBe('var(--ds-primary, #2563eb)');
   });
 
   it('offers no two blocks with the same name', () => {

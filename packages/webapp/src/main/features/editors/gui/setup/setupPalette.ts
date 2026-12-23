@@ -51,6 +51,8 @@ export function arrangePalette(editor: Editor): void {
     block.set({ label, attributes: { title: label, role: 'button', tabindex: '0' } });
     if (NEEDS_SETTINGS.has(id)) block.set('select', true);
   });
+  // The block's own colour is a fixed pink
+  blocks.get('link')?.set('content', { type: 'link', content: 'Link', style: { color: 'var(--ds-primary, #2563eb)' } });
   // The groups of the registered names are empty now.
   blocks.getCategories().reset();
   blocks.getAll().reset(all);

@@ -273,6 +273,10 @@ const plain = (value: string): string =>
     return alpha === 1 ? hex : color;
   }).replace(/[\s"']/g, '').toLowerCase();
 
+/** Whether a style value has the main colour in it, by its variable or written out. */
+export const holdsMainColor = (editor: Editor, value: string): boolean =>
+  plain(resolveTheme(editor, value)).includes(plain(readTheme(editor)['--ds-primary']));
+
 const formerValue = (selector: string, property: string, value: string) =>
   FORMER_VALUES.find(([s, p, v]) => p === property.replace(/^background-(image|color)$/, 'background') && s.test(selector) && v === plain(value));
 

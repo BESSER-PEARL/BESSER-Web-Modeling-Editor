@@ -48,6 +48,7 @@ import { canRestoreScreens, keepScreens, restoreScreens } from './screensBackup'
 import { GuiProblems } from './GuiProblems';
 import { followRenames } from './followRenames';
 import { matchDarkTheme } from './theme/theme';
+import { dropFormerTableHeight } from './component-registrars/registerTableComponent';
 import { GenerateScreensDialog, type ScreensRequest } from './GenerateScreensDialog';
 import { appDisplayName, pluralize, readableLabel } from './utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
@@ -103,6 +104,7 @@ function prepareLoadedGui(editor: Editor): void {
   listEmbeddedImages(editor);
   followRenames(editor);
   matchDarkTheme(editor);
+  dropFormerTableHeight(editor);
 }
 
 /** The open page and the place of the selected element in it. */

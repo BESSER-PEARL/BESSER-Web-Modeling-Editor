@@ -62,6 +62,13 @@ const buildTableProps = (attrs: Record<string, any>, config: TableConfig, curren
   };
 };
 
+/** Tables were 400px high at least by default: empty space below a few rows. The generated app leaves it out too. */
+export function dropFormerTableHeight(editor: Editor): void {
+  const tables = editor.Pages.getAll().flatMap((page) => page.getMainComponent()?.findType('table') ?? []);
+  editor.UndoManager.skip(() => tables.filter((table) => table.getStyle()['min-height'] === '400px')
+    .forEach((table) => table.removeStyle('min-height')));
+}
+
 /**
  * Register a table component in the GrapesJS editor
  * @param editor - GrapesJS editor instance
@@ -77,7 +84,6 @@ export const registerTableComponent = (editor: Editor, config: TableConfig) => {
         attributes: { class: `${config.id}-component` },
         style: {
           width: '100%',
-          'min-height': '400px',
         },
         searchable: true,
       },

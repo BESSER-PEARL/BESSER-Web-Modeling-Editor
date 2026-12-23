@@ -9,7 +9,7 @@ import { registerButtonComponent } from '../component-registrars/registerButtonC
 import { registerCardListComponent } from '../component-registrars/registerCardListComponent';
 import { registerChartComponent } from '../component-registrars/registerChartComponent';
 import { registerMetricCardComponent } from '../component-registrars/registerMetricCardComponent';
-import { needsRowSelection, registerTableComponent } from '../component-registrars/registerTableComponent';
+import { dropFormerTableHeight, needsRowSelection, registerTableComponent } from '../component-registrars/registerTableComponent';
 import { getChartConfigs } from '../configs/chartConfigs';
 import { getMetricCardConfig } from '../configs/metricCardConfigs';
 import { getTableConfig } from '../configs/tableConfig';
@@ -76,6 +76,15 @@ const add = (type: string, attributes: Record<string, unknown> = {}): Component 
 const optionsOf = (component: Component, name: string): string[] =>
   component.getTrait(name).getOptions().map((option: any) => option.id ?? option.value);
 const columnsOf = (component: Component): TableColumn[] => component.get('columns' as never) as TableColumn[];
+
+it('a table is as high as its rows, also one that still has the former default height', () => {
+  const table = (style?: object) => editor.addComponents({ type: 'table', ...(style && { style }) } as never)[0];
+  const [added, former, chosen] = [table(), table({ width: '100%', 'min-height': '400px' }), table({ 'min-height': '500px' })];
+  editor.UndoManager.clear();
+  dropFormerTableHeight(editor);
+  expect([added, former, chosen].map((one) => one.getStyle()['min-height'])).toEqual([undefined, undefined, '500px']);
+  expect(editor.UndoManager.hasUndo()).toBe(false);
+});
 
 /** The columns panel of a table, as the settings panel shows it. */
 function openPanel(table: Component) {
