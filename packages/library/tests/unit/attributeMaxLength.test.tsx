@@ -4,7 +4,7 @@
  * validation, clearing, the type change and the length on the canvas row.
  */
 import { describe, it, expect, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import * as Y from "yjs"
 import type { Node } from "@xyflow/react"
@@ -231,6 +231,23 @@ describe("attribute max length — type changes", () => {
     unmount()
     expect(getAttr(store).attributeType).toBe("int")
     expect(getAttr(store).maxLength).toBeUndefined()
+  })
+
+  it("clears the value range too when the panel closes that way", async () => {
+    const { store, unmount } = renderPanel([attribute("int", { minValue: 18, maxValue: 65 })])
+    await userEvent.type(screen.getByDisplayValue("name"), ": str")
+    unmount()
+    expect(getAttr(store).attributeType).toBe("str")
+    expect(getAttr(store).minValue).toBeUndefined()
+    expect(getAttr(store).maxValue).toBeUndefined()
+  })
+
+  it("does not bring back a class deleted while the type is typed", async () => {
+    const { store, unmount } = renderPanel([attribute("str", { maxLength: 50 })])
+    await userEvent.type(screen.getByDisplayValue("name"), ": int")
+    act(() => store.getState().setNodes([]))
+    unmount()
+    expect(store.getState().nodes).toEqual([])
   })
 
   it("keeps the length when the panel closes on a type that ends as str", async () => {
