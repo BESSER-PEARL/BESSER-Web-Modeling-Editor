@@ -2,27 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * The app's design tokens: the one place for colours, type sizes, radius and shadows, light and dark.
+ * Tailwind reads them through tailwind.config.ts; the diagram library (canvas, panels, MUI inspector)
+ * reads them through the --besser-* tokens mapped below.
+ * Colours are bare `H S% L%` triplets, so that `hsl(var(--x) / alpha)` and Tailwind's `/10` steps work.
+ * Spacing is Tailwind's own 4px scale.
+ */
 :root {
   /* Native controls (selects, scrollbars, date pickers) follow the theme. */
   color-scheme: light;
   --font-geist-sans: 'Sora';
   --font-display: 'Instrument Serif', 'Georgia', serif;
-  --radius: 0.625rem;
-  --background: 48 30% 97%;
-  --foreground: 220 25% 10%;
+
+  /* Type: 13px body (text-sm), 12px secondary (text-xs), 14px emphasis (text-base), then the headings. */
+  --text-xs: 0.75rem;
+  --text-xs-leading: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm-leading: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base-leading: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg-leading: 1.5rem;
+  --text-xl: 1.125rem;
+  --text-xl-leading: 1.625rem;
+  --text-2xl: 1.25rem;
+  --text-2xl-leading: 1.75rem;
+  --text-3xl: 1.5rem;
+  --text-3xl-leading: 2rem;
+  --text-4xl: 1.875rem;
+  --text-4xl-leading: 2.25rem;
+
+  /* 8px controls (rounded-lg), 12px panels and dialogs (rounded-xl); the other steps derive from it. */
+  --radius: 0.5rem;
+
+  /* Neutrals are zinc; the BESSER teal is the one accent. */
+  --background: 0 0% 100%;
+  --foreground: 240 5.9% 10%;
   --card: 0 0% 100%;
-  --card-foreground: 220 25% 10%;
+  --card-foreground: 240 5.9% 10%;
   --popover: 0 0% 100%;
-  --popover-foreground: 220 25% 10%;
-  --primary: 192 80% 20%;
+  --popover-foreground: 240 5.9% 10%;
+  --primary: 189.7 61.6% 29.6%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 160 18% 92%;
-  --secondary-foreground: 220 28% 14%;
-  --muted: 210 22% 94%;
-  --muted-foreground: 215 12% 44%;
-  --accent: 196 42% 93%;
-  --accent-foreground: 196 45% 30%;
-  --destructive: 4 76% 50%;
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 240 3.7% 15.9%;
+  --muted: 240 4.8% 95.9%;
+  /* One step darker than zinc-500, which is 4.4:1 on the muted fill. */
+  --muted-foreground: 240 3.7% 42%;
+  --accent: 240 4.8% 95.9%;
+  --accent-foreground: 240 5.9% 10%;
+  --destructive: 0 72% 46%;
   --destructive-foreground: 0 0% 100%;
   /* Status tones: readable as text on the page and on their own /10 tint; -foreground sits on the solid tone. */
   --warning: 30 92% 30%;
@@ -31,16 +61,24 @@
   --success-foreground: 0 0% 100%;
   --info: 201 90% 31%;
   --info-foreground: 0 0% 100%;
-  --border: 210 18% 86%;
-  --input: 210 22% 89%;
-  --ring: 192 82% 32%;
-  --brand: 193 45% 38%;
-  --brand-light: 193 45% 50%;
-  --brand-dark: 193 45% 30%;
+  --border: 240 6.7% 91.2%;
+  --input: 240 6.1% 87.1%;
+  --ring: 189.7 61.6% 29.6%;
+  --brand: 189.7 61.6% 29.6%;
+  --brand-light: 189 57.4% 38.6%;
+  --brand-dark: 189.9 63.2% 24.5%;
   --brand-foreground: 0 0% 100%;
-  /* Elevation shadows: hsl(var(--shadow-color) / calc(var(--shadow-strength) * alpha)). */
-  --shadow-color: 220 30% 10%;
+
+  /* Shadows: the colour and strength differ per theme, the three elevations derive from them. */
+  --shadow-color: 240 6% 10%;
   --shadow-strength: 1;
+  --shadow-elevation-1: 0 1px 3px 0 hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.04)),
+    0 1px 2px -1px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.06));
+  --shadow-elevation-2: 0 4px 12px -2px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.06)),
+    0 2px 6px -2px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.04));
+  --shadow-elevation-3: 0 12px 32px -8px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.1)),
+    0 4px 12px -4px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.06));
+
   --app-shell-topbar-height: 64px;
 
   --quantum-editor-bg: #ffffff;
@@ -54,6 +92,103 @@
   --quantum-editor-primary: #0284c7;
   --quantum-editor-primary-soft: rgba(2, 132, 199, 0.16);
   --quantum-editor-tooltip-shadow: 0 12px 28px rgba(2, 6, 23, 0.18);
+
+  /* The diagram library's tokens, mapped onto the ones above so that they switch theme together. */
+  --besser-primary: hsl(var(--brand));
+  --besser-primary-contrast: hsl(var(--foreground));
+  --besser-secondary: #6c757d;
+  --besser-background: hsl(var(--background));
+  --besser-background-inverse: #000000;
+  --besser-background-variant: hsl(var(--muted));
+  --besser-gray: hsl(var(--border));
+  --besser-gray-variant: hsl(var(--muted-foreground));
+  --besser-grid: hsl(var(--foreground) / 0.07);
+  --besser-grid-minor: hsl(var(--foreground) / 0.14);
+  --besser-danger: hsl(var(--destructive));
+  --besser-alert-warning-yellow: #ffc107;
+  --besser-alert-warning-background: #fff3cd;
+  --besser-alert-warning-border: #ffeeba;
+  --besser-alert-danger-color: #721c24;
+  --besser-alert-danger-background: #f8d7da;
+  --besser-alert-danger-border: #f5c6cb;
+  --besser-switch-box-border-color: #dee2e6;
+  --besser-list-group-color: #ffffff;
+  --besser-btn-outline-secondary-color: #6c757d;
+  --besser-modal-bottom-border: #e9ecef;
+  --besser-font-size-sm: var(--text-sm);
+  --besser-font-size-xs: var(--text-xs);
+  --besser-radius: var(--radius);
+  --besser-chrome-shadow: var(--shadow-elevation-3);
+}
+
+/* Only what differs from light. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  /* Pure grays on a black page. The fills are opaque: a triplet carries no alpha. */
+  --background: 0 0% 0%;
+  --foreground: 0 0% 96.1%;
+  --card: 0 0% 6.7%;
+  --card-foreground: 0 0% 96.1%;
+  --popover: 0 0% 6.7%;
+  --popover-foreground: 0 0% 96.1%;
+  --primary: 188.7 49.8% 53.9%;
+  --primary-foreground: 0 0% 3.9%;
+  --secondary: 0 0% 9.8%;
+  --secondary-foreground: 0 0% 96.1%;
+  --muted: 0 0% 9.8%;
+  --muted-foreground: 0 0% 63.1%;
+  --accent: 0 0% 10.6%;
+  --accent-foreground: 0 0% 96.1%;
+  --warning: 43 96% 58%;
+  --warning-foreground: 0 0% 3.9%;
+  /* Light red: a saturated red is under 4.5:1 as text on the dark card. */
+  --destructive: 0 86% 68%;
+  --destructive-foreground: 0 0% 3.9%;
+  --success: 156 62% 52%;
+  --success-foreground: 0 0% 3.9%;
+  --info: 198 88% 62%;
+  --info-foreground: 0 0% 3.9%;
+  --border: 0 0% 14.1%;
+  --input: 0 0% 17.3%;
+  --ring: 188.7 49.8% 53.9%;
+  --brand: 188.7 49.8% 53.9%;
+  --brand-light: 188.7 52.7% 64.3%;
+  --brand-dark: 188.3 52.3% 62.2%;
+  --brand-foreground: 0 0% 3.9%;
+  /* Black page: shadows need pure black at ~4x the light-mode alpha to read. */
+  --shadow-color: 0 0% 0%;
+  --shadow-strength: 4;
+
+  --quantum-editor-bg: #000000;
+  --quantum-editor-surface: #111111;
+  --quantum-editor-muted-surface: #1b1b1b;
+  --quantum-editor-border: #2c2c2c;
+  --quantum-editor-text: #f5f5f5;
+  --quantum-editor-muted-text: #a1a1a1;
+  --quantum-editor-wire: #d4d4d4;
+  --quantum-editor-hover: rgba(56, 189, 248, 0.24);
+  --quantum-editor-primary: #38bdf8;
+  --quantum-editor-primary-soft: rgba(56, 189, 248, 0.2);
+  --quantum-editor-tooltip-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
+
+  --besser-secondary: #888888;
+  --besser-background-inverse: #ffffff;
+  --besser-alert-warning-yellow: #ffffff;
+  --besser-alert-warning-background: #f39c12;
+  --besser-alert-warning-border: #000000;
+  --besser-alert-danger-color: #ef8b80;
+  --besser-alert-danger-background: #370b07;
+  --besser-alert-danger-border: #e43725;
+  --besser-switch-box-border-color: #404040;
+  --besser-list-group-color: #262626;
+  --besser-btn-outline-secondary-color: #b8c0c5;
+  --besser-modal-bottom-border: #979797;
+}
+
+/* The library's properties panel and its menus sit on the card tone, above the canvas. */
+.besser-properties-panel,
+.besser-inspector-portal {
+  --besser-background: hsl(var(--card));
 }
 
 /* Neutral/info toast progress bars use the brand colour instead of react-toastify's rainbow/purple defaults. */
@@ -65,71 +200,8 @@ html:root {
 
 /* react-toastify's default (light) toasts follow the dark palette; html[] outranks its :root defaults. */
 html[data-theme='dark'] {
-  --toastify-color-light: hsl(222 26% 11%);
-  --toastify-text-color-light: hsl(210 20% 92%);
-}
-
-[data-theme='dark'] {
-  color-scheme: dark;
-  --background: 222 30% 7%;
-  --foreground: 210 20% 92%;
-  --card: 222 28% 10%;
-  --card-foreground: 210 20% 92%;
-  --popover: 222 28% 10%;
-  --popover-foreground: 210 20% 92%;
-  --primary: 192 80% 42%;
-  --primary-foreground: 222 30% 7%;
-  --secondary: 220 20% 18%;
-  --secondary-foreground: 210 20% 90%;
-  --muted: 220 20% 16%;
-  --muted-foreground: 215 12% 58%;
-  --accent: 196 40% 18%;
-  --accent-foreground: 196 55% 60%;
-  --warning: 43 96% 58%;
-  --warning-foreground: 222 30% 7%;
-  /* Light red: the light-theme value is ~3.9:1 as text on the dark card. */
-  --destructive: 4 86% 66%;
-  --destructive-foreground: 222 30% 7%;
-  --success: 156 62% 52%;
-  --success-foreground: 222 30% 7%;
-  --info: 198 88% 62%;
-  --info-foreground: 222 30% 7%;
-  --border: 220 16% 22%;
-  --input: 220 18% 20%;
-  --ring: 192 82% 42%;
-  --brand: 195 52% 64%;
-  --brand-light: 195 55% 72%;
-  --brand-dark: 195 50% 54%;
-  --brand-foreground: 222 30% 7%;
-  /* Near-black page: shadows need pure black at ~4x the light-mode alpha to read. */
-  --shadow-color: 0 0% 0%;
-  --shadow-strength: 4;
-
-  --quantum-editor-bg: #0f172a;
-  --quantum-editor-surface: #1e293b;
-  --quantum-editor-muted-surface: #334155;
-  --quantum-editor-border: #475569;
-  --quantum-editor-text: #e2e8f0;
-  --quantum-editor-muted-text: #94a3b8;
-  --quantum-editor-wire: #cbd5e1;
-  --quantum-editor-hover: rgba(56, 189, 248, 0.24);
-  --quantum-editor-primary: #38bdf8;
-  --quantum-editor-primary-soft: rgba(56, 189, 248, 0.2);
-  --quantum-editor-tooltip-shadow: 0 14px 30px rgba(2, 6, 23, 0.45);
-}
-
-/* Editor properties panel: re-point the library's --besser-* tokens at the
-   app palette so the panel (and its menus) use the brand teal, the app
-   surfaces and borders in both themes. Scoped to the panel subtree — the
-   canvas keeps its own theming from themings.json. */
-.besser-properties-panel,
-.besser-inspector-portal {
-  --besser-primary: hsl(var(--brand));
-  --besser-primary-contrast: hsl(var(--foreground));
-  --besser-background: hsl(var(--card));
-  --besser-background-variant: hsl(var(--muted));
-  --besser-gray: hsl(var(--border));
-  --besser-gray-variant: hsl(var(--muted-foreground));
+  --toastify-color-light: hsl(var(--popover));
+  --toastify-text-color-light: hsl(var(--popover-foreground));
 }
 
 * {
@@ -154,17 +226,9 @@ body {
     'Segoe UI Symbol',
     'Noto Color Emoji';
   color: hsl(var(--foreground));
-  background:
-    radial-gradient(140% 110% at 0% 0%, #d7eee4 0%, #f6f7f1 48%, #f7fbff 100%),
-    linear-gradient(140deg, #f9fafb 0%, #f6f9ff 100%);
+  background: hsl(var(--background));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-[data-theme='dark'] body {
-  background:
-    radial-gradient(100% 100% at 0% 0%, #0c1929 0%, #0d1117 50%, #09101a 100%),
-    linear-gradient(140deg, #0b1120 0%, #0d1117 100%);
 }
 
 button,
@@ -346,8 +410,7 @@ select {
   border: 1px solid hsl(var(--border));
   background: hsl(var(--card));
   color: hsl(var(--card-foreground));
-  box-shadow: 0 12px 32px -8px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.1)),
-    0 4px 12px -4px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.06));
+  box-shadow: var(--shadow-elevation-3);
 }
 
 .Toastify .Toastify__close-button {
@@ -371,20 +434,12 @@ select {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.18);
+  background: hsl(var(--muted-foreground) / 0.35);
   border-radius: 100px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.32);
-}
-
-[data-theme='dark'] ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.15);
-}
-
-[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.28);
+  background: hsl(var(--muted-foreground) / 0.55);
 }
 
 /* ---- Offline banner slide-down animation ---- */
@@ -469,14 +524,10 @@ select {
   --accent-bg: hsl(var(--brand) / 0.1);
 }
 
-:root:not(.dark) .baf-chat {
-  --error: #ef4444;
-  --error-bg: #ef44441a;
-}
-
+:root:not(.dark) .baf-chat,
 .dark .baf-chat {
-  --error: #f87171;
-  --error-bg: #f871711a;
+  --error: hsl(var(--destructive));
+  --error-bg: hsl(var(--destructive) / 0.1);
 }
 
 /* Chat input row: remove the 10% horizontal padding so the textarea + buttons span full width */

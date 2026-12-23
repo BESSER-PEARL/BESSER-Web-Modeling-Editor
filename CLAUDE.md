@@ -365,6 +365,13 @@ A project that records traces (`settings.traceabilityEnabled`) records into its 
 field into Zustand state via `settingsService.onSettingsChange` — that `setState` is what re-renders the subtree.
 Don't bump `editorRevision` for view-only toggles.
 
+### Design tokens
+Colours, type sizes, radius and shadows, light and dark, live only in `packages/webapp/src/main/styles.css`
+(`:root` and `[data-theme='dark']`). Tailwind reads them through `tailwind.config.ts`; the library reads them through
+the `--besser-*` tokens mapped there, whose defaults for other hosts are in `packages/library/lib/styles/app.css`.
+`setTheme` only sets `data-theme` and the `dark` class. Colours are bare `H S% L%` triplets: write
+`hsl(var(--border))`, not a fixed colour. `shared/utils/__tests__/designTokens.test.ts` checks contrast and names.
+
 ### Node and edge rendering
 Every node has a React Flow component under `packages/library/lib/nodes/<diagramType>/` and every edge a renderer
 under `packages/library/lib/edges/edgeTypes/`. Node components draw plain SVG inside a `<DefaultNodeWrapper>`

@@ -40,7 +40,7 @@ const LIGHT: ThemePalette = {
 
 const DARK: ThemePalette = {
   edgeText: '#e5e7eb',
-  edgeLabelBackground: '#0d1017', // the dark app background (themings.json)
+  edgeLabelBackground: '#000000', // the dark --background (styles.css)
   edgeLine: '#9ca3af',
   selectedBorder: '#ffffff',
   selectedLine: '#f9fafb',

@@ -1006,7 +1006,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             <DialogTitle>{t('generation.webApp.title')}</DialogTitle>
             <DialogDescription>{t('generation.webApp.description')}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={submitWith(onWebAppGenerate, !!webAppChecklist?.canGenerate)} className="grid gap-4">
+          <form onSubmit={submitWith(onWebAppGenerate, !!webAppChecklist?.canGenerate)} className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {webAppChecklist ? (
             <div className="flex flex-col gap-4">
               {/* Required diagrams */}

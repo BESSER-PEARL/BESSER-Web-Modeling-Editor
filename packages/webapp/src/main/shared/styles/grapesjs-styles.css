@@ -369,6 +369,10 @@
   color: hsl(var(--foreground)) !important;
 }
 
+.gjs-chk-icon {
+  border-color: hsl(var(--foreground)) !important;
+}
+
 .gjs-field-arrows {
   color: hsl(var(--muted-foreground)) !important;
 }
