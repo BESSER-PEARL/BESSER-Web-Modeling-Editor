@@ -501,7 +501,7 @@ export class BPMNDiagramModifier implements DiagramModifier {
     }
     const source = this.resolveNode(model, m.changes.source);
     const target = this.resolveNode(model, m.changes.target);
-    // An end that is not there was removed earlier in the batch, and its flows with it.
+    // Unchanged without both ends: `applyChange` tells whether an earlier change removed the flow.
     if (!source || !target) return model;
     const doomed = ModifierHelpers.edges(model).find((e) => e.source === source.id && e.target === target.id);
     if (!doomed) throw new Error(`No flow from '${source.data.name}' to '${target.data.name}'.`);

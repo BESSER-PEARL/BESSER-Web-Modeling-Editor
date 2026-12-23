@@ -422,9 +422,10 @@ export class AgentDiagramModifier implements DiagramModifier {
         for (const [id, component] of Object.entries(components)) {
           if (id === intent.id || component.owner === intent.id) delete components[id];
         }
+        return model;
       }
     }
 
-    return model;
+    throw new Error(`No state or intent matches '${stateName ?? stateId ?? intentName ?? intentId ?? ''}'.`);
   }
 }

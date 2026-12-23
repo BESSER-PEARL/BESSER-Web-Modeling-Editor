@@ -398,7 +398,7 @@ export class ModifierHelpers {
 
   /**
    * Remove the link between two boxes, whichever way it was drawn; `label` picks one of several.
-   * A box that is not there was removed earlier in the batch, and its links with it.
+   * Without both boxes nothing changes; `applyChange` tells whether an earlier change removed the link.
    */
   static removeLinkBetween(
     model: BESSERModel,

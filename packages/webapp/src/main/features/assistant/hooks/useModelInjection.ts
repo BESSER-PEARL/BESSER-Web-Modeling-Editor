@@ -713,8 +713,10 @@ export function useModelInjection({
             }
             if (Array.isArray(command.modifications) && command.modifications.length > 0) {
               const { ModifierFactory } = await import('../services/modifiers/factory');
+              const { applyChange } = await import('../services/modifiers/applyChange');
               const modifier = ModifierFactory.getModifier(targetDiagramType as any);
-              let modifiedModel = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
+              const modelBefore = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
+              let modifiedModel = modelBefore;
               const appliedActions: string[] = [];
               const failedActions: string[] = [];
               // Apply each modification independently: a single bad sub-op
@@ -731,14 +733,13 @@ export function useModelInjection({
                   console.warn(`[modify_model] unsupported action '${mod.action}' for ${targetDiagramType} — skipping`);
                   continue;
                 }
-                try {
-                  modifiedModel = modifier.applyModification(modifiedModel, mod as ModelModification);
+                const outcome = applyChange(modifier, modelBefore, modifiedModel, mod as ModelModification);
+                modifiedModel = outcome.model;
+                if (outcome.applied) {
                   appliedActions.push(mod.action);
-                } catch (modErr) {
+                } else {
                   // With the reason: which element was not found, or what is not supported.
-                  const reason = modErr instanceof Error ? modErr.message.replace(/\.+$/, '') : '';
-                  failedActions.push(reason ? `${mod.action} (${reason})` : mod.action);
-                  console.warn(`[modify_model] action '${mod.action}' failed — skipping:`, modErr);
+                  failedActions.push(outcome.skipped ? `${mod.action} (${outcome.skipped})` : mod.action);
                 }
               }
               if (appliedActions.length === 0) {
@@ -787,6 +788,7 @@ export function useModelInjection({
               command.modification.target
             ) {
               const { ModifierFactory } = await import('../services/modifiers/factory');
+              const { applyChange } = await import('../services/modifiers/applyChange');
               const modifier = ModifierFactory.getModifier(targetDiagramType as any);
               if (!modifier.canHandle(command.modification.action)) {
                 throw new Error(
@@ -794,7 +796,9 @@ export function useModelInjection({
                 );
               }
               const modifiedModel = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
-              newModel = modifier.applyModification(modifiedModel, command.modification as ModelModification);
+              const outcome = applyChange(modifier, modifiedModel, modifiedModel, command.modification as ModelModification);
+              if (!outcome.applied) throw new Error(outcome.skipped || 'modify_model did not apply the modification');
+              newModel = outcome.model;
             } else if (command.modification) {
               throw new Error('modify_model payload is missing required action or target fields');
             } else {
