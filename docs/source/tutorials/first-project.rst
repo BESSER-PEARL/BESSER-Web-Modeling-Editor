@@ -104,8 +104,8 @@ GUI model. :doc:`../user-guide/generate-code` explains the options.
 Save a project copy
 -------------------
 
-Use **File > Export Project**, include the class diagram, and choose
-**Export as JSON**. Keep this file so you can import the project in another
+Use **File > Export Project** and choose **Export as JSON**: every diagram of
+the project is ticked. Keep this file so you can import the project in another
 browser or after clearing site data.
 
 .. figure:: ../images/wme/v8/export-project.png

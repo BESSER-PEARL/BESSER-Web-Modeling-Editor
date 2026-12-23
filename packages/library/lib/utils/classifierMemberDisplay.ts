@@ -366,14 +366,62 @@ const formatMethodDisplayName = (
 /* Authoring helpers (class inspector inputs)                                  */
 /* -------------------------------------------------------------------------- */
 
+/** Letters that have no accent-free form under Unicode decomposition. */
+const LETTER_SPELLINGS: Record<string, string> = {
+  ß: "ss",
+  ẞ: "SS",
+  æ: "ae",
+  Æ: "AE",
+  œ: "oe",
+  Œ: "OE",
+  ø: "o",
+  Ø: "O",
+  ł: "l",
+  Ł: "L",
+  đ: "d",
+  Đ: "D",
+  ð: "d",
+  Ð: "D",
+  þ: "th",
+  Þ: "Th",
+  ı: "i",
+}
+
 /**
- * Strip everything that isn't a Python-identifier character. Mirrors the
- * v3 rename sanitiser (`uml-classifier-update.tsx:475`). Applied to what
- * remains of a name AFTER shorthand parsing — never to the raw input,
- * which would destroy the `+ name: type` markers.
+ * The Python identifier for a typed name: accents are dropped from their
+ * letter (`Prénom` -> `Prenom`), spaces and hyphens between words become `_`,
+ * anything else outside [a-zA-Z0-9_] is removed. Applied to what remains of a
+ * name AFTER shorthand parsing — never to the raw input, which would destroy
+ * the `+ name: type` markers.
  */
 export const sanitizeIdentifier = (raw: string): string =>
-  raw.replace(/[^a-zA-Z0-9_]/g, "")
+  raw
+    .replace(/\P{ASCII}/gu, (char) => LETTER_SPELLINGS[char] ?? char)
+    .normalize("NFD")
+    .replace(/[^a-zA-Z0-9_\s-]/g, "")
+    .replace(/^[\s-]+|[\s-]+$/g, "")
+    .replace(/[\s-]+/g, "_")
+
+/** A typed name of which no character can be kept (e.g. Cyrillic). */
+export const isUnusableName = (raw: string): boolean =>
+  raw.trim() !== "" && sanitizeIdentifier(raw) === ""
+
+const unquote = (text: string): string => text.replace(/^(['"])(.*)\1$/, "$2")
+
+const textBefore = (raw: string, end: RegExp): string =>
+  raw
+    .trim()
+    .replace(/^[+\-#~]\s*/, "")
+    .split(end, 1)[0]
+    .trim()
+
+/** The name in an attribute shorthand, as typed; a `(` is part of it. */
+export const attributeShorthandName = (raw: string): string =>
+  textBefore(raw, /[:=]/)
+
+/** The name in a method shorthand, as typed; a `=` is part of it. */
+export const methodShorthandName = (raw: string): string =>
+  textBefore(raw, /[:(]/)
 
 export interface ParsedAttributeInput {
   /** Sanitized bare identifier left after shorthand parsing. */
@@ -382,6 +430,8 @@ export interface ParsedAttributeInput {
   visibility?: Visibility
   /** Only set when the input carried a `: <type>` suffix (normalized). */
   attributeType?: string
+  /** Only set when a value follows `=`; without its quotes. */
+  defaultValue?: string
 }
 
 /**
@@ -393,7 +443,11 @@ export interface ParsedAttributeInput {
  * committing a plain identifier never clobbers the structured fields
  * already stored on the row.
  */
-export const parseAttributeInput = (raw: string): ParsedAttributeInput => {
+export const parseAttributeInput = (
+  raw: string,
+  /** Type the row has when the input names none. */
+  currentType?: string
+): ParsedAttributeInput => {
   const trimmed = raw.trim()
   let visibility: Visibility | undefined
   let rest = trimmed
@@ -402,17 +456,24 @@ export const parseAttributeInput = (raw: string): ParsedAttributeInput => {
     visibility = SYMBOL_TO_VISIBILITY[visibilityMatch[1]]
     rest = trimmed.substring(visibilityMatch[0].length)
   }
-  let name = rest
+  const [head, ...defaultParts] = rest.split("=")
+  let defaultValue = unquote(defaultParts.join("=").trim())
+  let name = head
   let attributeType: string | undefined
-  const typeMatch = rest.match(/^([^:]+):\s*(.+)$/)
+  const typeMatch = head.trimEnd().match(/^([^:]+):\s*(.+)$/)
   if (typeMatch) {
     name = typeMatch[1]
     attributeType = normalizeType(typeMatch[2].trim())
+  }
+  // The default-value menu of a bool holds "true" and "false".
+  if ((attributeType ?? currentType) === "bool" && /^(true|false)$/i.test(defaultValue)) {
+    defaultValue = defaultValue.toLowerCase()
   }
   return {
     name: sanitizeIdentifier(name),
     ...(visibility && { visibility }),
     ...(attributeType !== undefined && { attributeType }),
+    ...(defaultValue && { defaultValue }),
   }
 }
 
@@ -443,7 +504,7 @@ export interface ParsedMethodInput {
  * type (quotes stripped). `keepSelf: false` drops `self`, mirroring the v3
  * def-line extraction (`uml-classifier-method-update.tsx:268-276`).
  */
-const parseParameterList = (
+export const parseParameterList = (
   raw: string,
   keepSelf: boolean
 ): ParsedMethodParameter[] =>
@@ -452,10 +513,7 @@ const parseParameterList = (
     .filter((p) => p.length > 0 && (keepSelf || p !== "self"))
     .map((p) => {
       const [head, ...defaultParts] = splitTopLevel(p, "=")
-      const defaultValue = defaultParts
-        .join("=")
-        .trim()
-        .replace(/^(['"])(.*)\1$/, "$2")
+      const defaultValue = unquote(defaultParts.join("=").trim())
       const colonIdx = head.indexOf(":")
       const ptype = colonIdx >= 0 ? head.substring(colonIdx + 1).trim() : ""
       return {

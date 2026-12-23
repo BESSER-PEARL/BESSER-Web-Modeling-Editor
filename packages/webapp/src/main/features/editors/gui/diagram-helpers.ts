@@ -48,7 +48,7 @@ function getAgentDiagramModel() {
  * `node.type === 'class'` covers Class | AbstractClass | Interface |
  * Enumeration; the `data.stereotype` discriminates them.
  */
-function isPlainOrAbstractClassNode(node: any): boolean {
+export function isPlainOrAbstractClassNode(node: any): boolean {
   if (!node) return false;
   if (node.type === 'class') {
     // ClassType casing ('Abstract'); older data may be lowercase.

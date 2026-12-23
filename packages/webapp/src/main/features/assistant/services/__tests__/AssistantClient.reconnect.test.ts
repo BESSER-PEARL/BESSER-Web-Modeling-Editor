@@ -51,3 +51,34 @@ describe('AssistantClient — reconnect replay recovery', () => {
     priv.clearResponseTimer();
   });
 });
+
+/**
+ * A message typed while offline stayed queued across a project switch or New Chat. On
+ * reconnect it went out in the new conversation with the old project's model, and its
+ * answer was applied to the new project.
+ */
+describe('AssistantClient — a new conversation', () => {
+  it('drops the messages still waiting for the connection', () => {
+    const client = new AssistantClient('ws://never-connect.invalid');
+    const priv = client as any;
+    expect(client.sendMessage('add a Loan class', 'ClassDiagram')).toBe('queued');
+    client.resetSession();
+
+    const sent: string[] = [];
+    priv.ws = { readyState: 1, send: (s: string) => sent.push(s) };
+    priv.isConnected = true;
+    priv.processMessageQueue();
+    expect(sent).toEqual([]);
+  });
+
+  it('stops waiting for the old answer', () => {
+    const client = new AssistantClient('ws://never-connect.invalid');
+    const priv = client as any;
+    priv.ws = { readyState: 1, send: () => undefined };
+    priv.isConnected = true;
+    client.sendMessage('add a Loan class', 'ClassDiagram');
+    expect(priv.responseTimeout).not.toBeNull();
+    client.resetSession();
+    expect(priv.responseTimeout).toBeNull();
+  });
+});

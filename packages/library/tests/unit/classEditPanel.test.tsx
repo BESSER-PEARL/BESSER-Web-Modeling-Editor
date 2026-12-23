@@ -244,6 +244,48 @@ describe("ClassEditPanel — method signature authoring", () => {
     })
   })
 
+  it("stores the default value typed in an attribute or parameter shorthand", () => {
+    // "age: int = 3" was stored as an attribute of type "int = 3".
+    const { store } = renderPanel([
+      classNode({
+        attributes: [
+          { id: "a1", name: "size", attributeType: "int", defaultValue: "7" },
+        ],
+        methods: [
+          {
+            id: "m1",
+            name: "run",
+            parameters: [{ id: "p0", name: "a", parameterType: "int" }],
+          },
+        ],
+      }),
+    ])
+    const add = screen.getByPlaceholderText("+ attribute: str")
+    fireEvent.change(add, { target: { value: "age: int = 3" } })
+    fireEvent.keyDown(add, { key: "Enter" })
+    const data = () => store.getState().nodes[0].data as unknown as ClassNodeProps
+    expect(data().attributes[1]).toMatchObject({
+      name: "age",
+      attributeType: "int",
+      defaultValue: "3",
+    })
+
+    const row = screen.getByDisplayValue("size")
+    fireEvent.change(row, { target: { value: "size: int =" } })
+    expect(data().attributes[0]).toMatchObject({ attributeType: "int", defaultValue: "7" })
+    fireEvent.change(row, { target: { value: "size: int = 9" } })
+    expect(data().attributes[0]).toMatchObject({ name: "size", attributeType: "int", defaultValue: "9" })
+
+    const param = screen.getByPlaceholderText("+ add parameter (name: type, Enter)")
+    fireEvent.change(param, { target: { value: "limit: int = 5" } })
+    fireEvent.keyDown(param, { key: "Enter" })
+    expect(data().methods[0].parameters?.[1]).toMatchObject({
+      name: "limit",
+      parameterType: "int",
+      defaultValue: "5",
+    })
+  })
+
   it("parses 'name: type' shorthand in the add-parameter input", () => {
     const { store } = renderPanel([
       classNode({

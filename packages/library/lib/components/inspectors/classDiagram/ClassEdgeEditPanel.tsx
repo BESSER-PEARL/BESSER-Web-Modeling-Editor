@@ -19,6 +19,7 @@ import { SwapHorizIcon } from "@/components/Icon"
 import { erCardinalityToUML } from "@/utils/multiplicity"
 import { InspectorSectionHeader } from "../_shared"
 import { useTranslation } from "@/i18n"
+import { flipEdge } from "@/utils/edgeUtils"
 import {
   AssociationEnd,
   applyAssociationTypeChange,
@@ -279,30 +280,13 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         // Each end's multiplicity, role and navigability belong to the
         // class at that end, so they swap together with the endpoints.
         // Normalizing first makes implicit (legacy) flags explicit.
-        const edge = normalizeEdgeNavigability(e)
-        const d = (edge.data ?? {}) as Partial<CustomEdgeProps>
-        const swapped: Record<string, unknown> = { ...d }
-        const pairs = [
+        const swapped = flipEdge(normalizeEdgeNavigability(e), [
           ["sourceMultiplicity", "targetMultiplicity"],
           ["sourceRole", "targetRole"],
           ["sourceNavigable", "targetNavigable"],
-        ] as const
-        for (const [a, b] of pairs) {
-          if (b in d) swapped[a] = d[b]
-          else delete swapped[a]
-          if (a in d) swapped[b] = d[a]
-          else delete swapped[b]
-        }
-        if (Array.isArray(d.points)) swapped.points = [...d.points].reverse()
+        ])
         // The swapped flags may break a rule (a composition's part end).
-        return normalizeEdgeNavigability({
-          ...edge,
-          source: edge.target,
-          sourceHandle: edge.targetHandle,
-          target: edge.source,
-          targetHandle: edge.sourceHandle,
-          data: swapped,
-        })
+        return normalizeEdgeNavigability(swapped)
       })
     )
   }

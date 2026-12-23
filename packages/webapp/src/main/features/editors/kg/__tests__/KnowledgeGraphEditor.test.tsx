@@ -12,6 +12,9 @@ import type { ProjectDiagram } from '../../../../shared/types/project';
 // through `useProject().currentDiagram`. The mocks below close that loop.
 const store = vi.hoisted(() => ({
   diagram: undefined as ProjectDiagram | undefined,
+  /** Another graph of the project, which is the active one from the moment it is set. */
+  next: undefined as ProjectDiagram | undefined,
+  latestProjectId: 'p1',
   notify: () => {},
 }));
 
@@ -27,12 +30,18 @@ vi.mock('../../../../shared/services/storage/ProjectStorageRepository', () => ({
     getCurrentProject: () => undefined,
     loadProject: () => ({
       id: 'p1',
-      diagrams: { KnowledgeGraphDiagram: [store.diagram] },
-      currentDiagramIndices: { KnowledgeGraphDiagram: 0 },
+      diagrams: { KnowledgeGraphDiagram: store.next ? [store.diagram, store.next] : [store.diagram] },
+      currentDiagramIndices: { KnowledgeGraphDiagram: store.next ? 1 : 0 },
     }),
-    updateDiagram: (_id: string, _type: string, diagram: ProjectDiagram) => {
-      store.diagram = diagram;
+    updateDiagram: (id: string, _type: string, diagram: ProjectDiagram, index = store.next ? 1 : 0) => {
+      if (index === 1) store.next = diagram;
+      else store.diagram = diagram;
+      store.latestProjectId = id;
       store.notify();
+    },
+    getLatestProjectId: () => store.latestProjectId,
+    setLatestProjectId: (id: string) => {
+      store.latestProjectId = id;
     },
   },
 }));
@@ -488,5 +497,60 @@ describe('KnowledgeGraphEditor: relation mode', () => {
     click('connect');
     expect(text('canvas-connect-mode')).toBe('off');
     expect(screen.getByTestId('palette-connect')).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+// ── Leaving the editor ──────────────────────────────────────────────────────
+
+/** A change is saved 400 ms after it is made; leaving the editor within that time threw it away. */
+describe('KnowledgeGraphEditor: leaving right after a change', () => {
+  let unmount: () => void;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    store.diagram = diagramOf(MODEL);
+    ({ unmount } = render(
+      <MemoryRouter>
+        <Harness />
+      </MemoryRouter>,
+    ));
+    advanceSave();
+    store.notify = () => {};
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    store.next = undefined;
+    store.latestProjectId = 'p1';
+  });
+
+  it('saves the change', () => {
+    click('add-n3');
+    unmount();
+
+    expect(savedModel().nodes.map((n) => n.id)).toEqual(['a', 'b', 'n3']);
+  });
+
+  it('saves it in its own graph when another graph tab is already the active one', () => {
+    click('add-n3');
+    store.next = { ...diagramOf({ ...MODEL, nodes: [MODEL.nodes[1]], edges: [] }), id: 'd2' };
+    unmount();
+
+    expect(savedModel().nodes.map((n) => n.id)).toEqual(['a', 'b', 'n3']);
+    expect((store.next.model as KnowledgeGraphData).nodes.map((n) => n.id)).toEqual(['b']);
+  });
+
+  it('does not make the project it leaves the latest one again', () => {
+    click('add-n3');
+    store.latestProjectId = 'p2';
+    unmount();
+
+    expect(savedModel().nodes).toHaveLength(3);
+    expect(store.latestProjectId).toBe('p2');
+  });
+
+  it('writes nothing when there is no change to save', () => {
+    const before = store.diagram;
+    unmount();
+
+    expect(store.diagram).toBe(before);
   });
 });

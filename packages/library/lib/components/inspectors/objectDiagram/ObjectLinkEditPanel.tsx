@@ -20,6 +20,7 @@ import {
 } from "@/services/diagramBridge"
 import { ObjectNodeProps } from "@/types"
 import { useTranslation } from "@/i18n"
+import { flipEdge } from "@/utils/edgeUtils"
 
 /**
  * ObjectLinkEditPanel — single inspector body for the v4
@@ -108,16 +109,7 @@ export const ObjectLinkEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
 
   const handleSwap = () => {
     setEdges((all) =>
-      all.map((e) => {
-        if (e.id !== elementId) return e
-        return {
-          ...e,
-          source: e.target,
-          sourceHandle: e.targetHandle,
-          target: e.source,
-          targetHandle: e.sourceHandle,
-        }
-      })
+      all.map((e) => (e.id === elementId ? flipEdge(e) : e))
     )
   }
 

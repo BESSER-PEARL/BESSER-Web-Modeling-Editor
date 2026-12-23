@@ -23,11 +23,14 @@ import { DividerLine, NodeStyleEditor, TextField } from "@/components/ui"
 import { PopoverProps } from "@/components/popovers/types"
 import { generateUUID } from "@/utils"
 import { diagramBridge, IClassInfo } from "@/services/diagramBridge"
+import { isUnusableName, sanitizeIdentifier } from "@/utils/classifierMemberDisplay"
 import {
   InspectorSectionHeader,
+  NameHint,
   PaletteIcon,
   RowActionButton,
   TrashIcon,
+  useNameDraft,
 } from "../_shared"
 import { useTranslation } from "@/i18n"
 
@@ -199,6 +202,7 @@ const ObjectAttrRow: React.FC<ObjectAttrRowProps> = ({
 }) => {
   const { t } = useTranslation()
   const [colorOpen, setColorOpen] = useState(false)
+  const nameField = useNameDraft(row.name, (name) => onPatch({ name }))
   const valueAsString =
     row.value !== undefined && row.value !== null ? String(row.value) : ""
 
@@ -375,11 +379,10 @@ const ObjectAttrRow: React.FC<ObjectAttrRowProps> = ({
           <InputBase
             className="bp-field__name"
             placeholder={t("popup.object.slotNamePlaceholder", "name")}
-            value={row.name}
+            value={nameField.value}
             readOnly={nameReadOnly}
-            onChange={(e) =>
-              onPatch({ name: e.target.value.replace(/[^a-zA-Z0-9_]/g, "") })
-            }
+            onChange={(e) => nameField.onChange(e.target.value)}
+            onBlur={nameField.onBlur}
             inputProps={{
               "aria-label": t("popup.object.slotName", "Attribute name"),
               autoComplete: "off",
@@ -419,6 +422,7 @@ const ObjectAttrRow: React.FC<ObjectAttrRowProps> = ({
           </RowActionButton>
         </div>
       </div>
+      <NameHint typed={nameField.typed} />
       {colorOpen && <SlotColorControls row={row} onPatch={onPatch} />}
     </div>
   )
@@ -651,15 +655,15 @@ export const ObjectEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   }
 
   const addAttribute = (rawName: string) => {
-    const trimmed = rawName.trim()
-    if (!trimmed) return
+    if (!rawName.trim() || isUnusableName(rawName)) return
+    setNewAttrName("")
     // Object instances don't carry visibility semantics, so
     // omit `visibility` here. The canvas formatter `formatObjectMember`
     // also strips it, but skipping the field at construction keeps the
     // BESSER round-trip output clean.
     const newAttr: ObjectNodeAttribute = {
       id: generateUUID(),
-      name: trimmed.replace(/[^a-zA-Z0-9_]/g, ""),
+      name: sanitizeIdentifier(rawName),
       attributeType: "str",
     }
     setNodes((nodes) =>
@@ -679,10 +683,7 @@ export const ObjectEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   }
 
   const onAttrKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      addAttribute(newAttrName)
-      setNewAttrName("")
-    }
+    if (e.key === "Enter") addAttribute(newAttrName)
   }
   const onAttrChange = (e: ChangeEvent<HTMLInputElement>) =>
     setNewAttrName(e.target.value)
@@ -833,15 +834,11 @@ export const ObjectEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
               autoComplete: "off",
               spellCheck: false,
             }}
-            onBlur={() => {
-              if (newAttrName.trim()) {
-                addAttribute(newAttrName)
-                setNewAttrName("")
-              }
-            }}
+            onBlur={() => addAttribute(newAttrName)}
           />
         </div>
       )}
+      <NameHint typed={newAttrName} />
       </div>
       </Box>
       {/* No Methods section — objects are

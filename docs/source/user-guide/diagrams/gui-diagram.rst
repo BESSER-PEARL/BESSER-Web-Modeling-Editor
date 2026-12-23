@@ -50,6 +50,8 @@ You can generate a full-stack web application from your GUI and Class diagrams:
 2.  Click **Generate Code**.
 3.  Select **Web App**.
 
+If the GUI diagram has no screens yet, the dialog offers **Create screens and generate**: the editor first creates one page per class, with a table and a button for each method, and then generates the application from them. Each page is headed with the name of your project, and on a phone its navigation moves above the content. Without classes and screens there is nothing to generate, and the dialog links to the class editor instead.
+
 The generator produces:
 
 *   **Backend**: FastAPI application with SQLAlchemy.

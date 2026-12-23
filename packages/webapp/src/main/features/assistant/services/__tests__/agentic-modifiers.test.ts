@@ -221,6 +221,42 @@ describe('ComponentDiagramModifier', () => {
     expect((removed as any).edges).toEqual(snapshot.edges);
   });
 
+  /** Planner (agent) -d1-> GPT; the backend wants `knows` for a skill and `uses` for any other resource. */
+  const resource = (stereotype: string, kind: string) => {
+    const m = model(
+      'ComponentDiagram',
+      [node('c1', 'component', 'Planner'), node('c2', 'component', 'GPT', undefined, 300)],
+      [{ ...edge('d1', 'ComponentDependency', 'c1', 'c2'), data: { name: 'n', label: '', points: [{ x: 1, y: 2 }], stereotype: kind, interfaceBinding: { required: 'q', provided: 'r' } } }],
+    );
+    return withRoles(m, { c1: 'solution', c2: stereotype });
+  };
+  const retype = (m: BESSERModel, elementId: string, stereotype: string) =>
+    modifier.applyModification(m, mod('modify_element', { elementId }, { stereotype }));
+
+  // Changing GPT from llm to skill left `uses`, which the backend refuses for a skill.
+  it.each([
+    ['llm', 'uses', 'skill', 'knows'],
+    ['skill', 'knows', 'tool', 'uses'],
+    ['llm', 'uses', 'tool', 'uses'],
+    ['llm', 'uses audited', 'skill', 'knows audited'],
+  ])('a %s with a %s dependency that becomes a %s gets %s', (before, kind, after, expected) => {
+    const original = resource(before, kind);
+    const untouched = JSON.parse(JSON.stringify(edgeOf(original, 'd1')));
+    expect(edgeOf(retype(original, 'c2', after), 'd1')).toEqual({
+      ...untouched, data: { ...untouched.data, stereotype: expected },
+    });
+  });
+
+  it('refuses a type that a knows or uses dependency cannot have at that end', () => {
+    expect(() => retype(resource('llm', 'uses'), 'c2', 'solution')).toThrow(/would invalidate d1/);
+    expect(() => retype(resource('llm', 'uses'), 'c1', 'tool')).toThrow(/would invalidate d1/);
+  });
+
+  it('does not block on a dependency that was wrong before', () => {
+    const original = withRoles(resource('llm', 'uses'), { c1: 'tool', c2: 'llm' });
+    expect(nodeOf(retype(original, 'c1', 'db'), 'c1').data.stereotype).toBe('db');
+  });
+
   it('requires review before an assistant role edit would invalidate collaboration', () => {
     const original = withRoles(components(), { c1: 'supervision', c2: 'supervision' });
     edgeOf(original, 'd1').data.stereotype = 'collaborates';

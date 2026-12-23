@@ -19,6 +19,7 @@ export interface Gate {
     noBorder?: boolean; // If true, removes the standard gate border and background
     nestedCircuit?: Circuit; // Nested circuit for function gates
     isFunctionGate?: boolean; // Whether this is a function gate (supports nested circuits)
+    storedSymbol?: string; // The symbol of a gate the palette lacks (Rx, RXX), shown as a function gate and saved as it was
 }
 
 export interface CircuitColumn {

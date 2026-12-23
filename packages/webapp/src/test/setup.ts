@@ -124,6 +124,12 @@ if (!globalThis.CSS?.escape) {
   };
 }
 
+// jsdom does not know which device moved the focus and never matches :focus-visible; tests focus like a keyboard user.
+const nativeMatches = Element.prototype.matches;
+Element.prototype.matches = function (this: Element, selector: string) {
+  return selector === ':focus-visible' || nativeMatches.call(this, selector);
+} as typeof Element.prototype.matches;
+
 // Radix FocusScope dispatches its unmount event from a 0 ms timer. When a file's last dialog unmounts in
 // cleanup, that timer could fire after the jsdom environment was torn down ("parameter 1 is not of type
 // 'Event'"). Give it one macrotask while jsdom is still alive.

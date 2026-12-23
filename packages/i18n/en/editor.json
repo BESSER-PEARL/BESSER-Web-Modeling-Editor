@@ -433,7 +433,11 @@
     "multiplicityInvalid": "Use e.g. 1, 0..1, *, 1..* or 2..5",
     "associationNameHiddenHint": "Hidden on the canvas. Turn on “Show Association Names” in Settings.",
     "personalization": "Personalization",
-    "showTraceability": "Show traceability"
+    "showTraceability": "Show traceability",
+    "nameHint": {
+      "savedAs": "Saved as {{name}}",
+      "unusable": "Use the letters A to Z, digits and _ in names."
+    }
   },
   "assessment": {
     "assessment": "Assessment for",
@@ -459,7 +463,10 @@
       "ClassInheritance": "Generalization",
       "ClassRealization": "Realization",
       "ClassOCLConstraint": "OCL Constraint",
-      "Comments": "Comments"
+      "Comments": "Comments",
+      "palette": {
+        "classWithMethod": "Class with method"
+      }
     },
     "ObjectDiagram": {
       "ObjectName": "Object",
@@ -477,7 +484,11 @@
       "ActivityMergeNode": "Condition",
       "ActivityObjectNode": "Object",
       "ActivityControlFlow": "Control Flow",
-      "Comments": "Comments"
+      "Comments": "Comments",
+      "palette": {
+        "verticalFork": "Fork node, vertical",
+        "horizontalFork": "Fork node, horizontal"
+      }
     },
     "UseCaseDiagram": {
       "UseCase": "UseCase",
@@ -529,7 +540,10 @@
       "ApplyRoleChange": "Change role and remove relationships",
       "ApplyBindingRemoval": "Apply interface edit",
       "SubsystemStereotypePlaceholder": "e.g. subsystem, solution",
-      "Realizes": "Realizes"
+      "Realizes": "Realizes",
+      "palette": {
+        "agent": "Agent component"
+      }
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Node",
@@ -716,7 +730,12 @@
       "palette": {
         "states": "States",
         "startEnd": "Start and end",
-        "code": "Code"
+        "code": "Code",
+        "stateWithEntry": "State with entry action",
+        "stateWithEntryAndError": "State with entry and error actions",
+        "codeEntryAction": "Code block: entry action",
+        "codeCondition": "Code block: transition condition",
+        "codeErrorAction": "Code block: error action"
       }
     },
     "AgentDiagram": {
@@ -725,7 +744,8 @@
         "flow": "Flow",
         "reasoning": "Reasoning",
         "knowledge": "Knowledge",
-        "capabilities": "Capabilities"
+        "capabilities": "Capabilities",
+        "agentState": "Agent state"
       },
       "AgentState": "AgentState",
       "AgentStateBody": "Body",
@@ -1164,7 +1184,8 @@
       "stateCodeBlock": "Code blocks aren't connected; reference them by name from a state body or a transition.",
       "stateFinalOutgoing": "A final state ends the state machine; no transition leaves it.",
       "stateInitialIncoming": "The initial state only starts the state machine; no transition enters it.",
-      "generic": "These elements can't be connected."
+      "generic": "These elements can't be connected.",
+      "edgeTypeMismatch": "This connection can't join these elements. Draw a new one between them instead."
     }
   },
   "personalizationEditor": {

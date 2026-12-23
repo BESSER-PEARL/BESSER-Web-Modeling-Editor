@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Editor } from 'grapesjs';
+import { toast } from 'react-toastify';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import '../../../shared/styles/grapesjs-styles.css';
 import { getClassOptions, getAttributeOptionsByClassId, getClassMetadata } from './diagram-helpers';
@@ -8,14 +9,16 @@ import { GuiEmptyState, pluralize } from './GuiEmptyState';
 import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
-import { registerAllComponents } from './registerAllComponents';
+import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
+import { CANVAS_FRAME_CONTENT, registerAllComponents } from './registerAllComponents';
 import { ensureDesignSystemStyles } from './designSystem';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { downloadFile } from '../../../shared/utils/download';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
+import { reportError } from '../../../shared/services/errors/reportError';
+import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import { buildDefaultScreens } from './defaultScreens';
 import { appDisplayName } from './utils/displayNames';
@@ -128,11 +131,6 @@ export const GraphicalUIEditor: React.FC = () => {
         try {
           const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
           track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'assistant' });
-          editor.runCommand('notifications:add', {
-            type: 'success',
-            message: `✓ ${i18n.t('editors.gui.guiGeneratedFromClass')}`,
-            group: 'Assistant Auto-Generate',
-          });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-auto-generate-gui-done', {
               detail: { ok: true },
@@ -145,11 +143,6 @@ export const GraphicalUIEditor: React.FC = () => {
             editor: 'gui',
             action: 'generate_from_classes',
             reason: generationFailureReason(error),
-          });
-          editor.runCommand('notifications:add', {
-            type: 'error',
-            message: `✗ ${i18n.t('editors.gui.errorGeneratingGui', { message })}`,
-            group: 'Assistant Auto-Generate',
           });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-auto-generate-gui-done', {
@@ -213,11 +206,6 @@ export const GraphicalUIEditor: React.FC = () => {
             }
           }
 
-          editor.runCommand('notifications:add', {
-            type: 'success',
-            message: `✓ ${i18n.t('editors.gui.guiModelLoaded')}`,
-            group: 'Assistant Load Model',
-          });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-load-gui-model-done', {
               detail: { ok: true },
@@ -540,6 +528,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     canvas: {
       styles: ['/fonts/design-fonts.css'],
       scripts: [],
+      frameContent: CANVAS_FRAME_CONTENT,
     },
 
     // Translate GrapesJS's built-in UI chrome. `en` is the default; `lb` uses our
@@ -798,6 +787,7 @@ export function setupProjectStorageIntegration(
         const activeDiagram = project.diagrams?.GUINoCodeDiagram?.[activeIndex];
         if (activeDiagram && initDiagramId && activeDiagram.id !== initDiagramId) {
           console.warn('[Storage] Editor diagram mismatch — skipping save (stale editor)');
+          setSaveStatus('error');
           return;
         }
 
@@ -838,7 +828,8 @@ export function setupProjectStorageIntegration(
     setSaveStatus('saving');
   });
 
-  editor.on('storage:end', () => {
+  // Loads only: `storage:end` also follows a failed or skipped save, whose status store() has set.
+  editor.on('storage:end:load', () => {
     setSaveStatus('saved');
   });
 
@@ -1056,7 +1047,7 @@ function createModalContent(downloadBtn: string, content: string, textareaId: st
   return `
     <div style="padding: 20px;">
       ${downloadBtn}
-      <textarea id="${textareaId}" style="width:100%; height: 450px; font-family: 'Courier New', monospace; font-size: 12px; padding: 15px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--muted)); color: hsl(var(--foreground));">${content}</textarea>
+      <textarea id="${textareaId}" style="width:100%; height: 450px; font-family: 'Courier New', monospace; font-size: 12px; padding: 15px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--muted)); color: hsl(var(--foreground));">${escapeHtml(content)}</textarea>
     </div>
   `;
 }
@@ -1241,12 +1232,7 @@ function addAutoGenerateGUIButton(editor: Editor) {
           try {
             const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
             track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'manual' });
-            // Show success notification using GrapesJS notification system
-            editor.runCommand('notifications:add', {
-              type: 'success',
-              message: `✓ ${i18n.t('editors.gui.guiGeneratedSuccess')}`,
-              group: 'Auto-Generate'
-            });
+            toast.success(i18n.t('editors.gui.guiGeneratedSuccess'));
           } catch (error) {
             console.error('[Auto-Generate] Error:', error);
             trackFailure('editor_action_failed', error, {
@@ -1254,11 +1240,10 @@ function addAutoGenerateGUIButton(editor: Editor) {
               action: 'generate_from_classes',
               reason: generationFailureReason(error),
             });
-            editor.runCommand('notifications:add', {
-              type: 'error',
-              message: `✗ ${i18n.t('editors.gui.errorGeneratingGui', { message: (error as Error).message })}`,
-              group: 'Auto-Generate'
-            });
+            // An invalid class diagram already shows its errors in a modal.
+            if (!(error instanceof ClassDiagramInvalidError)) {
+              reportError(i18n.t('editors.gui.errorGeneratingGui', { message: (error as Error).message }), { error });
+            }
           }
         };
       }
@@ -1293,7 +1278,7 @@ const generationFailureReason = (error: unknown): string =>
  * Auto-generate GUI pages and components from the class diagram.
  * Resolves to the number of pages created.
  */
-async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> {
+export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> {
   // Get class diagram model for validation
   const project = ProjectStorageRepository.getCurrentProject();
   if (!project) {
@@ -1309,11 +1294,15 @@ async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> 
   // Run backend validation before generating GUI
   // Suppress toasts for GUI generation validation
   const result: any = await validateDiagram(null, 'ClassDiagram', { ...classDiagramModel, _suppressToasts: true });
+  if (result.checkFailed) {
+    // The check itself failed (server unreachable, timeout): that says nothing about the diagram.
+    throw new Error(describeNetworkError(result.failure));
+  }
   if (!result.isValid) {
     // Show errors in a custom modal
     const modal = editor.Modal;
     const errorList = (result.errors && result.errors.length > 0)
-      ? result.errors.map((e: string) => `<li style='margin-bottom:8px;'>${e}</li>`).join('')
+      ? result.errors.map((e: string) => `<li style='margin-bottom:8px;'>${escapeHtml(e)}</li>`).join('')
       : `<li>${i18n.t('editors.gui.unknownError')}</li>`;
     const modalContent = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">

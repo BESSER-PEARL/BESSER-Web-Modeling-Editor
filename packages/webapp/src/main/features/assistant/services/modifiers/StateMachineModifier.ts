@@ -330,7 +330,12 @@ export class StateMachineModifier implements DiagramModifier {
 
   private removeTransition(model: BESSERModel, modification: ModelModification): BESSERModel {
     const doomed = new Set(this.findTransitions(model, modification).map((e) => e.id));
-    if (doomed.size === 0) return model;
+    if (doomed.size === 0) {
+      const names = this.endpointNames(modification);
+      // Unchanged without both ends: `applyChange` tells whether an earlier change removed the transition.
+      if (!this.findEndpoint(model, names.source, 'source') || !this.findEndpoint(model, names.target, 'target')) return model;
+      throw new Error(`No transition from '${names.source}' to '${names.target}'.`);
+    }
     (model as any).edges = ModifierHelpers.edges(model).filter((e) => !doomed.has(e.id));
     return model;
   }
