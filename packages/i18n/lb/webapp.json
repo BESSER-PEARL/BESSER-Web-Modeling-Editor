@@ -4499,6 +4499,7 @@
       "passwordPlaceholder": "YOUR-DB-PASSWORD"
     },
     "remove": "Ewechhuelen",
+    "undo": "Réckgängeg maachen",
     "json": {
       "mustBeObject": "Muss en JSON-Objet sinn",
       "invalid": "Ongültegen JSON"

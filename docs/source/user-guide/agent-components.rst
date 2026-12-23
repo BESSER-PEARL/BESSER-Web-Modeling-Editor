@@ -47,6 +47,11 @@ Intents represent what the user wants to do. Each intent has:
 
 The more varied the training sentences, the more robust the classifier.
 
+Removing an intent also removes the *Intent Matched* transitions that wait for it, because they
+could never fire again. A notice names them, and its **Undo** button brings back the intent, its
+training sentences and the transitions in one step. The button is there until the notice closes
+or you leave the page. When another intent has the same name, the transitions stay.
+
 Tools
 -----
 

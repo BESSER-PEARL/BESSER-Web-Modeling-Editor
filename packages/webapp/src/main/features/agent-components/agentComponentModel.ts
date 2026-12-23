@@ -67,6 +67,16 @@ export function removeComponent(components: AgentComponents, id: string): AgentC
   return next;
 }
 
+/** `current` with the component `id` of `before`, and what it owns, back in its old place. */
+export function restoreComponent(current: AgentComponents, before: AgentComponents, id: string): AgentComponents {
+  const next: AgentComponents = {};
+  for (const [key, component] of Object.entries(before)) {
+    if (key in current) next[key] = current[key];
+    else if (key === id || component.owner === id) next[key] = component;
+  }
+  return { ...next, ...current };
+}
+
 export function intentBodyIds(intent: UMLModelComponent): string[] {
   if (Array.isArray(intent.bodies)) return intent.bodies;
   return Array.isArray(intent.ownedElements) ? intent.ownedElements : [];

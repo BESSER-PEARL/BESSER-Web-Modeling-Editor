@@ -1,13 +1,15 @@
 import React, { useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { track } from '../../../shared/services/analytics/events';
-import { AgentComponentType, UMLModelComponent } from '@besser/wme';
+import type { Id } from 'react-toastify';
+import { AgentComponentType, UMLModelComponent, type UMLModel } from '@besser/wme';
 
 import { useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagram, selectProject } from '../../../app/store/workspaceSlice';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { getActiveDiagram, isUMLModel } from '../../../shared/types/project';
 import { getAgentComponents, normalizeStoredAgentModel } from '../../../shared/utils/projectExportUtils';
+import { dropTransitionsOfRemovedIntents } from '../../../shared/utils/removedIntentTransitions';
 import type { SqlDatabaseEntry } from '../../agent-config';
 import {
   DEFAULT_AGENT_CONFIG_FORM,
@@ -24,8 +26,10 @@ import {
   removeComponent,
   renameIntentInTransitions,
   removeIntentBody,
+  restoreComponent,
   stripBounds,
 } from '../agentComponentModel';
+import { dismissUndoToasts, showTransitionsRemoved } from '../ui/transitionsRemovedToast';
 
 const EMPTY_SQL_DATABASE: SqlDatabaseEntry = {
   name: '',
@@ -36,6 +40,17 @@ const EMPTY_SQL_DATABASE: SqlDatabaseEntry = {
   username: '',
   password: '',
 };
+
+/** `model` with the `removed` transitions again, but for one that is back already or whose state is gone by now. */
+function restoreTransitions<M extends { edges?: unknown[] }>(model: M, removed: unknown[]): M {
+  const { nodes, edges } = model as unknown as UMLModel;
+  const states = new Set(nodes.map((node) => node.id));
+  const present = new Set(edges.map((edge) => edge.id));
+  const usable = (removed as UMLModel['edges']).filter(
+    (edge) => states.has(edge.source) && states.has(edge.target) && !present.has(edge.id),
+  );
+  return { ...model, edges: [...edges, ...usable] };
+}
 
 /**
  * Read/write access to the active AgentDiagram's components, SQL databases and default LLM.
@@ -203,11 +218,38 @@ export function useAgentComponentsStore() {
     [components, byType.llms, defaultLlmName, writeComponents, writeConfig],
   );
 
-  /** Remove a component (and what it owns). Removing the default LLM clears the default. */
+  // The canvas keeps its own copy of the model, so an undo is offered only while this page
+  // shows the diagram it belongs to.
+  const undoToasts = React.useRef<Id[]>([]);
+  React.useEffect(() => () => dismissUndoToasts(undoToasts.current.splice(0)), [activeDiagram?.id]);
+
+  /**
+   * Remove a component (and what it owns). Removing the default LLM clears the default;
+   * removing an intent also removes the transitions that wait for it, as the assistant does.
+   */
   const removeAgentComponent = useCallback(
     (id: string) => {
       const target = components[id];
-      writeComponents((current) => removeComponent(current, id));
+      writeComponents(
+        (current) => removeComponent(current, id),
+        (model, before) => {
+          const { model: next, dropped } = dropTransitionsOfRemovedIntents(
+            { ...model, components: before },
+            { ...model, components: removeComponent(before, id) },
+          );
+          if (dropped.length > 0) {
+            const kept = new Set(next.edges);
+            const removed = (model.edges ?? []).filter((edge) => !kept.has(edge));
+            const undo = () =>
+              writeComponents(
+                (current) => restoreComponent(current, before, id),
+                (latest) => restoreTransitions(latest, removed),
+              );
+            undoToasts.current.push(showTransitionsRemoved(dropped, undo));
+          }
+          return next;
+        },
+      );
       if (target) track('agent_component_changed', { change: 'removed', type: String(target.type) });
       if (target && (target.type as string) === AgentComponentType.AgentLLM && target.name && target.name === defaultLlmName) {
         writeConfig((config) => ({ ...config, default_llm_name: '' }));

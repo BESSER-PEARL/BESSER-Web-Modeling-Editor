@@ -4499,6 +4499,7 @@
       "passwordPlaceholder": "YOUR-DB-PASSWORD"
     },
     "remove": "Elimina",
+    "undo": "Desfés",
     "json": {
       "mustBeObject": "Ha de ser un objecte JSON",
       "invalid": "JSON no vàlid"
