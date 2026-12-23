@@ -33,7 +33,9 @@ beforeEach(() => {
       version: '4.0.0', type: 'ClassDiagram', edges: [],
       nodes: [{
         id: 'cls-Book', type: 'class',
-        data: { name: 'Book', attributes: [], methods: [{ id: 'm-sell', name: 'sell', parameters: [{ name: 'self' }] }] },
+        data: { name: 'Book', attributes: [], methods: [
+          { id: 'm-sell', name: 'sell', parameters: [{ name: 'self' }] }, { id: 'm-stock', name: 'decrease_stock', parameters: [{ name: 'self' }] },
+        ] },
       }],
     } as never,
   }];
@@ -74,6 +76,17 @@ describe('an imported button', () => {
     expect(button.getAttributes()).toMatchObject({
       ...RUN.attributes, 'button-label': 'Sell now', 'instance-method': 'true',
     });
+  });
+
+  it('is named after its method in words, unless it was given a label', () => {
+    const stock = (label: string) => ({ type: 'action-button', 'button-label': label, 'action-type': 'run-method', 'method-class': 'cls-Book', method: 'm-stock' });
+    const buttons = open(stock('+ decrease_stock'), stock('decrease_stock'), stock('+ Restock'), { ...stock('Button'), method: '' });
+    expect(buttons.slice(0, 3).map((button) => button.get('button-label'))).toEqual(['Decrease stock', 'Decrease stock', '+ Restock']);
+    expect(buttons[0].getAttributes()['button-label']).toBe('Decrease stock');
+
+    buttons.forEach((button) => button.set('method', 'm-sell'));
+    buttons[3].set('method', 'm-stock');
+    expect(buttons.map((button) => button.get('button-label'))).toEqual(['Sell', 'Sell', '+ Restock', 'Decrease stock']);
   });
 
   it('opens its page, and none once the page is cleared', () => {

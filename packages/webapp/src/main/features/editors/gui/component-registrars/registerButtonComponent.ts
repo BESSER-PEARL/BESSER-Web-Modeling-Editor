@@ -3,6 +3,7 @@ import { getClassOptions, getMethodOptions, getMethodsByClassId, getTableOptions
 import i18n from '@/main/shared/i18n';
 import { readSettings } from '../utils/componentSettings';
 import { webAddress } from '../navigation/linkSettings';
+import { readableLabel } from '../utils/displayNames';
 
 const BUTTON_SETTINGS = {
   'button-label': 'button-label',
@@ -26,6 +27,10 @@ const ACTION_ATTRIBUTES = [
 /** The method a button runs, saved by id or (older projects) by name. */
 const findMethod = (methodClass: string, method: string) =>
   getMethodsByClassId(methodClass).find((m) => m.id === method || m.name === method);
+
+/** The labels a button got from its method, not from the user: older projects show the code name, "+ decrease_stock". */
+const labelsFrom = (method?: { name: string }): string[] =>
+  (method ? [method.name, `+ ${method.name}`, readableLabel(method.name)] : []);
 
 /**
  * Background and text of the "Button style" choices, in plain colours: a gradient would lie over the
@@ -122,6 +127,9 @@ export const registerButtonComponent = (editor: any) => {
         this.on('change:button-label change:action-type change:method change:method-class change:instance-source change:entity-class change:target-screen change:target-url change:confirmation-required change:confirmation-message', this.updateButton);
         this.on('change:button-style', this.applyButtonStyle);
         
+        this.on('change:method', () => this.labelFromMethod(true));
+        this.labelFromMethod();
+
         // Set up traits with proper visibility from the start
         this.updateTraitVisibility();
         this.updateMethodOptions();
@@ -146,6 +154,14 @@ export const registerButtonComponent = (editor: any) => {
       removed(this: any) {
         clearTimeout(this.__refreshTimer);
         editor.off('component:add component:remove page', this.__refreshOptions);
+      },
+      /** Names the button after the method it runs, unless the user gave it a label. */
+      labelFromMethod(this: any, chosen = false) {
+        const method = findMethod(this.get('method-class') || '', this.get('method') || '');
+        if (!method) return;
+        const untouched = [...labelsFrom(method), ...(chosen ? ['Button', ...(this.__methodLabels ?? [])] : [])];
+        if (untouched.includes(this.get('button-label') || 'Button')) this.set('button-label', readableLabel(method.name));
+        this.__methodLabels = labelsFrom(method);
       },
       /** The class of the record the button acts on; undefined for a method that needs none. */
       instanceClass(this: any): string | undefined {
