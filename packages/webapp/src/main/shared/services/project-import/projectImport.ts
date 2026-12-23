@@ -10,7 +10,6 @@ import {
   createDefaultPerspectives,
   createEmptyDiagram,
   ensureProjectMigrated,
-  getActiveDiagram,
   toSupportedDiagramType,
   isProject,
 } from '../../types/project';
@@ -336,50 +335,6 @@ function convertLegacyToProject(data: LegacyImportData): BesserProject {
   };
 }
 
-// Check if GUI model is empty
-function isGUIModelEmpty(guiModel: any): boolean {
-  if (!guiModel) return true;
-
-  // Check if it's a GrapesJS model structure
-  if (guiModel.pages !== undefined) {
-    // Empty if no pages
-    if (!guiModel.pages) {
-      return true;
-    }
-
-    // Handle pages as array (expected format)
-    if (Array.isArray(guiModel.pages)) {
-      if (guiModel.pages.length === 0) {
-        return true;
-      }
-
-      // Check if all pages are empty (have no frames or only empty frames)
-      for (const page of guiModel.pages) {
-        if (!page.frames || page.frames.length === 0) {
-          continue; // This page is empty, check next
-        }
-
-        // Check if any frame has components
-        for (const frame of page.frames) {
-          if (frame.component && frame.component.components && frame.component.components.length > 0) {
-            return false; // Found a frame with components, not empty
-          }
-        }
-      }
-
-      // All pages checked and none have components
-      return true;
-    }
-
-    // Handle pages as object (legacy/invalid format) - check if empty object
-    if (typeof guiModel.pages === 'object') {
-      return Object.keys(guiModel.pages).length === 0;
-    }
-  }
-
-  return false;
-}
-
 interface ImportedPersonalization {
   agentConfigurations?: StoredAgentConfiguration[];
   userProfiles?: StoredUserProfile[];
@@ -424,30 +379,6 @@ function storeImportedProject(imported: BesserProject, personalization?: Importe
   );
   project.name = uniqueProjectName(project.name, project.id);
   normalizeEdgeHandles(project);
-
-  // Check if the imported GUI model is empty
-  const importedGUIDiagram = getActiveDiagram(project, 'GUINoCodeDiagram');
-  const importedGUIModel = importedGUIDiagram?.model;
-
-  if (isGUIModelEmpty(importedGUIModel)) {
-    // Try to get the current project's GUI model
-    const currentProject = ProjectStorageRepository.getCurrentProject();
-
-    if (currentProject) {
-      const existingGUIDiagram = getActiveDiagram(currentProject, 'GUINoCodeDiagram');
-      if (existingGUIDiagram?.model && !isGUIModelEmpty(existingGUIDiagram.model)) {
-        console.log('Imported GUI model is empty, keeping existing GUI model');
-        const guiIndex = project.currentDiagramIndices?.GUINoCodeDiagram ?? 0;
-        if (project.diagrams.GUINoCodeDiagram[guiIndex]) {
-          project.diagrams.GUINoCodeDiagram[guiIndex] = {
-            ...project.diagrams.GUINoCodeDiagram[guiIndex],
-            model: existingGUIDiagram.model,
-            lastUpdate: existingGUIDiagram.lastUpdate,
-          };
-        }
-      }
-    }
-  }
 
   ProjectStorageRepository.saveProject(project);
   for (const d of unconverted) {
