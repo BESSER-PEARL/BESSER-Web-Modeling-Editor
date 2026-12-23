@@ -977,7 +977,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Loaded project template \"{{name}}\"",
-        "loadFailed": "Failed to load template: {{error}}"
+        "loadFailed": "Failed to load template: {{error}}",
+        "unknownLink": "That example does not exist."
       }
     },
     "toasts": {
@@ -988,6 +989,13 @@
       "eyebrow": "Welcome to BESSER",
       "heading": "How do you want to <em>start</em>?",
       "subtitle": "Two ways into the same editor. Choose one to begin — you can switch anytime.",
+      "examples": {
+        "label": "Or open an example:",
+        "library": "Library app",
+        "museum": "Museum guide",
+        "bugFixing": "Bug-fixing agents",
+        "seeAll": "See all"
+      },
       "model": {
         "kicker": "Low-code · Visual",
         "illustration": "A UML class diagram",

@@ -33,6 +33,7 @@ description; summarised here:
 | Spec | Scenario |
 |---|---|
 | `smoke.spec.ts` | App boots; first-run "Model it / Describe it" chooser appears; create a blank project; shell + sidebar render; switch diagram type; header menus present. |
+| `first-screen.spec.ts` | First screen's examples open in one click at 1366 and 390 px, light and dark; "See all"; `?template=<id>` links: no dialog, unknown id, existing projects untouched. |
 | `project.spec.ts` | Project lifecycle: create with metadata, localStorage persistence across reload, reopen hub, list/switch projects, rename, import entry, hub back-button. |
 | `navigation.spec.ts` | Sidebar diagram-type icons load each editor; Settings nav; sidebar collapse/expand; File/Generate/Deploy/Help dropdowns; theme toggle. |
 | `class-diagram.spec.ts` | Class Diagram editor: canvas renders, create a class by dragging it from the palette (stored as a v4 node, survives reload) and by clicking palette items, **Generate menu shows generator categories** (Web/Database/OOP/Schema), identity panel. |

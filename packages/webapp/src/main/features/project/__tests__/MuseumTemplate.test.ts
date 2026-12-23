@@ -19,7 +19,7 @@ describe('Museum Agent and GUI template', () => {
 
     const file = new File([JSON.stringify(bundle)], 'museum_agent_gui.json', { type: 'application/json' });
     const project = await importProjectFromJson(file);
-    expect(project.name).toBe('Museum Agent and GUI');
+    expect(project.name).toBe('Luxembourg Museum');
     expect(project.diagrams.AgentDiagram).toHaveLength(1);
     expect(project.diagrams.GUINoCodeDiagram).toHaveLength(1);
     expect(project.diagrams.ClassDiagram).toHaveLength(1);

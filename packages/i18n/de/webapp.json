@@ -977,7 +977,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Projektvorlage \"{{name}}\" geladen",
-        "loadFailed": "Vorlage konnte nicht geladen werden: {{error}}"
+        "loadFailed": "Vorlage konnte nicht geladen werden: {{error}}",
+        "unknownLink": "Dieses Beispiel gibt es nicht."
       }
     },
     "toasts": {
@@ -988,6 +989,13 @@
       "eyebrow": "Willkommen bei BESSER",
       "heading": "Wie möchten Sie <em>beginnen</em>?",
       "subtitle": "Zwei Wege in denselben Editor. Wählen Sie einen für den Anfang — Sie können jederzeit wechseln.",
+      "examples": {
+        "label": "Oder ein Beispiel öffnen:",
+        "library": "Bibliotheks-App",
+        "museum": "Museumsführer",
+        "bugFixing": "Agenten zur Fehlerbehebung",
+        "seeAll": "Alle anzeigen"
+      },
       "model": {
         "kicker": "Low-Code · Visuell",
         "illustration": "Ein UML-Klassendiagramm",
