@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import grapesjs, { type Editor } from 'grapesjs';
 
+import { addMissingRules } from '../defaultScreens';
 import { ensureDesignSystemStyles, hasDesignSystemStyles } from '../designSystem';
 
 let editor: Editor | null = null;
@@ -49,6 +50,28 @@ describe('design system baseline', () => {
     ensureDesignSystemStyles(ed);
 
     expect(ed.Css.getRule('.ds-card')).toBeTruthy();
+  });
+
+  it('keeps the values a browser cannot read from the text: shorthands that hold a variable', () => {
+    const ed = makeEditor();
+    // jsdom keeps them, a browser gives no value
+    const { parseCss } = ed.Parser;
+    ed.Parser.parseCss = (css) => parseCss.call(ed.Parser, css).map((rule) => ({
+      ...rule,
+      style: Object.fromEntries(Object.entries(rule.style ?? {})
+        .filter(([name, value]) => !(/^(background|border|border-(color|radius|left|bottom))$/.test(name) && String(value).includes('var(')))),
+    }));
+
+    ensureDesignSystemStyles(ed);
+    addMissingRules(ed);
+
+    const styleOf = (...rule: Parameters<typeof ed.Css.getRule>) => ed.Css.getRule(...rule)?.getStyle();
+    expect(styleOf('.ds-btn-primary')).toMatchObject({ background: 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
+    expect(styleOf('.ds-btn-primary:hover')).toMatchObject({ background: 'var(--ds-primary)' });
+    expect(styleOf('.ds-card')).toMatchObject({ border: '1px solid var(--ds-border)', 'border-radius': 'var(--ds-radius)', padding: '1.5rem' });
+    expect(styleOf('.ds-table tbody tr:last-child td')).toEqual({ 'border-bottom': 'none' });
+    expect(styleOf('.screen-link')).toMatchObject({ 'border-radius': 'var(--ds-radius, 4px)' });
+    expect(styleOf('.screen-link', { atRuleType: 'media', atRuleParams: '(max-width: 768px)' })).toEqual({ padding: '10px 12px' });
   });
 
   it('keeps the injected baseline off the undo stack', () => {

@@ -17,7 +17,7 @@
  * when a project has no ds-* rules yet (blank/manual projects), so it never
  * fights an agent theme.
  */
-import type { Editor } from 'grapesjs';
+import type { CssRuleJSON, Editor } from 'grapesjs';
 
 export const DS_BASELINE_CSS = `
 * { box-sizing: border-box; }
@@ -59,6 +59,24 @@ export const DS_BASELINE_CSS = `
 .ds-footer { background-color: var(--ds-secondary); color: #ffffff; padding: 2.5rem 1rem; font-size: 0.875rem; }
 `;
 
+/**
+ * Add a stylesheet of the editor's own. GrapesJS reads CSS text with the browser's parser, which gives no value for a
+ * shorthand that holds a variable, such as `background: var(--ds-primary)`: that parser only reads the selectors here.
+ */
+export function addStylesheet(editor: Editor, css: string): void {
+  const rulesOf = (text: string, media = ''): CssRuleJSON[] =>
+    [...text.matchAll(/(@media[^{]+)\{((?:[^{}]*\{[^{}]*\})*)\s*\}|([^{}]+)\{([^{}]*)\}/g)].flatMap(([, condition, inner, selector, body]) => {
+      if (condition) return rulesOf(inner, condition);
+      const style = Object.fromEntries(body.split(';').filter((line) => line.trim()).map((line) => {
+        const colon = line.indexOf(':');
+        return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
+      }));
+      const rule = `${selector} { top: 0; }`;
+      return editor.Parser.parseCss(media ? `${media} { ${rule} }` : rule).map((parsed) => ({ ...parsed, style }));
+    });
+  editor.Css.addCollection(rulesOf(css));
+}
+
 /** True when the project already defines ds-* component rules. */
 export function hasDesignSystemStyles(editor: Editor): boolean {
   try {
@@ -79,7 +97,7 @@ export function ensureDesignSystemStyles(editor: Editor): void {
   try {
     if (hasDesignSystemStyles(editor)) return;
     // Setup, not a user edit: keep it off the undo stack.
-    editor.UndoManager.skip(() => editor.Css.addRules(DS_BASELINE_CSS));
+    editor.UndoManager.skip(() => addStylesheet(editor, DS_BASELINE_CSS));
   } catch (error) {
     console.warn('[DesignSystem] Could not inject baseline stylesheet:', error);
   }

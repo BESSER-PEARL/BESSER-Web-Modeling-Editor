@@ -1,4 +1,5 @@
 import type { Component, Editor, Page } from 'grapesjs';
+import { addStylesheet } from './designSystem';
 import {
   getEndsByClassId, getEnumAttributes, getFormFields, getLinkedEnds, getMethodsByClassId, getScreenClasses, type MethodMetadata, type ScreenClass,
 } from './diagram-helpers';
@@ -58,7 +59,7 @@ export const RECORD_SCREENS_CSS = `
 
 export const addMissingRules = (editor: Editor): void => [['.screen-layout', DEFAULT_SCREENS_CSS], ['.screen-cards', RECORD_SCREENS_CSS]]
   .filter(([selector]) => !editor.Css.getRule(selector))
-  .forEach(([, css]) => editor.Css.addRules(css));
+  .forEach(([, css]) => addStylesheet(editor, css));
 
 /** What the pages of one class are called, their addresses and ids. A class has a list page, a record page or both. */
 export interface ClassPages extends ScreenClass {
@@ -132,8 +133,8 @@ export async function buildDefaultScreens(editor: Editor, appName: string, liste
   const menu = [overview, ...classes.flatMap(({ list }) => list ?? [])];
 
   [...editor.Pages.getAll()].forEach((page) => editor.Pages.remove(page));
-  editor.Css.addRules(DEFAULT_SCREENS_CSS);
-  editor.Css.addRules(RECORD_SCREENS_CSS);
+  addStylesheet(editor, DEFAULT_SCREENS_CSS);
+  addStylesheet(editor, RECORD_SCREENS_CSS);
 
   const fill = (page: Page, current: PageRef, content: object[]) => {
     page.getMainComponent().components(screen(appName, menu, current, content) as any);
