@@ -70,6 +70,12 @@ export const registerButtonComponent = (editor: any) => {
           }
         }
         
+        // A button that comes from a B-UML model has its web address only as an attribute
+        const targetUrl = this.getAttributes()['target-url'];
+        if (targetUrl && !this.get('target-url')) {
+          this.set({ 'target-screen': 'custom', 'target-url': targetUrl }, { silent: true });
+        }
+
         // Dynamic trait visibility
         this.on('change:action-type change:target-screen', this.updateTraitVisibility);
         this.on('change:confirmation-required', this.updateTraitVisibility);

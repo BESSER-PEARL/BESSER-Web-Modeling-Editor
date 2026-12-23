@@ -33,6 +33,15 @@ describe('the target "Custom URL" of a button', () => {
     expect(traits(button)).not.toContain('target-url');
     expect(button.getAttributes()).not.toHaveProperty('target-url');
   });
+
+  it('survives an edit of a button that has the address only as an attribute, as from a B-UML model', () => {
+    const attributes = { 'target-screen': 'custom', 'target-url': 'https://example.org/a' };
+    const button = add({ type: 'action-button', attributes });
+    expect(traits(button)).toContain('target-url');
+
+    button.set('button-label', 'Shop');
+    expect(button.getAttributes()).toMatchObject(attributes);
+  });
 });
 
 describe('data settings', () => {
@@ -47,10 +56,12 @@ describe('data settings', () => {
     const attributes = { id: 'intro', 'data-source': 'cls-Book', 'label-field': 'title', 'value-field': 'title' };
     const text = add({ type: 'text', attributes, classes: ['ds-lead', 'has-data-binding'] });
     const list = add({ tagName: 'ul', attributes: { 'data-source': 'cls-Book' } });
-    [text, list].forEach(removeUnusedBinding);
+    const input = add({ type: 'input', attributes: { 'data-source': 'cls-Book' } });
+    [text, list, input].forEach(removeUnusedBinding);
 
     expect(text.getAttributes()).toEqual({ id: 'intro', class: 'ds-lead' });
     expect(list.getAttributes()['data-source']).toBe('cls-Book');
+    expect(input.getAttributes()['data-source']).toBe('cls-Book');
   });
 });
 

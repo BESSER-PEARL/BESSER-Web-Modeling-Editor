@@ -11,11 +11,10 @@ export const isDataBindable = (component: Component): boolean =>
   BINDABLE_TYPES.includes(String(component.get('type'))) ||
   (['', 'default'].includes(String(component.get('type'))) && LIST_TAGS.includes(String(component.get('tagName')).toLowerCase()));
 
-/** Remove the binding that texts and inputs could be given before, which nothing reads. */
+/** Remove the binding that a text could be given before, which nothing reads. */
 export const removeUnusedBinding = (component: Component): void => {
-  const type = String(component.get('type'));
   const attributes = component.getAttributes();
-  if ((type !== 'text' && type !== 'input') || !BINDING_SETTINGS.some((name) => name in attributes)) return;
+  if (component.get('type') !== 'text' || !BINDING_SETTINGS.some((name) => name in attributes)) return;
   BINDING_SETTINGS.forEach((name) => component.unset(name));
   component.removeAttributes(BINDING_SETTINGS);
   component.removeClass('has-data-binding');
