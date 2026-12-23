@@ -4,7 +4,7 @@ import i18n from '@/main/shared/i18n';
 import { cn } from '@/lib/utils';
 import { inputBaseClass } from '@/components/ui/input';
 import {
-  THEME_FONTS, THEME_PRESETS, THEME_RADII, applyTheme, previewTheme, readTheme, tokensForBackground, tokensForPrimary,
+  THEME_FONTS, THEME_PRESETS, THEME_RADII, applyTheme, previewTheme, shownTheme, tokensForBackground, tokensForPrimary,
   type ThemeTokens,
 } from './theme';
 
@@ -70,12 +70,12 @@ const PresetPicture: React.FC<{ tokens: ThemeTokens }> = ({ tokens }) => (
 
 /** The Theme tab of the side panel: one place for the colours, the font and the corners of every page. */
 export const ThemePanel: React.FC<{ editor: Editor }> = ({ editor }) => {
-  const [tokens, setTokens] = useState(() => readTheme(editor));
+  const [tokens, setTokens] = useState(() => shownTheme(editor));
 
   // Also after undo, a language switch or a page made by the assistant.
   useEffect(() => {
     const refresh = () => setTokens((shown) => {
-      const stored = readTheme(editor);
+      const stored = shownTheme(editor);
       return JSON.stringify(stored) === JSON.stringify(shown) ? shown : stored;
     });
     editor.on('update undo redo project:load', refresh);
@@ -86,7 +86,7 @@ export const ThemePanel: React.FC<{ editor: Editor }> = ({ editor }) => {
 
   const apply = (changes: Partial<ThemeTokens>) => {
     applyTheme(editor, changes);
-    setTokens(readTheme(editor));
+    setTokens(shownTheme(editor));
   };
 
   const preset = THEME_PRESETS.find((p) => Object.entries(p.tokens).every(([name, value]) => tokens[name as keyof ThemeTokens] === value));
