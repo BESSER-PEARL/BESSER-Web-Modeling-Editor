@@ -2442,7 +2442,8 @@
     "storage": {
       "saveFailedFull": "El almacenamiento del navegador está lleno, así que no se pudieron guardar sus cambios. Exporte sus proyectos y elimine los que ya no necesite.",
       "nearlyFull": "El almacenamiento del navegador está al {{percent}} %. Exporte sus proyectos y elimine los que ya no necesite para no perder cambios.",
-      "oldEditorTabKept": "Una versión anterior del editor, abierta en otra pestaña, intentó sobrescribir diagramas que no puede leer. Esta pestaña ha conservado sus diagramas. Recargue la otra pestaña del editor antes de editar en ella."
+      "oldEditorTabKept": "Una versión anterior del editor, abierta en otra pestaña, intentó sobrescribir diagramas que no puede leer. Esta pestaña ha conservado sus diagramas. Recargue la otra pestaña del editor antes de editar en ella.",
+      "saveFailedImages": "Las imágenes de tus páginas llenan el almacenamiento del navegador y no se pudieron guardar tus cambios. Quita o sustituye las imágenes de la página «{{page}}»."
     },
     "byok": {
       "toast": {
@@ -2794,7 +2795,55 @@
     "gui": {
       "blocks": {
         "recordDetails": "Detalles del registro",
-        "cardList": "Lista de tarjetas"
+        "cardList": "Lista de tarjetas",
+        "table": "Tabla",
+        "gui-form": "Formulario",
+        "action-button": "Botón",
+        "text": "Texto",
+        "text-basic": "Título y texto",
+        "image": "Imagen",
+        "link": "Enlace",
+        "agent-component": "Chat con un agente",
+        "section": "Sección",
+        "card": "Tarjeta",
+        "grid-2col": "2 columnas",
+        "grid-3col": "3 columnas",
+        "navbar": "Barra de menú",
+        "hero-section": "Cabecera grande",
+        "feature-grid": "Destacados",
+        "cta-banner": "Llamada a la acción",
+        "notice": "Aviso",
+        "divider": "Línea divisoria",
+        "footer": "Pie de página",
+        "metric-card": "Cifra clave",
+        "kpi-row": "Fila de cifras",
+        "line-chart": "Gráfico de líneas",
+        "bar-chart": "Gráfico de barras",
+        "pie-chart": "Gráfico circular",
+        "radar-chart": "Gráfico de radar",
+        "radial-bar-chart": "Barras radiales",
+        "map": "Mapa",
+        "gui-input-text": "Campo de texto",
+        "gui-input-textarea": "Texto largo",
+        "gui-input-number": "Número",
+        "gui-input-dropdown": "Lista desplegable",
+        "gui-input-date": "Fecha",
+        "gui-input-checkbox": "Casilla",
+        "gui-input-toggle": "Interruptor",
+        "gui-input-radio": "Una entre varias",
+        "gui-input-checkbox-group": "Varias casillas",
+        "gui-input-multi-select": "Lista de selección múltiple",
+        "gui-input-time": "Hora",
+        "gui-input-datetime": "Fecha y hora",
+        "gui-input-slider": "Deslizador",
+        "gui-input-spinner": "Número con pasos",
+        "gui-input-rating": "Valoración con estrellas",
+        "gui-input-color": "Color",
+        "gui-input-file": "Subir archivo",
+        "gui-input-password": "Contraseña",
+        "gui-alert": "Mensaje",
+        "analytics-dashboard": "Página de análisis",
+        "kpi-dashboard": "Página de cifras clave"
       },
       "traits": {
         "agent": "Agente",
@@ -3095,7 +3144,8 @@
         "selectAgent": "Selecciona un agente para empezar a chatear…",
         "typeMessage": "Escribe un mensaje…",
         "selectAgentFirst": "Selecciona primero un agente",
-        "send": "Enviar"
+        "send": "Enviar",
+        "noAgent": "Este proyecto aún no tiene agente. Crea uno en el editor Agent."
       },
       "utils": {
         "selectPage": "-- Seleccionar página --",
@@ -3104,9 +3154,10 @@
       },
       "styleManager": {
         "position": "Posición",
-        "dimension": "Dimensión",
-        "typography": "Tipografía",
-        "decorations": "Decoraciones"
+        "dimension": "Tamaño y espaciado",
+        "typography": "Texto",
+        "decorations": "Fondo y borde",
+        "layout": "Disposición"
       },
       "guiGeneratedFromClass": "Interfaz gráfica generada correctamente a partir del diagrama de clases.",
       "unknownError": "Error desconocido",
@@ -3119,24 +3170,13 @@
       "exportTemplate": "Exportar plantilla",
       "downloadJson": "Descargar JSON",
       "projectJson": "JSON del proyecto",
-      "clearCanvasTitle": "Limpiar lienzo",
-      "clearCanvasDescription": "¿Estás seguro de que quieres limpiar todo el lienzo? Esta acción no se puede deshacer.",
-      "clearCanvasConfirm": "Limpiar",
       "autoGenerateTitle": "Generar interfaz automáticamente a partir del diagrama de clases",
-      "autoGenerateIntro": "Esto borrará tu interfaz actual y generará una nueva basada en tu diagrama de clases.",
-      "autoGenerateCreatedTitle": "Creado automáticamente:",
-      "autoGenerateItemNav": "Panel de navegación con enlaces a cada clase",
-      "autoGenerateItemPage": "Una página para cada clase con una tabla de datos",
-      "autoGenerateItemMethods": "Botones de método para clases con métodos",
-      "autoGenerateCannotUndo": "Esta acción no se puede deshacer",
-      "autoGenerateConfirmQuestion": "¿Estás seguro de que quieres continuar?",
       "generateGui": "Generar interfaz",
       "guiGeneratedSuccess": "¡Interfaz gráfica generada correctamente! Se crearon páginas, tablas y botones de método para todas las clases.",
       "noActiveProject": "No se encontró ningún proyecto activo.",
       "noClassDiagramFound": "No se encontró ningún diagrama de clases. Primero cree un diagrama de clases.",
       "qualityCheckFailed": "Error en la comprobación de calidad del diagrama de clases",
       "qualityCheckFailedMessage": "Se encontraron errores en tu diagrama de clases. Resuélvelos antes de generar la interfaz.",
-      "classDiagramErrors": "Errores del diagrama de clases",
       "noClassesFound": "No se encontraron clases en el diagrama de clases. Primero cree un diagrama de clases.",
       "sidebarBlocks": "Bloques",
       "sidebarStyles": "Estilos",
@@ -3149,9 +3189,6 @@
       "traitDisplayFieldPlaceholder": "Campo a mostrar",
       "traitValueField": "Campo de valor",
       "traitValueFieldPlaceholder": "Campo para el valor",
-      "importTemplate": "Importar plantilla",
-      "importButton": "Importar",
-      "importTemplateLabel": "Pega aquí tu HTML/CSS y haz clic en Importar",
       "formTraits": {
         "actionUrl": "URL de acción",
         "targetEntity": "Entidad de destino",
@@ -3264,7 +3301,71 @@
           "timeout": "La generación de audio agotó el tiempo de espera. Inténtelo de nuevo con un bloque de texto más corto.",
           "canceled": "Vista previa cancelada"
         }
-      }
+      },
+      "toolbar": {
+        "desktop": "Tamaño ordenador",
+        "tablet": "Tamaño tableta",
+        "phone": "Tamaño móvil",
+        "outlines": "Mostrar contornos",
+        "preview": "Vista previa",
+        "exitPreview": "Salir de la vista previa",
+        "fullscreen": "Pantalla completa",
+        "code": "Mostrar el HTML",
+        "undo": "Deshacer",
+        "redo": "Rehacer",
+        "emptyPage": "Vaciar esta página",
+        "selectParent": "Seleccionar el elemento contenedor",
+        "move": "Arrastrar para mover",
+        "duplicate": "Duplicar",
+        "delete": "Eliminar"
+      },
+      "emptyPageTitle": "¿Vaciar la página «{{page}}»?",
+      "emptyPageDescription": "Se elimina todo lo que hay en esta página. Tus otras páginas, colores y estilos se conservan. Puedes deshacerlo.",
+      "autoGenerateReplace": "Se eliminan todas las páginas actuales y se crean un menú y una página por clase, con una tabla de sus registros y botones para sus métodos.\n\nEsta acción no se puede deshacer.",
+      "images": {
+        "tooLarge": "«{{name}}» es demasiado grande para el proyecto. Elige una imagen más pequeña.",
+        "unreadable": "No se pudo leer «{{name}}» como imagen."
+      },
+      "blockGroups": {
+        "basic": "Elementos básicos",
+        "layout": "Diseño",
+        "charts": "Gráficos y cifras",
+        "fields": "Campos de formulario",
+        "templates": "Páginas listas para usar"
+      },
+      "theme": {
+        "title": "Tema",
+        "intro": "Colores, fuente y esquinas de todas las páginas. El color que diste a un elemento se conserva.",
+        "presets": "Temas predefinidos",
+        "presetNames": {
+          "blue": "Azul",
+          "forest": "Bosque",
+          "plum": "Ciruela",
+          "clay": "Arcilla",
+          "night": "Noche"
+        },
+        "primary": "Color principal",
+        "background": "Fondo",
+        "font": "Fuente",
+        "fontOfProject": "Fuente de este proyecto",
+        "fonts": {
+          "inter": "Inter",
+          "fraunces": "Inter, títulos en Fraunces",
+          "system": "Fuente del dispositivo",
+          "arial": "Arial",
+          "georgia": "Georgia",
+          "mono": "Máquina de escribir"
+        },
+        "corners": "Esquinas",
+        "cornerNames": {
+          "square": "Rectas",
+          "small": "Poco redondeadas",
+          "medium": "Redondeadas",
+          "large": "Muy redondeadas"
+        }
+      },
+      "selectForSettings": "Selecciona un elemento de la página para ajustarlo.",
+      "selectToStyle": "Selecciona un elemento de la página para cambiar su aspecto."
     },
     "loadingGuiEditor": "Cargando el editor de GUI…",
     "loadingQuantumEditor": "Cargando el editor cuántico…",

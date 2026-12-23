@@ -2442,7 +2442,8 @@
     "storage": {
       "saveFailedFull": "L'emmagatzematge del navegador és ple i no s'han pogut desar els canvis. Exporteu els projectes i elimineu els que ja no necessiteu.",
       "nearlyFull": "L'emmagatzematge del navegador és ple al {{percent}} %. Exporteu els projectes i elimineu els que ja no necessiteu per no perdre canvis.",
-      "oldEditorTabKept": "Una versió anterior de l'editor, oberta en una altra pestanya, ha intentat sobreescriure diagrames que no pot llegir. Aquesta pestanya ha conservat els vostres diagrames. Torneu a carregar l'altra pestanya de l'editor abans d'editar-hi."
+      "oldEditorTabKept": "Una versió anterior de l'editor, oberta en una altra pestanya, ha intentat sobreescriure diagrames que no pot llegir. Aquesta pestanya ha conservat els vostres diagrames. Torneu a carregar l'altra pestanya de l'editor abans d'editar-hi.",
+      "saveFailedImages": "Les imatges de les teves pàgines omplen l'emmagatzematge del navegador i no s'han pogut desar els canvis. Treu o substitueix les imatges de la pàgina «{{page}}»."
     },
     "byok": {
       "toast": {
@@ -2794,7 +2795,55 @@
     "gui": {
       "blocks": {
         "recordDetails": "Detalls del registre",
-        "cardList": "Llista de targetes"
+        "cardList": "Llista de targetes",
+        "table": "Taula",
+        "gui-form": "Formulari",
+        "action-button": "Botó",
+        "text": "Text",
+        "text-basic": "Títol i text",
+        "image": "Imatge",
+        "link": "Enllaç",
+        "agent-component": "Xat amb un agent",
+        "section": "Secció",
+        "card": "Targeta",
+        "grid-2col": "2 columnes",
+        "grid-3col": "3 columnes",
+        "navbar": "Barra de menú",
+        "hero-section": "Capçalera gran",
+        "feature-grid": "Destacats",
+        "cta-banner": "Crida a l’acció",
+        "notice": "Avís",
+        "divider": "Línia divisòria",
+        "footer": "Peu de pàgina",
+        "metric-card": "Xifra clau",
+        "kpi-row": "Fila de xifres",
+        "line-chart": "Gràfic de línies",
+        "bar-chart": "Gràfic de barres",
+        "pie-chart": "Gràfic circular",
+        "radar-chart": "Gràfic de radar",
+        "radial-bar-chart": "Barres radials",
+        "map": "Mapa",
+        "gui-input-text": "Camp de text",
+        "gui-input-textarea": "Text llarg",
+        "gui-input-number": "Número",
+        "gui-input-dropdown": "Llista desplegable",
+        "gui-input-date": "Data",
+        "gui-input-checkbox": "Casella",
+        "gui-input-toggle": "Interruptor",
+        "gui-input-radio": "Una entre diverses",
+        "gui-input-checkbox-group": "Diverses caselles",
+        "gui-input-multi-select": "Llista de selecció múltiple",
+        "gui-input-time": "Hora",
+        "gui-input-datetime": "Data i hora",
+        "gui-input-slider": "Control lliscant",
+        "gui-input-spinner": "Número amb passos",
+        "gui-input-rating": "Valoració amb estrelles",
+        "gui-input-color": "Color",
+        "gui-input-file": "Puja un fitxer",
+        "gui-input-password": "Contrasenya",
+        "gui-alert": "Missatge",
+        "analytics-dashboard": "Pàgina d’anàlisi",
+        "kpi-dashboard": "Pàgina de xifres clau"
       },
       "traits": {
         "agent": "Agent",
@@ -3095,7 +3144,8 @@
         "selectAgent": "Selecciona un agent per començar a xatejar…",
         "typeMessage": "Escriu un missatge…",
         "selectAgentFirst": "Selecciona primer un agent",
-        "send": "Envia"
+        "send": "Envia",
+        "noAgent": "Aquest projecte encara no té cap agent. Crea’n un a l’editor Agent."
       },
       "utils": {
         "selectPage": "-- Selecciona una pàgina --",
@@ -3104,9 +3154,10 @@
       },
       "styleManager": {
         "position": "Posició",
-        "dimension": "Dimensió",
-        "typography": "Tipografia",
-        "decorations": "Decoracions"
+        "dimension": "Mida i espaiat",
+        "typography": "Text",
+        "decorations": "Fons i vora",
+        "layout": "Disposició"
       },
       "guiGeneratedFromClass": "Interfície gràfica generada correctament a partir del diagrama de classes.",
       "unknownError": "Error desconegut",
@@ -3119,24 +3170,13 @@
       "exportTemplate": "Exporta la plantilla",
       "downloadJson": "Baixa JSON",
       "projectJson": "JSON del projecte",
-      "clearCanvasTitle": "Neteja el llenç",
-      "clearCanvasDescription": "Segur que vols netejar tot el llenç? Aquesta acció no es pot desfer.",
-      "clearCanvasConfirm": "Neteja",
       "autoGenerateTitle": "Genera la interfície automàticament a partir del diagrama de classes",
-      "autoGenerateIntro": "Això esborrarà la interfície actual i en generarà una de nova basada en el teu diagrama de classes.",
-      "autoGenerateCreatedTitle": "Creat automàticament:",
-      "autoGenerateItemNav": "Tauler de navegació amb enllaços a cada classe",
-      "autoGenerateItemPage": "Una pàgina per a cada classe amb una taula de dades",
-      "autoGenerateItemMethods": "Botons de mètode per a les classes amb mètodes",
-      "autoGenerateCannotUndo": "Aquesta acció no es pot desfer",
-      "autoGenerateConfirmQuestion": "Segur que vols continuar?",
       "generateGui": "Genera la interfície",
       "guiGeneratedSuccess": "Interfície gràfica generada correctament! S'han creat pàgines, taules i botons de mètode per a totes les classes.",
       "noActiveProject": "No s'ha trobat cap projecte actiu.",
       "noClassDiagramFound": "No s'ha trobat cap diagrama de classes. Primer crea un diagrama de classes.",
       "qualityCheckFailed": "Ha fallat la comprovació de qualitat del diagrama de classes",
       "qualityCheckFailedMessage": "S'han trobat errors al teu diagrama de classes. Corregeix-los abans de generar la interfície.",
-      "classDiagramErrors": "Errors del diagrama de classes",
       "noClassesFound": "No s'han trobat classes al diagrama de classes. Primer crea un diagrama de classes.",
       "sidebarBlocks": "Blocs",
       "sidebarStyles": "Estils",
@@ -3149,9 +3189,6 @@
       "traitDisplayFieldPlaceholder": "Camp a mostrar",
       "traitValueField": "Camp de valor",
       "traitValueFieldPlaceholder": "Camp per al valor",
-      "importTemplate": "Importa una plantilla",
-      "importButton": "Importa",
-      "importTemplateLabel": "Enganxa aquí el teu HTML/CSS i fes clic a Importa",
       "formTraits": {
         "actionUrl": "URL d'acció",
         "targetEntity": "Entitat de destinació",
@@ -3264,7 +3301,71 @@
           "timeout": "La generació d'àudio ha superat el temps d'espera. Torna-ho a provar amb un bloc de text més curt.",
           "canceled": "Previsualització cancel·lada"
         }
-      }
+      },
+      "toolbar": {
+        "desktop": "Mida ordinador",
+        "tablet": "Mida tauleta",
+        "phone": "Mida mòbil",
+        "outlines": "Mostra els contorns",
+        "preview": "Vista prèvia",
+        "exitPreview": "Surt de la vista prèvia",
+        "fullscreen": "Pantalla completa",
+        "code": "Mostra l'HTML",
+        "undo": "Desfés",
+        "redo": "Refés",
+        "emptyPage": "Buida aquesta pàgina",
+        "selectParent": "Selecciona l'element contenidor",
+        "move": "Arrossega per moure",
+        "duplicate": "Duplica",
+        "delete": "Elimina"
+      },
+      "emptyPageTitle": "Vols buidar la pàgina «{{page}}»?",
+      "emptyPageDescription": "S'elimina tot el que hi ha en aquesta pàgina. Les altres pàgines, els colors i els estils es conserven. Ho pots desfer.",
+      "autoGenerateReplace": "S'eliminen totes les pàgines actuals i es creen un menú i una pàgina per classe, amb una taula dels seus registres i botons per als seus mètodes.\n\nAquesta acció no es pot desfer.",
+      "images": {
+        "tooLarge": "«{{name}}» és massa gran per al projecte. Tria una imatge més petita.",
+        "unreadable": "No s'ha pogut llegir «{{name}}» com a imatge."
+      },
+      "blockGroups": {
+        "basic": "Elements bàsics",
+        "layout": "Disposició",
+        "charts": "Gràfics i xifres",
+        "fields": "Camps de formulari",
+        "templates": "Pàgines ja fetes"
+      },
+      "theme": {
+        "title": "Tema",
+        "intro": "Colors, font i cantonades de totes les pàgines. El color que has donat a un element es conserva.",
+        "presets": "Temes predefinits",
+        "presetNames": {
+          "blue": "Blau",
+          "forest": "Bosc",
+          "plum": "Pruna",
+          "clay": "Argila",
+          "night": "Nit"
+        },
+        "primary": "Color principal",
+        "background": "Fons",
+        "font": "Tipus de lletra",
+        "fontOfProject": "Tipus de lletra d’aquest projecte",
+        "fonts": {
+          "inter": "Inter",
+          "fraunces": "Inter, títols en Fraunces",
+          "system": "Tipus de lletra del dispositiu",
+          "arial": "Arial",
+          "georgia": "Georgia",
+          "mono": "Màquina d'escriure"
+        },
+        "corners": "Cantonades",
+        "cornerNames": {
+          "square": "Rectes",
+          "small": "Poc arrodonides",
+          "medium": "Arrodonides",
+          "large": "Molt arrodonides"
+        }
+      },
+      "selectForSettings": "Selecciona un element de la pàgina per ajustar-lo.",
+      "selectToStyle": "Selecciona un element de la pàgina per canviar-ne l'aspecte."
     },
     "loadingGuiEditor": "S'està carregant l'editor de GUI…",
     "loadingQuantumEditor": "S'està carregant l'editor quàntic…",

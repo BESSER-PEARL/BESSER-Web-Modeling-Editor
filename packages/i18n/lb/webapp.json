@@ -2442,7 +2442,8 @@
     "storage": {
       "saveFailedFull": "De Browserspäicher ass voll, dofir konnten Är Ännerungen net gespäichert ginn. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht.",
       "nearlyFull": "De Browserspäicher ass zu {{percent}} % voll. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht, fir keng Ännerungen ze verléieren.",
-      "oldEditorTabKept": "Eng méi al Versioun vum Editor an engem aneren Tab wollt Diagrammer iwwerschreiwen, déi se net liese kann. Dësen Tab huet Är Diagrammer behalen. Luet deen aneren Editor-Tab nei, ier Dir do weiderschafft."
+      "oldEditorTabKept": "Eng méi al Versioun vum Editor an engem aneren Tab wollt Diagrammer iwwerschreiwen, déi se net liese kann. Dësen Tab huet Är Diagrammer behalen. Luet deen aneren Editor-Tab nei, ier Dir do weiderschafft.",
+      "saveFailedImages": "D’Biller op Äre Säite fëllen de Browser-Späicher, dowéinst konnten Är Ännerungen net gespäichert ginn. Huelt d’Biller op der Säit „{{page}}“ ewech oder ersetzt se."
     },
     "byok": {
       "toast": {
@@ -2794,7 +2795,55 @@
     "gui": {
       "blocks": {
         "recordDetails": "Detailer vum Datesaz",
-        "cardList": "Kaartelëscht"
+        "cardList": "Kaartelëscht",
+        "table": "Tabell",
+        "gui-form": "Formulaire",
+        "action-button": "Knäppchen",
+        "text": "Text",
+        "text-basic": "Titel an Text",
+        "image": "Bild",
+        "link": "Link",
+        "agent-component": "Chat mat engem Agent",
+        "section": "Ofschnëtt",
+        "card": "Kaart",
+        "grid-2col": "2 Kolonnen",
+        "grid-3col": "3 Kolonnen",
+        "navbar": "Menüsläischt",
+        "hero-section": "Grousse Kappberäich",
+        "feature-grid": "Highlights",
+        "cta-banner": "Opruff",
+        "notice": "Hiweis",
+        "divider": "Trennlinn",
+        "footer": "Fousszeil",
+        "metric-card": "Kennzuel",
+        "kpi-row": "Zuelerei",
+        "line-chart": "Linnendiagramm",
+        "bar-chart": "Balkendiagramm",
+        "pie-chart": "Kreesdiagramm",
+        "radar-chart": "Netzdiagramm",
+        "radial-bar-chart": "Radial Balken",
+        "map": "Landkaart",
+        "gui-input-text": "Textfeld",
+        "gui-input-textarea": "Laangen Text",
+        "gui-input-number": "Zuel",
+        "gui-input-dropdown": "Auswiellëscht",
+        "gui-input-date": "Datum",
+        "gui-input-checkbox": "Ukräizkëscht",
+        "gui-input-toggle": "Schalter",
+        "gui-input-radio": "Eng vu méi",
+        "gui-input-checkbox-group": "Méi Ukräizkëschten",
+        "gui-input-multi-select": "Méifachauswiel",
+        "gui-input-time": "Auerzäit",
+        "gui-input-datetime": "Datum an Auerzäit",
+        "gui-input-slider": "Schiber",
+        "gui-input-spinner": "Zuel mat Schrëtt",
+        "gui-input-rating": "Stärebewäertung",
+        "gui-input-color": "Faarf",
+        "gui-input-file": "Fichier eroplueden",
+        "gui-input-password": "Passwuert",
+        "gui-alert": "Meldung",
+        "analytics-dashboard": "Analysesäit",
+        "kpi-dashboard": "Kennzuelesäit"
       },
       "traits": {
         "agent": "Agent",
@@ -3095,7 +3144,8 @@
         "selectAgent": "Wielt en Agent fir ze chatten…",
         "typeMessage": "Message aginn…",
         "selectAgentFirst": "Fir d'éischt en Agent auswielen",
-        "send": "Schécken"
+        "send": "Schécken",
+        "noAgent": "Dëse Projet huet nach keen Agent. Maacht een am Agent-Editor."
       },
       "utils": {
         "selectPage": "-- Säit auswielen --",
@@ -3104,9 +3154,10 @@
       },
       "styleManager": {
         "position": "Positioun",
-        "dimension": "Dimensioun",
-        "typography": "Typografie",
-        "decorations": "Dekoratiounen"
+        "dimension": "Gréisst an Ofstänn",
+        "typography": "Text",
+        "decorations": "Hannergrond a Rumm",
+        "layout": "Uerdnung"
       },
       "guiGeneratedFromClass": "GUI erfollegräich aus dem Klassendiagramm generéiert.",
       "unknownError": "Onbekannte Feeler",
@@ -3119,24 +3170,13 @@
       "exportTemplate": "Template exportéieren",
       "downloadJson": "JSON eroflueden",
       "projectJson": "Projet-JSON",
-      "clearCanvasTitle": "Canvas eidelmaachen",
-      "clearCanvasDescription": "Sidd Dir sécher, datt Dir de ganze Canvas eidel maache wëllt? Dëst kann net réckgängeg gemaach ginn.",
-      "clearCanvasConfirm": "Eidelmaachen",
       "autoGenerateTitle": "GUI automatesch aus dem Klassendiagramm generéieren",
-      "autoGenerateIntro": "Dëst läscht ären aktuelle GUI a generéiert en neien op Basis vun ärem Klassendiagramm.",
-      "autoGenerateCreatedTitle": "Automatesch erstallt:",
-      "autoGenerateItemNav": "Navigatiounspanel mat Linken op all Klass",
-      "autoGenerateItemPage": "Eng Säit fir all Klass mat enger Datentabelle",
-      "autoGenerateItemMethods": "Methode-Knäppercher fir Klasse mat Methoden",
-      "autoGenerateCannotUndo": "Dës Aktioun kann net réckgängeg gemaach ginn",
-      "autoGenerateConfirmQuestion": "Sidd Dir sécher, datt Dir weidermaache wëllt?",
       "generateGui": "GUI generéieren",
       "guiGeneratedSuccess": "GUI erfollegräich generéiert! Säiten, Tabellen a Methode-Knäppercher fir all Klassen erstallt.",
       "noActiveProject": "Keen aktive Projet fonnt.",
       "noClassDiagramFound": "Kee Klassendiagramm fonnt. Erstellt wannechgelift fir d'éischt ee Klassendiagramm.",
       "qualityCheckFailed": "Klassendiagramm-Qualitéitscheck feelgeschloen",
       "qualityCheckFailedMessage": "Et goufe Feeler an ärem Klassendiagramm fonnt. Léist se wannechgelift, ier Dir de GUI generéiert.",
-      "classDiagramErrors": "Klassendiagramm-Feeler",
       "noClassesFound": "Keng Klassen am Klassendiagramm fonnt. Erstellt wannechgelift fir d'éischt ee Klassendiagramm.",
       "sidebarBlocks": "Bléck",
       "sidebarStyles": "Stiler",
@@ -3149,9 +3189,6 @@
       "traitDisplayFieldPlaceholder": "Feld fir unzeweisen",
       "traitValueField": "Wäertfeld",
       "traitValueFieldPlaceholder": "Feld fir de Wäert",
-      "importTemplate": "Template importéieren",
-      "importButton": "Importéieren",
-      "importTemplateLabel": "Baut hei ären HTML/CSS an a klickt op Importéieren",
       "formTraits": {
         "actionUrl": "Aktioun-URL",
         "targetEntity": "Ziel-Entitéit",
@@ -3264,7 +3301,71 @@
           "timeout": "D'Audiogeneréierung huet d'Zäitlimit iwwerschratt. Probéiert et mat engem méi kuerzen Textblock nach eng Kéier.",
           "canceled": "Virschau ofgebrach"
         }
-      }
+      },
+      "toolbar": {
+        "desktop": "Computergréisst",
+        "tablet": "Tabletgréisst",
+        "phone": "Handysgréisst",
+        "outlines": "Ëmrëss uweisen",
+        "preview": "Virschau",
+        "exitPreview": "Virschau zoumaachen",
+        "fullscreen": "Vollbild",
+        "code": "HTML uweisen",
+        "undo": "Réckgängeg",
+        "redo": "Widderhuelen",
+        "emptyPage": "Säit eidelmaachen",
+        "selectParent": "Ëmgëppend Element auswielen",
+        "move": "Zéie fir ze réckelen",
+        "duplicate": "Duplizéieren",
+        "delete": "Läschen"
+      },
+      "emptyPageTitle": "Säit „{{page}}“ eidelmaachen?",
+      "emptyPageDescription": "Alles op dëser Säit gëtt ewechgeholl. Är aner Säiten, Faarwen a Stiler bleiwen. Dir kënnt dat réckgängeg maachen.",
+      "autoGenerateReplace": "Dëst läscht all aktuell Säiten a mécht e Menü an eng Säit pro Klass, mat enger Tabell vun hiren Datesätz a Knäppercher fir hir Methoden.\n\nDat kann net réckgängeg gemaach ginn.",
+      "images": {
+        "tooLarge": "„{{name}}“ ass ze grouss fir de Projet. Wielt e méi klengt Bild.",
+        "unreadable": "„{{name}}“ konnt net als Bild gelies ginn."
+      },
+      "blockGroups": {
+        "basic": "Grondelementer",
+        "layout": "Layout",
+        "charts": "Diagrammer an Zuelen",
+        "fields": "Formulairefelder",
+        "templates": "Fäerdeg Säiten"
+      },
+      "theme": {
+        "title": "Design",
+        "intro": "Faarwen, Schrëft an Ecker vun alle Säiten. Eng Faarf, déi Dir engem eenzelen Element ginn hutt, bleift.",
+        "presets": "Fäerdeg Designen",
+        "presetNames": {
+          "blue": "Blo",
+          "forest": "Bësch",
+          "plum": "Promm",
+          "clay": "Lehm",
+          "night": "Nuecht"
+        },
+        "primary": "Haaptfaarf",
+        "background": "Hannergrond",
+        "font": "Schrëft",
+        "fontOfProject": "Schrëft vun dësem Projet",
+        "fonts": {
+          "inter": "Inter",
+          "fraunces": "Inter, Titelen a Fraunces",
+          "system": "Schrëft vum Apparat",
+          "arial": "Arial",
+          "georgia": "Georgia",
+          "mono": "Schreifmaschinn"
+        },
+        "corners": "Ecker",
+        "cornerNames": {
+          "square": "Eckeg",
+          "small": "Liicht ronn",
+          "medium": "Ronn",
+          "large": "Ganz ronn"
+        }
+      },
+      "selectForSettings": "Wielt en Element op der Säit aus, fir et anzestellen.",
+      "selectToStyle": "Wielt en Element op der Säit aus, fir säin Ausgesinn z’änneren."
     },
     "loadingGuiEditor": "GUI-Editor gëtt gelueden…",
     "loadingQuantumEditor": "Quanten-Editor gëtt gelueden…",

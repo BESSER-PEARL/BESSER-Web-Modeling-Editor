@@ -122,7 +122,7 @@ export const registerLayoutComponents = (editor: any) => {
         const gap = this.get('gap') || '16px';
         const padding = this.get('padding') || '16px';
         
-        this.setStyle({
+        this.addStyle({
           display: 'flex',
           'flex-direction': flexDirection,
           'justify-content': justifyContent,
@@ -218,7 +218,7 @@ export const registerLayoutComponents = (editor: any) => {
         const flexBasis = this.get('flex-basis') || 'auto';
         const alignSelf = this.get('align-self') || 'auto';
         
-        this.setStyle({
+        this.addStyle({
           'flex-grow': flexGrow,
           'flex-shrink': flexShrink,
           'flex-basis': flexBasis,
@@ -335,7 +335,7 @@ export const registerLayoutComponents = (editor: any) => {
         const justifyItems = this.get('justify-items') || 'stretch';
         const alignItems = this.get('align-items') || 'stretch';
         
-        this.setStyle({
+        this.addStyle({
           display: 'grid',
           'grid-template-columns': columns,
           'grid-template-rows': rows,
@@ -447,17 +447,14 @@ export const registerLayoutComponents = (editor: any) => {
           high: '0 4px 16px rgba(0,0,0,0.2)',
         };
         
-        this.setStyle({
+        this.addStyle({
           'box-shadow': shadows[elevation] || shadows.medium,
         });
         
-        // Update padding for child elements
-        const components = this.components();
-        components.forEach((comp: any, index: number) => {
-          if (index === 0 || index === 1 || index === 2) {
-            comp.setStyle({ padding });
-          }
-        });
+        // Header, body and footer keep the padding they have unless this setting changed.
+        if (this.hasChanged('card-padding')) {
+          this.components().slice(0, 3).forEach((part: any) => part.addStyle({ padding }));
+        }
       },
     },
     isComponent: (el: any) => {
@@ -465,12 +462,5 @@ export const registerLayoutComponents = (editor: any) => {
         return { type: 'card-component' };
       }
     },
-  });
-
-  editor.BlockManager.add('card-component', {
-    label: `Card`,
-    category: `Layout`,
-    content: { type: 'card-component' },
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="2"/></svg>',
   });
 };

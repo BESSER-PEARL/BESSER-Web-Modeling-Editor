@@ -1,3 +1,5 @@
+import type { BesserProject } from '../../types/project';
+
 /**
  * Approximate localStorage quota. Browsers count it in UTF-16 code units
  * (characters) of keys plus values; Chrome allows ~5.2M per origin.
@@ -48,6 +50,19 @@ export function isQuotaExceededError(error: unknown): boolean {
     error instanceof DOMException &&
     (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED' || error.code === 22)
   );
+}
+
+const LARGE_IMAGES_CHARS = 1_000_000;
+
+/** The GUI page with the most embedded pictures, when the pictures of the project are what fills the store. */
+export function pageFullOfImages(project: BesserProject): string | undefined {
+  const pages = (project.diagrams.GUINoCodeDiagram ?? []).flatMap((diagram) => (diagram.model as any)?.pages ?? []);
+  const sizes = pages.map((page: any) => ({
+    name: String(page.name || page.id),
+    size: (JSON.stringify(page).match(/data:image\/[^"\\)]+/g) ?? []).join('').length,
+  }));
+  if (sizes.reduce((total, { size }) => total + size, 0) < LARGE_IMAGES_CHARS) return undefined;
+  return sizes.sort((a, b) => b.size - a.size)[0].name;
 }
 
 /**

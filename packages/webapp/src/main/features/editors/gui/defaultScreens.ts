@@ -8,20 +8,21 @@ import { defaultTableColumns } from './utils/tableColumns';
  *
  * Their look is in class rules, not in each component's own `style`: the code generator turns the rule of a single
  * element into an inline style, which no media query can override, and copies class and `@media` rules as they are.
+ * Colours, fonts and the corner radius come from the theme (`--ds-*`, set in the Theme panel).
  * On a phone the panel is a header above the content; its links wrap, and past three and a half rows they scroll.
  */
 export const DEFAULT_SCREENS_CSS = `
-.screen-layout { display: flex; height: 100vh; font-family: Arial, sans-serif; }
-.screen-nav { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; width: 250px; padding: 20px; overflow-y: auto; background: linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%); color: white; }
-.screen-app-name { margin: 0 0 30px 0; font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
+.screen-layout { display: flex; height: 100vh; font-family: var(--ds-font, Arial, sans-serif); }
+.screen-nav { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; width: 250px; padding: 20px; overflow-y: auto; background-color: var(--ds-primary, #4b3c82); color: var(--ds-on-primary, #ffffff); }
+.screen-app-name { margin: 0 0 30px 0; font-family: var(--ds-font-heading, inherit); font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
 .screen-links { display: flex; flex-direction: column; gap: 5px; }
-.screen-link { display: block; padding: 10px 15px; border-radius: 4px; color: white; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
-.screen-link:hover { background-color: rgba(255, 255, 255, 0.1); }
-.screen-link-current { background-color: rgba(255, 255, 255, 0.2); }
-.screen-link-current:hover { background-color: rgba(255, 255, 255, 0.2); }
-.screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: #f5f5f5; }
-.screen-title { margin: 0 0 10px 0; color: #333; font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
-.screen-intro { margin: 0 0 30px 0; color: #666; }
+.screen-link { display: block; padding: 10px 15px; border-radius: var(--ds-radius, 4px); color: var(--ds-on-primary, #ffffff); line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
+.screen-link:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+.screen-link-current { background-color: color-mix(in srgb, currentColor 20%, transparent); }
+.screen-link-current:hover { background-color: color-mix(in srgb, currentColor 20%, transparent); }
+.screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: var(--ds-background, #f5f5f5); }
+.screen-title { margin: 0 0 10px 0; color: var(--ds-text, #333333); font-family: var(--ds-font-heading, inherit); font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
+.screen-intro { margin: 0 0 30px 0; color: var(--ds-muted, #666666); }
 .screen-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 @media (max-width: 768px) {
   .screen-layout { flex-direction: column; height: auto; min-height: 100vh; }

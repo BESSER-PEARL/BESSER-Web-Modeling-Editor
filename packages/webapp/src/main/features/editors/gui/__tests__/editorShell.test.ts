@@ -1,0 +1,267 @@
+/** The frame around the canvas: palette, side panels, page bin, preview and the style defaults of the widgets. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import grapesjs, { type Editor } from 'grapesjs';
+import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
+import { hasPageContent, setupDataBindingTraits } from '../GraphicalUIEditor';
+import { registerAgentComponent } from '../component-registrars/registerAgentComponent';
+import * as diagramHelpers from '../diagram-helpers';
+import { registerButtonComponent } from '../component-registrars/registerButtonComponent';
+import { registerLayoutComponents } from '../component-registrars/registerLayoutComponents';
+import { setupLayoutBlocks } from '../setup/setupLayoutBlocks';
+import { setupInputBlocks } from '../setup/setupInputBlocks';
+import { addBlockToPage, arrangePalette } from '../setup/setupPalette';
+import { setupAutoOpenSettings, setupBackgroundColor, setupDialogs, setupEmptyPage, styleSectors } from '../setup/setupPanels';
+import { pageBehind } from '../setup/setupPreview';
+import { setupButtonText } from '../setup/setupButtonText';
+
+vi.mock('../../../../shared/services/confirm/globalConfirm', () => ({ globalConfirm: vi.fn(), globalAlert: vi.fn() }));
+
+let editor: Editor;
+
+beforeEach(() => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  editor = grapesjs.init({
+    container,
+    headless: true,
+    storageManager: false,
+    selectorManager: { componentFirst: true },
+    styleManager: { sectors: styleSectors() as any },
+  });
+});
+
+afterEach(() => {
+  editor.destroy();
+  document.body.innerHTML = '';
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
+
+/** Undo takes back what happened since the last pause. */
+const pause = () => new Promise((resolve) => setTimeout(resolve, 5));
+const add = (content: any) => editor.getWrapper()!.append(content)[0];
+
+describe('button', () => {
+  beforeEach(() => registerButtonComponent(editor));
+
+  it('has a plain background that the Style panel can replace', () => {
+    const style = add({ type: 'action-button' }).getStyle();
+    expect(style['background-color']).toMatch(/^var\(--ds-primary/);
+    expect(JSON.stringify(style)).not.toContain('gradient');
+  });
+
+  it('keeps a colour set by hand when its label changes', () => {
+    const button = add({ type: 'action-button' });
+    button.addStyle({ 'background-color': '#ff0000', color: '#000000' });
+    button.set('button-label', 'Save');
+    expect(button.getStyle()).toMatchObject({ 'background-color': '#ff0000', color: '#000000' });
+  });
+
+  it('takes the colours of a style chosen in the settings, over an older gradient too', () => {
+    const button = add({ type: 'action-button' });
+    button.addStyle({ background: 'linear-gradient(90deg, #2563eb 0%, #1e40af 100%)' });
+    button.set('button-style', 'danger');
+    expect(button.getStyle()).toMatchObject({ 'background-color': '#dc2626' });
+    expect(button.getStyle().background).toBeUndefined();
+  });
+});
+
+describe('card and containers', () => {
+  it('keep their own look when a setting changes', () => {
+    registerLayoutComponents(editor);
+    const card = add({ type: 'card-component' });
+    card.addStyle({ 'background-color': '#ffeeaa' });
+    const header = card.components().at(0);
+    header.addStyle({ color: '#aa0000' });
+    card.set('card-elevation', 'high');
+    card.set('card-padding', '30px');
+    expect(card.getStyle()['background-color']).toBe('#ffeeaa');
+    expect(header.getStyle()).toMatchObject({ color: '#aa0000', padding: '30px' });
+  });
+
+  it('are in the Blocks panel once', () => {
+    setupLayoutBlocks(editor);
+    registerLayoutComponents(editor);
+    expect(editor.Blocks.getAll().filter((block: any) => block.getLabel() === 'Card')).toHaveLength(1);
+  });
+});
+
+describe('Style panel', () => {
+  it('changes only the selected element of a class', () => {
+    editor.setComponents('<div class="ds-card" id="one">1</div><div class="ds-card" id="two">2</div>');
+    editor.Css.addRules('.ds-card { color: #111111; }');
+    editor.StyleManager.select(editor.getWrapper()!.components().at(0) as any);
+    editor.StyleManager.getProperty('typography', 'color')!.upValue('#ff0000');
+    expect(editor.getWrapper()!.components().at(0).getStyle().color).toBe('#ff0000');
+    expect(editor.Css.getRule('.ds-card')!.getStyle().color).toBe('#111111');
+  });
+
+  it('shows a picked background colour on an element that had a gradient', () => {
+    setupBackgroundColor(editor);
+    const button = add({ tagName: 'div', style: { 'background-image': 'linear-gradient(90deg, #2563eb 0%, #1e40af 100%)', padding: '4px' } });
+    editor.StyleManager.select(button as any);
+    editor.StyleManager.getProperty('decorations', 'background-color')!.upValue('#00ff00');
+    expect(button.getStyle()['background-color']).toBe('#00ff00');
+    expect(button.getStyle()['background-image']).toBeUndefined();
+    expect(button.getStyle().padding).toBe('4px');
+  });
+});
+
+describe('side panels', () => {
+  const open = (id: string) => {
+    editor.Panels.getPanel('views')!.buttons.forEach((button: any) => button.set('active', button.id === id));
+    editor.select(add('<p>Hello</p>'));
+    vi.runAllTimers();
+    return editor.Panels.getPanel('views')!.buttons.filter((button: any) => button.get('active')).map((button: any) => button.id);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    editor.Panels.getPanels().reset([
+      { id: 'views', buttons: ['open-sm', 'open-tm', 'open-layers', 'open-blocks', 'open-pages-tab', 'open-theme'].map((id) => ({ id })) } as any,
+    ]);
+    setupAutoOpenSettings(editor);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it.each(['open-sm', 'open-layers'])('%s stays open when another element is selected', (id) => {
+    expect(open(id)).toEqual([id]);
+  });
+
+  it.each(['open-blocks', 'open-pages-tab', 'open-theme'])('%s gives way to the settings', (id) => {
+    expect(open(id)).toContain('open-tm');
+  });
+});
+
+describe('page bin', () => {
+  beforeEach(() => {
+    setupEmptyPage(editor);
+    editor.setComponents('<h1 class="title">Hello</h1>');
+    editor.Css.addRules('.title { color: #123456; } .on-another-page { color: #654321; }');
+  });
+
+  it('empties the open page and leaves every style, after a question that names the page', async () => {
+    editor.Pages.getSelected()!.setName('Orders');
+    await pause();
+    vi.mocked(globalConfirm).mockResolvedValue(true);
+    await editor.runCommand('canvas-clear');
+    expect(vi.mocked(globalConfirm).mock.calls[0][0].title).toContain('Orders');
+    expect(editor.getWrapper()!.components()).toHaveLength(0);
+    expect(editor.getCss({ keepUnusedStyles: true })).toContain('#654321');
+    await pause();
+    editor.UndoManager.undo();
+    expect(editor.getHtml()).toContain('Hello');
+  });
+
+  it('does nothing when the question is answered with no', async () => {
+    vi.mocked(globalConfirm).mockResolvedValue(false);
+    await editor.runCommand('canvas-clear');
+    expect(editor.getWrapper()!.components()).toHaveLength(1);
+  });
+});
+
+it('sees whether generating pages would throw work away', () => {
+  expect(hasPageContent(editor)).toBe(false);
+  editor.Pages.add({ id: 'two', component: '<p>Hello</p>' });
+  expect(hasPageContent(editor)).toBe(true);
+});
+
+describe('Blocks panel', () => {
+  beforeEach(() => {
+    setupLayoutBlocks(editor);
+    setupInputBlocks(editor);
+    registerButtonComponent(editor);
+    editor.Blocks.add('made-elsewhere', { label: 'Made elsewhere', category: 'Charts', content: '<b>x</b>' });
+    arrangePalette(editor);
+  });
+
+  it('groups every block under a translated name, with only the first group open', () => {
+    const groups = Object.fromEntries(editor.Blocks.getAll().map((block: any) => [block.get('category').id, block.get('category').open]) as [string, boolean][]);
+    expect(groups).toEqual({ basic: true, layout: false, charts: false, fields: false, templates: false });
+    expect(editor.Blocks.get('gui-input-text').getLabel()).toBe('Text field');
+    expect(editor.Blocks.get('made-elsewhere').getCategoryLabel()).toBe('Charts and numbers');
+  });
+
+  it('offers no two blocks with the same name', () => {
+    const labels = editor.Blocks.getAll().map((block: any) => block.getLabel());
+    expect(labels).toEqual([...new Set(labels)]);
+  });
+
+  it('adds a clicked block after the selected element', () => {
+    editor.setComponents('<p id="a">A</p><p id="b">B</p>');
+    editor.select(editor.getWrapper()!.components().at(0));
+    addBlockToPage(editor.Blocks.get('divider'), editor);
+    expect(editor.getWrapper()!.components().map((c: any) => c.get('tagName'))).toEqual(['p', 'hr', 'p']);
+    expect(editor.getSelected()!.get('tagName')).toBe('hr');
+  });
+
+  it('adds it to the content of a default screen when nothing is selected', () => {
+    editor.setComponents('<div class="screen-layout"><nav></nav><main class="screen-content"><h1>Books</h1></main></div>');
+    addBlockToPage(editor.Blocks.get('divider'), editor);
+    expect(editor.getHtml()).toMatch(/<\/h1><hr[^>]*\/?><\/main>/);
+  });
+});
+
+it('preview follows the links and buttons that open a page', () => {
+  registerButtonComponent(editor);
+  editor.Pages.add({ id: 'author', name: 'Author' });
+  editor.setComponents('<a id="menu" href="/author"><span id="word">Author</span></a><a id="out" href="https://example.org">Out</a>');
+  const at = (id: string, parent?: Element) => {
+    const el = document.createElement('div');
+    el.id = id;
+    parent?.appendChild(el);
+    return el;
+  };
+  expect(pageBehind(editor, at('word', at('menu')))?.getId()).toBe('author');
+  expect(pageBehind(editor, at('out'))).toBeUndefined();
+  expect(pageBehind(editor, at('nothing'))).toBeUndefined();
+});
+
+it('the text of a plain button can be changed in its settings', () => {
+  setupButtonText(editor);
+  const button = add({ tagName: 'button', components: [{ type: 'textnode', content: 'Choose Ridge' }] });
+  editor.select(button);
+  const trait = button.getTrait('button-text')!;
+  expect(trait.getValue()).toBe('Choose Ridge');
+  trait.setValue('Book now');
+  expect(button.getInnerHTML()).toBe('Book now');
+});
+
+// Removing a field while the panel is open makes GrapesJS drop it from the panel.
+it('the data fields stay in the panel when a class is picked', () => {
+  vi.spyOn(diagramHelpers, 'getClassMetadata').mockReturnValue({ attributes: [{ name: 'title' }, { name: 'pages' }] } as any);
+  setupDataBindingTraits(editor);
+  const list = add({ type: 'default' });
+  editor.select(list);
+  const field = list.getTrait('label-field')!;
+  list.set('data-source', 'book');
+  expect(list.getTrait('label-field')).toBe(field);
+  expect(field.get('options')!.map((option: any) => option.value)).toEqual(['', 'title', 'pages']);
+});
+
+describe('agent widget', () => {
+  const agents = (...names: string[]) =>
+    vi.spyOn(diagramHelpers, 'getAgentOptions').mockReturnValue(names.map((name) => ({ value: name, label: name })));
+
+  it('starts with the first agent, also when its own agent is gone', () => {
+    agents('Greeter', 'Planner');
+    registerAgentComponent(editor);
+    expect(add({ type: 'agent-component' }).getAttributes()['agent-name']).toBe('Greeter');
+    expect(add({ type: 'agent-component', attributes: { 'agent-name': 'Planner' } }).getAttributes()['agent-name']).toBe('Planner');
+    expect(add({ type: 'agent-component', attributes: { 'agent-name': 'Deleted' } }).getAttributes()['agent-name']).toBe('Greeter');
+  });
+
+  it('says so when the project has no agent', () => {
+    agents();
+    registerAgentComponent(editor);
+    const options = add({ type: 'agent-component' }).getTrait('agent-name')!.get('options')!;
+    expect(options.map((option: any) => option.label)).toEqual([expect.stringContaining('No agent')]);
+  });
+});
+
+it('Esc closes the picture and code dialogs of GrapesJS', () => {
+  setupDialogs(editor);
+  editor.Modal.open({ title: 'Pictures', content: 'x' });
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  expect(editor.Modal.isOpen()).toBe(false);
+});

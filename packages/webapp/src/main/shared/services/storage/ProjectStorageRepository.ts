@@ -39,6 +39,7 @@ import {
   checkLocalStorageQuota,
   getLocalStorageUsageChars,
   isQuotaExceededError,
+  pageFullOfImages,
 } from './localStorageQuota';
 import { nextDiagramTitle } from '../../utils/diagramTitles';
 import { deleteProjectTrace } from '../../traceability/traceStore';
@@ -160,10 +161,13 @@ export class ProjectStorageRepository {
       // Say what actually went wrong: a full browser store is the one failure
       // the user can fix themselves, and a bare "Failed to save project" hides it.
       if (isQuotaExceededError(error)) {
-        const message = i18n.t(
-          'shared.storage.saveFailedFull',
-          'Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.',
-        );
+        const pageWithImages = pageFullOfImages(project);
+        const message = pageWithImages
+          ? i18n.t('shared.storage.saveFailedImages', { page: pageWithImages })
+          : i18n.t(
+              'shared.storage.saveFailedFull',
+              'Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.',
+            );
         reportError(message, { toastId: 'localStorage-save-failed-full' });
         throw new Error(message);
       }

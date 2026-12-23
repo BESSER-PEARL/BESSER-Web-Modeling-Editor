@@ -11,9 +11,10 @@
  * This walker fixes that in two ways:
  *  1. Existing `type: 'text'` nodes get `editable: true`.
  *  2. Bare text-bearing tags the agent emits WITHOUT a type (e.g. a `<p>` whose
- *     only children are text / textnodes) are coerced to `type: 'text'` +
- *     `editable: true`. Container elements that hold child *elements* are left
- *     untouched so a layout node is never turned into a text node.
+ *     only children are text, or text with a styled word) are coerced to
+ *     `type: 'text'` + `editable: true`. Container elements that hold other
+ *     child *elements* are left untouched so a layout node is never turned into
+ *     a text node.
  *
  * The tree is mutated in place; the same node is returned for convenience.
  */
@@ -32,7 +33,27 @@ const TEXT_BEARING_TAGS = new Set([
   'li',
   'label',
   'blockquote',
+  'strong',
+  'em',
+  'b',
+  'i',
+  'small',
+  'td',
+  'th',
+  'summary',
+  'dt',
+  'dd',
+  'cite',
+  'figcaption',
+  'legend',
+  'div',
 ]);
+
+/** Tags that are text even when every word in them is styled. */
+const BLOCK_TEXT_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+
+/** Styled words inside a sentence. Links are not in it: they keep their own settings. */
+const INLINE_TAGS = new Set(['span', 'strong', 'em', 'b', 'i', 'u', 's', 'small', 'mark', 'code', 'sub', 'sup', 'br']);
 
 /**
  * A child counts as "text only" when it is a raw string, a GrapesJS textnode,
@@ -54,7 +75,7 @@ function childIsTextOnly(child: unknown): boolean {
 
 /**
  * True when `node` is a bare text-bearing tag (untyped or already text) whose
- * children are all text — safe to mark as an editable text component.
+ * children are all text or styled words — safe to mark as an editable text component.
  */
 function isCoercibleTextTag(node: Record<string, unknown>): boolean {
   if (typeof node.tagName !== 'string') return false;
@@ -66,7 +87,23 @@ function isCoercibleTextTag(node: Record<string, unknown>): boolean {
   const children = node.components;
   if (children == null) return true; // empty tag — safe to treat as text
   if (!Array.isArray(children)) return false;
-  return children.every(childIsTextOnly);
+  const styledWords = children.filter((child) => !childIsTextOnly(child));
+  if (!styledWords.length) return true;
+  // A box, or a span around spans, is layout unless it holds text of its own.
+  if (styledWords.length === children.length && !BLOCK_TEXT_TAGS.has(node.tagName.toLowerCase())) return false;
+  return styledWords.every(isStyledWord);
+}
+
+/** An untyped inline element that holds nothing but text and other inline elements. */
+function isStyledWord(child: unknown): boolean {
+  const { tagName, type, components = [] } = child as Record<string, unknown>;
+  return (
+    typeof tagName === 'string' &&
+    INLINE_TAGS.has(tagName.toLowerCase()) &&
+    (!type || type === 'text') &&
+    Array.isArray(components) &&
+    components.every((inner) => childIsTextOnly(inner) || isStyledWord(inner))
+  );
 }
 
 export function markTextEditable<T>(node: T): T {
@@ -81,6 +118,8 @@ export function markTextEditable<T>(node: T): T {
     } else if (isCoercibleTextTag(obj)) {
       obj.type = 'text';
       obj.editable = true;
+      // The styled words are edited with the sentence: a text component of their own would take the double-click.
+      return node;
     }
     // Recurse into every property (covers `components`, `pages`, `frames`, …)
     // exactly like the original in-place walker did.

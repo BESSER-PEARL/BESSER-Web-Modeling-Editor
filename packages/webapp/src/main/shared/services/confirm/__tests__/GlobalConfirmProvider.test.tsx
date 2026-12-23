@@ -4,11 +4,11 @@
  * fresh?") waited forever.
  */
 import React from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { GlobalConfirmProvider } from '../GlobalConfirmProvider';
-import { globalAlert, globalConfirm } from '../globalConfirm';
+import { globalAlert, globalConfirm, globalPrompt } from '../globalConfirm';
 
 afterEach(() => cleanup());
 
@@ -50,5 +50,25 @@ describe('GlobalConfirmProvider', () => {
     render(<GlobalConfirmProvider />);
     act(() => { void globalConfirm({ title: 'Delete?', description: 'x' }); });
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+  });
+
+  // globalPrompt replaces window.prompt(), which blocks the page and cannot be styled or translated.
+  it('globalPrompt gives the typed text, on Enter as well', async () => {
+    render(<GlobalConfirmProvider />);
+    let name: Promise<string | null> | undefined;
+    act(() => { name = globalPrompt({ title: 'New page name', value: 'Home' }); });
+    const input = screen.getByRole('textbox', { name: 'New page name' });
+    expect((input as HTMLInputElement).value).toBe('Home');
+    fireEvent.change(input, { target: { value: 'Orders' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await expect(name).resolves.toBe('Orders');
+  });
+
+  it('globalPrompt gives null when it is cancelled', async () => {
+    render(<GlobalConfirmProvider />);
+    let name: Promise<string | null> | undefined;
+    act(() => { name = globalPrompt({ title: 'New page name' }); });
+    act(() => screen.getByRole('button', { name: 'Cancel' }).click());
+    await expect(name).resolves.toBeNull();
   });
 });
