@@ -253,7 +253,7 @@ const createMessageId = (): string => {
 /** The target is an unmigrated v3 diagram, which stays read-only. */
 class ReadOnlyDiagramError extends Error {}
 
-/** The user opened another diagram before the change was written; nothing was written. */
+/** The target diagram was closed or left before the change was written; nothing was written. */
 class TargetDiagramLeftError extends Error {}
 
 const toKitMessage = (
@@ -398,21 +398,21 @@ export function useModelInjection({
     // Step 2: switch to the specific tab if diagramId is provided
     if (targetDiagramId && targetType) {
       const tabIndex = findDiagramIndexById(targetType, targetDiagramId);
-      if (tabIndex >= 0) {
-        const project = currentProjectRef.current;
-        const currentIndex = project?.currentDiagramIndices?.[targetType as SupportedDiagramType] ?? 0;
-        if (tabIndex !== currentIndex) {
-          try {
-            await dispatch(
-              switchDiagramIndexThunk({
-                diagramType: targetType as SupportedDiagramType,
-                index: tabIndex,
-              }),
-            ).unwrap();
-            await waitForSwitchRender();
-          } catch (error) {
-            console.warn('[useModelInjection] Could not switch to diagram tab:', error);
-          }
+      if (tabIndex < 0) return false;
+      const project = currentProjectRef.current;
+      const currentIndex = project?.currentDiagramIndices?.[targetType as SupportedDiagramType] ?? 0;
+      if (tabIndex !== currentIndex) {
+        try {
+          await dispatch(
+            switchDiagramIndexThunk({
+              diagramType: targetType as SupportedDiagramType,
+              index: tabIndex,
+            }),
+          ).unwrap();
+          await waitForSwitchRender();
+        } catch (error) {
+          console.warn('[useModelInjection] Could not switch to diagram tab:', error);
+          return false;
         }
       }
     }
@@ -546,6 +546,14 @@ export function useModelInjection({
       const shownBefore = shownDiagramId(targetDiagramType);
 
       if (!applied) {
+        // The tab was closed, or another project opened, while the answer was on its way.
+        if (command.diagramId && findDiagramIndexById(targetDiagramType, command.diagramId) < 0) {
+          throw new TargetDiagramLeftError(
+            i18n.t('assistant.errors.targetDiagramGone', {
+              defaultValue: 'the diagram this change was for is no longer open, so nothing was changed',
+            }),
+          );
+        }
         const diagramReady = await ensureTargetDiagramReady(command.diagramType, command.diagramId);
         if (!diagramReady) {
           throw new Error(`Could not switch to ${command.diagramType || 'the target diagram'}`);
@@ -975,7 +983,7 @@ export function useModelInjection({
         console.warn('[useModelInjection] onModelApplyFailed hook failed:', hookError);
       }
       if (reported) return;
-      // Rephrasing cannot help with a read-only diagram, or one the user left.
+      // Rephrasing cannot help with a read-only diagram, or one that was closed or left.
       const advice =
         error instanceof ReadOnlyDiagramError || error instanceof TargetDiagramLeftError
           ? ''
