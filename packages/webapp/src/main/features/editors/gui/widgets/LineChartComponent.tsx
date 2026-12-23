@@ -1,133 +1,72 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { AXIS_COLOR, GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
-
-interface SeriesItem {
-  name: string;
-  color?: string;
-  data: Array<{ name: string; value: number }>;
-}
+import React from 'react';
+import type { DrawnSeries } from '../utils/chartBinding';
+import { chartColors } from './chartColors';
+import { useChartBox } from './ChartFrame';
+import { LABEL_SIZE, labelsBelow } from './chartLabels';
+import { ChartPreview } from './ChartPreview';
+import { AXIS_COLOR, compactNumber, GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
+import { mergeSeries } from './mergeSeries';
+import { useRecharts } from './useRecharts';
 
 interface LineChartComponentProps {
-  color?: string;
+  series: DrawnSeries[];
   title?: string;
-  data?: Array<{ name: string; value: number }>;
   showGrid?: boolean;
   showLegend?: boolean;
   showTooltip?: boolean;
   lineWidth?: number;
   curveType?: 'linear' | 'monotone' | 'step' | 'stepBefore' | 'stepAfter';
   animate?: boolean;
-  series?: SeriesItem[];
 }
 
-
-// Use the same default data as BarChart for consistency
-const defaultData = [
-  { name: 'Category A', value: 40 },
-  { name: 'Category B', value: 65 },
-  { name: 'Category C', value: 85 },
-  { name: 'Category D', value: 55 },
-  { name: 'Category E', value: 75 },
-];
-
-const defaultSeries: SeriesItem[] = [
-  {
-    name: 'Series 1',
-    color: '#4CAF50',
-    data: defaultData,
-  },
-];
-
-
+/** Draws as LineChartComponent of the generated app. */
 export const LineChartComponent: React.FC<LineChartComponentProps> = ({
-  color = '#4CAF50',
-  title = 'Line Chart Title',
-  data = defaultData,
+  series,
+  title,
   showGrid = true,
   showLegend = true,
   showTooltip = true,
   lineWidth = 2,
   curveType = 'monotone',
   animate = true,
-  series,
 }) => {
-  const { t } = useTranslation();
-  const [Recharts, setRecharts] = useState<typeof import('recharts') | null>(null);
+  const Recharts = useRecharts();
+  const { ref, width, theme } = useChartBox();
+  const { rows, labels } = mergeSeries(series, null);
+  const colors = chartColors(series.length, series.map((s) => s.color), theme);
 
-  useEffect(() => {
-    let cancelled = false;
-    import('recharts').then((mod) => {
-      if (!cancelled) setRecharts(mod);
-    });
-    return () => { cancelled = true; };
-  }, []);
-
-  // If series prop is provided, use it. If it's an empty array, show "No data available". If undefined, use defaultSeries.
-  const chartSeries: SeriesItem[] = useMemo(() => {
-    if (Array.isArray(series)) {
-      return series.length > 0 ? series : [];
-    }
-    return defaultSeries;
-  }, [series]);
-
-  // Memoize expensive data transformations to avoid recomputation on every render
-  const { mergedData, allNames } = useMemo(() => {
-    const names = Array.from(
-      new Set(chartSeries.flatMap(s => s.data.map(d => d.name)))
-    );
-    const data = names.map(name => {
-      const entry: any = { name };
-      chartSeries.forEach((s, idx) => {
-        const found = s.data.find(d => d.name === name);
-        entry[`value${idx}`] = found ? found.value : null;
-      });
-      return entry;
-    });
-    return { mergedData: data, allNames: names };
-  }, [chartSeries]);
-
-  const isEmpty = !chartSeries || chartSeries.length === 0 || allNames.length === 0;
-
-  if (!Recharts) {
-    return (
-      <div style={{ width: '100%', height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#888' }}>
-        {t('editors.charts.loadingChart')}
-      </div>
-    );
-  }
-
-  const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = Recharts;
+  const draw = ({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip }: typeof import('recharts')) => (
+    <LineChart data={rows} width={width} height={320} margin={{ top: 8, right: 36, left: 0, bottom: 5 }}>
+      {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />}
+      <XAxis dataKey="name" stroke={AXIS_COLOR} {...labelsBelow(labels, (width - 84) / Math.max(1, labels.length - 1), false)} />
+      <YAxis stroke={AXIS_COLOR} width={48} tick={{ fontSize: LABEL_SIZE }} tickFormatter={compactNumber} />
+      {showTooltip && <Tooltip {...TOOLTIP_THEME} />}
+      {series.map((s, index) => (
+        <Line
+          key={index}
+          type={curveType}
+          dataKey={`value${index}`}
+          name={s.name}
+          stroke={colors[index]}
+          strokeWidth={lineWidth}
+          connectNulls
+          dot={{ r: 4, fill: colors[index], strokeWidth: 0 }}
+          activeDot={{ r: 6 }}
+          isAnimationActive={animate}
+        />
+      ))}
+    </LineChart>
+  );
 
   return (
-    <div style={{ width: '100%', height: 400, marginBottom: 20 }}>
-      {title && <h3 style={{ textAlign: 'center', marginBottom: 10 }}>{title}</h3>}
-      {isEmpty ? (
-        <div style={{ textAlign: 'center', paddingTop: 160, color: '#888' }}>{t('editors.charts.noDataAvailable')}</div>
-      ) : (
-        <ResponsiveContainer width="100%" height={360}>
-          <LineChart data={mergedData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-            {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />}
-            <XAxis dataKey="name" stroke={AXIS_COLOR} />
-            <YAxis stroke={AXIS_COLOR} />
-            {showTooltip && <Tooltip {...TOOLTIP_THEME} />}
-            {showLegend && <Legend verticalAlign="top" />}
-            {chartSeries.map((s, idx) => (
-              <Line
-                key={s.name || idx}
-                type={curveType}
-                dataKey={`value${idx}`}
-                stroke={s.color || color}
-                strokeWidth={lineWidth}
-                dot={{ fill: s.color || color, r: 5 }}
-                activeDot={{ r: 7 }}
-                name={s.name || `Series ${idx + 1}`}
-                isAnimationActive={animate}
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      )}
-    </div>
+    <ChartPreview
+      title={title}
+      legend={showLegend ? series.map((s, index) => ({ key: `${index}`, text: s.name, color: colors[index] })) : []}
+      plotRef={ref}
+      height={320}
+      loading={!Recharts}
+      isEmpty={rows.length === 0}
+      plot={Recharts && width > 0 && draw(Recharts)}
+    />
   );
 };

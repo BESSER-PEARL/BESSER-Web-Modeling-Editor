@@ -21,7 +21,6 @@ export interface ChartConfig {
   id: string;
   label: string;
   component: React.FC<any>;
-  defaultColor: string;
   defaultTitle: string;
   dataSource: string;
   icon: string;
@@ -36,7 +35,6 @@ export const getChartConfigs = (): ChartConfig[] => [
     id: 'line-chart',
     label: `Line Chart`,
     component: LineChartComponent,
-    defaultColor: '#4CAF50',
     defaultTitle: 'Line Chart Title',
     dataSource: '',
     icon: '<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M3 3v18h18v-2H5V3H3zm2 12l3-4 3 3 5-6 4 5v2l-4-5-5 6-3-3-3 4z"/></svg>',
@@ -67,7 +65,6 @@ export const getChartConfigs = (): ChartConfig[] => [
     id: 'bar-chart',
     label: `Bar Chart`,
     component: BarChartComponent,
-    defaultColor: '#3498db',
     defaultTitle: 'Bar Chart Title',
     dataSource: '',
     icon: '<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z"/></svg>',
@@ -94,7 +91,6 @@ export const getChartConfigs = (): ChartConfig[] => [
     id: 'pie-chart',
     label: `Pie Chart`,
     component: PieChartComponent,
-    defaultColor: '',
     defaultTitle: 'Pie Chart Title',
     dataSource: '',
     icon: '<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M11,2V22C5.9,21.5 2,17.2 2,12C2,6.8 5.9,2.5 11,2M13,2V11H22C21.5,6.2 17.8,2.5 13,2M13,13V22C17.7,21.5 21.5,17.8 22,13H13Z"/></svg>',
@@ -113,14 +109,13 @@ export const getChartConfigs = (): ChartConfig[] => [
           { value: 'outside', label: i18n.t('editors.gui.traits.labelPositionOptions.outside') }
         ], changeProp: 1 },
       { type: 'number', label: i18n.t('editors.gui.traits.paddingAngle'), name: 'padding-angle', value: 0, changeProp: 1 },
-  { type: 'series-manager', name: 'series', label: i18n.t('editors.gui.traits.series'), value: '[{"name":"Series 1","dataSource":"","labelField":"","dataField":"","color":"#00C49F","data":[{"name":"Category A","value":90,"color":"#00C49F"},{"name":"Category B","value":70,"color":"#0088FE"},{"name":"Category C","value":50,"color":"#FFBB28"},{"name":"Category D","value":30,"color":"#FF8042"},{"name":"Category E","value":15,"color":"#A569BD"}]}]', changeProp: 1 },
+  { type: 'series-manager', name: 'series', label: i18n.t('editors.gui.traits.series'), value: '[{"name":"Series 1","dataSource":"","labelField":"","dataField":"","data":[{"name":"Category A","value":90},{"name":"Category B","value":70},{"name":"Category C","value":50},{"name":"Category D","value":30},{"name":"Category E","value":15}]}]', changeProp: 1 },
     ],
   },
   {
     id: 'radar-chart',
     label: `Radar Chart`,
     component: RadarChartComponent,
-    defaultColor: '#8884d8',
     defaultTitle: 'Radar Chart Title',
     dataSource: '',
     icon: '<svg viewBox="0 0 24 24" width="100%" height="100%"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="12" x2="12" y2="3"/><line x1="12" y1="12" x2="20" y2="8"/><line x1="12" y1="12" x2="17" y2="20"/><line x1="12" y1="12" x2="7" y2="20"/><line x1="12" y1="12" x2="4" y2="8"/><polygon points="12,6 17.5,9.5 15,16 9,16 6.5,9.5"/></g></svg>',
@@ -141,7 +136,6 @@ export const getChartConfigs = (): ChartConfig[] => [
     id: 'radial-bar-chart',
     label: `Radial Bar Chart`,
     component: RadialBarChartComponent,
-    defaultColor: '',
     defaultTitle: 'Radial Bar Chart Title',
     dataSource: '',
     icon: '<svg viewBox="0 0 24 24" width="100%" height="100%"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="3"/></g></svg>',
@@ -149,7 +143,7 @@ export const getChartConfigs = (): ChartConfig[] => [
   { type: 'text', label: i18n.t('editors.gui.traits.chartTitle'), name: 'chart-title', value: 'Radial Bar Chart Title', changeProp: 1 },
   { type: 'number', label: i18n.t('editors.gui.traits.startAngle'), name: 'start-angle', value: 90, changeProp: 1 },
   { type: 'number', label: i18n.t('editors.gui.traits.endAngle'), name: 'end-angle', value: 450, changeProp: 1 },
-  { type: 'series-manager', name: 'series', label: i18n.t('editors.gui.traits.series'), value: '[{"name":"Series 1","dataSource":"","labelField":"","dataField":"","color":"#4CAF50","data":[{"name":"Category A","value":90,"fill":"#00C49F"},{"name":"Category B","value":70,"fill":"#0088FE"},{"name":"Category C","value":50,"fill":"#FFBB28"},{"name":"Category D","value":30,"fill":"#FF8042"},{"name":"Category E","value":15,"fill":"#A569BD"}]}]', changeProp: 1 },
+  { type: 'series-manager', name: 'series', label: i18n.t('editors.gui.traits.series'), value: '[{"name":"Series 1","dataSource":"","labelField":"","dataField":"","data":[{"name":"Category A","value":90},{"name":"Category B","value":70},{"name":"Category C","value":50},{"name":"Category D","value":30},{"name":"Category E","value":15}]}]', changeProp: 1 },
     ],
   },
 ];

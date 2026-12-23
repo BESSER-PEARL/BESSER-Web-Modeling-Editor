@@ -6,8 +6,10 @@ import 'vanilla-colorful/hex-color-picker.js';
 import i18n from '@/main/shared/i18n';
 import { getAggregationOptions } from '../configs/aggregation';
 import { isValidEndpoint, markEndpointInput, normalizeEndpoint } from '../configs/endpoint';
-import { DEFAULT_PALETTE, isDateField, paletteOf, seriesBinding } from '../utils/chartBinding';
+import { readTheme } from '../theme/theme';
+import { chosenColor, isDateField, paletteOf, seriesBinding } from '../utils/chartBinding';
 import type { FieldOption } from '../utils/fieldOptions';
+import { chartColors } from '../widgets/chartColors';
 import { createConditionEditor } from './conditionTrait';
 
 // Types for GrapesJS editor and component (minimal, for this file)
@@ -33,11 +35,12 @@ export interface SeriesItem {
   filter?: string;
   // Optional backend path the series reads its records from instead of the class's CRUD list
   'data-endpoint'?: string;
+  // Without a colour the theme decides
   color?: string;
-  // The colours of the slices or bars of a pie or radial chart
+  // The chosen colours of the slices or bars of a pie or radial chart
   palette?: string[];
-  // Sample values for the canvas
-  data: Array<{ name: string; value: number; color?: string; fill?: string }>;
+  // Sample values for the canvas; those of a radar chart may have a `subject` for a name
+  data: Array<{ name: string; subject?: string; value: number; color?: string; fill?: string }>;
   _expanded?: boolean;
 }
 
@@ -90,32 +93,34 @@ export function setSeriesEndpoint(item: SeriesItem, typed: string): boolean {
   return true;
 }
 
+/** Leave the colours of a series to the theme again. */
+function clearColors(item: SeriesItem): void {
+  delete item.color;
+  delete item.palette;
+  item.data?.forEach((row) => { delete row.color; delete row.fill; });
+}
+
 /** Store a field, by id; another one takes the place of what an imported model wrote. */
 function setSeriesField(item: SeriesItem, key: 'label-field' | 'data-field', value: string): void {
   item[key] = value;
   delete item[`${key}-path`];
 }
 
-/** The first "Series N" and the first colour that no series of the chart has yet. */
-export function newSeries(series: SeriesItem[], colors: string[]): SeriesItem {
+/** The first "Series N" the chart does not have yet, in a colour of the theme. */
+export function newSeries(series: SeriesItem[]): SeriesItem {
   let number = 1;
   while (series.some(({ name }) => name === `Series ${number}`)) number += 1;
-  const color = colors.find((one) => !series.some((other) => other.color?.toLowerCase() === one.toLowerCase()));
   return {
     name: `Series ${number}`,
-    color: color ?? colors[series.length % colors.length],
     data: ['A', 'B', 'C', 'D', 'E'].map((letter, index) => ({
       name: `Category ${letter}`, value: [40, 65, 85, 55, 75][(index + series.length) % 5],
     })),
   };
 }
 
-const SERIES_COLORS = ['#3498db', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#4CAF50', '#8884d8', '#F39C12'];
-
 const PERIODS = ['day', 'week', 'month', 'year'];
 
 const PALETTES = [
-  DEFAULT_PALETTE,
   ['#2D3142', '#4F5D75', '#BFC0C0', '#EF8354', '#1B263B'],
   ['#A3C4BC', '#E6B89C', '#ED6A5A', '#F6DFEB', '#C9BBCF'],
   ['#22223B', '#4A4E69', '#9A8C98', '#C9ADA7', '#F2E9E4'],
@@ -157,6 +162,10 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
   const isPieOrRadial = ['pie-chart', 'radial-bar-chart'].includes((component as any).get('type'));
 
 
+        const tokens = readTheme(editor);
+        const theme = { primary: tokens['--ds-primary'], surface: tokens['--ds-surface'] };
+        const colors = chartColors(series.length, series.map((one) => chosenColor(one.color)), theme);
+
         series.forEach((s: SeriesItem, idx: number) => {
           const row = document.createElement('div');
           // Collapsible state
@@ -191,7 +200,6 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           nameSpan.style.overflow = 'hidden';
           nameSpan.style.textOverflow = 'ellipsis';
           nameSpan.style.whiteSpace = 'nowrap';
-          nameSpan.style.color = s.color || '#4CAF50';
           nameSpan.style.cursor = 'text';
 
           // Inline editing logic
@@ -203,7 +211,6 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             input.value = s.name || '';
             input.style.fontWeight = '600';
             input.style.fontSize = '15px';
-            input.style.color = s.color || '#4CAF50';
             input.style.flex = '1';
             input.style.overflow = 'hidden';
             input.style.textOverflow = 'ellipsis';
@@ -376,19 +383,23 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             // Dropdown for palette sets (list of lists)
             colorInputContainer = document.createElement('div');
             colorInputContainer.className = 'color-picker-container';
-            // The colours in use are the first choice when they are not one of the sets.
+            // First the colours of the theme, then those in use when they are not one of the sets.
             const current = paletteOf(s);
-            const known = PALETTES.findIndex((palette) => palette.join() === current.join());
-            const palettes = known === -1 ? [current, ...PALETTES] : PALETTES;
+            const known = PALETTES.some((palette) => palette.join() === current.join());
+            const palettes = [chartColors(5, [], theme), ...(current.length && !known ? [current] : []), ...PALETTES];
+            const value = palettes.findIndex((palette) => palette.join() === current.join());
             // Mount React PaletteDropdown
             import('./mountPaletteDropdown').then(({ mountPaletteDropdown }) => {
               const paletteRoot = mountPaletteDropdown({
                 container: colorInputContainer,
                 palettes,
-                value: Math.max(known, 0),
+                value: Math.max(value, 0),
                 onChange: (idx: number) => {
-                  s.palette = palettes[idx];
-                  s.color = palettes[idx][0];
+                  clearColors(s);
+                  if (idx > 0) {
+                    s.palette = palettes[idx];
+                    s.color = palettes[idx][0];
+                  }
                   update();
                 },
               });
@@ -401,15 +412,15 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             colorInputContainer.style.position = 'relative';
             const hexInput = document.createElement('input');
             hexInput.type = 'text';
-            hexInput.value = s.color || '#4CAF50';
-            hexInput.placeholder = '#4CAF50';
+            hexInput.value = chosenColor(s.color) ?? '';
+            hexInput.placeholder = i18n.t('editors.gui.seriesManager.themeColor');
             hexInput.setAttribute('data-color-idx', idx.toString());
-            hexInput.style.width = '80px';
+            hexInput.style.width = '110px';
             hexInput.style.marginRight = '8px';
             // Color preview box
             const colorBox = document.createElement('div');
             colorBox.className = 'color-box';
-            colorBox.style.background = s.color || '#4CAF50';
+            colorBox.style.background = colors[idx];
             colorBox.title = i18n.t('editors.gui.seriesManager.pickColor');
             colorBox.style.display = 'inline-block';
             colorBox.style.width = '28px';
@@ -466,7 +477,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
                 popover.style.right = '0';
               }
               const picker = document.createElement('hex-color-picker');
-              picker.setAttribute('color', s.color || '#4CAF50');
+              picker.setAttribute('color', colors[idx]);
               picker.addEventListener('color-changed', (ev: any) => {
                 const val = ev.detail.value;
                 hexInput.value = val;
@@ -490,6 +501,14 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             });
             colorInputContainer.appendChild(hexInput);
             colorInputContainer.appendChild(colorBox);
+            if (chosenColor(s.color)) {
+              const reset = document.createElement('button');
+              reset.type = 'button';
+              reset.className = 'series-theme-color';
+              reset.textContent = i18n.t('editors.gui.seriesManager.useThemeColor');
+              reset.onclick = () => { clearColors(s); update(); };
+              colorInputContainer.appendChild(reset);
+            }
           }
 
           // Append all fields to details
@@ -533,7 +552,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
       addBtn.className = 'add-btn add-btn-circle';
       addBtn.title = i18n.t('editors.gui.seriesManager.addSeries');
       addBtn.onclick = () => {
-        series.push(newSeries(series, isPieOrRadial ? DEFAULT_PALETTE : SERIES_COLORS));
+        series.push(newSeries(series));
         update();
       };
       el.appendChild(addBtn);

@@ -194,20 +194,54 @@ describe('the colours of a pie chart', () => {
     expect(el.querySelector('[data-color-idx]')).toBeNull();
     const { palettes, onChange } = await vi.waitFor(() =>
       vi.mocked(mountPaletteDropdown).mock.calls.find(([{ container }]) => el.contains(container))![0]);
-    expect(palettes[0][0]).toBe('#3498db');
+    // The first choice is the theme's: #3498db is what every chart was given.
+    expect(palettes[0][0]).toBe('#2563eb');
     onChange(2);
     expect(seriesOf(component)[0]).toMatchObject({ palette: palettes[2], color: palettes[2][0] });
+    onChange(0);
+    expect(seriesOf(component)[0]).not.toHaveProperty('palette');
+    expect(seriesOf(component)[0]).not.toHaveProperty('color');
   });
 });
 
 describe('a new series', () => {
-  it('gets a name and a colour the chart does not use yet', () => {
+  it('gets a name the chart does not use yet, and leaves its colour to the theme', () => {
     const series: SeriesItem[] = [{ ...ORDERS, name: 'Series 2', color: '#111111' }];
-    series.push(newSeries(series, ['#111111', '#222222', '#333333']));
-    series.push(newSeries(series, ['#111111', '#222222', '#333333']));
+    series.push(newSeries(series));
+    series.push(newSeries(series));
     expect(series.map(({ name }) => name)).toEqual(['Series 2', 'Series 1', 'Series 3']);
-    expect(series.map(({ color }) => color)).toEqual(['#111111', '#222222', '#333333']);
+    expect(series.map(({ color }) => color)).toEqual(['#111111', undefined, undefined]);
   });
+
+  it('can go back from a chosen colour to that of the theme', () => {
+    const component = chart('bar-chart', { ...ORDERS, color: '#aa0055' });
+    const { el } = panel(component, 'series-manager');
+    const input = () => el.querySelector<HTMLInputElement>('[data-color-idx]')!;
+    expect(input().value).toBe('#aa0055');
+    el.querySelector<HTMLButtonElement>('.series-theme-color')!.click();
+    expect(seriesOf(component)[0]).not.toHaveProperty('color');
+    expect([input().value, input().placeholder]).toEqual(['', 'Theme color']);
+    expect(el.querySelector('.series-theme-color')).toBeNull();
+  });
+});
+
+describe('a chart nobody gave a colour', () => {
+  it('stores none, on the default screens and as a new block', () => {
+    const screens = countChart({ value: 'cls-Order', label: 'Order' } as any, { id: 'attr-status', name: 'status' } as any);
+    expect(screens.attributes.series).not.toContain('#');
+    for (const { id } of getChartConfigs()) expect(editor.addComponents({ type: id })[0].getAttributes().series, id).not.toContain('#');
+  });
+});
+
+it('charts are drawn again when a colour of the theme is dragged, applied or undone', async () => {
+  const redraw = vi.spyOn(chart('bar-chart', ORDERS) as any, 'renderReactChart');
+  const page = document.implementation.createHTMLDocument();
+  page.body.innerHTML = '<div class="gjs-css-rules"><style>:root{}</style></div>';
+  editor.trigger('canvas:frame:load:body', { window: { document: page } });
+  page.documentElement.style.setProperty('--ds-primary', '#aa0055');
+  await vi.waitFor(() => expect(redraw).toHaveBeenCalledTimes(1));
+  page.querySelector('style')!.textContent = ':root{--ds-primary:#1f6b47}';
+  await vi.waitFor(() => expect(redraw).toHaveBeenCalledTimes(2));
 });
 
 describe('the preview of a chart', () => {
@@ -264,7 +298,9 @@ describe('the preview of a chart', () => {
   it('takes the colours of the generated app', () => {
     expect(paletteOf({ name: 'S', data: [], palette: ['#1', '#2'], color: '#3' })).toEqual(['#1', '#2']);
     expect(paletteOf({ name: 'S', data: [{ name: 'A', value: 1, fill: '#a' }], color: '#3' })).toEqual(['#a']);
-    expect(paletteOf({ name: 'S', data: [], color: '#0088fe' })).toEqual(['#0088fe', '#00C49F', '#FFBB28', '#FF8042', '#A569BD']);
+    expect(paletteOf({ name: 'S', data: [], color: '#aa0055' })).toEqual(['#aa0055']);
+    // What new charts were given is no choice
+    expect(paletteOf({ name: 'S', data: [{ name: 'A', value: 1, fill: '#00C49F' }], color: '#4CAF50' })).toEqual([]);
   });
 });
 

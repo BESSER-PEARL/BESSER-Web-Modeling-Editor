@@ -229,7 +229,7 @@ export const countChart = (cls: ScreenClass, attribute: AttributeMetadata) => {
       'chart-title': `${records} by ${labelInSentence(readableLabel(attribute.name))}`,
       aggregation: 'count',
       'show-legend': false,
-      series: JSON.stringify([{ name: records, 'data-source': cls.value, 'label-field': attribute.id, color: '#2563eb', data: [] }]),
+      series: JSON.stringify([{ name: records, 'data-source': cls.value, 'label-field': attribute.id, data: [] }]),
     },
   };
 };

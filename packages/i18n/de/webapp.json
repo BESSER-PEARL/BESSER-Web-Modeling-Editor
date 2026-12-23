@@ -3229,6 +3229,8 @@
         "endpoint": "Endpunkt (optional)",
         "endpointPlaceholder": "/stats/umsatz?jahr=2025 oder https://… (braucht eine Datenquelle; Standard: die Datensätze der Klasse)",
         "pickColor": "Farbe wählen",
+        "themeColor": "Designfarbe",
+        "useThemeColor": "Designfarbe verwenden",
         "addSeries": "Reihe hinzufügen",
         "chooseField": "Feld wählen",
         "groupByOptions": {
