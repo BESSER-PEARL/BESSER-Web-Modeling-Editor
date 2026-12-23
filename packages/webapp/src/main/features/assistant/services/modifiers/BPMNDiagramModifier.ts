@@ -383,7 +383,8 @@ export class BPMNDiagramModifier implements DiagramModifier {
 
   private modifyNode(model: BESSERModel, m: ModelModification): BESSERModel {
     const target = this.resolveTargetNode(model, m);
-    if (!target) return model;
+    if (!target) return this.modifyContainer(model, m);
+    ModifierHelpers.refuseMove(model, target, m.changes.owner);
 
     const data = target.data;
     const c = m.changes;
@@ -437,6 +438,26 @@ export class BPMNDiagramModifier implements DiagramModifier {
     return model;
   }
 
+  /** modify_node on a lane (as modify_swimlane) or a pool, which can only be renamed. */
+  private modifyContainer(model: BESSERModel, m: ModelModification): BESSERModel {
+    const t = m.target || {};
+    const refs = [t.nodeId, t.swimlaneName, t.poolName, t.nodeName, t.name].filter((ref): ref is string => Boolean(ref));
+    for (const ref of refs) {
+      const lane = this.findLane(model, ref);
+      if (lane) {
+        ModifierHelpers.refuseMove(model, lane, m.changes.owner);
+        return this.modifySwimlane(model, { ...m, target: { swimlaneName: lane.id } });
+      }
+      const pool = this.findPool(model, ref);
+      if (pool) {
+        if (!m.changes.name) throw new Error(`Pool '${pool.data.name}' can only be renamed.`);
+        pool.data.name = m.changes.name;
+        return model;
+      }
+    }
+    throw new Error(`Node '${refs[0] ?? t.stateName ?? t.stateId ?? ''}' not found in the model.`);
+  }
+
   private addFlow(model: BESSERModel, m: ModelModification): BESSERModel {
     const source = this.resolveNode(model, m.changes.source) ?? this.resolveNode(model, m.target.nodeId);
     const target = this.resolveNode(model, m.changes.target);
@@ -480,16 +501,11 @@ export class BPMNDiagramModifier implements DiagramModifier {
     }
     const source = this.resolveNode(model, m.changes.source);
     const target = this.resolveNode(model, m.changes.target);
-    if (source && target) {
-      let removed = false;
-      mm.edges = (mm.edges ?? []).filter((e: BesserEdge) => {
-        if (!removed && e.source === source.id && e.target === target.id) {
-          removed = true;
-          return false;
-        }
-        return true;
-      });
-    }
+    // Unchanged without both ends: `applyChange` tells whether an earlier change removed the flow.
+    if (!source || !target) return model;
+    const doomed = ModifierHelpers.edges(model).find((e) => e.source === source.id && e.target === target.id);
+    if (!doomed) throw new Error(`No flow from '${source.data.name}' to '${target.data.name}'.`);
+    mm.edges = mm.edges.filter((e: BesserEdge) => e !== doomed);
     return model;
   }
 

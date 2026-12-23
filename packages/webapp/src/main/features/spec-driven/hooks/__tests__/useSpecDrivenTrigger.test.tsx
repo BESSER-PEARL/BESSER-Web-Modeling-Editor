@@ -1463,6 +1463,9 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     });
     // The AbortError / loop-exit path must not double-report.
     expect(onRunFinished).toHaveBeenCalledTimes(1);
+    const messages = apiRef.current!.getMessages() as any[];
+    expect(messages.filter((m) => m.content.includes('stopped by user'))).toHaveLength(1);
+    expect(messages.find((m) => m.specDriven)?.specDriven).toMatchObject({ status: 'done', stoppedByUser: true });
   });
 
   it('cancels the run SERVER-SIDE (POST /spec-driven/cancel/{runId}) on abort', async () => {
@@ -1909,6 +1912,7 @@ describe('useSpecDrivenTrigger — failsafe honesty', () => {
       // The old copy blamed the cost/runtime cap even when the real cause
       // was a provider outage or crash — that wording must be gone.
       expect(failsafeMsg.content).not.toContain('exceeded the cost/runtime cap');
+      expect(msgs.some((m) => m.content.includes('stopped by user'))).toBe(false);
       // The failsafe aborts the hung run.
       expect(_mockController.abortCalled).toBe(true);
     } finally {

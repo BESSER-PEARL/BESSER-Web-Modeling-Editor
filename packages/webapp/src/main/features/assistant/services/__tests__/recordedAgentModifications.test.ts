@@ -1,8 +1,8 @@
 /**
- * Object and state-machine modifications exactly as the modeling agent sends
+ * Modifications exactly as the modeling agent sends
  * them (recorded from its structured output, nulls included).
  *
- * Both modifiers read endpoints from `changes.source` / `changes.target`, but
+ * The object and state-machine modifiers read endpoints from `changes.source` / `changes.target`, but
  * the agent puts them on the target (`sourceObject` / `targetObject`,
  * `sourceState` / `targetState`). Every object `add_link` therefore failed,
  * and a state-machine `add_transition` resolved both missing names to the
@@ -10,8 +10,11 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { ClassDiagramModifier } from '../modifiers/ClassDiagramModifier';
+import { ComponentDiagramModifier } from '../modifiers/ComponentDiagramModifier';
 import { ObjectDiagramModifier } from '../modifiers/ObjectDiagramModifier';
 import { StateMachineModifier } from '../modifiers/StateMachineModifier';
+import { UserDiagramModifier } from '../modifiers/UserDiagramModifier';
 
 const SM_CHANGES_NULLS = {
   name: null, stateType: null, entryAction: null, exitAction: null, doActivity: null,
@@ -218,5 +221,118 @@ describe('StateMachineModifier — recorded modifications', () => {
       action: 'remove_transition', target: { transitionId: 't1' }, changes: {},
     } as any);
     expect(result.edges.map((e: any) => e.id)).toEqual(['t0', 't2']);
+  });
+});
+
+/**
+ * The agent sends every field it did not set as null. The modifiers took such a
+ * null for a new value: renaming an association reset both multiplicities to
+ * 1..1, and renaming an attribute dropped its default.
+ */
+describe('fields the agent left null keep what the model holds', () => {
+  const CLASS_CHANGES_NULLS = {
+    name: null, type: null, visibility: null, returnType: null, parameters: null, relationshipType: null,
+    sourceMultiplicity: null, targetMultiplicity: null, roleName: null, className: null, attributes: null,
+    methods: null, isDerived: null, defaultValue: null, isOptional: null, isId: null, isExternalId: null,
+    minValue: null, maxValue: null, isAbstract: null, implementationType: null, code: null,
+    isEnumeration: null, constraint: null, text: null,
+  };
+
+  const company = (): any => ({
+    version: '4.0.0', id: 'c', title: '', type: 'ClassDiagram', assessments: {},
+    nodes: [
+      { id: 'person', type: 'class', position: { x: 0, y: 0 }, width: 220, height: 120, data: {
+        name: 'Person', methods: [],
+        attributes: [{ id: 'qty', name: 'qty', attributeType: 'int', visibility: 'public', defaultValue: '1' }],
+      } },
+      { id: 'company', type: 'class', position: { x: 400, y: 0 }, width: 220, height: 120, data: {
+        name: 'Company', attributes: [], methods: [],
+      } },
+    ],
+    edges: [{
+      id: 'works', type: 'ClassBidirectional', source: 'person', target: 'company', sourceHandle: 'right', targetHandle: 'left',
+      data: { name: 'worksFor', sourceMultiplicity: '1..*', targetMultiplicity: '0..*', sourceRole: 'staff', targetRole: 'employer', points: [] },
+    }],
+  });
+
+  const applyClass = (action: string, target: any, changes: any): any =>
+    new ClassDiagramModifier().applyModification(company(), {
+      action, target, changes: { ...CLASS_CHANGES_NULLS, ...changes },
+    } as any);
+  const relationship = (changes: any) =>
+    applyClass('modify_relationship', { sourceClass: 'Person', targetClass: 'Company' }, changes).edges[0];
+
+  it('renaming a relationship keeps its multiplicities and roles', () => {
+    expect(relationship({ name: 'employedBy' }).data).toMatchObject({
+      name: 'employedBy', sourceMultiplicity: '1..*', targetMultiplicity: '0..*', sourceRole: 'staff', targetRole: 'employer',
+    });
+  });
+
+  it('changing only the type keeps the name, multiplicities and roles', () => {
+    const edge = relationship({ relationshipType: 'Composition' });
+    expect(edge.type).toBe('ClassComposition');
+    expect(edge.data).toMatchObject({
+      name: 'worksFor', sourceMultiplicity: '1..*', targetMultiplicity: '0..*', targetRole: 'employer',
+    });
+  });
+
+  it('changing one multiplicity keeps the other end', () => {
+    expect(relationship({ targetMultiplicity: '1' }).data).toMatchObject({
+      name: 'worksFor', sourceMultiplicity: '1..*', targetMultiplicity: '1', targetRole: 'employer',
+    });
+  });
+
+  it('an empty string still clears a role', () => {
+    expect(relationship({ roleName: '' }).data.targetRole).toBe('');
+  });
+
+  it('renaming an attribute keeps its default value, an empty string clears it', () => {
+    const target = { className: 'Person', attributeName: 'qty' };
+    const row = (changes: any) => applyClass('modify_attribute', target, changes).nodes[0].data.attributes[0];
+    expect(row({ name: 'quantity' })).toMatchObject({ name: 'quantity', defaultValue: '1' });
+    expect(row({ defaultValue: '' }).defaultValue).toBe('');
+  });
+
+  it('changing only the operator of a profile criterion keeps its value', () => {
+    const model: any = {
+      version: '4.0.0', id: 'u', title: '', type: 'UserDiagram', assessments: {}, edges: [],
+      nodes: [{ id: 'p', type: 'UserModelName', position: { x: 0, y: 0 }, width: 200, height: 80, data: {
+        name: 'Adult', className: 'Personal_Information',
+        attributes: [{ id: 'age', name: 'age', attributeOperator: '>=', value: '18' }],
+      } }],
+    };
+    const target = { profileName: 'Adult', attributeName: 'age' };
+    const modify = (changes: any) => () =>
+      new UserDiagramModifier().applyModification(model, { action: 'modify_attribute_value', target, changes } as any) as any;
+    expect(modify({ operator: '>', value: null })().nodes[0].data.attributes[0]).toMatchObject({
+      attributeOperator: '>', value: '18',
+    });
+    expect(modify({ operator: null, value: null })).toThrow(/changes\.value/);
+  });
+
+  it('an object value left null is refused, and never written on a new object', () => {
+    const modifier = new ObjectDiagramModifier();
+    let model: any = { version: '4.0.0', id: 'o', title: '', type: 'ObjectDiagram', assessments: {}, nodes: [], edges: [] };
+    model = modifier.applyModification(model, {
+      action: 'add_object', target: { objectName: 'order1' },
+      changes: { className: 'Order', attributes: [{ name: 'note', type: 'str', value: null }] },
+    } as any);
+    expect(model.nodes[0].data.attributes[0]).not.toHaveProperty('value');
+    expect(() => modifier.applyModification(model, {
+      action: 'modify_attribute_value', target: { objectName: 'order1', attributeName: 'note' }, changes: { value: null },
+    } as any)).toThrow(/changes\.value/);
+  });
+
+  it('a collaboration without a direction gets none, which the backend reads as reciprocal', () => {
+    const agent = (id: string, name: string) => ({
+      id, type: 'component', position: { x: 0, y: 0 }, width: 160, height: 80, data: { name, stereotype: 'solution' },
+    });
+    const result: any = new ComponentDiagramModifier().applyModification(
+      { version: '4.0.0', id: 'k', title: '', type: 'ComponentDiagram', assessments: {}, nodes: [agent('a', 'Planner'), agent('b', 'Coder')], edges: [] } as any,
+      { action: 'add_dependency', target: {}, changes: {
+        source: 'Planner', target: 'Coder', dependencyStereotype: 'collaborates', interfaceBinding: null, collaborationDirection: null,
+      } } as any,
+    );
+    expect(result.edges[0].data).not.toHaveProperty('collaborationDirection');
   });
 });

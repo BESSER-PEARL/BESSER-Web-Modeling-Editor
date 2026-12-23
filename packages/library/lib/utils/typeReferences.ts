@@ -8,27 +8,37 @@ interface ClassifierNode {
   data: Record<string, unknown>
 }
 
-/** A member row whose types equal to `from` say `to` instead. */
+/** The type parts of a member label, a quoted default value or anything else: `: T` runs up to `,`, `=` or `)`. */
+const QUOTED_OR_TYPE = /'[^']*'|"[^"]*"|:(?:\[[^\]]*\]|[^,=)'"[])*/g
+
+/** A member row whose types say `to` instead of `from`, list forms (`list[Genre]`) included. */
 const retypeRow = (
   row: ClassNodeElement,
   from: string,
   to: string
 ): ClassNodeElement => {
+  const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const wholeName = new RegExp(
+    `(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`,
+    "gu"
+  )
+  const retype = (type: string) => type.replace(wholeName, () => to)
+
   const next = { ...row }
-  if (row.attributeType === from) next.attributeType = to
-  if (row.returnType === from) next.returnType = to
+  if (row.attributeType) next.attributeType = retype(row.attributeType)
+  if (row.returnType) next.returnType = retype(row.returnType)
   if (row.parameters) {
     next.parameters = row.parameters.map((p) =>
-      p.parameterType === from ? { ...p, parameterType: to } : p
+      p.parameterType
+        ? { ...p, parameterType: retype(p.parameterType) }
+        : p
     )
   }
   // Assistant and imported rows keep the types in the name:
   // `+ find(genre: Genre): Genre`.
   if (row.name?.includes(":")) {
-    const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-    next.name = row.name.replace(
-      new RegExp(`(:\\s*)${escaped}(?=\\s*(?:[,)=]|$))`, "g"),
-      (_, colon: string) => colon + to
+    next.name = row.name.replace(QUOTED_OR_TYPE, (part) =>
+      part.startsWith(":") ? retype(part) : part
     )
   }
   return next
