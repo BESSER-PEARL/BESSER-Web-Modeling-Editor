@@ -1,10 +1,13 @@
 import type { Component } from 'grapesjs';
 import { getClassOptions } from '../diagram-helpers';
+import { resolveClassId } from '../utils/chartBinding';
 import type { ClassMetadata } from '../utils/classBindingHelpers';
 import { readableLabel } from '../utils/displayNames';
 
-/** Offer the classes of the project as data source of a component. */
+/** Offer the classes of the project as data source of a component. One stored by its name is stored by its id. */
 export function offerClasses(component: Component): void {
+  const classId = resolveClassId(component.getAttributes()['data-source']);
+  if (classId) component.addAttributes({ 'data-source': classId });
   const options = getClassOptions().map(({ value, label }) => ({ id: value, label }));
   component.getTrait('data-source')?.set('options', options);
 }

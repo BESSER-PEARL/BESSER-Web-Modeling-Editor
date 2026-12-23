@@ -1,6 +1,7 @@
 import type { Component, Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
 import { getClassMetadata, getClassOptions, getElementNameById, getEndsByClassId, isKindOf } from '../diagram-helpers';
+import { resolveClassId } from './chartBinding';
 import { parseConditions } from './conditions';
 import { labelInSentence, readableLabel } from './displayNames';
 import { getFieldOptions } from './fieldOptions';
@@ -106,6 +107,8 @@ interface SettingTrait {
 export function bindTraits(component: Component, traits: SettingTrait[], onClassChange: (classId: string) => void): void {
   const attributes: Record<string, unknown> = { ...component.get('attributes') };
   const properties: Record<string, unknown> = {};
+  // Imported code and the assistant can name the class; everything here looks it up by its id
+  attributes['data-source'] = resolveClassId(attributes['data-source'] as string) ?? attributes['data-source'];
   traits.forEach((trait) => {
     const { name, value } = trait;
     attributes[name] ??= value === NONE ? undefined : value;
