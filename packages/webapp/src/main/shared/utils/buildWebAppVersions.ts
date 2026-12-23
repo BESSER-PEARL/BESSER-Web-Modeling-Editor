@@ -39,8 +39,8 @@ export type PageVariant = {
   snapshot: PageSnapshot;
 };
 
-const VARIANT_FIELD = 'besserPageVariants';
-const BASE_SNAPSHOT_FIELD = 'besserBaseSnapshot';
+export const VARIANT_FIELD = 'besserPageVariants';
+export const BASE_SNAPSHOT_FIELD = 'besserBaseSnapshot';
 
 /** Selection mode chosen in the Web App generation dialog. */
 export type WebAppVersionMode = 'base' | 'profile' | 'all';

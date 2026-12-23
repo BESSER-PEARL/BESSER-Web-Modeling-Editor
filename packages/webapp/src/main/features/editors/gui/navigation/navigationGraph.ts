@@ -1,14 +1,15 @@
 import type { Component, Page } from 'grapesjs';
+import { isRecordPage, pageRoute, startPage } from '../utils/pageUtils';
+import { isLink, isShell, linkResolver, liveContent, routeKey, type PageNode } from './pageLinks';
 
 /**
  * Reads the links between the pages of a GUI (no-code) diagram, the way the
- * BESSER GUI processor turns them into navigation:
+ * generated app follows them:
  *   - a button whose action is `navigate` targets a page by id
  *     (`target-screen`, optionally `page:`-prefixed), or else by page name;
- *   - an `<a href="/route">` targets the page whose route matches. The
- *     generated app routes a page at `/` + its lowercased name (spaces as
- *     hyphens), ignoring any custom route set in the Pages panel, and treats
- *     the first page as the start page; `/` is the start page.
+ *   - a link targets the page its `data-navigate-to` names, or else the page of
+ *     its href; `/` is the start page;
+ *   - a table, a card list or a form opens the page set in its settings.
  * Links inside a nav, header or footer band are the app shell, repeated on
  * every page, so they are reported apart from in-page links.
  */
@@ -18,6 +19,8 @@ export interface NavPage {
   name: string;
   route: string;
   isStart: boolean;
+  /** Shows one record: it is opened from a list, not by a link. */
+  showsRecord: boolean;
   /** Fewest clicks from the start page; null when no link reaches it. */
   depth: number | null;
 }
@@ -40,44 +43,11 @@ export interface NavigationGraph {
   links: NavLink[];
 }
 
-const SHELL_CLASSES = ['ds-nav', 'assistant-nav-header', 'ds-footer', 'assistant-footer'];
-const SHELL_TAGS = ['nav', 'header', 'footer'];
 /** Component types and tag the GUI processor parses as buttons (processor.py button parser). */
 const BUTTON_TYPES = ['button', 'action-button'];
 
-const isShell = (comp: Component): boolean => {
-  const tag = String(comp.get('tagName') || '').toLowerCase();
-  return SHELL_TAGS.includes(tag) || comp.getClasses().some((c: string) => SHELL_CLASSES.includes(c));
-};
-
-/** `/` + lowercased name, spaces as hyphens: the route the GUI processor gives a page. */
-export const routeFromName = (name: string): string => '/' + name.toLowerCase().split(' ').join('-');
-
-/** A comparable in-app route for an href, or null when it is not one (external, mailto, in-page anchor, empty). */
-export const routeKey = (href: unknown): string | null => {
-  let h = String(href ?? '').trim();
-  if (!h || /^[a-z][a-z0-9+.-]*:/i.test(h) || h.startsWith('//')) return null;
-  if (h.startsWith('#/')) h = h.slice(1);
-  else if (h.startsWith('#')) return null;
-  h = h.split(/[?#]/)[0];
-  if (!h.startsWith('/')) h = '/' + h;
-  return (h.replace(/\/+$/, '') || '/').toLowerCase();
-};
-
-const textOf = (comp: Component): string => {
-  if (comp.get('type') === 'textnode') return String(comp.get('content') || '');
-  let text = String(comp.get('content') || '');
-  comp.components().forEach((child: Component) => {
-    text += ' ' + textOf(child);
-  });
-  return text;
-};
-
-const labelOf = (comp: Component): string => {
-  const attrs = comp.getAttributes();
-  const text = textOf(comp).replace(/\s+/g, ' ').trim();
-  return (comp.get('button-label') || text || attrs.title || attrs['aria-label'] || '').toString().trim();
-};
+const labelOf = (node: PageNode): string =>
+  String(node.raw.get('button-label') || node.text || node.attributes.title || node.attributes['aria-label'] || '').trim();
 
 /** The first value set among the component's own props, then its attributes. */
 const propOrAttr = (comp: Component, keys: string[]): string | undefined => {
@@ -87,25 +57,40 @@ const propOrAttr = (comp: Component, keys: string[]): string | undefined => {
 };
 
 export function buildNavigationGraph(pages: Page[]): NavigationGraph {
-  const navPages: NavPage[] = pages.map((page, index) => {
-    const name = page.getName() || page.getId();
-    return { id: page.getId(), name, route: routeFromName(name), isStart: index === 0, depth: null };
-  });
+  const start = startPage(pages);
+  const navPages: NavPage[] = pages.map((page) => ({
+    id: page.getId(),
+    name: page.getName() || page.getId(),
+    route: pageRoute(page),
+    isStart: page === start,
+    showsRecord: isRecordPage(page),
+    depth: null,
+  }));
 
-  const byRoute = new Map(navPages.map((p) => [routeKey(p.route)!, p.id]));
-  if (navPages.length) byRoute.set('/', navPages[0].id);
+  const pageOf = linkResolver(pages);
   const byId = new Set(navPages.map((p) => p.id));
   const byName = new Map(navPages.map((p) => [p.name, p.id]));
 
   const links: NavLink[] = [];
   pages.forEach((page) => {
     const fromPageId = page.getId();
-    const walk = (comp: Component, inShell: boolean) => {
-      const shell = inShell || isShell(comp);
-      const tag = String(comp.get('tagName') || '').toLowerCase();
-      const type = String(comp.get('type') || '');
+    const walk = (node: PageNode, inShell: boolean) => {
+      const comp: Component = node.raw;
+      const shell = inShell || isShell(node);
+      const opened = propOrAttr(comp, ['row-screen', 'data-success-screen']);
+      if (opened) {
+        links.push({
+          fromPageId,
+          toPageId: pageOf({ 'data-navigate-to': opened })?.getId() ?? null,
+          target: opened.replace(/^page:/, ''),
+          label: propOrAttr(comp, ['chart-title', 'title']) ?? comp.getName(),
+          kind: 'button',
+          inShell: shell,
+          componentId: comp.getId(),
+        });
+      }
 
-      if (BUTTON_TYPES.includes(type) || tag === 'button') {
+      if (BUTTON_TYPES.includes(node.type) || node.tag === 'button') {
         const screen = propOrAttr(comp, ['target-screen', 'data-target-screen']);
         const action = propOrAttr(comp, ['action-type', 'data-action-type']);
         if (screen && (!action || action === 'navigate')) {
@@ -114,36 +99,36 @@ export function buildNavigationGraph(pages: Page[]): NavigationGraph {
             fromPageId,
             toPageId: byId.has(id) ? id : byName.get(screen) ?? null,
             target: id,
-            label: labelOf(comp),
+            label: labelOf(node),
             kind: 'button',
             inShell: shell,
             componentId: comp.getId(),
           });
         }
-      } else if (tag === 'a' || type === 'link' || type === 'link-button') {
+      } else if (isLink(node)) {
         const href = propOrAttr(comp, ['href', 'data-href']);
-        const key = routeKey(href);
-        if (key) {
+        const target = pageOf({ ...node.attributes, href });
+        if (target || routeKey(href)) {
           links.push({
             fromPageId,
-            toPageId: byRoute.get(key) ?? null,
-            target: String(href).trim(),
-            label: labelOf(comp),
+            toPageId: target?.getId() ?? null,
+            target: String(href ?? '').trim(),
+            label: labelOf(node),
             kind: 'link',
             inShell: shell,
             componentId: comp.getId(),
           });
         }
       }
-      comp.components().forEach((child: Component) => walk(child, shell));
+      node.children.forEach((child) => walk(child, shell));
     };
-    walk(page.getMainComponent(), false);
+    walk(liveContent(page).root, false);
   });
 
   // Breadth-first from the start page over every working link.
-  if (navPages.length) {
-    const depth = new Map<string, number>([[navPages[0].id, 0]]);
-    const queue = [navPages[0].id];
+  if (start) {
+    const depth = new Map<string, number>([[start.getId(), 0]]);
+    const queue = [start.getId()];
     while (queue.length) {
       const from = queue.shift()!;
       links.forEach((l) => {
@@ -165,3 +150,7 @@ export function buildNavigationGraph(pages: Page[]): NavigationGraph {
 export const shellTargets = (graph: NavigationGraph): string[] => [
   ...new Set(graph.links.filter((l) => l.inShell && l.toPageId).map((l) => l.toPageId!)),
 ];
+
+/** The links and buttons that lead nowhere once a page is deleted: all but its links in the menus, which go with it. */
+export const linksLeftBy = (graph: NavigationGraph, pageId: string): NavLink[] =>
+  graph.links.filter((l) => l.toPageId === pageId && l.fromPageId !== pageId && !(l.kind === 'link' && l.inShell));
