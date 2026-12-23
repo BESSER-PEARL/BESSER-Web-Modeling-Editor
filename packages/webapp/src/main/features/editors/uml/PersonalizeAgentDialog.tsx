@@ -19,6 +19,7 @@ import { UMLDiagramType } from '@besser/wme';
 import { isUMLModel } from '../../../shared/types/project';
 import { ApiError } from '../../../shared/api/api-client';
 import { transformAgentModelJson } from '../../../shared/api/conversion';
+import { describeAiRefusal } from '../../../shared/services/errors/describeAiRefusal';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
@@ -172,7 +173,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
       } catch (err) {
         if (err instanceof ApiError) {
           trackFailure('agent_config_action_failed', err, { action: 'save', reason: 'request' });
-          reportError(t('personalize.transformFailed', { message: err.message }));
+          reportError(t('personalize.transformFailed', { message: describeAiRefusal(err) ?? err.message }));
           return;
         }
         if (err instanceof DOMException && err.name === 'TimeoutError') {
