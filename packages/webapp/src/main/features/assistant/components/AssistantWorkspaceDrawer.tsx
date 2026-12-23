@@ -787,6 +787,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
           18px from the bottom puts its centre on that button's centre line. */}
       <div
         ref={pillRowRef}
+        data-floats-over-canvas
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-[18px] z-[45] flex',
           pillPlacement ? 'justify-start' : 'justify-center',

@@ -4,6 +4,12 @@ import { getAgentOptions } from '../diagram-helpers';
 import i18n from '@/main/shared/i18n';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
+/** The agents to choose from; a project without agents says so. */
+const agentChoices = () => {
+  const agents = getAgentOptions();
+  return agents.length ? agents : [{ value: '', label: i18n.t('editors.gui.agentPreview.noAgent') }];
+};
+
 /**
  * Build agent component props from attributes
  */
@@ -149,7 +155,7 @@ const AgentComponentPreview: React.FC<{
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-            {i18n.t('editors.gui.agentPreview.selectAgent')}
+            {i18n.t(getAgentOptions().length ? 'editors.gui.agentPreview.selectAgent' : 'editors.gui.agentPreview.noAgent')}
           </div>
         )}
       </div>
@@ -209,17 +215,16 @@ export const registerAgentComponent = (editor: any) => {
         // Define traits for the agent component
         const agentOptions = getAgentOptions();
 
-        // Preserve any previously-bound agent name (e.g. when reloading a saved
-        // project that contains multiple agents). If the existing value is no
-        // longer in the list — the agent was deleted or renamed — fall back to
-        // the first available option so the dropdown never shows a phantom
-        // selection.
+        // Keep the bound agent of a saved project. A new widget, or one whose
+        // agent was deleted or renamed, gets the first agent of the project.
         const existingAttrs = this.get('attributes') || {};
         const existingAgentName = existingAttrs['agent-name'];
         const defaultAgentValue =
           existingAgentName && agentOptions.some((o) => o.value === existingAgentName)
             ? existingAgentName
             : agentOptions[0]?.value ?? '';
+
+        this.set('attributes', { ...existingAttrs, 'agent-name': defaultAgentValue });
 
         traits.reset([
           {
@@ -228,7 +233,7 @@ export const registerAgentComponent = (editor: any) => {
             name: 'agent-name',
             value: defaultAgentValue,
             changeProp: 1,
-            options: agentOptions,
+            options: agentChoices(),
           },
           {
             type: 'text',
@@ -276,16 +281,14 @@ export const registerAgentComponent = (editor: any) => {
         // Update agent-name trait with fresh agent options
         const agentNameTrait = traits.where({ name: 'agent-name' })[0];
         if (agentNameTrait) {
-          const updatedOptions = getAgentOptions();
-          agentNameTrait.set('options', updatedOptions);
+          agentNameTrait.set('options', agentChoices());
         }
 
         // Refresh options when project changes
         this.__onComponentChange = () => {
           setTimeout(() => {
-            const updatedOptions = getAgentOptions();
             if (agentNameTrait) {
-              agentNameTrait.set('options', updatedOptions);
+              agentNameTrait.set('options', agentChoices());
             }
           }, 100);
         };
