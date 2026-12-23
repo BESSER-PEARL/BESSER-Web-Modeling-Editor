@@ -108,7 +108,7 @@ export const TableComponent: React.FC<TableComponentProps> = ({
             {t('editors.table.search')}
           </span>
         )}
-        <button type="button" style={buttonStyle}>{t('editors.table.downloadCsv')}</button>
+        <button type="button" style={{ ...buttonStyle, color: 'var(--ds-muted, #475569)' }}>{t('editors.table.downloadCsv')}</button>
         {actionButtons && (
           <button
             type="button"
