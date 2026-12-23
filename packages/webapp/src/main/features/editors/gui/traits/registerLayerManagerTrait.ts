@@ -1,6 +1,8 @@
 
-import { getAttributeOptionsByClassId, getClassOptions } from '../diagram-helpers';
+import { getClassOptions } from '../diagram-helpers';
 import i18n from '@/main/shared/i18n';
+import { resolveClassId } from '../utils/chartBinding';
+import { FieldOption, getFieldOptions } from '../utils/fieldOptions';
 
 // Types for GrapesJS editor and component (minimal, for this file)
 type GrapesJSEditor = any;
@@ -71,23 +73,16 @@ export function parseLayers(raw: unknown): LayerItem[] {
   }
 }
 
-/**
- * Resolve a stored layer reference against a list of `{ value, label }` options.
- *
- * Edits made in this panel store option *values* (diagram element ids), but a
- * model imported from BUML carries plain *names* — the backend's
- * `_parse_map_layer` accepts both. So when the stored string matches no option
- * value, fall back to matching an option label, and return that option's id so
- * the select shows the right entry.  Returns '' when nothing matches (the
- * "— none —" entry), which is also the case while no class diagram is loaded.
- */
-function resolveOptionValue(
-  options: Array<{ value: string; label: string }>,
-  stored: string | undefined,
-): string {
-  if (!stored) return '';
-  if (options.some(opt => opt.value === stored)) return stored;
-  return options.find(opt => opt.label === stored)?.value ?? '';
+const NUMERIC_FIELDS = ['latitudeField', 'longitudeField', 'weightField', 'valueField'];
+
+const COORDINATE_NAMES = { latitudeField: /^lat(itude)?$/i, longitudeField: /^(lng|lon|long|longitude)$/i };
+
+/** Choose the coordinates of a class that calls them latitude and longitude; a field that was chosen stays. */
+export function preselectCoordinates(layer: LayerItem, fields: FieldOption[]): void {
+  if (!getFieldsForType(layer.type).includes('latitudeField')) return;
+  (['latitudeField', 'longitudeField'] as const).forEach((key) => {
+    layer[key] ||= fields.find(({ path, isNumeric }) => isNumeric && COORDINATE_NAMES[key].test(path))?.value;
+  });
 }
 
 /**
@@ -165,7 +160,7 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           row.className = 'series-row';
           row.style.cssText = 'padding:8px 0 4px;border-bottom:1px solid #e9ecef;';
 
-          // ── Row header: name input + type select + remove button ──
+          // ── Row header: name input + remove button ──
           const header = document.createElement('div');
           header.style.cssText = 'display:flex;align-items:center;gap:6px;margin-bottom:6px;';
 
@@ -182,8 +177,8 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           });
 
           const typeSelect = document.createElement('select');
-          typeSelect.style.cssText =
-            'flex:0 0 auto;font-size:12px;border:1px solid #ccc;border-radius:4px;padding:3px 4px;';
+          typeSelect.setAttribute('aria-label', i18n.t('editors.gui.layerManager.layerType'));
+          typeSelect.style.cssText = 'width:100%;margin:2px 0 6px;font-size:12px;';
           LAYER_TYPES.forEach(lt => {
             const opt = document.createElement('option');
             opt.value = lt.value;
@@ -200,6 +195,7 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
             layer.weightField    = undefined;
             layer.geojsonField   = undefined;
             layer.valueField     = undefined;
+            preselectCoordinates(layer, getFieldOptions(resolveClassId(layer.dataSource), { related: false }));
             update();
           });
 
@@ -214,9 +210,9 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           });
 
           header.appendChild(nameInput);
-          header.appendChild(typeSelect);
           header.appendChild(removeBtn);
           row.appendChild(header);
+          row.appendChild(typeSelect);
 
           // ── Data source select ──
           const dsLabel = document.createElement('label');
@@ -232,7 +228,7 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           dsSelect.appendChild(dsBlank);
 
           // An imported model stores the class NAME, the editor stores its id.
-          const selectedClassId = resolveOptionValue(classOptions, layer.dataSource);
+          const selectedClassId = resolveClassId(layer.dataSource);
           classOptions.forEach(opt => {
             const o = document.createElement('option');
             o.value = opt.value;
@@ -250,6 +246,7 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
             layer.weightField    = undefined;
             layer.geojsonField   = undefined;
             layer.valueField     = undefined;
+            preselectCoordinates(layer, getFieldOptions(resolveClassId(layer.dataSource), { related: false }));
             update();
           });
 
@@ -259,12 +256,7 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           // ── Conditional field selects (determined by layer type) ──
           const activeFields = getFieldsForType(layer.type || 'points');
 
-          let attrOptions: Array<{ value: string; label: string }> = [];
-          if (selectedClassId) {
-            try {
-              attrOptions = getAttributeOptionsByClassId(selectedClassId);
-            } catch (_) { /* no class loaded */ }
-          }
+          const attrOptions = getFieldOptions(selectedClassId, { related: false });
 
           activeFields.forEach(fieldKey => {
             const fLabel = document.createElement('label');
@@ -281,8 +273,11 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
             fSelect.appendChild(blankOpt);
 
             // Same id-or-name resolution as the data source above.
-            const selectedFieldId = resolveOptionValue(attrOptions, (layer as any)[fieldKey]);
-            attrOptions.forEach(opt => {
+            const stored = (layer as any)[fieldKey];
+            const selectedFieldId = attrOptions.find(({ value, path }) => value === stored || path === stored)?.value;
+            attrOptions.filter(({ value, isNumeric }) =>
+              isNumeric || !NUMERIC_FIELDS.includes(fieldKey) || value === selectedFieldId,
+            ).forEach(opt => {
               const o = document.createElement('option');
               o.value = opt.value;
               o.textContent = opt.label;

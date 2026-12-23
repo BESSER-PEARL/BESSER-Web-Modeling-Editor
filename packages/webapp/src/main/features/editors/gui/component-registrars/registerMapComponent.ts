@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client';
 // styled from the build output instead of a runtime CDN request.
 import leafletCss from 'leaflet/dist/leaflet.css?inline';
 import { MapConfig } from '../configs/mapConfig';
+import { getElementNameById } from '../diagram-helpers';
 import registerLayerManagerTrait, { parseLayers } from '../traits/registerLayerManagerTrait';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
@@ -42,8 +43,17 @@ const buildMapProps = (attrs: Record<string, any>, config: MapConfig): any => ({
   latitude: readNumber(attrs['map-latitude'], config.defaultLatitude),
   longitude: readNumber(attrs['map-longitude'], config.defaultLongitude),
   zoom: readNumber(attrs['map-zoom'], DEFAULT_ZOOM),
-  layers: parseLayers(attrs['map-layers']),
+  layers: parseLayers(attrs['map-layers'])
+    .map((layer) => ({ ...layer, dataSource: getElementNameById(layer.dataSource ?? '') ?? layer.dataSource })),
 });
+
+/** Whether the app's map opens on its data: as set, else while nobody chose a centre or a zoom. */
+const fitsToData = (attrs: Record<string, any>, config: MapConfig): boolean => {
+  const set = attrs['fit-to-data'];
+  if (set !== undefined && set !== '') return set === true || set === 'true';
+  const { latitude, longitude, zoom } = buildMapProps(attrs, config);
+  return latitude === config.defaultLatitude && longitude === config.defaultLongitude && zoom === DEFAULT_ZOOM;
+};
 
 /**
  * Register the Map component in the GrapesJS editor.
@@ -61,7 +71,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
   // correctly on first drop even before the user opens the sidebar.
   const traitAttributes: Record<string, any> = { class: `${config.id}-component` };
   if (Array.isArray(config.traits)) {
-    config.traits.forEach(trait => {
+    config.traits.filter(trait => trait.value !== undefined).forEach(trait => {
       traitAttributes[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
     });
   }
@@ -87,7 +97,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
         if (Array.isArray(config.traits)) {
           const attrs = this.get('attributes') || {};
           let changed = false;
-          config.traits.forEach(trait => {
+          config.traits.filter(trait => trait.value !== undefined).forEach(trait => {
             if (attrs[trait.name] === undefined || attrs[trait.name] === null) {
               attrs[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
               changed = true;
@@ -115,6 +125,12 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
             });
           });
         }
+
+        this.set('fit-to-data', fitsToData(this.get('attributes') || {}, config), { silent: true });
+        // Who chooses a centre or a zoom wants to see it; the setting shows that and can be turned on again.
+        this.on('change:map-latitude change:map-longitude change:map-zoom', () => {
+          if (this.get('attributes')?.['fit-to-data'] === undefined) this.set('fit-to-data', false);
+        });
 
         // Also re-render when the layer-manager trait fires its change event directly
         // (the custom trait type writes to component.addAttributes, which updates
