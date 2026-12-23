@@ -67,6 +67,13 @@ describe('useGenerateCode failures', () => {
     expect(outcome).toEqual({ ok: false, error: 'settings: Field required', cause: expect.any(ApiError) });
   });
 
+  it('explains a server without GitHub sign-in (403), not the bare status', async () => {
+    vi.stubGlobal('fetch', errorResponse(403, { detail: 'Set BESSER_SERVER_AI_ALLOW_ANONYMOUS=true.' }));
+    const outcome = await generate();
+    expect(outcome).toMatchObject({ ok: false, error: expect.stringContaining('BESSER_SERVER_AI_ALLOW_ANONYMOUS') });
+    expect(outcome).toMatchObject({ error: expect.not.stringContaining('HTTP error') });
+  });
+
   it('reports unavailable read-aloud audio (409) without a toast, so the caller can offer to go on without it', async () => {
     vi.stubGlobal('fetch', errorResponse(409, { detail: 'No OpenAI API key is configured' }));
     const outcome = await generate();

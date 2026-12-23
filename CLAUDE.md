@@ -250,7 +250,7 @@ carry the call: the SSE streams and their events-page fallback (`sseClient`, `sp
 `keepalive`/`sendBeacon` calls (telemetry, run cancel), GitHub sign-in and star calls (they must not get the
 client's timeout or 401 session event), raw.githubusercontent.com files, and the editor's own Node rate limiter (`rateLimit`). Routes that can use the server's
 AI key (generation, GUI and agent personalization) send a signed-in user's GitHub session through `withGitHubSession`
-(`shared/api/githubSession.ts`); their callers explain a 401, 413 or 429 with `describeAiRefusal`
+(`shared/api/githubSession.ts`); their callers explain a 401, 403, 413 or 429 with `describeAiRefusal`
 (`shared/services/errors/`). Backend URL is hardcoded to `http://localhost:9000/besser_api` in dev, `BACKEND_URL`
 in production. Backend endpoint or shape changes must be mirrored in `shared/api/` and the spec-driven SSE client.
 

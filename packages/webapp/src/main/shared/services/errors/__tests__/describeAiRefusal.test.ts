@@ -34,6 +34,15 @@ describe('describeAiRefusal', () => {
     expect(describeAiRefusal(refusal(429))).toMatch(/limit for AI requests/);
   });
 
+  it('names the setting when the server has no GitHub sign-in (403)', () => {
+    const detail = 'Its operator can set BESSER_SERVER_AI_ALLOW_ANONYMOUS=true to offer it without.';
+    const text = describeAiRefusal(new ApiError(403, detail, detail));
+    expect(text).toMatch(/BESSER_SERVER_AI_ALLOW_ANONYMOUS/);
+    expect(text).not.toMatch(/Sign in to GitHub/);
+    // Any other 403 (a proxy's, a deploy that is switched off) is not about the server's AI key.
+    expect(describeAiRefusal(refusal(403))).toBeUndefined();
+  });
+
   it("uses the user's language", async () => {
     await i18n.changeLanguage('fr');
     expect(describeAiRefusal(refusal(401))).toMatch(/Connectez-vous à GitHub/);
