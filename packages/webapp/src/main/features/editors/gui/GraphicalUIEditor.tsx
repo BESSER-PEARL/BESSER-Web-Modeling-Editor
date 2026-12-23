@@ -10,7 +10,7 @@ import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
 import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
-import { CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents } from './registerAllComponents';
+import { CANVAS_CSS, CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents } from './registerAllComponents';
 import { BINDING_SETTINGS, isDataBindable, removeUnusedBinding } from './utils/dataBinding';
 import { ensureDesignSystemStyles } from './designSystem';
 import { addImageFiles, listEmbeddedImages, withoutEmbeddedAssets } from './setup/embeddedImages';
@@ -637,6 +637,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     telemetry: false,
     components: '', // Empty initially - pages will load default content
 
+    canvasCss: CANVAS_CSS,
     canvas: {
       styles: CANVAS_STYLES,
       scripts: [],

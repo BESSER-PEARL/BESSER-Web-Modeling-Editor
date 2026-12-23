@@ -26,7 +26,10 @@ describe('script on the GUI canvas', () => {
     render(<Provider store={store}>{editor}</Provider>);
     await waitFor(() => expect(init).toHaveBeenCalled());
 
-    const canvas = init.mock.calls[0][0]!.canvas as { frameContent?: string };
+    const config = init.mock.calls[0][0]!;
+    // GrapesJS empties the head of the canvas document, so a <style> there would be lost
+    expect(config.canvasCss).toContain('details::details-content { content-visibility: visible;');
+    const canvas = config.canvas as { frameContent?: string };
     const frame = new DOMParser().parseFromString(canvas.frameContent ?? '', 'text/html');
     expect(frame.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content')).toBe("script-src 'none'");
     expect(frame.compatMode).toBe('CSS1Compat');

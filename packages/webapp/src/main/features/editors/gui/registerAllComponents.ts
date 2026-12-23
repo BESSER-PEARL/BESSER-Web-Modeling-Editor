@@ -19,16 +19,19 @@ import { setupGuiCurrency } from './setup/setupGuiCurrency';
 import registerColumnsManagerTrait from './traits/registerColumnsManagerTrait';
 import { registerConditionTrait } from './traits/conditionTrait';
 
-// A folded section (<details>) shows its content on the canvas, where it is edited
-const OPEN_DETAILS = 'details::details-content { content-visibility: visible; block-size: auto; }';
-
 /**
  * Document of the canvas iframe. A project file can hold script in many places (on* attributes, `script`,
  * text HTML, javascript: URLs, srcdoc), and the canvas is same-origin with the editor, so none may run there.
  * BESSER's own components are rendered from the editor page and are not affected.
  */
 export const CANVAS_FRAME_CONTENT =
-  `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="script-src 'none'"><style>${OPEN_DETAILS}</style>`;
+  `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="script-src 'none'">`;
+
+/**
+ * `canvasCss`: a folded section (<details>) shows its content on the canvas, where it is edited. Not part of the
+ * document above, whose head GrapesJS empties.
+ */
+export const CANVAS_CSS = 'details::details-content { content-visibility: visible; block-size: auto; }';
 
 /**
  * Stylesheets of the canvas: the base every page is drawn on (the same as in the generated app), and the design
