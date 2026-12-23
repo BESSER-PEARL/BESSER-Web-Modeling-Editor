@@ -63,8 +63,9 @@ export function useStorageSync(): void {
       }
       lastSyncedRevisionRef.current = currentRevision;
 
-      // Re-read the active project from localStorage
-      const projectId = currentProjectId;
+      // Re-read the active project from localStorage. The id comes from the store: an editor that saves while it
+      // unmounts calls this before the hook has rendered with the new project.
+      const projectId = selectProjectId(store.getState());
       if (!projectId) return;
 
       const fresh = ProjectStorageRepository.loadProject(projectId);
@@ -74,7 +75,7 @@ export function useStorageSync(): void {
     });
 
     return unsubscribe;
-  }, [dispatch, currentProjectId]);
+  }, [dispatch, store]);
 
   // ── 2. Cross-tab sync (browser `storage` event) ──────────────────────
 
