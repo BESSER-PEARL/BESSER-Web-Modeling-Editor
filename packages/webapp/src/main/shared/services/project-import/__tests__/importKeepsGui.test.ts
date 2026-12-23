@@ -7,6 +7,7 @@ import { createDefaultProject, getActiveDiagram, type BesserProject } from '../.
 import { buildProjectExportEnvelope } from '../../../utils/projectExportUtils';
 import { ProjectStorageRepository } from '../../storage/ProjectStorageRepository';
 import { importProjectFromJson, storeRepoModelAsProject } from '../projectImport';
+import { withRunClassDiagram } from '../runClassDiagram';
 
 const screens = (text: string) => ({
   pages: [{ id: 'home', name: 'Home', frames: [{ component: { type: 'wrapper', components: [{ type: 'text', content: text }] } }] }],
@@ -52,5 +53,15 @@ describe('importing a project and its GUI diagram', () => {
     const pulled = storeRepoModelAsProject(buildProjectExportEnvelope(project), project.id);
 
     expect(shownScreens(pulled)).toContain('Shop screen');
+  });
+
+  it("keeps the screens when a run's class diagram is taken", () => {
+    const project = projectWithScreens('Shop');
+    ProjectStorageRepository.saveProject(project);
+    const runExport = { ...project, diagrams: { ...project.diagrams, GUINoCodeDiagram: [] } };
+
+    const updated = storeRepoModelAsProject(withRunClassDiagram(project, runExport), project.id);
+
+    expect(shownScreens(updated)).toContain('Shop screen');
   });
 });
