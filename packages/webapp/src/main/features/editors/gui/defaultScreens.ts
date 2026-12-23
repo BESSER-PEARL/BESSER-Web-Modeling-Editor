@@ -1,6 +1,9 @@
 import type { Editor } from 'grapesjs';
+import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
+import { recordDiagramUpdate } from '../../../shared/traceability/traceStore';
+import { getReferencedDiagram } from '../../../shared/types/project';
 import { getMethodsByClassId, type MethodMetadata } from './diagram-helpers';
-import { labelInSentence, readableLabel } from './utils/displayNames';
+import { appDisplayName, labelInSentence, readableLabel } from './utils/displayNames';
 import { defaultTableColumns } from './utils/tableColumns';
 
 /**
@@ -34,6 +37,9 @@ export const DEFAULT_SCREENS_CSS = `
   .screen-intro { margin-bottom: 20px; }
 }
 `;
+
+/** Class of the header that shows the app's name. Its `appName` property is the name the editor last wrote there. */
+const APP_NAME_CLASS = 'screen-app-name';
 
 interface ClassOption {
   /** Id of the class node. */
@@ -117,7 +123,7 @@ function screenComponents(classes: ClassOption[], index: number, appName: string
         tagName: 'nav',
         classes: ['screen-nav'],
         components: [
-          text('h2', 'screen-app-name', appName),
+          { ...text('h2', APP_NAME_CLASS, appName), appName },
           {
             tagName: 'div',
             classes: ['screen-links'],
@@ -253,3 +259,107 @@ async function initializePageComponents(editor: Editor, page: any, classId: stri
     console.warn('[Auto-Generate] Could not trigger component initialization:', e);
   }
 }
+
+/** Page fields that hold other versions of the page (its base and its personalized ones), as JSON text. */
+const PAGE_VERSION_FIELDS = ['besserPageVariants', 'besserBaseSnapshot'];
+
+const APP_RENAMED_EVENT = 'wme:app-renamed';
+
+interface AppRename {
+  /** The GUI diagram whose app is renamed. */
+  diagramId: string;
+  from: string;
+  to: string;
+}
+
+/**
+ * Carry a project's new name into the headers of its default screens. Call it before the project itself is renamed.
+ * A header whose text is no longer the one the editor wrote was edited by the user, and stays as it is.
+ */
+export function renameAppInScreens(projectId: string, projectName: string): void {
+  const project = ProjectStorageRepository.loadProject(projectId);
+  if (!project) return;
+  const renames: AppRename[] = [];
+  let changed = false;
+  for (const diagram of project.diagrams.GUINoCodeDiagram) {
+    const classTitle = getReferencedDiagram(project, diagram, 'ClassDiagram')?.title;
+    const rename = { diagramId: diagram.id, from: appDisplayName(project.name, classTitle), to: appDisplayName(projectName, classTitle) };
+    renames.push(rename);
+    const previous = diagram.model;
+    const model = structuredClone(previous);
+    if (!renameHeaders(model, rename)) continue;
+    diagram.model = model;
+    diagram.lastUpdate = new Date().toISOString();
+    recordDiagramUpdate(project, 'GUINoCodeDiagram', diagram, previous, model, 'user');
+    changed = true;
+  }
+  if (changed) ProjectStorageRepository.saveProject(project);
+  // An open GUI editor holds its own copy, which its next save would write back.
+  renames.forEach((detail) => window.dispatchEvent(new CustomEvent<AppRename>(APP_RENAMED_EVENT, { detail })));
+}
+
+/** Keep the headers of the GUI open in `editor` on the project's name. Returns the function that stops it. */
+export function followAppName(editor: Editor, diagramId: string | null): () => void {
+  const onRenamed = (event: Event) => {
+    const rename = (event as CustomEvent<AppRename>).detail;
+    if (rename.diagramId !== diagramId) return;
+    // Not an edit of the page: Ctrl+Z must not bring the old name back.
+    editor.UndoManager.skip(() => editor.Pages.getAll().forEach((page) => renameLiveHeaders(page, rename)));
+  };
+  window.addEventListener(APP_RENAMED_EVENT, onRenamed);
+  return () => window.removeEventListener(APP_RENAMED_EVENT, onRenamed);
+}
+
+function renameLiveHeaders(page: any, rename: AppRename): void {
+  const headers: any[] = [];
+  page.getMainComponent().onAll((component: any) => {
+    if (component.getClasses().includes(APP_NAME_CLASS)) headers.push(component);
+  });
+  for (const component of headers) {
+    const header = JSON.parse(JSON.stringify(component));
+    if (!renameHeader(header, rename)) continue;
+    component.components(header.components);
+    component.set('appName', header.appName);
+  }
+  for (const field of PAGE_VERSION_FIELDS) {
+    const versions = renameVersions(page.get(field), rename);
+    if (versions) page.set(field, versions);
+  }
+}
+
+/** Rename the headers anywhere in stored GUI data, in place. Whether there was one to rename. */
+function renameHeaders(data: any, rename: AppRename): boolean {
+  if (!data || typeof data !== 'object') return false;
+  if (Array.isArray(data.classes) && data.classes.some((name: any) => (name?.name ?? name) === APP_NAME_CLASS)) {
+    return renameHeader(data, rename);
+  }
+  let renamed = false;
+  for (const [key, value] of Object.entries(data)) {
+    const versions = PAGE_VERSION_FIELDS.includes(key) ? renameVersions(value, rename) : null;
+    if (versions) data[key] = versions;
+    renamed = Boolean(versions) || renameHeaders(value, rename) || renamed;
+  }
+  return renamed;
+}
+
+function renameVersions(json: unknown, rename: AppRename): string | null {
+  if (typeof json !== 'string') return null;
+  try {
+    const versions = JSON.parse(json);
+    return renameHeaders(versions, rename) ? JSON.stringify(versions) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Screens built before `appName` was kept are compared with the name the project gave them. */
+function renameHeader(header: any, { from, to }: AppRename): boolean {
+  const texts = textNodes(header);
+  if (texts.length !== 1 || texts[0].content !== (header.appName ?? from) || texts[0].content === to) return false;
+  texts[0].content = to;
+  header.appName = to;
+  return true;
+}
+
+const textNodes = (component: any): any[] =>
+  component.type === 'textnode' ? [component] : (Array.isArray(component.components) ? component.components : []).flatMap(textNodes);

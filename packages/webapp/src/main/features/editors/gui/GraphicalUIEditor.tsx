@@ -20,7 +20,7 @@ import { validateDiagram } from '../../../shared/services/validation/validateDia
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
-import { buildDefaultScreens } from './defaultScreens';
+import { buildDefaultScreens, followAppName } from './defaultScreens';
 import { appDisplayName } from './utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
@@ -265,6 +265,7 @@ export const GraphicalUIEditor: React.FC = () => {
       window.addEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
       window.addEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
       window.addEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
+      const stopFollowingAppName = followAppName(editor, mountDiagramId);
 
       // Empty-page state: re-check after anything that can add/remove components or switch pages.
       const updateEmptyState = () => {
@@ -349,6 +350,7 @@ export const GraphicalUIEditor: React.FC = () => {
         window.removeEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
         window.removeEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
         window.removeEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
+        stopFollowingAppName();
         editor.off('load page:select component:add component:remove', deferEmptyCheck);
         editor.off('block:drag:start', onBlockDragStart);
         editor.off('block:drag:stop', onBlockDragStop);

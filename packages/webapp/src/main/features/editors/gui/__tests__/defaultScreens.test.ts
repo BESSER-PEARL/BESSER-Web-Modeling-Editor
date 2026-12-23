@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import grapesjs, { type Component, type Editor } from 'grapesjs';
-import { buildDefaultScreens } from '../defaultScreens';
+import { buildDefaultScreens, followAppName, renameAppInScreens } from '../defaultScreens';
 import { getClassOptions } from '../diagram-helpers';
 import { registerButtonComponent } from '../component-registrars/registerButtonComponent';
 import { registerTableComponent } from '../component-registrars/registerTableComponent';
@@ -121,6 +121,118 @@ describe('default screens', () => {
       expect(editor.Css.getRule(`#${component.getId()}`)).toBeFalsy();
       expect(component.getAttributes().style).toBeUndefined();
     }
+  });
+});
+
+describe('renaming the project', () => {
+  const projectId = () => ProjectStorageRepository.getLatestProjectId()!;
+  const stored = () => ProjectStorageRepository.loadProject(projectId())!;
+  /** Save what the editor holds, as the GUI editor does. */
+  const save = (change: (gui: any) => void = () => undefined) => {
+    const project = stored();
+    const gui = project.diagrams.GUINoCodeDiagram[0];
+    gui.model = JSON.parse(JSON.stringify(editor.getProjectData()));
+    change(gui.model);
+    ProjectStorageRepository.saveProject(project);
+  };
+  /** What the user does in the top bar or in the project settings (`useProject().updateProject`). */
+  const rename = (name: string) => {
+    renameAppInScreens(projectId(), name);
+    ProjectStorageRepository.saveProject({ ...stored(), name });
+  };
+  /** Header texts of the stored GUI, which is what the code generator gets. */
+  const storedHeaders = () => {
+    const reader = grapesjs.init({ headless: true, storageManager: false });
+    registerTableComponent(reader, getTableConfig());
+    reader.loadProjectData(stored().diagrams.GUINoCodeDiagram[0].model as any);
+    const headers = reader.Pages.getAll().flatMap((page) => texts(withClass(page.getMainComponent(), 'screen-app-name')));
+    reader.destroy();
+    return headers;
+  };
+  const liveHeaders = () => editor.Pages.getAll().flatMap((page) => texts(withClass(page.getMainComponent(), 'screen-app-name')));
+  const headerOf = (page: any): any => {
+    const find = (node: any): any => (node.classes?.includes('screen-app-name') ? node : (node.components ?? []).map(find).find(Boolean));
+    return find(page.frames[0].component);
+  };
+
+  it('puts the new name in the header of every stored page, each time', async () => {
+    await build();
+    save();
+    rename('Corner_Bakery');
+    expect(storedHeaders()).toEqual(['Corner Bakery', 'Corner Bakery']);
+    rename('Bakery_&_Co');
+    expect(storedHeaders()).toEqual(['Bakery & Co', 'Bakery & Co']);
+  });
+
+  it('replaces the neutral name of a project that had none, even if the class diagram was named since', async () => {
+    ProjectStorageRepository.saveProject({ ...stored(), name: 'New_Project' });
+    await build('Generated app');
+    save();
+    const project = stored();
+    project.diagrams.ClassDiagram[0].title = 'Orders';
+    ProjectStorageRepository.saveProject(project);
+    rename('Corner_Bakery');
+    expect(storedHeaders()).toEqual(['Corner Bakery', 'Corner Bakery']);
+  });
+
+  it('leaves a header the user edited as it is, and only that one', async () => {
+    await build();
+    save((gui) => { headerOf(gui.pages[0]).components = [{ type: 'textnode', content: 'My little shop' }]; });
+    rename('Corner_Bakery');
+    rename('Corner_Shop');
+    expect(storedHeaders()).toEqual(['My little shop', 'Corner Shop']);
+  });
+
+  it('follows in screens built before the header kept the name it was given', async () => {
+    await build();
+    save((gui) => {
+      gui.pages.forEach((page: any) => { delete headerOf(page).appName; });
+      headerOf(gui.pages[1]).components[0].content = 'My little shop';
+    });
+    rename('Corner_Bakery');
+    expect(storedHeaders()).toEqual(['Corner Bakery', 'My little shop']);
+  });
+
+  it('follows in the personalized versions of a page', async () => {
+    await build();
+    save((gui) => {
+      const snapshot = { components: gui.pages[0].frames[0].component.components, css: [] };
+      gui.pages[0].besserBaseSnapshot = JSON.stringify(snapshot);
+      gui.pages[0].besserPageVariants = JSON.stringify([{ id: 'v1', snapshot }]);
+    });
+    rename('Corner_Bakery');
+    const [page] = (stored().diagrams.GUINoCodeDiagram[0].model as any).pages;
+    for (const versions of [page.besserBaseSnapshot, page.besserPageVariants]) {
+      expect(versions).toContain('"content":"Corner Bakery"');
+      expect(versions).not.toContain('Online Shop');
+    }
+  });
+
+  it('changes the open editor too, which would otherwise save the old name back', async () => {
+    await build();
+    save();
+    const stop = followAppName(editor, stored().diagrams.GUINoCodeDiagram[0].id);
+    withClass(editor.Pages.getAll()[1].getMainComponent(), 'screen-app-name')[0].components('My little shop');
+    rename('Corner_Bakery');
+    expect(liveHeaders()).toEqual(['Corner Bakery', 'My little shop']);
+    editor.UndoManager.undo();
+    expect(liveHeaders()[0]).toBe('Corner Bakery');
+
+    stop();
+    rename('Corner_Shop');
+    expect(liveHeaders()[0]).toBe('Corner Bakery');
+  });
+
+  it('does not touch another project, or an editor open on another diagram', async () => {
+    await build();
+    save();
+    const stop = followAppName(editor, 'another-diagram');
+    const bakery = stored();
+    ProjectStorageRepository.saveProject(createDefaultProject('Online_Shop', '', 'user')); // now the latest one
+    renameAppInScreens(projectId(), 'Corner_Bakery');
+    expect(ProjectStorageRepository.loadProject(bakery.id)!.diagrams.GUINoCodeDiagram).toEqual(bakery.diagrams.GUINoCodeDiagram);
+    expect(liveHeaders()).toEqual(['Online Shop', 'Online Shop']);
+    stop();
   });
 });
 
