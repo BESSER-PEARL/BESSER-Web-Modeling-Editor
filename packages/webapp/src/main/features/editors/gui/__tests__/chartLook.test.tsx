@@ -7,7 +7,7 @@ import { chosenColor, previewSeries } from '../utils/chartBinding';
 import { THEME_PRESETS } from '../theme/theme';
 import { ChartFrame } from '../widgets/ChartFrame';
 import { chartColors, difference } from '../widgets/chartColors';
-import { labelsAround, labelsBelow, labelsBeside, textWidth, wrapLabel } from '../widgets/chartLabels';
+import { labelsAround, labelsBelow, labelsBeside, labelsOutside, textWidth, wrapLabel } from '../widgets/chartLabels';
 import { MetricCardComponent } from '../widgets/MetricCardComponent';
 import { PreviewCaption } from '../widgets/PreviewCaption';
 // The generators' tests have a copy: tests/generators/react/chart_color_cases.json
@@ -64,6 +64,15 @@ describe('the labels of a chart in a card on a phone', () => {
       const sideways = Math.abs(Math.sin((2 * Math.PI * index) / GENRES.length)) * around.radius;
       if (sideways > 1) expect(sideways + textWidth(genre)).toBeLessThan(PHONE / 2);
     });
+  });
+
+  it.each([true, false])('are all whole outside of a pie, also above and below it (names in the legend: %s)', (inLegend) => {
+    const { radius, linesOf } = labelsOutside(GENRES, PHONE, 280, inLegend);
+    const lines = linesOf('TECHNOLOGY', '10%');
+    expect(lines).toEqual(inLegend ? ['10%'] : ['TECHNOLOGY', '10%']);
+    // Recharts puts the middle of a label 20 pixels from the pie.
+    expect(radius + 20 + lines.length * 7).toBeLessThan(140);
+    expect(radius + 20 + Math.max(...lines.map(textWidth))).toBeLessThan(PHONE / 2);
   });
 
   it('end in dots where a single word is too long for its room', () => {

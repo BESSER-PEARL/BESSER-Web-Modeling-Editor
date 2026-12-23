@@ -2,7 +2,7 @@ import React from 'react';
 import type { DrawnSeries } from '../utils/chartBinding';
 import { chartColors, inkOn } from './chartColors';
 import { useChartBox } from './ChartFrame';
-import { Label, textWidth, wrapLabel } from './chartLabels';
+import { Label, labelsOutside } from './chartLabels';
 import { ChartPreview } from './ChartPreview';
 import { SURFACE_COLOR, TEXT_COLOR, TOOLTIP_THEME } from './chartTheme';
 import { useRecharts } from './useRecharts';
@@ -37,13 +37,9 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
   const data = series[0]?.data ?? [];
   const colors = chartColors(data.length, series[0]?.palette ?? [], theme);
 
-  const labelsOutside = showLabels && labelPosition === 'outside';
-  // Beside the pie there may be no room for the names, which the legend has too.
-  const widest = Math.max(0, ...data.map(({ name }) => textWidth(name)));
-  const withNames = !showLegend || widest + 100 <= width / 2;
-  const nameWidth = Math.min(widest, width * 0.25);
-  const room = labelsOutside ? (withNames ? Math.max(32, nameWidth) : 32) + 26 : 0;
-  const radius = Math.min(HEIGHT / 2 - (labelsOutside ? 24 : 8), width / 2 - room);
+  const outsideLabels = showLabels && labelPosition === 'outside';
+  const outside = labelsOutside(data.map(({ name }) => name), width, HEIGHT, showLegend);
+  const radius = outsideLabels ? outside.radius : Math.min(HEIGHT, width) / 2 - 8;
 
   const renderInsideLabel = ({ cx, cy, midAngle, outerRadius, percent: share, index }: any) => {
     if (share < 0.04) return null;
@@ -58,7 +54,7 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
     );
   };
   const renderOutsideLabel = ({ x, y, textAnchor, name, percent: share }: any) => (
-    <Label x={x} y={y} anchor={textAnchor} color={TEXT_COLOR} lines={[...(withNames ? wrapLabel(name, nameWidth) : []), percent(share)]} />
+    <Label x={x} y={y} anchor={textAnchor} color={TEXT_COLOR} lines={outside.linesOf(name, percent(share))} />
   );
 
   const draw = ({ PieChart, Pie, Cell, Tooltip }: typeof import('recharts')) => (
@@ -71,8 +67,8 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
         paddingAngle={paddingAngle}
         stroke={SURFACE_COLOR}
         strokeWidth={2}
-        label={labelsOutside ? renderOutsideLabel : showLabels && renderInsideLabel}
-        labelLine={labelsOutside && { stroke: 'var(--ds-muted, #666666)' }}
+        label={outsideLabels ? renderOutsideLabel : showLabels && renderInsideLabel}
+        labelLine={outsideLabels && { stroke: 'var(--ds-muted, #666666)' }}
       >
         {data.map(({ name }, index) => <Cell key={name} fill={colors[index]} />)}
       </Pie>
