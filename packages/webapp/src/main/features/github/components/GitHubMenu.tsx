@@ -3,7 +3,7 @@
  * in it shows the project's repository and its sync state, and opens a menu
  * with everything you do with that repository.
  */
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
@@ -40,6 +40,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 import { useProject } from '../../../app/hooks/useProject';
 import { useHasOpened } from '../../../app/hooks/useHasOpened';
+import { LazyOverlay } from '../../../shared/components/loading/LazyOverlay';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
@@ -531,7 +532,7 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Suspense fallback={null}>
+      <LazyOverlay>
         {saveMounted && (
           <SaveToGitHubDialog open={dialog === 'save'} onOpenChange={(open) => setDialog(open ? 'save' : null)} sync={sync} flushEditor={flushEditor} />
         )}
@@ -562,7 +563,7 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
             onRepoOpened={onRepoOpened}
           />
         )}
-      </Suspense>
+      </LazyOverlay>
     </>
   );
 };
