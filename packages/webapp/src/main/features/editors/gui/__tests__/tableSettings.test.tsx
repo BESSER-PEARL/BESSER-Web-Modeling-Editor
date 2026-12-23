@@ -13,6 +13,7 @@ import { registerTableComponent } from '../component-registrars/registerTableCom
 import { getChartConfigs } from '../configs/chartConfigs';
 import { getMetricCardConfig } from '../configs/metricCardConfigs';
 import { getTableConfig } from '../configs/tableConfig';
+import { getMethodsByClassId } from '../diagram-helpers';
 import registerColumnsManagerTrait from '../traits/registerColumnsManagerTrait';
 import { formatsFor, formulaProblem, type TableColumn } from '../utils/columnEdits';
 import { CardListPreview } from '../widgets/CardListPreview';
@@ -307,6 +308,31 @@ describe('the settings of a card list', () => {
     expect(cards.getAttributes()).toMatchObject({ layout: 'cards', 'title-field': 'a-name', filter: 'floor > 2' });
     cards.getTrait('data-source').setValue('c-visit');
     expect(cards.getAttributes()).not.toHaveProperty('title-field');
+  });
+});
+
+describe('a method button', () => {
+  it('takes its record from a table of the class of its method', () => {
+    add('table', { id: 'rooms', 'data-source': 'c-room', 'chart-title': 'Rooms' });
+    add('table', { id: 'checks', 'data-source': 'c-check', 'chart-title': 'Check-ups' });
+    const button = add('action-button');
+    button.set('action-type' as never, 'run-method' as never);
+    button.set('method-class' as never, 'c-visit' as never);
+    button.set('method' as never, 'm-close' as never);
+
+    expect(optionsOf(button, 'instance-source')).toEqual(['', 'checks']);
+    expect(button.getAttributes()).toMatchObject({ 'data-instance-source': 'checks', 'data-method-name': 'm-close' });
+
+    // Runs on the class, not on a record
+    button.set('method' as never, 'm-all' as never);
+    expect(button.getTrait('instance-source')).toBeFalsy();
+    expect(button.get('instance-source' as never)).toBe('');
+  });
+
+  it('knows which methods give something back', () => {
+    expect(getMethodsByClassId('c-visit').map(({ name, returnsValue, isClassLevel }) => [name, returnsValue, isClassLevel])).toEqual([
+      ['close', false, false], ['total', true, false], ['close_all', false, true],
+    ]);
   });
 });
 

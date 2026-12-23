@@ -62,7 +62,7 @@ export const registerButtonComponent = (editor: any) => {
         const methodClass = this.get('method-class');
         const methodName = this.get('method') || this.get('data-method');
         if (methodClass && methodName) {
-          const methodMetadata = getMethodsByClassId(methodClass).find(m => m.name === methodName);
+          const methodMetadata = getMethodsByClassId(methodClass).find(m => [m.id, m.name].includes(methodName));
           if (methodMetadata) {
             const attrs = this.getAttributes();
             attrs['instance-method'] = methodMetadata.isInstanceMethod ? 'true' : 'false';
@@ -79,6 +79,16 @@ export const registerButtonComponent = (editor: any) => {
         // Set up traits with proper visibility from the start
         this.updateTraitVisibility();
         this.updateMethodOptions();
+
+        // Another class or method acts on other records
+        this.on('change:method-class change:method change:entity-class', () => {
+          const actsOn = this.instanceClass();
+          const [, ...tables] = actsOn ? getTableOptions(editor, actsOn) : [];
+          if (!tables.some(({ value }) => value === this.get('instance-source'))) {
+            this.set('instance-source', tables.length === 1 ? tables[0].value : '');
+          }
+          this.updateTraitVisibility();
+        });
         
         // Refresh options when components or pages change
         this.__onComponentChange = () => {
@@ -107,12 +117,23 @@ export const registerButtonComponent = (editor: any) => {
           this.__onPageChange = null;
         }
       },
+      /** The class of the record the button acts on; undefined for a method that needs none. */
+      instanceClass(this: any): string | undefined {
+        if (this.get('action-type') !== 'run-method') return this.get('entity-class') || undefined;
+        const methodClass = this.get('method-class');
+        const method = methodClass && getMethodsByClassId(methodClass).find((m) => [m.id, m.name].includes(this.get('method')));
+        return method?.isClassLevel ? undefined : methodClass || undefined;
+      },
       updateTraitVisibility(this: any) {
         const actionType = this.get('action-type');
         const confirmRequired = this.get('confirmation-required');
         const traits = this.get('traits');
         const pageOptions = getPageOptions(editor);
         const classOptions = getClassOptions();
+        const actsOn = this.instanceClass();
+        // Without a table the app takes the record its page shows, or asks for one
+        const [, ...tables] = getTableOptions(editor, actsOn);
+        const sourceOptions = [{ value: '', label: i18n.t('editors.gui.utils.askForRecord') }, ...tables];
         
         // console.log('[Button] Updating trait visibility for action type:', actionType);
         
@@ -198,13 +219,13 @@ export const registerButtonComponent = (editor: any) => {
               changeProp: 1,
               options: [],
             },
-            {
+            ...(actsOn ? [{
               type: 'select',
               label: i18n.t('editors.gui.traits.instanceSource'),
               name: 'instance-source',
               changeProp: 1,
-              options: getTableOptions(editor),
-            },
+              options: sourceOptions,
+            }] : []),
             {
               type: 'checkbox',
               label: i18n.t('editors.gui.traits.requireConfirm'),
@@ -236,7 +257,7 @@ export const registerButtonComponent = (editor: any) => {
               label: i18n.t('editors.gui.traits.instanceSource'),
               name: 'instance-source',
               changeProp: 1,
-              options: getTableOptions(editor),
+              options: getTableOptions(editor, actsOn),
             }
           );
         }
@@ -342,7 +363,7 @@ export const registerButtonComponent = (editor: any) => {
           }
           
           // Get method metadata to determine if it's an instance method
-          const methodMetadata = getMethodsByClassId(methodClass).find(m => m.name === methodName);
+          const methodMetadata = getMethodsByClassId(methodClass).find(m => [m.id, m.name].includes(methodName));
           if (methodMetadata) {
             attrs['instance-method'] = methodMetadata.isInstanceMethod ? 'true' : 'false';
           }

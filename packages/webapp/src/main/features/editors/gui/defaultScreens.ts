@@ -164,7 +164,7 @@ function tableComponent(classId: string, title: string, tableId: string) {
       'striped-rows': 'false',
       'show-pagination': 'true',
       'action-buttons': 'true',
-      'rows-per-page': '5',
+      'rows-per-page': '10',
       filter: '',
       columns,
     },
@@ -175,7 +175,7 @@ function tableComponent(classId: string, title: string, tableId: string) {
     'striped-rows': false,
     'show-pagination': true,
     'action-buttons': true,
-    'rows-per-page': 5,
+    'rows-per-page': 10,
     filter: '',
     columns,
   };
@@ -183,6 +183,9 @@ function tableComponent(classId: string, title: string, tableId: string) {
 
 function methodButton(method: MethodMetadata, classId: string, tableId: string) {
   const label = readableLabel(method.name);
+  // A method that gives nothing back is run for what it changes: ask first, and name the action
+  const asksFirst = !method.returnsValue;
+  const question = `${label}: continue?`;
   return {
     type: 'action-button',
     attributes: {
@@ -193,6 +196,7 @@ function methodButton(method: MethodMetadata, classId: string, tableId: string) 
       'data-method-class': classId,
       'data-method': method.id,
       'data-instance-source': tableId,
+      ...(asksFirst && { 'data-confirmation-required': 'true', 'data-confirmation-message': question }),
     },
     // Set the traits as top-level properties (these will be read by the component's init)
     'button-label': label,
@@ -200,7 +204,8 @@ function methodButton(method: MethodMetadata, classId: string, tableId: string) 
     'method-class': classId,
     method: method.id,
     'instance-source': tableId,
-    'confirmation-required': false,
+    'confirmation-required': asksFirst,
+    ...(asksFirst && { 'confirmation-message': question }),
     components: [{ type: 'textnode', content: label }],
   };
 }

@@ -102,6 +102,9 @@ describe('default screens', () => {
     expect(button.get('button-label')).toBe('Mark as paid');
     expect(button.get('method')).toBe('m-pay');
     expect(button.get('instance-source')).toBe(table.getId());
+    expect(table.getAttributes()['rows-per-page']).toBe('10');
+    // It gives nothing back, so it is run for what it changes
+    expect(button.getAttributes()).toMatchObject({ 'data-confirmation-required': 'true', 'data-confirmation-message': 'Mark as paid: continue?' });
   });
 
   it('stack the navigation above the content on a phone', async () => {
