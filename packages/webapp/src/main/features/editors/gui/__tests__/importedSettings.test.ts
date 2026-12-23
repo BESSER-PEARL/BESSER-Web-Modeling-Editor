@@ -164,6 +164,9 @@ describe('imported form fields', () => {
   it('an alert of another shape keeps its text', () => {
     const [alert] = open({ type: 'gui-alert', components: [words('Closed today')] });
     expect([canvasText(alert), alert.getAttributes()['data-content']]).toEqual(['Closed today', 'Closed today']);
+    const [icon] = open({ type: 'gui-alert', attributes: { 'data-title': 'Hours', 'data-content': 'Closed today' }, components: [words('! Hours: Closed today')] });
+    expect(canvasText(icon)).toBe('! Hours: Closed today');
+    expect(icon.getAttributes()).toMatchObject({ 'data-title': 'Hours', 'data-content': 'Closed today' });
   });
 
   it('a text typed into an alert is its message', () => {

@@ -221,8 +221,9 @@ function typedText(part: any): string {
 
 /** The title and message shown on the canvas, where both can be typed over. */
 function readAlertTexts(alert: any): Record<string, string> {
-  const parts = alertTexts(alert);
-  const texts = (parts.length ? parts : [alert]).map((part) => typedText(part).trim());
+  const texts = alertTexts(alert).map((part) => typedText(part).trim());
+  // Drawn in another way, by hand: its icon cannot be told from its text
+  if (!texts.length) return { 'alert-content': alert.getAttributes()['data-content'] || typedText(alert).trim() };
   return { 'alert-title': texts.slice(0, -1).join(' '), 'alert-content': texts.at(-1) ?? '' };
 }
 
