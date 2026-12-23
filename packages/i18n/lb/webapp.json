@@ -3012,6 +3012,7 @@
         "requestTimedOut": "D'Ufro huet d'Zäitlimitt iwwerschratt.",
         "personalized": "✓ \"{{pageName}}\" gouf fir {{profileName}} personaliséiert.",
         "personalizationFailed": "KI-Personaliséierung ass feelgeschloen",
+        "personalizedFor": "„{{page}}“ gouf fir {{profile}} personaliséiert.",
         "personalizationFailedDescription": "{{error}}\n\nWëllt Dir trotzdem eng Kopie erstellen, fir se manuell ze personaliséieren?",
         "somethingWentWrong": "Eppes ass schifgaangen.",
         "createCopy": "Kopie erstellen",

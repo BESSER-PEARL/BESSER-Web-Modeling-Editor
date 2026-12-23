@@ -1,4 +1,5 @@
 ﻿import type { Editor } from 'grapesjs';
+import { toast } from 'react-toastify';
 import { globalAlert, globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { ApiError } from '../../../../shared/api/api-client';
@@ -262,17 +263,6 @@ const getAvailableProfiles = (): ProfileOption[] => {
   } catch (err) {
     console.warn('[Personalization] Error fetching profiles:', err);
     return [];
-  }
-};
-
-// Fire a GrapesJS notification (success/error/info) — the editor's standard
-// way of surfacing async results in this codebase.
-const notify = (editor: Editor, type: 'success' | 'error' | 'info', message: string) => {
-  try {
-    editor.runCommand('notifications:add', { type, message, group: 'Personalization' });
-  } catch {
-    // Notification plugin not available — non-fatal.
-    console.warn(`[Personalization] ${type}: ${message}`);
   }
 };
 
@@ -605,7 +595,7 @@ const createVariantForPage = async (
     }
 
     if (snap) {
-      notify(editor, 'success', `✓ Personalized "${page.getName()}" for ${profile.name}.`);
+      toast.success(i18n.t('editors.gui.pages.personalizedFor', { page: page.getName(), profile: profile.name }));
       return finishSnapshot(snap);
     }
 

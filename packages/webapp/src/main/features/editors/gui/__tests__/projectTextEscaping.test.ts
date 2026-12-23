@@ -5,6 +5,7 @@
 import grapesjs, { type Editor } from 'grapesjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import i18n from '../../../../shared/i18n';
 import { createDefaultProject } from '../../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { validateDiagram } from '../../../../shared/services/validation/validateDiagram';
@@ -68,4 +69,16 @@ describe('project text in the GUI editor', () => {
     expect(dialog.querySelector('img')).toBeNull();
     expect(dialog.textContent).toContain(PAYLOAD);
   });
+});
+
+// The dialog said "Errors were found in your class diagram" when the server could not be reached.
+it('does not blame the class diagram when the check could not run', async () => {
+  ProjectStorageRepository.saveProject(createDefaultProject('Shop', '', 'Ada'));
+  const failure = new TypeError('Failed to fetch');
+  vi.mocked(validateDiagram).mockResolvedValue({ isValid: false, errors: [failure.message], checkFailed: true, failure });
+  const open = vi.fn();
+  vi.spyOn(editor, 'Modal', 'get').mockReturnValue({ setTitle: vi.fn(), setContent: vi.fn(), open, close: vi.fn() } as never);
+
+  await expect(autoGenerateGUIFromClassDiagram(editor)).rejects.toThrow(i18n.t('errors.network.unreachable'));
+  expect(open).not.toHaveBeenCalled();
 });

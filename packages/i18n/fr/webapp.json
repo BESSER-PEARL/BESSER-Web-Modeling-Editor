@@ -3012,6 +3012,7 @@
         "requestTimedOut": "La requête a expiré.",
         "personalized": "✓ \"{{pageName}}\" a été personnalisée pour {{profileName}}.",
         "personalizationFailed": "Échec de la personnalisation par IA",
+        "personalizedFor": "Page « {{page}} » personnalisée pour {{profile}}.",
         "personalizationFailedDescription": "{{error}}\n\nSouhaitez-vous tout de même créer une copie à personnaliser manuellement ?",
         "somethingWentWrong": "Une erreur s'est produite.",
         "createCopy": "Créer une copie",

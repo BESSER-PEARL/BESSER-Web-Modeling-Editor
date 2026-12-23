@@ -3012,6 +3012,7 @@
         "requestTimedOut": "La solicitud agotó el tiempo de espera.",
         "personalized": "✓ \"{{pageName}}\" se personalizó para {{profileName}}.",
         "personalizationFailed": "La personalización con IA falló",
+        "personalizedFor": "Se ha personalizado «{{page}}» para {{profile}}.",
         "personalizationFailedDescription": "{{error}}\n\n¿Aun así desea crear una copia para personalizarla manualmente?",
         "somethingWentWrong": "Algo salió mal.",
         "createCopy": "Crear copia",

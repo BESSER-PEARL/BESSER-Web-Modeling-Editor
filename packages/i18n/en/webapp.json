@@ -3058,6 +3058,7 @@
         "personalizingDescription": "Adapting \"{{pageName}}\" for {{profileName}}…",
         "personalized": "✓ Personalized \"{{pageName}}\" for {{profileName}}.",
         "personalizationFailed": "AI personalization failed",
+        "personalizedFor": "Personalized “{{page}}” for {{profile}}.",
         "personalizationFailedDescription": "{{error}}\n\nDo you still want to create a copy to manually personalize?",
         "somethingWentWrong": "Something went wrong.",
         "variantExists": "Variant already exists",

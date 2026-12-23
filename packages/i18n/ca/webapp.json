@@ -3012,6 +3012,7 @@
         "requestTimedOut": "La sol·licitud ha excedit el temps d'espera.",
         "personalized": "✓ S'ha personalitzat \"{{pageName}}\" per a {{profileName}}.",
         "personalizationFailed": "La personalització amb IA ha fallat",
+        "personalizedFor": "S’ha personalitzat «{{page}}» per a {{profile}}.",
         "personalizationFailedDescription": "{{error}}\n\nVols crear igualment una còpia per personalitzar-la manualment?",
         "somethingWentWrong": "Alguna cosa ha anat malament.",
         "createCopy": "Crea una còpia",

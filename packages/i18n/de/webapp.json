@@ -3012,6 +3012,7 @@
         "requestTimedOut": "Bei der Anfrage ist eine Zeitüberschreitung aufgetreten.",
         "personalized": "✓ \"{{pageName}}\" wurde für {{profileName}} personalisiert.",
         "personalizationFailed": "KI-Personalisierung fehlgeschlagen",
+        "personalizedFor": "„{{page}}“ wurde für {{profile}} personalisiert.",
         "personalizationFailedDescription": "{{error}}\n\nMöchten Sie trotzdem eine Kopie zur manuellen Personalisierung erstellen?",
         "somethingWentWrong": "Etwas ist schiefgelaufen.",
         "createCopy": "Kopie erstellen",

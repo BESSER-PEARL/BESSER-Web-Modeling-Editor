@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Editor } from 'grapesjs';
+import { toast } from 'react-toastify';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import '../../../shared/styles/grapesjs-styles.css';
 import { getClassOptions, getAttributeOptionsByClassId, getClassMetadata } from './diagram-helpers';
@@ -16,6 +17,8 @@ import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectD
 import { downloadFile } from '../../../shared/utils/download';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
+import { reportError } from '../../../shared/services/errors/reportError';
+import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import { buildDefaultScreens } from './defaultScreens';
 import { appDisplayName } from './utils/displayNames';
@@ -128,11 +131,6 @@ export const GraphicalUIEditor: React.FC = () => {
         try {
           const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
           track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'assistant' });
-          editor.runCommand('notifications:add', {
-            type: 'success',
-            message: `✓ ${i18n.t('editors.gui.guiGeneratedFromClass')}`,
-            group: 'Assistant Auto-Generate',
-          });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-auto-generate-gui-done', {
               detail: { ok: true },
@@ -145,11 +143,6 @@ export const GraphicalUIEditor: React.FC = () => {
             editor: 'gui',
             action: 'generate_from_classes',
             reason: generationFailureReason(error),
-          });
-          editor.runCommand('notifications:add', {
-            type: 'error',
-            message: `✗ ${i18n.t('editors.gui.errorGeneratingGui', { message })}`,
-            group: 'Assistant Auto-Generate',
           });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-auto-generate-gui-done', {
@@ -213,11 +206,6 @@ export const GraphicalUIEditor: React.FC = () => {
             }
           }
 
-          editor.runCommand('notifications:add', {
-            type: 'success',
-            message: `✓ ${i18n.t('editors.gui.guiModelLoaded')}`,
-            group: 'Assistant Load Model',
-          });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-load-gui-model-done', {
               detail: { ok: true },
@@ -1244,12 +1232,7 @@ function addAutoGenerateGUIButton(editor: Editor) {
           try {
             const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
             track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'manual' });
-            // Show success notification using GrapesJS notification system
-            editor.runCommand('notifications:add', {
-              type: 'success',
-              message: `✓ ${i18n.t('editors.gui.guiGeneratedSuccess')}`,
-              group: 'Auto-Generate'
-            });
+            toast.success(i18n.t('editors.gui.guiGeneratedSuccess'));
           } catch (error) {
             console.error('[Auto-Generate] Error:', error);
             trackFailure('editor_action_failed', error, {
@@ -1257,11 +1240,10 @@ function addAutoGenerateGUIButton(editor: Editor) {
               action: 'generate_from_classes',
               reason: generationFailureReason(error),
             });
-            editor.runCommand('notifications:add', {
-              type: 'error',
-              message: `✗ ${i18n.t('editors.gui.errorGeneratingGui', { message: (error as Error).message })}`,
-              group: 'Auto-Generate'
-            });
+            // An invalid class diagram already shows its errors in a modal.
+            if (!(error instanceof ClassDiagramInvalidError)) {
+              reportError(i18n.t('editors.gui.errorGeneratingGui', { message: (error as Error).message }), { error });
+            }
           }
         };
       }
@@ -1312,6 +1294,10 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
   // Run backend validation before generating GUI
   // Suppress toasts for GUI generation validation
   const result: any = await validateDiagram(null, 'ClassDiagram', { ...classDiagramModel, _suppressToasts: true });
+  if (result.checkFailed) {
+    // The check itself failed (server unreachable, timeout): that says nothing about the diagram.
+    throw new Error(describeNetworkError(result.failure));
+  }
   if (!result.isValid) {
     // Show errors in a custom modal
     const modal = editor.Modal;
