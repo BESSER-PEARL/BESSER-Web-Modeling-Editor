@@ -92,16 +92,17 @@ deployment.
    ├── app/                        # Application shell
    │   ├── application.tsx         #   Root component (routing, modals, layout)
    │   ├── shell/                  #   Top bar, sidebar, menus
-   │   │   ├── WorkspaceTopBar.tsx #     File, Generate, Deploy, Community, Help menus
+   │   │   ├── WorkspaceTopBar.tsx #     File, Generate, Deploy, Quality Check, Help
    │   │   ├── WorkspaceSidebar.tsx#     Diagram type navigation + settings
    │   │   ├── WorkspaceShell.tsx  #     Layout container
    │   │   └── menus/             #     Individual menu components
    │   │       ├── FileMenu.tsx
    │   │       ├── GenerateMenu.tsx
    │   │       ├── DeployMenu.tsx
-   │   │       ├── CommunityMenu.tsx
-   │   │       ├── HelpMenu.tsx
-   │   │       └── TopBarUtilities.tsx  # Quality Check, Theme, GitHub, Sync
+   │   │       ├── QualityCheckMenu.tsx
+   │   │       ├── HelpMenu.tsx    #     Help, with the Community links
+   │   │       ├── MoreMenu.tsx    #     Deploy, Help and utilities on phones
+   │   │       └── TopBarUtilities.tsx  # Theme, Star, GitHub
    │   ├── store/                  #   Redux store
    │   │   ├── workspaceSlice.ts   #     Unified project + diagram state
    │   │   ├── errorManagementSlice.ts

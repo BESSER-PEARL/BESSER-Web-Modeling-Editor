@@ -46,7 +46,7 @@ key can also be cleared so you can replace it. See :doc:`ai-keys`.
 Report a problem
 ----------------
 
-Use **Community > Report a Problem** or the
+Use **Help > Report a Problem** or the
 `issue tracker <https://github.com/BESSER-PEARL/BESSER-Web-Modeling-Editor/issues>`_.
 Include the steps you took, what you expected, and the error message. For a
 generation run include its run id and downloaded findings when available.
