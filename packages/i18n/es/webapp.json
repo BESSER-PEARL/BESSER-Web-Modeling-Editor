@@ -1898,7 +1898,12 @@
       }
     },
     "edit": {
-      "transitionsRemoved": "También se han eliminado, porque su intención ya no existe: {{transitions}}."
+      "transitionsRemoved": "También se han eliminado, porque su intención ya no existe: {{transitions}}.",
+      "unnamedLink": "(sin nombre)",
+      "severalLinks": "Hay más de una conexión que coincide: {{names}}. Indica cuál.",
+      "linkNotFound": "No hay ninguna conexión «{{wanted}}» entre «{{source}}» y «{{target}}», solo: {{names}}.",
+      "linkGone": "Esa conexión ya no está en el diagrama.",
+      "sameNameLinks": "Hay varias conexiones que coinciden y son iguales: {{name}}. Cambia la que quieras en el lienzo."
     }
   },
   "deploy": {
@@ -4496,6 +4501,7 @@
       "passwordPlaceholder": "YOUR-DB-PASSWORD"
     },
     "remove": "Eliminar",
+    "undo": "Deshacer",
     "json": {
       "mustBeObject": "Debe ser un objeto JSON",
       "invalid": "JSON no válido"

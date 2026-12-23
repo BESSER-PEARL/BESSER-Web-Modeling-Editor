@@ -70,7 +70,10 @@ The assistant understands natural-language modeling requests such as:
   members, where a member can borrow many books."*
 * **Modify the current diagram** — *"Add an* ``email`` *attribute to Member and
   make it the identifier."*, *"Rename Book to Publication."*, *"Delete the Loan
-  class."*
+  class."* When several links join the same two elements, such as the
+  transitions *approve* and *reject* from Review to Done, say which one you
+  mean: *"Delete the approve transition."* If that stays open, the assistant
+  changes nothing and lists the ones that exist.
 * **Add OCL constraints in plain language** — *"Add a constraint that a
   member cannot borrow more than 5 books."* The assistant authors the B-OCL and
   attaches a constraint box to the target class. (OCL is only emitted when you

@@ -1898,7 +1898,12 @@
       }
     },
     "edit": {
-      "transitionsRemoved": "Ebenfalls entfernt, weil die zugehörige Absicht nicht mehr existiert: {{transitions}}."
+      "transitionsRemoved": "Ebenfalls entfernt, weil die zugehörige Absicht nicht mehr existiert: {{transitions}}.",
+      "unnamedLink": "(ohne Namen)",
+      "severalLinks": "Mehr als eine Verbindung passt: {{names}}. Geben Sie an, welche Sie meinen.",
+      "linkNotFound": "Zwischen „{{source}}“ und „{{target}}“ gibt es keine Verbindung „{{wanted}}“, nur: {{names}}.",
+      "linkGone": "Diese Verbindung ist nicht mehr im Diagramm.",
+      "sameNameLinks": "Mehrere Verbindungen passen und sehen gleich aus: {{name}}. Ändern Sie die gemeinte auf der Zeichenfläche."
     }
   },
   "deploy": {
@@ -4496,6 +4501,7 @@
       "passwordPlaceholder": "YOUR-DB-PASSWORD"
     },
     "remove": "Entfernen",
+    "undo": "Rückgängig",
     "json": {
       "mustBeObject": "Muss ein JSON-Objekt sein",
       "invalid": "Ungültiges JSON"

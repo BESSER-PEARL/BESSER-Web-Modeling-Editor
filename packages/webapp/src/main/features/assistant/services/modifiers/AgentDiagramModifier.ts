@@ -44,6 +44,18 @@ function componentsOf(model: BESSERModel): Record<string, AgentComponentEntry> {
   return m.components as Record<string, AgentComponentEntry>;
 }
 
+/** What tells a transition apart from another between the same states: its intent, condition or event. */
+function transitionTriggers(edge: BesserEdge): string[] {
+  const { predefined, custom, intentName, condition } = (edge.data ?? {}) as Record<string, any>;
+  const intent = predefined?.intentName || intentName;
+  if (intent) return [intent];
+  const { variable, operator, targetValue } = predefined?.conditionValue ?? {};
+  if (variable) return [`${variable} ${operator} ${targetValue}`];
+  const kind = predefined?.predefinedType || condition || custom?.event;
+  // "when_no_intent_matched" reads "no intent matched" in the message.
+  return typeof kind === 'string' ? [kind.replace(/^when_/, '').replace(/_/g, ' '), kind] : ModifierHelpers.linkNames(edge);
+}
+
 export class AgentDiagramModifier implements DiagramModifier {
   getDiagramType() {
     return 'AgentDiagram' as const;
@@ -378,7 +390,7 @@ export class AgentDiagramModifier implements DiagramModifier {
   private removeTransition(model: BESSERModel, modification: ModelModification): BESSERModel {
     const m = model as any;
     const edges: BesserEdge[] = m.edges ?? [];
-    const { transitionId } = modification.target;
+    const { transitionId, transitionName } = modification.target;
 
     if (transitionId) {
       if (!edges.some((e) => e.id === transitionId)) {
@@ -397,11 +409,14 @@ export class AgentDiagramModifier implements DiagramModifier {
     }
     const src = this.findEndpoint(model, sourceName);
     const tgt = this.findStateNode(model, targetName);
-    const match = src && tgt ? edges.find((e) => e.source === src.id && e.target === tgt.id) : undefined;
-    if (!match) {
+    const links = src && tgt ? edges.filter((e) => e.source === src.id && e.target === tgt.id) : [];
+    if (links.length === 0) {
       throw new Error(`No transition from ${sourceName} to ${targetName}.`);
     }
-    m.edges = edges.filter((e) => e.id !== match.id);
+    const doomed = ModifierHelpers.pickLink(
+      links, { source: sourceName, target: targetName }, transitionName, transitionTriggers,
+    );
+    m.edges = edges.filter((e) => e !== doomed);
     return model;
   }
 

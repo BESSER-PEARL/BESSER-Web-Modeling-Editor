@@ -7,6 +7,7 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
+import i18n from '../../../../shared/i18n';
 import { BESSERModel } from '../UMLModelingService';
 import { DiagramType, generateUniqueId } from '../shared-types';
 
@@ -38,8 +39,10 @@ export interface ModificationTarget {
   targetState?: string;
   intentId?: string;
   intentName?: string;
-  // AgentDiagram remove_transition by id
+  // An existing transition by id, else by its name: the event of a state machine
+  // transition, the intent or condition of an agent transition.
   transitionId?: string;
+  transitionName?: string;
   objectId?: string;
   objectName?: string;
   // ObjectDiagram add_link endpoints.
@@ -399,6 +402,77 @@ export class ModifierHelpers {
     return undefined;
   }
 
+  /** What a link is called: its name. */
+  static linkNames(link: BesserEdge): string[] {
+    const name = String(link.data?.name || link.data?.label || '').trim();
+    return [name || i18n.t('assistant.edit.unnamedLink', { defaultValue: '(no name)' })];
+  }
+
+  /** The link a change gives by its id. One that is gone is never replaced by another between the same elements. */
+  static linkById(model: BESSERModel, id: string): BesserEdge {
+    const link = ModifierHelpers.findEdgeById(model, id);
+    if (!link) throw new Error(i18n.t('assistant.edit.linkGone', { defaultValue: 'That connection is no longer in the diagram.' }));
+    return link;
+  }
+
+  /**
+   * The one of `links` (not empty) that a change means: the one named `wanted`, or the only
+   * one there is. Otherwise it throws a message that lists them.
+   * `namesOf` gives the names a link goes by; the first one is shown. The closest spelling wins:
+   * the shown name, then the same in another case, then the other names.
+   */
+  static pickLink(
+    links: BesserEdge[],
+    ends: { source?: unknown; target?: unknown },
+    wanted?: string | null,
+    namesOf: (link: BesserEdge) => string[] = ModifierHelpers.linkNames,
+  ): BesserEdge {
+    const key = (name = '') => name.trim().toLowerCase();
+    let matches = links;
+    if (wanted) {
+      const spellings = [
+        (names: string[]) => names[0] === wanted.trim(),
+        (names: string[]) => key(names[0]) === key(wanted),
+        (names: string[]) => names.some((name) => key(name) === key(wanted)),
+      ];
+      matches = spellings.map((fits) => links.filter((link) => fits(namesOf(link)))).find((found) => found.length > 0) ?? [];
+    }
+    if (matches.length === 1) return matches[0];
+    const shown = (matches.length ? matches : links).map((link) => namesOf(link)[0]);
+    const values = {
+      source: String(ends.source ?? ''),
+      target: String(ends.target ?? ''),
+      wanted,
+      name: shown[0],
+      names: shown.join(', '),
+      interpolation: { escapeValue: false },
+    };
+    if (matches.length === 0) {
+      throw new Error(i18n.t('assistant.edit.linkNotFound', {
+        defaultValue: "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}.",
+        ...values,
+      }));
+    }
+    if (new Set(shown).size === 1) {
+      throw new Error(i18n.t('assistant.edit.sameNameLinks', {
+        defaultValue: 'Several connections fit and look the same: {{name}}. Change the one you mean on the canvas.',
+        ...values,
+      }));
+    }
+    throw new Error(i18n.t('assistant.edit.severalLinks', {
+      defaultValue: 'More than one connection fits: {{names}}. Say which one you mean.',
+      ...values,
+    }));
+  }
+
+  /** `pickLink` by a label. For the only link, a word like "association" is no label, and none counts when it has no name. */
+  static pickLabelled(links: BesserEdge[], source: BesserNode, target: BesserNode, label?: string | null): BesserEdge {
+    const ends = { source: source.data.name, target: target.data.name };
+    const only = links.length === 1 ? links[0].data : undefined;
+    const anyLink = /^(link|association|relationship|connection)$/i.test(label?.trim() ?? '');
+    return ModifierHelpers.pickLink(links, ends, only && (anyLink || !(only.name || only.label)) ? null : label);
+  }
+
   /**
    * Remove the link between two boxes, whichever way it was drawn; `label` picks one of several.
    * Without both boxes nothing changes; `applyChange` tells whether an earlier change removed the link.
@@ -415,13 +489,7 @@ export class ModifierHelpers {
       (e) => (e.source === source.id && e.target === target.id) || (e.source === target.id && e.target === source.id),
     );
     if (links.length === 0) throw new Error(`No link between '${nameOf(source)}' and '${nameOf(target)}'.`);
-    const link = links.find((e) => label && nameOf(e).toLowerCase() === label.trim().toLowerCase()) ??
-      (links.length === 1 ? links[0] : undefined);
-    if (!link) {
-      throw new Error(
-        `Several links between '${nameOf(source)}' and '${nameOf(target)}': ${links.map(nameOf).join(', ')}. Name one.`,
-      );
-    }
+    const link = ModifierHelpers.pickLabelled(links, source, target, label);
     model.edges = ModifierHelpers.edges(model).filter((e) => e !== link);
     return model;
   }
