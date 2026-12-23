@@ -366,14 +366,53 @@ const formatMethodDisplayName = (
 /* Authoring helpers (class inspector inputs)                                  */
 /* -------------------------------------------------------------------------- */
 
+/** Letters that have no accent-free form under Unicode decomposition. */
+const LETTER_SPELLINGS: Record<string, string> = {
+  ß: "ss",
+  ẞ: "SS",
+  æ: "ae",
+  Æ: "AE",
+  œ: "oe",
+  Œ: "OE",
+  ø: "o",
+  Ø: "O",
+  ł: "l",
+  Ł: "L",
+  đ: "d",
+  Đ: "D",
+  ð: "d",
+  Ð: "D",
+  þ: "th",
+  Þ: "Th",
+  ı: "i",
+}
+
 /**
- * Strip everything that isn't a Python-identifier character. Mirrors the
- * v3 rename sanitiser (`uml-classifier-update.tsx:475`). Applied to what
- * remains of a name AFTER shorthand parsing — never to the raw input,
- * which would destroy the `+ name: type` markers.
+ * The Python identifier for a typed name: accents are dropped from their
+ * letter (`Prénom` -> `Prenom`), spaces and hyphens between words become `_`,
+ * anything else outside [a-zA-Z0-9_] is removed. Applied to what remains of a
+ * name AFTER shorthand parsing — never to the raw input, which would destroy
+ * the `+ name: type` markers.
  */
 export const sanitizeIdentifier = (raw: string): string =>
-  raw.replace(/[^a-zA-Z0-9_]/g, "")
+  raw
+    .replace(/\P{ASCII}/gu, (char) => LETTER_SPELLINGS[char] ?? char)
+    .normalize("NFD")
+    .replace(/[^a-zA-Z0-9_\s-]/g, "")
+    .replace(/^[\s-]+|[\s-]+$/g, "")
+    .replace(/[\s-]+/g, "_")
+
+/** A typed name of which no character can be kept (e.g. Cyrillic). */
+export const isUnusableName = (raw: string): boolean =>
+  raw.trim() !== "" && sanitizeIdentifier(raw) === ""
+
+/** The name part of an attribute / method shorthand, as typed. */
+export const shorthandName = (raw: string): string =>
+  raw
+    .trim()
+    .replace(/^[+\-#~]\s*/, "")
+    .split(/[:(=]/, 1)[0]
+    .trim()
 
 export interface ParsedAttributeInput {
   /** Sanitized bare identifier left after shorthand parsing. */

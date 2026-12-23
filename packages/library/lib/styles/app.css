@@ -1207,6 +1207,13 @@ svg.react-flow__connectionline {
   flex-direction: column;
   gap: 6px;
 }
+/* What a typed name is stored as, under its field. */
+.bp-name-hint {
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: color-mix(in srgb, var(--bp-fg) 70%, transparent);
+}
 .bp-member__row {
   display: flex;
   align-items: center;

@@ -42,6 +42,7 @@ import {
 import {
   extractMethodSignatureFromCode,
   isRangeType,
+  isUnusableName,
   mergeParameterIds,
   parseAttributeInput,
   parseMethodInput,
@@ -50,6 +51,7 @@ import {
   sanitizeIdentifier,
   sanitizeNumericDefault,
   selectDefaultValueWidget,
+  shorthandName,
 } from "@/utils/classifierMemberDisplay"
 import { generateUUID } from "@/utils"
 import { diagramBridge } from "@/services/diagramBridge"
@@ -61,9 +63,11 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   CodeIcon,
+  NameHint,
   SlidersIcon,
   TrashIcon,
   useCodeMirrorTheme,
+  useNameDraft,
 } from "../_shared"
 
 /**
@@ -577,7 +581,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               const raw = e.target.value
               setNameDraft(raw)
               if (isEnumerationParent) {
-                onPatch({ name: safeIdentifier(raw) })
+                if (!isUnusableName(raw)) onPatch({ name: safeIdentifier(raw) })
                 return
               }
               // Apollon shorthand: "+ price: float" explodes into
@@ -585,7 +589,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               // Plain identifiers patch only the (sanitized) name.
               const parsed = parseAttributeInput(raw)
               onPatch({
-                name: parsed.name,
+                ...(!isUnusableName(shorthandName(raw)) && { name: parsed.name }),
                 ...(parsed.visibility && { visibility: parsed.visibility }),
                 ...(parsed.attributeType !== undefined && {
                   attributeType: parsed.attributeType,
@@ -675,6 +679,11 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
           </RowActionButton>
         </div>
       </div>
+      {nameDraft !== null && (
+        <NameHint
+          typed={isEnumerationParent ? nameDraft : shorthandName(nameDraft)}
+        />
+      )}
 
       {/* Enumeration literals carry no flags or default value — the
           details only offer colors for them, even if legacy fixtures
@@ -877,6 +886,82 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
 /* Method row                                                                  */
 /* -------------------------------------------------------------------------- */
 
+interface ParameterRowProps {
+  parameter: ClassifierMethodParameter
+  /** The signature is read from the method's code. */
+  locked: boolean
+  lockTitle: string
+  onPatch: (patch: Partial<ClassifierMethodParameter>) => void
+  onDelete: () => void
+}
+
+const ParameterRow: React.FC<ParameterRowProps> = ({
+  parameter,
+  locked,
+  lockTitle,
+  onPatch,
+  onDelete,
+}) => {
+  const { t } = useTranslation()
+  const nameField = useNameDraft(parameter.name, (name) => onPatch({ name }))
+  return (
+    <>
+      <div className="bp-member__row">
+        <div className={`bp-field${locked ? " is-disabled" : ""}`}>
+          <InputBase
+            className="bp-field__name"
+            placeholder={t("popup.method.paramNamePlaceholder", "name")}
+            value={nameField.value}
+            readOnly={locked}
+            title={locked ? lockTitle : undefined}
+            inputProps={{
+              "aria-label": t("popup.method.paramName", "Parameter name"),
+              autoComplete: "off",
+              spellCheck: false,
+            }}
+            onChange={(e) => nameField.onChange(e.target.value)}
+            onBlur={nameField.onBlur}
+          />
+          <span className="bp-field__typebox">
+            <span className="bp-field__sep" aria-hidden="true">
+              :
+            </span>
+            <InputBase
+              className="bp-field__type-input"
+              placeholder={t("popup.method.paramTypePlaceholder", "type")}
+              value={parameter.parameterType ?? ""}
+              readOnly={locked}
+              title={locked ? lockTitle : undefined}
+              inputProps={{
+                "aria-label": t("popup.method.paramType", "Parameter type"),
+                autoComplete: "off",
+                spellCheck: false,
+              }}
+              onChange={(e) => onPatch({ parameterType: e.target.value })}
+              onBlur={() => {
+                if (parameter.parameterType) {
+                  onPatch({
+                    parameterType: normalizeType(parameter.parameterType),
+                  })
+                }
+              }}
+            />
+          </span>
+        </div>
+        <RowActionButton
+          danger
+          label={t("popup.method.deleteParameter", "Delete parameter")}
+          disabled={locked}
+          onClick={onDelete}
+        >
+          <TrashIcon size={14} />
+        </RowActionButton>
+      </div>
+      <NameHint typed={nameField.typed} />
+    </>
+  )
+}
+
 interface MethodRowProps {
   row: ClassNodeElement
   classNames: string[]
@@ -1010,7 +1095,8 @@ const MethodRow: React.FC<MethodRowProps> = ({
               // parseNameFormat behavior, persisted structurally). Plain
               // identifiers patch only the (sanitized) name.
               const parsed = parseMethodInput(raw)
-              const patch: Partial<ClassNodeElement> = { name: parsed.name }
+              const patch: Partial<ClassNodeElement> = {}
+              if (!isUnusableName(shorthandName(raw))) patch.name = parsed.name
               if (parsed.visibility) patch.visibility = parsed.visibility
               if (parsed.parameters) {
                 patch.parameters = mergeParameterIds(
@@ -1102,6 +1188,7 @@ const MethodRow: React.FC<MethodRowProps> = ({
           </RowActionButton>
         </div>
       </div>
+      {nameDraft !== null && <NameHint typed={shorthandName(nameDraft)} />}
 
       {/* Parameters + implementation type + code editor are collapsed
           behind the per-row options toggle so the row stays compact when
@@ -1114,67 +1201,20 @@ const MethodRow: React.FC<MethodRowProps> = ({
           {t("popup.parameters", "Parameters")}
         </span>
         {parameters.map((p, idx) => (
-          <div key={p.id} className="bp-member__row">
-            <div className={`bp-field${signatureLocked ? " is-disabled" : ""}`}>
-              <InputBase
-                className="bp-field__name"
-                placeholder={t("popup.method.paramNamePlaceholder", "name")}
-                value={p.name}
-                readOnly={signatureLocked}
-                title={signatureLocked ? signatureLockTitle : undefined}
-                inputProps={{
-                  "aria-label": t("popup.method.paramName", "Parameter name"),
-                  autoComplete: "off",
-                  spellCheck: false,
-                }}
-                onChange={(e) => {
-                  const next = [...parameters]
-                  next[idx] = { ...p, name: safeIdentifier(e.target.value) }
-                  patchParameters(next)
-                }}
-              />
-              <span className="bp-field__typebox">
-              <span className="bp-field__sep" aria-hidden="true">
-                :
-              </span>
-              <InputBase
-                className="bp-field__type-input"
-                placeholder={t("popup.method.paramTypePlaceholder", "type")}
-                value={p.parameterType ?? ""}
-                readOnly={signatureLocked}
-                title={signatureLocked ? signatureLockTitle : undefined}
-                inputProps={{
-                  "aria-label": t("popup.method.paramType", "Parameter type"),
-                  autoComplete: "off",
-                  spellCheck: false,
-                }}
-                onChange={(e) => {
-                  const next = [...parameters]
-                  next[idx] = { ...p, parameterType: e.target.value }
-                  patchParameters(next)
-                }}
-                onBlur={() => {
-                  const t = p.parameterType
-                  if (t) {
-                    const next = [...parameters]
-                    next[idx] = { ...p, parameterType: normalizeType(t) }
-                    patchParameters(next)
-                  }
-                }}
-              />
-              </span>
-            </div>
-            <RowActionButton
-              danger
-              label={t("popup.method.deleteParameter", "Delete parameter")}
-              disabled={signatureLocked}
-              onClick={() =>
-                patchParameters(parameters.filter((_, i) => i !== idx))
-              }
-            >
-              <TrashIcon size={14} />
-            </RowActionButton>
-          </div>
+          <ParameterRow
+            key={p.id}
+            parameter={p}
+            locked={signatureLocked}
+            lockTitle={signatureLockTitle}
+            onPatch={(patch) =>
+              patchParameters(
+                parameters.map((q, i) => (i === idx ? { ...q, ...patch } : q))
+              )
+            }
+            onDelete={() =>
+              patchParameters(parameters.filter((_, i) => i !== idx))
+            }
+          />
         ))}
         {!signatureLocked && (
           <div className="bp-field bp-field--add">
@@ -1600,6 +1640,10 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   const methodInputRefs = useRef<(HTMLInputElement | null)[]>([])
   const newAttributeInputRef = useRef<HTMLInputElement | null>(null)
   const newMethodInputRef = useRef<HTMLInputElement | null>(null)
+  const classNameField = useNameDraft(
+    (node?.data as ClassNodeProps | undefined)?.name ?? "",
+    (name) => updateNode((d) => ({ ...d, name }))
+  )
 
   if (!node) return null
   const nodeData = node.data as ClassNodeProps
@@ -1607,11 +1651,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   /* ----- Top-level node update helpers ----------------------------------- */
 
   const handleDataFieldUpdate = (key: string, value: string) => {
-    // Class `name` field must be sanitised on commit, mirroring
-    // v3 `uml-classifier-update.tsx:475`. Other fields (style colors, etc.)
-    // pass through unchanged.
-    const sanitised = key === "name" ? safeIdentifier(value) : value
-    updateNode((d) => ({ ...d, [key]: sanitised }))
+    updateNode((d) => ({ ...d, [key]: value }))
   }
 
   /* ----- Attribute helpers ----------------------------------------------- */
@@ -1814,18 +1854,23 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   /* ----- Local "add new row" inputs ------------------------------------- */
 
   const onAttrKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && newAttrName.trim()) {
-      addAttribute(newAttrName)
-      setNewAttrName("")
-    }
+    if (e.key === "Enter") submitNewAttribute()
+  }
+  // A name without one usable letter stays in the field, next to its hint.
+  const submitNewAttribute = () => {
+    if (!newAttrName.trim() || isUnusableName(shorthandName(newAttrName))) return
+    addAttribute(newAttrName)
+    setNewAttrName("")
   }
   const onAttrChange = (e: ChangeEvent<HTMLInputElement>) =>
     setNewAttrName(e.target.value)
   const onMethodKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && newMethodName.trim()) {
-      addMethod(newMethodName)
-      setNewMethodName("")
-    }
+    if (e.key === "Enter") submitNewMethod()
+  }
+  const submitNewMethod = () => {
+    if (!newMethodName.trim() || isUnusableName(shorthandName(newMethodName))) return
+    addMethod(newMethodName)
+    setNewMethodName("")
   }
   const onMethodChange = (e: ChangeEvent<HTMLInputElement>) =>
     setNewMethodName(e.target.value)
@@ -1833,6 +1878,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   // "📝 Code" quick-create button adds a method (named from the pending
   // input, else `new_method`) that already carries a Python code body.
   const addMethodWithCode = () => {
+    if (isUnusableName(shorthandName(newMethodName))) return
     addMethod(newMethodName.trim() || "new_method", (methodName) => ({
       implementationType: "code",
       code: `def ${methodName || "new_method"}(self):\n    """Add your docstring here."""\n    # Add your implementation here\n    pass\n`,
@@ -1856,7 +1902,9 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         <NodeStyleEditor
           nodeData={nodeData}
           handleDataFieldUpdate={handleDataFieldUpdate}
+          nameField={classNameField}
         />
+        <NameHint typed={classNameField.typed} />
         <StereotypeButtonGroup
           nodeId={elementId}
           selectedStereotype={
@@ -2016,15 +2064,11 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
                 }}
                 onChange={onAttrChange}
                 onKeyDown={onAttrKey}
-                onBlur={() => {
-                  if (newAttrName.trim()) {
-                    addAttribute(newAttrName)
-                    setNewAttrName("")
-                  }
-                }}
+                onBlur={submitNewAttribute}
               />
             </div>
           </div>
+          <NameHint typed={shorthandName(newAttrName)} />
         </div>
       </Box>
 
@@ -2095,12 +2139,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
                     }}
                     onChange={onMethodChange}
                     onKeyDown={onMethodKey}
-                    onBlur={() => {
-                      if (newMethodName.trim()) {
-                        addMethod(newMethodName)
-                        setNewMethodName("")
-                      }
-                    }}
+                    onBlur={submitNewMethod}
                   />
                 </div>
                 <Tooltip
@@ -2135,6 +2174,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
                   </button>
                 </Tooltip>
               </div>
+              <NameHint typed={shorthandName(newMethodName)} />
             </div>
           </Box>
         </>

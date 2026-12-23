@@ -59,7 +59,7 @@ describe("parseAttributeInput", () => {
 
   it("sanitizes only what remains of the name after parsing", () => {
     expect(parseAttributeInput("+ pri ce!: float")).toEqual({
-      name: "price",
+      name: "pri_ce",
       visibility: "public",
       attributeType: "float",
     })
@@ -308,8 +308,8 @@ describe("sanitizeNumericDefault", () => {
 })
 
 describe("sanitizeIdentifier", () => {
-  it("strips everything outside [a-zA-Z0-9_]", () => {
-    expect(sanitizeIdentifier("my attr-1!")).toBe("myattr1")
+  it("joins words with _ and drops what no identifier can hold", () => {
+    expect(sanitizeIdentifier("my attr-1!")).toBe("my_attr_1")
     expect(sanitizeIdentifier("ok_name")).toBe("ok_name")
   })
 })
