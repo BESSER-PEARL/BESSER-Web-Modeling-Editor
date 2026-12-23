@@ -1,4 +1,4 @@
-import grapesjs, { type Editor } from 'grapesjs';
+import grapesjs, { type Component, type Editor } from 'grapesjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultProject, normalizeToGrapesJSProjectData } from '../../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
@@ -45,7 +45,19 @@ beforeEach(() => {
     id: 'cd', title: 'Classes', lastUpdate: '',
     model: {
       version: '4.0.0', type: 'ClassDiagram', edges: [],
-      nodes: [{ id: 'cls-Book', type: 'class', data: { name: 'Book', methods: [], attributes: [{ id: 'attr-title', name: 'unit_title', attributeType: 'str' }] } }],
+      nodes: [
+        { id: 'cls-Book', type: 'class', data: { name: 'Book', methods: [], attributes: [{ id: 'attr-title', name: 'unit_title', attributeType: 'str' }] } },
+        {
+          id: 'cls-Loan', type: 'class',
+          data: {
+            name: 'Loan', methods: [],
+            attributes: [
+              { id: 'attr-name', name: 'name', attributeType: 'str' }, { id: 'attr-due', name: 'due', attributeType: 'date' },
+              { id: 'attr-late', name: 'late', attributeType: 'bool' },
+            ],
+          },
+        },
+      ],
     } as never,
   }];
   vi.spyOn(ProjectStorageRepository, 'getCurrentProject').mockReturnValue(project);
@@ -86,6 +98,46 @@ describe('the parts that show records', () => {
       expect(component.getAttributes()['data-source']).toBe('cls-Book');
     }
     expect(savedComponents().map((component: { type: string }) => component.type)).toEqual(['record-details', 'card-list']);
+  });
+});
+
+describe('the fields of the record details', () => {
+  const boxes = (component: Component) => {
+    const type = (editor.TraitManager.getType('record-fields') as any).prototype;
+    const el: HTMLElement = type.createInput();
+    document.body.replaceChildren(el);
+    type.onUpdate({ elInput: el, component });
+    return () => [...el.querySelectorAll('label')].map((row) => ({ text: row.textContent, box: row.querySelector('input')! }));
+  };
+
+  it('are chosen with a checkbox for each, and all of them is no choice', () => {
+    const details = editor.addComponents({ type: 'record-details', attributes: { 'data-source': 'cls-Loan' } })[0];
+    expect(details.getTrait('fields').getType()).toBe('record-fields');
+    const rows = boxes(details);
+    expect(rows().map(({ text, box }) => [text, box.checked])).toEqual([['Due', true], ['Late', true]]);
+
+    rows()[0].box.click();
+    expect(details.getAttributes().fields).toEqual([{ field: 'late', fieldId: 'attr-late' }]);
+    // No field would mean all of them
+    expect(rows()[1].box.disabled).toBe(true);
+
+    rows()[0].box.click();
+    expect(details.getAttributes()).not.toHaveProperty('fields');
+  });
+
+  it('go when another class is chosen', () => {
+    const details = editor.addComponents({
+      type: 'record-details', attributes: { 'data-source': 'cls-Loan', fields: [{ field: 'late', fieldId: 'attr-late' }] },
+    })[0];
+    details.getTrait('data-source').setValue('cls-Book');
+    expect(details.getAttributes()).not.toHaveProperty('fields');
+  });
+
+  it('look on the canvas as in the app', () => {
+    const details = editor.addComponents({ type: 'record-details', attributes: { 'data-source': 'cls-Loan' } })[0];
+    const el = document.createElement('div');
+    (editor.Components.getType('record-details') as any).view.prototype.onRender({ el, model: details });
+    expect([...el.querySelectorAll('dd')].map((value) => value.textContent)).toEqual(['Jan 5, 2026', 'Yes']);
   });
 });
 

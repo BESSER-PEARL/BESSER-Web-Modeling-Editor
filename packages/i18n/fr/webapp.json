@@ -3082,6 +3082,7 @@
         "linkHint": "Info au survol",
         "currency": "Devise",
         "currencyHint": "Utilisée pour tous les montants de l'application.",
+        "fieldsShown": "Champs affichés",
         "fitToData": "Zoomer sur les données",
         "chooseClass": "Choisir une classe",
         "noAttribute": "Aucun",

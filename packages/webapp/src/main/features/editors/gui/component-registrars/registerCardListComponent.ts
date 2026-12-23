@@ -63,6 +63,7 @@ export function registerCardListComponent(editor: Editor): void {
     isComponent: (el) => Boolean(el.classList?.contains(`${CARD_LIST_TYPE}-component`)),
     model: {
       defaults: {
+        name: i18n.t('editors.gui.blocks.cardList'),
         tagName: 'div',
         droppable: false,
         attributes: { class: `${CARD_LIST_TYPE}-component`, layout: 'cards' },

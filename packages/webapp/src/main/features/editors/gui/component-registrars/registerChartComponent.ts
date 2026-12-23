@@ -115,7 +115,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
   };
   editor.Components.addType(config.id, {
     model: {
-      defaults: baseDefaults,
+      defaults: { ...baseDefaults, name: i18n.t(`editors.gui.blocks.${config.id}`) },
       init(this: any) {
         const traits = this.get('traits');
         traits.reset(traitsList);

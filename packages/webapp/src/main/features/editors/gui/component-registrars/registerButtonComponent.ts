@@ -54,6 +54,7 @@ export const registerButtonComponent = (editor: any) => {
   editor.Components.addType('action-button', {
     model: {
       defaults: {
+        name: i18n.t('editors.gui.blocks.action-button'),
         tagName: 'button',
         draggable: true,
         droppable: false,
@@ -343,6 +344,7 @@ export const registerButtonComponent = (editor: any) => {
         
         // Force trait panel to re-render
         setTimeout(() => {
+          if (this.em.destroyed) return; // the user left the editor in the meantime
           this.trigger('change:traits');
           this.em.trigger('component:toggled');
         }, 0);

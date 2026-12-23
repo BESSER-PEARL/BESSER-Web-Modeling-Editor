@@ -95,6 +95,12 @@ const ORDERS: SeriesItem = { name: 'Series 1', color: '#3498db', 'data-source': 
 const seriesOf = (component: Component): SeriesItem[] => JSON.parse(component.getAttributes().series);
 const chart = (type: string, ...series: Partial<SeriesItem>[]) => add(type, { series: JSON.stringify(series) });
 
+it('an element is called on the canvas as its block is', () => {
+  expect(['pie-chart', 'metric-card', 'map'].map((type) => add(type).getName())).toEqual(['Pie chart', 'Key figure', 'Map']);
+  // The name is no part of the project
+  expect(JSON.stringify(editor.getProjectData())).not.toContain('Pie chart');
+});
+
 describe('the settings of a series', () => {
   it('ask for a class while the chart has none', () => {
     const { select } = panel(chart('pie-chart', { name: 'Series 1', data: [] }), 'series-manager');

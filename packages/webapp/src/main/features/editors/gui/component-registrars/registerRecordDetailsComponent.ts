@@ -1,9 +1,10 @@
 import type { Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
-import { getClassMetadata, getLinkedEnds } from '../diagram-helpers';
+import { getClassMetadata, getEnumerationValues } from '../diagram-helpers';
+import { dropFormerFields, recordFieldsTrait, recordHeading, registerRecordFieldsTrait, shownFields } from '../traits/recordFieldsTrait';
+import { shownAttribute } from '../utils/columnEdits';
 import { readableLabel } from '../utils/displayNames';
-import { getHeadingAttribute } from '../utils/shownAttributes';
-import { recordColumns } from '../utils/tableColumns';
+import { sampleText } from '../widgets/SampleValue';
 import { offerClasses, renderRecordPlaceholder, renderSampleRecord } from './recordComponents';
 
 export const RECORD_DETAILS_TYPE = 'record-details';
@@ -11,18 +12,27 @@ export const RECORD_DETAILS_TYPE = 'record-details';
 /** Register the component that shows the fields of the open record (`RecordDetails` in the GUI metamodel). */
 export function registerRecordDetailsComponent(editor: Editor): void {
   const label = i18n.t('editors.gui.blocks.recordDetails');
+  registerRecordFieldsTrait(editor);
 
   editor.Components.addType(RECORD_DETAILS_TYPE, {
     isComponent: (el) => Boolean(el.classList?.contains(`${RECORD_DETAILS_TYPE}-component`)),
     model: {
       defaults: {
+        name: label,
         tagName: 'div',
         droppable: false,
         attributes: { class: `${RECORD_DETAILS_TYPE}-component` },
-        traits: [{ type: 'select', name: 'data-source', label: i18n.t('editors.gui.traits.dataSource'), options: [] }],
+        traits: [
+          { type: 'select', name: 'data-source', label: i18n.t('editors.gui.traits.dataSource'), options: [] },
+          recordFieldsTrait(),
+        ],
       },
       init() {
         offerClasses(this);
+        this.on('change:attributes:data-source', () => {
+          dropFormerFields(this);
+          this.em.trigger('component:toggled'); // redraws the settings
+        });
       },
     },
     view: {
@@ -30,15 +40,13 @@ export function registerRecordDetailsComponent(editor: Editor): void {
         this.listenTo(model, 'change:attributes', () => this.render());
       },
       onRender({ el, model }) {
-        const { 'data-source': classId, fields } = model.getAttributes();
+        const classId = model.getAttributes()['data-source'];
         const classMetadata = getClassMetadata(classId);
         if (!classMetadata) return renderRecordPlaceholder(el, label, undefined);
-        // A link is known by the two records it joins: no attribute names it
-        const title = getLinkedEnds(classId).length > 0 ? undefined : getHeadingAttribute(classMetadata)?.name;
-        const names: string[] = Array.isArray(fields) && fields.length > 0
-          ? fields.map((field) => readableLabel(field.field ?? field))
-          : recordColumns(classId).filter(({ field }) => field !== title).map((column) => column.label);
-        renderSampleRecord(el, readableLabel(title ?? classMetadata.name), names);
+        renderSampleRecord(el, readableLabel(recordHeading(classId) ?? classMetadata.name), shownFields(model).map((column) => {
+          const type = shownAttribute(column, classId)?.type ?? 'str';
+          return { label: column.label, value: sampleText({ label: column.label, type, options: getEnumerationValues(type) }, 0) };
+        }));
       },
     },
   });

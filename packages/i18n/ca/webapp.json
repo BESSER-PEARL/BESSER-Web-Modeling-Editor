@@ -3082,6 +3082,7 @@
         "linkHint": "Text en passar-hi el ratolí",
         "currency": "Moneda",
         "currencyHint": "S'utilitza per a tots els imports de l'aplicació.",
+        "fieldsShown": "Camps visibles",
         "fitToData": "Ajusta el zoom a les dades",
         "chooseClass": "Trieu una classe",
         "noAttribute": "Cap",

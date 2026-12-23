@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import i18n from '@/main/shared/i18n';
 import type { Component, Editor } from 'grapesjs';
 import { TableConfig } from '../configs/tableConfig';
 import { descendants } from '../defaultScreens';
@@ -80,6 +81,7 @@ export const registerTableComponent = (editor: Editor, config: TableConfig) => {
   editor.Components.addType(config.id, {
     model: {
       defaults: {
+        name: i18n.t(`editors.gui.blocks.${config.id}`),
         tagName: 'div',
         draggable: true,
         droppable: false,

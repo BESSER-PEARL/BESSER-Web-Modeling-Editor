@@ -13,6 +13,7 @@ export function registerEmbedComponent(editor: Editor): void {
     isComponent: (el) => el.tagName === 'IFRAME',
     model: {
       defaults: {
+        name: i18n.t('editors.gui.blocks.embed'),
         tagName: 'iframe',
         droppable: false,
         style: { width: '100%', height: '400px', border: '0' },

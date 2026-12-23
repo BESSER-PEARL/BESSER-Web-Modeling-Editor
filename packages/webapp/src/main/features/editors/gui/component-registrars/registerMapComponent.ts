@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import i18n from '@/main/shared/i18n';
 import { MapConfig } from '../configs/mapConfig';
 import { getElementNameById } from '../diagram-helpers';
 import registerLayerManagerTrait, { parseLayers } from '../traits/registerLayerManagerTrait';
@@ -60,6 +61,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
   editor.Components.addType(config.id, {
     model: {
       defaults: {
+        name: i18n.t(`editors.gui.blocks.${config.id}`),
         tagName: 'div',
         draggable: true,
         droppable: false,

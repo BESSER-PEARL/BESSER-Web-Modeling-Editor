@@ -3106,6 +3106,7 @@
         "linkHint": "Hint on hover",
         "currency": "Currency",
         "currencyHint": "Used for all amounts in the app.",
+        "fieldsShown": "Fields shown",
         "fitToData": "Zoom to the data",
         "chooseClass": "Choose a class",
         "noAttribute": "None",

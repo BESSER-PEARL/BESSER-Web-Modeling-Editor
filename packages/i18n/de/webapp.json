@@ -3082,6 +3082,7 @@
         "linkHint": "Hinweis beim Darüberfahren",
         "currency": "Währung",
         "currencyHint": "Gilt für alle Beträge der App.",
+        "fieldsShown": "Angezeigte Felder",
         "fitToData": "Auf die Daten zoomen",
         "chooseClass": "Klasse wählen",
         "noAttribute": "Keines",

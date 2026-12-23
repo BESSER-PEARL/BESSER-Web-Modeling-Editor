@@ -25,12 +25,12 @@ const element = (tagName: string, style: string, content: string | Node[]): HTML
 };
 
 /** The details of a record with sample values, laid out as in the generated app. */
-export function renderSampleRecord(el: HTMLElement, title: string, fields: string[]): void {
+export function renderSampleRecord(el: HTMLElement, title: string, fields: { label: string; value: string }[]): void {
   el.replaceChildren(element('div', CARD, [
     element('h2', 'margin: 0 0 20px; font-size: 22px; line-height: 1.3;', `${title} 1`),
-    element('dl', GRID, fields.map((field) => element('div', '', [
-      element('dt', 'margin-bottom: 4px; font-size: 13px; color: var(--ds-muted, #64748b);', field),
-      element('dd', 'margin: 0; font-size: 15px;', `${field} 1`),
+    element('dl', GRID, fields.map(({ label, value }) => element('div', '', [
+      element('dt', 'margin-bottom: 4px; font-size: 13px; color: var(--ds-muted, #64748b);', label),
+      element('dd', 'margin: 0; font-size: 15px;', value),
     ]))),
   ]));
 }

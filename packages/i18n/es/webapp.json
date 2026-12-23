@@ -3082,6 +3082,7 @@
         "linkHint": "Texto al pasar el ratón",
         "currency": "Moneda",
         "currencyHint": "Se usa para todos los importes de la aplicación.",
+        "fieldsShown": "Campos visibles",
         "fitToData": "Ajustar el zoom a los datos",
         "chooseClass": "Elegir una clase",
         "noAttribute": "Ninguno",
