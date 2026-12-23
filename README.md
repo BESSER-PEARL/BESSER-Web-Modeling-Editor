@@ -1,5 +1,9 @@
 # BESSER Web Modeling Editor
 
+**[Try it online](https://editor.besser-pearl.org)** | [Documentation](https://besser.readthedocs.io/projects/besser-web-modeling-editor/)
+
+[![The editor with a library class diagram open](docs/source/images/wme/editor/editor-overview.png)](https://editor.besser-pearl.org)
+
 > ⭐ **Part of [BESSER](https://github.com/BESSER-PEARL/BESSER)**, the open-source low-code platform that turns models into working apps. If this project is useful to you, please [star the main repo](https://github.com/BESSER-PEARL/BESSER) too.
 
 BESSER Web Modeling Editor (WME) is the web-based diagram editor for the BESSER low-code platform. It lets you create
