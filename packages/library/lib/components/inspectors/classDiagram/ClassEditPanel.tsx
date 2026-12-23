@@ -36,9 +36,12 @@ import { DividerLine, NodeStyleEditor, Typography } from "@/components/ui"
 import { StereotypeButtonGroup } from "@/components/ui/StereotypeButtonGroup"
 import { PopoverProps } from "@/components/popovers/types"
 import {
+  PRIMITIVE_TYPES,
   VISIBILITY_SYMBOLS,
+  isPrimitiveType,
   normalizeType,
 } from "@/utils/typeNormalization"
+import { ClassRename } from "@/utils/typeReferences"
 import {
   extractMethodSignatureFromCode,
   isRangeType,
@@ -166,25 +169,6 @@ const collectClassNames = (): string[] => {
  * panel share one definition.
  */
 const safeIdentifier = sanitizeIdentifier
-
-/**
- * Primitive type catalogue, mirrored verbatim from the v3 fork
- * (`v3 source: uml-classifier-attribute-update.tsx`). Anything
- * outside this list is committed as a "custom" type after running
- * through `normalizeType()` so aliases (`String` → `str`) collapse
- * before reaching the round-trip layer.
- */
-const PRIMITIVE_TYPES: { value: string; label: string }[] = [
-  { value: "str", label: "str (string)" },
-  { value: "int", label: "int (integer)" },
-  { value: "float", label: "float (double)" },
-  { value: "bool", label: "bool (boolean)" },
-  { value: "date", label: "date" },
-  { value: "datetime", label: "datetime" },
-  { value: "time", label: "time" },
-  { value: "timedelta", label: "timedelta" },
-  { value: "any", label: "any" },
-]
 
 // Visibility dropdown shows only the canonical UML symbols
 // (`+ / - / # / ~`). The full word (`public`, etc.) is still the stored
@@ -315,9 +299,6 @@ const useUpdateNode = (elementId: string) => {
     )
   }
 }
-
-const isPrimitiveType = (t: string | undefined): boolean =>
-  !!t && PRIMITIVE_TYPES.some((p) => p.value === t)
 
 interface TypeFieldProps {
   type: string
@@ -1651,9 +1632,17 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   const methodInputRefs = useRef<(HTMLInputElement | null)[]>([])
   const newAttributeInputRef = useRef<HTMLInputElement | null>(null)
   const newMethodInputRef = useRef<HTMLInputElement | null>(null)
+  // Name and references change in one store update, so undo takes both back.
+  const rename = useRef<ClassRename | null>(null)
   const classNameField = useNameDraft(
     (node?.data as ClassNodeProps | undefined)?.name ?? "",
-    (name) => updateNode((d) => ({ ...d, name }))
+    (name) =>
+      setNodes((current) => {
+        if (!rename.current?.continues(current, elementId)) {
+          rename.current = new ClassRename(current, elementId)
+        }
+        return rename.current.apply(current, name)
+      })
   )
 
   if (!node) return null
@@ -1913,7 +1902,13 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         <NodeStyleEditor
           nodeData={nodeData}
           handleDataFieldUpdate={handleDataFieldUpdate}
-          nameField={classNameField}
+          nameField={{
+            ...classNameField,
+            onBlur: () => {
+              classNameField.onBlur()
+              rename.current = null
+            },
+          }}
         />
         <NameHint typed={classNameField.typed} />
         <StereotypeButtonGroup
