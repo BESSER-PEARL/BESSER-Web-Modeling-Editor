@@ -113,6 +113,41 @@ test.describe('Default screens of the GUI editor', () => {
     expect(await savedHeaders()).toEqual(['My little shop', 'Corner Shop']);
   });
 
+  test('keep the new name when a text typed before the rename is undone', async ({ page }) => {
+    await buildDefaultScreens(page, 'Online Shop', [classNode('c1', 'Customer', ['email']), classNode('c2', 'Order', ['reference'])]);
+    const canvas = page.frameLocator('iframe.gjs-frame');
+    const header = canvas.locator('.screen-app-name');
+    const rename = async (name: string) => {
+      const input = page.getByRole('textbox', { name: 'Project name', exact: true });
+      await input.fill(name);
+      await input.press('Enter');
+    };
+    await rename('First Name');
+    await expect(header).toHaveText('First Name');
+    await header.dblclick();
+    await expect(header).toHaveAttribute('contenteditable', 'true');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('Typed by hand');
+    await canvas.locator('.screen-title').click();
+    await rename('Second Name');
+    await expect(header).toHaveText('Typed by hand');
+
+    await canvas.locator('.screen-title').click();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(header).toHaveText('Second Name');
+
+    // Nothing asks for a save here: what the editor saves by itself is what a reload and a generation read.
+    const saved = () => page.evaluate(() => {
+      const project = JSON.parse(localStorage.getItem(`besser_project_${localStorage.getItem('besser_latest_project')}`)!);
+      return JSON.stringify(project.diagrams.GUINoCodeDiagram[0].model.pages);
+    });
+    await expect.poll(saved).not.toMatch(/First Name|Typed by hand/);
+    await page.reload();
+    await expect(header).toHaveText('Second Name', { timeout: 30_000 });
+    await rename('Third Name');
+    await expect(header).toHaveText('Third Name');
+  });
+
   test('take a name given while they are being built, and keep a header edited by hand from a half-typed one', async ({ page }) => {
     await buildDefaultScreens(page, 'Online Shop', [classNode('c1', 'Customer', ['email']), classNode('c2', 'Order', ['reference']), classNode('c3', 'Item', ['name'])]);
     const header = page.frameLocator('iframe.gjs-frame').locator('.screen-app-name');

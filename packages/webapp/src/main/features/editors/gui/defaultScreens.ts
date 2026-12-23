@@ -1,4 +1,4 @@
-import type { Editor } from 'grapesjs';
+import type { Component, Editor } from 'grapesjs';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { recordDiagramUpdate } from '../../../shared/traceability/traceStore';
 import { getReferencedDiagram, type BesserProject, type ProjectDiagram } from '../../../shared/types/project';
@@ -271,6 +271,17 @@ async function initializePageComponents(editor: Editor, page: any, classId: stri
 /** Page fields that hold other versions of the page (its base and its personalized ones), as JSON text. */
 const PAGE_VERSION_FIELDS = ['besserPageVariants', 'besserBaseSnapshot'];
 
+/**
+ * Headers of the example apps by their id, with the texts they came with: a copy of an example opened before these
+ * headers had `APP_NAME_CLASS` is told by them.
+ */
+const EXAMPLE_HEADERS = new Map([
+  ['i7thg', ['Library', 'BESSER']],
+  ['iopqh', ['Library', 'BESSER']],
+  ['i3xv3', ['Library', 'BESSER']],
+  ['ie8gx', ['Luxembourg Museum']],
+]);
+
 const APP_RENAMED_EVENT = 'wme:app-renamed';
 
 interface AppRename {
@@ -281,6 +292,9 @@ interface AppRename {
   to: string;
 }
 
+/** An import adds " (2)" to a name that is taken; the headers in the file have the name without it. */
+const withoutNumber = (name: string): string => name.replace(/\s\(\d+\)$/, '');
+
 /**
  * Carry the app's new name into the headers of its default screens, in the stored project and in an open GUI editor.
  * `before` and `after` are the project around the change: its own name, or a class diagram's title when it has none.
@@ -290,9 +304,8 @@ export function renameAppInScreens(before: BesserProject, after: BesserProject):
   const renames = after.diagrams.GUINoCodeDiagram.flatMap((gui): AppRename[] => {
     const earlier = before.diagrams.GUINoCodeDiagram.find((diagram) => diagram.id === gui.id);
     if (!earlier || appNameOf(before, earlier) === appNameOf(after, gui)) return [];
-    // An import adds " (2)" to a name that is taken; the headers in the file have the name without it.
-    const imported = { ...before, name: before.name.replace(/\s\(\d+\)$/, '') };
-    const from = [appNameOf(before, earlier), appNameOf(imported, earlier), NEUTRAL_APP_NAME];
+    const unnumbered = { ...before, name: withoutNumber(before.name) };
+    const from = [appNameOf(before, earlier), appNameOf(unnumbered, earlier), NEUTRAL_APP_NAME];
     return [{ diagramId: gui.id, from, to: appNameOf(after, gui) }];
   });
   const project = renames.length > 0 && ProjectStorageRepository.loadProject(after.id);
@@ -314,28 +327,65 @@ export function renameAppInScreens(before: BesserProject, after: BesserProject):
   renames.forEach((detail) => window.dispatchEvent(new CustomEvent<AppRename>(APP_RENAMED_EVENT, { detail })));
 }
 
-/** Keep the headers of the GUI open in `editor` on the app's name. Returns the function that stops it. */
+/**
+ * Keep the headers of the GUI open in `editor` on the app's name. A rename is no edit of the page: it is not a step
+ * of the undo history, and a step made before it does not bring the old name back. Returns the function that stops it.
+ */
 export function followAppName(editor: Editor, diagramId: string | null): () => void {
+  /** Texts the editor wrote. Undo puts the same ones back, also where the user's text was during a rename. */
+  const written = new WeakSet<Component>();
+  let renamed: AppRename | undefined;
+  const renameAll = (rename: AppRename) =>
+    editor.UndoManager.skip(() => editor.Pages.getAll().forEach((page) => renameLiveHeaders(page, rename, written)));
+
   const onRenamed = (event: Event) => {
     const rename = (event as CustomEvent<AppRename>).detail;
     if (rename.diagramId !== diagramId) return;
-    // Not an edit of the page: Ctrl+Z must not bring the old name back.
-    editor.UndoManager.skip(() => editor.Pages.getAll().forEach((page) => renameLiveHeaders(page, rename)));
+    noteWrittenInHistory(editor, rename, written);
+    renameAll(rename);
+    // A header that comes back unjudged was away since before the first rename.
+    renamed = { ...rename, from: renamed?.from ?? rename.from };
+  };
+  const onHistory = () => {
+    if (renamed) renameAll(renamed);
   };
   window.addEventListener(APP_RENAMED_EVENT, onRenamed);
-  return () => window.removeEventListener(APP_RENAMED_EVENT, onRenamed);
+  editor.on('undo redo', onHistory);
+  return () => {
+    window.removeEventListener(APP_RENAMED_EVENT, onRenamed);
+    editor.off('undo redo', onHistory);
+  };
 }
 
-function renameLiveHeaders(page: any, rename: AppRename): void {
-  const headers: any[] = [];
-  page.getMainComponent().onAll((component: any) => {
-    if (component.getClasses().includes(APP_NAME_CLASS)) headers.push(component);
+/** Add to `written` the header texts of the undo history that the editor wrote and the user typed over since. */
+function noteWrittenInHistory(editor: Editor, rename: AppRename, written: WeakSet<Component>): void {
+  editor.UndoManager.getStack().forEach((step: any) => {
+    const { type, object, before, after } = step.attributes;
+    const header: Component | undefined = type === 'reset' ? object.parent : undefined;
+    if (!header || !isAppHeader(header.getClasses(), header.getId())) return;
+    for (const contents of [before, after]) {
+      const node = onlyText(contents ?? []);
+      if (node && isWritten(node.get('content'), header.get('appName'), header.getId(), rename)) written.add(node);
+    }
   });
-  for (const component of headers) {
-    const header = JSON.parse(JSON.stringify(component));
-    if (!renameHeader(header, rename)) continue;
-    if (header.appName !== null) component.components(header.components);
-    component.set('appName', header.appName);
+}
+
+function renameLiveHeaders(page: any, rename: AppRename, written: WeakSet<Component>): void {
+  const headers: Component[] = [];
+  page.getMainComponent().onAll((component: Component) => {
+    if (isAppHeader(component.getClasses(), component.getId())) headers.push(component);
+  });
+  for (const header of headers) {
+    const node = onlyText([header]);
+    if (node && (written.has(node) || isWritten(node.get('content'), header.get('appName'), header.getId(), rename))) {
+      written.add(node);
+      header.set('appName', rename.to);
+      if (node.get('content') === rename.to) continue;
+      node.set('content', rename.to);
+      node.views.forEach((view: any) => view.render()); // it does not follow the content by itself
+    } else if (header.get('appName') === undefined) {
+      header.set('appName', null);
+    }
   }
   for (const field of PAGE_VERSION_FIELDS) {
     const versions = renameVersions(page.get(field), rename);
@@ -346,7 +396,7 @@ function renameLiveHeaders(page: any, rename: AppRename): void {
 /** Rename the headers anywhere in stored GUI data, in place. Whether one changed. */
 function renameHeaders(data: any, rename: AppRename): boolean {
   if (!data || typeof data !== 'object') return false;
-  if (Array.isArray(data.classes) && data.classes.some((name: any) => (name?.name ?? name) === APP_NAME_CLASS)) {
+  if (isAppHeader(Array.isArray(data.classes) ? data.classes.map((name: any) => name?.name ?? name) : [], data.attributes?.id)) {
     return renameHeader(data, rename);
   }
   let renamed = false;
@@ -368,21 +418,36 @@ function renameVersions(json: unknown, rename: AppRename): string | null {
   }
 }
 
-/**
- * Put the new name in a header that still holds what the editor wrote. Screens of an earlier version, and those read
- * from a B-UML file, do not say what that was: such a header is judged by the names it can have (`from`) on the first
- * rename only, so that a later name, or a half-typed one, never matches the user's text. Whether the header changed.
- */
-function renameHeader(header: any, { from, to }: AppRename): boolean {
-  const texts = textNodes(header);
-  const text = texts.length === 1 ? texts[0].content : undefined;
-  const noted = header.appName !== undefined;
-  const written = noted ? text === header.appName : from.includes(text);
-  if (written ? header.appName === to : noted) return false;
-  if (written) texts[0].content = to;
-  header.appName = written ? to : null;
+/** Put the new name in a header that still holds what the editor wrote. Whether the header changed. */
+function renameHeader(header: any, rename: AppRename): boolean {
+  const node = onlyText([header]);
+  const written = node && isWritten(node.content, header.appName, header.attributes?.id, rename);
+  if (written ? header.appName === rename.to : header.appName !== undefined) return false;
+  if (written) node.content = rename.to;
+  header.appName = written ? rename.to : null;
   return true;
 }
 
-const textNodes = (component: any): any[] =>
-  component.type === 'textnode' ? [component] : (Array.isArray(component.components) ? component.components : []).flatMap(textNodes);
+const isAppHeader = (classes: string[], id = ''): boolean => classes.includes(APP_NAME_CLASS) || EXAMPLE_HEADERS.has(id);
+
+/**
+ * Whether the editor wrote a header's `text`. Screens of an earlier version, and those read from a B-UML file, do not
+ * say what that was (`appName`): such a header is judged by the names it can have on the first rename only, so that a
+ * later name, or a half-typed one, never matches the user's text.
+ */
+function isWritten(text = '', appName: string | null | undefined, id = '', { from }: AppRename): boolean {
+  if (appName !== undefined) return text === appName;
+  return from.includes(text) || from.includes(withoutNumber(text)) || Boolean(EXAMPLE_HEADERS.get(id)?.includes(text));
+}
+
+/** The text node in `components`, of the open editor or of stored data, when they hold exactly one. */
+function onlyText(components: any[]): any {
+  const textNodes = (component: any): any[] => {
+    const live = typeof component.get === 'function';
+    if ((live ? component.get('type') : component.type) === 'textnode') return [component];
+    const children = live ? component.components().models : component.components;
+    return Array.isArray(children) ? children.flatMap(textNodes) : [];
+  };
+  const found = components.flatMap(textNodes);
+  return found.length === 1 ? found[0] : undefined;
+}

@@ -47,6 +47,8 @@ beforeEach(() => {
 
 afterEach(() => {
   editor.destroy();
+  // GrapesJS ends an undo step with a timer, for all its editors: a lost one would join all later steps.
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers();
   vi.useRealTimers();
 });
 
@@ -245,6 +247,14 @@ describe('renaming the project', () => {
     expect(storedHeaders()).toEqual(['Corner Bakery', 'My little shop']);
   });
 
+  it('follows in a B-UML file of such a numbered project, imported next to it', async () => {
+    await build('Online Shop (2)');
+    saveUnmarked('My little shop');
+    ProjectStorageRepository.saveProject({ ...stored(), name: 'Online_Shop (3)' });
+    rename('Corner_Bakery');
+    expect(storedHeaders()).toEqual(['Corner Bakery', 'My little shop']);
+  });
+
   it('follows in the personalized versions of a page', async () => {
     await build();
     save((gui) => {
@@ -271,13 +281,92 @@ describe('renaming the project', () => {
     expect(liveHeaders()[0]).toBe('Corner Bakery');
 
     // The undo took back the user's text: that header follows again.
-    expect(liveHeaders()[1]).toBe('Online Shop');
+    expect(liveHeaders()[1]).toBe('Corner Bakery');
     rename('Bakery');
     expect(liveHeaders()).toEqual(['Bakery', 'Bakery']);
 
     stop();
     rename('Corner_Shop');
     expect(liveHeaders()[0]).toBe('Bakery');
+  });
+
+  describe('and undoing older steps', () => {
+    let stop: () => void;
+    beforeEach(async () => {
+      await build();
+      save();
+      stop = followAppName(editor, stored().diagrams.GUINoCodeDiagram[0].id);
+    });
+    afterEach(() => stop());
+    const header = () => withClass(editor.Pages.getAll()[0].getMainComponent(), 'screen-app-name')[0];
+    /** One undo step, as the text editor of the canvas makes it. */
+    const type = async (text: string) => {
+      header().components().resetFromString(text);
+      await vi.advanceTimersByTimeAsync(50);
+    };
+    const undo = () => { editor.UndoManager.undo(); return liveHeaders()[0]; };
+    const redo = () => { editor.UndoManager.redo(); return liveHeaders()[0]; };
+
+    it('brings back the header with the current name, not the one it had', async () => {
+      rename('First_Name');
+      await type('Typed by hand');
+      rename('Second_Name');
+      expect(liveHeaders()).toEqual(['Typed by hand', 'Second Name']);
+      expect(undo()).toBe('Second Name');
+      expect(redo()).toBe('Typed by hand');
+      rename('Third_Name');
+      expect(liveHeaders()).toEqual(['Typed by hand', 'Third Name']);
+      expect(undo()).toBe('Third Name');
+      rename('Fourth_Name'); // the header is the editor's again
+      expect(liveHeaders()).toEqual(['Fourth Name', 'Fourth Name']);
+      save();
+      expect(storedHeaders()).toEqual(['Fourth Name', 'Fourth Name']);
+    });
+
+    it('does so through several texts, one of them the old name typed again', async () => {
+      await type('Typed by hand');
+      await type('Online Shop');
+      rename('Corner_Bakery');
+      expect(undo()).toBe('Typed by hand');
+      expect(undo()).toBe('Corner Bakery');
+    });
+
+    it('does so for a header that nothing says who wrote', async () => {
+      header().unset('appName');
+      editor.UndoManager.clear();
+      await type('Typed by hand');
+      rename('Corner_Bakery');
+      rename('Corner_Shop');
+      expect(undo()).toBe('Corner Shop');
+    });
+
+    it('keeps following when the step was another change of the header', async () => {
+      header().addAttributes({ title: 'Home' });
+      await vi.advanceTimersByTimeAsync(50);
+      rename('Corner_Bakery');
+      expect(undo()).toBe('Corner Bakery');
+      expect(header().getAttributes().title).toBeUndefined();
+      rename('Corner_Shop');
+      expect(liveHeaders()[0]).toBe('Corner Shop');
+    });
+
+    it('does so for a header that was deleted', async () => {
+      header().remove();
+      await vi.advanceTimersByTimeAsync(50);
+      rename('Corner_Bakery');
+      expect(liveHeaders()).toEqual(['Corner Bakery']); // the other page's
+      expect(undo()).toBe('Corner Bakery');
+    });
+
+    it('leaves an old name the user chose for the header', async () => {
+      rename('Corner_Bakery');
+      await type('Online Shop');
+      header().addAttributes({ title: 'Home' });
+      await vi.advanceTimersByTimeAsync(50);
+      expect(undo()).toBe('Online Shop');
+      rename('Corner_Shop');
+      expect(liveHeaders()[0]).toBe('Online Shop');
+    });
   });
 
   it('keeps the user\'s text in an open editor too, also where nothing says who wrote it', async () => {
