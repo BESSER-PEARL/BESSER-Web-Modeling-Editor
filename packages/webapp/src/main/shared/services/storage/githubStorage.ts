@@ -12,6 +12,7 @@ import {
   localStorageGitHubUsername,
   sessionStorageBumlImportIntent,
   sessionStorageContinueFromGithubIntent,
+  sessionStorageGitHubSignInVerifier,
   sessionStorageSpecDrivenPushIntent,
 } from '../../constants/constant';
 import { forgetRunPrincipal } from './runPrincipalStorage';
@@ -65,6 +66,17 @@ export function forgetGitHubSignIn(): void {
   localStorage.removeItem(localStorageGitHubSessionExpired);
   localStorage.removeItem(localStorageGitHubUsername);
   forgetRunPrincipal();
+}
+
+/** Keep the sign-in's verifier in this tab, where the OAuth redirect returns. */
+export const writeGitHubSignInVerifier = (verifier: string): void =>
+  sessionStorage.setItem(sessionStorageGitHubSignInVerifier, verifier);
+
+/** The verifier of the sign-in this tab started, or null; it is forgotten, so it serves once. */
+export function takeGitHubSignInVerifier(): string | null {
+  const verifier = sessionStorage.getItem(sessionStorageGitHubSignInVerifier);
+  sessionStorage.removeItem(sessionStorageGitHubSignInVerifier);
+  return verifier;
 }
 
 /* ---- "Continue from GitHub" (Project Hub) intent ---- */

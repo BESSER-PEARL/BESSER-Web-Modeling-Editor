@@ -214,6 +214,12 @@ describe('a v3 diagram that fails to migrate is never overwritten', () => {
   it('is left out of the deploy request but kept in the project file pushed to the repository', async () => {
     deployToGitHub.mockResolvedValue({
       success: true,
+      status: 'pushed',
+      branch: 'main',
+      conflict_branch: null,
+      commit_sha: 'c1',
+      own_commit_sha: 'c1',
+      warnings: [],
       repo_url: 'https://github.com/o/r',
       repo_name: 'r',
       owner: 'o',

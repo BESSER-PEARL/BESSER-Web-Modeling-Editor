@@ -41,6 +41,7 @@ import {
   createRepoForProject,
   deployToGitHub,
   fetchGitHubFile,
+  exchangeGitHubSignInCode,
   fetchRawGitHubFile,
   getGitHubAuthStatus,
   getStarStatus,
@@ -501,6 +502,14 @@ describe('github sign-in and star', () => {
     expect(lastCall()).toEqual([`${BACKEND_URL}/github/star`, { method: 'PUT', headers: { 'X-GitHub-Session': 'sess' } }]);
     await setStarred('sess', false);
     expect(lastCall()).toEqual([`${BACKEND_URL}/github/star`, { method: 'DELETE', headers: { 'X-GitHub-Session': 'sess' } }]);
+  });
+
+  it('exchanges a sign-in code in the body, never in the URL', async () => {
+    await exchangeGitHubSignInCode('code', 'verifier');
+    expect(lastCall()).toEqual([
+      `${BACKEND_URL}/github/auth/session`,
+      { method: 'POST', headers: JSON_ONLY, body: '{"code":"code","verifier":"verifier"}', signal: SIGNAL },
+    ]);
   });
 
   it('logs out by session id in the body', async () => {
