@@ -20,7 +20,7 @@ import { AgentComponentType, normalizeAgentComponents } from '@besser/wme';
 import type { BesserEdge, BesserNode, UMLModel } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
-import { renameIntentInTransitions } from '../../../agent-components/agentComponentModel';
+import { renameIntentInTransitions } from '../../../agent-components';
 import { estimateAgentNodeWidth } from '../shared/v4Builders';
 import {
   AgentBodyRow,
