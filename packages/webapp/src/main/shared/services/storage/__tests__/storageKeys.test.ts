@@ -42,6 +42,7 @@ describe('storage keys', () => {
       pushIntent: keys.sessionStorageSpecDrivenPushIntent,
       runPrincipal: keys.sessionStorageRunPrincipal,
       bumlImport: keys.sessionStorageBumlImportIntent,
+      signInVerifier: keys.sessionStorageGitHubSignInVerifier,
     }).toEqual({
       storageVersion: 'besser_storage_version',
       language: 'besser_language',
@@ -76,6 +77,7 @@ describe('storage keys', () => {
       pushIntent: 'besser_smart_gen_push_intent',
       runPrincipal: 'besser_run_principal',
       bumlImport: 'besser_buml_import_intent',
+      signInVerifier: 'besser_github_sign_in_verifier',
     });
   });
 

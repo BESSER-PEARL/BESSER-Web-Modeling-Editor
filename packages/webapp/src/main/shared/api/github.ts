@@ -271,6 +271,11 @@ export const OPEN_GITHUB_SAVE_EVENT = 'wme:open-github-save';
 export const getGitHubAuthStatus = (githubSession: string, signal: AbortSignal): Promise<Response> =>
   fetch(`${BACKEND_URL}/github/auth/status`, { ...session(githubSession), signal });
 
+/** `POST /github/auth/session`: the session for the OAuth callback's one-time code; 400 when the code
+ *  was used, expired or belongs to a sign-in started with another verifier. */
+export const exchangeGitHubSignInCode = (code: string, verifier: string) =>
+  apiClient.post<components['schemas']['GitHubSessionResponse']>('/github/auth/session', { code, verifier });
+
 /** `POST /github/auth/logout`: end the session on the backend, which also revokes the GitHub token. */
 export const logOutOfGitHub = (githubSession: string) =>
   apiClient.post<unknown>('/github/auth/logout', { session_id: githubSession });
