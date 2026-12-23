@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as Y from "yjs"
-import { ReactFlowProvider, type Edge, type Node } from "@xyflow/react"
+import { ReactFlowProvider, type Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
 import { BesserEditor } from "@/besser-editor"
 import { ClassEdgeEditPanel } from "@/components/inspectors/classDiagram/ClassEdgeEditPanel"
@@ -57,7 +57,7 @@ const inStores = (child: React.ReactNode, metadata = createMetadataStore(new Y.D
 )
 
 /** An empty diagram with these nodes and the hooks of the canvas. */
-const open = (nodes: Node[], type = UMLDiagramType.ClassDiagram) => {
+const open = (nodes: Node[], type: UMLDiagramType = UMLDiagramType.ClassDiagram) => {
   cleanup()
   const ydoc = new Y.Doc()
   const metadata = createMetadataStore(ydoc)
@@ -94,9 +94,9 @@ const draw = (source: string, target: string) => {
 }
 
 /** Uses the panel of a relation. */
-const inPanel = (id: string, use: () => void) => {
+const inPanel = (id: string, action: () => void) => {
   const { unmount } = render(inStores(<ClassEdgeEditPanel elementId={id} />))
-  use()
+  action()
   unmount()
 }
 const retype = (id: string, type: "Association" | "Composition" | "Generalization") =>
