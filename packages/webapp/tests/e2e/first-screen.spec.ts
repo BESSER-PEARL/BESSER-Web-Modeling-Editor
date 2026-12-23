@@ -18,9 +18,11 @@ const storedProjects = (page: Page) =>
 const openProjectName = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem(`besser_project_${localStorage.getItem('besser_latest_project')}`)!).name);
 const editorCanvas = (page: Page) => page.frameLocator('iframe.gjs-frame');
+/** The dialog grows to its width as it opens: wait for the end of that before measuring in it. */
+const settled = (page: Page) => projectHub(page).evaluate((dialog) => Promise.all(dialog.getAnimations().map((move) => move.finished)));
 
 test.describe('Examples on the first screen', () => {
-  for (const { width, height } of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  for (const { width, height } of [{ width: 1366, height: 768 }, { width: 390, height: 664 }]) { // a phone with its browser's bars
     for (const theme of ['light', 'dark']) {
       test(`open with one click at ${width} px, ${theme}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
@@ -36,22 +38,37 @@ test.describe('Examples on the first screen', () => {
 
         await expect(projectHub(page)).toBeHidden({ timeout: 30_000 });
         await expect(editorCanvas(page).getByRole('heading', { name: 'Library', exact: true })).toBeVisible({ timeout: 30_000 });
-        expect(Object.keys(await storedProjects(page))).toEqual(['Library (Full Stack)']);
+        expect(Object.keys(await storedProjects(page))).toEqual(['Library']);
       });
     }
   }
 
-  test('keep "See all" on the line of the examples in every language', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
+  test('are on one line, and in view on a phone, in every language', async ({ page }) => {
     await openFreshApp(page);
     for (const language of ['en', 'lb', 'de', 'fr', 'es', 'ca']) {
+      await page.setViewportSize({ width: 1280, height: 720 });
       await page.evaluate((code) => localStorage.setItem('besser_language', code), language);
       await page.reload();
-      const buttons = page.getByTestId('landing-examples').getByRole('button');
+      const examples = page.getByTestId('landing-examples');
+      const buttons = examples.getByRole('button');
       await expect(buttons).toHaveCount(4, { timeout: 30_000 });
       await expect(page.locator('html')).toHaveAttribute('lang', language);
+      await settled(page);
       const tops = await buttons.evaluateAll((all) => all.map((button) => (button as HTMLElement).offsetTop));
       expect(new Set(tops).size, language).toBe(1);
+
+      await page.setViewportSize({ width: 390, height: 664 });
+      await settled(page);
+      const room = await examples.evaluate((row) => row.closest('[role="dialog"]')!.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom);
+      expect(room, language).toBeGreaterThanOrEqual(0);
+      // The edge cuts one of the examples, which says that their line scrolls sideways.
+      const cut = await buttons.evaluateAll((all) => all.filter((button) => {
+        const { left, right } = button.getBoundingClientRect();
+        return left < 390 && right > 390;
+      }).length);
+      expect(cut, language).toBe(1);
+      await buttons.nth(2).scrollIntoViewIfNeeded();
+      await expect(buttons.nth(2)).toBeInViewport({ ratio: 0.99 });
     }
   });
 
@@ -84,7 +101,7 @@ test.describe('A ?template= link', () => {
 
     await page.reload();
     await expect(editorCanvas(page).getByRole('heading', { name: 'Library', exact: true })).toBeVisible({ timeout: 30_000 });
-    expect(Object.keys(await storedProjects(page))).toEqual(['Library (Full Stack)']);
+    expect(Object.keys(await storedProjects(page))).toEqual(['Library']);
   });
 
   test('shows the first screen and a message for an unknown id', async ({ page }) => {
@@ -115,7 +132,7 @@ test.describe('A ?template= link', () => {
 
     await page.goto('/?template=library-full-stack');
     await expect(editorCanvas(page).getByRole('heading', { name: 'Library', exact: true })).toBeVisible({ timeout: 30_000 });
-    expect(await openProjectName(page)).toBe('Library (Full Stack)');
+    expect(await openProjectName(page)).toBe('Library');
     expect((await storedProjects(page))[mine]).toBe(before[mine]);
 
     await page.goto('/?template=no-such-example');

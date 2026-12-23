@@ -119,17 +119,17 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
         >
           <Trans i18nKey="project.landing.heading" components={{ em: <em className="text-primary" /> }} />
         </h1>
-        <p className="frl-rise frl-d3 mt-3 text-muted-foreground">
+        <p className="frl-rise frl-d3 mt-3 hidden text-muted-foreground sm:block">
           {t('project.landing.subtitle')}
         </p>
 
-        {/* ---- the two portals ---- */}
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        {/* ---- the two portals; on a phone only their text, so that the examples are in view under them ---- */}
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4">
           {/* MODEL IT */}
           <button
             type="button"
             onClick={() => onChoose('model', remember)}
-            className="frl-card-model frl-rise frl-d4 group relative flex sm:min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 text-left sm:p-6 transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="frl-card-model frl-rise frl-d4 group relative flex sm:min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 text-left sm:p-6 transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <div
               aria-hidden
@@ -142,7 +142,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 WebkitMaskImage: 'linear-gradient(180deg,#000,transparent 78%)',
               }}
             />
-            <span className="ui-kicker relative text-brand">
+            <span className="ui-kicker relative hidden text-brand sm:block">
               {t('project.landing.model.kicker')}
             </span>
             <div aria-hidden className="relative my-4 hidden h-[120px] sm:block">
@@ -172,11 +172,14 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 <text className="fill-primary font-mono" style={{ fontSize: 8 }} x="181" y="68">*</text>
               </svg>
             </div>
-            <h2 className="relative mt-1 text-2xl sm:mt-0 font-semibold tracking-tight text-foreground">{t('project.landing.model.title')}</h2>
-            <p className="relative mt-2 max-w-[34ch] text-sm text-muted-foreground">
+            <h2 className="relative flex items-center justify-between gap-3 text-2xl font-semibold tracking-tight text-foreground">
+              {t('project.landing.model.title')}
+              <ArrowRight aria-hidden className="size-4 shrink-0 text-primary sm:hidden" />
+            </h2>
+            <p className="relative mt-1 text-sm text-muted-foreground sm:mt-2 sm:max-w-[34ch]">
               {t('project.landing.model.description')}
             </p>
-            <div className="relative mt-auto flex items-center justify-end gap-3 pt-5">
+            <div className="relative mt-auto hidden items-center justify-end gap-3 pt-5 sm:flex">
               <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-primary">
                 {t('project.landing.model.cta')}
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -188,7 +191,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
           <button
             type="button"
             onClick={() => onChoose('agent', remember)}
-            className="frl-card-agent frl-rise frl-d5 group relative flex sm:min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 text-left sm:p-6 transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="frl-card-agent frl-rise frl-d5 group relative flex sm:min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 text-left sm:p-6 transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <div
               aria-hidden
@@ -201,7 +204,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 WebkitMaskImage: 'radial-gradient(130% 90% at 90% 12%,#000,transparent 72%)',
               }}
             />
-            <span className="ui-kicker relative text-brand">
+            <span className="ui-kicker relative hidden text-brand sm:block">
               {t('project.landing.agent.kicker')}
             </span>
             <div aria-hidden className="relative my-4 hidden h-[120px] flex-col justify-center gap-3.5 sm:flex">
@@ -219,15 +222,18 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 <span className="font-mono text-[0.8rem] text-muted-foreground">→ {t('project.landing.agent.sampleResult')}</span>
               </div>
             </div>
-            <h2 className="relative mt-1 text-2xl sm:mt-0 font-semibold tracking-tight text-foreground">{t('project.landing.agent.title')}</h2>
-            <p className="relative mt-2 max-w-[34ch] text-sm text-muted-foreground">
+            <h2 className="relative flex items-center justify-between gap-3 text-2xl font-semibold tracking-tight text-foreground">
+              {t('project.landing.agent.title')}
+              <ArrowRight aria-hidden className="size-4 shrink-0 text-primary sm:hidden" />
+            </h2>
+            <p className="relative mt-1 text-sm text-muted-foreground sm:mt-2 sm:max-w-[34ch]">
               {t('project.landing.agent.description')}
             </p>
-            <div className="relative mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
+            <div className="relative mt-auto flex flex-wrap items-center justify-between gap-3 pt-2 sm:pt-5">
               <span className="whitespace-nowrap rounded-full border border-brand/20 bg-accent px-2.5 py-1 font-mono text-[0.68rem] tracking-wide text-primary">
                 {t('project.landing.agent.badge')}
               </span>
-              <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-primary">
+              <span className="hidden items-center gap-2 whitespace-nowrap text-sm font-semibold text-primary sm:inline-flex">
                 {t('project.landing.agent.cta')}
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
               </span>
@@ -236,29 +242,32 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
         </div>
 
         {/* ---- or a ready example ---- */}
-        <div className="frl-rise frl-d6 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="landing-examples">
+        <div className="frl-rise frl-d6 mt-2 flex flex-wrap items-center gap-x-3 sm:mt-4 sm:gap-y-2" data-testid="landing-examples">
           <span className="text-sm text-muted-foreground">{t('project.landing.examples.label')}</span>
-          {/* One group: where it does not fit next to the label, it goes below it as a whole. */}
-          <div className="flex flex-wrap items-center gap-2">
-            {EXAMPLES.map(({ type, label }) => (
-              <Button
-                key={type}
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-11 rounded-full px-4 font-normal sm:h-9"
-                disabled={examples.opening !== null}
-                onClick={() => examples.onOpen(type)}
-              >
-                {examples.opening === type && <Loader2 aria-hidden className="animate-spin" />}
-                {t(label)}
-              </Button>
-            ))}
+          {/* One group: where it does not fit next to the label, it goes below it as a whole. On a phone "See all" is on
+              the label's line, and the examples are one line under it that scrolls sideways, up to the dialog's edges. */}
+          <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+            <div className="order-last -mx-6 flex basis-[calc(100%+3rem)] gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:contents">
+              {EXAMPLES.map(({ type, label }) => (
+                <Button
+                  key={type}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-11 shrink-0 rounded-full px-4 font-normal sm:h-9"
+                  disabled={examples.opening !== null}
+                  onClick={() => examples.onOpen(type)}
+                >
+                  {examples.opening === type && <Loader2 aria-hidden className="animate-spin" />}
+                  {t(label)}
+                </Button>
+              ))}
+            </div>
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 rounded-full px-3 font-normal text-muted-foreground sm:h-9"
+              className="-mr-3 ml-auto h-11 rounded-full px-3 font-normal text-muted-foreground sm:mx-0 sm:h-9"
               disabled={examples.opening !== null}
               onClick={examples.onSeeAll}
             >
