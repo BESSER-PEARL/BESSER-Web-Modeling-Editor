@@ -32,6 +32,7 @@ import { BesserProject, InterfaceMode, PerspectiveSettings, SupportedDiagramType
 import { trackInterfaceChoice, trackProjectCreated } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure, type ProjectCreationSource } from '../../shared/services/analytics/events';
 import { FirstRunLanding } from './FirstRunLanding';
+import { reportTemplateError } from './reportTemplateError';
 import type { SoftwarePatternType } from './create-diagram-from-template-modal/software-pattern/software-pattern-types';
 import { repoSlug, saveProjectOnGithub } from './saveProjectOnGithub';
 import { clearHubGithubResume, peekHubGithubResume, stashHubGithubResume } from './hubGithubResume';
@@ -401,7 +402,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       await openTemplateAsProject(type, loadProject);
       closeWithProject();
     } catch (error) {
-      reportError(t('project.templates.toasts.loadFailed', { error: error instanceof Error ? error.message : t('project.templates.unknownError') }), { error });
+      reportTemplateError(error);
     } finally {
       setOpeningExample(null);
     }

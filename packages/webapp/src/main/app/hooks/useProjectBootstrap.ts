@@ -9,9 +9,10 @@ import {
   readContinueFromGithubIntent,
 } from '../../shared/services/storage/githubStorage';
 import { useGitHubBumlImport } from '../../features/import/useGitHubBumlImport';
+import { reportTemplateError } from '../../features/project/reportTemplateError';
 import { findTemplateType } from '../../features/project/templateIds';
 import i18n from '../../shared/i18n';
-import { notifyError, reportError } from '../../shared/services/errors/reportError';
+import { notifyError } from '../../shared/services/errors/reportError';
 import { trackInterfaceChoice } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure } from '../../shared/services/analytics/events';
 
@@ -43,8 +44,7 @@ const openTemplateLink = async (id: string, loadProject: (projectId: string) => 
     await openTemplateAsProject(type, loadProject);
     return true;
   } catch (error) {
-    const reason = error instanceof Error ? error.message : i18n.t('project.templates.unknownError');
-    reportError(i18n.t('project.templates.toasts.loadFailed', { error: reason }), { error });
+    reportTemplateError(error);
     return false;
   }
 };

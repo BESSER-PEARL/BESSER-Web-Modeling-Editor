@@ -42,12 +42,6 @@ export function getLocalStorageUsageBytes(): number {
   return getLocalStorageUsageChars() * 2;
 }
 
-/** Id of the toast that says browser storage is full, so it is on screen once. */
-export const STORAGE_FULL_TOAST_ID = 'localStorage-save-failed-full';
-
-/** A save that found browser storage full. Whoever throws it has told the user already; `reportError` adds nothing. */
-export class StorageFullError extends Error {}
-
 /** True for the error a storage write throws when the quota is exhausted. */
 export function isQuotaExceededError(error: unknown): boolean {
   return (

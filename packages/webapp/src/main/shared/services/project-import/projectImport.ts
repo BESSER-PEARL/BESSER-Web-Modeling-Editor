@@ -15,7 +15,6 @@ import {
 } from '../../types/project';
 import { ProjectStorageRepository } from '../storage/ProjectStorageRepository';
 import { LocalStorageRepository } from '../storage/local-storage-repository';
-import { StorageFullError } from '../storage/localStorageQuota';
 import { PROJECTS_BACKUP_KIND } from '../storage/resetStorage';
 import {
   StoredAgentConfiguration,
@@ -652,11 +651,6 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
       } catch (error) {
         // The user gets one sentence; the parser / converter detail stays here.
         console.error('JSON import failed:', error);
-        // Not about the file: the save has said so.
-        if (error instanceof StorageFullError) {
-          reject(error);
-          return;
-        }
         const key =
           error instanceof SyntaxError
             ? 'import.errors.invalidJson'

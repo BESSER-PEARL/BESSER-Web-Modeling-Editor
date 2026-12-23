@@ -3,14 +3,20 @@ import { resolve } from 'node:path';
 import { toast } from 'react-toastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openTemplateAsProject } from '../openTemplateAsProject';
+import { reportTemplateError } from '../reportTemplateError';
 import { findTemplateType, templateId } from '../templateIds';
 import { SoftwarePatternType } from '../create-diagram-from-template-modal/software-pattern/software-pattern-types';
 import { TemplateFactory } from '../create-diagram-from-template-modal/template-factory';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { reportError } from '../../../shared/services/errors/reportError';
 import { createDefaultProject, diagramHasContent, getActiveDiagram, type BesserProject } from '../../../shared/types/project';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn(), info: vi.fn(), error: vi.fn() } }));
+
+/** An example with an app is a project of the app's name. */
+const APP_NAMES: Partial<Record<SoftwarePatternType, string>> = {
+  [SoftwarePatternType.LIBRARY_FULL_STACK]: 'Library',
+  [SoftwarePatternType.MUSEUM_AGENT_GUI]: 'Luxembourg Museum',
+};
 
 const open = async (type: SoftwarePatternType): Promise<BesserProject> => {
   const loadProject = vi.fn(async (_id: string) => undefined);
@@ -57,25 +63,31 @@ describe('opening a template as a project', () => {
     'opens %s on a diagram with content',
     async (type) => {
       const project = await open(type);
-      expect(project.name).toBe(type.trim());
+      expect(project.name).toBe(APP_NAMES[type] ?? type.trim());
       expect(diagramHasContent(getActiveDiagram(project, project.currentDiagramType)!)).toBe(true);
     },
   );
 
   it('never overwrites a project, even one of the same name', async () => {
-    const mine = createDefaultProject('Library (Full Stack)', 'mine', '');
+    const mine = createDefaultProject('Library', 'mine', '');
     ProjectStorageRepository.saveProject(mine);
     const opened = await open(SoftwarePatternType.LIBRARY_FULL_STACK);
     expect(opened.id).not.toBe(mine.id);
-    expect(opened.name).toBe('Library (Full Stack) (2)');
+    expect(opened.name).toBe('Library (2)');
     expect(ProjectStorageRepository.loadProject(mine.id)).toEqual(mine);
+    // The number shows in the generated app's browser tab, so in its header too.
+    const headers = JSON.stringify(opened.diagrams.GUINoCodeDiagram[0].model).match(/"appName":"[^"]*"/g);
+    expect(headers).toEqual(Array(3).fill('"appName":"Library (2)"'));
   });
 
-  it('says that the browser storage is full, once, and nothing about a file', async () => {
+  it('has one message on screen when the browser storage is full: the one about the storage', async () => {
     vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('quota', 'QuotaExceededError'); });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const error = await open(SoftwarePatternType.LIBRARY_FULL_STACK).catch((caught: unknown) => caught);
-    reportError(`Failed to load template: ${(error as Error).message}`, { error }); // as the first screen and a link do
-    expect(vi.mocked(toast.error).mock.calls.map(([message]) => message)).toEqual([expect.stringMatching(/^Browser storage is full/)]);
+    await open(SoftwarePatternType.LIBRARY_FULL_STACK).catch(reportTemplateError); // as the first screen and a link do
+    const [[first, options], ...others] = vi.mocked(toast.error).mock.calls;
+    expect(first).toMatch(/^Browser storage is full/);
+    // A toast whose id is on screen already is not shown.
+    expect(options?.toastId).toBeTruthy();
+    for (const [, other] of others) expect(other?.toastId).toBe(options?.toastId);
   });
 });

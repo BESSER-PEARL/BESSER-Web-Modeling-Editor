@@ -1,8 +1,9 @@
 import { importProjectFromJson } from '../../shared/services/project-import/projectImport';
 import { trackProjectCreated } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure } from '../../shared/services/analytics/events';
-import { createDefaultProject, toSupportedDiagramType, type SupportedDiagramType } from '../../shared/types/project';
+import { createDefaultProject, toSupportedDiagramType, type BesserProject, type SupportedDiagramType } from '../../shared/types/project';
 import type { UMLDiagramType } from '@besser/wme';
+import { renameAppInScreens } from '../editors';
 import { centerModelOnOrigin } from './centerModelOnOrigin';
 import { TemplateFactory } from './create-diagram-from-template-modal/template-factory';
 import {
@@ -12,8 +13,8 @@ import {
 } from './create-diagram-from-template-modal/software-pattern/software-pattern-types';
 
 /** A project file holding the template: a full-project one is such a file already, any other becomes its one diagram. */
-function projectFileOf(template: SoftwarePatternTemplate): object {
-  if (template.diagramType === FULL_PROJECT_DIAGRAM_TYPE) return template.diagram;
+function projectFileOf(template: SoftwarePatternTemplate): { project: BesserProject } {
+  if (template.diagramType === FULL_PROJECT_DIAGRAM_TYPE) return template.diagram as { project: BesserProject };
   const type = template.isUMLDiagram
     ? toSupportedDiagramType(template.diagramType as UMLDiagramType)
     : (template.diagramType as SupportedDiagramType);
@@ -33,8 +34,11 @@ export async function openTemplateAsProject(
 ): Promise<void> {
   try {
     const template = TemplateFactory.createSoftwarePattern(type);
-    const file = new File([JSON.stringify(projectFileOf(template))], `${type}.json`, { type: 'application/json' });
+    const content = projectFileOf(template);
+    const file = new File([JSON.stringify(content)], `${type}.json`, { type: 'application/json' });
     const project = await importProjectFromJson(file);
+    // A name already taken got a number, which the app's header shows like its browser tab.
+    renameAppInScreens({ ...project, name: content.project.name }, project);
     await loadProject(project.id);
     track('template_used', {
       mode: 'project',

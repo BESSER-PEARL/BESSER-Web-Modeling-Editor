@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { UMLDiagramType, UMLModel } from '@besser/wme';
 import { toast } from 'react-toastify';
-import { reportError } from '../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../shared/services/analytics/events';
 import { useTranslation, Trans } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -34,6 +33,7 @@ import {
 import { QuantumCircuitData } from '../../shared/types/project';
 import { centerModelOnOrigin } from './centerModelOnOrigin';
 import { openTemplateAsProject } from './openTemplateAsProject';
+import { reportTemplateError } from './reportTemplateError';
 import { TemplateFactory } from './create-diagram-from-template-modal/template-factory';
 import {
   FULL_PROJECT_DIAGRAM_TYPE,
@@ -265,7 +265,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
       if (!opensAsProject) {
         trackFailure('template_failed', error, { diagram_type: selectedTemplate.diagramType });
       }
-      reportError(t('project.templates.toasts.loadFailed', { error: error instanceof Error ? error.message : t('project.templates.unknownError') }), { error });
+      reportTemplateError(error);
     } finally {
       setIsLoading(false);
     }
