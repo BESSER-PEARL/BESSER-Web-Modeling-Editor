@@ -27,6 +27,7 @@ export const DS_BASELINE_CSS = `
 .ds-section { padding-top: 4rem; padding-bottom: 4rem; padding-left: 1rem; padding-right: 1rem; }
 .assistant-main > .ds-section { padding-top: 1.5rem; padding-bottom: 1.5rem; }
 .ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem; padding-left: 1rem; padding-right: 1rem; background-color: var(--ds-surface); border-bottom: 1px solid var(--ds-border); }
+.ds-nav a:not([class]) { color: inherit; }
 .ds-nav a:not(.ds-btn)[aria-current="page"] { color: var(--ds-primary); font-weight: 600; }
 .ds-hero { background: linear-gradient(135deg, var(--ds-primary) 0%, var(--ds-accent) 100%); color: var(--ds-on-primary); padding-top: 4rem; padding-bottom: 4rem; padding-left: 1rem; padding-right: 1rem; text-align: left; }
 .ds-hero .ds-heading { color: var(--ds-on-primary); }

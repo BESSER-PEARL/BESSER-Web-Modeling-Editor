@@ -189,6 +189,18 @@ it('a rule of a page\'s own design follows as a whole or not at all', () => {
   expect(styleOf(ed, '.order')).toEqual({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
 });
 
+// Live: the title in a dark band became the dark text of the Forest theme.
+it('a band that keeps its background keeps the text in it', () => {
+  const ed = editorWith(`:root { --ds-surface: #111a2e; --ds-background: #0b1220; --ds-text: #e6edf7; --ds-muted: #8fa3bf; }
+    .topline { background-image: radial-gradient(circle, #17335c 0%, #0f1a30 60%); }
+    .topline p { color: #8fa3bf; }
+    .note { color: #8fa3bf; }`);
+  applyTheme(ed, THEME_PRESETS[1].tokens);
+  expect(styleOf(ed, '.topline').color).toBe('#e6edf7');
+  expect(styleOf(ed, '.topline p').color).toBe('#8fa3bf');
+  expect(styleOf(ed, '.note').color).toBe('var(--ds-muted)');
+});
+
 describe('colours picked by hand stay readable', () => {
   it.each(['#ffe600', '#7cb0ff', '#1f2937', '#dc2626', '#ffffff', '#000000'])('label on a main colour %s', (color) => {
     const tokens = tokensForPrimary(color);

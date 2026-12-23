@@ -260,12 +260,14 @@ const OWN_RULE = /^#|\.(ds|screen|assistant)-/;
  * Rules of older and agent-made projects repeat the theme's values instead of reading the variables, so a change of
  * `:root` alone would not show. Where a class rule holds the present value of a token that is about to change, it gets
  * the variable. Any other value was chosen by someone and stays, and so do the styles of a single element (`#id`).
- * A rule of a design of its own follows as a whole or not at all: its text was chosen for its background.
+ * A rule of a design of its own follows as a whole or not at all: its text was chosen for its background. A part that
+ * keeps its background keeps the text in it too, also the text it had from the page.
  */
 function adoptVariables(editor: Editor, current: ThemeTokens, changes: Partial<ThemeTokens>): void {
   const elements = themedElements(editor);
   const themed = new Map<CssRule, Record<string, string>>();
   const mixed = new Set<CssRule>();
+  const bands = new Map<string, CssRule>();
   eachStyle(editor, (rule, selector, property, value) => {
     const set = (style: Record<string, string>) => themed.set(rule, { ...themed.get(rule), ...style });
     const token = formerValue(selector, property, value)?.[3];
@@ -276,11 +278,18 @@ function adoptVariables(editor: Editor, current: ThemeTokens, changes: Partial<T
       if (plain(String(rule.getStyle().color)) === '#ffffff') set({ color: 'var(--ds-on-primary)' });
     } else if (!selector.startsWith('#') || elements.has(selector)) {
       const next = themedValue(selector, property, value, current, changes, rule.getStyle());
-      if (next === undefined) mixed.add(rule);
-      else if (next !== value) set({ [property]: next });
+      if (next === undefined) {
+        mixed.add(rule);
+        if (property.startsWith('background')) bands.set(selector, rule);
+      } else if (next !== value) set({ [property]: next });
     }
   });
-  themed.forEach((style, rule) => mixed.has(rule) || rule.addStyle(style));
+  const inBand = (selector: string) => [...bands.keys()].some((band) => selector.startsWith(`${band} `));
+  themed.forEach((style, rule) => mixed.has(rule) || inBand(rule.selectorsToString()) || rule.addStyle(style));
+  if (!('--ds-text' in changes)) return;
+  bands.forEach((rule) => {
+    if (!rule.getStyle().color) rule.addStyle({ color: current['--ds-text'] });
+  });
 }
 
 /** The value with variables for the theme's own values; undefined when it holds a colour that is not the theme's. */
