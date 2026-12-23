@@ -1101,7 +1101,10 @@
       "projectLoadedFromRepo": "Projekt aus GitHub-Repository geladen",
       "repoUnlinked": "Repository-Verknüpfung aufgehoben",
       "projectRestored": "Projekt aus dem ausgewählten Commit wiederhergestellt",
-      "authFailed": "GitHub-Authentifizierung fehlgeschlagen: {{error}}",
+      "authFailed": "Die Anmeldung bei GitHub ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "needsSecureConnection": "Ihr Browser erlaubt die Anmeldung bei GitHub nur über eine sichere Verbindung. Öffnen Sie den Editor über https oder auf localhost.",
+      "signInCancelled": "GitHub-Anmeldung abgebrochen.",
+      "signInExpired": "Diese GitHub-Anmeldung ist nicht mehr gültig. Bitte melden Sie sich erneut an.",
       "signedInAs": "Angemeldet als {{username}}",
       "noProjectToDeploy": "Kein Projekt zum Bereitstellen.",
       "notSignedIn": "Nicht bei GitHub angemeldet.",
@@ -1949,6 +1952,12 @@
       "manualSyncBodyAgent": ". Dadurch wird jeder Service im Blueprint mit einem Klick aus dem letzten Commit erneut bereitgestellt. Die automatische Bereitstellung von Render kann Pushes verpassen, wenn die GitHub-App keinen Zugriff auf das Repository hat. Daher ist „Manual Sync“ der zuverlässigste Weg.",
       "openLiveAgent": "Live-Agent öffnen",
       "liveAfterApply": "Sie ist einige Minuten nach dem Klick auf Apply in Render online.",
+      "titleConflict": "Noch nicht bereitgestellt",
+      "descConflict": "Das Repository enthält Änderungen, die diese Bereitstellung rückgängig machen könnte. Daher wurde nichts überschrieben und Ihre App nicht neu bereitgestellt.",
+      "conflict": "Ihre Bereitstellung liegt im Branch {{branch}}. Sobald er zusammengeführt ist, kann Ihre App neu bereitgestellt werden.",
+      "missing": "Das Repository enthält auch {{elements}}; in Ihrem Projekt fehlt das. Wenn Sie den Pull Request zusammenführen, wird es entfernt. Um es zu behalten, holen Sie das Projekt von GitHub, bevor Sie erneut bereitstellen.",
+      "merged": "Andere Änderungen im Repository wurden beibehalten und mit Ihren zusammengeführt.",
+      "prTitle": "App-Aktualisierung aus dem BESSER-Editor",
       "openLiveApp": "Live-App öffnen",
       "openRenderDeployment": "Render-Bereitstellung öffnen",
       "openBlueprint": "Render-Blueprint öffnen",
@@ -4598,6 +4607,13 @@
     },
     "network": {
       "unreachable": "Server nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+    },
+    "aiRequest": {
+      "signIn": "Diese Funktion nutzt die KI des Servers. Melde dich bei GitHub an, um sie zu verwenden, und versuche es dann erneut.",
+      "sessionExpired": "Deine GitHub-Sitzung ist abgelaufen. Melde dich erneut bei GitHub an und versuche es noch einmal.",
+      "signInNotSetUp": "Diese Funktion nutzt die KI des Servers, aber die Anmeldung mit GitHub ist auf diesem Server nicht eingerichtet. Bitte den Administrator, {{setting}} auf true zu setzen.",
+      "tooLarge": "Die Anfrage ist zu groß. Kürze den Inhalt und versuche es erneut.",
+      "rateLimited": "Du hast das Limit für KI-Anfragen erreicht. Versuche es später erneut."
     }
   },
   "interDiagram": {

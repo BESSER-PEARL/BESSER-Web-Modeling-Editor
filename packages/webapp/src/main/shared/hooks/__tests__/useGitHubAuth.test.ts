@@ -38,51 +38,6 @@ describe('useGitHubAuth', () => {
     vi.unstubAllGlobals();
   });
 
-  it('signs in from the URL fragment the OAuth callback sets, and clears it', async () => {
-    window.history.replaceState({}, '', `/#github_session=${SESSION}&username=octocat`);
-
-    const { result } = renderHook(() => useGitHubAuth());
-
-    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
-    expect(result.current.githubSession).toBe(SESSION);
-    expect(localStorage.getItem('besser_github_session')).toBe(SESSION);
-    expect(window.location.hash).toBe('');
-  });
-
-  it('still accepts the older ?github_session=&username= callback, and clears it from the URL', async () => {
-    // One release of grace while the backend moves the session to the fragment.
-    window.history.replaceState({}, '', `/?github_session=${SESSION}&username=octocat`);
-
-    const { result } = renderHook(() => useGitHubAuth());
-
-    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
-    expect(result.current.githubSession).toBe(SESSION);
-    expect(result.current.username).toBe('octocat');
-    expect(window.location.search).toBe('');
-    expect(window.location.href).not.toContain(SESSION);
-  });
-
-  it('signs in from a fragment that carries only the session, asking the backend for the account', async () => {
-    window.history.replaceState({}, '', `/#github_session=${SESSION}`);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(statusResponse({ success: true, username: 'octocat' })));
-
-    const { result } = renderHook(() => useGitHubAuth());
-
-    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
-    expect(result.current.username).toBe('octocat');
-    expect(window.location.href).not.toContain(SESSION);
-  });
-
-  it('rejects a malformed session in the URL, and still clears it', () => {
-    window.history.replaceState({}, '', '/?github_session=bad&username=octocat');
-
-    const { result } = renderHook(() => useGitHubAuth());
-
-    expect(result.current.isAuthenticated).toBe(false);
-    expect(localStorage.getItem('besser_github_session')).toBeNull();
-    expect(window.location.search).toBe('');
-  });
-
   it('is "not connected in this tab", not expired, for a sign-in kept from before sessions were shared', () => {
     // The username is in localStorage, the old session in another tab's sessionStorage.
     localStorage.setItem('github_username', 'octocat');
@@ -213,7 +168,8 @@ describe('useGitHubAuth', () => {
   });
 
   it('keeps the sign-in when the tab is closed and the editor opened again', async () => {
-    window.history.replaceState({}, '', `/#github_session=${SESSION}&username=octocat`);
+    storeSession();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(statusResponse({ success: true, username: 'octocat' })));
     const first = renderHook(() => useGitHubAuth());
     await waitFor(() => expect(first.result.current.isAuthenticated).toBe(true));
     first.unmount();
@@ -221,7 +177,6 @@ describe('useGitHubAuth', () => {
     // The tab closes (its sessionStorage goes) and a new one opens the editor.
     sessionStorage.clear();
     resetGitHubAuthForTests();
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(statusResponse({ success: true, username: 'octocat' })));
     const { result } = renderHook(() => useGitHubAuth());
 
     await waitFor(() => expect(result.current.isAuthenticated).toBe(true));

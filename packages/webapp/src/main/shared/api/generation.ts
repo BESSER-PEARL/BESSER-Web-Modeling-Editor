@@ -4,6 +4,7 @@
  * timeout with a `TimeoutError` `DOMException`.
  */
 import { apiClient } from './api-client';
+import { withGitHubSession } from './githubSession';
 import type { components, operations } from './generated/besser-openapi';
 
 export type DiagramInput = components['schemas']['DiagramInput'];
@@ -15,7 +16,7 @@ const ACCEPT_ANY = { Accept: 'application/json, text/plain, */*' };
 
 /** `POST /generate-output`: one diagram in, the generated file and its headers (`Content-Disposition`) out. */
 export const generateFromDiagram = (body: DiagramInput, timeout: number) =>
-  apiClient.downloadBlob('/generate-output', body, { headers: ACCEPT_ANY, timeout });
+  apiClient.downloadBlob('/generate-output', body, withGitHubSession({ headers: ACCEPT_ANY, timeout }));
 
 /**
  * `POST /generate-output-from-project`: a project (backend `ProjectInput`) in,
@@ -23,7 +24,7 @@ export const generateFromDiagram = (body: DiagramInput, timeout: number) =>
  * the payload as a plain record (`buildProjectPayloadForBackend`).
  */
 export const generateFromProject = (project: unknown, timeout: number) =>
-  apiClient.downloadBlob('/generate-output-from-project', project, { headers: ACCEPT_ANY, timeout });
+  apiClient.downloadBlob('/generate-output-from-project', project, withGitHubSession({ headers: ACCEPT_ANY, timeout }));
 
 /** `POST /deploy-app`: generate the app and run it on the backend host. */
 export const deployApp = (body: DiagramInput) =>
@@ -60,8 +61,12 @@ export const recommendAgentConfigLlm = (body: OpenJsonBody, githubSession: strin
  * model in the schema: `guiPage` is the page snapshot the caller validates.
  */
 export const personalizeGuiPage = <Snapshot>(body: OpenJsonBody) =>
-  apiClient.post<{ guiPage?: Snapshot }>('/personalize-gui-page', body, { timeout: PERSONALIZE_TIMEOUT_MS });
+  apiClient.post<{ guiPage?: Snapshot }>('/personalize-gui-page', body, withGitHubSession({ timeout: PERSONALIZE_TIMEOUT_MS }));
 
 /** Generate a temporary audio preview for one GUI text block. */
 export const generateGuiAudio = (body: Record<string, unknown>, signal?: AbortSignal) =>
-  apiClient.post<{ clips: { mimeType: string; audio: string }[] }>('/generate-gui-audio', body, { timeout: 600_000, signal });
+  apiClient.post<{ clips: { mimeType: string; audio: string }[] }>(
+    '/generate-gui-audio',
+    body,
+    withGitHubSession({ timeout: 600_000, signal }),
+  );

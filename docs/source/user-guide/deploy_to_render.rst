@@ -60,6 +60,29 @@ Deploying step by step
    * On **redeploys** -- the live ``*.onrender.com`` URL(s) of your running
      services.
 
+When the repository changed since your last deploy
+--------------------------------------------------
+
+A redeploy keeps the commits others made to the repository. Changes to different
+parts are merged, and the result dialog says so. When the same lines changed on
+both sides, nothing is overwritten and the app is not redeployed: your deploy is
+put on its own branch, and the dialog offers to open a pull request to merge it.
+
+In a browser that does not remember your last deploy, the editor looks for it in
+the repository. It then cannot know what you removed on purpose. If the deployed
+model has elements your project does not, for example a class you added in another
+browser, your deploy goes to its own branch, and the dialog names them. Merge the
+pull request if you did remove them. To keep them, get the project from GitHub
+and deploy again.
+
+If your last deploy was made before BESSER 8.11, the editor cannot tell your
+colleagues' edits from its own older code, so a deploy that would replace a file
+goes to its own branch as well. So does one that would replace a file a colleague
+wrote and BESSER did not.
+
+The repository's own ``README.md``, ``.gitignore`` and ``.dockerignore`` are
+always kept.
+
 Environment variables and secrets
 ---------------------------------
 

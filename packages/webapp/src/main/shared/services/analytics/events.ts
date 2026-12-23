@@ -247,7 +247,7 @@ export interface AnalyticsEvents {
     is_private: boolean;
     diagram_type?: string;
     deployment_target: string;
-    stage?: 'github' | 'render' | 'exception';
+    stage?: 'github' | 'render' | 'exception' | 'conflict';
     duration_ms?: number;
   } & Partial<ErrorProperties>;
 
@@ -284,7 +284,7 @@ export interface AnalyticsEvents {
   // ── GitHub ──
   github_sign_in_started: { source: string };
   github_signed_in: { verified: boolean };
-  github_sign_in_failed: { reason: 'oauth_error' | 'invalid_callback' | 'session_rejected' };
+  github_sign_in_failed: { reason: 'oauth_error' | 'invalid_callback' | 'session_rejected' | 'request' };
   github_session_expired: { reason: 'rejected' | 'age' };
   github_signed_out: Record<string, never>;
   /** A Spec-Driven result was pushed; `status` is the server's outcome. */

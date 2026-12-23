@@ -48,6 +48,7 @@ const formatRow = (
     row.isExternalId !== undefined ||
     row.minValue !== undefined ||
     row.maxValue !== undefined ||
+    row.maxLength !== undefined ||
     row.defaultValue !== undefined ||
     row.parameters !== undefined
   const isEnumeration = stereotype === "Enumeration"
@@ -63,6 +64,7 @@ const formatRow = (
       isExternalId: row.isExternalId,
       minValue: row.minValue,
       maxValue: row.maxValue,
+      maxLength: row.maxLength,
       defaultValue: row.defaultValue,
       // Method rows: rebuild the `(p: type, …)` signature segment from
       // the structured parameters (bare-name + parameters[] storage).

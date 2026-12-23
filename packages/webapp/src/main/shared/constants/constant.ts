@@ -222,6 +222,8 @@ export const sessionStorageContinueFromGithubIntent = localStoragePrefix + 'cont
 // OAuth redirect. After the redirect back, the project bootstrap consumes it
 // (clearing it first, so the import cannot loop) and imports the file.
 export const sessionStorageBumlImportIntent = localStoragePrefix + 'buml_import_intent';
+// The secret that ties a GitHub sign-in to the tab that started it; used up by the OAuth callback.
+export const sessionStorageGitHubSignInVerifier = localStoragePrefix + 'github_sign_in_verifier';
 
 // Every other Web Storage key. Read and written only through the modules in
 // shared/services/storage/ (ESLint forbids storage access anywhere else). Some
