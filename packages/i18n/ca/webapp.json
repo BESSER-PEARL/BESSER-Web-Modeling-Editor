@@ -3310,6 +3310,7 @@
         "replace_other": "Substitueix les {{count}} pàgines per pantalles noves",
         "restore": "Restaura les pantalles anteriors",
         "restored": "Les pantalles anteriors han tornat.",
+        "notRestored": "No s'ha restaurat res. Obre la interfície a la qual pertanyen aquestes pantalles, fes clic a la vareta màgica i tria «Restaura les pantalles anteriors».",
         "confirm": {
           "create": "Crea les pantalles",
           "add": "Afegeix",

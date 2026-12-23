@@ -3310,6 +3310,7 @@
         "replace_other": "All {{count}} Säiten duerch nei Ecranen ersetzen",
         "restore": "Déi fréier Ecranen zréckhuelen",
         "restored": "Déi fréier Ecranen sinn erëm do.",
+        "notRestored": "Et gouf näischt zréckgeholl. Maacht d'GUI op, zu där dës Ecrane gehéieren, klickt op den Zauberstaf a wielt „Déi fréier Ecranen zréckhuelen“.",
         "confirm": {
           "create": "Ecranen erstellen",
           "add": "Dobäisetzen",

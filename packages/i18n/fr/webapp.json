@@ -3310,6 +3310,7 @@
         "replace_other": "Remplacer les {{count}} pages par de nouveaux écrans",
         "restore": "Restaurer les écrans précédents",
         "restored": "Les écrans précédents sont de retour.",
+        "notRestored": "Rien n'a été restauré. Ouvrez l'interface à laquelle ces écrans appartiennent, cliquez sur la baguette magique et choisissez « Restaurer les écrans précédents ».",
         "confirm": {
           "create": "Créer les écrans",
           "add": "Ajouter",

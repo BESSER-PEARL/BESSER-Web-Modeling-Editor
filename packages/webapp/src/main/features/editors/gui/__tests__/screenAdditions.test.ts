@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
+import { toast } from 'react-toastify';
+import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
+import { runScreensRequest } from '../GraphicalUIEditor';
 import { applyAdditions, fillPage, findAdditions, removePage } from '../screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup';
 import { buildDefaultScreens, descendants } from '../defaultScreens';
@@ -9,7 +12,7 @@ import libraryProject from '../../../../templates/pattern/project/library_full_s
 import { setProjectWithClasses } from './projectWithClasses';
 import { contentOf, menuOf, ofType, pageNames, pageNamed, setShop, shopEditor, SHOP_CLASSES, texts, withClass } from './screens';
 
-vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
+vi.mock('react-toastify', () => ({ toast: { warning: vi.fn(), success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 
 let editor: Editor;
 beforeEach(async () => {
@@ -143,11 +146,61 @@ describe('replacing every page', () => {
     expect(pageNames(editor)).toContain('Reviews');
 
     expect(canRestoreScreens()).toBe(true);
-    await restoreScreens(editor);
+    expect(await restoreScreens(editor)).toBe(true);
     expect(pageNames(editor)).toEqual(PAGES);
     expect(texts(withClass(contentOf(editor, 'Customers'), 'screen-title'))).toEqual(['Our clients']);
     await restoreScreens(editor);
     expect(pageNames(editor)).toContain('Reviews');
+  });
+
+  it('says that nothing was restored without an open editor or in another project, and keeps the pages', async () => {
+    keepScreens(editor);
+    expect(await restoreScreens(null)).toBe(false);
+    const project = ProjectStorageRepository.getCurrentProject()!;
+    // An imported copy of a project has the same diagram ids
+    ProjectStorageRepository.saveProject({ ...project, id: 'copy' });
+    expect(canRestoreScreens()).toBe(false);
+    expect(await restoreScreens(editor)).toBe(false);
+    ProjectStorageRepository.saveProject(project);
+    expect(canRestoreScreens()).toBe(true);
+  });
+
+  it('is said to have worked only when the diagram is open', async () => {
+    const said = vi.mocked(toast);
+    keepScreens(editor);
+    await runScreensRequest(editor, { kind: 'restore' });
+    expect(said.success).not.toHaveBeenCalled();
+    expect(said.info).toHaveBeenCalledWith(expect.stringMatching(/^Nothing was restored/));
+  });
+});
+
+describe('two associations between the same classes, without role names', () => {
+  const twice = () => setProjectWithClasses({ Airport: { attributes: [['name', 'str']] }, Flight: { attributes: [['number', 'str']] } },
+    [[['Airport', '', '1'], ['Flight', '', '0..*']], [['Airport', '', '1'], ['Flight', '', '0..*']]]);
+
+  it('are told apart on the pages', async () => {
+    twice();
+    await buildDefaultScreens(editor, 'Air');
+    expect(ofType(contentOf(editor, 'Airport'), 'table').map((table) => [table.getAttributes()['chart-title'], table.getAttributes()['context-end']]))
+      .toEqual([['Flights', 'flight'], ['Flight 1', 'flight_1']]);
+    expect(ofType(contentOf(editor, 'Flights'), 'table')[0].getAttributes().columns).toMatchObject([
+      { field: 'number' }, { field: 'airport', label: 'Airport' }, { field: 'airport_1', label: 'Airport 1' }]);
+    const fields = contentOf(editor, 'Flight').map((component) => component.getAttributes()['data-field-name']).filter(Boolean);
+    expect(fields).toEqual(['number', 'airport', 'airport_1']);
+    expect(checkGuiModel(editor.getProjectData())).toEqual([]);
+    expect(suggested()).toEqual([]);
+  });
+
+  it('take over what was stored under the class name when there was only one', async () => {
+    setProjectWithClasses({ Airport: { attributes: [['name', 'str']] }, Flight: { attributes: [['number', 'str']] } }, [[['Airport', '', '1'], ['Flight', '', '0..*']]]);
+    await buildDefaultScreens(editor, 'Air');
+    twice();
+    followRenames(editor);
+    expect(ofType(contentOf(editor, 'Airport'), 'table').map((table) => table.getAttributes()['context-end'])).toEqual(['flight']);
+    expect(ofType(contentOf(editor, 'Flights'), 'table')[0].getAttributes().columns.map((column: any) => column.field)).toEqual(['number', 'airport']);
+    expect(contentOf(editor, 'Flight').map((component) => component.getAttributes()['data-field-name']).filter(Boolean)).toEqual(['number', 'airport']);
+    expect(checkGuiModel(editor.getProjectData())).toEqual([]);
+    expect(findAdditions(editor).filter(({ kind }) => kind === 'related')).toHaveLength(1);
   });
 });
 

@@ -351,6 +351,7 @@ export const GraphicalUIEditor: React.FC = () => {
         }
       };
 
+      openEditor = editor;
       setGuiFocusReader(() => readFocus(editor));
       window.addEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
       window.addEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
@@ -423,6 +424,7 @@ export const GraphicalUIEditor: React.FC = () => {
         // Call cleanup function
         if (cleanup) cleanup();
 
+        openEditor = null;
         setGuiFocusReader(null);
         window.removeEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
         window.removeEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
@@ -1153,13 +1155,16 @@ function addAutoGenerateGUIButton(editor: Editor) {
   });
 }
 
+/** The editor on screen. A message can outlive the one that showed it: opening the diagram again makes another. */
+let openEditor: Editor | null = null;
+
 /** Do what the user asked for in the dialog of the wand button, and say what came of it. */
-async function runScreensRequest(editor: Editor, request: ScreensRequest) {
+export async function runScreensRequest(editor: Editor, request: ScreensRequest) {
   const restore = { label: i18n.t('editors.gui.generateScreens.restore'), run: () => runScreensRequest(editor, { kind: 'restore' }) };
   try {
     if (request.kind === 'restore') {
-      await restoreScreens(editor);
-      toast.success(i18n.t('editors.gui.generateScreens.restored'));
+      if (await restoreScreens(openEditor)) toast.success(i18n.t('editors.gui.generateScreens.restored'));
+      else toast.info(i18n.t('editors.gui.generateScreens.notRestored'));
       return;
     }
     let message = '';

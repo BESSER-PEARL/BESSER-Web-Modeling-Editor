@@ -39,7 +39,7 @@ What the button does later depends on the pages:
 
 * **The class diagram has new classes, associations or attributes**: the dialog offers the missing pages, related tables, columns and fields of edit forms. The pages you have, and your changes to them, stay.
 * **The open page is empty**: **Fill page** puts the list of one class on it and leaves the other pages alone.
-* **You want to start over**: **Replace all pages by new screens** keeps the pages it replaces until you close the browser tab. **Restore the previous screens**, in the message and in the dialog, brings them back.
+* **You want to start over**: **Replace all pages by new screens** keeps the pages it replaces until you close the browser tab. **Restore the previous screens**, in the message and in the dialog, brings them back, also after you left the diagram and opened it again. The GUI the pages belong to has to be open; otherwise a message says that nothing was restored.
 
 When the Class Diagram Changes
 ------------------------------

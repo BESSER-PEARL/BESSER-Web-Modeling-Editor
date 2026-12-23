@@ -3310,6 +3310,7 @@
         "replace_other": "Sustituir las {{count}} páginas por pantallas nuevas",
         "restore": "Restaurar las pantallas anteriores",
         "restored": "Las pantallas anteriores han vuelto.",
+        "notRestored": "No se ha restaurado nada. Abra la interfaz a la que pertenecen estas pantallas, haga clic en la varita mágica y elija «Restaurar las pantallas anteriores».",
         "confirm": {
           "create": "Crear pantallas",
           "add": "Añadir",

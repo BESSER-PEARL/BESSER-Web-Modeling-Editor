@@ -3334,6 +3334,7 @@
         "replace_other": "Replace all {{count}} pages by new screens",
         "restore": "Restore the previous screens",
         "restored": "The previous screens are back.",
+        "notRestored": "Nothing was restored. Open the GUI these screens belong to, click the magic wand and choose \"Restore the previous screens\".",
         "confirm": {
           "create": "Create screens",
           "add": "Add",

@@ -6,9 +6,11 @@ import { getActiveDiagram } from '../../../shared/types/project';
 // makes a new editor, and a copy in the browser's storage could fill it.
 let backup: { diagramId: string; data: object } | undefined;
 
+/** With the project, as an imported copy of a project has the same diagram ids. */
 const activeDiagramId = (): string | undefined => {
   const project = ProjectStorageRepository.getCurrentProject();
-  return project ? getActiveDiagram(project, 'GUINoCodeDiagram')?.id : undefined;
+  const diagram = project && getActiveDiagram(project, 'GUINoCodeDiagram');
+  return diagram ? `${project.id} ${diagram.id}` : undefined;
 };
 
 /** Keep the pages as they are now, to restore them later. */
@@ -19,13 +21,18 @@ export function keepScreens(editor: Editor): void {
 
 export const canRestoreScreens = (): boolean => backup !== undefined && backup.diagramId === activeDiagramId();
 
-/** Bring the kept pages back. Those they replace are kept in turn, so that a second time undoes the first. */
-export async function restoreScreens(editor: Editor): Promise<void> {
-  if (!canRestoreScreens()) return;
+/**
+ * Bring the kept pages back, into the editor that is open now. Those they replace are kept in turn, so that a second time
+ * undoes the first. Gives false when nothing was restored.
+ */
+export async function restoreScreens(editor: Editor | null): Promise<boolean> {
+  if (!editor || !canRestoreScreens()) return false;
   const { data } = backup!;
-  keepScreens(editor);
+  const replaced = editor.getProjectData();
   editor.loadProjectData(data);
+  backup = { ...backup!, data: replaced };
   await editor.store();
   // The undo history spans two documents by now
   editor.UndoManager?.clear?.();
+  return true;
 }
