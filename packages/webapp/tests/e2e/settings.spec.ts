@@ -123,6 +123,24 @@ test.describe('Project Settings', () => {
     }
   });
 
+  for (const width of [390, 1366]) {
+    test(`the UML / ER switch is whole and can be used at ${width}px`, async ({ page }) => {
+      await navigateToSettings(page);
+      await page.setViewportSize({ width, height: 844 });
+
+      const er = page.getByTestId('class-notation-er');
+      await er.scrollIntoViewIfNeeded();
+      // The switch cuts off what does not fit.
+      const cutOff = await er.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth);
+      expect(cutOff).toBeLessThanOrEqual(0);
+
+      await er.click();
+      await expect(er).toBeChecked();
+      await page.getByTestId('class-notation-uml').click();
+      await expect(er).not.toBeChecked();
+    });
+  }
+
   test('export button is present on settings page', async ({ page }) => {
     await navigateToSettings(page);
 

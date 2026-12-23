@@ -433,6 +433,11 @@
   border-bottom: 1px solid hsl(var(--border)) !important;
 }
 
+/* GrapesJS darkens these boxes (margin, border, radius), which took their labels under 4.5:1. */
+.gjs-sm-field.gjs-sm-composite {
+  background-color: hsl(var(--muted)) !important;
+}
+
 .gjs-sm-composite .gjs-sm-property {
   border-left: 1px solid hsl(var(--border)) !important;
 }
@@ -502,6 +507,11 @@
 
 .gjs-layer-count {
   color: hsl(var(--muted-foreground)) !important;
+}
+
+/* The canvas fades a hovered element (.gjs-hovered below); its row in the list stays readable. */
+.gjs-layer.gjs-hovered {
+  opacity: 1 !important;
 }
 
 /* Canvas and frame */
