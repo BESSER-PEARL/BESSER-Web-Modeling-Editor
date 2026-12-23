@@ -392,8 +392,17 @@ function buildWrappedInputHtml(label: string, type: string, extraStyle: string):
   `;
 }
 
+/** The first element inside with one of these tags. `model.find` needs the canvas, which `init` does not have yet. */
+function innerElement(model: any, ...tags: string[]): any {
+  for (const child of model.components().models) {
+    const match = tags.includes(child.get('tagName')) ? child : innerElement(child, ...tags);
+    if (match) return match;
+  }
+  return undefined;
+}
+
 function updateLabel(model: any): void {
-  const labelEl = model.find('label')[0];
+  const labelEl = innerElement(model, 'label');
   if (labelEl) {
     const labelComponents = labelEl.components();
     if (labelComponents.length > 0) {
@@ -404,7 +413,7 @@ function updateLabel(model: any): void {
 }
 
 function updatePlaceholder(model: any): void {
-  const inputEl = model.find('input')[0] || model.find('textarea')[0] || model.find('select')[0];
+  const inputEl = innerElement(model, 'input', 'textarea', 'select');
   if (inputEl) {
     const attrs = inputEl.getAttributes();
     attrs.placeholder = model.get('placeholder') || '';

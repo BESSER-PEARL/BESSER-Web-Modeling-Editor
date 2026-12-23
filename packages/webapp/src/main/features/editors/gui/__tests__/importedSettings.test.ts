@@ -109,6 +109,10 @@ describe('imported form fields', () => {
   ])('%s', (type, attributes) => {
     const [field] = open({ type, attributes });
     expect(field.getAttributes()).toMatchObject(attributes);
+    expect(canvasText(field)).toContain(attributes['data-label']);
+    if ('data-placeholder' in attributes) {
+      expect(field.components().at(1).getAttributes().placeholder).toBe(attributes['data-placeholder']);
+    }
   });
 
   it('a field placed from the palette keeps the default text', () => {
