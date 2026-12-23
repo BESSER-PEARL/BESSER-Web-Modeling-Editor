@@ -3489,6 +3489,7 @@
       "preview": {
         "sample": "Beispilldaten",
         "category": "Kategorie",
+        "week": "Woch",
         "notConnected": "Net mat Daten verbonnen",
         "fieldOf": "{{aggregation}} vun {{field}}",
         "by": "no {{label}}",

@@ -12,6 +12,7 @@ import { buildMetricCardProps, registerMetricCardComponent } from '../component-
 import { getChartConfigs } from '../configs/chartConfigs';
 import { getMapConfig } from '../configs/mapConfig';
 import { getMetricCardConfig } from '../configs/metricCardConfigs';
+import { countChart } from '../defaultScreens';
 import { getGuiCurrency } from '../setup/setupGuiCurrency';
 import { registerConditionTrait } from '../traits/conditionTrait';
 import { mountPaletteDropdown } from '../traits/mountPaletteDropdown';
@@ -153,6 +154,13 @@ describe('the settings of a series', () => {
     expect(value.isConnected).toBe(true);
   });
 
+  it('open the name of a series in the colours of the editor, also in its dark mode', () => {
+    const { el } = panel(chart('bar-chart', ORDERS), 'series-manager');
+    el.querySelector<HTMLElement>('.series-row-name')!.click();
+    const input = el.querySelector<HTMLInputElement>('.series-row-header input')!;
+    expect(input.getAttribute('style')).toContain('background: hsl(var(--background))');
+  });
+
   it('redraw the caption with every change of the filter', () => {
     const component = chart('bar-chart', { ...ORDERS, filter: "status = 'open'" });
     const redraw = vi.spyOn(component as any, 'renderReactChart');
@@ -223,15 +231,25 @@ describe('the preview of a chart', () => {
       .toBe('Sample data · Order: Average of Total · Order: Maximum of Total');
   });
 
-  it('writes its own words in the language of the editor, and weeks as the generated app does', async () => {
+  it('writes its own words in the language of the editor', async () => {
     const names = (series: Partial<SeriesItem>) => previewSeries([{ ...ORDERS, ...series }]).series[0].data.map(({ name }) => name);
-    expect(names({ 'label-field': 'attr-placed', 'group-by': 'week' })[0]).toBe('Week 2, 2026');
+    const byWeek = { 'label-field': 'attr-placed', 'group-by': 'week' };
+    expect(names(byWeek)[0]).toBe('Week 2, 2026');
     await i18n.changeLanguage('fr');
     try {
       expect(names({})[0]).toBe('Catégorie 1');
+      expect(names(byWeek)[0]).toBe('Semaine 2, 2026');
     } finally {
       await i18n.changeLanguage('en');
     }
+  });
+
+  it('draws the count charts of the default screens, which bring no sample rows', () => {
+    const { attributes } = countChart({ value: 'cls-Order', label: 'Order' } as any, { id: 'attr-status', name: 'status', type: 'OrderStatus' } as any);
+    const { series, caption } = previewSeries(JSON.parse(attributes.series), attributes.aggregation);
+    expect(series[0].data.map(({ name }) => name)).toEqual(['Open', 'In progress']);
+    expect(series[0].data.every(({ value }) => value > 0)).toBe(true);
+    expect(caption).toBe('Sample data · Order: Number of records by Status');
   });
 
   it('draws a series without sample rows', () => {

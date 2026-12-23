@@ -64,12 +64,6 @@ export function describeBinding({ classId, label, data, aggregation, filter }: {
 
 const SAMPLE_VALUES = [40, 65, 85, 55, 75];
 
-/** "Week" in the language of the browser, like the dates and as in the generated app. */
-const weekName = (): string => {
-  const name = new Intl.DisplayNames(undefined, { type: 'dateTimeField' }).of('weekOfYear') ?? 'week';
-  return name.charAt(0).toUpperCase() + name.slice(1);
-};
-
 /** Labels as the generated app would write them, for the first records of a field. */
 function sampleLabels(label?: FieldOption, groupBy?: string): string[] {
   const values = label && getEnumerationValues(label.type);
@@ -78,7 +72,7 @@ function sampleLabels(label?: FieldOption, groupBy?: string): string[] {
   if (isDateField(label)) {
     return SAMPLE_VALUES.map((_, index) => {
       if (groupBy === 'year') return `${2026 + index}`;
-      if (groupBy === 'week') return `${weekName()} ${index + 2}, 2026`;
+      if (groupBy === 'week') return `${text('week')} ${index + 2}, 2026`;
       const date = groupBy === 'month' ? new Date(2026, index, 1) : new Date(2026, 0, index + 5);
       return new Intl.DateTimeFormat(undefined, groupBy === 'month'
         ? { month: 'short', year: 'numeric' } : { dateStyle: 'medium' }).format(date);

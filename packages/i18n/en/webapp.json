@@ -3489,6 +3489,7 @@
       "preview": {
         "sample": "Sample data",
         "category": "Category",
+        "week": "Week",
         "notConnected": "Not connected to data",
         "fieldOf": "{{aggregation}} of {{field}}",
         "by": "by {{label}}",
