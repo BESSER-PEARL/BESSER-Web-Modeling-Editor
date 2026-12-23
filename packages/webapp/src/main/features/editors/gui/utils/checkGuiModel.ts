@@ -1,5 +1,5 @@
 import {
-  getClassMetadata, getClassOptions, getEndsByClassId, getMethodsByClassId,
+  getClassMetadata, getClassOptions, getEndsByClassId, getFormFields, getMethodsByClassId,
 } from '../diagram-helpers';
 import { routeKey } from '../navigation/pageLinks';
 import { readableLabel } from './displayNames';
@@ -81,7 +81,9 @@ function checkComponent(component: any, formSource: unknown): Finding[] {
   if (attrs['data-field-name'] && formSource) {
     const classId = classIdOf(formSource);
     const isKnown = !classId || [attrs['data-field-id'], attrs['data-field-name'], attrs['data-field-name'].replace(/_id$/, '')]
-      .some((reference) => reference && hasField(classId, reference));
+      .some((reference) => reference && hasField(classId, reference))
+      // A mandatory end that is not navigable, which only a form asks for
+      || getFormFields(classId).some(({ name }) => name === attrs['data-field-name']);
     return isKnown ? [] : [{ missing: 'field', name: attrs['data-label'] || attrs['data-field-name'] }];
   }
   if (attrs['data-action-type'] === 'run-method' || component['action-type'] === 'run-method') {
