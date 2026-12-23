@@ -24,6 +24,7 @@ import { SYMBOL_TO_VISIBILITY, VISIBILITY_SYMBOLS } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModificationChanges, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
+import { renameTypeReferences } from '../shared/renameTypeReferences';
 import { applyValueRange, patchValueRange } from '../shared/valueRange';
 import {
   CLASS_NODE_TYPE,
@@ -348,7 +349,11 @@ export class ClassDiagramModifier implements DiagramModifier {
     const data = node.data as any;
     const changes = modification.changes as any;
 
-    if (changes.name) data.name = changes.name;
+    if (changes.name) {
+      const oldName = data.name;
+      data.name = changes.name;
+      renameTypeReferences(ModifierHelpers.nodes(model), oldName, changes.name);
+    }
 
     if (changes.visibility) data.visibility = changes.visibility;
 
@@ -1007,6 +1012,7 @@ export class ClassDiagramModifier implements DiagramModifier {
       const m = model as any;
       m.nodes = (m.nodes ?? []).filter((n: BesserNode) => n.id !== sourceNode.id);
       // edges that referenced the source were already redirected; no need to filter
+      renameTypeReferences(m.nodes, (sourceNode.data as any).name, newClassSpecs[0].name);
     }
 
     return model;
@@ -1085,6 +1091,8 @@ export class ClassDiagramModifier implements DiagramModifier {
       if (mergedClassIds.has(edge.source)) edge.source = mergedClassId;
       if (mergedClassIds.has(edge.target)) edge.target = mergedClassId;
     }
+
+    for (const merged of nodes) renameTypeReferences(m.nodes, (merged.data as any).name, targetName);
 
     return model;
   }
