@@ -406,6 +406,8 @@ export const sanitizeIdentifier = (raw: string): string =>
 export const isUnusableName = (raw: string): boolean =>
   raw.trim() !== "" && sanitizeIdentifier(raw) === ""
 
+const unquote = (text: string): string => text.replace(/^(['"])(.*)\1$/, "$2")
+
 /** The name part of an attribute / method shorthand, as typed. */
 export const shorthandName = (raw: string): string =>
   raw
@@ -421,6 +423,8 @@ export interface ParsedAttributeInput {
   visibility?: Visibility
   /** Only set when the input carried a `: <type>` suffix (normalized). */
   attributeType?: string
+  /** Only set when a value follows `=`; without its quotes. */
+  defaultValue?: string
 }
 
 /**
@@ -432,7 +436,11 @@ export interface ParsedAttributeInput {
  * committing a plain identifier never clobbers the structured fields
  * already stored on the row.
  */
-export const parseAttributeInput = (raw: string): ParsedAttributeInput => {
+export const parseAttributeInput = (
+  raw: string,
+  /** Type the row has when the input names none. */
+  currentType?: string
+): ParsedAttributeInput => {
   const trimmed = raw.trim()
   let visibility: Visibility | undefined
   let rest = trimmed
@@ -441,17 +449,24 @@ export const parseAttributeInput = (raw: string): ParsedAttributeInput => {
     visibility = SYMBOL_TO_VISIBILITY[visibilityMatch[1]]
     rest = trimmed.substring(visibilityMatch[0].length)
   }
-  let name = rest
+  const [head, ...defaultParts] = rest.split("=")
+  let defaultValue = unquote(defaultParts.join("=").trim())
+  let name = head
   let attributeType: string | undefined
-  const typeMatch = rest.match(/^([^:]+):\s*(.+)$/)
+  const typeMatch = head.trimEnd().match(/^([^:]+):\s*(.+)$/)
   if (typeMatch) {
     name = typeMatch[1]
     attributeType = normalizeType(typeMatch[2].trim())
+  }
+  // The default-value menu of a bool holds "true" and "false".
+  if ((attributeType ?? currentType) === "bool" && /^(true|false)$/i.test(defaultValue)) {
+    defaultValue = defaultValue.toLowerCase()
   }
   return {
     name: sanitizeIdentifier(name),
     ...(visibility && { visibility }),
     ...(attributeType !== undefined && { attributeType }),
+    ...(defaultValue && { defaultValue }),
   }
 }
 
@@ -482,7 +497,7 @@ export interface ParsedMethodInput {
  * type (quotes stripped). `keepSelf: false` drops `self`, mirroring the v3
  * def-line extraction (`uml-classifier-method-update.tsx:268-276`).
  */
-const parseParameterList = (
+export const parseParameterList = (
   raw: string,
   keepSelf: boolean
 ): ParsedMethodParameter[] =>
@@ -491,10 +506,7 @@ const parseParameterList = (
     .filter((p) => p.length > 0 && (keepSelf || p !== "self"))
     .map((p) => {
       const [head, ...defaultParts] = splitTopLevel(p, "=")
-      const defaultValue = defaultParts
-        .join("=")
-        .trim()
-        .replace(/^(['"])(.*)\1$/, "$2")
+      const defaultValue = unquote(defaultParts.join("=").trim())
       const colonIdx = head.indexOf(":")
       const ptype = colonIdx >= 0 ? head.substring(colonIdx + 1).trim() : ""
       return {

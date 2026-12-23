@@ -49,6 +49,7 @@ import {
   mergeParameterIds,
   parseAttributeInput,
   parseMethodInput,
+  parseParameterList,
   parseRangeBound,
   rangePatchForTypeChange,
   sanitizeIdentifier,
@@ -651,12 +652,15 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               // Apollon shorthand: "+ price: float" explodes into
               // structured visibility / name / type (v3 parseNameFormat).
               // Plain identifiers patch only the (sanitized) name.
-              const parsed = parseAttributeInput(raw)
+              const parsed = parseAttributeInput(raw, attributeType)
               onPatch({
                 ...(!isUnusableName(shorthandName(raw)) && { name: parsed.name }),
                 ...(parsed.visibility && { visibility: parsed.visibility }),
                 ...(parsed.attributeType !== undefined && {
                   attributeType: parsed.attributeType,
+                }),
+                ...(parsed.defaultValue !== undefined && {
+                  defaultValue: parsed.defaultValue,
                 }),
               })
             }}
@@ -1229,17 +1233,11 @@ const MethodRow: React.FC<MethodRowProps> = ({
                   // "name: type" shorthand parses into structured fields
                   // (previously the raw string — colon included — was
                   // stored as the parameter name).
-                  const parsed = parseAttributeInput(v)
-                  if (!parsed.name) return
+                  const added = parseParameterList(v, true)
+                  if (added.length === 0) return
                   patchParameters([
                     ...parameters,
-                    {
-                      id: generateUUID(),
-                      name: parsed.name,
-                      ...(parsed.attributeType !== undefined && {
-                        parameterType: parsed.attributeType,
-                      }),
-                    },
+                    ...added.map((p) => ({ id: generateUUID(), ...p })),
                   ])
                   target.value = ""
                 }
@@ -1730,7 +1728,10 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
     // add-input — `uml-classifier-update.tsx:448-453`). Plain
     // identifiers keep working unchanged; the sanitiser only applies to
     // what remains of the name AFTER parsing.
-    const parsed = parseAttributeInput(rawName)
+    // An enumeration literal is a name only.
+    const parsed = isEnumeration
+      ? { name: safeIdentifier(rawName) }
+      : parseAttributeInput(rawName)
     const data = (nodes.find((n) => n.id === elementId)?.data ??
       {}) as ClassNodeProps
     const attrName =
@@ -1740,6 +1741,9 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
       name: attrName,
       attributeType: parsed.attributeType ?? "str",
       visibility: parsed.visibility ?? "public",
+      ...(parsed.defaultValue !== undefined && {
+        defaultValue: parsed.defaultValue,
+      }),
     }
     setNodes((nodes) =>
       nodes.map((n) => {
@@ -2074,7 +2078,9 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
               />
             </div>
           </div>
-          <NameHint typed={shorthandName(newAttrName)} />
+          <NameHint
+            typed={isEnumeration ? newAttrName : shorthandName(newAttrName)}
+          />
         </div>
       </Box>
 

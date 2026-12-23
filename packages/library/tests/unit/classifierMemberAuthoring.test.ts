@@ -68,6 +68,27 @@ describe("parseAttributeInput", () => {
   it("treats a trailing colon (mid-typing) as a bare name", () => {
     expect(parseAttributeInput("price:")).toEqual({ name: "price" })
   })
+
+  // The default ended up in the type ("int = 3"), which no generator knows.
+  it.each([
+    ["age: int = 3", { name: "age", attributeType: "int", defaultValue: "3" }],
+    ["age = 3", { name: "age", defaultValue: "3" }],
+    [
+      "- greeting : String = 'a = b'",
+      {
+        name: "greeting",
+        visibility: "private",
+        attributeType: "str",
+        defaultValue: "a = b",
+      },
+    ],
+    ["url: str = http://x.org", { name: "url", attributeType: "str", defaultValue: "http://x.org" }],
+    ["url = http://x.org", { name: "url", defaultValue: "http://x.org" }],
+    ["active: bool = True", { name: "active", attributeType: "bool", defaultValue: "true" }],
+    ["age: int =", { name: "age", attributeType: "int" }],
+  ])("reads the default value of %s", (typed, parsed) => {
+    expect(parseAttributeInput(typed)).toEqual(parsed)
+  })
 })
 
 describe("parseMethodInput", () => {
