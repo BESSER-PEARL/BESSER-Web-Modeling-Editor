@@ -41,6 +41,21 @@ The **Map** button next to **Add Page** opens a read-only map of the pages and t
 *   **Layer Manager**: View the hierarchical tree of UI elements.
 *   **Blocks Palette**: Drag and drop components like Layouts, Forms, Charts, and Data Tables.
 
+Forms
+-----
+
+A **Form** lets people add or change the records of a class. Drag it from the palette, then choose its **Class** in the settings: the form gets an input for each attribute, and a choice of records for each relationship a new record needs. **Add missing fields** adds what the form does not show yet; nothing you placed is removed.
+
+The settings of a form:
+
+*   **What it does**: add a new record, or change the record the page shows.
+*   **Button text**: what the button that saves says.
+*   **After saving**: stay on the page, with the **Message** you write, or open another page.
+
+Each input has a **Label** (you can also type it on the page) and **Saved as**, the attribute or relationship it fills in. An input that is *not saved* only shows on the page. Headings, texts, columns and other buttons in the form stay where you put them. The generated application asks for the values the class requires, whether or not **Must be filled in** is on.
+
+Forms designed by the assistant have the same settings and keep their design.
+
 Generating a Web Application
 ----------------------------
 

@@ -433,6 +433,18 @@
   border-left: 1px solid hsl(var(--border)) !important;
 }
 
+.gjs-trt-trait .gjs-btn-prim {
+  background-color: hsl(var(--background));
+  border: 1px solid hsl(var(--input));
+  border-radius: 4px;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.gjs-trt-trait .gjs-btn-prim:hover {
+  background-color: hsl(var(--muted));
+}
+
 .gjs-sm-btn {
   background-color: hsl(var(--background)) !important;
   border: 1px solid hsl(var(--input)) !important;

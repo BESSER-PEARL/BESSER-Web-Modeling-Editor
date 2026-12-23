@@ -12,6 +12,7 @@ import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
 import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
 import { CANVAS_FRAME_CONTENT, registerAllComponents } from './registerAllComponents';
 import { ensureDesignSystemStyles } from './designSystem';
+import { nameFormParts } from './setup/formTypes';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { downloadFile } from '../../../shared/utils/download';
@@ -170,6 +171,7 @@ export const GraphicalUIEditor: React.FC = () => {
           // load (below) and the persisted copy (saved further down). The shared
           // helper is reused on the assistant's editor-bypass injection paths.
           markTextEditable(model);
+          nameFormParts(model);
 
           // Clear existing pages
           const pages = editor.Pages;
@@ -728,7 +730,7 @@ export function setupProjectStorageIntegration(
         if (isGrapesJSProjectData(model)) {
           if (Array.isArray(model.pages) && model.pages.length > 0) {
             // console.log('[Storage] Loading GrapesJS data from project storage');
-            return model;
+            return nameFormParts(model);
           }
 
           // Model exists but has no pages - this is a new/empty diagram (first visit)
@@ -1546,6 +1548,8 @@ function setupDataBindingTraits(editor: Editor) {
 
     const compType = component.get('type');
     if (!dataBindableTypes.includes(compType) && component.get('tagName') !== 'input') return;
+    // What a form saves is chosen in the settings of the form and its inputs
+    if (!['list', 'data-list', 'table'].includes(compType) && component.closest('form')) return;
 
     rebuildBindingTraits(component);
 
