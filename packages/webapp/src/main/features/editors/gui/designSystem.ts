@@ -17,7 +17,7 @@
  * when a project has no ds-* rules yet (blank/manual projects), so it never
  * fights an agent theme.
  */
-import type { CssRuleJSON, Editor } from 'grapesjs';
+import type { CssRule, CssRuleJSON, Editor } from 'grapesjs';
 
 export const DS_BASELINE_CSS = `
 * { box-sizing: border-box; }
@@ -89,15 +89,27 @@ export function hasDesignSystemStyles(editor: Editor): boolean {
 }
 
 /**
+ * The design system once cleared the background of a main button under the mouse, which left white text on white.
+ * Projects keep that rule: give it the background of the button.
+ */
+function repairButtonHover(editor: Editor): void {
+  const ruleOf = (selector: string) => editor.Css.getAll().find((rule: CssRule) => rule.selectorsToString() === selector && !rule.get('mediaText'));
+  const hover = ruleOf('.ds-btn-primary:hover');
+  const { 'background-color': background, ...style } = (hover?.getStyle() ?? {}) as Record<string, string>;
+  if (background !== 'transparent' || style.filter !== 'brightness(1.08)') return;
+  const button = (ruleOf('.ds-btn-primary')?.getStyle() ?? {}) as Record<string, string>;
+  hover?.setStyle({ ...style, background: button.background || button['background-color'] || 'var(--ds-primary, #2563eb)' });
+}
+
+/**
  * Inject the baseline ds-* stylesheet into projects that lack one, so palette
  * blocks render designed instead of unstyled. Rules land in the CssComposer
  * and persist through the normal storage path like any user-authored style.
  */
 export function ensureDesignSystemStyles(editor: Editor): void {
   try {
-    if (hasDesignSystemStyles(editor)) return;
     // Setup, not a user edit: keep it off the undo stack.
-    editor.UndoManager.skip(() => addStylesheet(editor, DS_BASELINE_CSS));
+    editor.UndoManager.skip(() => (hasDesignSystemStyles(editor) ? repairButtonHover(editor) : addStylesheet(editor, DS_BASELINE_CSS)));
   } catch (error) {
     console.warn('[DesignSystem] Could not inject baseline stylesheet:', error);
   }

@@ -74,6 +74,24 @@ describe('design system baseline', () => {
     expect(styleOf('.screen-link', { atRuleType: 'media', atRuleParams: '(max-width: 768px)' })).toEqual({ padding: '10px 12px' });
   });
 
+  it('gives a main button its colour under the mouse in a project that stored the old rule', () => {
+    const ed = makeEditor();
+    const old = `.ds-card { padding: 1rem; } .ds-btn-primary { background-color: #14532d; }
+      .ds-btn-primary:hover { filter: brightness(1.08); background-color: transparent; transform: translateY(-1px); }`;
+    ed.Css.addRules(old);
+    ed.UndoManager.clear();
+    ensureDesignSystemStyles(ed);
+
+    const hover = { filter: 'brightness(1.08)', transform: 'translateY(-1px)', background: '#14532d' };
+    expect(ed.Css.getRule('.ds-btn-primary:hover')?.getStyle()).toEqual(hover);
+    expect(ed.UndoManager.hasUndo()).toBe(false);
+
+    // A look that somebody chose stays
+    ed.Css.getRule('.ds-btn-primary:hover')?.setStyle({ 'background-color': 'transparent', color: '#14532d' });
+    ensureDesignSystemStyles(ed);
+    expect(ed.Css.getRule('.ds-btn-primary:hover')?.getStyle()).toEqual({ 'background-color': 'transparent', color: '#14532d' });
+  });
+
   it('keeps the injected baseline off the undo stack', () => {
     const ed = makeEditor();
     ed.setComponents('<div>plain</div>');
