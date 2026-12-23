@@ -484,7 +484,9 @@ export function useModelInjection({
       let createdTab: { index: number; diagram: ProjectDiagram } | null = null;
       // Read before any tab switch: the class tab the agent's snapshot had active.
       const sourceClassDiagramId = activeClassDiagramId(currentProjectRef.current);
-      const sentGui = targetDiagramType === 'GUINoCodeDiagram' ? sentGuiOf(command.turnId) : undefined;
+      const sentGui = targetDiagramType === 'GUINoCodeDiagram'
+        ? sentGuiOf(command.turnId, (id) => findDiagramIndexById('GUINoCodeDiagram', id) >= 0)
+        : undefined;
       const targetId = command.diagramId ?? sentGui?.diagramId;
       let guiEditNote = '';
       let infoMessage =

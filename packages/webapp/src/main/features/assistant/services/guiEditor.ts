@@ -10,7 +10,7 @@ interface SentGui {
   model: GrapesJSProjectData;
 }
 
-/** The GUI each of the last requests carried, by turn id; the newest also answers for a turn nobody knows. */
+/** The GUI each of the last requests carried, by turn id. */
 const sentGuis = new Map<string, SentGui>();
 const MAX_SENT = 5;
 
@@ -21,8 +21,9 @@ export function rememberSentGui(turnId: string | null, sent: SentGui): void {
   if (sentGuis.size > MAX_SENT) sentGuis.delete(sentGuis.keys().next().value!);
 }
 
-export const sentGuiOf = (turnId?: string): SentGui | undefined =>
-  sentGuis.get(turnId ?? '') ?? [...sentGuis.values()].pop();
+/** What the turn sent; for a turn nobody knows, the newest of a diagram of the open project (`isOpen`). */
+export const sentGuiOf = (turnId: string | undefined, isOpen: (diagramId: string) => boolean): SentGui | undefined =>
+  sentGuis.get(turnId ?? '') ?? [...sentGuis.values()].filter((sent) => isOpen(sent.diagramId)).pop();
 
 /** An edit of a GUI by the assistant: `model` before it and `base` after it. */
 export interface GuiUndo {

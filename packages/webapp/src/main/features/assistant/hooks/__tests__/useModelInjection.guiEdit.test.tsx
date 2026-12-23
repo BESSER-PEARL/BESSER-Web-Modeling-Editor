@@ -132,6 +132,13 @@ describe('useModelInjection of a GUI edit', () => {
     expect(messages().map((m) => m.content).join()).toMatch(/Renamed it\.\s+Home keeps your own version/);
   });
 
+  it('does not take what was sent for the GUI of another project', async () => {
+    rememberSentGui('t2', { diagramId: 'gui-of-another-project', model: gui('other') as never });
+    const { result } = render();
+    await act(() => result.current.handleInjection({ ...reply, turnId: undefined }));
+    expect(loads[0].base).toEqual(gui('sent'));
+  });
+
   it('says which pages have other versions that stay as they were', async () => {
     answer = { ...answer, otherVersions: ['Home'] };
     const { result, messages } = render();
