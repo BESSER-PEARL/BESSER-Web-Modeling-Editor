@@ -18,7 +18,7 @@ import { PopoverProps } from "@/components/popovers/types"
 import { SwapHorizIcon } from "@/components/Icon"
 import {
   erCardinalityToUML,
-  hasNewRelationMultiplicities,
+  hasMultiplicitiesAsDrawn,
 } from "@/utils/multiplicity"
 import { InspectorSectionHeader } from "../_shared"
 import { useTranslation } from "@/i18n"
@@ -198,7 +198,7 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   const onMultiplicityChange = (key: MultiplicityKey, value: string) => {
     if (isValidMultiplicity(value)) {
       setMultiplicityDraft(key)
-      updateData({ [key]: value })
+      updateData({ [key]: value, multiplicitiesAsDrawn: undefined })
     } else {
       setMultiplicityDraft(key, value)
     }
@@ -283,17 +283,19 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         // Each end's multiplicity, role and navigability belong to the
         // class at that end, so they swap together with the endpoints.
         // Normalizing first makes implicit (legacy) flags explicit.
-        // A composition nobody gave multiplicities keeps its 1 at the
-        // diamond: a part belongs to one whole.
-        const keepsMultiplicities =
-          e.type === "ClassComposition" && hasNewRelationMultiplicities(e)
-        const swapped = flipEdge(normalizeEdgeNavigability(e), [
-          ...(keepsMultiplicities
-            ? []
-            : [["sourceMultiplicity", "targetMultiplicity"] as const]),
+        const endPairs: [string, string][] = [
           ["sourceRole", "targetRole"],
           ["sourceNavigable", "targetNavigable"],
-        ])
+        ]
+        const edge = normalizeEdgeNavigability(e)
+        const data = { ...edge.data }
+        // Only a composition that still has the multiplicities it was drawn
+        // with keeps its 1 at the diamond: a part belongs to one whole.
+        if (e.type !== "ClassComposition" || !hasMultiplicitiesAsDrawn(e)) {
+          endPairs.push(["sourceMultiplicity", "targetMultiplicity"])
+          delete data.multiplicitiesAsDrawn
+        }
+        const swapped = flipEdge({ ...edge, data }, endPairs)
         // The swapped flags may break a rule (a composition's part end).
         return normalizeEdgeNavigability(swapped)
       })

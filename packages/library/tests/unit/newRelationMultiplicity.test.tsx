@@ -10,6 +10,7 @@ import { ReactFlowProvider, type Connection, type Edge, type Node } from "@xyflo
 import type { StoreApi } from "zustand"
 import { BesserEditor } from "@/besser-editor"
 import { ClassEdgeEditPanel } from "@/components/inspectors/classDiagram/ClassEdgeEditPanel"
+import { planReconnect } from "@/edges/connectRules"
 import { finalizeNewEdge, useConnect } from "@/hooks/useConnect"
 import {
   AssessmentSelectionStoreContext,
@@ -128,15 +129,36 @@ describe("a relation as drawn", () => {
   })
 })
 
+const flags = { sourceNavigable: true, targetNavigable: true }
+const pair = [node("a", "class"), node("b", "class", 300)]
+/** The relation the canvas makes from `a` to `b`, with nothing changed. */
+const drawn = (target = "b"): Edge => ({
+  id: "e",
+  source: "a",
+  target,
+  ...finalizeNewEdge(pair, "ClassBidirectional", "a", target)!,
+})
+/** The same picture, but from a saved project, an import or typed by hand. */
+const given = (type: string, sourceMultiplicity: string, targetMultiplicity: string, data = {}): Edge => ({
+  id: "e",
+  source: "a",
+  target: "b",
+  type,
+  data: { ...flags, sourceMultiplicity, targetMultiplicity, ...data },
+})
+
+const openPanel = (edge: Edge) => {
+  const diagram = mount(UMLDiagramType.ClassDiagram, pair, [edge], "e")
+  return () => diagram.getState().edges[0]
+}
+const clickFlip = () => fireEvent.click(document.querySelector(`path[d^="M280-160 80-"]`)!)
+const flip = (edge: Edge) => {
+  const current = openPanel(edge)
+  clickFlip()
+  return current()
+}
+
 describe("multiplicities nobody edited follow the relation's type", () => {
-  const flags = { sourceNavigable: true, targetNavigable: true }
-  const drawn = (data = {}, target = "b"): Edge => ({
-    id: "e",
-    source: "a",
-    target,
-    type: "ClassBidirectional",
-    data: { ...flags, sourceMultiplicity: "1", targetMultiplicity: "0..*", ...data },
-  })
 
   it("leaves none on a generalization and starts over when it becomes an association", () => {
     const generalization = applyAssociationTypeChange(drawn(), "ClassInheritance")
@@ -151,14 +173,7 @@ describe("multiplicities nobody edited follow the relation's type", () => {
   })
 
   it("keeps the whole optional when a class is composed of itself", () => {
-    const self = drawn({ sourceMultiplicity: "0..1" }, "a")
-    expect(ends(applyAssociationTypeChange(self, "ClassComposition"))).toEqual(["0..*", "0..1"])
-  })
-
-  it("keeps edited ones", () => {
-    const edited = drawn({ targetMultiplicity: "1..*" })
-    expect(ends(applyAssociationTypeChange(edited, "ClassComposition"))).toEqual(["1", "1..*"])
-    expect(ends(applyAssociationTypeChange(edited, "ClassInheritance"))).toEqual(["1", "1..*"])
+    expect(ends(applyAssociationTypeChange(drawn("a"), "ClassComposition"))).toEqual(["0..*", "0..1"])
   })
 
   it("adds none to an association saved without any", () => {
@@ -166,20 +181,112 @@ describe("multiplicities nobody edited follow the relation's type", () => {
     expect(ends(applyAssociationTypeChange(saved, "ClassComposition"))).toEqual([undefined, undefined])
   })
 
-  const flip = (edge: Edge) => {
-    const diagram = mount(UMLDiagramType.ClassDiagram, [node("a", "class"), node("b", "class", 300)], [edge], "e")
-    fireEvent.click(document.querySelector(`path[d^="M280-160 80-"]`)!)
-    return diagram.getState().edges[0]
-  }
-
   it("flipping an unedited composition moves the diamond and the 1 with it", () => {
     const flipped = flip(applyAssociationTypeChange(drawn(), "ClassComposition"))
     expect([flipped.source, flipped.target]).toEqual(["b", "a"])
     expect(ends(flipped)).toEqual(["0..*", "1"])
   })
 
-  it("flipping an association keeps each multiplicity at its class", () => {
-    expect(ends(flip(drawn()))).toEqual(["0..*", "1"])
+  it("only looking at a relation in its panel is not editing it", () => {
+    const current = openPanel(drawn())
+    for (const end of ["source", "target"]) {
+      const field = document.querySelector(`[data-testid="${end}-multiplicity"]`)!
+      fireEvent.focus(field)
+      fireEvent.blur(field)
+    }
+    expect(ends(applyAssociationTypeChange(current(), "ClassComposition"))).toEqual(["0..*", "1"])
+  })
+
+  it.each(["source", "target"] as const)("the %s end dragged onto the other class makes the 1 optional", (end) => {
+    const other = end === "source" ? "b" : "a"
+    const move = (edge: Edge, source: string, target: string) => {
+      const plan = planReconnect(UMLDiagramType.ClassDiagram, pair, [edge], edge, source, target)
+      if ("refused" in plan) throw new Error(plan.refused)
+      return { ...edge, source, target, data: plan.data }
+    }
+    const loop = move(drawn(), other, other)
+    expect(ends(loop)).toEqual(["0..1", "0..*"])
+    expect(ends(move(loop, "a", "b"))).toEqual(["1", "0..*"])
+    // Given numbers are the user's, also on a class related to itself.
+    expect(ends(move(given("ClassBidirectional", "1", "0..*"), other, other))).toEqual(["1", "0..*"])
+  })
+})
+
+/**
+ * 1 and 0..* is the most common pair there is: typed, saved and imported
+ * relations have it as often as new ones. Choosing Composition, or flipping
+ * one, reversed the numbers and left the roles behind.
+ */
+describe("multiplicities somebody gave stay at their class", () => {
+  const roles = { sourceRole: "buyer", targetRole: "orders" }
+
+  it.each([
+    ["without roles", {}],
+    ["with roles", roles],
+  ])("a saved 1 to 0..* %s becomes a composition as it is", (_label, data) => {
+    const saved = given("ClassBidirectional", "1", "0..*", data)
+    const composition = applyAssociationTypeChange(saved, "ClassComposition")
+    expect(composition).toEqual({ ...saved, type: "ClassComposition" })
+    expect(applyAssociationTypeChange(composition, "ClassBidirectional")).toEqual(saved)
+  })
+
+  it("a saved composition becomes an association as it is", () => {
+    const saved = given("ClassComposition", "0..*", "1", roles)
+    expect(applyAssociationTypeChange(saved, "ClassBidirectional")).toEqual({ ...saved, type: "ClassBidirectional" })
+  })
+
+  it("a generalization keeps them for the way back", () => {
+    const saved = given("ClassBidirectional", "1", "0..*", roles)
+    const back = applyAssociationTypeChange(applyAssociationTypeChange(saved, "ClassInheritance"), "ClassBidirectional")
+    expect(back).toEqual(saved)
+  })
+
+  it("flipping a saved composition moves them with the roles", () => {
+    const saved = given("ClassComposition", "0..*", "1", { sourceRole: "lines", targetRole: "order" })
+    expect(flip(saved)).toMatchObject({
+      source: "b",
+      target: "a",
+      data: { sourceMultiplicity: "1", sourceRole: "order", targetMultiplicity: "0..*", targetRole: "lines" },
+    })
+  })
+
+  const type = (end: "source" | "target", ...values: string[]) => {
+    const field = document.querySelector(`[data-testid="${end}-multiplicity"]`)!
+    for (const value of values) fireEvent.change(field, { target: { value } })
+    fireEvent.blur(field)
+  }
+
+  it.each([
+    ["source", ["", "1"]],
+    ["target", ["0..", "0..*"]],
+  ] as const)("the drawn numbers typed again at the %s count as given", (end, values) => {
+    const current = openPanel(drawn())
+    type(end, ...values)
+    expect(ends(current())).toEqual(["1", "0..*"])
+    expect(ends(applyAssociationTypeChange(current(), "ClassComposition"))).toEqual(["1", "0..*"])
+  })
+
+  it.each([["1..*"], ["2"]])("so does another number, %s", (value) => {
+    const current = openPanel(drawn())
+    type("target", value)
+    expect(ends(applyAssociationTypeChange(current(), "ClassComposition"))).toEqual(["1", value])
+    expect(ends(applyAssociationTypeChange(current(), "ClassInheritance"))).toEqual(["1", value])
+  })
+
+  it("a role says which class each number belongs to", () => {
+    const named = drawn()
+    named.data = { ...named.data, targetRole: "orders" }
+    const composition = applyAssociationTypeChange(named, "ClassComposition")
+    expect(ends(composition)).toEqual(["1", "0..*"])
+    expect(ends(flip(composition))).toEqual(["0..*", "1"])
+  })
+
+  it("flipping an association keeps each number at its class, and so does every type after it", () => {
+    const flipped = flip(drawn())
+    expect(ends(flipped)).toEqual(["0..*", "1"])
+    const composition = applyAssociationTypeChange(flipped, "ClassComposition")
+    expect(ends(composition)).toEqual(["0..*", "1"])
+    expect(ends(applyAssociationTypeChange(composition, "ClassBidirectional"))).toEqual(["0..*", "1"])
   })
 })
 
@@ -192,11 +299,8 @@ describe("a project saved before relations started as one to many", () => {
   })
   afterEach(() => act(() => editor.destroy()))
 
-  const nodes = [
-    node("Customer", "class"),
-    node("Order", "class", 300),
-    node("Vip", "class", 600),
-  ].map(({ measured: _measured, ...n }) => n)
+  const classNodes = [node("Customer", "class"), node("Order", "class", 300), node("Vip", "class", 600)]
+  const nodes = classNodes.map(({ measured: _measured, ...n }) => n)
   const navigable = { sourceNavigable: true, targetNavigable: true, points: [] }
   const edge = (id: string, type: string, target: string, data: object) => ({
     id,
@@ -221,6 +325,11 @@ describe("a project saved before relations started as one to many", () => {
         sourceMultiplicity: "0..1",
         targetMultiplicity: "1..*",
       }),
+      edge("same-as-new", "ClassBidirectional", "Order", {
+        ...navigable,
+        sourceMultiplicity: "1",
+        targetMultiplicity: "0..*",
+      }),
       edge("whole", "ClassComposition", "Order", navigable),
       edge("parent", "ClassInheritance", "Vip", { points: [] }),
     ],
@@ -238,5 +347,14 @@ describe("a project saved before relations started as one to many", () => {
     const once = reopen(saved)
     expect(once.edges).toEqual(saved.edges)
     expect(reopen(once)).toEqual(once)
+  })
+
+  it("a new relation saved untouched is still untouched when opened again", () => {
+    const fresh = edge("new", "ClassBidirectional", "Order", {
+      points: [],
+      ...finalizeNewEdge(classNodes, "ClassBidirectional", "Customer", "Order")!.data,
+    })
+    const [reopened] = reopen({ ...saved, edges: [fresh] } as unknown as UMLModel).edges
+    expect(ends(applyAssociationTypeChange(reopened, "ClassComposition"))).toEqual(["0..*", "1"])
   })
 })

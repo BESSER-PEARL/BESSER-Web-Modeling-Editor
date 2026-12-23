@@ -16,7 +16,7 @@
  */
 
 import {
-  hasNewRelationMultiplicities,
+  hasMultiplicitiesAsDrawn,
   newRelationMultiplicities,
 } from "./multiplicity"
 
@@ -149,10 +149,10 @@ export const canToggleNavigability = (
  * requires, so the change is a single update (one undo step) and never leaves
  * an invalid association behind. Types without navigability drop the flags.
  *
- * Multiplicities nobody edited follow the type: a composition has its `1` at
- * the diamond, a generalization has none, and one turned into an association
- * starts as a new one does. Edited ones, and an association saved without
- * any, stay as they are.
+ * Multiplicities still as drawn (`hasMultiplicitiesAsDrawn`) follow the type:
+ * a composition has its `1` at the diamond, a generalization has none, and one
+ * turned into an association starts as a new one does. All others, typed,
+ * saved or imported, and an association saved without any, stay as they are.
  */
 export const applyAssociationTypeChange = <E extends NavigableEdgeLike>(
   edge: E,
@@ -160,10 +160,11 @@ export const applyAssociationTypeChange = <E extends NavigableEdgeLike>(
 ): E => {
   const type = normalizeAssociationType(newType)
   const data = { ...((edge.data ?? {}) as Record<string, unknown>) }
-  const multiplicitiesUntouched = supportsNavigability(edge.type)
-    ? hasNewRelationMultiplicities(edge)
+  const followType = supportsNavigability(edge.type)
+    ? hasMultiplicitiesAsDrawn(edge)
     : !data.sourceMultiplicity && !data.targetMultiplicity
-  if (multiplicitiesUntouched) {
+  delete data.multiplicitiesAsDrawn
+  if (followType) {
     delete data.sourceMultiplicity
     delete data.targetMultiplicity
     Object.assign(data, newRelationMultiplicities({ ...edge, type }))

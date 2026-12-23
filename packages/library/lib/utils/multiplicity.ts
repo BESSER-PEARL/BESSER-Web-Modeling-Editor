@@ -58,9 +58,10 @@ export const erCardinalityToUML = (value: string | undefined): string => {
   return `${min}..${max}`;
 };
 
-export type EndMultiplicities = {
+export type NewRelationMultiplicities = {
   sourceMultiplicity: string
   targetMultiplicity: string
+  multiplicitiesAsDrawn: true
 }
 
 /**
@@ -70,6 +71,9 @@ export type EndMultiplicities = {
  * to itself gets `0..1` instead of `1`: with `1`, its first record would need
  * an earlier one. Other edge types have no multiplicities.
  *
+ * `multiplicitiesAsDrawn` says that the editor chose them, see
+ * `hasMultiplicitiesAsDrawn`.
+ *
  * Only for relations being created. A stored relation without multiplicities
  * means 1 to 1 to the backend and must keep that meaning.
  */
@@ -77,30 +81,40 @@ export const newRelationMultiplicities = (edge: {
   type?: string
   source?: string
   target?: string
-}): EndMultiplicities | undefined => {
+}): NewRelationMultiplicities | undefined => {
   const one = edge.source && edge.source === edge.target ? "0..1" : "1"
   switch (edge.type) {
     case "ClassBidirectional":
-      return { sourceMultiplicity: one, targetMultiplicity: "0..*" }
+      return { sourceMultiplicity: one, targetMultiplicity: "0..*", multiplicitiesAsDrawn: true }
     case "ClassComposition":
-      return { sourceMultiplicity: "0..*", targetMultiplicity: one }
+      return { sourceMultiplicity: "0..*", targetMultiplicity: one, multiplicitiesAsDrawn: true }
     default:
       return undefined
   }
 }
 
-/** Whether a relation still has the multiplicities it started with. */
-export const hasNewRelationMultiplicities = (edge: {
+/**
+ * Whether a relation still has the multiplicities it was drawn with, so they
+ * may follow its type. The numbers alone cannot tell: 1 and 0..* is also what
+ * people type and what saved and imported relations have most. Only a relation
+ * marked when it was drawn counts, until its multiplicities are edited (the
+ * panel removes the mark) or an end gets a role: a role says which class the
+ * number beside it belongs to.
+ */
+export const hasMultiplicitiesAsDrawn = (edge: {
   type?: string
   source?: string
   target?: string
   data?: object | null
 }): boolean => {
   const initial = newRelationMultiplicities(edge)
-  const data = edge.data as Partial<EndMultiplicities> | null | undefined
+  const data = edge.data as Record<string, unknown> | null | undefined
   return (
     !!initial &&
-    data?.sourceMultiplicity === initial.sourceMultiplicity &&
-    data?.targetMultiplicity === initial.targetMultiplicity
+    data?.multiplicitiesAsDrawn === true &&
+    data.sourceMultiplicity === initial.sourceMultiplicity &&
+    data.targetMultiplicity === initial.targetMultiplicity &&
+    !data.sourceRole &&
+    !data.targetRole
   )
 }
