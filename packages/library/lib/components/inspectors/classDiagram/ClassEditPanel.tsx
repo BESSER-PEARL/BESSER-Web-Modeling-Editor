@@ -469,6 +469,11 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   // `currentValue` draft (`textfield.tsx:55`); blur falls back to the
   // canonical bare name from the store.
   const [nameDraft, setNameDraft] = useState<string | null>(null)
+  // The default the row had before the draft typed one ("= 3"), given
+  // back when that text is removed again.
+  const defaultBeforeDraft = useRef<{
+    value: ClassNodeElement["defaultValue"]
+  } | null>(null)
   // Collapse the four flag checkboxes (`isId`,
   // `isExternalId`, `isOptional`, `isDerived`) and the default-value
   // input behind a per-row settings toggle so the inline row is just
@@ -654,21 +659,28 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               // structured visibility / name / type (v3 parseNameFormat).
               // Plain identifiers patch only the (sanitized) name.
               const parsed = parseAttributeInput(raw, attributeType)
+              const replaced = defaultBeforeDraft.current
+              if (parsed.defaultValue === undefined) {
+                defaultBeforeDraft.current = null
+              } else {
+                defaultBeforeDraft.current ??= { value: row.defaultValue }
+              }
               onPatch({
                 ...(!isUnusableName(attributeShorthandName(raw)) && { name: parsed.name }),
                 ...(parsed.visibility && { visibility: parsed.visibility }),
                 ...(parsed.attributeType !== undefined && {
                   attributeType: parsed.attributeType,
                 }),
-                ...(parsed.defaultValue !== undefined && {
-                  defaultValue: parsed.defaultValue,
-                }),
+                ...(parsed.defaultValue !== undefined
+                  ? { defaultValue: parsed.defaultValue }
+                  : replaced && { defaultValue: replaced.value }),
               })
             }}
             // The shorthand passes through transient types ("i" on the way
             // to "int"), so the range is matched to the type typed in the end.
             onBlur={() => {
               setNameDraft(null)
+              defaultBeforeDraft.current = null
               const rangePatch = rangePatchForTypeChange(row, attributeType)
               if (Object.keys(rangePatch).length > 0) onPatch(rangePatch)
             }}
