@@ -3264,6 +3264,36 @@
           "timeout": "La génération audio a expiré. Réessayez avec un bloc de texte plus court.",
           "canceled": "Aperçu annulé"
         }
+      },
+      "conditions": {
+        "title": "N’afficher que les enregistrements où",
+        "add": "Ajouter une condition",
+        "remove": "Supprimer la condition",
+        "attribute": "Attribut",
+        "chooseAttribute": "Choisir un attribut",
+        "unknown": "{{name}} (introuvable)",
+        "comparison": "Comparaison",
+        "value": "Valeur",
+        "chooseValue": "Choisir une valeur",
+        "needsClass": "Choisissez d’abord une source de données.",
+        "textHint": "Ce filtre a été écrit sous forme de texte et ne peut pas être affiché en conditions. Effacez-le pour recommencer.",
+        "operators": {
+          "is": "est",
+          "isNot": "n’est pas",
+          "more": "est supérieur à",
+          "atLeast": "est au moins",
+          "less": "est inférieur à",
+          "atMost": "est au plus",
+          "contains": "contient"
+        },
+        "dateOperators": {
+          "is": "est",
+          "isNot": "n’est pas",
+          "more": "est après",
+          "atLeast": "est à partir de",
+          "less": "est avant",
+          "atMost": "est jusqu’à"
+        }
       }
     },
     "loadingGuiEditor": "Chargement de l'éditeur GUI…",

@@ -3264,6 +3264,36 @@
           "timeout": "D'Audiogeneréierung huet d'Zäitlimit iwwerschratt. Probéiert et mat engem méi kuerzen Textblock nach eng Kéier.",
           "canceled": "Virschau ofgebrach"
         }
+      },
+      "conditions": {
+        "title": "Nëmmen Datensätz weisen, bei deenen",
+        "add": "Bedéngung derbäisetzen",
+        "remove": "Bedéngung ewechhuelen",
+        "attribute": "Attribut",
+        "chooseAttribute": "Attribut eraussichen",
+        "unknown": "{{name}} (net fonnt)",
+        "comparison": "Verglach",
+        "value": "Wäert",
+        "chooseValue": "Wäert eraussichen",
+        "needsClass": "Sicht als éischt eng Datequell eraus.",
+        "textHint": "Dëse Filter gouf als Text geschriwwen a kann net als Bedéngunge gewise ginn. Maacht en eidel, fir nei unzefänken.",
+        "operators": {
+          "is": "ass",
+          "isNot": "ass net",
+          "more": "ass méi grouss wéi",
+          "atLeast": "ass op d’mannst",
+          "less": "ass méi kleng wéi",
+          "atMost": "ass héchstens",
+          "contains": "enthält"
+        },
+        "dateOperators": {
+          "is": "ass",
+          "isNot": "ass net",
+          "more": "ass no",
+          "atLeast": "ass vun … un",
+          "less": "ass virum",
+          "atMost": "ass bis"
+        }
       }
     },
     "loadingGuiEditor": "GUI-Editor gëtt gelueden…",

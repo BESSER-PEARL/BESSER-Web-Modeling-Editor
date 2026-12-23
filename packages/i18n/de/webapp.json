@@ -3264,6 +3264,36 @@
           "timeout": "Die Audiogenerierung hat das Zeitlimit überschritten. Versuchen Sie es mit einem kürzeren Textblock erneut.",
           "canceled": "Vorschau abgebrochen"
         }
+      },
+      "conditions": {
+        "title": "Nur Datensätze anzeigen, bei denen",
+        "add": "Bedingung hinzufügen",
+        "remove": "Bedingung entfernen",
+        "attribute": "Attribut",
+        "chooseAttribute": "Attribut wählen",
+        "unknown": "{{name}} (nicht gefunden)",
+        "comparison": "Vergleich",
+        "value": "Wert",
+        "chooseValue": "Wert wählen",
+        "needsClass": "Wählen Sie zuerst eine Datenquelle.",
+        "textHint": "Dieser Filter wurde als Text geschrieben und kann nicht als Bedingungen angezeigt werden. Leeren Sie ihn, um neu zu beginnen.",
+        "operators": {
+          "is": "ist",
+          "isNot": "ist nicht",
+          "more": "ist größer als",
+          "atLeast": "ist mindestens",
+          "less": "ist kleiner als",
+          "atMost": "ist höchstens",
+          "contains": "enthält"
+        },
+        "dateOperators": {
+          "is": "ist",
+          "isNot": "ist nicht",
+          "more": "ist nach",
+          "atLeast": "ist ab",
+          "less": "ist vor",
+          "atMost": "ist bis"
+        }
       }
     },
     "loadingGuiEditor": "GUI-Editor wird geladen…",

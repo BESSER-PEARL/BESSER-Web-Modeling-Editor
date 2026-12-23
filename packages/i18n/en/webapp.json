@@ -3264,6 +3264,36 @@
         "hint": "Click a page to open it",
         "summary": "Pages: {{pages}} · In-page links: {{links}}",
         "canvasLabel": "Navigation map. Pages: {{pages}}. In-page links: {{links}}."
+      },
+      "conditions": {
+        "title": "Only show records where",
+        "add": "Add condition",
+        "remove": "Remove condition",
+        "attribute": "Attribute",
+        "chooseAttribute": "Choose an attribute",
+        "unknown": "{{name}} (not found)",
+        "comparison": "Comparison",
+        "value": "Value",
+        "chooseValue": "Choose a value",
+        "needsClass": "Choose a data source first.",
+        "textHint": "This filter was written as text and cannot be shown as conditions. Clear it to start again.",
+        "operators": {
+          "is": "is",
+          "isNot": "is not",
+          "more": "is more than",
+          "atLeast": "is at least",
+          "less": "is less than",
+          "atMost": "is at most",
+          "contains": "contains"
+        },
+        "dateOperators": {
+          "is": "is",
+          "isNot": "is not",
+          "more": "is after",
+          "atLeast": "is on or after",
+          "less": "is before",
+          "atMost": "is on or before"
+        }
       }
     },
     "loadingGuiEditor": "Loading GUI editor…",

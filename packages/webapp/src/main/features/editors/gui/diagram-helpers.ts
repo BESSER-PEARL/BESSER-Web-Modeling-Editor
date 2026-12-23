@@ -83,6 +83,16 @@ export function getClassOptions(): { value: string; label: string }[] {
     .map((n: any) => ({ value: n.id, label: classNodeName(n) }));
 }
 
+/** The values of the enumeration with this name, in order; undefined when the name is no enumeration. */
+export function getEnumerationValues(typeName: string): string[] | undefined {
+  const classDiagram = getClassDiagramModel();
+  if (!isUMLModel(classDiagram) || !Array.isArray(classDiagram.nodes)) return undefined;
+  const enumeration = classDiagram.nodes.find(
+    (n: any) => String(n?.data?.stereotype).toLowerCase() === 'enumeration' && classNodeName(n) === typeName,
+  );
+  return enumeration && classNodeAttributes(enumeration).map((literal: any) => stripVisibility(literal.name));
+}
+
 export function getAttributeOptionsByClassId(classId: string): { value: string; label: string }[] {
   const classDiagram = getClassDiagramModel();
 

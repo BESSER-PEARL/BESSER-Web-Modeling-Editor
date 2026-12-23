@@ -3264,6 +3264,36 @@
           "timeout": "La generació d'àudio ha superat el temps d'espera. Torna-ho a provar amb un bloc de text més curt.",
           "canceled": "Previsualització cancel·lada"
         }
+      },
+      "conditions": {
+        "title": "Mostra només els registres en què",
+        "add": "Afegeix una condició",
+        "remove": "Elimina la condició",
+        "attribute": "Atribut",
+        "chooseAttribute": "Tria un atribut",
+        "unknown": "{{name}} (no trobat)",
+        "comparison": "Comparació",
+        "value": "Valor",
+        "chooseValue": "Tria un valor",
+        "needsClass": "Tria primer una font de dades.",
+        "textHint": "Aquest filtre es va escriure com a text i no es pot mostrar com a condicions. Esborra’l per tornar a començar.",
+        "operators": {
+          "is": "és",
+          "isNot": "no és",
+          "more": "és més gran que",
+          "atLeast": "és com a mínim",
+          "less": "és més petit que",
+          "atMost": "és com a màxim",
+          "contains": "conté"
+        },
+        "dateOperators": {
+          "is": "és",
+          "isNot": "no és",
+          "more": "és posterior a",
+          "atLeast": "és igual o posterior a",
+          "less": "és anterior a",
+          "atMost": "és igual o anterior a"
+        }
       }
     },
     "loadingGuiEditor": "S'està carregant l'editor de GUI…",
