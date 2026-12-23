@@ -1468,7 +1468,7 @@
       "clashReplace": "Fes servir la versió nova",
       "clashKeep": "Conserva la meva",
       "kept": "{{pages}} conserva la teva versió, així que aquest canvi no hi és.",
-      "otherVersions": "{{pages}} té variants personalitzades: aquest canvi només és a la versió que estava oberta."
+      "otherVersions": "Només ha canviat la versió oberta de {{pages}}. Les altres variants personalitzades continuen com estaven."
     },
     "generatedFiles": {
       "download": "Baixa",

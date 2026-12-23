@@ -1468,7 +1468,7 @@
       "clashReplace": "Prendre la nouvelle version",
       "clashKeep": "Garder la mienne",
       "kept": "{{pages}} garde votre version ; cette modification n'y figure donc pas.",
-      "otherVersions": "{{pages}} possède des variantes personnalisées : cette modification n'est que dans la version qui était ouverte."
+      "otherVersions": "Seule la version ouverte de {{pages}} a changé. Ses autres variantes personnalisées restent telles quelles."
     },
     "generatedFiles": {
       "download": "Télécharger",

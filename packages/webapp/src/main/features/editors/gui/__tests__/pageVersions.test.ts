@@ -181,7 +181,8 @@ describe('the menus of the stored versions', () => {
     loaded.gui = { given: [first], written: editor.getProjectData() as any };
     const all = ['Overview', 'Books', 'Reports'];
     const added = gui(versioned(...all), withMenu('Books', ...all), withMenu('Reports', ...all));
-    const { undo } = await load({ model: added, base: first, changedPages: all });
+    const { undo, otherVersions } = await load({ model: added, base: first, changedPages: all });
+    expect(otherVersions).toEqual([]);
     expect([labels(null), labels('ana')]).toEqual([all, all]);
     await load({ ...undo!, source: 'user' });
     expect([labels(null), labels('ana')]).toEqual([['Overview', 'Books'], ['Overview', 'Books']]);
@@ -192,6 +193,19 @@ describe('the menus of the stored versions', () => {
     for (const p of renamed.pages) p.frames[0].component.components[0].components[1].components[0].content = 'Library';
     await load({ model: renamed, base: now, changedPages: ['Overview', 'Books'] });
     expect([labels(null), labels('ana')]).toEqual([['Overview', 'Library'], ['Overview', 'Library']]);
+  });
+});
+
+describe('the pages whose other versions stay as they were', () => {
+  it('are named, also when the edit adds a page', async () => {
+    const one = gui(overview('Changed'), page('Books', 'Our books'));
+    expect((await load({ model: one, base: sent, changedPages: ['Overview'] })).otherVersions).toEqual(['Overview']);
+    const two = gui(overview('Again'), page('Books', 'Our books'), page('Reports', 'New'));
+    expect((await load({ model: two, base: one, changedPages: ['Overview', 'Reports'] })).otherVersions).toEqual(['Overview']);
+    const now = stored();
+    const three = structuredClone(now);
+    three.pages[1].frames[0].component.components[0].content = 'Changed';
+    expect((await load({ model: three, base: now, changedPages: ['Books'] })).otherVersions).toEqual([]);
   });
 });
 

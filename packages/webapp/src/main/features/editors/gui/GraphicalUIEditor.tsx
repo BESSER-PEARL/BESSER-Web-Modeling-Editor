@@ -228,11 +228,17 @@ export async function loadAssistantGui(
     });
     guiTraceRecorderOf(editor).recordLoaded(project, diagram, request.source ?? 'assistant');
   }
+  // The menus follow in every version, so a page where only the menu changed is the same in all.
+  const withoutMenus = (page: any) =>
+    JSON.parse(JSON.stringify((page?.frames ?? []).map((frame: any) => frame.component), (_key, value) =>
+      value?.tagName === 'nav' ? null : value));
+  const otherVersions = written.pages
+    .filter((page) => {
+      const old = pageOf(live, page.id);
+      return old && getPageVariants(page).length > 0 && !sameGuiPart(withoutMenus(old), withoutMenus(page));
+    })
+    .map((page) => page.name);
   // As the editor writes it, so that an undo after another undo still knows the pages the user left alone.
-  const names = (gui: GrapesJSProjectData) => gui.pages.map((page) => page.name).sort();
-  const otherVersions = sameGuiPart(names(live), names(model)) // else only the menus follow, and they do in every version
-    ? model.pages.filter((page) => merged.changed.includes(page.id) && getPageVariants(page).length > 0).map((page) => page.name)
-    : [];
   return { ok: true, keptPages, otherVersions, undo: { model: live, base: written } };
 }
 

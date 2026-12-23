@@ -136,7 +136,7 @@ describe('useModelInjection of a GUI edit', () => {
     answer = { ...answer, otherVersions: ['Home'] };
     const { result, messages } = render();
     await act(() => result.current.handleInjection(reply));
-    expect(messages().map((m) => m.content).join()).toMatch(/Renamed it\.\s+Home has personalized variants: this change is only in/);
+    expect(messages().map((m) => m.content).join()).toMatch(/Renamed it\.\s+Only the open version of Home changed/);
   });
 
   it('waits for an editor that is still opening', async () => {

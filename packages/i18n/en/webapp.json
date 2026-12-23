@@ -1468,7 +1468,7 @@
       "clashReplace": "Use the new version",
       "clashKeep": "Keep mine",
       "kept": "{{pages}} keeps your own version, so this change is not on it.",
-      "otherVersions": "{{pages}} has personalized variants: this change is only in the version that was open."
+      "otherVersions": "Only the open version of {{pages}} changed. Its other personalized variants stay as they were."
     },
     "import": {
       "titleImage": "Import Class Diagram from Image",
