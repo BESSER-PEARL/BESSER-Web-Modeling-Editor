@@ -2807,6 +2807,7 @@
         "text-basic": "Titre et texte",
         "image": "Image",
         "link": "Lien",
+        "link-block": "Bloc cliquable",
         "agent-component": "Discussion avec un agent",
         "section": "Section",
         "card": "Carte",
@@ -2871,6 +2872,7 @@
           "delete": "Supprimer l'entité"
         },
         "targetScreen": "Page à ouvrir",
+        "targetUrl": "Adresse web",
         "requireConfirm": "Exiger confirmation",
         "confirmMessage": "Message de confirmation",
         "methodClass": "Classe de méthode",

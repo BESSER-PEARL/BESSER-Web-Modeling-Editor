@@ -250,7 +250,7 @@ it('the text of a plain button can be changed in its settings', () => {
 it('the data fields stay in the panel when a class is picked', () => {
   vi.spyOn(diagramHelpers, 'getClassMetadata').mockReturnValue({ attributes: [{ name: 'title' }, { name: 'pages' }] } as any);
   setupDataBindingTraits(editor);
-  const list = add({ type: 'default' });
+  const list = add({ tagName: 'ul' });
   editor.select(list);
   const field = list.getTrait('label-field')!;
   list.set('data-source', 'book');

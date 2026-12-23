@@ -2807,6 +2807,7 @@
         "text-basic": "Título y texto",
         "image": "Imagen",
         "link": "Enlace",
+        "link-block": "Cuadro con enlace",
         "agent-component": "Chat con un agente",
         "section": "Sección",
         "card": "Tarjeta",
@@ -2871,6 +2872,7 @@
           "delete": "Eliminar entidad"
         },
         "targetScreen": "Página que se abre",
+        "targetUrl": "Dirección web",
         "requireConfirm": "Requerir confirmación",
         "confirmMessage": "Mensaje de confirmación",
         "methodClass": "Clase del método",

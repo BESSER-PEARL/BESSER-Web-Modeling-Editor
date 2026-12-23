@@ -2807,6 +2807,7 @@
         "text-basic": "Titel an Text",
         "image": "Bild",
         "link": "Link",
+        "link-block": "Klickbar Këscht",
         "agent-component": "Chat mat engem Agent",
         "section": "Ofschnëtt",
         "card": "Kaart",
@@ -2871,6 +2872,7 @@
           "delete": "Entitéit läschen"
         },
         "targetScreen": "Säit fir opzemaachen",
+        "targetUrl": "Webadress",
         "requireConfirm": "Bestätegung verlaangt",
         "confirmMessage": "Bestätegungsmessage",
         "methodClass": "Methodklass",

@@ -10,7 +10,8 @@ import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
 import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
-import { CANVAS_FRAME_CONTENT, registerAllComponents } from './registerAllComponents';
+import { CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents } from './registerAllComponents';
+import { BINDING_SETTINGS, isDataBindable, removeUnusedBinding } from './utils/dataBinding';
 import { ensureDesignSystemStyles } from './designSystem';
 import { addImageFiles, listEmbeddedImages, withoutEmbeddedAssets } from './setup/embeddedImages';
 import { addBlockToPage, setupPalette } from './setup/setupPalette';
@@ -568,12 +569,8 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     telemetry: false,
     components: '', // Empty initially - pages will load default content
 
-    // Load the design typefaces (Inter + Fraunces, shipped same-origin in
-    // /public/fonts) into the canvas iframe — the CSP blocks external font
-    // hosts, so real typography has to come from our own origin. The agent's
-    // design-system tokens reference these families.
     canvas: {
-      styles: ['/fonts/design-fonts.css'],
+      styles: CANVAS_STYLES,
       scripts: [],
       frameContent: CANVAS_FRAME_CONTENT,
     },
@@ -611,7 +608,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     // A function gets no options from `pluginsOpts`, which goes by plugin name: pass them here.
     plugins: [
       panelNames,
-      (ed) => gjsPresetWebpage(ed, { blocks: ['text-basic'], showStylesOnChange: false, useCustomTheme: false }),
+      (ed) => gjsPresetWebpage(ed, { blocks: ['link-block', 'text-basic'], showStylesOnChange: false, useCustomTheme: false }),
       gjsStyleBg as any,
       (ed) => gjsBlocksBasic(ed, { blocks: ['text', 'link', 'image'] }),
     ],
@@ -1258,8 +1255,6 @@ async function changeScreensFromClassDiagram(editor: Editor, change: (appName: s
  * Setup data binding traits for components
  */
 export function setupDataBindingTraits(editor: Editor) {
-  const dataBindableTypes = ['text', 'input', 'select', 'textarea', 'default', 'list', 'data-list'];
-
   // Bindings are picked from the class diagram, never typed by hand: the
   // class dropdown lists the referenced diagram's classes, and the two field
   // dropdowns list the chosen class's attributes. Options are rebuilt on
@@ -1308,12 +1303,9 @@ export function setupDataBindingTraits(editor: Editor) {
   };
 
   editor.on('component:selected', (component: any) => {
-    if (!component) return;
-
-    const compType = component.get('type');
-    if (!dataBindableTypes.includes(compType) && component.get('tagName') !== 'input') return;
+    if (!component || !isDataBindable(component)) return;
     // What a form saves is chosen in the settings of the form and its inputs
-    if (!['list', 'data-list', 'table'].includes(compType) && component.closest('form')) return;
+    if (!['list', 'data-list'].includes(component.get('type')) && component.closest('form')) return;
 
     rebuildBindingTraits(component);
 
@@ -1321,7 +1313,7 @@ export function setupDataBindingTraits(editor: Editor) {
       component.__dsBindingWired = true;
       // Mirror binding values into HTML attributes (what the generator
       // reads) and refresh the field dropdowns when the class changes.
-      ['data-source', 'label-field', 'value-field'].forEach((name) => {
+      BINDING_SETTINGS.forEach((name) => {
         component.on(`change:${name}`, () => {
           const attrs = { ...component.getAttributes() };
           attrs[name] = component.get(name) || '';
@@ -1330,6 +1322,10 @@ export function setupDataBindingTraits(editor: Editor) {
       });
       component.on('change:data-source', () => rebuildBindingTraits(component));
     }
+  });
+
+  editor.on('load', () => {
+    editor.Pages.getAll().forEach((page) => page.getMainComponent().onAll(removeUnusedBinding));
   });
 
   // Visual indicator for components with data binding

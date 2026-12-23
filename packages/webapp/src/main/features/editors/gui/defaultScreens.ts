@@ -12,8 +12,7 @@ import { defaultTableColumns } from './utils/tableColumns';
  * The default screens: a start page with the numbers of the app, and for each class a page with the table of its
  * records and a page that shows one of them, with what is related to it. The pages share a navigation panel.
  *
- * Their look is in class rules, not in each component's own `style`: the code generator turns the rule of a single
- * element into an inline style, which no media query can override, and copies class and `@media` rules as they are.
+ * Their look is in class rules, not in each component's own `style`, so that every screen shares one copy of it.
  * Colours, fonts and the corner radius come from the theme (`--ds-*`, set in the Theme panel).
  * On a phone the panel is a header above the content; its links wrap, and past three and a half rows they scroll.
  */

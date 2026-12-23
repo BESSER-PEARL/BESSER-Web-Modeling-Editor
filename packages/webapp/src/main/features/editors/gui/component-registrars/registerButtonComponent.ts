@@ -82,11 +82,17 @@ export const registerButtonComponent = (editor: any) => {
           }
         }
         
+        // A button that comes from a B-UML model has its web address only as an attribute
+        const targetUrl = this.getAttributes()['target-url'];
+        if (targetUrl && !this.get('target-url')) {
+          this.set({ 'target-screen': 'custom', 'target-url': targetUrl }, { silent: true });
+        }
+
         // Dynamic trait visibility
-        this.on('change:action-type', this.updateTraitVisibility);
+        this.on('change:action-type change:target-screen', this.updateTraitVisibility);
         this.on('change:confirmation-required', this.updateTraitVisibility);
         this.on('change:method-class', this.updateMethodOptions);
-        this.on('change:button-label change:action-type change:method change:method-class change:instance-source change:entity-class change:target-screen change:confirmation-required change:confirmation-message', this.updateButton);
+        this.on('change:button-label change:action-type change:method change:method-class change:instance-source change:entity-class change:target-screen change:target-url change:confirmation-required change:confirmation-message', this.updateButton);
         this.on('change:button-style', this.applyButtonStyle);
         
         // Set up traits with proper visibility from the start
@@ -199,6 +205,13 @@ export const registerButtonComponent = (editor: any) => {
               changeProp: 1,
               options: pageOptions,
             },
+            ...(this.get('target-screen') === 'custom' ? [{
+              type: 'text',
+              label: i18n.t('editors.gui.traits.targetUrl'),
+              name: 'target-url',
+              placeholder: 'https://',
+              changeProp: 1,
+            }] : []),
             {
               type: 'checkbox',
               label: i18n.t('editors.gui.traits.requireConfirm'),
@@ -325,6 +338,7 @@ export const registerButtonComponent = (editor: any) => {
         const label = this.get('button-label') || 'Button';
         const actionType = this.get('action-type') || 'navigate';
         const targetScreen = this.get('target-screen') || '';
+        const targetUrl = targetScreen === 'custom' ? (this.get('target-url') || '').trim() : '';
         const entityClass = this.get('entity-class') || '';
         const methodClass = this.get('method-class') || '';
         const methodName = this.get('method') || '';
@@ -351,7 +365,9 @@ export const registerButtonComponent = (editor: any) => {
         }
         
         // Update attributes
+        if (!targetUrl) this.removeAttributes(['target-url']);
         const attrs: any = {
+          ...(targetUrl && { 'target-url': targetUrl }),
           'data-action-type': actionType,
           'data-confirmation': confirmRequired ? 'true' : 'false',
           'data-confirmation-message': confirmMessage,

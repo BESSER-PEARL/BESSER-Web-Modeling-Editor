@@ -2807,6 +2807,7 @@
         "text-basic": "Überschrift und Text",
         "image": "Bild",
         "link": "Link",
+        "link-block": "Klickbarer Kasten",
         "agent-component": "Chat mit einem Agenten",
         "section": "Abschnitt",
         "card": "Karte",
@@ -2871,6 +2872,7 @@
           "delete": "Entität löschen"
         },
         "targetScreen": "Zu öffnende Seite",
+        "targetUrl": "Webadresse",
         "requireConfirm": "Bestätigung erforderlich",
         "confirmMessage": "Bestätigungsnachricht",
         "methodClass": "Methodenklasse",

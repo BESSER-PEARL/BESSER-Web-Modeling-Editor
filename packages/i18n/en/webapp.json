@@ -2831,6 +2831,7 @@
         "text-basic": "Heading and text",
         "image": "Image",
         "link": "Link",
+        "link-block": "Clickable box",
         "agent-component": "Chat with an agent",
         "section": "Section",
         "card": "Card",
@@ -2895,6 +2896,7 @@
           "delete": "Delete Entity"
         },
         "targetScreen": "Page to open",
+        "targetUrl": "Web address",
         "requireConfirm": "Require Confirm",
         "confirmMessage": "Confirm Message",
         "methodClass": "Method Class",

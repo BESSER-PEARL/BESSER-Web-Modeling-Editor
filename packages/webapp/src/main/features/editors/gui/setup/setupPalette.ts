@@ -5,7 +5,7 @@ import { track } from '../../../../shared/services/analytics/events';
 
 /** Groups and blocks in reading order; the first group starts open. Names: `editors.gui.blocks` and `.blockGroups`. */
 const PALETTE: Record<string, string[]> = {
-  basic: ['table', 'gui-form', 'action-button', 'text', 'text-basic', 'image', 'link', 'record-details', 'card-list', 'agent-component'],
+  basic: ['table', 'gui-form', 'action-button', 'text', 'text-basic', 'image', 'link', 'link-block', 'record-details', 'card-list', 'agent-component'],
   layout: ['section', 'card', 'grid-2col', 'grid-3col', 'navbar', 'hero-section', 'feature-grid', 'cta-banner', 'notice', 'divider', 'footer'],
   charts: ['metric-card', 'kpi-row', 'line-chart', 'bar-chart', 'pie-chart', 'radar-chart', 'radial-bar-chart', 'map'],
   fields: [

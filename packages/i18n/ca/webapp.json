@@ -2807,6 +2807,7 @@
         "text-basic": "Títol i text",
         "image": "Imatge",
         "link": "Enllaç",
+        "link-block": "Quadre amb enllaç",
         "agent-component": "Xat amb un agent",
         "section": "Secció",
         "card": "Targeta",
@@ -2871,6 +2872,7 @@
           "delete": "Elimina entitat"
         },
         "targetScreen": "Pàgina que s'obre",
+        "targetUrl": "Adreça web",
         "requireConfirm": "Requereix confirmació",
         "confirmMessage": "Missatge de confirmació",
         "methodClass": "Classe del mètode",
