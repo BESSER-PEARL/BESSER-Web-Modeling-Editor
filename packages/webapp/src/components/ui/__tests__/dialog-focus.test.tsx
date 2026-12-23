@@ -2,8 +2,8 @@
  * Radix returns the focus to a `DialogTrigger` only. Closing a dialog opened from a menu item or from state left the
  * focus on the page body, and a keyboard user started again at the top of the page.
  */
-import React, { useState } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ConfirmDialog } from '../confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../dialog';
@@ -84,5 +84,45 @@ describe('focus after a dialog closes', () => {
     await closeDialog();
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus());
+  });
+});
+
+/**
+ * "New Project > Start describing > Create" opens the assistant and focuses its prompt. The closing dialog took the
+ * focus back to the File button, and what the user typed went to the menu bar.
+ */
+describe('focus when the confirmed action moves it', () => {
+  const Describe: React.FC = () => {
+    const [open, setOpen] = useState(false);
+    const [describing, setDescribing] = useState(false);
+    const prompt = useRef<HTMLTextAreaElement>(null);
+    useEffect(() => {
+      if (describing) prompt.current?.focus();
+    }, [describing]);
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>File</button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogTitle>New project</DialogTitle>
+            <DialogDescription>About it</DialogDescription>
+            <button onClick={() => { setOpen(false); setDescribing(true); }}>Create</button>
+          </DialogContent>
+        </Dialog>
+        <textarea ref={prompt} aria-label="Prompt" />
+      </>
+    );
+  };
+
+  it('stays where the action put it', async () => {
+    render(<Describe />);
+    screen.getByRole('button', { name: 'File' }).focus();
+    fireEvent.click(screen.getByRole('button', { name: 'File' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // Radix hands the focus back in a timeout after the dialog is gone.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveFocus();
   });
 });

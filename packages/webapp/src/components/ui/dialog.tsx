@@ -41,6 +41,9 @@ const DialogContentBase = React.forwardRef<React.ElementRef<typeof DialogPrimiti
       onCloseAutoFocus={(event) => {
         onCloseAutoFocus?.(event);
         if (event.defaultPrevented || !opener?.isConnected) return;
+        // The confirmed action may have moved the focus already, e.g. to the assistant's prompt.
+        const focused = document.activeElement;
+        if (focused && focused !== document.body && !(event.currentTarget as Node).contains(focused)) return;
         event.preventDefault();
         opener.focus();
       }}
