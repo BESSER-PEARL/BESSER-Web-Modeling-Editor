@@ -441,8 +441,6 @@ html.dark .besser-editor {
   width: 100%;
   padding: 0 2px;
   box-sizing: border-box;
-  /* One notch stronger than the pane's 58% mix: >= 4.5:1 on the column. */
-  color: var(--besser-gray-variant, #64748b);
 }
 .besser-sidebar__resize-handle {
   position: relative;
@@ -1138,11 +1136,16 @@ svg.react-flow__connectionline {
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
-  color: var(--bp-muted);
+  /* --bp-muted (58%) is 4.4:1 on white, under AA for text this small. */
+  color: color-mix(in srgb, var(--bp-fg) 64%, transparent);
 }
 /* Some labels arrive lowercase from the bundles ("optional attributes"). */
 .bp-section-title::first-letter {
   text-transform: uppercase;
+}
+/* The palette sits on the host's own column color. */
+.bp-section-title.besser-sidebar__section-title {
+  color: var(--besser-gray-variant, #64748b);
 }
 .bp-section-count {
   margin-left: 6px;
