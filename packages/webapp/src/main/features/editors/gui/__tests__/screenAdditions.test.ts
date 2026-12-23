@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Editor } from 'grapesjs';
+import { applyAdditions, fillPage, findAdditions, removePage } from '../screenAdditions';
+import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup';
+import { buildDefaultScreens } from '../defaultScreens';
+import { followRenames } from '../followRenames';
+import { setProjectWithClasses } from './projectWithClasses';
+import { contentOf, menuOf, ofType, pageNames, pageNamed, setShop, shopEditor, SHOP_CLASSES, texts, withClass } from './screens';
+
+vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
+
+let editor: Editor;
+beforeEach(async () => {
+  editor = await shopEditor();
+});
+afterEach(() => editor.destroy());
+
+const PAGES = ['Overview', 'Purchase orders', 'Purchase order', 'Customers', 'Customer', 'Products', 'Product'];
+const suggested = () => findAdditions(editor).filter((addition) => addition.suggested);
+
+describe('adding what the pages do not show yet', () => {
+  it('finds nothing new right after the pages were made, but offers the parts and links they left out', () => {
+    expect(suggested()).toEqual([]);
+    expect(findAdditions(editor).map(({ kind, label, names, isLink }) => [kind, label, names, isLink])).toEqual([
+      ['screens', 'Order item', ['Purchase order'], false], ['screens', 'Review', [], true],
+    ]);
+  });
+
+  it('adds the pages of a new class to the menu of every page and keeps the edits of the others', async () => {
+    withClass(contentOf(editor, 'Customers'), 'screen-title')[0].components('Our clients');
+    setShop({ Supplier: { attributes: [['name', 'str']] } });
+    expect(suggested().map(({ id }) => id)).toEqual(['screens:Supplier']);
+
+    expect(await applyAdditions(editor, suggested())).toEqual({ added: ['Suppliers', 'Supplier'], pagesWithoutMenu: [] });
+    expect(pageNames(editor)).toEqual([...PAGES, 'Suppliers', 'Supplier']);
+    for (const name of pageNames(editor)) {
+      expect(menuOf(editor, name)).toEqual(['Overview', 'Purchase orders', 'Customers', 'Products', 'Suppliers']);
+    }
+    expect(texts(withClass(contentOf(editor, 'Suppliers'), 'screen-link-current'))).toEqual(['Suppliers']);
+    expect(texts(withClass(contentOf(editor, 'Customers'), 'screen-title'))).toEqual(['Our clients']);
+    expect(suggested()).toEqual([]);
+  });
+
+  it('adds new fields to a table that is there, behind the columns it has', async () => {
+    setShop({ Customer: { attributes: [...SHOP_CLASSES.Customer.attributes!, ['phone', 'str']] } });
+    const columns = findAdditions(editor).filter(({ kind }) => kind === 'columns');
+    expect(columns.map(({ label, names }) => [label, names])).toEqual([['Customers', ['Phone']], ['Product - Reviewers', ['Phone']]]);
+    await applyAdditions(editor, columns);
+    expect(ofType(contentOf(editor, 'Customers'), 'table')[0].getAttributes().columns.map((column: any) => column.label))
+      .toEqual(['Name', 'Email', 'Phone']);
+  });
+
+  it('says which pages have no menu to add the new page to', async () => {
+    const landing = editor.Pages.add({ id: 'landing', name: 'Landing' })!;
+    landing.getMainComponent().components('<h1>Welcome</h1>');
+    setShop({ Supplier: { attributes: [['name', 'str']] } });
+    expect((await applyAdditions(editor, suggested())).pagesWithoutMenu).toEqual(['Landing']);
+  });
+
+  it('fills an empty page with the records of a class and the menu of the others', async () => {
+    const page = editor.Pages.add({ id: 'extra', name: 'Extra' })!;
+    await fillPage(editor, page, 'Review');
+    expect(ofType(contentOf(editor, 'Extra'), 'table')[0].getAttributes()['data-source']).toBe('Review');
+    expect(menuOf(editor, 'Extra')).toEqual(['Overview', 'Purchase orders', 'Customers', 'Products']);
+  });
+
+  it('removes a page and its menu links', async () => {
+    await removePage(editor, pageNamed(editor, 'Customers'));
+    expect(pageNames(editor)).not.toContain('Customers');
+    expect(menuOf(editor, 'Overview')).toEqual(['Overview', 'Purchase orders', 'Products']);
+  });
+});
+
+describe('replacing every page', () => {
+  it('can be taken back, and taken back again', async () => {
+    withClass(contentOf(editor, 'Customers'), 'screen-title')[0].components('Our clients');
+    keepScreens(editor);
+    await buildDefaultScreens(editor, 'Online Shop', ['Review']);
+    expect(pageNames(editor)).toContain('Reviews');
+
+    expect(canRestoreScreens()).toBe(true);
+    await restoreScreens(editor);
+    expect(pageNames(editor)).toEqual(PAGES);
+    expect(texts(withClass(contentOf(editor, 'Customers'), 'screen-title'))).toEqual(['Our clients']);
+    await restoreScreens(editor);
+    expect(pageNames(editor)).toContain('Reviews');
+  });
+});
+
+describe('a renamed attribute', () => {
+  const rename = () => setProjectWithClasses({ Customer: { attributes: [['fullName', 'str', { id: 'Customer.name' }], ['email', 'str']] } });
+
+  it('keeps its column and its form field under the new name', () => {
+    followRenames(editor);
+    rename();
+    followRenames(editor);
+    const [table] = ofType(contentOf(editor, 'Customers'), 'table');
+    expect(table.getAttributes().columns[0]).toMatchObject({ field: 'fullName', fieldId: 'Customer.name', label: 'Full name' });
+    const names = contentOf(editor, 'Customer').map((component) => component.getAttributes()['data-field-name']).filter(Boolean);
+    expect(names).toEqual(['fullName', 'email']);
+  });
+
+  it('does not undo the choice of another field', () => {
+    followRenames(editor);
+    const input = contentOf(editor, 'Customer').find((component) => component.getAttributes()['data-field-name'] === 'name')!;
+    input.set('field-name' as any, 'email');
+    expect(input.getAttributes()['data-field-id']).toBe('Customer.email');
+    followRenames(editor);
+    expect(input.getAttributes()['data-field-name']).toBe('email');
+  });
+
+  it('is followed in a project that stored names only, once it was opened before the rename', () => {
+    const [table] = ofType(contentOf(editor, 'Customers'), 'table');
+    table.addAttributes({ columns: [{ field: 'name', label: 'Client', columnType: 'field' }] });
+    followRenames(editor);
+    rename();
+    followRenames(editor);
+    expect(table.getAttributes().columns).toEqual([{ field: 'fullName', fieldId: 'Customer.name', label: 'Client', columnType: 'field' }]);
+  });
+});

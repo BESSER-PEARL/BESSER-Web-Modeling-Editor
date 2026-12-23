@@ -34,6 +34,11 @@ async function buildDefaultScreens(page: Page, projectName: string, nodes: objec
   expect(result).toEqual({ ok: true });
 }
 
+const openScreen = (page: Page, name: string) => page.evaluate((wanted) => {
+  const { Pages } = (window as any).editor;
+  Pages.select(Pages.getAll().find((screen: any) => screen.getName() === wanted));
+}, name);
+
 /** Show the open screen `width` px wide and measure it. */
 async function layoutAt(page: Page, width: number) {
   await page.locator('iframe.gjs-frame').evaluate((frame: HTMLIFrameElement, w) => { frame.style.width = `${w}px`; }, width);
@@ -63,9 +68,12 @@ test.describe('Default screens of the GUI editor', () => {
     ]);
     const canvas = page.frameLocator('iframe.gjs-frame');
     await expect(canvas.locator('.screen-app-name')).toHaveText('Online Shop');
-    await expect(canvas.locator('.screen-link')).toHaveText(['Purchase order', 'Order item', 'Product category']);
+    await expect(canvas.locator('.screen-link')).toHaveText(['Overview', 'Purchase orders', 'Order items', 'Product categories']);
+    await expect(canvas.locator('.screen-card')).toHaveCount(3);
     await expect(canvas.locator('body')).not.toContainText(/BESSER/i);
 
+    await openScreen(page, 'Purchase orders');
+    await expect(canvas.locator('.screen-title')).toHaveText('Purchase orders');
     const phone = await layoutAt(page, 390);
     expect(phone.pageOverflow).toBe(0);
     expect(phone.content.top).toBeGreaterThanOrEqual(phone.nav.bottom);
@@ -84,6 +92,7 @@ test.describe('Default screens of the GUI editor', () => {
   test('keep the content in reach on a phone when the app has many classes', async ({ page }) => {
     await buildDefaultScreens(page, 'New_Project', Array.from({ length: 16 }, (_, i) => classNode(`c${i}`, `BusinessEntity${i + 1}`, ['name'])));
     await expect(page.frameLocator('iframe.gjs-frame').locator('.screen-app-name')).toHaveText('Generated app');
+    await openScreen(page, 'Business entity1s');
 
     const phone = await layoutAt(page, 390);
     expect(phone.pageOverflow).toBe(0);

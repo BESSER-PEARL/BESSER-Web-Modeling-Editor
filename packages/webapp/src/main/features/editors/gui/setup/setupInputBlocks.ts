@@ -245,6 +245,15 @@ function setupFieldNameBinding(model: any): void {
   };
   (model as any).__refreshFieldNameOptions = refresh;
   refresh();
+  // The id finds the attribute again after a rename in the class diagram
+  model.on('change:field-name', () => storeAttr(model, 'data-field-id', fieldIdOf(model)));
+}
+
+/** The id of the attribute that an input names, of the class its form is for; empty when there is none. */
+function fieldIdOf(input: any): string {
+  const form = input.parents().find((parent: any) => parent.getAttributes()['data-gui-type'] === 'Form');
+  const attributes = getClassMetadata(form?.getAttributes()['data-source'] ?? '')?.attributes ?? [];
+  return attributes.find((attribute) => attribute.name === input.get('field-name'))?.id ?? '';
 }
 
 // ─── Helper: store a trait value as an HTML data-attribute ───────────────────

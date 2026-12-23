@@ -89,7 +89,7 @@ describe('Web Application checklist', () => {
     openDialog({ nodes: [node('c1', 'Cake')] });
     const dialog = screen.getByRole('dialog');
     expect(dialog).not.toHaveTextContent('will be skipped');
-    expect(dialog).toHaveTextContent('One page per class will be created');
+    expect(dialog).toHaveTextContent('An overview and pages for your classes will be created');
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create screens and generate' }));
 

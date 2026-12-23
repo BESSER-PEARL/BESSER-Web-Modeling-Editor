@@ -50,6 +50,8 @@ import {
 } from './hooks/useGenerateCode';
 import type { GenerationResult } from './types';
 import type { QualityCheckResult } from '../../shared/types/quality-check';
+import { checkGuiModel } from '../editors/gui/utils/checkGuiModel';
+import { problemText } from '../editors/gui/utils/problemText';
 import { useDeployLocally } from './hooks/useDeployLocally';
 import { GrapesJSProjectData, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
 import type { BesserProject, ProjectDiagram } from '../../shared/types/project';
@@ -316,11 +318,12 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     hasContent: guiDiagramHasContent,
     required: true,
     emptyHint: createsScreens
-      ? i18n.t('generation.webApp.createsScreensHint', 'No screens yet. One page per class will be created from your class diagram.')
+      ? i18n.t('generation.webApp.createsScreensHint', 'No screens yet. An overview and pages for your classes will be created from your class diagram.')
       : i18n.t('generation.webApp.noScreensHint', 'No screens yet. The web app needs at least one page with content.'),
     referencedFrom: classDiagramExists
       ? truncate(classDiagram?.title)
       : null,
+    problems: guiDiagramHasContent ? checkGuiModel(guiModel).map(problemText) : [],
   };
 
   // Agent info is now informational -- agents are configured per-component in the GUI
@@ -471,6 +474,8 @@ export interface WebAppChecklistDiagramInfo {
   emptyHint?: string;
   /** Name of the referenced parent diagram, if any (e.g. ClassDiagram referenced by a GUI diagram). */
   referencedFrom?: string | null;
+  /** What the screens show of classes and fields that do not exist any more. */
+  problems?: string[];
 }
 
 /** Complete checklist information for the Web App generator dialog. */
