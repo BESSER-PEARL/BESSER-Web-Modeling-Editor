@@ -26,6 +26,12 @@ export const CANVAS_FRAME_CONTENT =
   `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="script-src 'none'">`;
 
 /**
+ * Stylesheets of the canvas: the base every page is drawn on (the same as in the generated app), and the design
+ * typefaces Inter and Fraunces, which the design system names and the CSP lets only our own origin serve.
+ */
+export const CANVAS_STYLES = ['/gui/canvas-base.css', '/fonts/design-fonts.css'];
+
+/**
  * Register all shared custom components, blocks, and traits on a GrapesJS editor
  * instance. Called by both GraphicalUIEditor and AgentGUIEditor so that adding a
  * new component here automatically applies to both editors.

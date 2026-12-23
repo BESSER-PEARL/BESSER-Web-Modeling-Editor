@@ -2818,6 +2818,7 @@
           "delete": "Eliminar entidad"
         },
         "targetScreen": "Pantalla de destino",
+        "targetUrl": "Dirección web",
         "requireConfirm": "Requerir confirmación",
         "confirmMessage": "Mensaje de confirmación",
         "methodClass": "Clase del método",

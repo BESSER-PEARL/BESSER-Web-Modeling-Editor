@@ -2818,6 +2818,7 @@
           "delete": "Entität löschen"
         },
         "targetScreen": "Zielbildschirm",
+        "targetUrl": "Webadresse",
         "requireConfirm": "Bestätigung erforderlich",
         "confirmMessage": "Bestätigungsnachricht",
         "methodClass": "Methodenklasse",

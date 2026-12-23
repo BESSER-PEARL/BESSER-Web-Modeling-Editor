@@ -6,8 +6,7 @@ import { defaultTableColumns } from './utils/tableColumns';
 /**
  * The default screens: one page per class, with a navigation panel, a table of its records and its method buttons.
  *
- * Their look is in class rules, not in each component's own `style`: the code generator turns the rule of a single
- * element into an inline style, which no media query can override, and copies class and `@media` rules as they are.
+ * Their look is in class rules, not in each component's own `style`, so that every screen shares one copy of it.
  * On a phone the panel is a header above the content; its links wrap, and past three and a half rows they scroll.
  */
 export const DEFAULT_SCREENS_CSS = `

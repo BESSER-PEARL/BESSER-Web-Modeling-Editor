@@ -2818,6 +2818,7 @@
           "delete": "Elimina entitat"
         },
         "targetScreen": "Pantalla de destinació",
+        "targetUrl": "Adreça web",
         "requireConfirm": "Requereix confirmació",
         "confirmMessage": "Missatge de confirmació",
         "methodClass": "Classe del mètode",

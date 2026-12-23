@@ -1,0 +1,47 @@
+/* The base every page is drawn on, the same as in the generated app (BESSER, besser/generators/react/templates/
+   src/index.css.j2): keep the two alike. In a layer, so every rule of the design wins over it. */
+@layer base {
+  html {
+    line-height: 1.5;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+      'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  code {
+    font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+      monospace;
+  }
+  button, input, select, textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  img {
+    max-width: 100%;
+  }
+  th, td {
+    padding: 4px 8px;
+  }
+  /* A navigation bar with a fixed height still grows with its links: the app writes that height as a min-height. */
+  nav {
+    min-height: fit-content;
+  }
+  @media (max-width: 640px) {
+    nav, nav > * {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+/* The columns of the column blocks take the full width on a phone, whatever width each was given. */
+@media (max-width: 768px) {
+  .gjs-row > .gjs-cell {
+    height: auto;
+    min-height: 75px;
+    min-width: 100%;
+  }
+}

@@ -10,7 +10,8 @@ import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
 import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
-import { CANVAS_FRAME_CONTENT, registerAllComponents } from './registerAllComponents';
+import { CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents } from './registerAllComponents';
+import { BINDING_SETTINGS, isDataBindable, removeUnusedBinding } from './utils/dataBinding';
 import { ensureDesignSystemStyles } from './designSystem';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
@@ -521,12 +522,8 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     telemetry: false,
     components: '', // Empty initially - pages will load default content
 
-    // Load the design typefaces (Inter + Fraunces, shipped same-origin in
-    // /public/fonts) into the canvas iframe — the CSP blocks external font
-    // hosts, so real typography has to come from our own origin. The agent's
-    // design-system tokens reference these families.
     canvas: {
-      styles: ['/fonts/design-fonts.css'],
+      styles: CANVAS_STYLES,
       scripts: [],
       frameContent: CANVAS_FRAME_CONTENT,
     },
@@ -661,7 +658,6 @@ function removeUnwantedBlocks(editor: Editor) {
 
   // Blocks to explicitly remove (unwanted blocks)
   const blocksToRemove = [
-    'link-block',      // Link Block
     'quote',           // Quote
     // 'link',            // Link
     'video',           // Video
@@ -670,7 +666,6 @@ function removeUnwantedBlocks(editor: Editor) {
     'sect50',
     'sect30',
     'sect37',
-    'divider',
     'text-sect',
     // Form blocks (removing for now as requested)
     'form',            // Form
@@ -1493,8 +1488,6 @@ function resolveSidebarButtonLabel(
  * Setup data binding traits for components
  */
 function setupDataBindingTraits(editor: Editor) {
-  const dataBindableTypes = ['text', 'input', 'select', 'textarea', 'default', 'list', 'data-list', 'table'];
-
   // Bindings are picked from the class diagram, never typed by hand: the
   // class dropdown lists the referenced diagram's classes, and the two field
   // dropdowns list the chosen class's attributes. Options are rebuilt on
@@ -1542,10 +1535,7 @@ function setupDataBindingTraits(editor: Editor) {
   };
 
   editor.on('component:selected', (component: any) => {
-    if (!component) return;
-
-    const compType = component.get('type');
-    if (!dataBindableTypes.includes(compType) && component.get('tagName') !== 'input') return;
+    if (!component || !isDataBindable(component)) return;
 
     rebuildBindingTraits(component);
 
@@ -1553,7 +1543,7 @@ function setupDataBindingTraits(editor: Editor) {
       component.__dsBindingWired = true;
       // Mirror binding values into HTML attributes (what the generator
       // reads) and refresh the field dropdowns when the class changes.
-      ['data-source', 'label-field', 'value-field'].forEach((name) => {
+      BINDING_SETTINGS.forEach((name) => {
         component.on(`change:${name}`, () => {
           const attrs = { ...component.getAttributes() };
           attrs[name] = component.get(name) || '';
@@ -1562,6 +1552,10 @@ function setupDataBindingTraits(editor: Editor) {
       });
       component.on('change:data-source', () => rebuildBindingTraits(component));
     }
+  });
+
+  editor.on('load', () => {
+    editor.Pages.getAll().forEach((page) => page.getMainComponent().onAll(removeUnusedBinding));
   });
 
   // Visual indicator for components with data binding

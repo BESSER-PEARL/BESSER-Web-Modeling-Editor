@@ -2842,6 +2842,7 @@
           "delete": "Delete Entity"
         },
         "targetScreen": "Target Screen",
+        "targetUrl": "Web address",
         "requireConfirm": "Require Confirm",
         "confirmMessage": "Confirm Message",
         "methodClass": "Method Class",

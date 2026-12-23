@@ -2818,6 +2818,7 @@
           "delete": "Entitéit läschen"
         },
         "targetScreen": "Zil-Ecran",
+        "targetUrl": "Webadress",
         "requireConfirm": "Bestätegung verlaangt",
         "confirmMessage": "Bestätegungsmessage",
         "methodClass": "Methodklass",
