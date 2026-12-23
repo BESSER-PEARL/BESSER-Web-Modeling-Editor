@@ -82,6 +82,7 @@ export const ClassSVG = ({
       row.isExternalId !== undefined ||
       row.minValue !== undefined ||
       row.maxValue !== undefined ||
+      row.maxLength !== undefined ||
       row.defaultValue !== undefined ||
       row.parameters !== undefined
     if (!hasStructuredFields && !isEnumerationStereotype) return row
@@ -101,6 +102,7 @@ export const ClassSVG = ({
         isExternalId: row.isExternalId,
         minValue: row.minValue,
         maxValue: row.maxValue,
+        maxLength: row.maxLength,
         defaultValue: row.defaultValue,
         // Method rows: rebuild the `(p: type, …)` signature segment from
         // the structured parameters (bare-name + parameters[] storage).

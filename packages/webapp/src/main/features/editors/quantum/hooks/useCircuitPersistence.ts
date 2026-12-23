@@ -21,8 +21,12 @@ interface UseCircuitPersistenceReturn {
     loadExternalChange: () => Circuit | null;
 }
 
-/** Two circuits with the same snapshot are the same circuit; gate ids differ on every load. */
-const snapshot = (circuit: Circuit): string => JSON.stringify(serializeCircuit(circuit));
+/**
+ * Two circuits with the same snapshot are the same circuit; gate ids differ on every load. Taken in the form
+ * storage gives back: loading fills in the initial states that a wire added by a gate does not have yet.
+ */
+const snapshot = (circuit: Circuit): string =>
+    JSON.stringify(serializeCircuit(deserializeCircuit(serializeCircuit(circuit))));
 
 /**
  * Custom hook to handle circuit persistence (load/save to project storage)

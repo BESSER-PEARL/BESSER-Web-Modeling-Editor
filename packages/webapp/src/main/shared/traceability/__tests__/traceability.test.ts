@@ -83,6 +83,22 @@ describe('diffClassModel', () => {
     ]);
   });
 
+  it('reports a maximum length set, changed and cleared on a str attribute', () => {
+    const plain = model([cls('c1', 'Person'), attr('a1', 'c1', 'name', { attributeType: 'str' })]);
+    const limited = model([cls('c1', 'Person'), attr('a1', 'c1', 'name', { attributeType: 'str', maxLength: 50 })]);
+    expect(diffClassModel(plain, limited).map((c) => [c.elementType, c.feature, c.oldValue, c.newValue])).toEqual([
+      ['Property', 'maxLength', '', '50'],
+    ]);
+    const longer = model([cls('c1', 'Person'), attr('a1', 'c1', 'name', { attributeType: 'str', maxLength: 100 })]);
+    expect(diffClassModel(limited, longer).map((c) => [c.feature, c.oldValue, c.newValue])).toEqual([
+      ['maxLength', '50', '100'],
+    ]);
+    expect(diffClassModel(limited, plain).map((c) => [c.feature, c.oldValue, c.newValue])).toEqual([
+      ['maxLength', '50', ''],
+    ]);
+    expect(diffClassModel(limited, limited)).toEqual([]);
+  });
+
   it('treats a bound of zero as a value, not as no bound', () => {
     const plain = model([cls('c1', 'Person'), attr('a1', 'c1', 'age', { attributeType: 'int' })]);
     const zero = model([cls('c1', 'Person'), attr('a1', 'c1', 'age', { attributeType: 'int', minValue: 0 })]);

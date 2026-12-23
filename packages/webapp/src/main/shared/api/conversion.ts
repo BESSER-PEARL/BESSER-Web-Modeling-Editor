@@ -5,6 +5,7 @@
  */
 import type { UMLModel } from '@besser/wme';
 import { apiClient } from './api-client';
+import { withGitHubSession } from './githubSession';
 import type { components } from './generated/besser-openapi';
 import type { DiagramInput } from './generation';
 
@@ -114,4 +115,4 @@ const AGENT_TRANSFORM_TIMEOUT_MS = 600_000;
 
 /** `POST /transform-agent-model-json`: an agent model personalized by its configuration. No response model in the schema. */
 export const transformAgentModelJson = (body: DiagramInput) =>
-  apiClient.post<unknown>('/transform-agent-model-json', body, { timeout: AGENT_TRANSFORM_TIMEOUT_MS });
+  apiClient.post<unknown>('/transform-agent-model-json', body, withGitHubSession({ timeout: AGENT_TRANSFORM_TIMEOUT_MS }));

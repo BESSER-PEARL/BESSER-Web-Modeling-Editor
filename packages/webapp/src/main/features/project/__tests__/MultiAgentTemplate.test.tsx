@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,8 +15,9 @@ import {
 import { workspaceReducer } from '../../../app/store/workspaceSlice';
 import { importProjectFromJson } from '../../../shared/services/project-import/projectImport';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { BesserProject } from '../../../shared/types/project';
+import { BesserProject, diagramHasContent } from '../../../shared/types/project';
 import bundle from '../../../templates/pattern/multi-agent/bug_fixing.json';
+import securityLibraryMigrationBundle from '../../../templates/pattern/multi-agent/security_library_migration.json';
 
 vi.mock('../../assistant/hooks/useModelInjection', () => ({ centerEditorViewport: vi.fn() }));
 
@@ -47,7 +48,7 @@ function checkCredentials(value: unknown): void {
   }
 }
 
-describe('Multi-agent Bug Fixing template', () => {
+describe('Multi-agent templates', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
@@ -96,30 +97,52 @@ describe('Multi-agent Bug Fixing template', () => {
     expect(nodeNamed(first.diagrams.DeploymentDiagram[0], 'AgentCoder [2]').data.agentModelRef).toBe(coder.id);
   });
 
-  it('shows the new section and loads its entire project from the dialog', async () => {
-    const store = configureStore({ reducer: { workspace: workspaceReducer } });
-    const onOpenChange = vi.fn();
-    render(
-      <Provider store={store}>
-        <MemoryRouter>
-          <TemplateLibraryDialog open onOpenChange={onOpenChange} />
-        </MemoryRouter>
-      </Provider>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: /Multi-agent/ }));
-    expect(screen.getByText('Multi-agent Bug Fixing')).toBeInTheDocument();
-    expect(screen.getByText('BPMN · Agent · Component · Deployment')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Load Template' }));
-    await waitFor(() => expect(store.getState().workspace.project?.name).toBe('Multi-agent Bug Fixing'));
-    expect(store.getState().workspace.project?.diagrams.AgentDiagram).toHaveLength(2);
-    expect(store.getState().workspace.project?.settings.perspectives).toMatchObject({
-      BPMN: true,
-      AgentDiagram: true,
-      ComponentDiagram: true,
-      DeploymentDiagram: true,
-    });
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
+  it.each([
+    { bundle, agentCount: 2, diagramCount: 5 },
+    { bundle: securityLibraryMigrationBundle, agentCount: 3, diagramCount: 6 },
+  ])(
+    'loads $bundle.project.name with all diagrams and references from the dialog',
+    async ({ bundle, agentCount, diagramCount }) => {
+      const sourceProject = bundle.project;
+      const store = configureStore({ reducer: { workspace: workspaceReducer } });
+      const onOpenChange = vi.fn();
+      render(
+        <Provider store={store}>
+          <MemoryRouter>
+            <TemplateLibraryDialog open onOpenChange={onOpenChange} />
+          </MemoryRouter>
+        </Provider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Multi-agent/ }));
+      const template = screen.getByRole('radio', { name: new RegExp(sourceProject.name) });
+      expect(within(template).getByText('BPMN · Agent · Component · Deployment')).toBeInTheDocument();
+      fireEvent.click(template);
+      fireEvent.click(screen.getByRole('button', { name: 'Load Template' }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false), { timeout: 15_000 });
+
+      const { project: loaded, activeDiagram, activeDiagramType } = store.getState().workspace;
+      expect(loaded?.name).toBe(sourceProject.name);
+      expect(activeDiagramType).toBe('BPMN');
+      expect(activeDiagram).toMatchObject({
+        id: sourceProject.diagrams.BPMN[0].id,
+        title: sourceProject.diagrams.BPMN[0].title,
+      });
+      const populatedDiagrams = Object.values(loaded?.diagrams ?? {}).flat().filter(diagramHasContent);
+      expect(populatedDiagrams).toHaveLength(diagramCount);
+      expect(loaded?.diagrams.AgentDiagram).toHaveLength(agentCount);
+      for (const type of ['BPMN', 'AgentDiagram', 'ComponentDiagram', 'DeploymentDiagram'] as const) {
+        expect(loaded?.diagrams[type]).toEqual(sourceProject.diagrams[type]);
+      }
+      expect(loaded?.elementLineage).toEqual(sourceProject.elementLineage);
+      expect(loaded?.settings.perspectives).toMatchObject({
+        BPMN: true,
+        AgentDiagram: true,
+        ComponentDiagram: true,
+        DeploymentDiagram: true,
+      });
+    },
+    20_000,
+  );
 
   it('reopens the selected interface binding and the independent assignment directions', async () => {
     const imported = await importProjectFromJson(templateFile());

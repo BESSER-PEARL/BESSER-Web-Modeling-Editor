@@ -4603,6 +4603,13 @@
   "errors": {
     "network": {
       "unreachable": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+    },
+    "aiRequest": {
+      "signIn": "Cette fonctionnalité utilise l’IA du serveur. Connectez-vous à GitHub pour l’utiliser, puis réessayez.",
+      "sessionExpired": "Votre session GitHub a expiré. Reconnectez-vous à GitHub, puis réessayez.",
+      "signInNotSetUp": "Cette fonctionnalité utilise l’IA du serveur, mais la connexion à GitHub n’est pas configurée sur ce serveur. Demandez à son administrateur de définir {{setting}} sur true.",
+      "tooLarge": "La requête est trop volumineuse. Raccourcissez le contenu et réessayez.",
+      "rateLimited": "Vous avez atteint la limite de requêtes d’IA. Réessayez plus tard."
     }
   },
   "interDiagram": {

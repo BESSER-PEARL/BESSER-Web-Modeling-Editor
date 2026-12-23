@@ -29,6 +29,7 @@ import libraryFullStackProject from '../../../templates/pattern/project/library_
 import personalizedGymAgentProject from '../../../templates/pattern/project/personalized_gym_agent.json';
 import museumAgentGuiProject from '../../../templates/pattern/project/museum_agent_gui.json';
 import multiAgentBugFixingProject from '../../../templates/pattern/multi-agent/bug_fixing.json';
+import multiAgentSecurityLibraryMigrationProject from '../../../templates/pattern/multi-agent/security_library_migration.json';
 /* eslint-disable no-restricted-imports -- not in editors/index.ts: a re-export there moves the example circuits into the main chunk */
 import { EXAMPLE_CIRCUITS } from '../../editors/quantum/exampleCircuits';
 import { serializeCircuit } from '../../editors/quantum/utils';
@@ -315,6 +316,14 @@ export class TemplateFactory {
           softwarePatternType,
           FULL_PROJECT_DIAGRAM_TYPE,
           multiAgentBugFixingProject as object,
+          SoftwarePatternCategory.MULTI_AGENT,
+          false,
+        );
+      case SoftwarePatternType.MULTI_AGENT_SECURITY_LIBRARY_MIGRATION:
+        return new SoftwarePatternTemplate(
+          softwarePatternType,
+          FULL_PROJECT_DIAGRAM_TYPE,
+          multiAgentSecurityLibraryMigrationProject as object,
           SoftwarePatternCategory.MULTI_AGENT,
           false,
         );

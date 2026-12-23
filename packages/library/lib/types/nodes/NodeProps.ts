@@ -91,6 +91,12 @@ export type ClassNodeElement = {
   minValue?: number
   /** Optional inclusive upper bound; same rules as `minValue`. */
   maxValue?: number
+  /**
+   * Optional maximum number of characters of a `str` attribute (a positive
+   * whole number such as 50). Unset when there is no limit; ignored on
+   * methods and on attributes of any other type.
+   */
+  maxLength?: number
   /** Default value for attributes; ignored on methods. */
   defaultValue?: unknown
   /** Method parameters. Ignored on attribute rows. */

@@ -4603,6 +4603,13 @@
   "errors": {
     "network": {
       "unreachable": "Couldn’t reach the server. Check your connection and try again."
+    },
+    "aiRequest": {
+      "signIn": "This feature uses the server's AI. Sign in to GitHub to use it, then try again.",
+      "sessionExpired": "Your GitHub session expired. Sign in to GitHub again, then retry.",
+      "signInNotSetUp": "This feature uses the server's AI, but GitHub sign-in is not set up on this server. Ask its administrator to set {{setting}} to true.",
+      "tooLarge": "The request is too large. Shorten the content and try again.",
+      "rateLimited": "You have reached the limit for AI requests. Try again later."
     }
   },
   "interDiagram": {
