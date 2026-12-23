@@ -5,6 +5,7 @@ import type { Editor } from 'grapesjs';
 import '../../shared/styles/grapesjs-styles.css';
 // eslint-disable-next-line no-restricted-imports -- not in editors/index.ts: a re-export there moves the GrapesJS registrars into the main chunk
 import { registerAllComponents } from '../editors/gui/registerAllComponents';
+import { CANVAS_FRAME_CONTENT } from '../editors/gui/utils/canvasFrame';
 import {
   GrapesJSProjectData,
   isGrapesJSProjectData,
@@ -194,7 +195,7 @@ async function initAgentGrapesJS(
       },
     },
     showOffsets: true,
-    canvas: { styles: [], scripts: [] },
+    canvas: { styles: [], scripts: [], frameContent: CANVAS_FRAME_CONTENT },
   });
 }
 

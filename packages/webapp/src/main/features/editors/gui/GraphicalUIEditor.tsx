@@ -19,6 +19,7 @@ import { validateDiagram } from '../../../shared/services/validation/validateDia
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import { resolveAppName } from './utils/appName';
+import { CANVAS_FRAME_CONTENT } from './utils/canvasFrame';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import grapesjsLocaleLb from './i18n/grapesjsLocaleLb';
@@ -539,6 +540,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     canvas: {
       styles: ['/fonts/design-fonts.css'],
       scripts: [],
+      frameContent: CANVAS_FRAME_CONTENT,
     },
 
     // Translate GrapesJS's built-in UI chrome. `en` is the default; `lb` uses our
