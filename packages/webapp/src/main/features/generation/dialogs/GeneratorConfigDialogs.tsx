@@ -154,6 +154,9 @@ interface GeneratorConfigDialogsProps {
   webAppSelectedProfileId: string;
   onWebAppVersionModeChange: (value: WebAppVersionMode) => void;
   onWebAppSelectedProfileIdChange: (value: string) => void;
+  /** Whether to add a page for each class without one before generating. */
+  webAppAddPages: boolean;
+  onWebAppAddPagesChange: (value: boolean) => void;
 
   // ── Execution callbacks (one per generator) ──────────────────────────────
   /** Validate inputs, call the backend, and close the dialog on success. */
@@ -264,6 +267,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   webAppChecklist,
   webAppVersionMode,
   webAppSelectedProfileId,
+  webAppAddPages,
+  onWebAppAddPagesChange,
   onWebAppVersionModeChange,
   onWebAppSelectedProfileIdChange,
   onDjangoGenerate,
@@ -1015,6 +1020,27 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                 <div className="flex flex-col gap-2">
                   <ChecklistRow diagram={webAppChecklist.classDiagram} />
                   <ChecklistRow diagram={webAppChecklist.guiDiagram} />
+                  {webAppChecklist.classesWithoutPages.length > 0 && (
+                    <div className="flex items-start gap-2 px-3 py-1">
+                      <Checkbox
+                        id="web-app-add-pages"
+                        checked={webAppAddPages}
+                        onCheckedChange={(checked) => onWebAppAddPagesChange(checked === true)}
+                        aria-describedby="web-app-add-pages-hint"
+                      />
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <Label htmlFor="web-app-add-pages" className="font-normal leading-4 [overflow-wrap:anywhere]">
+                          {t('generation.webApp.addPages', {
+                            count: webAppChecklist.classesWithoutPages.length,
+                            names: shortList(webAppChecklist.classesWithoutPages),
+                          })}
+                        </Label>
+                        <p id="web-app-add-pages-hint" className="text-xs text-muted-foreground">
+                          {t('generation.webApp.addPagesHint', { count: webAppChecklist.classesWithoutPages.length })}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1103,6 +1129,10 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
 };
 
 // ─── Checklist row for the Web App pre-generation dialog ──────────────────────
+
+/** The first names of `names`, and how many more there are. */
+const shortList = (names: string[], shown = 4): string =>
+  names.slice(0, shown).join(', ') + (names.length > shown ? ` +${names.length - shown}` : '');
 
 const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagram }) => {
   const { t } = useTranslation();

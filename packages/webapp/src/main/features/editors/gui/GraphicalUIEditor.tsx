@@ -20,7 +20,8 @@ import { validateDiagram } from '../../../shared/services/validation/validateDia
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
-import { appNameOf, buildDefaultScreens, followAppName } from './defaultScreens';
+import { appNameOf } from '../../../shared/utils/appNameInScreens';
+import { addScreens, buildDefaultScreens, classesWithoutPage, followAppName } from './defaultScreens';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
@@ -126,9 +127,10 @@ export const GraphicalUIEditor: React.FC = () => {
         },
       });
 
-      const handleAssistantAutoGenerate = async () => {
+      const handleAssistantAutoGenerate = async (event: Event) => {
         try {
-          const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
+          const onlyMissing = (event as CustomEvent<{ onlyMissing?: boolean } | null>).detail?.onlyMissing;
+          const pagesCount = await autoGenerateGUIFromClassDiagram(editor, { onlyMissing });
           track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'assistant' });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-auto-generate-gui-done', {
@@ -1275,11 +1277,18 @@ class ClassDiagramInvalidError extends Error {
 const generationFailureReason = (error: unknown): string =>
   error instanceof ClassDiagramInvalidError ? 'validation' : 'exception';
 
+/** Resolves once the editor holds what is stored, which would replace anything built before; or once it is closed. */
+const loaded = (editor: Editor) => new Promise<void>((resolve) => {
+  editor.onReady(() => resolve());
+  editor.once('destroy', () => resolve());
+});
+
 /**
- * Auto-generate GUI pages and components from the class diagram.
- * Resolves to the number of pages created.
+ * Auto-generate GUI pages and components from the class diagram: all of them anew, or with `onlyMissing` a page for
+ * each class that has none. Resolves to the number of pages created. When the editor is closed before it comes to
+ * that, it rejects and the stored GUI stays as it was.
  */
-export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> {
+export async function autoGenerateGUIFromClassDiagram(editor: Editor, { onlyMissing = false } = {}): Promise<number> {
   // Get class diagram model for validation
   const project = ProjectStorageRepository.getCurrentProject();
   if (!project) {
@@ -1331,21 +1340,26 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
     throw new ClassDiagramInvalidError();
   }
 
-  // Get all classes from the class diagram
-  const classes = getClassOptions();
+  await loaded(editor);
+  if (editor.getModel().destroyed) {
+    throw new Error(i18n.t('editors.gui.closedBeforeScreens'));
+  }
+
+  const classes = onlyMissing ? classesWithoutPage(classDiagramModel, editor.getProjectData()) : getClassOptions();
 
   if (classes.length === 0) {
+    if (onlyMissing) return 0;
     throw new Error(i18n.t('editors.gui.noClassesFound'));
   }
 
-  // From clearing the pages to the last save, the GUI generator's saves are one run in the project trace.
+  // The save is the GUI generator's in the project trace, not the user's.
   const traceRecorder = guiTraceRecorderOf(editor);
   traceRecorder.beginDerivation();
   try {
-    return await buildDefaultScreens(editor, classes, () => {
-      const current = ProjectStorageRepository.loadProject(project.id) ?? project;
-      return appNameOf(current, current.diagrams.GUINoCodeDiagram.find(({ id }) => id === activeGUI?.id));
-    });
+    // The project can have been renamed since.
+    const current = ProjectStorageRepository.loadProject(project.id) ?? project;
+    const appName = appNameOf(current, current.diagrams.GUINoCodeDiagram.find(({ id }) => id === activeGUI?.id));
+    return await (onlyMissing ? addScreens : buildDefaultScreens)(editor, classes, appName);
   } finally {
     traceRecorder.endDerivation();
   }

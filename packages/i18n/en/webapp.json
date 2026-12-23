@@ -601,6 +601,10 @@
       "noClassesHint": "Add at least one class: the screens and the data of the app come from your classes.",
       "createsScreensHint": "No screens yet. One page per class will be created from your class diagram.",
       "noScreensHint": "No screens yet. The web app needs at least one page with content.",
+      "addPages_one": "Add a page for {{names}}",
+      "addPages_other": "Add pages for {{names}}",
+      "addPagesHint_one": "This class has no page yet. Your other pages only get a menu link to it.",
+      "addPagesHint_other": "These classes have no page yet. Your other pages only get menu links to them.",
       "openClassEditor": "Open the class editor",
       "createScreensAndGenerate": "Create screens and generate",
       "emptyNote": "(empty)"
@@ -977,7 +981,7 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Loaded project template \"{{name}}\"",
-        "loadFailed": "Failed to load template: {{error}}",
+        "loadFailed": "The template could not be loaded. Try again.",
         "unknownLink": "That example does not exist."
       }
     },
@@ -3172,6 +3176,7 @@
       "qualityCheckFailedMessage": "Errors were found in your class diagram. Please solve them before generating the GUI.",
       "classDiagramErrors": "Class Diagram Errors",
       "noClassesFound": "No classes found in the Class Diagram. Please create a class diagram first.",
+      "closedBeforeScreens": "You left the page editor before the screens were created. Nothing was changed: generate again to create them.",
       "sidebarBlocks": "Blocks",
       "sidebarStyles": "Styles",
       "sidebarTraits": "Traits",

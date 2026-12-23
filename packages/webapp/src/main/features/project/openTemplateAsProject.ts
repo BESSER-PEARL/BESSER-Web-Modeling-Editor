@@ -3,7 +3,6 @@ import { trackProjectCreated } from '../../shared/services/analytics/interfaceCh
 import { track, trackFailure } from '../../shared/services/analytics/events';
 import { createDefaultProject, toSupportedDiagramType, type BesserProject, type SupportedDiagramType } from '../../shared/types/project';
 import type { UMLDiagramType } from '@besser/wme';
-import { renameAppInScreens } from '../editors';
 import { centerModelOnOrigin } from './centerModelOnOrigin';
 import { TemplateFactory } from './create-diagram-from-template-modal/template-factory';
 import {
@@ -37,8 +36,6 @@ export async function openTemplateAsProject(
     const content = projectFileOf(template);
     const file = new File([JSON.stringify(content)], `${type}.json`, { type: 'application/json' });
     const project = await importProjectFromJson(file);
-    // A name already taken got a number, which the app's header shows like its browser tab.
-    renameAppInScreens({ ...project, name: content.project.name }, project);
     await loadProject(project.id);
     track('template_used', {
       mode: 'project',

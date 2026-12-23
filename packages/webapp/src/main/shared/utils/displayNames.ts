@@ -1,5 +1,5 @@
-import { isDefaultDiagramTitle } from '../../../../shared/utils/diagramTitles';
-import { isDefaultProjectName } from '../../../../shared/utils/projectName';
+import { isDefaultDiagramTitle } from './diagramTitles';
+import { isDefaultProjectName } from './projectName';
 
 /** Shown when neither the project nor its class diagram was given a name; the code generator's own fallback. */
 export const NEUTRAL_APP_NAME = 'Generated app';
