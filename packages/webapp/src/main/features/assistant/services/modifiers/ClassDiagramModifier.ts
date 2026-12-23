@@ -20,7 +20,12 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
-import { applyAssociationTypeChange, SYMBOL_TO_VISIBILITY, VISIBILITY_SYMBOLS } from '@besser/wme';
+import {
+  applyAssociationTypeChange,
+  followGeneralizations,
+  SYMBOL_TO_VISIBILITY,
+  VISIBILITY_SYMBOLS,
+} from '@besser/wme';
 import { DiagramModifier, ModelModification, ModificationChanges, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
@@ -109,8 +114,13 @@ export class ClassDiagramModifier implements DiagramModifier {
       }
     }
 
-    const updatedModel = ModifierHelpers.cloneModel(model);
+    const updatedModel = this.applyAction(ModifierHelpers.cloneModel(model), modification);
+    // An inheritance the assistant adds counts for the relations as drawn, as in the editor.
+    const edges = followGeneralizations(ModifierHelpers.edges(model), ModifierHelpers.edges(updatedModel));
+    return Object.assign(updatedModel, { edges });
+  }
 
+  private applyAction(updatedModel: BESSERModel, modification: ModelModification): BESSERModel {
     switch (modification.action) {
       case 'add_class':         return this.addClass(updatedModel, modification);
       case 'modify_class':      return this.modifyClass(updatedModel, modification);

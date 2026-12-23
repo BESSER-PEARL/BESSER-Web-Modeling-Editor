@@ -12,6 +12,7 @@ import { BesserEditor } from "@/besser-editor"
 import { ClassEdgeEditPanel } from "@/components/inspectors/classDiagram/ClassEdgeEditPanel"
 import { planReconnect } from "@/edges/connectRules"
 import { finalizeNewEdge, useConnect } from "@/hooks/useConnect"
+import { useReconnect } from "@/hooks/useReconnect"
 import {
   AssessmentSelectionStoreContext,
   DiagramStoreContext,
@@ -22,8 +23,10 @@ import { createAssessmentSelectionStore } from "@/store/assessmentSelectionStore
 import { createDiagramStore, type DiagramStore } from "@/store/diagramStore"
 import { createMetadataStore } from "@/store/metadataStore"
 import { createPopoverStore } from "@/store/popoverStore"
+import { YjsSyncClass } from "@/sync/yjsSyncClass"
 import { UMLDiagramType } from "@/types"
 import type { UMLModel } from "@/typings"
+import { followGeneralizations } from "@/utils/multiplicity"
 import { applyAssociationTypeChange } from "@/utils/uml-association-navigability"
 
 // Store-level API: the round trip needs no canvas.
@@ -43,12 +46,15 @@ const node = (id: string, type: string, x = 0, data = {}): Node => ({
 })
 
 let onConnect: (c: Connection) => void
+let onReconnect: ReturnType<typeof useReconnect>
 
 /** Stores of a diagram with `Child` (a hook host or a panel) mounted in it. */
 const mount = (diagramType: UMLDiagramType, nodes: Node[], edges: Edge[] = [], panelFor?: string) => {
   const ydoc = new Y.Doc()
   const metadata = createMetadataStore(ydoc)
   const diagram = createDiagramStore(ydoc)
+  // Shows an undo or redo in the store.
+  new YjsSyncClass(ydoc, diagram, metadata)
   metadata.getState().updateDiagramType(diagramType)
   act(() => {
     diagram.getState().setNodes(nodes)
@@ -56,6 +62,7 @@ const mount = (diagramType: UMLDiagramType, nodes: Node[], edges: Edge[] = [], p
   })
   const Host = () => {
     onConnect = useConnect().onConnect
+    onReconnect = useReconnect()
     return panelFor ? <ClassEdgeEditPanel elementId={panelFor} /> : null
   }
   render(
@@ -137,7 +144,9 @@ describe("a relation as drawn", () => {
       expect(ends(twice[1])).toEqual(["1", "0..*"])
       const optional = twice.map((edge) => ({ ...edge, data: { ...edge.data, sourceMultiplicity: "0..1" } }))
       expect(ends(join(optional, "Order", "Customer")[2])).toEqual(["1", "0..*"])
-      const parent: Edge = { id: "p", source: "Order", target: "Customer", type: "ClassInheritance" }
+      const parent: Edge = { id: "p", source: "Order", target: "Product", type: "ClassInheritance" }
+      expect(ends(join([parent], "Customer", "Order")[1])).toEqual(["1", "0..*"])
+      expect(ends(join([parent], "Customer", "Product")[1])).toEqual(["1", "0..*"])
       expect(ends(join([parent], "Order", "Customer")[1])).toEqual(["1", "0..*"])
     })
   })
@@ -159,6 +168,18 @@ describe("a relation as drawn", () => {
     expect(draw(UMLDiagramType.ClassDiagram, [classes[0], status], "Customer", "Status")).toEqual([])
   })
 })
+
+/** Chooses a type in the panel of a relation, next to the mounted diagram. */
+const chooseType = (diagram: StoreApi<DiagramStore>, id: string, type: string) => {
+  const { unmount } = render(
+    <DiagramStoreContext.Provider value={diagram}>
+      <ClassEdgeEditPanel elementId={id} />
+    </DiagramStoreContext.Provider>
+  )
+  fireEvent.mouseDown(screen.getByRole("combobox"))
+  fireEvent.click(screen.getByRole("option", { name: type }))
+  unmount()
+}
 
 const flags = { sourceNavigable: true, targetNavigable: true }
 const pair = [node("a", "class"), node("b", "class", 300)]
@@ -189,6 +210,123 @@ const flip = (edge: Edge, others?: Edge[]) => {
   clickFlip()
   return current()
 }
+
+// A manager is an employee, so "an employee needs a manager" holds for managers
+// too, and the generated app took no first record of either class. It is the
+// same picture whichever was drawn first, the relation or the generalization.
+describe("a relation next to a generalization leaves a class to start with", () => {
+  const people = ["Employee", "Manager", "Director", "Department"].map((id, i) => node(id, "class", i * 300))
+  const isA = (child: string, parent: string): Edge => ({
+    id: `${child} is a ${parent}`,
+    source: child,
+    target: parent,
+    type: "ClassBidirectional",
+    data: { ...flags, sourceMultiplicity: "0..*", targetMultiplicity: "0..*" },
+  })
+  /** Draws `relations`, makes each `parents` line a generalization in its panel, in the given order. */
+  const build = (relations: string[][], parents: string[][], first: "relations" | "parents") => {
+    const diagram = mount(UMLDiagramType.ClassDiagram, people)
+    const lines = parents.map(([child, parent]) => isA(child, parent))
+    const inherit = () => {
+      for (const line of lines) {
+        act(() => diagram.getState().addEdge(line))
+        chooseType(diagram, line.id, "Generalization")
+      }
+    }
+    const relate = () => {
+      for (const [source, target] of relations) {
+        act(() => onConnect({ source, target, sourceHandle: "right", targetHandle: "left" }))
+      }
+    }
+    for (const step of first === "parents" ? [inherit, relate] : [relate, inherit]) step()
+    return diagram
+  }
+  const numbers = (diagram: StoreApi<DiagramStore>) =>
+    diagram.getState().edges.filter((e) => e.type === "ClassBidirectional").map(ends)
+  const [one, optional] = [["1", "0..*"], ["0..1", "0..*"]]
+  const managerIsEmployee = [["Manager", "Employee"]]
+
+  describe.each(["parents", "relations"] as const)("%s drawn first", (first) => {
+    it.each([
+      ["a class and its parent", [["Manager", "Employee"]], managerIsEmployee, [optional]],
+      ["a parent and its class", [["Employee", "Manager"]], managerIsEmployee, [optional]],
+      ["a class and its grandparent", [["Director", "Employee"]], [["Director", "Manager"], ["Manager", "Employee"]], [optional]],
+      ["two relations to the parent", [["Manager", "Employee"], ["Manager", "Employee"]], managerIsEmployee, [optional, optional]],
+      ["a circle over a third class", [["Department", "Employee"], ["Manager", "Department"]], managerIsEmployee, [one, optional]],
+      ["a circle the other way round", [["Manager", "Department"], ["Department", "Employee"]], managerIsEmployee, [one, optional]],
+      ["no circle", [["Department", "Employee"], ["Manager", "Director"]], managerIsEmployee, [one, one]],
+      ["two classes with the same parent", [["Manager", "Director"]], [["Manager", "Employee"], ["Director", "Employee"]], [one]],
+    ])("%s", (_label, relations, parents, expected) => {
+      expect(numbers(build(relations, parents, first))).toEqual(expected)
+    })
+  })
+
+  const related = () => build([["Manager", "Employee"]], managerIsEmployee, "relations")
+  const generalization = "Manager is a Employee"
+
+  it("is one change to undo with the generalization, and one to redo", () => {
+    const diagram = build([["Manager", "Employee"]], [], "relations")
+    act(() => diagram.getState().addEdge(isA("Manager", "Employee")))
+    act(() => diagram.getState().initializeUndoManager())
+    chooseType(diagram, generalization, "Generalization")
+    expect(numbers(diagram)).toEqual([optional])
+    act(() => diagram.getState().undo())
+    expect(numbers(diagram)).toEqual([one, ["0..*", "0..*"]])
+    act(() => diagram.getState().redo())
+    expect(numbers(diagram)).toEqual([optional])
+  })
+
+  it("is 1 again when the generalization becomes an association", () => {
+    const diagram = related()
+    chooseType(diagram, generalization, "Association")
+    expect(numbers(diagram)[0]).toEqual(one)
+  })
+
+  it.each([
+    ["are roles", { sourceRole: "boss", targetRole: "team" }, optional],
+    ["are given numbers", { multiplicitiesAsDrawn: undefined }, one],
+  ])("gives way when there %s only if nobody edited the numbers", (_label, data, expected) => {
+    const diagram = build([["Manager", "Employee"]], [], "relations")
+    act(() => diagram.getState().setEdges((all) => all.map((e) => ({ ...e, data: { ...e.data, ...data } }))))
+    act(() => diagram.getState().addEdge(isA("Manager", "Employee")))
+    chooseType(diagram, generalization, "Generalization")
+    expect(numbers(diagram)).toEqual([expected])
+  })
+
+  it("also after a named relation became a composition and was flipped", () => {
+    const named = { ...drawn(), data: { ...drawn().data, sourceRole: "boss" } }
+    const composition = flip(applyAssociationTypeChange(named, "ClassComposition"))
+    expect(ends(composition)).toEqual(["0..*", "1"])
+    const parent: Edge = { id: "p", source: "a", target: "b", type: "ClassInheritance" }
+    expect(followGeneralizations([composition], [composition, parent]).map(ends)[0]).toEqual(["0..*", "0..1"])
+    // Without the role the 1 is where it was drawn, at a.
+    composition.data = { ...composition.data, sourceRole: "", targetRole: "" }
+    const association = applyAssociationTypeChange(composition, "ClassBidirectional")
+    expect([association.source, ...ends(association)]).toEqual(["b", "0..*", "1"])
+  })
+
+  it("leaves relations of which nothing changed alone", () => {
+    const diagram = build([["Department", "Manager"]], [], "relations")
+    const [before] = diagram.getState().edges
+    act(() => diagram.getState().addEdge(isA("Manager", "Employee")))
+    chooseType(diagram, generalization, "Generalization")
+    expect(diagram.getState().edges[0]).toEqual(before)
+  })
+
+  it.each([
+    ["dragged onto it", "Director", "Employee"],
+    ["dragged away from it", "Employee", "Director"],
+  ])("follows the parent's end %s", (_label, from, to) => {
+    const relation = { ...drawn(), source: "Manager", target: "Employee" }
+    const parent: Edge = { id: "p", source: "Manager", target: from, type: "ClassInheritance" }
+    const start = followGeneralizations([relation], [relation, parent])
+    const diagram = mount(UMLDiagramType.ClassDiagram, people, start)
+    act(() =>
+      onReconnect(parent, { source: "Manager", target: to, sourceHandle: "right", targetHandle: "left" })
+    )
+    expect(numbers(diagram)).toEqual([to === "Employee" ? optional : one])
+  })
+})
 
 describe("multiplicities nobody edited follow the relation's type", () => {
 

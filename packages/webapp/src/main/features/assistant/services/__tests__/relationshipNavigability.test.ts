@@ -197,6 +197,19 @@ describe('ClassDiagramModifier on a relation as drawn', () => {
     expect(ends(applyAssociationTypeChange(given, 'ClassComposition'))).toEqual(['1', '0..*']);
   });
 
+  it.each([
+    ['added', { action: 'add_relationship', changes: { relationshipType: 'Inheritance' } }],
+    ['made of a second relation', { action: 'modify_relationship', id: 'second', changes: { relationshipType: 'Inheritance' } }],
+  ])('makes the 1 optional when an inheritance between the two classes is %s', (_label, { id, ...rest }: any) => {
+    const model = drawnModel();
+    if (id) (model as any).edges.push({ ...relation(drawnModel()), id });
+    const target = { sourceClass: 'Customer', targetClass: 'Order', relationshipId: id };
+    const updated = new ClassDiagramModifier().applyModification(model, { ...rest, target });
+    expect((updated as any).edges.map((e: any) => e.type)).toEqual(['ClassBidirectional', 'ClassInheritance']);
+    expect(ends(relation(updated))).toEqual(['0..1', '0..*']);
+    expect(ends(relation(model))).toEqual(['1', '0..*']);
+  });
+
   it('a change of the name leaves the relation as drawn', () => {
     const named = relation(modify(drawnModel(), { name: 'places', sourceMultiplicity: null, targetMultiplicity: null }));
     expect(named.data.name).toBe('places');

@@ -113,10 +113,20 @@ that class gets ``1`` and the other one ``0..*``. Drawn from ``Customer`` to
 ``Order``, it says that a customer has any number of orders and that an order
 belongs to one customer.
 
-It starts with ``0..1`` instead of ``1`` where a ``1`` would leave no object to
-begin with. That is the case for a class related to itself, and for a
-relationship that closes a circle, such as a second one drawn back from
-``Order`` to ``Customer``: each class would need an object of the other first.
+It starts with ``0..1`` instead of ``1`` where a ``1`` could leave no object to
+begin with:
+
+*   A class related to itself.
+*   A class related to one it inherits from, in either direction. If a
+    ``Manager`` is an ``Employee`` and every employee needs a manager, the first
+    manager needs one too.
+*   A relationship that closes a circle, such as a second one drawn back from
+    ``Order`` to ``Customer``: each class would need an object of the other
+    first. What a class needs, the classes that inherit from it need as well.
+
+The order does not matter. If you add the generalization last, the ``1`` of a
+relationship it affects becomes ``0..1``, unless you have edited its
+multiplicities.
 
 As long as you have not edited the multiplicities or named a role, they follow
 the type of the relationship, in whatever order you change its type or flip it:

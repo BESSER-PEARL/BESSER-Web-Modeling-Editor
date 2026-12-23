@@ -89,19 +89,26 @@ export const otherEnd = (end: RelationEnd): RelationEnd => (end === "source" ? "
 const isOptional = (multiplicity: unknown): boolean =>
   typeof multiplicity === "string" && parseMultiplicity(multiplicity)?.min === "0"
 
+const isGeneralization = ({ type }: RelationLike): boolean => type === "ClassInheritance"
+
 /**
  * Whether the first record of `classId` needs one of `otherId`, directly or
- * through further classes (the backend's "mandatory creation cycle" check
- * follows the same ends).
+ * through further classes. It needs what its parents need too, and what a
+ * parent needs is needed by every class below it. The backend's "mandatory
+ * creation cycle" check follows the same ends but no generalizations, so it
+ * does not warn about a circle that one of them closes.
  */
 const needsFirst = (classId: string, otherId: string, edges: readonly RelationLike[]): boolean => {
   const needed = new Set([classId])
   // A Set also visits what is added while it is being read.
   for (const id of needed) {
     if (id === otherId) return true
-    for (const { type, source, target, data } of edges) {
-      if (!source || !target || !ASSOCIATION_TYPES.includes(type ?? "")) continue
-      const { sourceMultiplicity, targetMultiplicity } = dataOf({ data })
+    for (const edge of edges) {
+      const { type, source, target } = edge
+      if (!source || !target) continue
+      if (isGeneralization(edge) && source === id) needed.add(target)
+      if (!ASSOCIATION_TYPES.includes(type ?? "")) continue
+      const { sourceMultiplicity, targetMultiplicity } = dataOf(edge)
       if (source === id && !isOptional(targetMultiplicity)) needed.add(target)
       if (target === id && !isOptional(sourceMultiplicity)) needed.add(source)
     }
@@ -110,11 +117,25 @@ const needsFirst = (classId: string, otherId: string, edges: readonly RelationLi
 }
 
 /**
+ * Whether a `1` at the `one` end leaves no class to start with. Also when the
+ * other end inherits from it: an abstract parent has no records of its own, so
+ * the first one may have to be of the very class that needs it.
+ */
+const closesLoop = (edge: RelationLike, one: RelationEnd, edges: readonly RelationLike[]): boolean => {
+  const [oneId, manyId] = [edge[one] ?? "", edge[otherEnd(one)] ?? ""]
+  const others = edges.filter((other) => other.id !== edge.id)
+  return (
+    needsFirst(oneId, manyId, others) || needsFirst(manyId, oneId, others.filter(isGeneralization))
+  )
+}
+
+/**
  * The multiplicities of a relation nobody edited: one to many, read from the
  * class the line was drawn from. In a composition the whole is the one. It is
  * `0..1` instead of `1` where a `1` would leave no class to start with: on a
- * class related to itself, or when the other relations (`edges`) already make
- * the one side need the many side. A generalization has no multiplicities.
+ * class related to itself, between a class and one it inherits from, or when
+ * the other relations (`edges`) already make the one side need the many side.
+ * A generalization has no multiplicities.
  *
  * `multiplicitiesAsDrawn` keeps the end the line was drawn from, so the numbers
  * come back to the same classes after any type change or flip, see
@@ -132,10 +153,8 @@ export const multiplicitiesAsDrawn = (
   if (!ASSOCIATION_TYPES.includes(edge.type ?? "")) return mark
   const one = oneEndOf(edge.type, drawnFrom)
   const many = otherEnd(one)
-  const others = edges.filter((other) => other.id !== edge.id)
-  const closesLoop = needsFirst(edge[one] ?? "", edge[many] ?? "", others)
   return {
-    [`${one}Multiplicity`]: closesLoop ? "0..1" : "1",
+    [`${one}Multiplicity`]: closesLoop(edge, one, edges) ? "0..1" : "1",
     [`${many}Multiplicity`]: "0..*",
     ...mark,
   }
@@ -160,4 +179,44 @@ export const relationDrawnFrom = (edge: RelationLike): RelationEnd | undefined =
     ? (numbers[0] === "1" || numbers[0] === "0..1") && numbers[1] === "0..*"
     : !numbers[0] && !numbers[1]
   return unedited ? drawnFrom : undefined
+}
+
+/**
+ * `1` or `0..1` for a relation whose multiplicities nobody edited, at the end
+ * that has it now; nothing for any other. A role does not matter here: the
+ * number stays at its class.
+ */
+export const oneEndAsDrawn = (
+  edge: RelationLike,
+  edges: readonly RelationLike[]
+): Record<string, string> => {
+  const data = dataOf(edge)
+  if (!data.multiplicitiesAsDrawn || !ASSOCIATION_TYPES.includes(edge.type ?? "")) return {}
+  const one: RelationEnd = data.sourceMultiplicity === "0..*" ? "target" : "source"
+  const numbers = [data[`${one}Multiplicity`], data[`${otherEnd(one)}Multiplicity`]]
+  if ((numbers[0] !== "1" && numbers[0] !== "0..1") || numbers[1] !== "0..*") return {}
+  return { [`${one}Multiplicity`]: closesLoop(edge, one, edges) ? "0..1" : "1" }
+}
+
+/**
+ * The relations after a change to the diagram's generalizations. One that closes
+ * a loop has no multiplicity of its own to give way, so a relation still as
+ * drawn does, the newest first: the result is the one of drawing the
+ * generalization before them. Only what this change decides is written, and
+ * nothing when the generalizations are the same, so other edits never touch
+ * another relation.
+ */
+export const followGeneralizations = <E extends RelationLike>(before: readonly E[], after: E[]): E[] => {
+  const generalizations = (edges: readonly E[]) =>
+    edges.filter(isGeneralization).map(({ source, target }) => `${source} ${target}`).sort().join()
+  if (generalizations(before) === generalizations(after)) return after
+  const settled = [...after]
+  for (let i = settled.length - 1; i >= 0; i--) {
+    const edge = settled[i]
+    const earlier = before.find(({ id }) => id === edge.id)
+    const was = Object.values(earlier ? oneEndAsDrawn(earlier, before) : {})[0]
+    const [end, now] = Object.entries(oneEndAsDrawn(edge, settled))[0] ?? []
+    if (end && now !== was) settled[i] = { ...edge, data: { ...edge.data, [end]: now } }
+  }
+  return settled
 }

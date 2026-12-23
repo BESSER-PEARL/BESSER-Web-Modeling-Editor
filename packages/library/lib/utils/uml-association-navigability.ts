@@ -151,7 +151,8 @@ export const canToggleNavigability = (
  * association has them where they were drawn. A generalization without any
  * becomes an association like a new one. All others, typed, saved or imported,
  * and an association saved without any, stay as they are. `edges` are the
- * diagram's relations, see `multiplicitiesAsDrawn`.
+ * diagram's relations, see `multiplicitiesAsDrawn`. A change to or from a
+ * generalization can concern those as well, see `followGeneralizations`.
  */
 export const applyAssociationTypeChange = <E extends NavigableEdgeLike>(
   edge: E,
@@ -166,7 +167,6 @@ export const applyAssociationTypeChange = <E extends NavigableEdgeLike>(
     (!supportsNavigability(edge.type) && supportsNavigability(type) && hasNoNumbers
       ? "source"
       : undefined)
-  delete data.multiplicitiesAsDrawn
   if (drawnFrom) {
     delete data.sourceMultiplicity
     delete data.targetMultiplicity

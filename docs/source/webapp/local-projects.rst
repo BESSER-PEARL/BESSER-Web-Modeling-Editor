@@ -57,10 +57,11 @@ Data model
 ``multiplicitiesAsDrawn`` (on ``edge.data`` in a class diagram)
    Optional, ``"source"`` or ``"target"``: the editor chose the multiplicities
    of this relationship when it was drawn from the class at that end, and nobody
-   has edited them. They follow the relationship's type until somebody does,
-   which removes the key. A relationship without it has multiplicities that were
-   given. The key changes nothing about what the numbers mean, and generators
-   ignore it (``packages/library/lib/utils/multiplicity.ts``).
+   has edited them. They follow the relationship's type and the diagram's
+   generalizations until somebody does, which removes the key. A relationship
+   without it has multiplicities that were given. The key changes nothing about
+   what the numbers mean, and generators ignore it
+   (``packages/library/lib/utils/multiplicity.ts``).
 
 ``SupportedDiagramType`` / ``toUMLDiagramType``
    Guard the subset of diagram types available through the project UI.

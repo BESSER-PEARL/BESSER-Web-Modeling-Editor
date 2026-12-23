@@ -26,6 +26,7 @@ import {
 import { simplifyOrthogonal } from "@/utils/orthogonalRouter"
 import { planReconnect, REFUSAL_MESSAGES } from "@/edges/connectRules"
 import { showConnectionNotice } from "@/edges/connectionNotice"
+import { followGeneralizations } from "@/utils/multiplicity"
 import { useTranslation } from "@/i18n"
 
 /** Distance from a node outline within which a dropped endpoint is pinned. */
@@ -225,8 +226,8 @@ export const useFloatingEndpointDrag = ({
         }
         const portKey = endType === "source" ? "sourcePort" : "targetPort"
         const handleKey = endType === "source" ? "sourceHandle" : "targetHandle"
-        setEdges((eds) =>
-          eds.map((edge) => {
+        setEdges((eds) => {
+          const next = eds.map((edge) => {
             if (edge.id !== id) return edge
             const data = { ...plan.data }
             if (d.port) data[portKey] = d.port
@@ -244,7 +245,8 @@ export const useFloatingEndpointDrag = ({
               data,
             }
           })
-        )
+          return followGeneralizations(eds, next)
+        })
       }
 
       abortRef.current?.()
