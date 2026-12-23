@@ -7,6 +7,7 @@ import { getScreenClasses, type ScreenClass } from './diagram-helpers';
 import { liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks';
 import { deletePage, fillInShell, hasShell, listNewPage } from './navigation/pageOperations';
 import { addMissingFields } from './setup/formTypes';
+import { storeSetting } from './utils/componentSettings';
 import { pluralize, readableLabel } from './utils/displayNames';
 import { isRecordPage } from './utils/pageUtils';
 import { relationTitle } from './utils/recordRelations';
@@ -68,7 +69,7 @@ export function findAdditions(editor: Editor): Addition[] {
     additions.push({
       id: `columns:${table.getId()}`, kind: 'columns', suggested: false,
       label: [page.getName(), table.getAttributes()['chart-title']].filter(Boolean).join(' - '), names: missing.map(({ label }) => label),
-      apply: () => setColumns(table, [...columns!, ...missing]),
+      apply: () => storeSetting(table, 'columns', [...columns!, ...missing]),
     });
   }));
 
@@ -100,12 +101,6 @@ export function findAdditions(editor: Editor): Addition[] {
     }));
   });
   return additions;
-}
-
-/** Sets the columns of a table where the canvas, the settings panel and the code generator read them. */
-export function setColumns(table: Component, columns: object[]): void {
-  table.addAttributes({ columns });
-  table.set('columns', columns);
 }
 
 /** Add what was chosen of `findAdditions`; what the pages show stays. Resolves once saved. */

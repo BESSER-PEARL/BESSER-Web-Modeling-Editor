@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import type { Editor } from 'grapesjs';
 import { GenerateScreensDialog } from '../GenerateScreensDialog';
 import { GuiProblems } from '../GuiProblems';
+import * as diagramHelpers from '../diagram-helpers';
 import { setProjectWithClasses } from './projectWithClasses';
 import { contentOf, headlessEditor, ofType, pageNamed, pageNames, setShop, shopEditor, SHOP_ASSOCIATIONS, SHOP_CLASSES, SHOP_ENUMS, withClass } from './screens';
 
@@ -166,6 +167,86 @@ describe('the notice for lost classes', () => {
     expect(withClass(contentOf(editor, 'Overview'), 'screen-card')).toHaveLength(2);
     const [table] = ofType(contentOf(editor, 'Purchase orders'), 'table');
     expect(table.getAttributes().columns.map((column: any) => column.label)).toEqual(['Order date', 'Total price', 'Status']);
+  });
+
+  const lostOf = async (component: object) => {
+    const [added] = pageNamed(editor, 'Customer').getMainComponent().append(component as any);
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    return added;
+  };
+  const removeEach = async () => {
+    while (screen.queryAllByText('Remove it').length > 0) {
+      const left = screen.getAllByText('Remove it').length;
+      fireEvent.click(screen.getAllByText('Remove it')[0]);
+      await vi.waitFor(() => expect(screen.queryAllByText('Remove it')).toHaveLength(left - 1));
+    }
+  };
+  const Customer = { 'data-source': 'Customer' };
+  const [name, age] = ['name', 'age'].map((field) => ({ field, label: field, columnType: 'field' }));
+
+  it.each([
+    ['a column the assistant wrote as text', { type: 'table', attributes: { ...Customer, columns: JSON.stringify([name, age]) } }, { columns: [name] }],
+    ['a field of a record written as text', { type: 'record-details', attributes: { ...Customer, fields: JSON.stringify([name, age]) } }, { fields: [name] }],
+    ['a formula', { type: 'table', attributes: { ...Customer, columns: [name, { label: 'Sum', columnType: 'expression', expression: 'age * 2' }] } }, { columns: [name] }],
+    ['one condition', { type: 'table', attributes: { ...Customer, filter: "name = 'Ada' and age > 3", columns: [name] } }, { filter: "name = 'Ada'", columns: [name] }],
+    ['the only condition', { type: 'metric-card', attributes: { ...Customer, filter: 'age > 3' } }, { filter: '' }],
+    ['the sort field', { type: 'table', attributes: { ...Customer, 'sort-field': 'Customer.age', columns: [name] } }, { 'sort-field': undefined, columns: [name] }],
+    ['the badge of cards', { type: 'card-list', attributes: { ...Customer, 'title-field': 'Customer.name', 'badge-field': 'Customer.age' } }, { 'badge-field': undefined, 'title-field': 'Customer.name' }],
+  ])('takes only what is lost out of the component: %s', async (_, component, kept) => {
+    const added = await lostOf(component);
+    await removeEach();
+    expect(added.parent()).toBeTruthy();
+    const attributes = added.getAttributes();
+    Object.entries(kept).forEach(([setting, value]) => expect(attributes[setting], setting).toEqual(
+      Array.isArray(value) ? value.map((item) => expect.objectContaining(item)) : value));
+  }, 20000);
+
+  it('takes a lost condition out of the series that has it', async () => {
+    const chart = await lostOf({ type: 'bar-chart', attributes: { series: JSON.stringify([
+      { name: 'A', ...Customer, filter: 'age > 3' }, { name: 'B', ...Customer, filter: 'name = Ada' }]) } });
+    await removeEach();
+    expect(JSON.parse(chart.getAttributes().series as string)).toMatchObject([{ name: 'A', filter: '' }, { name: 'B', filter: 'name = Ada' }]);
+  }, 20000);
+
+  const choose = async (row: HTMLElement, option: string) => {
+    Element.prototype.scrollIntoView = vi.fn();
+    fireEvent.keyDown(within(row).getByRole('combobox'), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: option }));
+  };
+
+  it.each(['metric-card', 'bar-chart'])('lets a %s follow another relation', async (type) => {
+    const added = await lostOf({ type, attributes: { 'data-source': 'PurchaseOrder', 'context-end': 'gone' } });
+    await choose(screen.getByText(/a relation that no longer exists/).closest('li')!, 'Orders');
+    await vi.waitFor(() => expect(screen.queryByText(/a relation that no longer exists/)).toBeNull());
+    expect(added.getAttributes()['context-end']).toBe('orders');
+  }, 20000);
+
+  it('lets a chat widget talk to another agent', async () => {
+    vi.spyOn(diagramHelpers, 'getAgentOptions').mockReturnValue(['Sales', 'Helpdesk'].map((agent) => ({ value: agent, label: agent })));
+    const chat = await lostOf({ type: 'agent-component', attributes: { 'agent-name': 'Support' } });
+    await choose(screen.getByText(/talks to the agent "Support"/).closest('li')!, 'Helpdesk');
+    await vi.waitFor(() => expect(screen.queryByText(/talks to the agent/)).toBeNull());
+    expect(chat.getAttributes()['agent-name']).toBe('Helpdesk');
+    vi.restoreAllMocks();
+  }, 20000);
+
+  it('changes the class of a series, not the same letters in its name', async () => {
+    const chart = await lostOf({ type: 'bar-chart', attributes: { series: JSON.stringify([
+      { name: 'Order per month', 'data-source': 'Order' }, { name: 'Order lines', ...Customer }]) } });
+    await choose(screen.getByText(/shows a class that was deleted/).closest('li')!, 'Purchase order');
+    await vi.waitFor(() => expect(screen.queryByText(/shows a class that was deleted/)).toBeNull());
+    expect(JSON.parse(chart.getAttributes().series as string)).toMatchObject([
+      { name: 'Order per month', 'data-source': 'PurchaseOrder' }, { name: 'Order lines', 'data-source': 'Customer' }]);
+  }, 20000);
+
+  it('does not offer to remove the only page', () => {
+    editor.Pages.getAll().filter((page) => page.getName() !== 'Customers').forEach((page) => editor.Pages.remove(page));
+    deleteCustomer();
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    expect(screen.getAllByText('Show it').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Remove page Customers')).toBeNull();
   });
 
   it('removes the page of a deleted class', async () => {

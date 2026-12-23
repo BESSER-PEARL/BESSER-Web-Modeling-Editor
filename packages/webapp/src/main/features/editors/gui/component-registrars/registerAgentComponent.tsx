@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { getAgentOptions } from '../diagram-helpers';
+import { findAgent, getAgentOptions } from '../diagram-helpers';
 import i18n from '@/main/shared/i18n';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
@@ -218,14 +218,12 @@ export const registerAgentComponent = (editor: any) => {
         // Define traits for the agent component
         const agentOptions = getAgentOptions();
 
-        // Keep the bound agent of a saved project. A new widget, or one whose
-        // agent was deleted or renamed, gets the first agent of the project.
+        // A new widget gets the first agent of the project. The bound agent of a saved one stays, also when it
+        // was deleted or renamed (GuiProblems reports it), unless there is only one agent it can mean.
         const existingAttrs = this.get('attributes') || {};
         const existingAgentName = existingAttrs['agent-name'];
-        const defaultAgentValue =
-          existingAgentName && agentOptions.some((o) => o.value === existingAgentName)
-            ? existingAgentName
-            : agentOptions[0]?.value ?? '';
+        const defaultAgentValue = findAgent(existingAgentName, agentOptions)
+          ?? ((agentOptions.length > 1 && existingAgentName) || agentOptions[0]?.value || existingAgentName || '');
 
         this.set('attributes', { ...existingAttrs, 'agent-name': defaultAgentValue });
 

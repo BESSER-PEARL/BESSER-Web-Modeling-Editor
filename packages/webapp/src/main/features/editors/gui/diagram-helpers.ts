@@ -643,6 +643,12 @@ export function getAgentOptions(): { value: string; label: string }[] {
     .map((d) => ({ value: d.title as string, label: d.title as string }));
 }
 
+/** The agent of the project that a chat widget names. After an import from Python a name has "_" for its spaces. */
+export const findAgent = (name: unknown, agents: { value: string }[]): string | undefined => {
+  const key = (text: unknown) => String(text ?? '').replace(/\s+/g, '_');
+  return agents.find(({ value }) => key(value) === key(name))?.value;
+};
+
 /**
  * Get methods for a specific class
  */

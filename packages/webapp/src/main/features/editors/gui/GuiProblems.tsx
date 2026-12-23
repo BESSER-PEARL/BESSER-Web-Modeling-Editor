@@ -8,12 +8,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { descendants } from './defaultScreens';
 import { nodeOf, pointLinkAt } from './navigation/pageLinks';
 import { getClassMetadata, getScreenClasses } from './diagram-helpers';
-import { listPageOf, removePage, setColumns } from './screenAdditions';
-import { checkGuiModel, lostColumns, type GuiProblem } from './utils/checkGuiModel';
+import { listPageOf, removePage } from './screenAdditions';
+import { parseSeries, type SeriesItem } from './traits/registerSeriesManagerTrait';
+import { checkGuiModel, lostInColumn, lostInFilter, OPTIONAL_FIELDS, type GuiProblem } from './utils/checkGuiModel';
+import { storeSetting } from './utils/componentSettings';
+import { formatConditions, parseConditions } from './utils/conditions';
 import { pluralize, readableLabel } from './utils/displayNames';
 import { pageRoute } from './utils/pageUtils';
 import { problemText } from './utils/problemText';
 import { defaultTableColumns } from './utils/tableColumns';
+import { readList } from './utils/traitValues';
 
 /** The pages as they are saved, with the id of every component: a saved page leaves out the ids that no rule uses. */
 const liveModel = (editor: Editor) => ({
@@ -39,6 +43,9 @@ function retitleCard(editor: Editor, card: Component, classId: string): void {
   if (list && card.parent()?.get('type') === 'link') pointLinkAt(nodeOf(card.parent()!), list);
 }
 
+const changeSeries = (component: Component, change: (series: SeriesItem) => SeriesItem): void =>
+  storeSetting(component, 'series', JSON.stringify(parseSeries(component.getAttributes().series).map(change)));
+
 /** Let what a page shows of a deleted class show another one. */
 function replaceClass(editor: Editor, page: Page, lost: string, classId: string): void {
   if (page.get('record_class' as any) === lost) page.set('record_class' as any, classId);
@@ -47,10 +54,12 @@ function replaceClass(editor: Editor, page: Page, lost: string, classId: string)
     if (source === lost) {
       component.addAttributes({ 'data-source': classId });
       component.set('data-source' as any, classId);
-      if (component.get('type') === 'table') setColumns(component, defaultTableColumns(classId));
+      if (component.get('type') === 'table') storeSetting(component, 'columns', defaultTableColumns(classId));
       if (component.get('type') === 'metric-card') retitleCard(editor, component, classId);
     }
-    if (typeof series === 'string' && series.includes(lost)) component.addAttributes({ series: series.split(lost).join(classId) });
+    if (parseSeries(series).some((one) => one['data-source'] === lost)) {
+      changeSeries(component, (one) => (one['data-source'] === lost ? { ...one, 'data-source': classId } : one));
+    }
   });
 }
 
@@ -58,27 +67,37 @@ function replaceClass(editor: Editor, page: Page, lost: string, classId: string)
 function repairSetting(editor: Editor, component: Component, setting: string, value: string): void {
   const page = editor.Pages.get(value.replace(/^page:/, ''));
   if (setting === 'data-navigate-to' && page) pointLinkAt(nodeOf(component), page);
-  // The settings of a button and a form are kept without "data-"
-  else component.set(setting.replace(/^data-/, '') as any, value);
+  // The settings of a button and a form are kept without "data-", and written as attributes by the component
+  else if (setting.startsWith('data-')) component.set(setting.slice('data-'.length) as any, value);
+  else storeSetting(component, setting, value);
 }
 
-/** Take the lost columns out of a table or record, or the whole component off the page, with the link it leaves empty. */
-function removeLost(component: Component, { missing }: GuiProblem): void {
-  const attributes = component.getAttributes();
-  const key = ['columns', 'fields'].find((name) => Array.isArray(attributes[name]));
-  if (missing === 'field' && key) {
-    const lost = lostColumns(attributes['data-source'], attributes[key]);
-    const kept = attributes[key].filter((column: object) => !lost.includes(column));
-    component.addAttributes({ [key]: kept });
-    component.set(key as any, kept);
+/** The conditions without those on a lost field. */
+const withoutField = (source: unknown, filter: string, name: string): string =>
+  (lostInFilter(source, filter).includes(name) ? formatConditions(parseConditions(filter)!.filter(({ field }) => field !== name)) : filter);
+
+/** Take out the lost column, condition or setting, or else the whole component, with the link it leaves empty. */
+function removeLost(component: Component, { setting = '', name }: GuiProblem): void {
+  const { 'data-source': source, filter, series, [setting]: stored } = component.getAttributes();
+  if (setting === 'columns' || setting === 'fields') {
+    return storeSetting(component, setting, readList(stored).filter((column) => lostInColumn(source, column) !== name));
+  }
+  if (setting === 'filter') {
+    if (filter) storeSetting(component, setting, withoutField(source, filter, name));
+    if (series) changeSeries(component, (one) => (one.filter ? { ...one, filter: withoutField(one['data-source'], one.filter, name) } : one));
     return;
   }
+  if (OPTIONAL_FIELDS.includes(setting)) return storeSetting(component, setting, '');
   const parent = component.parent();
   component.remove();
   if (parent?.get('type') === 'link' && parent.components().length === 0) parent.remove();
 }
 
-/** Says that pages name classes, fields, relations or pages that were deleted or renamed, and offers to repair them. */
+const CHOOSE: Partial<Record<GuiProblem['missing'], string>> = {
+  relation: 'editors.gui.problems.chooseRelation', page: 'editors.gui.problems.choosePage', agent: 'editors.gui.problems.chooseAgent',
+};
+
+/** Says that pages name classes, fields, relations, pages or agents that were deleted or renamed, and offers to repair them. */
 export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
   const { t } = useTranslation();
   const [problems, setProblems] = useState<GuiProblem[]>([]);
@@ -151,7 +170,7 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
                     getScreenClasses().map(({ value, label }) => ({ value, label: readableLabel(label) })),
                     (classId) => void repair((page) => replaceClass(editor, page, problem.reference!, classId), problem))}
                   {problem.choices && problem.choices.length > 0 && choice(
-                    t(problem.missing === 'page' ? 'editors.gui.problems.choosePage' : 'editors.gui.problems.chooseRelation'), problem.choices,
+                    t(CHOOSE[problem.missing]!), problem.choices,
                     (value) => void repair((page) => repairSetting(editor, componentOf(problem, page)!, problem.setting!, value), problem))}
                   <Button variant="outline" size="sm" onClick={() => show(problem)}>{t('editors.gui.problems.show')}</Button>
                   {opensNothing(problem) ? (
@@ -163,7 +182,7 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
                       {t('editors.gui.problems.remove')}
                     </Button>
                   )}
-                  {problem.isWholePage && (
+                  {problem.isWholePage && editor.Pages.getAll().length > 1 && (
                     <Button variant="outline" size="sm" onClick={() => void repair((page) => removePage(editor, page), problem)}>
                       {t('editors.gui.problems.removePage', { page: problem.page })}
                     </Button>
