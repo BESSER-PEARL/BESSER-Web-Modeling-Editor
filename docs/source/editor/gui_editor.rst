@@ -82,7 +82,7 @@ The **Pages** panel lists the pages in the order of the menu, with the address o
 
 Every page has its own copy of the menu, and the editor keeps the copies in step, personalized variants included. It treats a menu as a list of pages when the menu names at least two of them; a menu of other links is left alone. The link to the open page is marked on the canvas and in the generated app.
 
-To give all pages the same menu or footer, select it on one page and click **Use on all pages** in its settings. Personalized variants keep the one they have.
+To give all pages the same menu or footer, select it, or a link in it, on one page and click **Use on all pages** in the settings. Personalized variants keep the one they have.
 
 The page itself holds the version that is open: the base, or the variant of a user profile. The other versions are stored beside it (``besserBaseSnapshot``, ``besserPageVariants``), and opening one of them stores the former and starts a new undo history. A generated app takes the open version from the page and the others from their copies (``shared/utils/buildWebAppVersions.ts``).
 
@@ -94,6 +94,13 @@ Links
 The settings of a link start with **Goes to**: a page of the GUI, chosen from a list, or a web address. ``example.com`` becomes ``https://example.com``, and an e-mail address becomes a ``mailto:`` link. **Opens in** chooses the same or a new tab.
 
 A page that shows one record needs to know which one, so a link or a button is offered such a page only on a page of the same class: "Edit" on the page of an order opens that order. After saving, a form can open the page of the record it saved.
+
+Records and amounts
+-------------------
+
+**Fields shown** in the settings of the record details chooses which fields of the record appear.
+
+Amounts are shown in one currency for the whole app. It is chosen at any table column or metric card with the currency format.
 
 Navigation Map
 --------------
