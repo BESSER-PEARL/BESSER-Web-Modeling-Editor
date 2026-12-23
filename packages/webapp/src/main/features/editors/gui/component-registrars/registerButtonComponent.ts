@@ -3,6 +3,19 @@ import { getClassOptions, getMethodOptions, getMethodsByClassId, getTableOptions
 import i18n from '@/main/shared/i18n';
 
 /**
+ * Background and text of the "Button style" choices, in plain colours: a gradient would lie over the
+ * background colour picked in the Style panel. "Primary" follows the theme.
+ */
+export const BUTTON_STYLES: Record<string, { 'background-color': string; color: string }> = {
+  primary: { 'background-color': 'var(--ds-primary, #2563eb)', color: 'var(--ds-on-primary, #ffffff)' },
+  secondary: { 'background-color': '#4b5563', color: '#ffffff' },
+  success: { 'background-color': '#047857', color: '#ffffff' },
+  danger: { 'background-color': '#dc2626', color: '#ffffff' },
+  warning: { 'background-color': '#b45309', color: '#ffffff' },
+  info: { 'background-color': '#0e7490', color: '#ffffff' },
+};
+
+/**
  * Register enhanced button component with actions (navigation, CRUD operations)
  * @param editor - GrapesJS editor instance
  */
@@ -22,16 +35,15 @@ export const registerButtonComponent = (editor: any) => {
           display: 'inline-flex',
           'align-items': 'center',
           padding: '6px 14px',
-          background: 'linear-gradient(90deg, #2563eb 0%, #1e40af 100%)',
-          color: '#fff',
+          ...BUTTON_STYLES.primary,
           'text-decoration': 'none',
-          'border-radius': '4px',
+          'border-radius': 'var(--ds-radius, 4px)',
           'font-size': '13px',
           'font-weight': '600',
           'letter-spacing': '0.01em',
           cursor: 'pointer',
           border: 'none',
-          'box-shadow': '0 1px 4px rgba(37,99,235,0.10)',
+          'box-shadow': '0 1px 4px rgba(15,23,42,0.10)',
           transition: 'background 0.2s',
         },
         content: 'Button',
@@ -74,7 +86,8 @@ export const registerButtonComponent = (editor: any) => {
         this.on('change:action-type', this.updateTraitVisibility);
         this.on('change:confirmation-required', this.updateTraitVisibility);
         this.on('change:method-class', this.updateMethodOptions);
-        this.on('change:button-label change:button-style change:action-type change:method change:method-class change:instance-source change:entity-class change:target-screen change:confirmation-required change:confirmation-message', this.updateButton);
+        this.on('change:button-label change:action-type change:method change:method-class change:instance-source change:entity-class change:target-screen change:confirmation-required change:confirmation-message', this.updateButton);
+        this.on('change:button-style', this.applyButtonStyle);
         
         // Set up traits with proper visibility from the start
         this.updateTraitVisibility();
@@ -289,7 +302,6 @@ export const registerButtonComponent = (editor: any) => {
       },
       updateButton(this: any) {
         const label = this.get('button-label') || 'Button';
-        const buttonStyle = this.get('button-style') || 'primary';
         const actionType = this.get('action-type') || 'navigate';
         const targetScreen = this.get('target-screen') || '';
         const entityClass = this.get('entity-class') || '';
@@ -349,47 +361,11 @@ export const registerButtonComponent = (editor: any) => {
         }
         
         this.addAttributes(attrs);
-        
-        // Update styling based on button style
-        const styleColors: Record<string, {bg: string, text: string, shadow: string}> = {
-          primary: { 
-            bg: 'linear-gradient(90deg, #2563eb 0%, #1e40af 100%)', 
-            text: '#fff',
-            shadow: '0 1px 4px rgba(37,99,235,0.10)'
-          },
-          secondary: { 
-            bg: 'linear-gradient(90deg, #6b7280 0%, #4b5563 100%)', 
-            text: '#fff',
-            shadow: '0 1px 4px rgba(107,114,128,0.10)'
-          },
-          success: { 
-            bg: 'linear-gradient(90deg, #10b981 0%, #059669 100%)', 
-            text: '#fff',
-            shadow: '0 1px 4px rgba(16,185,129,0.10)'
-          },
-          danger: { 
-            bg: 'linear-gradient(90deg, #ef4444 0%, #dc2626 100%)', 
-            text: '#fff',
-            shadow: '0 1px 4px rgba(239,68,68,0.10)'
-          },
-          warning: { 
-            bg: 'linear-gradient(90deg, #f59e0b 0%, #d97706 100%)', 
-            text: '#fff',
-            shadow: '0 1px 4px rgba(245,158,11,0.10)'
-          },
-          info: { 
-            bg: 'linear-gradient(90deg, #06b6d4 0%, #0891b2 100%)', 
-            text: '#fff',
-            shadow: '0 1px 4px rgba(6,182,212,0.10)'
-          },
-        };
-        
-        const colors = styleColors[buttonStyle] || styleColors.primary;
-        this.addStyle({
-          background: colors.bg,
-          color: colors.text,
-          'box-shadow': colors.shadow,
-        });
+      },
+      // Only when another style is chosen: a colour set by hand outlives a new label or target.
+      applyButtonStyle(this: any) {
+        const { background: _gradient, 'background-image': _image, ...style } = this.getStyle();
+        this.setStyle({ ...style, ...(BUTTON_STYLES[this.get('button-style')] ?? BUTTON_STYLES.primary) });
       },
     },
     view: {
