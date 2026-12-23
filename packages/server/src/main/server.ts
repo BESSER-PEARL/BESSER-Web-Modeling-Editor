@@ -6,6 +6,7 @@ import * as Sentry from '@sentry/node';
 import { indexHtml, webappPath } from './constants';
 import { register } from './routes';
 import { securityHeaders } from './security-headers';
+import { webappFiles } from './webapp-files';
 
 const port = 8080;
 
@@ -42,7 +43,7 @@ app.use(
     sentryDsn: process.env.SENTRY_DSN,
   }),
 );
-app.use('/', express.static(webappPath));
+app.use(webappFiles(webappPath));
 app.use(bodyParser.json() as RequestHandler);
 app.use(
   bodyParser.urlencoded({
