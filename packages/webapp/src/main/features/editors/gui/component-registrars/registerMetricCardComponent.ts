@@ -4,7 +4,7 @@ import i18n from '@/main/shared/i18n';
 import { DEFAULT_VALUE_COLOR, MetricCardConfig } from '../configs/metricCardConfigs';
 import { markEndpointTrait } from '../configs/endpoint';
 import { getClassOptions } from '../diagram-helpers';
-import { getGuiCurrency } from '../setup/setupGuiCurrency';
+import { CURRENCY_CHANGED, getGuiCurrency } from '../setup/setupGuiCurrency';
 import { currencyTrait, registerCurrencyTrait } from '../traits/currencyTrait';
 import { describeBinding, findField, resolveClassId } from '../utils/chartBinding';
 import { getFieldOptions } from '../utils/fieldOptions';
@@ -38,7 +38,8 @@ export const buildMetricCardProps = (attrs: Record<string, any>, config: MetricC
  * @param config - Metric card configuration
  */
 export const registerMetricCardComponent = (editor: any, config: MetricCardConfig) => {
-  registerCurrencyTrait(editor, () =>
+  registerCurrencyTrait(editor);
+  editor.on(CURRENCY_CHANGED, () =>
     editor.Pages.getAll().forEach((page: any) =>
       page.getMainComponent().findType(config.id).forEach((card: any) => card.renderMetricCard())));
 

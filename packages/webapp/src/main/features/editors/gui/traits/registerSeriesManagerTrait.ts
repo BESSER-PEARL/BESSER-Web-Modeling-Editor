@@ -258,9 +258,10 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           dsLabel.textContent = i18n.t('editors.gui.seriesManager.dataSource');
           const dsSelect = document.createElement('select');
           dsSelect.setAttribute('data-ds-idx', idx.toString());
+          dsSelect.setAttribute('aria-label', dsLabel.textContent);
           const dsBlank = document.createElement('option');
           dsBlank.value = '';
-          dsBlank.textContent = '';
+          dsBlank.textContent = i18n.t('editors.gui.traits.chooseClass');
           dsSelect.appendChild(dsBlank);
           // Always use getClassOptions for Data Source
           let dataSourceOptions: Array<{ value: string; name: string }> = [];

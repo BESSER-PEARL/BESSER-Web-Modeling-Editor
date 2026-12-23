@@ -10,28 +10,27 @@ function currencyOptions(current: string): { value: string; label: string }[] {
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** The trait type `currency`: the one currency of the app, so it writes to the project and not to the component. */
-export function registerCurrencyTrait(editor: Editor, onChange: () => void): void {
-  editor.TraitManager.addType('currency', {
-    eventCapture: [],
-    createInput() {
-      const select = document.createElement('select');
-      const current = getGuiCurrency(editor);
-      currencyOptions(current).forEach(({ value, label }) =>
-        select.add(new Option(label, value, false, value === current)));
-      select.addEventListener('change', (event) => {
-        event.stopPropagation();
-        setGuiCurrency(editor, select.value);
-        onChange();
-      });
-      const hint = document.createElement('div');
-      hint.className = 'trait-hint';
-      hint.textContent = i18n.t('editors.gui.traits.currencyHint');
-      const el = document.createElement('div');
-      el.append(select, hint);
-      return el;
-    },
-  } as never);
+/** A select with the one currency of the app: it writes to the project and not to a component. */
+export function currencyChoice(editor: Editor): HTMLElement {
+  const select = document.createElement('select');
+  const current = getGuiCurrency(editor);
+  currencyOptions(current).forEach(({ value, label }) =>
+    select.add(new Option(label, value, false, value === current)));
+  select.addEventListener('change', (event) => {
+    event.stopPropagation();
+    setGuiCurrency(editor, select.value);
+  });
+  const hint = document.createElement('div');
+  hint.className = 'trait-hint';
+  hint.textContent = i18n.t('editors.gui.traits.currencyHint');
+  const el = document.createElement('div');
+  el.append(select, hint);
+  return el;
+}
+
+/** The trait type `currency`. */
+export function registerCurrencyTrait(editor: Editor): void {
+  editor.TraitManager.addType('currency', { eventCapture: [], createInput: () => currencyChoice(editor) } as never);
 }
 
 export const currencyTrait = () => ({ type: 'currency', name: 'currency', label: i18n.t('editors.gui.traits.currency') });

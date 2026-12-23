@@ -14,6 +14,7 @@ import { getChartConfigs } from '../configs/chartConfigs';
 import { getMetricCardConfig } from '../configs/metricCardConfigs';
 import { getTableConfig } from '../configs/tableConfig';
 import { getMethodsByClassId } from '../diagram-helpers';
+import { getGuiCurrency } from '../setup/setupGuiCurrency';
 import registerColumnsManagerTrait from '../traits/registerColumnsManagerTrait';
 import { formatsFor, formulaProblem, type TableColumn } from '../utils/columnEdits';
 import { showsOneRecord } from '../utils/recordSettings';
@@ -90,7 +91,8 @@ it('a table is as high as its rows, also one that still has the former default h
 /** The columns panel of a table, as the settings panel shows it. */
 function openPanel(table: Component) {
   let trait: any;
-  registerColumnsManagerTrait({ TraitManager: { addType: (_name: string, definition: unknown) => { trait = definition; } } } as never);
+  vi.spyOn(editor.TraitManager, 'addType').mockImplementation(((_name: string, definition: unknown) => { trait = definition; }) as never);
+  registerColumnsManagerTrait(editor);
   const el: HTMLElement = trait.createInput({ component: table });
   document.body.replaceChildren(el);
   table.on('change:columns', () => trait.onUpdate({ elInput: el }));
@@ -228,6 +230,12 @@ describe('the columns of a table', () => {
     panel.open(0);
     panel.choose('Shown as', 'currency');
     expect(columnsOf(table)[0].format).toBe('currency');
+    // The currency is the one of the app, and is chosen where the amount is
+    const redrawn = vi.spyOn(table as any, 'renderReactTable');
+    panel.choose('Currency', 'EUR');
+    expect(redrawn).toHaveBeenCalled();
+    expect(getGuiCurrency(editor)).toBe('EUR');
+    expect(columnsOf(table)[0]).not.toHaveProperty('currency');
     panel.choose('Attribute', 'a-state');
     expect(columnsOf(table)[0]).toEqual({ label: 'State', columnType: 'field', field: 'state', fieldId: 'a-state' });
   });

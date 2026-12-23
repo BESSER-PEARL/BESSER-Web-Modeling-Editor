@@ -96,6 +96,11 @@ const seriesOf = (component: Component): SeriesItem[] => JSON.parse(component.ge
 const chart = (type: string, ...series: Partial<SeriesItem>[]) => add(type, { series: JSON.stringify(series) });
 
 describe('the settings of a series', () => {
+  it('ask for a class while the chart has none', () => {
+    const { select } = panel(chart('pie-chart', { name: 'Series 1', data: [] }), 'series-manager');
+    expect(select('Data Source').selectedOptions[0].text).toBe('Choose a class');
+  });
+
   it('offer the fields of related records as labels and only numbers as values', () => {
     const { labels } = panel(chart('bar-chart', ORDERS), 'series-manager');
     expect(labels('Label Field')).toEqual(

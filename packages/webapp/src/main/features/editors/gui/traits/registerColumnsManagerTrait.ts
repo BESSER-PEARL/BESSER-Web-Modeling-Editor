@@ -7,6 +7,7 @@ import {
   withField, withLookupField, withPath, withType,
 } from '../utils/columnEdits';
 import { readableLabel } from '../utils/displayNames';
+import { currencyChoice } from './currencyTrait';
 
 const t = (key: string, values?: Record<string, unknown>) => i18n.t(`editors.gui.columnsManager.${key}`, values);
 
@@ -50,7 +51,7 @@ class ColumnsPanel {
   private open: number | null = null;
   private typing = false;
 
-  constructor(private component: Component) {
+  constructor(private editor: Editor, private component: Component) {
     this.render();
   }
 
@@ -192,6 +193,9 @@ class ColumnsPanel {
         (value) => this.change(index, ({ format: _old, ...rest }) =>
           (value === 'auto' ? rest : { ...rest, format: value as TableColumn['format'] })),
       )));
+      if (column.format === 'currency') {
+        details.append(labelled(i18n.t('editors.gui.traits.currency'), currencyChoice(this.editor)));
+      }
     }
 
     const moves = element('div', 'column-moves');
@@ -292,7 +296,7 @@ export default function registerColumnsManagerTrait(editor: Editor): void {
     // The panel stores the columns itself; without this GrapesJS would store the text of the box that changed.
     eventCapture: [],
     createInput({ component }: { component: Component }) {
-      const panel = new ColumnsPanel(component);
+      const panel = new ColumnsPanel(editor, component);
       panels.set(panel.el, panel);
       component.on('change:data-source', panel.render);
       return panel.el;

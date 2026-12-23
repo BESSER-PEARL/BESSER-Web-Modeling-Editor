@@ -4,7 +4,7 @@ import type { Component, Editor } from 'grapesjs';
 import { TableConfig } from '../configs/tableConfig';
 import { descendants } from '../defaultScreens';
 import { getClassMetadata, getEnumerationValues, isAbstractClass } from '../diagram-helpers';
-import { getGuiCurrency } from '../setup/setupGuiCurrency';
+import { CURRENCY_CHANGED, getGuiCurrency } from '../setup/setupGuiCurrency';
 import { columnsFit, readColumns, shownAttribute, type TableColumn } from '../utils/columnEdits';
 import { readableLabel } from '../utils/displayNames';
 import { bindTraits, offerRecordChoices, showsOneRecord } from '../utils/recordSettings';
@@ -127,6 +127,9 @@ export const registerTableComponent = (editor: Editor, config: TableConfig) => {
       }
     },
   });
+
+  editor.on(CURRENCY_CHANGED, () => editor.Pages.getAll().forEach((page) =>
+    page.getMainComponent().findType(config.id).forEach((table: any) => table.renderReactTable())));
 
   editor.on('component:selected', (component: Component) => {
     if (component?.get('type') !== config.id) return;
