@@ -67,14 +67,23 @@ export function removeComponent(components: AgentComponents, id: string): AgentC
   return next;
 }
 
-/** `current` with the component `id` of `before`, and what it owns, back in its old place. */
-export function restoreComponent(current: AgentComponents, before: AgentComponents, id: string): AgentComponents {
-  const next: AgentComponents = {};
-  for (const [key, component] of Object.entries(before)) {
-    if (key in current) next[key] = current[key];
-    else if (key === id || component.owner === id) next[key] = component;
+/** `order` with the ids of `ids` that it lacks, each behind the one it follows there. */
+export function mergeOrder(order: string[], ids: string[]): string[] {
+  const next = [...order];
+  ids.forEach((id, i) => {
+    if (!next.includes(id)) next.splice(i > 0 ? next.indexOf(ids[i - 1]) + 1 : next.length, 0, id);
+  });
+  return next;
+}
+
+/** `ids` with those of `back` it lacks, each in front of the first one that `order` has behind it. */
+export function putBack(ids: string[], back: string[], order: string[]): string[] {
+  const next = [...ids];
+  for (const id of back.filter((entry) => !ids.includes(entry))) {
+    const place = next.findIndex((other) => order.indexOf(other) > order.indexOf(id));
+    next.splice(place < 0 ? next.length : place, 0, id);
   }
-  return { ...next, ...current };
+  return next;
 }
 
 export function intentBodyIds(intent: UMLModelComponent): string[] {

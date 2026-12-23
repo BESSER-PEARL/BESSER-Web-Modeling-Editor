@@ -118,7 +118,8 @@ describe('intent removal', () => {
     const after = stored(project.id);
     expect(after.components).toEqual(before.components);
     expect(Object.keys(after.components)).toEqual(Object.keys(before.components));
-    expect(new Set(after.edges)).toEqual(new Set(before.edges));
+    // The runtime tries transitions in this order.
+    expect(after.edges).toEqual(before.edges);
 
     // A second click while the notice fades out adds nothing.
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -150,6 +151,41 @@ describe('intent removal', () => {
     const { components, edges } = stored(project.id);
     expect([components.i1.name, components.i2.name]).toEqual(['Greeting', 'Bye']);
     expect(edges.find((e: any) => e.id === 't2').data.predefined.intentName).toBe('Bye');
+  });
+
+  it.each([[0, 1], [1, 0]])('restores the order after two removals, undone as %i then %i', async (first, second) => {
+    const project = seedStates();
+    const before = stored(project.id);
+    const { result } = openStore();
+    act(() => result.current.removeComponent('i1'));
+    act(() => result.current.removeComponent('i2'));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(2));
+    const notices = screen.getAllByRole('button', { name: 'Undo' });
+    fireEvent.click(notices[first]);
+    fireEvent.click(notices[second]);
+    const after = stored(project.id);
+    expect(after.edges).toEqual(before.edges);
+    expect(Object.keys(after.components)).toEqual(Object.keys(before.components));
+  });
+
+  it('does not write into another agent diagram', async () => {
+    const project = seedStates();
+    const { result, rerender } = openStore();
+    act(() => result.current.removeComponent('i1'));
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+
+    const switched = ProjectStorageRepository.loadProject(project.id)! as any;
+    const other = structuredClone(switched.diagrams.AgentDiagram[0]);
+    Object.assign(other, { id: 'other' });
+    Object.assign(other.model, { edges: [], components: {} });
+    switched.diagrams.AgentDiagram.push(other);
+    switched.currentDiagramIndices.AgentDiagram = 1;
+    ProjectStorageRepository.saveProject(switched);
+    Object.assign(mockState, { project: switched, activeDiagram: other });
+    rerender();
+    fireEvent.click(undo);
+    expect(stored(project.id).components).toEqual({});
+    expect(stored(project.id).edges).toEqual([]);
   });
 
   // The canvas would not show an undo of its stored model, and would save over it.

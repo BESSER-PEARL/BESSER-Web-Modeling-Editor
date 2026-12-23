@@ -26,7 +26,8 @@ import {
   removeComponent,
   renameIntentInTransitions,
   removeIntentBody,
-  restoreComponent,
+  mergeOrder,
+  putBack,
   stripBounds,
 } from '../agentComponentModel';
 import { dismissUndoToasts, showTransitionsRemoved } from '../ui/transitionsRemovedToast';
@@ -41,15 +42,15 @@ const EMPTY_SQL_DATABASE: SqlDatabaseEntry = {
   password: '',
 };
 
-/** `model` with the `removed` transitions again, but for one that is back already or whose state is gone by now. */
-function restoreTransitions<M extends { edges?: unknown[] }>(model: M, removed: unknown[]): M {
+/** `model` with the `removed` transitions back in their place; the runtime tries them in this order. */
+function restoreTransitions<M extends { edges?: unknown[] }>(model: M, removed: unknown[], order: string[]): M {
   const { nodes, edges } = model as unknown as UMLModel;
   const states = new Set(nodes.map((node) => node.id));
-  const present = new Set(edges.map((edge) => edge.id));
-  const usable = (removed as UMLModel['edges']).filter(
-    (edge) => states.has(edge.source) && states.has(edge.target) && !present.has(edge.id),
-  );
-  return { ...model, edges: [...edges, ...usable] };
+  // Not one whose state is gone by now.
+  const usable = (removed as UMLModel['edges']).filter((edge) => states.has(edge.source) && states.has(edge.target));
+  const byId = new Map([...usable, ...edges].map((edge) => [edge.id, edge]));
+  const ids = putBack(edges.map((edge) => edge.id), usable.map((edge) => edge.id), order);
+  return { ...model, edges: ids.map((id) => byId.get(id)) };
 }
 
 /**
@@ -114,9 +115,11 @@ export function useAgentComponentsStore() {
       updater: (current: AgentComponents) => AgentComponents,
       // Optional same-write change to the rest of the model, given the components before the update.
       transformModel?: <M extends { edges?: unknown[] }>(model: M, before: AgentComponents) => M,
+      // Write only while the diagram with this id is the active one.
+      onlyIn?: string,
     ) => {
       const diagram = loadLatestDiagram();
-      if (!project || !diagram) return;
+      if (!project || !diagram || (onlyIn && diagram.id !== onlyIn)) return;
       const baseModel = normalizeStoredAgentModel(diagram);
       const before = getAgentComponents(diagram);
       const next = stripBounds(updater({ ...before }));
@@ -220,8 +223,17 @@ export function useAgentComponentsStore() {
 
   // The canvas keeps its own copy of the model, so an undo is offered only while this page
   // shows the diagram it belongs to.
+  const diagramId = activeDiagram?.id;
   const undoToasts = React.useRef<Id[]>([]);
-  React.useEffect(() => () => dismissUndoToasts(undoToasts.current.splice(0)), [activeDiagram?.id]);
+  // Component and transition ids in the order they had, also those removed since.
+  const order = React.useRef<string[]>([]);
+  React.useEffect(
+    () => () => {
+      dismissUndoToasts(undoToasts.current.splice(0));
+      order.current = [];
+    },
+    [diagramId],
+  );
 
   /**
    * Remove a component (and what it owns). Removing the default LLM clears the default;
@@ -237,13 +249,20 @@ export function useAgentComponentsStore() {
             { ...model, components: before },
             { ...model, components: removeComponent(before, id) },
           );
+          const edges = (model.edges ?? []) as UMLModel['edges'];
+          order.current = mergeOrder(order.current, [...Object.keys(before), ...edges.map((edge) => edge.id)]);
           if (dropped.length > 0) {
             const kept = new Set(next.edges);
-            const removed = (model.edges ?? []).filter((edge) => !kept.has(edge));
+            const removed = edges.filter((edge) => !kept.has(edge));
+            const own = Object.keys(before).filter((key) => key === id || before[key].owner === id);
             const undo = () =>
               writeComponents(
-                (current) => restoreComponent(current, before, id),
-                (latest) => restoreTransitions(latest, removed),
+                (current) => {
+                  const all = { ...before, ...current };
+                  return Object.fromEntries(putBack(Object.keys(current), own, order.current).map((key) => [key, all[key]]));
+                },
+                (latest) => restoreTransitions(latest, removed, order.current),
+                diagramId,
               );
             undoToasts.current.push(showTransitionsRemoved(dropped, undo));
           }
@@ -255,7 +274,7 @@ export function useAgentComponentsStore() {
         writeConfig((config) => ({ ...config, default_llm_name: '' }));
       }
     },
-    [components, defaultLlmName, writeComponents, writeConfig],
+    [components, defaultLlmName, diagramId, writeComponents, writeConfig],
   );
 
   const setDefaultLlm = useCallback(
