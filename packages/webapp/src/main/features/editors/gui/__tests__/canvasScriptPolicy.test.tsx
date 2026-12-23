@@ -9,6 +9,7 @@ import { Provider } from 'react-redux';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { store } from '../../../../app/store/store';
+// eslint-disable-next-line no-restricted-imports -- the feature exports only its panel, which lazy-loads this editor
 import { AgentGUIEditor } from '../../../agent-components/AgentGUIEditor';
 import { GraphicalUIEditor } from '../GraphicalUIEditor';
 

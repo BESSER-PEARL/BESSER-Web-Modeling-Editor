@@ -9,7 +9,7 @@ import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
 import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
-import { registerAllComponents } from './registerAllComponents';
+import { CANVAS_FRAME_CONTENT, registerAllComponents } from './registerAllComponents';
 import { ensureDesignSystemStyles } from './designSystem';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
@@ -19,7 +19,6 @@ import { validateDiagram } from '../../../shared/services/validation/validateDia
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import { resolveAppName } from './utils/appName';
-import { CANVAS_FRAME_CONTENT } from './utils/canvasFrame';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import grapesjsLocaleLb from './i18n/grapesjsLocaleLb';

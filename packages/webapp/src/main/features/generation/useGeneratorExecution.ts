@@ -78,7 +78,7 @@ import {
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
-import { isPlainOrAbstractClassNode } from '../editors/gui/diagram-helpers';
+import { isPlainOrAbstractClassNode } from '../editors';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
