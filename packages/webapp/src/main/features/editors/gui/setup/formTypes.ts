@@ -70,6 +70,14 @@ function blockOf({ name, type, isEnd, isMany }: FormField): string {
   return /e_?mail$/i.test(name) ? 'email' : 'text';
 }
 
+/** The input for a field of a class. */
+export const inputFor = (field: FormField) => ({
+  type: `gui-input-${blockOf(field)}`,
+  'field-name': field.name,
+  'input-label': readableLabel(field.name),
+  required: field.isRequired,
+});
+
 /** Add an input for everything a new record of the form's class can hold and the form does not show yet. */
 export function addMissingFields(form: Component): Component[] {
   const classId = form.getAttributes()['data-source'];
@@ -81,12 +89,7 @@ export function addMissingFields(form: Component): Component[] {
   });
   const fields = getFormFields(classId)
     .filter(({ name, isUsual }) => isUsual && !shown.has(name))
-    .map((field) => ({
-      type: `gui-input-${blockOf(field)}`,
-      'field-name': field.name,
-      'input-label': readableLabel(field.name),
-      required: field.isRequired,
-    }));
+    .map(inputFor);
   const row = submitRow(form);
   return form.append(fields, row ? { at: row.index() } : {});
 }

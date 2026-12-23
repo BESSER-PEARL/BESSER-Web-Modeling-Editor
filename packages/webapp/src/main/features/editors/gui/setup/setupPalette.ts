@@ -83,7 +83,9 @@ function mainPart(page: Component): Component | undefined {
  * at the end of the page's content. The new element is selected and scrolled into view.
  */
 export function addBlockToPage(block: Block, editor: Editor): void {
-  const content = block.getContent() as any;
+  const made = block.getContent() as any;
+  // The content of a dashboard is made from the class diagram when it is added
+  const content = typeof made === 'function' ? made() : made;
   const page = editor.getWrapper();
   if (!page || !content) return;
   const accepts = (target: Component, at?: number) => editor.Components.canMove(target, content, at).result;

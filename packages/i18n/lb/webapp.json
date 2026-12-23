@@ -599,7 +599,7 @@
         "skipped": "Gëtt iwwersprongen"
       },
       "noClassesHint": "Setzt op d'mannst eng Klass derbäi: d'Schiermer an d'Daten vun der App kommen aus Äre Klassen.",
-      "createsScreensHint": "Nach keng Schiermer. Aus Ärem Klassendiagramm gëtt eng Säit pro Klass erstallt.",
+      "createsScreensHint": "Nach keng Schiermer. Aus Ärem Klassendiagramm ginn eng Iwwersiicht an Säite fir Är Klassen erstallt.",
       "noScreensHint": "Nach keng Schiermer. D'Web-App brauch op d'mannst eng Säit mat Inhalt.",
       "openClassEditor": "De Klassen-Editor opmaachen",
       "createScreensAndGenerate": "Schiermer erstellen a generéieren",
@@ -3218,8 +3218,66 @@
       "downloadJson": "JSON eroflueden",
       "projectJson": "Projet-JSON",
       "autoGenerateTitle": "GUI automatesch aus dem Klassendiagramm generéieren",
-      "generateGui": "GUI generéieren",
-      "guiGeneratedSuccess": "GUI erfollegräich generéiert! Säiten, Tabellen a Methode-Knäppercher fir all Klassen erstallt.",
+      "generateScreens": {
+        "title": {
+          "create": "Ecranen aus Äre Klassen erstellen",
+          "add": "Ecranen fir nei Klassen dobäisetzen",
+          "fill": "Dës Säit fëllen",
+          "none": "Keng Klassen ze weisen"
+        },
+        "intro": {
+          "create": "Dir kritt eng Startsäit mat Zuelen a fir all gewielte Klass eng Tabell an eng Säit fir een Datesaz. D'Deeler vun enger Klass stinn op der Säit vun hirem Datesaz.",
+          "add": "Wielt, wat dobäikomme soll. Är Säite bleiwen, wéi se sinn.",
+          "fill": "Wielt d'Klass, där hir Datesätz dës Säit oplëscht. Är aner Säite bleiwen, wéi se sinn.",
+          "none": "Setzt fir d'éischt am Klasseneditor eng Klass mat Attributer dobäi. Eng abstrakt Klass huet keng eegen Datesätz, dofir kréien hir Ënnerklassen d'Säiten."
+        },
+        "upToDate": "Är Säite weisen all Klass vum Klassendiagramm mat alle Felder.",
+        "groups": {
+          "screens": "Klassen",
+          "record": "Eng Säit fir een Datesaz opzemaachen",
+          "related": "Zesummenhängend Datesätz",
+          "columns": "Nei Felder an Tabellen"
+        },
+        "partOf": "Deel vu(n) {{names}}: steet op der Säit vum Datesaz",
+        "isLink": "Verbënnt zwou Klassen: steet bei hiren Datesätz",
+        "class": "Klass",
+        "replaceHint": "Léiwer nei ufänken? Déi aktuell Säite bleiwen erhalen, bis Dir dësen Tab zoumaacht, an Dir kënnt se zréckhuelen.",
+        "replace_one": "D'Säit duerch nei Ecranen ersetzen",
+        "replace_other": "All {{count}} Säiten duerch nei Ecranen ersetzen",
+        "restore": "Déi fréier Ecranen zréckhuelen",
+        "restored": "Déi fréier Ecranen sinn erëm do.",
+        "confirm": {
+          "create": "Ecranen erstellen",
+          "add": "Dobäisetzen",
+          "fill": "Säit fëllen"
+        },
+        "created_one": "1 Säit erstallt.",
+        "created_other": "{{count}} Säiten erstallt.",
+        "added": "Dobäigesat: {{names}}.",
+        "updated": "Är Säite sinn aktualiséiert.",
+        "filled": "{{name}} weist elo d'Datesäz vu {{className}}.",
+        "withoutMenu": "Dës Säiten hu kee Menü, verlinkt déi nei Säiten do selwer: {{names}}.",
+        "noClassToShow": "Keng Klass huet Datesätz ze weisen. Gitt enger Klass Attributer oder enger abstrakter Klass eng Ënnerklass."
+      },
+      "problems": {
+        "component": "eng Komponent",
+        "pageClass": "D'Säit {{page}} mécht en Datesaz vun enger geläschter Klass op.",
+        "class": "Säit {{page}}: {{widget}} weist eng geläschte Klass.",
+        "field": "Säit {{page}}: {{widget}} benotzt d'Feld „{{name}}“, dat et net méi gëtt.",
+        "someField": "Säit {{page}}: {{widget}} benotzt e Feld, dat et net méi gëtt.",
+        "method": "Säit {{page}}: De Knäppchen {{widget}} féiert eng geläscht Method aus.",
+        "notice_one": "1 Astellung op Äre Säiten huet hir Klass oder hiert Feld verluer",
+        "notice_other": "{{count}} Astellungen op Äre Säiten hunn hir Klass oder hiert Feld verluer",
+        "review": "Nokucken",
+        "title": "Astellungen ouni Klass oder Feld",
+        "intro": "De Klassendiagramm gouf geännert, nodeems dës Säiten entstane sinn. An der generéierter App bleiwen dës Deeler eidel.",
+        "chooseClass": "Eng aner Klass wielen",
+        "show": "Weisen",
+        "remove": "Ewechhuelen",
+        "removePage": "Säit {{page}} ewechhuelen",
+        "andMore_one": "an 1 weidert",
+        "andMore_other": "an {{count}} weiderer"
+      },
       "noActiveProject": "Keen aktive Projet fonnt.",
       "noClassDiagramFound": "Kee Klassendiagramm fonnt. Erstellt wannechgelift fir d'éischt ee Klassendiagramm.",
       "qualityCheckFailed": "Klassendiagramm-Qualitéitscheck feelgeschloen",

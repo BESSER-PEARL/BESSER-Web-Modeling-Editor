@@ -4,8 +4,8 @@ import type { Editor } from 'grapesjs';
 import { toast } from 'react-toastify';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import '../../../shared/styles/grapesjs-styles.css';
-import { getClassOptions, getAttributeOptionsByClassId, getClassMetadata } from './diagram-helpers';
-import { GuiEmptyState, pluralize } from './GuiEmptyState';
+import { getClassOptions, getAttributeOptionsByClassId, getClassMetadata, getScreenClasses } from './diagram-helpers';
+import { GuiEmptyState } from './GuiEmptyState';
 import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
@@ -31,13 +31,18 @@ import { nameFormParts } from './setup/formTypes';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { downloadFile } from '../../../shared/utils/download';
-import { globalAlert, globalConfirm } from '../../../shared/services/confirm/globalConfirm';
+import { globalAlert } from '../../../shared/services/confirm/globalConfirm';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import { buildDefaultScreens } from './defaultScreens';
-import { appDisplayName } from './utils/displayNames';
+import { applyAdditions, fillPage, hasContent } from './screenAdditions';
+import { canRestoreScreens, keepScreens, restoreScreens } from './screensBackup';
+import { GuiProblems } from './GuiProblems';
+import { followRenames } from './followRenames';
+import { GenerateScreensDialog, type ScreensRequest } from './GenerateScreensDialog';
+import { appDisplayName, pluralize, readableLabel } from './utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
@@ -92,6 +97,9 @@ export const GraphicalUIEditor: React.FC = () => {
   const [isDraggingBlock, setIsDraggingBlock] = useState(false);
   const [canvasEl, setCanvasEl] = useState<HTMLElement | null>(null);
   const [isNavigationMapOpen, setIsNavigationMapOpen] = useState(false);
+  const [isEditorLoaded, setIsEditorLoaded] = useState(false);
+  /** Opened by the wand button, or for the empty page that is open. */
+  const [screensDialog, setScreensDialog] = useState<'all' | 'open-page' | null>(null);
   const dispatch = useAppDispatch();
   const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -146,6 +154,8 @@ export const GraphicalUIEditor: React.FC = () => {
           track('editor_action', { editor: 'gui', action: 'navigation_map_opened', pages_count: editor.Pages.getAll().length });
         },
       });
+
+      editor.Commands.add('auto-generate-gui', { run: () => setScreensDialog('all') });
 
       const handleAssistantAutoGenerate = async () => {
         try {
@@ -322,6 +332,8 @@ export const GraphicalUIEditor: React.FC = () => {
       editor.on('load', () => {
         ensureDesignSystemStyles(editor);
         listEmbeddedImages(editor);
+        followRenames(editor);
+        setIsEditorLoaded(true);
       });
 
       // Store cleanup so the synchronous teardown can call it
@@ -396,8 +408,10 @@ export const GraphicalUIEditor: React.FC = () => {
     // Synchronous cleanup returned to React
     return () => {
       cancelled = true;
-      // The map reads this editor instance, which is about to be destroyed.
+      // The map, the dialog and the notice read this editor instance, which is about to be destroyed.
       setIsNavigationMapOpen(false);
+      setScreensDialog(null);
+      setIsEditorLoaded(false);
       if (cleanupFn) cleanupFn();
     };
     // `lang` is a dependency so switching language remounts the editor and every
@@ -443,7 +457,7 @@ export const GraphicalUIEditor: React.FC = () => {
         createPortal(
           <GuiEmptyState
             classes={emptyStateClasses}
-            onGenerate={() => editorRef.current?.runCommand('auto-generate-gui')}
+            onGenerate={() => setScreensDialog('open-page')}
             onOpenBlocks={openBlocksPanel}
             onDescribe={describeScreen}
             onAddClasses={() => void dispatch(switchDiagramTypeThunk({ diagramType: 'ClassDiagram' }))}
@@ -455,6 +469,16 @@ export const GraphicalUIEditor: React.FC = () => {
         open={isNavigationMapOpen}
         onOpenChange={setIsNavigationMapOpen}
       />
+      {isEditorLoaded && editorRef.current && <GuiProblems editor={editorRef.current} />}
+      {screensDialog && editorRef.current && (
+        <GenerateScreensDialog
+          editor={editorRef.current}
+          fillOpenPage={screensDialog === 'open-page'}
+          canRestore={canRestoreScreens()}
+          onClose={() => setScreensDialog(null)}
+          onRequest={(request) => void runScreensRequest(editorRef.current!, request)}
+        />
+      )}
       {/* Save-status badge — the only user-visible confirmation that edits
           persist. Driven by the storage listeners above; pointer-events-none
           so it never blocks canvas interaction. */}
@@ -1084,34 +1108,40 @@ function addAutoGenerateGUIButton(editor: Editor) {
     }
 
   });
-
-  editor.Commands.add('auto-generate-gui', {
-    async run(editor: Editor) {
-      if (hasPageContent(editor)) {
-        const confirmed = await globalConfirm({
-          title: i18n.t('editors.gui.autoGenerateTitle'),
-          description: i18n.t('editors.gui.autoGenerateReplace'),
-          confirmLabel: i18n.t('editors.gui.generateGui'),
-          variant: 'danger',
-        });
-        if (!confirmed) return;
-      }
-      await generatePagesFromClasses(editor);
-    },
-  });
 }
 
-/** Whether generating would throw work away: an element or a personalized version on any page. */
-export const hasPageContent = (editor: Editor): boolean =>
-  editor.Pages.getAll().some(
-    (page) => page.getMainComponent().components().length > 0 || Boolean(page.get('besserPageVariants' as any)),
-  );
-
-async function generatePagesFromClasses(editor: Editor) {
+/** Do what the user asked for in the dialog of the wand button, and say what came of it. */
+async function runScreensRequest(editor: Editor, request: ScreensRequest) {
+  const restore = { label: i18n.t('editors.gui.generateScreens.restore'), run: () => runScreensRequest(editor, { kind: 'restore' }) };
   try {
-    const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
+    if (request.kind === 'restore') {
+      await restoreScreens(editor);
+      toast.success(i18n.t('editors.gui.generateScreens.restored'));
+      return;
+    }
+    let message = '';
+    let isReplaced = false;
+    const pagesCount = await changeScreensFromClassDiagram(editor, async (appName) => {
+      if (request.kind === 'create') {
+        isReplaced = editor.Pages.getAll().some(hasContent);
+        const count = await replaceScreens(editor, appName, request.classIds);
+        message = i18n.t('editors.gui.generateScreens.created', { count });
+        return count;
+      }
+      if (request.kind === 'fill') {
+        await fillPage(editor, request.page, request.classId);
+        message = i18n.t('editors.gui.generateScreens.filled', {
+          name: request.page.getName(), className: readableLabel(getClassMetadata(request.classId)?.name ?? ''),
+        });
+        return 1;
+      }
+      const { added, pagesWithoutMenu } = await applyAdditions(editor, request.additions);
+      message = added.length > 0 ? i18n.t('editors.gui.generateScreens.added', { names: added.join(', ') }) : i18n.t('editors.gui.generateScreens.updated');
+      if (pagesWithoutMenu.length > 0) message += ` ${i18n.t('editors.gui.generateScreens.withoutMenu', { names: pagesWithoutMenu.join(', ') })}`;
+      return added.length;
+    });
     track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'manual' });
-    toast.success(i18n.t('editors.gui.guiGeneratedSuccess'));
+    toast.success(<ActionToast message={message} action={isReplaced ? restore : undefined} />);
   } catch (error) {
     console.error('[Auto-Generate] Error:', error);
     trackFailure('editor_action_failed', error, {
@@ -1119,11 +1149,37 @@ async function generatePagesFromClasses(editor: Editor) {
       action: 'generate_from_classes',
       reason: generationFailureReason(error),
     });
-    // An invalid class diagram already shows its errors in a dialog.
+    // An invalid class diagram already shows its errors in a modal.
     if (!(error instanceof ClassDiagramInvalidError)) {
       reportError(i18n.t('editors.gui.errorGeneratingGui', { message: (error as Error).message }), { error });
     }
   }
+}
+
+const ActionToast: React.FC<{ message: string; action?: { label: string; run: () => void }; closeToast?: () => void }> = ({
+  message, action, closeToast,
+}) => (
+  <div className="flex flex-col items-start gap-1">
+    <span>{message}</span>
+    {action && (
+      <button
+        type="button"
+        className="text-sm font-medium text-brand-dark underline-offset-2 hover:underline dark:text-brand-light"
+        onClick={() => {
+          closeToast?.();
+          action.run();
+        }}
+      >
+        {action.label}
+      </button>
+    )}
+  </div>
+);
+
+/** Replace all pages by the default screens; those there were can be restored. */
+async function replaceScreens(editor: Editor, appName: string, classIds?: string[]): Promise<number> {
+  if (editor.Pages.getAll().some(hasContent)) keepScreens(editor);
+  return buildDefaultScreens(editor, appName, classIds);
 }
 
 /** Thrown once the class diagram failed validation; its errors are already shown in a dialog. */
@@ -1137,11 +1193,12 @@ class ClassDiagramInvalidError extends Error {
 const generationFailureReason = (error: unknown): string =>
   error instanceof ClassDiagramInvalidError ? 'validation' : 'exception';
 
-/**
- * Auto-generate GUI pages and components from the class diagram.
- * Resolves to the number of pages created.
- */
-export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> {
+/** Replace the pages by the default screens of the class diagram. Resolves to the number of pages created. */
+export const autoGenerateGUIFromClassDiagram = (editor: Editor): Promise<number> =>
+  changeScreensFromClassDiagram(editor, (appName) => replaceScreens(editor, appName));
+
+/** Check the class diagram, then let `change` make pages from it for the app called `appName`. */
+async function changeScreensFromClassDiagram(editor: Editor, change: (appName: string) => Promise<number>): Promise<number> {
   // Get class diagram model for validation
   const project = ProjectStorageRepository.getCurrentProject();
   if (!project) {
@@ -1170,18 +1227,21 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
     throw new ClassDiagramInvalidError();
   }
 
-  // Get all classes from the class diagram
-  const classes = getClassOptions();
-
-  if (classes.length === 0) {
+  if (getClassOptions().length === 0) {
     throw new Error(i18n.t('editors.gui.noClassesFound'));
+  }
+  if (getScreenClasses().length === 0) {
+    throw new Error(i18n.t('editors.gui.generateScreens.noClassToShow'));
   }
 
   // From clearing the pages to the last save, the GUI generator's saves are one run in the project trace.
   const traceRecorder = guiTraceRecorderOf(editor);
   traceRecorder.beginDerivation();
   try {
-    return await buildDefaultScreens(editor, classes, appDisplayName(project.name, classDiagramData?.title));
+    const pagesCount = await change(appDisplayName(project.name, classDiagramData?.title));
+    // The new fields get the ids of their attributes
+    followRenames(editor);
+    return pagesCount;
   } finally {
     traceRecorder.endDerivation();
   }

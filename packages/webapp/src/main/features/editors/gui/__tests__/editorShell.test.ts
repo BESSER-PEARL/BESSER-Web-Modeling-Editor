@@ -2,10 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import grapesjs, { type Editor } from 'grapesjs';
 import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
-import { hasPageContent, setupDataBindingTraits } from '../GraphicalUIEditor';
+import { setupDataBindingTraits } from '../GraphicalUIEditor';
 import { registerAgentComponent } from '../component-registrars/registerAgentComponent';
 import * as diagramHelpers from '../diagram-helpers';
 import { registerButtonComponent } from '../component-registrars/registerButtonComponent';
+import { hasContent } from '../screenAdditions';
 import { registerLayoutComponents } from '../component-registrars/registerLayoutComponents';
 import { setupLayoutBlocks } from '../setup/setupLayoutBlocks';
 import { setupInputBlocks } from '../setup/setupInputBlocks';
@@ -161,9 +162,9 @@ describe('page bin', () => {
 });
 
 it('sees whether generating pages would throw work away', () => {
-  expect(hasPageContent(editor)).toBe(false);
+  expect(editor.Pages.getAll().some(hasContent)).toBe(false);
   editor.Pages.add({ id: 'two', component: '<p>Hello</p>' });
-  expect(hasPageContent(editor)).toBe(true);
+  expect(editor.Pages.getAll().some(hasContent)).toBe(true);
 });
 
 describe('Blocks panel', () => {
@@ -193,6 +194,11 @@ describe('Blocks panel', () => {
     addBlockToPage(editor.Blocks.get('divider'), editor);
     expect(editor.getWrapper()!.components().map((c: any) => c.get('tagName'))).toEqual(['p', 'hr', 'p']);
     expect(editor.getSelected()!.get('tagName')).toBe('hr');
+  });
+
+  it('adds a block that is made from the class diagram', () => {
+    addBlockToPage(editor.Blocks.get('kpi-row'), editor);
+    expect(editor.getHtml()).toContain('ds-grid-3');
   });
 
   it('adds it to the content of a default screen when nothing is selected', () => {

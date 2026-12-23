@@ -27,7 +27,8 @@ const buildTableProps = (attrs: Record<string, any>, config: TableConfig, curren
   const rowsPerPage = Number(attrs['rows-per-page']);
 
   return {
-    title: attrs['chart-title'] || config.defaultTitle,
+    // An emptied title is no title
+    title: attrs['chart-title'] ?? config.defaultTitle,
     color: attrs['chart-color'] === OLD_DEFAULT_COLOR ? undefined : attrs['chart-color'] || undefined,
     showHeader: isOn(attrs['show-header'], true),
     striped: isOn(attrs['striped-rows']),

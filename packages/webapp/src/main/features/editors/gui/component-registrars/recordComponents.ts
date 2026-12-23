@@ -9,6 +9,29 @@ export function offerClasses(component: Component): void {
   component.getTrait('data-source')?.set('options', options);
 }
 
+// The look of RecordDetails.css in the generated app
+const CARD = 'padding: 24px; background: var(--ds-surface, #ffffff); color: var(--ds-text, #0f172a);'
+  + ' border: 1px solid var(--ds-border, #e2e8f0); border-radius: var(--ds-radius, 8px);';
+const GRID = 'display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 20px 24px; margin: 0;';
+
+const element = (tagName: string, style: string, content: string | Node[]): HTMLElement => {
+  const el = document.createElement(tagName);
+  el.style.cssText = style;
+  el.append(...(typeof content === 'string' ? [content] : content));
+  return el;
+};
+
+/** The details of a record with sample values, laid out as in the generated app. */
+export function renderSampleRecord(el: HTMLElement, title: string, fields: string[]): void {
+  el.replaceChildren(element('div', CARD, [
+    element('h2', 'margin: 0 0 20px; font-size: 22px; line-height: 1.3;', `${title} 1`),
+    element('dl', GRID, fields.map((field) => element('div', '', [
+      element('dt', 'margin-bottom: 4px; font-size: 13px; color: var(--ds-muted, #64748b);', field),
+      element('dd', 'margin: 0; font-size: 15px;', `${field} 1`),
+    ]))),
+  ]));
+}
+
 /** What the canvas shows for a component that shows records: its name, its class and the names of its fields. */
 export function renderRecordPlaceholder(
   el: HTMLElement,

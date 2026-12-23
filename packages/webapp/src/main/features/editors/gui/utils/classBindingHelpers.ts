@@ -14,6 +14,8 @@ export interface AttributeMetadata {
   isString: boolean;
   /** Identifies a record. */
   isId: boolean;
+  /** Tells records apart for the people who use them (an order number). */
+  isExternalId: boolean;
   /** May be left empty. */
   isOptional: boolean;
   /** As typed in the class diagram; undefined without one. */
@@ -43,7 +45,10 @@ export interface EndMetadata {
 export interface ClassMetadata {
   id: string;
   name: string;
+  /** The class's own, then the inherited ones. */
   attributes: AttributeMetadata[];
+  /** Ids of the inherited ones, those of the topmost class first. */
+  inheritedIds: string[];
 }
 
 /**

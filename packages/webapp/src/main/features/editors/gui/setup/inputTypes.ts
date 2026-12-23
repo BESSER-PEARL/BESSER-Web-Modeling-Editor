@@ -329,7 +329,10 @@ export function registerInputType(editor: Editor, block: InputBlock): void {
                 : String(value ?? '') || initial[setting] || SETTINGS[setting].initial || '',
             ];
           });
-          this.addAttributes({ 'data-gui-component': type, 'data-field-id': fieldOf(this)?.id ?? '', ...Object.fromEntries(values) });
+          // The id outlives a rename in the class diagram: it stays until another field is chosen
+          const { 'data-field-id': id = '', 'data-field-name': stored } = this.getAttributes();
+          const fieldId = fieldOf(this)?.id ?? (this.get('field-name') === stored ? id : '');
+          this.addAttributes({ 'data-gui-component': type, 'data-field-id': fieldId, ...Object.fromEntries(values) });
         };
         store();
         show(this);
