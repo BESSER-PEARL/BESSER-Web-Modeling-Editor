@@ -374,6 +374,9 @@ it('the text of a plain button can be changed in its settings', () => {
   expect(trait.getValue()).toBe('Choose Ridge');
   trait.setValue('Book now');
   expect(button.getInnerHTML()).toBe('Book now');
+  // Not the HTML code of the text, which the next change would store
+  trait.setValue('Save & close <now>');
+  expect(trait.getValue()).toBe('Save & close <now>');
 });
 
 // Removing a field while the panel is open makes GrapesJS drop it from the panel.
