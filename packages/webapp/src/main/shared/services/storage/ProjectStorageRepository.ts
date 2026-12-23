@@ -36,6 +36,8 @@ import { clearProjectRunRecords } from './specDrivenRunRecords';
 import { modelFingerprint, restampMigratedGitHubLink } from './projectGitHubLink';
 import {
   LOCAL_STORAGE_WARNING_CHARS,
+  STORAGE_FULL_TOAST_ID,
+  StorageFullError,
   checkLocalStorageQuota,
   getLocalStorageUsageChars,
   isQuotaExceededError,
@@ -164,8 +166,8 @@ export class ProjectStorageRepository {
           'shared.storage.saveFailedFull',
           'Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.',
         );
-        reportError(message, { toastId: 'localStorage-save-failed-full' });
-        throw new Error(message);
+        reportError(message, { toastId: STORAGE_FULL_TOAST_ID });
+        throw new StorageFullError(message);
       }
       throw new Error('Failed to save project');
     } finally {

@@ -1,11 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { toast } from 'react-toastify';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openTemplateAsProject } from '../openTemplateAsProject';
 import { findTemplateType, templateId } from '../templateIds';
 import { SoftwarePatternType } from '../create-diagram-from-template-modal/software-pattern/software-pattern-types';
+import { TemplateFactory } from '../create-diagram-from-template-modal/template-factory';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
+import { reportError } from '../../../shared/services/errors/reportError';
 import { createDefaultProject, diagramHasContent, getActiveDiagram, type BesserProject } from '../../../shared/types/project';
 
-vi.mock('react-toastify', () => ({ toast: { warning: vi.fn(), info: vi.fn() } }));
+vi.mock('react-toastify', () => ({ toast: { warning: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 
 const open = async (type: SoftwarePatternType): Promise<BesserProject> => {
   const loadProject = vi.fn(async (_id: string) => undefined);
@@ -14,6 +19,7 @@ const open = async (type: SoftwarePatternType): Promise<BesserProject> => {
 };
 
 beforeEach(() => localStorage.clear());
+afterEach(() => vi.restoreAllMocks());
 
 describe('template ids', () => {
   it('are one per template, and stay what published links use', () => {
@@ -26,6 +32,18 @@ describe('template ids', () => {
       SoftwarePatternType.MULTI_AGENT_BUG_FIXING,
       SoftwarePatternType.NEXACRM,
     ]);
+  });
+
+  it('are all listed in the user guide, with their group', () => {
+    const guide = readFileSync(resolve(__dirname, '../../../../../../../docs/source/user-guide/projects.rst'), 'utf8');
+    const rows = guide.split('Linking to an example\n~~~')[1].split('Creating a New Project\n---')[0].split('   * - ').slice(2);
+    const listed = rows.map((row) => [row.split('\n')[0], [...row.matchAll(/``([^`]+)``/g)].map(([, id]) => id).sort()]);
+    const groups = new Map<string, string[]>();
+    for (const type of Object.values(SoftwarePatternType)) {
+      const group = TemplateFactory.createSoftwarePattern(type).softwarePatternCategory;
+      groups.set(group, [...(groups.get(group) ?? []), templateId(type)].sort());
+    }
+    expect(Object.fromEntries(listed)).toEqual(Object.fromEntries(groups));
   });
 
   it('find nothing for an id no template has', () => {
@@ -51,5 +69,13 @@ describe('opening a template as a project', () => {
     expect(opened.id).not.toBe(mine.id);
     expect(opened.name).toBe('Library (Full Stack) (2)');
     expect(ProjectStorageRepository.loadProject(mine.id)).toEqual(mine);
+  });
+
+  it('says that the browser storage is full, once, and nothing about a file', async () => {
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('quota', 'QuotaExceededError'); });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = await open(SoftwarePatternType.LIBRARY_FULL_STACK).catch((caught: unknown) => caught);
+    reportError(`Failed to load template: ${(error as Error).message}`, { error }); // as the first screen and a link do
+    expect(vi.mocked(toast.error).mock.calls.map(([message]) => message)).toEqual([expect.stringMatching(/^Browser storage is full/)]);
   });
 });

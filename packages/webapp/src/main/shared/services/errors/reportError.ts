@@ -3,6 +3,7 @@ import { getSentry } from '../analytics/lazy-analytics';
 import { errorProperties, track } from '../analytics/events';
 import { ApiError } from '../../api/api-client';
 import { SseHttpError } from '../../api/sseClient';
+import { STORAGE_FULL_TOAST_ID, StorageFullError } from '../storage/localStorageQuota';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
 
 export interface ReportErrorOptions extends ToastOptions {
@@ -23,10 +24,12 @@ function isReportable(error: unknown): boolean {
  * The one way to tell the user an operation failed: an error toast, plus the
  * caught `error` to Sentry (scrubbed, and only with analytics consent). Pass text
  * already translated, like any other toast. It does not log: developer
- * diagnostics stay `console.*` at the call site.
+ * diagnostics stay `console.*` at the call site. A save that found the browser
+ * storage full was already told, with what to do about it: no second toast.
  */
 export function reportError(message: ToastContent, options: ReportErrorOptions = {}): Id {
   const { error, updateToast, ...toastOptions } = options;
+  if (error instanceof StorageFullError && updateToast === undefined) return STORAGE_FULL_TOAST_ID;
   track('error_shown', errorProperties(error));
   if (error !== undefined && isReportable(error)) {
     getSentry()?.captureException(error, { tags: { handled: 'reportError' } });

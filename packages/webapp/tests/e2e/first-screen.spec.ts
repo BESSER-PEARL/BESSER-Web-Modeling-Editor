@@ -27,8 +27,11 @@ test.describe('Examples on the first screen', () => {
         await page.addInitScript((value) => localStorage.setItem('besser_userThemePreference', value), theme);
         await page.goto('/');
 
+        // Both choices, and under them the examples they are the alternative to, are in view without scrolling.
         const example = page.getByRole('button', { name: 'Library app' });
-        await expect(example).toBeInViewport({ ratio: 1, timeout: 30_000 });
+        for (const name of [/Model it/, /Describe it/, /^Library app$/, /^See all$/]) {
+          await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1, timeout: 30_000 });
+        }
         await example.click();
 
         await expect(projectHub(page)).toBeHidden({ timeout: 30_000 });
@@ -37,6 +40,20 @@ test.describe('Examples on the first screen', () => {
       });
     }
   }
+
+  test('keep "See all" on the line of the examples in every language', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openFreshApp(page);
+    for (const language of ['en', 'lb', 'de', 'fr', 'es', 'ca']) {
+      await page.evaluate((code) => localStorage.setItem('besser_language', code), language);
+      await page.reload();
+      const buttons = page.getByTestId('landing-examples').getByRole('button');
+      await expect(buttons).toHaveCount(4, { timeout: 30_000 });
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      const tops = await buttons.evaluateAll((all) => all.map((button) => (button as HTMLElement).offsetTop));
+      expect(new Set(tops).size, language).toBe(1);
+    }
+  });
 
   test('are all listed behind "See all", where a single diagram opens as a project', async ({ page }) => {
     await openFreshApp(page);
@@ -75,6 +92,19 @@ test.describe('A ?template= link', () => {
     await expect(chooserHeading(page)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('That example does not exist.')).toBeVisible();
     expect(await storedProjects(page)).toEqual({});
+  });
+
+  test('says once that the browser storage is full, and nothing about a file', async ({ page }) => {
+    await openFreshApp(page);
+    await page.evaluate(() => {
+      for (let size = 1 << 22; size >= 1; size >>= 1) {
+        try { while (true) localStorage.setItem(`fill-${size}-${localStorage.length}`, 'x'.repeat(size)); } catch { /* full */ }
+      }
+    });
+    await page.goto('/?template=library-full-stack');
+    await expect(chooserHeading(page)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/^Browser storage is full/)).toHaveCount(1);
+    await expect(page.getByText(/could not be read|Failed to load template/)).toHaveCount(0);
   });
 
   test('leaves the projects already here as they were', async ({ page }) => {

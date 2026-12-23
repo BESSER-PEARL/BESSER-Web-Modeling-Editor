@@ -84,6 +84,15 @@ describe('FirstRunLanding examples', () => {
     expect(examples.onSeeAll).toHaveBeenCalledTimes(1);
   });
 
+  it('come after the two choices they are the alternative to', () => {
+    renderLanding(signedOut);
+    const label = screen.getByText('Or open an example:');
+    for (const name of [/Model it/, /Describe it/]) {
+      const choice = screen.getByRole('button', { name });
+      expect(choice.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
   it('takes no second click while one is opening', () => {
     renderLanding(signedOut, { ...noExamples, opening: SoftwarePatternType.LIBRARY_FULL_STACK });
     for (const name of ['Library app', 'Museum guide', 'Bug-fixing agents', 'See all']) {

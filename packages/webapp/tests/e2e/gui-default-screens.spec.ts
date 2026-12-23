@@ -113,6 +113,47 @@ test.describe('Default screens of the GUI editor', () => {
     expect(await savedHeaders()).toEqual(['My little shop', 'Corner Shop']);
   });
 
+  test('take a name given while they are being built, and keep a header edited by hand from a half-typed one', async ({ page }) => {
+    await buildDefaultScreens(page, 'Online Shop', [classNode('c1', 'Customer', ['email']), classNode('c2', 'Order', ['reference']), classNode('c3', 'Item', ['name'])]);
+    const header = page.frameLocator('iframe.gjs-frame').locator('.screen-app-name');
+    const project = () => page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation'));
+      const { name, diagrams } = JSON.parse(localStorage.getItem(`besser_project_${localStorage.getItem('besser_latest_project')}`)!);
+      const headers = (node: any): any[] => (node.classes?.includes('screen-app-name') ? [node] : (node.components ?? []).flatMap(headers));
+      return { name, headers: diagrams.GUINoCodeDiagram[0].model.pages.flatMap((p: any) => headers(p.frames[0].component)).map((h: any) => h.components[0].content) };
+    });
+
+    // Build again, and rename as soon as the first page has its new header.
+    const name = page.getByRole('textbox', { name: 'Project name', exact: true });
+    await name.fill('Corner Bakery');
+    await page.evaluate(() => {
+      (window as any).built = new Promise((resolve) => window.addEventListener('wme:assistant-auto-generate-gui-done', resolve, { once: true }));
+      window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui'));
+    });
+    await page.waitForFunction(() => (window as any).editor.Pages.getAll().filter((p: any) => p.getMainComponent().components().length > 0).length === 1);
+    await name.press('Enter');
+    await page.evaluate(() => (window as any).built);
+    expect(await project()).toEqual({ name: 'Corner_Bakery', headers: ['Corner Bakery', 'Corner Bakery', 'Corner Bakery'] });
+
+    // As after a B-UML import: nothing says who wrote the headers, and the first one is the user's.
+    await page.evaluate(() => {
+      const { editor } = window as any;
+      editor.Pages.getAll().forEach((p: any, index: number) => p.getMainComponent().onAll((component: any) => {
+        if (!component.getClasses().includes('screen-app-name')) return;
+        component.unset('appName');
+        if (index === 0) component.components('Shop');
+      }));
+    });
+    await expect(header).toHaveText('Shop');
+    await workspaceSidebar(page).getByRole('button', { name: /settings/i }).click();
+    const setting = page.locator('#settings-name');
+    await setting.fill('');
+    await setting.pressSequentially('Shoply', { delay: 40 });
+    await workspaceSidebar(page).getByRole('button', { name: 'GUI', exact: true }).click();
+    await expect(header).toHaveText('Shop', { timeout: 30_000 });
+    expect(await project()).toEqual({ name: 'Shoply', headers: ['Shop', 'Shoply', 'Shoply'] });
+  });
+
   test('keep the content in reach on a phone when the app has many classes', async ({ page }) => {
     await buildDefaultScreens(page, 'New_Project', Array.from({ length: 16 }, (_, i) => classNode(`c${i}`, `BusinessEntity${i + 1}`, ['name'])));
     await expect(page.frameLocator('iframe.gjs-frame').locator('.screen-app-name')).toHaveText('Generated app');

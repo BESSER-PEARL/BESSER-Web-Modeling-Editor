@@ -31,6 +31,13 @@ parameter: ``?agentic`` or ``?mode=agent`` opens the assistant workspace,
 the choice only decides which surface opens first, and you can switch at any
 time.
 
+Under the two choices, **Or open an example** opens a ready project with one
+click: *Library app* (a class diagram and the screens of its web app), *Museum
+guide* (an agent and the web page it is part of) or *Bug-fixing agents* (a
+process, its agents and their deployment). **See all** lists every example; each
+one opens as a new project, next to the ones you have. A link can open an example
+too (see `Linking to an example`_).
+
 To start from code you already have, choose **Open a repository** under the
 GitHub row of the same screen. It opens **Continue from GitHub** (signing in to
 GitHub first when needed): a repository BESSER did not make gets a class
@@ -56,6 +63,50 @@ start:
   keep building on it (see `Continuing from a GitHub repository`_).
 
 Recently opened projects are listed underneath.
+
+Linking to an example
+~~~~~~~~~~~~~~~~~~~~~
+
+Add ``?template=<id>`` to the editor's address to link to an example, in a
+tutorial or a mail for instance::
+
+    https://editor.besser-pearl.org/?template=library-full-stack
+
+The example opens as a new project with nothing to choose or fill in. Projects
+already in that browser stay as they are; when one has the example's name, the new
+one gets a number. For an id that does not exist, the editor says so and starts as
+usual.
+
+The id is the example's name in lower case, with a hyphen for everything that is
+not a letter or a digit:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Group
+     - Ids
+   * - Full Project
+     - ``library-full-stack``, ``personalized-gym-agent``, ``museum-agent-and-gui``
+   * - Multi-agent
+     - ``multi-agent-bug-fixing``, ``multi-agent-security-library-migration``
+   * - Class Diagram
+     - ``library``, ``library-with-ocl``, ``team-player-with-ocl``,
+       ``digital-product-passport``, ``ai-sandbox``, ``nexacrm``
+   * - Agent Diagram
+     - ``greeting-agent``, ``database-agent``, ``gym-agent``, ``faq-rag-agent``,
+       ``chatbot-agent``, ``library-agent``
+   * - State Machine Diagram
+     - ``traffic-light``
+   * - BPMN Diagram
+     - ``parallel-document-review``, ``car-wash-collaboration``,
+       ``pizza-store-collaboration``, ``agentic-bug-fixing-process``
+   * - Neural Network
+     - ``cifar-10-cnn-with-training-test``, ``alexnet``, ``lstm``
+   * - Quantum Circuit
+     - ``empty-circuit``, ``single-qubit-gates``, ``superposition``, ``bell-state``,
+       ``ghz-state``, ``quantum-teleportation``, ``grover-search``,
+       ``quantum-fourier-transform``
 
 Creating a New Project
 ----------------------

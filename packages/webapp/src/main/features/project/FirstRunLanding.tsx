@@ -38,7 +38,7 @@ interface FirstRunLandingProps {
   onMoreOptions: () => void;
   /** Pre-tick "Remember my choice" (e.g. the user set a default before). */
   defaultRemember?: boolean;
-  /** Ready projects, offered above the portals. */
+  /** Ready projects, offered under the portals. */
   examples: FirstRunLandingExamples;
   /** GitHub connection shown under the portals. */
   github: FirstRunLandingGithub;
@@ -109,7 +109,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
       />
       <div aria-hidden className="grain-overlay pointer-events-none absolute inset-0 opacity-40" />
 
-      <div className="relative z-[1] px-6 py-7 sm:px-9">
+      <div className="relative z-[1] px-6 py-5 sm:px-9 sm:py-7">
         <p className="frl-rise frl-d1 font-mono text-[0.7rem] uppercase tracking-[0.28em] text-brand">
           {t('project.landing.eyebrow')}
         </p>
@@ -123,42 +123,13 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
           {t('project.landing.subtitle')}
         </p>
 
-        {/* ---- ready examples ---- */}
-        <div className="frl-rise frl-d3 mt-5 flex flex-wrap items-center gap-2" data-testid="landing-examples">
-          <span className="mr-1 w-full text-sm text-muted-foreground sm:w-auto">{t('project.landing.examples.label')}</span>
-          {EXAMPLES.map(({ type, label }) => (
-            <Button
-              key={type}
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-11 rounded-full px-4 font-normal sm:h-9"
-              disabled={examples.opening !== null}
-              onClick={() => examples.onOpen(type)}
-            >
-              {examples.opening === type && <Loader2 aria-hidden className="animate-spin" />}
-              {t(label)}
-            </Button>
-          ))}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-11 rounded-full px-3 font-normal text-muted-foreground sm:h-9"
-            disabled={examples.opening !== null}
-            onClick={examples.onSeeAll}
-          >
-            {t('project.landing.examples.seeAll')}
-          </Button>
-        </div>
-
         {/* ---- the two portals ---- */}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {/* MODEL IT */}
           <button
             type="button"
             onClick={() => onChoose('model', remember)}
-            className="frl-card-model frl-rise frl-d4 group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 text-left transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="frl-card-model frl-rise frl-d4 group relative flex sm:min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 text-left sm:p-6 transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <div
               aria-hidden
@@ -174,7 +145,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
             <span className="ui-kicker relative text-brand">
               {t('project.landing.model.kicker')}
             </span>
-            <div aria-hidden className="relative my-4 h-[120px]">
+            <div aria-hidden className="relative my-4 hidden h-[120px] sm:block">
               <svg className="h-full w-full overflow-visible" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid meet" role="img" aria-label={t('project.landing.model.illustration')}>
                 <g>
                   <rect className="fill-muted stroke-border" strokeWidth={1.4} x="4" y="20" width="104" height="78" rx="6" />
@@ -201,7 +172,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 <text className="fill-primary font-mono" style={{ fontSize: 8 }} x="181" y="68">*</text>
               </svg>
             </div>
-            <h2 className="relative text-2xl font-semibold tracking-tight text-foreground">{t('project.landing.model.title')}</h2>
+            <h2 className="relative mt-1 text-2xl sm:mt-0 font-semibold tracking-tight text-foreground">{t('project.landing.model.title')}</h2>
             <p className="relative mt-2 max-w-[34ch] text-sm text-muted-foreground">
               {t('project.landing.model.description')}
             </p>
@@ -217,7 +188,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
           <button
             type="button"
             onClick={() => onChoose('agent', remember)}
-            className="frl-card-agent frl-rise frl-d5 group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 text-left transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="frl-card-agent frl-rise frl-d5 group relative flex sm:min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 text-left sm:p-6 transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <div
               aria-hidden
@@ -233,7 +204,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
             <span className="ui-kicker relative text-brand">
               {t('project.landing.agent.kicker')}
             </span>
-            <div aria-hidden className="relative my-4 flex h-[120px] flex-col justify-center gap-3.5">
+            <div aria-hidden className="relative my-4 hidden h-[120px] flex-col justify-center gap-3.5 sm:flex">
               <div className="flex min-h-[40px] items-center gap-2.5 rounded-xl border border-border bg-muted px-3.5 py-2.5 font-mono text-[0.8rem] text-foreground">
                 <span
                   className="size-[7px] shrink-0 rounded-full bg-brand"
@@ -248,7 +219,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 <span className="font-mono text-[0.8rem] text-muted-foreground">→ {t('project.landing.agent.sampleResult')}</span>
               </div>
             </div>
-            <h2 className="relative text-2xl font-semibold tracking-tight text-foreground">{t('project.landing.agent.title')}</h2>
+            <h2 className="relative mt-1 text-2xl sm:mt-0 font-semibold tracking-tight text-foreground">{t('project.landing.agent.title')}</h2>
             <p className="relative mt-2 max-w-[34ch] text-sm text-muted-foreground">
               {t('project.landing.agent.description')}
             </p>
@@ -262,6 +233,38 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               </span>
             </div>
           </button>
+        </div>
+
+        {/* ---- or a ready example ---- */}
+        <div className="frl-rise frl-d6 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="landing-examples">
+          <span className="text-sm text-muted-foreground">{t('project.landing.examples.label')}</span>
+          {/* One group: where it does not fit next to the label, it goes below it as a whole. */}
+          <div className="flex flex-wrap items-center gap-2">
+            {EXAMPLES.map(({ type, label }) => (
+              <Button
+                key={type}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-11 rounded-full px-4 font-normal sm:h-9"
+                disabled={examples.opening !== null}
+                onClick={() => examples.onOpen(type)}
+              >
+                {examples.opening === type && <Loader2 aria-hidden className="animate-spin" />}
+                {t(label)}
+              </Button>
+            ))}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-11 rounded-full px-3 font-normal text-muted-foreground sm:h-9"
+              disabled={examples.opening !== null}
+              onClick={examples.onSeeAll}
+            >
+              {t('project.landing.examples.seeAll')}
+            </Button>
+          </div>
         </div>
 
         {/* ---- GitHub as the projects' home ---- */}
