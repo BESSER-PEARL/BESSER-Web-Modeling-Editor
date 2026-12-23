@@ -4603,6 +4603,13 @@
   "errors": {
     "network": {
       "unreachable": "Server nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+    },
+    "aiRequest": {
+      "signIn": "Diese Funktion nutzt die KI des Servers. Melde dich bei GitHub an, um sie zu verwenden, und versuche es dann erneut.",
+      "sessionExpired": "Deine GitHub-Sitzung ist abgelaufen. Melde dich erneut bei GitHub an und versuche es noch einmal.",
+      "signInNotSetUp": "Diese Funktion nutzt die KI des Servers, aber die Anmeldung mit GitHub ist auf diesem Server nicht eingerichtet. Bitte den Administrator, {{setting}} auf true zu setzen.",
+      "tooLarge": "Die Anfrage ist zu groß. Kürze den Inhalt und versuche es erneut.",
+      "rateLimited": "Du hast das Limit für KI-Anfragen erreicht. Versuche es später erneut."
     }
   },
   "interDiagram": {

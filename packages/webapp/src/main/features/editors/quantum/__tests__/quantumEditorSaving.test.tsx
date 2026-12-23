@@ -95,6 +95,22 @@ describe('saving in the quantum editor', () => {
     expect(circuits()[0].model.initialStates).toEqual(['|1⟩', '|0⟩', '|0⟩']);
   });
 
+  // The wire a gate adds has no initial state yet and storage fills it in: the editor took its own save for a
+  // change from outside, and the reload emptied the undo history.
+  it('can undo a gate placed below the last wire after it was saved', async () => {
+    const { container } = render(<QuantumEditorComponent />);
+    const before = wires(container);
+    place(container, 2);
+    await wait(2000);
+    expect(circuits()[0].model.cols).toEqual([['H', 'X', 'Measure']]);
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    await wait(2000);
+    expect(circuits()[0].model.cols).toEqual([['H', 'X']]);
+    expect(wires(container)).toBe(before);
+    expect(stored.saves).toBe(2);
+  });
+
   it('does not save a circuit nobody changed', async () => {
     render(<QuantumEditorComponent />);
     await wait(65000);
