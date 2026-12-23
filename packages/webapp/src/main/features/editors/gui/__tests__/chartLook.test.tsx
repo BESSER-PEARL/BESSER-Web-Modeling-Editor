@@ -85,7 +85,7 @@ describe('the legend of a chart', () => {
     renderToStaticMarkup(<ChartFrame title="Books" legend={legend} plotRef={{ current: null } as any} height={320} plot={null} />);
 
   it('is beside the drawing, in the colour of the texts', () => {
-    expect(frame([{ key: 'a', text: 'Pages', color: '#aa0055' }])).toMatch(/color:var\(--ds-text, #374151\)[^>]*><span[^>]*>.*Pages/);
+    expect(frame([{ key: 'a', text: 'Pages', color: '#aa0055' }])).toMatch(/color:var\(--ds-text, var\(--bsr-text, #374151\)\)[^>]*><span[^>]*>.*Pages/);
     expect(frame([])).not.toContain('flex-wrap');
   });
 
