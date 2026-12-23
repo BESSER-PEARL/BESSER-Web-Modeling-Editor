@@ -81,7 +81,7 @@ describe('default screens', () => {
     expect(button.get('button-label' as any)).toBe('Mark as paid');
     expect(button.getAttributes()).toMatchObject({ 'data-method': 'PurchaseOrder.markAsPaid', 'data-method-class': 'PurchaseOrder' });
     // It gives nothing back, so it is run for what it changes
-    expect(button.getAttributes()).toMatchObject({ 'data-confirmation-required': 'true', 'data-confirmation-message': 'Mark as paid: continue?' });
+    expect(button.getAttributes()).toMatchObject({ 'data-confirmation': 'true', 'data-confirmation-message': 'Mark as paid: continue?' });
 
     const [form] = ofType(contentOf(editor, 'Purchase order'), 'gui-form');
     expect(form.getAttributes()).toMatchObject({ 'data-source': 'PurchaseOrder', 'data-mode': 'edit' });

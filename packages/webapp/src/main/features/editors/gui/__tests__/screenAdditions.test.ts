@@ -261,3 +261,28 @@ it('a button refreshes its choices once for a whole new page, and not at all whe
     vi.useRealTimers();
   }
 });
+
+describe('a button that runs a method', () => {
+  const buttonOf = (one: Editor) => ofType(contentOf(one, 'Purchase order'), 'action-button')[0] as any;
+
+  it('stops asking for confirmation when that is turned off, also on pages that stored it twice', () => {
+    buttonOf(editor).set('confirmation-required', false);
+    expect(buttonOf(editor).getAttributes()).toMatchObject({ 'data-confirmation': 'false' });
+    expect(buttonOf(editor).getAttributes()).not.toHaveProperty('data-confirmation-required');
+
+    const parent = buttonOf(editor).parent();
+    const stored = { 'data-action-type': 'run-method', 'data-method-class': 'PurchaseOrder', 'data-confirmation-required': 'true' };
+    const [untouched, turnedOff] = parent.append([
+      { type: 'action-button', attributes: stored }, { type: 'action-button', attributes: { ...stored, 'data-confirmation': 'false' } }]);
+    expect([untouched, turnedOff].map((button) => button.get('confirmation-required'))).toEqual([true, false]);
+    [untouched, turnedOff].forEach((button) => expect(button.getAttributes()).not.toHaveProperty('data-confirmation-required'));
+    expect(untouched.getAttributes()['data-confirmation']).toBe('true');
+  });
+
+  it('keeps a method that was stored by its name', () => {
+    const [button] = buttonOf(editor).parent().append({ type: 'action-button',
+      attributes: { 'data-action-type': 'run-method', 'data-method-class': 'PurchaseOrder', 'data-method-name': 'markAsPaid' } });
+    expect(button.get('method')).toBe('PurchaseOrder.markAsPaid');
+    expect(button.getAttributes()['data-method-name']).toBeTruthy();
+  });
+});

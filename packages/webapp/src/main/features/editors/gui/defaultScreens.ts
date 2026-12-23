@@ -315,7 +315,7 @@ function methodButton(method: MethodMetadata, classId: string, tableId = '') {
       'data-method-class': classId,
       'data-method': method.id,
       'data-instance-source': source,
-      ...(asksFirst && { 'data-confirmation-required': 'true', 'data-confirmation-message': question }),
+      ...(asksFirst && { 'data-confirmation': 'true', 'data-confirmation-message': question }),
     },
     // The same values as top-level properties, for the traits panel
     'button-label': label,
