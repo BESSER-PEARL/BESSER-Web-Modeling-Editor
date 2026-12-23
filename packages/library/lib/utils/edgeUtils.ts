@@ -1,7 +1,6 @@
 import { EDGES, INTERFACE, MARKER_CONFIGS } from "@/constants"
 import { IPoint } from "@/edges/Connection"
 import { DiagramEdgeType, UMLDiagramType } from "@/typings"
-import type { Box } from "./edgeLabelPlacement"
 import {
   type Edge,
   Node,
@@ -1390,18 +1389,15 @@ const TOOLBAR_GAP = 16
 /**
  * Top-left of an edge toolbar (`w` × `h`) beside `mid`: below-right when
  * that is clear, otherwise the candidate around `mid` that covers the least
- * of the route (`points`), of node boxes, of the multiplicities and roles at
- * edge ends (`labels`: a covered digit reads as another number, so they count
- * more) and of where the middle label sits (above a horizontal line, left of a
- * vertical one).
+ * of the route (`points`), of node boxes and of where the middle label sits
+ * (above a horizontal line, left of a vertical one).
  */
 export const placeEdgeToolbar = (
   mid: IPoint,
   w: number,
   h: number,
   points: readonly IPoint[],
-  rects: readonly ToolbarRect[],
-  labels: readonly Box[] = []
+  rects: readonly ToolbarRect[]
 ): IPoint => {
   const g = TOOLBAR_GAP
   const candidates: IPoint[] = [
@@ -1438,11 +1434,11 @@ export const placeEdgeToolbar = (
     const box = { x: c.x - 4, y: c.y - 4, width: w + 8, height: h + 8 }
     let cost = i * 0.01
     for (let k = 0; k + 1 < points.length; k++) cost += 10 * segmentLengthInside(points[k], points[k + 1], box)
-    const covered = (x0: number, y0: number, x1: number, y1: number) =>
-      Math.max(0, Math.min(box.x + box.width, x1) - Math.max(box.x, x0)) *
-      Math.max(0, Math.min(box.y + box.height, y1) - Math.max(box.y, y0))
-    for (const r of blockers) cost += covered(r.x, r.y, r.x + r.width, r.y + r.height)
-    for (const l of labels) cost += 20 * covered(l.x0, l.y0, l.x1, l.y1)
+    for (const r of blockers) {
+      const ox = Math.min(box.x + box.width, r.x + r.width) - Math.max(box.x, r.x)
+      const oy = Math.min(box.y + box.height, r.y + r.height) - Math.max(box.y, r.y)
+      if (ox > 0 && oy > 0) cost += ox * oy
+    }
     const labelSide = horizontal ? c.y + h <= mid.y : c.x + w <= mid.x
     if (labelSide) cost += 40
     if (cost < bestCost) {

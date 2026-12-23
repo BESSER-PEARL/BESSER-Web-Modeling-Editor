@@ -20,7 +20,6 @@ export * from "./requiredInterfaceUtils"
 // Class-diagram association navigability rules (legacy defaults, "at least
 // one navigable end", composition part end always navigable).
 export * from "./uml-association-navigability"
-export { followGeneralizations } from "./multiplicity"
 // Deliberately narrow: only the helpers that node SVGs genuinely need to
 // reach for get re-exported through the public barrel. Internal machinery
 // (the prepared-text cache, `toCanvasFont`, `clearPrepareCache`, type

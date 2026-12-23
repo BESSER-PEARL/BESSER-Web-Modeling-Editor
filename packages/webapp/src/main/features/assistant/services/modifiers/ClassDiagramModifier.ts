@@ -20,12 +20,7 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
-import {
-  applyAssociationTypeChange,
-  followGeneralizations,
-  SYMBOL_TO_VISIBILITY,
-  VISIBILITY_SYMBOLS,
-} from '@besser/wme';
+import { SYMBOL_TO_VISIBILITY, VISIBILITY_SYMBOLS } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModificationChanges, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
@@ -62,11 +57,7 @@ type ClassifierMember = {
 /** One entry of a method row's `parameters`, as the class inspector stores it. */
 type MethodParameter = { id: string; name: string; parameterType?: string; defaultValue?: unknown };
 
-import {
-  applyAssistantRelationshipType,
-  isWholePartType,
-  mapAssistantRelationshipType,
-} from '../shared/relationshipMapping';
+import { applyAssistantRelationshipType, isWholePartType } from '../shared/relationshipMapping';
 
 export class ClassDiagramModifier implements DiagramModifier {
   getDiagramType() {
@@ -114,13 +105,8 @@ export class ClassDiagramModifier implements DiagramModifier {
       }
     }
 
-    const updatedModel = this.applyAction(ModifierHelpers.cloneModel(model), modification);
-    // An inheritance the assistant adds counts for the relations as drawn, as in the editor.
-    const edges = followGeneralizations(ModifierHelpers.edges(model), ModifierHelpers.edges(updatedModel));
-    return Object.assign(updatedModel, { edges });
-  }
+    const updatedModel = ModifierHelpers.cloneModel(model);
 
-  private applyAction(updatedModel: BESSERModel, modification: ModelModification): BESSERModel {
     switch (modification.action) {
       case 'add_class':         return this.addClass(updatedModel, modification);
       case 'modify_class':      return this.modifyClass(updatedModel, modification);
@@ -652,19 +638,15 @@ export class ClassDiagramModifier implements DiagramModifier {
       );
     }
 
-    const newType = changes.relationshipType || (changes as any).type;
-    if (newType) {
-      // Multiplicities nobody gave follow the type, as in the relation's panel.
-      const { type } = mapAssistantRelationshipType(newType);
-      Object.assign(matchedEdge, applyAssociationTypeChange(matchedEdge, type, edges));
+    if (changes.relationshipType || (changes as any).type) {
       // Type + explicit per-end navigability (data.sourceNavigable /
       // data.targetNavigable); stale flags are dropped for inheritance etc.
-      applyAssistantRelationshipType(matchedEdge, newType);
+      applyAssistantRelationshipType(matchedEdge, changes.relationshipType || (changes as any).type);
     }
     const data = matchedEdge.data as any;
     // The agent sends an unset field as null; an empty string clears the field.
     if (changes.sourceMultiplicity != null || changes.targetMultiplicity != null) {
-      // Given now, so they no longer follow the type.
+      // Given now: the editor keeps only the multiplicities nobody gave.
       delete data.multiplicitiesAsDrawn;
     }
     if (changes.sourceMultiplicity != null) data.sourceMultiplicity = changes.sourceMultiplicity;

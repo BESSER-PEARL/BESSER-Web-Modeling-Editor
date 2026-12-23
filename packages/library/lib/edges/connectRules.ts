@@ -23,7 +23,6 @@ import {
 } from "@/utils/edgeUtils"
 import { canConnectEndpoints, isEnumerationClassNode } from "@/utils/bpmnConstraints"
 import { defaultFlagAfterSourceChange } from "@/utils/bpmnDefaultFlow"
-import { oneEndAsDrawn } from "@/utils/multiplicity"
 import { diagramBridge, type IAssociationInfo } from "@/services/diagramBridge"
 import type { DiagramEdgeType, UMLDiagramType } from "@/typings"
 
@@ -351,9 +350,6 @@ export const planReconnect = (
   if (data.isDefault && !defaultFlagAfterSourceChange(edge, nodeOf(source))) {
     data.isDefault = false
   }
-  // A relation still as drawn starts over between its new ends: moved back
-  // onto its own class, the 1 becomes 0..1.
-  Object.assign(data, oneEndAsDrawn({ ...edge, source, target }, others))
   if (LINK_EDGE_TYPES.has(edge.type)) {
     const fitting = linkAssociations(nodeOf(source), nodeOf(target))
     if (!fitting.some((a) => a.id === data.associationId)) {

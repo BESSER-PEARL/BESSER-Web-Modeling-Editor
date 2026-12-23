@@ -11,7 +11,7 @@ import { Assessment } from "@/typings"
 import type { SegmentHandle } from "@/utils/edgeDragging"
 import { useDiagramStore, usePopoverStore } from "@/store/context"
 import { useIsOnlyThisElementSelected } from "@/hooks/useIsOnlyThisElementSelected"
-import { useEndLabelBoxes, useFloatingEdgeLayout } from "@/hooks/useFloatingEdges"
+import { useFloatingEdgeLayout } from "@/hooks/useFloatingEdges"
 import { nodeRects } from "@/utils/floatingEdges"
 
 const NO_NODES: Node[] = []
@@ -222,18 +222,14 @@ export const CommonEdgeElements = ({
   const nodeScore = assessments[id]?.score
   // No pencil while the inspector already shows this edge.
   const inspectingThis = usePopoverStore((state) => state.popoverElementId === id)
-  // The toolbar keeps clear of the route, the nodes and the labels at edge
-  // ends; only the selected edge reads them.
+  // The toolbar keeps clear of the route and the nodes; only the selected
+  // edge reads them.
   const selected = useIsOnlyThisElementSelected(id)
   const layout = useFloatingEdgeLayout(id, selected)
   const nodes = useDiagramStore((state) => (selected ? state.nodes : NO_NODES))
-  const labels = useEndLabelBoxes(nodes, selected)
   const surroundings = useMemo(
-    () =>
-      selected
-        ? { points: layout?.points ?? [], rects: [...nodeRects(nodes).values()], labels }
-        : undefined,
-    [selected, layout, nodes, labels]
+    () => (selected ? { points: layout?.points ?? [], rects: [...nodeRects(nodes).values()] } : undefined),
+    [selected, layout, nodes]
   )
 
   return (

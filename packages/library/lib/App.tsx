@@ -17,6 +17,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useSyncExternalStore,
 } from "react"
 import {
   CustomBackground,
@@ -52,7 +53,6 @@ import {
   useDiagramModifiable,
 } from "./hooks/useDiagramModifiable"
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts"
-import { useMediaQuery } from "./hooks/useMediaQuery"
 import { usePaneClicked } from "./hooks/usePaneClicked"
 import { BesserMode } from "./typings"
 import { getConnectionLineType } from "./utils/edgeUtils"
@@ -106,6 +106,13 @@ const NARROW_VIEWPORT_QUERY = `(max-width: ${NARROW_CANVAS_WIDTH - 1}px)`
 export const loadedModelMinZoom = (canvasWidth: number) =>
   canvasWidth < NARROW_CANVAS_WIDTH ? NARROW_CANVAS_MIN_ZOOM : LOADED_MODEL_MIN_ZOOM
 
+const subscribeNarrowViewport = (onChange: () => void) => {
+  const query = window.matchMedia?.(NARROW_VIEWPORT_QUERY)
+  query?.addEventListener("change", onChange)
+  return () => query?.removeEventListener("change", onChange)
+}
+const isNarrowViewport = () =>
+  window.matchMedia?.(NARROW_VIEWPORT_QUERY).matches ?? false
 /** Upper bound (~2 s) on waiting for React Flow to render a loaded model. */
 const MAX_RENDER_WAIT_FRAMES = 120
 
@@ -285,7 +292,11 @@ function useRevealEditedNode(enabled: boolean) {
 function App({ onReactFlowInit }: AppProps) {
   useKeyboardShortcuts()
   useBlockPinnedNodeDrag()
-  const narrowViewport = useMediaQuery(NARROW_VIEWPORT_QUERY)
+  const narrowViewport = useSyncExternalStore(
+    subscribeNarrowViewport,
+    isNarrowViewport,
+    () => false
+  )
 
   const { nodes, onNodesChange, edges, onEdgesChange, diagramId } =
     useDiagramStore(

@@ -9,7 +9,6 @@ import { planComponentReconnection } from "@/utils/componentEdits"
 import { Edge, Connection } from "@xyflow/react"
 import { planReconnect, REFUSAL_MESSAGES } from "@/edges/connectRules"
 import { showConnectionNoticeAtNode } from "@/edges/connectionNotice"
-import { followGeneralizations } from "@/utils/multiplicity"
 import { useTranslation } from "@/i18n"
 
 export const useReconnect = () => {
@@ -66,10 +65,7 @@ export const useReconnect = () => {
       }
 
       setEdges((edges) =>
-        followGeneralizations(
-          edges,
-          edges.map((edge) => (edge.id === oldEdge.id ? updatedEdge : edge))
-        )
+        edges.map((edge) => (edge.id === oldEdge.id ? updatedEdge : edge))
       )
     },
     [diagramStore, metadataStore, popoverStore, setEdges, t]

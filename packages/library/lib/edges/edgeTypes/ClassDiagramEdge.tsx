@@ -30,7 +30,6 @@ import {
 } from "@/components/svgs/edges/InlineMarker"
 import { getAssociationMarkers } from "@/utils/uml-association-navigability"
 import { endMarkerLength } from "@/utils/edgeUtils"
-import { NO_END_LABEL_TYPES } from "@/utils/edgeLabelPlacement"
 import { useSettingsStore } from "@/store/settingsStore"
 import {
   ASSOCIATION_CLASS_CAPABLE_TYPES,
@@ -50,6 +49,12 @@ import {
 const ASSOCIATION_CLASS_RENDER_TYPES: ReadonlySet<string> = new Set([
   ...ASSOCIATION_CLASS_CAPABLE_TYPES,
   "ClassAggregation",
+])
+
+/** Edge kinds whose ends never show role / multiplicity labels. */
+const NO_END_LABEL_TYPES: ReadonlySet<string> = new Set([
+  "ClassInheritance",
+  "ClassRealization",
 ])
 
 /**

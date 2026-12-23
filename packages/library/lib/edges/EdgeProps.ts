@@ -15,10 +15,9 @@ export type CustomEdgeProps = {
   targetRole: string | null
   targetMultiplicity: string | null
   /**
-   * Relations between classes only: the editor chose the multiplicities when
-   * the relation was drawn and nobody has edited them. The value is the end the
-   * line was drawn from. Missing means that they were given, see
-   * `relationDrawnFrom` in `utils/multiplicity`.
+   * Class-diagram relations nobody edited the multiplicities of: the end the
+   * line was drawn from. The diagram store keeps their multiplicities, see
+   * `applyNewRelationMultiplicities` in `utils/multiplicity`.
    */
   multiplicitiesAsDrawn?: "source" | "target"
   /**

@@ -13,7 +13,6 @@ import { AddAssociatedObjectButton } from "./AddAssociatedObjectButton"
 import { LockToggleButton } from "./LockToggleButton"
 import { ToolbarButton } from "./ToolbarButton"
 import { useTranslation } from "@/i18n"
-import { NODE_TOOLBAR_OFFSET } from "@/utils/toolbarOffset"
 
 // Keep a press on a toolbar icon away from React Flow (upstream Apollon
 // #708): without this, pressing a button starts a pane pan / selection box
@@ -30,14 +29,8 @@ const stopToolbarPointer = (event: SyntheticEvent<HTMLElement>) => {
 interface Props {
   elementId: string
   showEdit?: boolean
-  /** Distance to the node in screen pixels. */
-  offset?: number
 }
-export const NodeToolbar: FC<Props> = ({
-  elementId,
-  showEdit = true,
-  offset = NODE_TOOLBAR_OFFSET,
-}) => {
+export const NodeToolbar: FC<Props> = ({ elementId, showEdit = true }) => {
   const { t } = useTranslation()
   const setPopOverElementId = usePopoverStore(
     useShallow((state) => state.setPopOverElementId)
@@ -64,7 +57,7 @@ export const NodeToolbar: FC<Props> = ({
       isVisible={isDiagramModifiable && !!selected}
       position={Position.Top}
       align="end"
-      offset={offset}
+      offset={10}
       // The toolbar wrapper is larger than its icons; left opaque to the
       // pointer, its empty margins and the gaps between the icons swallow
       // clicks meant for whatever node sits beneath (the toolbar floats at

@@ -3,582 +3,344 @@
  * and the backend read 1 to 1, so the generated app asked for a record of the
  * other class before the first one could be saved.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as Y from "yjs"
-import { ReactFlowProvider, type Connection, type Edge, type Node } from "@xyflow/react"
+import { ReactFlowProvider, type Edge, type Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
 import { BesserEditor } from "@/besser-editor"
 import { ClassEdgeEditPanel } from "@/components/inspectors/classDiagram/ClassEdgeEditPanel"
-import { planReconnect } from "@/edges/connectRules"
 import { finalizeNewEdge, useConnect } from "@/hooks/useConnect"
+import { useHandleDelete } from "@/hooks/useHandleDelete"
 import { useReconnect } from "@/hooks/useReconnect"
-import {
-  AssessmentSelectionStoreContext,
-  DiagramStoreContext,
-  MetadataStoreContext,
-  PopoverStoreContext,
-} from "@/store/context"
-import { createAssessmentSelectionStore } from "@/store/assessmentSelectionStore"
+import { useSelectionForCopyPaste } from "@/hooks/useSelectionForCopyPaste"
+import { DiagramStoreContext, MetadataStoreContext, PopoverStoreContext } from "@/store/context"
 import { createDiagramStore, type DiagramStore } from "@/store/diagramStore"
 import { createMetadataStore } from "@/store/metadataStore"
 import { createPopoverStore } from "@/store/popoverStore"
 import { YjsSyncClass } from "@/sync/yjsSyncClass"
 import { UMLDiagramType } from "@/types"
 import type { UMLModel } from "@/typings"
-import { followGeneralizations } from "@/utils/multiplicity"
-import { applyAssociationTypeChange } from "@/utils/uml-association-navigability"
 
-// Store-level API: the round trip needs no canvas.
+// Store-level API: loading a model needs no canvas.
 vi.mock("@/App", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/App")>()),
   AppWithProvider: () => null,
 }))
 
-const node = (id: string, type: string, x = 0, data = {}): Node => ({
+const node = (id: string, type = "class", data = {}): Node => ({
   id,
   type,
-  position: { x, y: 0 },
+  position: { x: 0, y: 0 },
   width: 120,
   height: 80,
   measured: { width: 120, height: 80 },
   data: { name: id, attributes: [], methods: [], ...data },
 })
 
-let onConnect: (c: Connection) => void
-let onReconnect: ReturnType<typeof useReconnect>
+let diagram: StoreApi<DiagramStore>
+let hooks: {
+  connect: ReturnType<typeof useConnect>
+  reconnect: ReturnType<typeof useReconnect>
+  selection: ReturnType<typeof useSelectionForCopyPaste>
+  deleteEmployee: () => void
+}
 
-/** Stores of a diagram with `Child` (a hook host or a panel) mounted in it. */
-const mount = (diagramType: UMLDiagramType, nodes: Node[], edges: Edge[] = [], panelFor?: string) => {
+const inStores = (child: React.ReactNode, metadata = createMetadataStore(new Y.Doc())) => (
+  <DiagramStoreContext.Provider value={diagram}>
+    <MetadataStoreContext.Provider value={metadata}>
+      <PopoverStoreContext.Provider value={createPopoverStore()}>
+        <ReactFlowProvider>{child}</ReactFlowProvider>
+      </PopoverStoreContext.Provider>
+    </MetadataStoreContext.Provider>
+  </DiagramStoreContext.Provider>
+)
+
+/** An empty diagram with these nodes and the hooks of the canvas. */
+const open = (nodes: Node[], type = UMLDiagramType.ClassDiagram) => {
+  cleanup()
   const ydoc = new Y.Doc()
   const metadata = createMetadataStore(ydoc)
-  const diagram = createDiagramStore(ydoc)
-  // Shows an undo or redo in the store.
+  diagram = createDiagramStore(ydoc)
   new YjsSyncClass(ydoc, diagram, metadata)
-  metadata.getState().updateDiagramType(diagramType)
-  act(() => {
-    diagram.getState().setNodes(nodes)
-    diagram.getState().setEdges(edges)
-  })
+  metadata.getState().updateDiagramType(type)
+  diagram.getState().setNodes(nodes)
+  diagram.getState().initializeUndoManager()
   const Host = () => {
-    onConnect = useConnect().onConnect
-    onReconnect = useReconnect()
-    return panelFor ? <ClassEdgeEditPanel elementId={panelFor} /> : null
+    hooks = {
+      connect: useConnect(),
+      reconnect: useReconnect(),
+      selection: useSelectionForCopyPaste(),
+      deleteEmployee: useHandleDelete("Employee"),
+    }
+    return null
   }
-  render(
-    <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
-      <MetadataStoreContext.Provider value={metadata}>
-        <PopoverStoreContext.Provider value={createPopoverStore()}>
-          <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
-            <ReactFlowProvider>
-              <Host />
-            </ReactFlowProvider>
-          </AssessmentSelectionStoreContext.Provider>
-        </PopoverStoreContext.Provider>
-      </MetadataStoreContext.Provider>
-    </DiagramStoreContext.Provider>
-  )
-  return diagram
+  render(inStores(<Host />, metadata))
+}
+const openClasses = () =>
+  open(["Customer", "Order", "Product", "Employee", "Manager", "Director"].map((id) => node(id)))
+
+const edges = () => diagram.getState().edges
+const edge = (id: string) => edges().find((e) => e.id === id)!
+
+/** Draws a line as the mouse does; returns its id. */
+const draw = (source: string, target: string) => {
+  act(() => {
+    // A line back to its own class needs a pointer that left it.
+    if (source !== target) hooks.connect.onConnect({ source, target, sourceHandle: "right", targetHandle: "left" })
+    else diagram.getState().addEdge({ id: "self", source, target, ...finalizeNewEdge([node(source)], "ClassBidirectional", source, target)! })
+  })
+  return edges()[edges().length - 1]?.id
 }
 
-const draw = (diagramType: UMLDiagramType, nodes: Node[], source: string, target: string) => {
-  const diagram = mount(diagramType, nodes)
-  act(() => onConnect({ source, target, sourceHandle: "right", targetHandle: "left" }))
-  return diagram.getState().edges
+/** Uses the panel of a relation. */
+const inPanel = (id: string, use: () => void) => {
+  const { unmount } = render(inStores(<ClassEdgeEditPanel elementId={id} />))
+  use()
+  unmount()
+}
+const retype = (id: string, type: "Association" | "Composition" | "Generalization") =>
+  inPanel(id, () => {
+    fireEvent.mouseDown(screen.getByRole("combobox"))
+    fireEvent.click(screen.getByRole("option", { name: type }))
+  })
+const flip = (id: string) =>
+  inPanel(id, () => fireEvent.click(document.querySelector(`path[d^="M280-160 80-"]`)!))
+const type = (id: string, end: "source" | "target", ...values: string[]) =>
+  inPanel(id, () => {
+    const field = document.querySelector(`[data-testid="${end}-multiplicity"]`)!
+    fireEvent.focus(field)
+    for (const value of values) fireEvent.change(field, { target: { value } })
+    fireEvent.blur(field)
+  })
+const inherit = (child: string, parent: string) => {
+  const id = draw(child, parent)
+  retype(id, "Generalization")
+  return id
 }
 
-const ends = (edge: { data?: object | null }) => {
-  const data = edge.data as Record<string, unknown> | undefined
-  return [data?.sourceMultiplicity, data?.targetMultiplicity]
+/** The multiplicity each class has at a relation, e.g. `Customer 1, Order 0..*`. */
+const shown = (id: string) => {
+  const { source, target, data } = edge(id)
+  return [`${source} ${data?.sourceMultiplicity}`, `${target} ${data?.targetMultiplicity}`]
+    .sort()
+    .join(", ")
 }
 
 afterEach(cleanup)
 
 describe("a relation as drawn", () => {
-  const classes = [node("Customer", "class"), node("Order", "class", 300)]
-
   it("is one to many, read from the class it was drawn from", () => {
-    expect(draw(UMLDiagramType.ClassDiagram, classes, "Customer", "Order")).toMatchObject([
+    openClasses()
+    draw("Customer", "Order")
+    expect(edges()).toMatchObject([
       {
         type: "ClassBidirectional",
         source: "Customer",
         target: "Order",
-        data: {
-          sourceMultiplicity: "1",
-          targetMultiplicity: "0..*",
-          sourceNavigable: true,
-          targetNavigable: true,
-        },
+        data: { sourceMultiplicity: "1", targetMultiplicity: "0..*", sourceNavigable: true, targetNavigable: true },
       },
     ])
   })
 
-  it("does not require an earlier record when a class relates to itself", () => {
-    const edge = finalizeNewEdge(classes, "ClassBidirectional", "Customer", "Customer")
-    expect(ends(edge!)).toEqual(["0..1", "0..*"])
-  })
-
-  // With a 1 on every relation of a loop, each class waits for another one and
-  // the generated app accepts no first record of any of them.
-  describe("leaves a class to start with", () => {
-    const three = [...classes, node("Product", "class", 600)]
-    const join = (edges: Edge[], source: string, target: string): Edge[] => [
-      ...edges,
-      { id: `${source}-${target}`, source, target, ...finalizeNewEdge(three, "ClassBidirectional", source, target, edges)! },
-    ]
-
-    it("when a second relation goes the other way", () => {
-      const [first, second] = join(join([], "Customer", "Order"), "Order", "Customer")
-      expect(ends(first)).toEqual(["1", "0..*"])
-      expect(ends(second)).toEqual(["0..1", "0..*"])
-    })
-
-    it("when the last relation of a circle is drawn", () => {
-      const circle = join(join(join([], "Customer", "Order"), "Order", "Product"), "Product", "Customer")
-      expect(circle.map(ends)).toEqual([["1", "0..*"], ["1", "0..*"], ["0..1", "0..*"]])
-    })
-
-    it("and stays 1 to many when the relations around it close no loop", () => {
-      const twice = join(join([], "Customer", "Order"), "Customer", "Order")
-      expect(ends(join(twice, "Customer", "Product")[2])).toEqual(["1", "0..*"])
-      expect(ends(twice[1])).toEqual(["1", "0..*"])
-      const optional = twice.map((edge) => ({ ...edge, data: { ...edge.data, sourceMultiplicity: "0..1" } }))
-      expect(ends(join(optional, "Order", "Customer")[2])).toEqual(["1", "0..*"])
-      const parent: Edge = { id: "p", source: "Order", target: "Product", type: "ClassInheritance" }
-      expect(ends(join([parent], "Customer", "Order")[1])).toEqual(["1", "0..*"])
-      expect(ends(join([parent], "Customer", "Product")[1])).toEqual(["1", "0..*"])
-      expect(ends(join([parent], "Order", "Customer")[1])).toEqual(["1", "0..*"])
-    })
-  })
-
   it.each([
-    ["a constraint link", UMLDiagramType.ClassDiagram, node("x", "ClassOCLConstraint", 300), "ClassOCLLink"],
-    ["a comment link", UMLDiagramType.ClassDiagram, node("x", "comment", 300), "CommentLink"],
-    ["a component dependency", UMLDiagramType.ComponentDiagram, node("x", "component", 300), "ComponentDependency"],
-    ["a state transition", UMLDiagramType.StateMachineDiagram, node("x", "State", 300), "StateTransition"],
-  ] as const)("adds nothing to %s", (_label, diagramType, other, type) => {
-    const first = diagramType === UMLDiagramType.ClassDiagram ? "class" : (other.type as string)
-    const [edge] = draw(diagramType, [node("a", first), other], "a", "x")
-    expect(edge.type).toBe(type)
-    expect(ends(edge)).toEqual([undefined, undefined])
+    ["a constraint link", UMLDiagramType.ClassDiagram, "class", "ClassOCLConstraint", "ClassOCLLink"],
+    ["a comment link", UMLDiagramType.ClassDiagram, "class", "comment", "CommentLink"],
+    ["a component dependency", UMLDiagramType.ComponentDiagram, "component", "component", "ComponentDependency"],
+    ["a state transition", UMLDiagramType.StateMachineDiagram, "State", "State", "StateTransition"],
+  ])("adds nothing to %s", (_label, diagramType, from, to, edgeType) => {
+    open([node("a", from), node("b", to)], diagramType)
+    draw("a", "b")
+    expect(edges()).toMatchObject([{ type: edgeType }])
+    expect(JSON.stringify(edges())).not.toMatch(/ultiplicit/)
   })
 
-  it("still refuses an enumeration as an end", () => {
-    const status = node("Status", "class", 300, { stereotype: "Enumeration" })
-    expect(draw(UMLDiagramType.ClassDiagram, [classes[0], status], "Customer", "Status")).toEqual([])
+  it("adds nothing to a generalization and still refuses an enumeration", () => {
+    open([node("Employee"), node("Manager"), node("Status", "class", { stereotype: "Enumeration" })])
+    expect(edge(inherit("Manager", "Employee")).data).toEqual({})
+    draw("Employee", "Status")
+    expect(edges()).toHaveLength(1)
   })
 })
 
-/** Chooses a type in the panel of a relation, next to the mounted diagram. */
-const chooseType = (diagram: StoreApi<DiagramStore>, id: string, type: string) => {
-  const { unmount } = render(
-    <DiagramStoreContext.Provider value={diagram}>
-      <ClassEdgeEditPanel elementId={id} />
-    </DiagramStoreContext.Provider>
-  )
-  fireEvent.mouseDown(screen.getByRole("combobox"))
-  fireEvent.click(screen.getByRole("option", { name: type }))
-  unmount()
-}
-
-const flags = { sourceNavigable: true, targetNavigable: true }
-const pair = [node("a", "class"), node("b", "class", 300)]
-/** The relation the canvas makes from `a` to `b`, with nothing changed. */
-const drawn = (target = "b"): Edge => ({
-  id: "e",
-  source: "a",
-  target,
-  ...finalizeNewEdge(pair, "ClassBidirectional", "a", target)!,
-})
-/** The same picture, but from a saved project, an import or typed by hand. */
-const given = (type: string, sourceMultiplicity: string, targetMultiplicity: string, data = {}): Edge => ({
-  id: "e",
-  source: "a",
-  target: "b",
-  type,
-  data: { ...flags, sourceMultiplicity, targetMultiplicity, ...data },
-})
-
-const openPanel = (edge: Edge, others: Edge[] = []) => {
-  const diagram = mount(UMLDiagramType.ClassDiagram, pair, [edge, ...others], edge.id)
-  return () => diagram.getState().edges[0]
-}
-const clickFlip = () => fireEvent.click(document.querySelector(`path[d^="M280-160 80-"]`)!)
-const flip = (edge: Edge, others?: Edge[]) => {
-  cleanup()
-  const current = openPanel(edge, others)
-  clickFlip()
-  return current()
-}
-
-// A manager is an employee, so "an employee needs a manager" holds for managers
-// too, and the generated app took no first record of either class. It is the
-// same picture whichever was drawn first, the relation or the generalization.
-describe("a relation next to a generalization leaves a class to start with", () => {
-  const people = ["Employee", "Manager", "Director", "Department"].map((id, i) => node(id, "class", i * 300))
-  const isA = (child: string, parent: string): Edge => ({
-    id: `${child} is a ${parent}`,
-    source: child,
-    target: parent,
-    type: "ClassBidirectional",
-    data: { ...flags, sourceMultiplicity: "0..*", targetMultiplicity: "0..*" },
+// "Customer>Order" is a relation drawn that way. The result belongs to the
+// diagram, so it must not matter which line was drawn first.
+describe.each(["generalizations", "relations"])("%s drawn first", (first) => {
+  it.each([
+    ["a class and its parent", "Manager>Employee", "0..1"],
+    ["a parent and its class", "Employee>Manager", "0..1"],
+    ["another class and a parent", "Customer>Employee", "0..1"],
+    ["another class and a child", "Manager>Customer", "0..1"],
+    ["two classes that inherit nothing", "Customer>Order", "1"],
+    ["two relations the same way", "Customer>Order Customer>Order", "1 1"],
+    ["a class with itself", "Customer>Customer", "0..1"],
+    ["two relations there and back", "Customer>Order Order>Customer", "0..1 0..1"],
+    ["a circle of three, and one beside it", "Customer>Order Order>Product Product>Customer Customer>Director", "0..1 0..1 0..1 1"],
+    ["no circle, because one class inherits", "Customer>Employee Employee>Order Order>Customer", "0..1 0..1 1"],
+  ])("%s", (_label, relations, expected) => {
+    openClasses()
+    if (first === "generalizations") inherit("Manager", "Employee")
+    const ids = relations.split(" ").map((line) => draw(...(line.split(">") as [string, string])))
+    if (first === "relations") inherit("Manager", "Employee")
+    expect(ids.map((id) => edge(id).data?.sourceMultiplicity).join(" ")).toBe(expected)
+    expect(ids.every((id) => edge(id).data?.targetMultiplicity === "0..*")).toBe(true)
   })
-  /** Draws `relations`, makes each `parents` line a generalization in its panel, in the given order. */
-  const build = (relations: string[][], parents: string[][], first: "relations" | "parents") => {
-    const diagram = mount(UMLDiagramType.ClassDiagram, people)
-    const lines = parents.map(([child, parent]) => isA(child, parent))
-    const inherit = () => {
-      for (const line of lines) {
-        act(() => diagram.getState().addEdge(line))
-        chooseType(diagram, line.id, "Generalization")
-      }
-    }
-    const relate = () => {
-      for (const [source, target] of relations) {
-        act(() => onConnect({ source, target, sourceHandle: "right", targetHandle: "left" }))
-      }
-    }
-    for (const step of first === "parents" ? [inherit, relate] : [relate, inherit]) step()
-    return diagram
+})
+
+describe("a relation follows the generalizations, however they change", () => {
+  const start = () => {
+    openClasses()
+    const relation = draw("Manager", "Customer")
+    const generalization = inherit("Manager", "Employee")
+    act(() => diagram.getState().undoManager!.stopCapturing())
+    expect(shown(relation)).toBe("Customer 0..*, Manager 0..1")
+    return { relation, generalization }
   }
-  const numbers = (diagram: StoreApi<DiagramStore>) =>
-    diagram.getState().edges.filter((e) => e.type === "ClassBidirectional").map(ends)
-  const [one, optional] = [["1", "0..*"], ["0..1", "0..*"]]
-  const managerIsEmployee = [["Manager", "Employee"]]
+  const select = (id: string) => act(() => diagram.getState().setSelectedElementsId([id]))
 
-  describe.each(["parents", "relations"] as const)("%s drawn first", (first) => {
-    it.each([
-      ["a class and its parent", [["Manager", "Employee"]], managerIsEmployee, [optional]],
-      ["a parent and its class", [["Employee", "Manager"]], managerIsEmployee, [optional]],
-      ["a class and its grandparent", [["Director", "Employee"]], [["Director", "Manager"], ["Manager", "Employee"]], [optional]],
-      ["two relations to the parent", [["Manager", "Employee"], ["Manager", "Employee"]], managerIsEmployee, [optional, optional]],
-      ["a circle over a third class", [["Department", "Employee"], ["Manager", "Department"]], managerIsEmployee, [one, optional]],
-      ["a circle the other way round", [["Manager", "Department"], ["Department", "Employee"]], managerIsEmployee, [one, optional]],
-      ["no circle", [["Department", "Employee"], ["Manager", "Director"]], managerIsEmployee, [one, one]],
-      ["two classes with the same parent", [["Manager", "Director"]], [["Manager", "Employee"], ["Director", "Employee"]], [one]],
-    ])("%s", (_label, relations, parents, expected) => {
-      expect(numbers(build(relations, parents, first))).toEqual(expected)
-    })
-  })
+  it.each<[string, (generalization: string) => void]>([
+    ["the generalization, Delete key", (id) => {
+      select(id)
+      act(() => void hooks.selection.deleteSelectedElements())
+    }],
+    ["the generalization, its toolbar", (id) =>
+      // What React Flow's deleteElements calls.
+      act(() => diagram.getState().onEdgesChange([{ type: "remove", id }]))],
+    ["the parent class, Delete key", () => {
+      select("Employee")
+      act(() => void hooks.selection.deleteSelectedElements())
+    }],
+    ["the parent class, its toolbar", () => act(() => hooks.deleteEmployee())],
+  ])("deleting %s gives the 1 back, and undo takes both back", (_label, remove) => {
+    const { relation, generalization } = start()
+    remove(generalization)
+    expect(edges().map((e) => e.id)).toEqual([relation])
+    expect(shown(relation)).toBe("Customer 0..*, Manager 1")
 
-  const related = () => build([["Manager", "Employee"]], managerIsEmployee, "relations")
-  const generalization = "Manager is a Employee"
-
-  it("is one change to undo with the generalization, and one to redo", () => {
-    const diagram = build([["Manager", "Employee"]], [], "relations")
-    act(() => diagram.getState().addEdge(isA("Manager", "Employee")))
-    act(() => diagram.getState().initializeUndoManager())
-    chooseType(diagram, generalization, "Generalization")
-    expect(numbers(diagram)).toEqual([optional])
     act(() => diagram.getState().undo())
-    expect(numbers(diagram)).toEqual([one, ["0..*", "0..*"]])
+    expect(edge(generalization).type).toBe("ClassInheritance")
+    expect(shown(relation)).toBe("Customer 0..*, Manager 0..1")
     act(() => diagram.getState().redo())
-    expect(numbers(diagram)).toEqual([optional])
+    expect(shown(relation)).toBe("Customer 0..*, Manager 1")
   })
 
-  it("is 1 again when the generalization becomes an association", () => {
-    const diagram = related()
-    chooseType(diagram, generalization, "Association")
-    expect(numbers(diagram)[0]).toEqual(one)
+  it("made an association, it gives the 1 back", () => {
+    const { relation, generalization } = start()
+    retype(generalization, "Association")
+    expect([relation, generalization].map(shown)).toEqual([
+      "Customer 0..*, Manager 1",
+      "Employee 0..*, Manager 1",
+    ])
   })
 
-  it.each([
-    ["are roles", { sourceRole: "boss", targetRole: "team" }, optional],
-    ["are given numbers", { multiplicitiesAsDrawn: undefined }, one],
-  ])("gives way when there %s only if nobody edited the numbers", (_label, data, expected) => {
-    const diagram = build([["Manager", "Employee"]], [], "relations")
-    act(() => diagram.getState().setEdges((all) => all.map((e) => ({ ...e, data: { ...e.data, ...data } }))))
-    act(() => diagram.getState().addEdge(isA("Manager", "Employee")))
-    chooseType(diagram, generalization, "Generalization")
-    expect(numbers(diagram)).toEqual([expected])
+  it("dragged to other classes, it gives the 1 back", () => {
+    const { relation, generalization } = start()
+    const drag = (source: string, target: string) =>
+      act(() => hooks.reconnect(edge(generalization), { source, target, sourceHandle: "right", targetHandle: "left" }))
+    drag("Director", "Employee")
+    expect(shown(relation)).toBe("Customer 0..*, Manager 1")
+    drag("Director", "Customer")
+    expect(shown(relation)).toBe("Customer 0..*, Manager 0..1")
   })
 
-  it("also after a named relation became a composition and was flipped", () => {
-    const named = { ...drawn(), data: { ...drawn().data, sourceRole: "boss" } }
-    const composition = flip(applyAssociationTypeChange(named, "ClassComposition"))
-    expect(ends(composition)).toEqual(["0..*", "1"])
-    const parent: Edge = { id: "p", source: "a", target: "b", type: "ClassInheritance" }
-    expect(followGeneralizations([composition], [composition, parent]).map(ends)[0]).toEqual(["0..*", "0..1"])
-    // Without the role the 1 is where it was drawn, at a.
-    composition.data = { ...composition.data, sourceRole: "", targetRole: "" }
-    const association = applyAssociationTypeChange(composition, "ClassBidirectional")
-    expect([association.source, ...ends(association)]).toEqual(["b", "0..*", "1"])
-  })
-
-  it("leaves relations of which nothing changed alone", () => {
-    const diagram = build([["Department", "Manager"]], [], "relations")
-    const [before] = diagram.getState().edges
-    act(() => diagram.getState().addEdge(isA("Manager", "Employee")))
-    chooseType(diagram, generalization, "Generalization")
-    expect(diagram.getState().edges[0]).toEqual(before)
-  })
-
-  it.each([
-    ["dragged onto it", "Director", "Employee"],
-    ["dragged away from it", "Employee", "Director"],
-  ])("follows the parent's end %s", (_label, from, to) => {
-    const relation = { ...drawn(), source: "Manager", target: "Employee" }
-    const parent: Edge = { id: "p", source: "Manager", target: from, type: "ClassInheritance" }
-    const start = followGeneralizations([relation], [relation, parent])
-    const diagram = mount(UMLDiagramType.ClassDiagram, people, start)
-    act(() =>
-      onReconnect(parent, { source: "Manager", target: to, sourceHandle: "right", targetHandle: "left" })
-    )
-    expect(numbers(diagram)).toEqual([to === "Employee" ? optional : one])
+  it("leaves a relation alone whose multiplicities somebody edited", () => {
+    openClasses()
+    const typed = draw("Manager", "Customer")
+    // The same numbers as before, but now they are the user's.
+    type(typed, "source", "", "1")
+    const lookedAt = draw("Manager", "Customer")
+    type(lookedAt, "source")
+    const generalization = inherit("Manager", "Employee")
+    expect([typed, lookedAt].map(shown)).toEqual(["Customer 0..*, Manager 1", "Customer 0..*, Manager 0..1"])
+    type(lookedAt, "source", "", "0..1")
+    act(() => diagram.getState().onEdgesChange([{ type: "remove", id: generalization }]))
+    expect(shown(lookedAt)).toBe("Customer 0..*, Manager 0..1")
   })
 })
 
-describe("multiplicities nobody edited follow the relation's type", () => {
-
-  it("leaves none on a generalization and starts over when it becomes an association", () => {
-    const generalization = applyAssociationTypeChange(drawn(), "ClassInheritance")
-    expect(ends(generalization)).toEqual([undefined, undefined])
-    expect(applyAssociationTypeChange(generalization, "ClassBidirectional")).toEqual(drawn())
+describe("the type and direction of a relation", () => {
+  it("put the 1 of an unedited composition at the diamond, and back at the class it was drawn from", () => {
+    openClasses()
+    const id = draw("Customer", "Order")
+    flip(id)
+    expect(edge(id).source).toBe("Order")
+    expect(shown(id)).toBe("Customer 1, Order 0..*")
+    retype(id, "Composition")
+    expect([edge(id).target, shown(id)]).toEqual(["Customer", "Customer 1, Order 0..*"])
+    flip(id)
+    expect([edge(id).target, shown(id)]).toEqual(["Order", "Customer 0..*, Order 1"])
+    retype(id, "Association")
+    expect(shown(id)).toBe("Customer 1, Order 0..*")
   })
 
-  it("puts the 1 of a composition at the diamond", () => {
-    const composition = applyAssociationTypeChange(drawn(), "ClassComposition")
-    expect(ends(composition)).toEqual(["0..*", "1"])
-    expect(applyAssociationTypeChange(composition, "ClassBidirectional")).toEqual(drawn())
-  })
-
-  it("keeps the whole optional when a class is composed of itself", () => {
-    expect(ends(applyAssociationTypeChange(drawn("a"), "ClassComposition"))).toEqual(["0..*", "0..1"])
-  })
-
-  it("adds none to an association saved without any", () => {
-    const saved: Edge = { ...drawn(), data: flags }
-    expect(ends(applyAssociationTypeChange(saved, "ClassComposition"))).toEqual([undefined, undefined])
-  })
-
-  it("flipping an unedited composition moves the diamond and the 1 with it", () => {
-    const flipped = flip(applyAssociationTypeChange(drawn(), "ClassComposition"))
-    expect([flipped.source, flipped.target]).toEqual(["b", "a"])
-    expect(ends(flipped)).toEqual(["0..*", "1"])
-  })
-
-  /** The number each class shows, whichever end it is at. */
-  const atClass = (edge: Edge) => {
-    const [source, target] = ends(edge)
-    return { [edge.source]: source, [edge.target]: target }
-  }
-  const become = (type: string) => (edge: Edge) => applyAssociationTypeChange(edge, type)
-  const [toComposition, toGeneralization, toAssociation] = [
-    "ClassComposition",
-    "ClassInheritance",
-    "ClassBidirectional",
-  ].map(become)
-
-  it.each([
-    ["composition, flip", [toComposition, flip]],
-    ["composition, two flips", [toComposition, flip, flip]],
-    ["generalization, flip", [toGeneralization, flip]],
-    ["flip, composition", [flip, toComposition]],
-    ["flip, composition, flip", [flip, toComposition, flip]],
-    ["composition, flip, generalization, flip, composition", [toComposition, flip, toGeneralization, flip, toComposition]],
-  ])("an association again after %s: each class has its number back", (_label, steps) => {
-    const again = toAssociation(steps.reduce((edge, step) => step(edge), drawn()))
-    expect(atClass(drawn())).toEqual({ a: "1", b: "0..*" })
-    expect(atClass(again)).toEqual({ a: "1", b: "0..*" })
-  })
-
-  it("flipping an association keeps each number at its class, and so does every type after it", () => {
-    const flipped = flip(drawn())
-    expect(ends(flipped)).toEqual(["0..*", "1"])
-    const composition = applyAssociationTypeChange(flipped, "ClassComposition")
-    expect(ends(composition)).toEqual(["0..*", "1"])
-    expect(ends(applyAssociationTypeChange(composition, "ClassBidirectional"))).toEqual(["0..*", "1"])
-  })
-
-  it("the same, clicked in the panel: Composition, Flip, Association", () => {
-    const current = openPanel(drawn())
-    const choose = (type: string) => {
-      fireEvent.mouseDown(screen.getByRole("combobox"))
-      fireEvent.click(screen.getByRole("option", { name: type }))
+  it("leave edited multiplicities at their class", () => {
+    openClasses()
+    const id = draw("Customer", "Order")
+    type(id, "target", "1..*")
+    for (const change of [() => retype(id, "Composition"), () => flip(id), () => retype(id, "Association")]) {
+      change()
+      expect(shown(id)).toBe("Customer 1, Order 1..*")
     }
-    choose("Composition")
-    clickFlip()
-    expect(current()).toMatchObject({ type: "ClassComposition", source: "b", target: "a" })
-    choose("Association")
-    expect(current().type).toBe("ClassBidirectional")
-    expect(atClass(current())).toEqual({ a: "1", b: "0..*" })
-  })
-
-  it("a composition has the 1 at the diamond, however it was flipped", () => {
-    for (const edge of [toComposition(drawn()), flip(toComposition(drawn())), flip(toComposition(flip(drawn())))]) {
-      expect(ends(edge)).toEqual(["0..*", "1"])
-    }
-  })
-
-  it("the panel looks at the other relations when it changes the type", () => {
-    const [toOther, back] = [drawn(), { ...drawn(), id: "back", source: "b", target: "a" }]
-    back.data = finalizeNewEdge(pair, "ClassBidirectional", "b", "a", [toOther])!.data
-    const flipped = flip(applyAssociationTypeChange(back, "ClassComposition", [toOther, back]), [toOther])
-    // b, the whole now, already needs an a.
-    expect(flipped).toMatchObject({ source: "a", target: "b" })
-    expect(ends(flipped)).toEqual(["0..*", "0..1"])
-  })
-
-  it("only looking at a relation in its panel is not editing it", () => {
-    const current = openPanel(drawn())
-    for (const end of ["source", "target"]) {
-      const field = document.querySelector(`[data-testid="${end}-multiplicity"]`)!
-      fireEvent.focus(field)
-      fireEvent.blur(field)
-    }
-    expect(ends(applyAssociationTypeChange(current(), "ClassComposition"))).toEqual(["0..*", "1"])
-  })
-
-  it.each(["source", "target"] as const)("the %s end dragged onto the other class makes the 1 optional", (end) => {
-    const other = end === "source" ? "b" : "a"
-    const move = (edge: Edge, source: string, target: string) => {
-      const plan = planReconnect(UMLDiagramType.ClassDiagram, pair, [edge], edge, source, target)
-      if ("refused" in plan) throw new Error(plan.refused)
-      return { ...edge, source, target, data: plan.data }
-    }
-    const loop = move(drawn(), other, other)
-    expect(ends(loop)).toEqual(["0..1", "0..*"])
-    expect(ends(move(loop, "a", "b"))).toEqual(["1", "0..*"])
-    // Given numbers are the user's, also on a class related to itself.
-    expect(ends(move(given("ClassBidirectional", "1", "0..*"), other, other))).toEqual(["1", "0..*"])
   })
 })
 
-/**
- * 1 and 0..* is the most common pair there is: typed, saved and imported
- * relations have it as often as new ones. Choosing Composition, or flipping
- * one, reversed the numbers and left the roles behind.
- */
-describe("multiplicities somebody gave stay at their class", () => {
-  const roles = { sourceRole: "buyer", targetRole: "orders" }
-
-  it.each([
-    ["without roles", {}],
-    ["with roles", roles],
-  ])("a saved 1 to 0..* %s becomes a composition as it is", (_label, data) => {
-    const saved = given("ClassBidirectional", "1", "0..*", data)
-    const composition = applyAssociationTypeChange(saved, "ClassComposition")
-    expect(composition).toEqual({ ...saved, type: "ClassComposition" })
-    expect(applyAssociationTypeChange(composition, "ClassBidirectional")).toEqual(saved)
-  })
-
-  it("a saved composition becomes an association as it is", () => {
-    const saved = given("ClassComposition", "0..*", "1", roles)
-    expect(applyAssociationTypeChange(saved, "ClassBidirectional")).toEqual({ ...saved, type: "ClassBidirectional" })
-  })
-
-  it("a generalization keeps them for the way back", () => {
-    const saved = given("ClassBidirectional", "1", "0..*", roles)
-    const back = applyAssociationTypeChange(applyAssociationTypeChange(saved, "ClassInheritance"), "ClassBidirectional")
-    expect(back).toEqual(saved)
-  })
-
-  it("flipping a saved composition moves them with the roles", () => {
-    const saved = given("ClassComposition", "0..*", "1", { sourceRole: "lines", targetRole: "order" })
-    expect(flip(saved)).toMatchObject({
-      source: "b",
-      target: "a",
-      data: { sourceMultiplicity: "1", sourceRole: "order", targetMultiplicity: "0..*", targetRole: "lines" },
-    })
-  })
-
-  const type = (end: "source" | "target", ...values: string[]) => {
-    const field = document.querySelector(`[data-testid="${end}-multiplicity"]`)!
-    for (const value of values) fireEvent.change(field, { target: { value } })
-    fireEvent.blur(field)
-  }
-
-  it.each([
-    ["source", ["", "1"]],
-    ["target", ["0..", "0..*"]],
-  ] as const)("the drawn numbers typed again at the %s count as given", (end, values) => {
-    const current = openPanel(drawn())
-    type(end, ...values)
-    expect(ends(current())).toEqual(["1", "0..*"])
-    expect(ends(applyAssociationTypeChange(current(), "ClassComposition"))).toEqual(["1", "0..*"])
-  })
-
-  it.each([["1..*"], ["2"]])("so does another number, %s", (value) => {
-    const current = openPanel(drawn())
-    type("target", value)
-    expect(ends(applyAssociationTypeChange(current(), "ClassComposition"))).toEqual(["1", value])
-    expect(ends(applyAssociationTypeChange(current(), "ClassInheritance"))).toEqual(["1", value])
-  })
-
-  it("a role says which class each number belongs to", () => {
-    const named = drawn()
-    named.data = { ...named.data, targetRole: "orders" }
-    const composition = applyAssociationTypeChange(named, "ClassComposition")
-    expect(ends(composition)).toEqual(["1", "0..*"])
-    expect(ends(flip(composition))).toEqual(["0..*", "1"])
-  })
-})
-
-describe("a project saved before relations started as one to many", () => {
-  let editor: BesserEditor
-  beforeEach(() => {
-    act(() => {
-      editor = new BesserEditor(document.createElement("div"), { type: UMLDiagramType.ClassDiagram })
-    })
-  })
-  afterEach(() => act(() => editor.destroy()))
-
-  const classNodes = [node("Customer", "class"), node("Order", "class", 300), node("Vip", "class", 600)]
-  const nodes = classNodes.map(({ measured: _measured, ...n }) => n)
-  const navigable = { sourceNavigable: true, targetNavigable: true, points: [] }
-  const edge = (id: string, type: string, target: string, data: object) => ({
+describe("a stored project", () => {
+  const relation = (id: string, edgeType: string, data: object, target = "Order") => ({
     id,
     source: "Customer",
     target,
-    type,
+    type: edgeType,
     sourceHandle: "right",
     targetHandle: "left",
-    data,
+    data: { points: [], ...data },
   })
-  const saved = {
-    version: "4.0.0",
-    id: "old",
-    title: "Old",
-    type: UMLDiagramType.ClassDiagram,
-    nodes,
-    edges: [
-      edge("untouched", "ClassBidirectional", "Order", navigable),
-      edge("panel-opened", "ClassBidirectional", "Order", { ...navigable, sourceMultiplicity: "" }),
-      edge("typed", "ClassBidirectional", "Order", {
-        ...navigable,
-        sourceMultiplicity: "0..1",
-        targetMultiplicity: "1..*",
-      }),
-      edge("same-as-new", "ClassBidirectional", "Order", {
-        ...navigable,
-        sourceMultiplicity: "1",
-        targetMultiplicity: "0..*",
-      }),
-      edge("whole", "ClassComposition", "Order", navigable),
-      edge("parent", "ClassInheritance", "Vip", { points: [] }),
-    ],
-    assessments: {},
-  } as unknown as UMLModel
+  const model = (stored: ReturnType<typeof relation>[]) =>
+    ({
+      version: "4.0.0",
+      id: "stored",
+      title: "Stored",
+      type: UMLDiagramType.ClassDiagram,
+      nodes: ["Customer", "Order", "Vip"].map((id) => ({ ...node(id), measured: undefined })),
+      edges: stored,
+      assessments: {},
+    }) as unknown as UMLModel
+  const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 
-  const reopen = (model: UMLModel): UMLModel => {
+  let editor: BesserEditor
+  const load = (stored: UMLModel, how: "open" | "apply" = "open") => {
     act(() => {
-      editor.model = JSON.parse(JSON.stringify(model))
+      editor ??= new BesserEditor(document.createElement("div"), { type: UMLDiagramType.ClassDiagram })
+      if (how === "open") editor.model = copy(stored)
+      else editor.applyModel(copy(stored))
     })
-    return JSON.parse(JSON.stringify(editor.model))
+    return copy(editor.model)
   }
 
-  it("opens with the same relations and does not change when saved again", () => {
-    const once = reopen(saved)
-    expect(once.edges).toEqual(saved.edges)
-    expect(reopen(once)).toEqual(once)
+  const flags = { sourceNavigable: true, targetNavigable: true }
+  const parent = relation("parent", "ClassInheritance", {}, "Vip")
+
+  it("saved before this rule opens with the same relations and does not change when saved again", () => {
+    const old = model([
+      relation("untouched", "ClassBidirectional", flags),
+      relation("panel-opened", "ClassBidirectional", { ...flags, sourceMultiplicity: "" }),
+      relation("same-as-new", "ClassBidirectional", { ...flags, sourceMultiplicity: "1", targetMultiplicity: "0..*" }),
+      relation("whole", "ClassComposition", flags),
+      parent,
+    ])
+    const once = load(old)
+    expect(once.edges).toEqual(old.edges)
+    expect(load(once)).toEqual(once)
   })
 
-  it("a new relation saved untouched is still untouched when opened again", () => {
-    const fresh = edge("new", "ClassBidirectional", "Order", {
-      points: [],
-      ...finalizeNewEdge(classNodes, "ClassBidirectional", "Customer", "Order")!.data,
+  it("keeps an unedited relation unedited, also when the assistant changes the diagram", () => {
+    const drawn = relation("new", "ClassBidirectional", {
+      ...flags,
+      sourceMultiplicity: "1",
+      targetMultiplicity: "0..*",
+      multiplicitiesAsDrawn: "source",
     })
-    const [reopened] = reopen({ ...saved, edges: [fresh] } as unknown as UMLModel).edges
-    expect(ends(applyAssociationTypeChange(reopened, "ClassComposition"))).toEqual(["0..*", "1"])
+    expect(load(model([drawn])).edges).toEqual([drawn])
+    expect(load(model([drawn, parent]), "apply").edges[0].data).toMatchObject({ sourceMultiplicity: "0..1" })
+    expect(load(model([drawn]), "apply").edges).toEqual([drawn])
   })
 })

@@ -108,38 +108,23 @@ To create relationships between classes:
     other end. When both ends are navigable the line has no arrowhead; when only
     one end is navigable, the arrowhead points at that end.
 
-A new relationship starts as one to many, read from the class you draw it from:
-that class gets ``1`` and the other one ``0..*``. Drawn from ``Customer`` to
-``Order``, it says that a customer has any number of orders and that an order
-belongs to one customer.
+A new relationship starts as one to many: the class you draw it from gets ``1``
+and the other one ``0..*``. Drawn from ``Customer`` to ``Order``, it says that a
+customer has any number of orders and that an order belongs to one customer. In
+a composition the ``1`` is at the diamond, because a part has one whole.
 
-It starts with ``0..1`` instead of ``1`` where a ``1`` could leave no object to
-begin with:
+The ``1`` is ``0..1`` instead:
 
-*   A class related to itself.
-*   A class related to one it inherits from, in either direction. If a
-    ``Manager`` is an ``Employee`` and every employee needs a manager, the first
-    manager needs one too.
-*   A relationship that closes a circle, such as a second one drawn back from
-    ``Order`` to ``Customer``: each class would need an object of the other
-    first. What a class needs, the classes that inherit from it need as well.
+*   When one of the two classes takes part in a generalization, as parent or as
+    child.
+*   When relationships form a circle in which each class needs an object of the
+    next one, such as one from ``Customer`` to ``Order`` and one back, or a class
+    related to itself. No class of the circle could get a first object.
 
-The order does not matter. If you add the generalization last, the ``1`` of a
-relationship it affects becomes ``0..1``, unless you have edited its
-multiplicities.
-
-As long as you have not edited the multiplicities or named a role, they follow
-the type of the relationship, in whatever order you change its type or flip it:
-
-*   **Association**: the ``1`` is at the class you drew the relationship from. It
-    returns there when a composition, flipped or not, becomes an association
-    again.
-*   **Composition**: the ``1`` is at the diamond, because a part has one whole.
-    Flipping the composition moves the diamond and the ``1`` to the other class.
-*   **Generalization**: there are none.
-
-Multiplicities you typed, those the AI assistant was asked for, and those of an
-imported diagram or one saved by an earlier version stay at their class.
+This depends on the diagram as it is, not on the order in which you drew it. Add
+or delete a generalization and the relationships change with it, until you edit
+their multiplicities. Multiplicities you typed, those the AI assistant set, and
+those of an imported diagram or an older project never change by themselves.
 
 Navigability rules:
 

@@ -8,7 +8,6 @@ import {
   TextField as MuiTextField,
   Tooltip,
 } from "@mui/material"
-import type { Edge } from "@xyflow/react"
 import React, { useState } from "react"
 import { useShallow } from "zustand/shallow"
 import { useDiagramStore } from "@/store/context"
@@ -17,14 +16,7 @@ import { DividerLine, EdgeStyleEditor, Typography } from "@/components/ui"
 import { CustomEdgeProps } from "@/edges/EdgeProps"
 import { PopoverProps } from "@/components/popovers/types"
 import { SwapHorizIcon } from "@/components/Icon"
-import {
-  erCardinalityToUML,
-  followGeneralizations,
-  multiplicitiesAsDrawn,
-  otherEnd,
-  relationDrawnFrom,
-  type RelationEnd,
-} from "@/utils/multiplicity"
+import { erCardinalityToUML } from "@/utils/multiplicity"
 import { InspectorSectionHeader } from "../_shared"
 import { useTranslation } from "@/i18n"
 import { flipEdge } from "@/utils/edgeUtils"
@@ -222,11 +214,8 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
 
   const handleEdgeTypeChange = (newType: string) => {
     setEdges((all) =>
-      followGeneralizations(
-        all,
-        all.map((e) =>
-          e.id === elementId ? applyAssociationTypeChange(e, newType, all) : e
-        )
+      all.map((e) =>
+        e.id === elementId ? applyAssociationTypeChange(e, newType) : e
       )
     )
   }
@@ -284,37 +273,25 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
     </Stack>
   )
 
-  const flipped = (e: Edge, all: Edge[]): Edge => {
-    // Each end's multiplicity, role and navigability belong to the
-    // class at that end, so they swap together with the endpoints.
-    // Normalizing first makes implicit (legacy) flags explicit.
-    const swapped = flipEdge(normalizeEdgeNavigability(e), [
-      ["sourceMultiplicity", "targetMultiplicity"],
-      ["sourceRole", "targetRole"],
-      ["sourceNavigable", "targetNavigable"],
-    ])
-    // So does the mark of the end the line was drawn from.
-    const mark = swapped.data?.multiplicitiesAsDrawn as RelationEnd | undefined
-    if (mark) swapped.data!.multiplicitiesAsDrawn = otherEnd(mark)
-    // Numbers nobody edited follow their own rule: a composition keeps the
-    // 1 at the diamond, because a part belongs to one whole.
-    const drawnFrom = relationDrawnFrom(e)
-    if (drawnFrom) {
-      Object.assign(
-        swapped.data!,
-        multiplicitiesAsDrawn(swapped, all, otherEnd(drawnFrom))
-      )
-    }
-    // The swapped flags may break a rule (a composition's part end).
-    return normalizeEdgeNavigability(swapped)
-  }
-
   const handleSwap = () => {
     setEdges((all) =>
-      followGeneralizations(
-        all,
-        all.map((e) => (e.id === elementId ? flipped(e, all) : e))
-      )
+      all.map((e) => {
+        if (e.id !== elementId) return e
+        // Each end's multiplicity, role and navigability belong to the
+        // class at that end, so they swap together with the endpoints.
+        // Normalizing first makes implicit (legacy) flags explicit.
+        const swapped = flipEdge(normalizeEdgeNavigability(e), [
+          ["sourceMultiplicity", "targetMultiplicity"],
+          ["sourceRole", "targetRole"],
+          ["sourceNavigable", "targetNavigable"],
+        ])
+        const drawnFrom = e.data?.multiplicitiesAsDrawn
+        if (drawnFrom) {
+          swapped.data!.multiplicitiesAsDrawn = drawnFrom === "source" ? "target" : "source"
+        }
+        // The swapped flags may break a rule (a composition's part end).
+        return normalizeEdgeNavigability(swapped)
+      })
     )
   }
 
