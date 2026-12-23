@@ -796,6 +796,21 @@ export function useModelInjection({
             break;
         }
 
+        if (newModel && !applied && command.action === 'modify_model' && targetDiagramType === 'AgentDiagram') {
+          const { dropTransitionsOfRemovedIntents } = await import('../services/shared/removedIntentTransitions');
+          const { model, dropped } = dropTransitionsOfRemovedIntents(currentModel, newModel);
+          newModel = model;
+          // The agent's summary names the intent only.
+          if (dropped.length > 0) {
+            toast.warning(
+              i18n.t('assistant.edit.transitionsRemoved', {
+                defaultValue: 'Also removed, because their intent is gone: {{transitions}}.',
+                transitions: dropped.join(', '),
+              }),
+            );
+          }
+        }
+
         if (newModel && !applied) {
           // Prefer the modeling service so the live editor stays in sync without
           // being destroyed and re-created. The editor-reinit path

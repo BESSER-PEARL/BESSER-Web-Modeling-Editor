@@ -20,6 +20,7 @@ import { AgentComponentType, normalizeAgentComponents } from '@besser/wme';
 import type { BesserEdge, BesserNode, UMLModel } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
+import { renameIntentInTransitions } from '../../../agent-components/agentComponentModel';
 import { estimateAgentNodeWidth } from '../shared/v4Builders';
 import {
   AgentBodyRow,
@@ -252,9 +253,14 @@ export class AgentDiagramModifier implements DiagramModifier {
     const intent = this.findIntent(model, intentId, intentName);
     if (!intent) return model;
 
-    if (modification.changes.name) intent.name = modification.changes.name;
+    const oldName = intent.name;
+    const newName = modification.changes.name;
+    if (newName) intent.name = newName;
     if (modification.changes.text) this.addIntentTrainingPhrase(model, intent, modification.changes.text);
-    return model;
+    // Transitions name their intent. Another intent may still answer to the old name: leave them then.
+    return newName && !this.findIntent(model, undefined, oldName)
+      ? renameIntentInTransitions(model, oldName, newName)
+      : model;
   }
 
   /** add_intent_training_phrase: add one example phrase (changes.trainingPhrase) to an existing intent. */
