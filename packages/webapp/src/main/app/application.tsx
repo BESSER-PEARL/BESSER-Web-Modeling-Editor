@@ -363,6 +363,7 @@ function AppContentInner() {
         onQiskitGenerate={configState.onQiskitGenerate}
         onForecasterGenerate={configState.onForecasterGenerate}
         onWebAppGenerate={configState.onWebAppGenerate}
+        onWebAppOpenClassEditor={configState.onWebAppOpenClassEditor}
       />
       </Suspense>
       )}

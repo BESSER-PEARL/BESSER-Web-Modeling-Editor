@@ -91,6 +91,7 @@ const baseProps = (overrides: Partial<React.ComponentProps<typeof GeneratorConfi
   onAgentGenerate: vi.fn(),
   onQiskitGenerate: vi.fn(),
   onWebAppGenerate: vi.fn(),
+  onWebAppOpenClassEditor: vi.fn(),
   ...overrides,
 });
 
