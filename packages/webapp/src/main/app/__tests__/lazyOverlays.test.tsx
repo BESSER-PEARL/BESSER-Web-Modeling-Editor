@@ -30,9 +30,11 @@ it('keeps the editor when a part beside it cannot be fetched, and says so', asyn
 
   expect(await screen.findByText(/could not be opened/)).toBeInTheDocument();
   expect(failed.files).toEqual(['AssistantWidget']); // a dialog nobody opened is not even fetched
-  fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+  // By text: the Projects dialog, once open, hides the page behind it from role queries.
+  await screen.findByRole('dialog', { name: 'Projects' });
+  fireEvent.click(screen.getByText('Export'));
 
   await vi.waitFor(() => expect(failed.files).toContain('ExportDialog'));
-  expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument();
+  expect(screen.getByText('Export')).toBeInTheDocument();
   expect(screen.queryByText('Something went wrong')).toBeNull();
 });
