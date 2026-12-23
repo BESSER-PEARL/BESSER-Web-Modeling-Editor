@@ -20,8 +20,8 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
-import { VISIBILITY_SYMBOLS } from '@besser/wme';
-import { DiagramModifier, ModelModification, ModificationTarget, ModifierHelpers } from './base';
+import { SYMBOL_TO_VISIBILITY, VISIBILITY_SYMBOLS } from '@besser/wme';
+import { DiagramModifier, ModelModification, ModificationChanges, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
 import { applyValueRange, patchValueRange } from '../shared/valueRange';
@@ -52,6 +52,10 @@ type ClassifierMember = {
   maxValue?: number;
   [k: string]: unknown;
 };
+
+/** One entry of a method row's `parameters`, as the class inspector stores it. */
+type MethodParameter = { id: string; name: string; parameterType?: string; defaultValue?: unknown };
+
 import { applyAssistantRelationshipType, isWholePartType } from '../shared/relationshipMapping';
 
 export class ClassDiagramModifier implements DiagramModifier {
@@ -518,16 +522,7 @@ export class ClassDiagramModifier implements DiagramModifier {
       node, 'methods', methodId, methodName || modification.changes.previousName || modification.changes.name,
     );
 
-    const parsed = this.parseMethodLabel(row.name || '');
-    const visibilitySymbol =
-      this.visibilityToSymbol(modification.changes.visibility) || parsed.visibilitySymbol || '+';
-    const name = modification.changes.name || parsed.name || this.normalizeMethodName(row.name || '');
-    const returnType = normalizeType(modification.changes.returnType || parsed.returnType || 'any');
-    const parameters =
-      modification.changes.parameters?.map(p => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name) || parsed.parameters;
-    const paramStr = parameters.join(', ');
-
-    row.name = `${visibilitySymbol} ${name}(${paramStr}): ${returnType}`;
+    this.patchMethodSignature(row, modification.changes);
 
     if (modification.changes.code) {
       row.code = modification.changes.code;
@@ -1327,7 +1322,7 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private normalizeMethodName(label: string): string {
     if (!label) return '';
-    return label.replace(/^([+#~-])\s*/, '').split('(')[0].trim();
+    return label.replace(/^([+#~-])\s*/, '').split(/[(:]/)[0].trim();
   }
 
   private parseAttributeLabel(label: string) {
@@ -1341,22 +1336,57 @@ export class ClassDiagramModifier implements DiagramModifier {
     return { visibilitySymbol, name: namePart || '', type: typePart || '' };
   }
 
+  /**
+   * Change name, visibility, parameters or return type of a method row; what `changes`
+   * leaves out keeps its value. A row the inspector saved holds the signature in fields
+   * (bare name, `parameters`, `returnType`), any other row holds it in the name.
+   */
+  private patchMethodSignature(row: ClassifierMember, changes: ModificationChanges): void {
+    const label = this.parseMethodLabel(row.name || '');
+    const name = changes.name || label.name;
+    const visibility = (changes.visibility as ClassifierMember['visibility']) || row.visibility || label.visibility;
+    const stored = (row.returnType as string | undefined) || label.returnType ||
+      // The backend's order; a type left of a broken split (`int): any`) is not one.
+      (/[()]/.test(row.attributeType || '') ? '' : row.attributeType) || '';
+    const returnType = normalizeType(changes.returnType || stored);
+    if (visibility) row.visibility = visibility;
+
+    if (Array.isArray(row.parameters) || row.returnType !== undefined) {
+      const existing = (Array.isArray(row.parameters) ? row.parameters : []) as MethodParameter[];
+      row.name = existing.length || changes.parameters || !label.parameters ? name : `${name}(${label.parameters})`;
+      if (changes.parameters) {
+        row.parameters = changes.parameters.map((p) => {
+          const kept = existing.find((e) => e.name === p.name);
+          return {
+            ...(kept ?? { id: ModifierHelpers.generateUniqueId('param'), name: p.name }),
+            ...(p.type && { parameterType: normalizeType(p.type) }),
+          };
+        });
+      }
+      row.returnType = returnType;
+      row.attributeType = returnType;
+      return;
+    }
+
+    const parameters = changes.parameters
+      ? changes.parameters.map((p) => (p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name)).join(', ')
+      : label.parameters;
+    row.name = `${this.visibilityToSymbol(visibility) || '+'} ${name}(${parameters}): ${returnType || 'any'}`;
+    row.attributeType = returnType || 'any';
+  }
+
+  /** Split `+ name(p: t = d): ret` like the backend: at the first `(` and the last `)`. */
   private parseMethodLabel(label: string) {
-    const trimmed = label || '';
-    const visibilitySymbol = trimmed.trim().startsWith('+') ? '+' :
-      trimmed.trim().startsWith('-') ? '-' :
-      trimmed.trim().startsWith('#') ? '#' :
-      trimmed.trim().startsWith('~') ? '~' : '+';
-    const withoutVisibility = trimmed.replace(/^([+#~-])\s*/, '');
-    const [signature, returnTypePart] = withoutVisibility.split(':').map(part => part?.trim() || '');
-    const [namePart, paramsPart] = signature.split('(');
-    const params = paramsPart?.replace(')', '').trim() || '';
-    const parameterList = params ? params.split(',').map(p => p.trim()).filter(Boolean) : [];
+    const [, symbol = '', rest] = /^\s*([+#~-]?)\s*(.*)$/s.exec(label)!;
+    const open = rest.indexOf('(');
+    const close = rest.lastIndexOf(')');
+    const hasParameters = open >= 0 && close > open;
+    const suffix = rest.slice(hasParameters ? close + 1 : rest.indexOf(':'));
     return {
-      visibilitySymbol,
-      name: namePart?.trim() || '',
-      returnType: returnTypePart || '',
-      parameters: parameterList,
+      visibility: symbol ? (SYMBOL_TO_VISIBILITY[symbol] as ClassifierMember['visibility']) : undefined,
+      name: this.normalizeMethodName(label),
+      parameters: hasParameters ? rest.slice(open + 1, close).trim() : '',
+      returnType: /^\s*:/.test(suffix) ? suffix.replace(/^\s*:/, '').trim() : '',
     };
   }
 
