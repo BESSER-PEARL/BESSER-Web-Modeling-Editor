@@ -2794,7 +2794,8 @@
     "gui": {
       "blocks": {
         "recordDetails": "Detailer vum Datesaz",
-        "cardList": "Kaartelëscht"
+        "cardList": "Kaartelëscht",
+        "embed": "Video oder Websäit"
       },
       "traits": {
         "agent": "Agent",
@@ -2971,7 +2972,8 @@
         "listLayoutOptions": {
           "cards": "Kaarten",
           "list": "Lëscht"
-        }
+        },
+        "embedAddress": "Adress"
       },
       "pages": {
         "title": "Säiten",
@@ -3264,6 +3266,10 @@
           "timeout": "D'Audiogeneréierung huet d'Zäitlimit iwwerschratt. Probéiert et mat engem méi kuerzen Textblock nach eng Kéier.",
           "canceled": "Virschau ofgebrach"
         }
+      },
+      "embed": {
+        "empty": "Setzt an den Astellungen d'Adress vun engem Video oder enger Websäit an.",
+        "refused": "Dës Adress kann net ugewise ginn. Huelt eng, déi mat https:// ufänkt."
       }
     },
     "loadingGuiEditor": "GUI-Editor gëtt gelueden…",

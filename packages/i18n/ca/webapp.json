@@ -2794,7 +2794,8 @@
     "gui": {
       "blocks": {
         "recordDetails": "Detalls del registre",
-        "cardList": "Llista de targetes"
+        "cardList": "Llista de targetes",
+        "embed": "Vídeo o pàgina web"
       },
       "traits": {
         "agent": "Agent",
@@ -2971,7 +2972,8 @@
         "listLayoutOptions": {
           "cards": "Targetes",
           "list": "Llista"
-        }
+        },
+        "embedAddress": "Adreça"
       },
       "pages": {
         "title": "Pàgines",
@@ -3264,6 +3266,10 @@
           "timeout": "La generació d'àudio ha superat el temps d'espera. Torna-ho a provar amb un bloc de text més curt.",
           "canceled": "Previsualització cancel·lada"
         }
+      },
+      "embed": {
+        "empty": "Enganxa a la configuració l'adreça d'un vídeo o d'una pàgina web.",
+        "refused": "Aquesta adreça no es pot mostrar. Fes-ne servir una que comenci per https://."
       }
     },
     "loadingGuiEditor": "S'està carregant l'editor de GUI…",

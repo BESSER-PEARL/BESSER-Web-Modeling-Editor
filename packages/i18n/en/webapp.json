@@ -2818,7 +2818,8 @@
       },
       "blocks": {
         "recordDetails": "Record details",
-        "cardList": "Card list"
+        "cardList": "Card list",
+        "embed": "Video or web page"
       },
       "traits": {
         "agent": "Agent",
@@ -2995,7 +2996,8 @@
         "listLayoutOptions": {
           "cards": "Cards",
           "list": "List"
-        }
+        },
+        "embedAddress": "Address"
       },
       "pages": {
         "title": "Pages",
@@ -3264,6 +3266,10 @@
         "hint": "Click a page to open it",
         "summary": "Pages: {{pages}} · In-page links: {{links}}",
         "canvasLabel": "Navigation map. Pages: {{pages}}. In-page links: {{links}}."
+      },
+      "embed": {
+        "empty": "Paste the address of a video or web page in the settings.",
+        "refused": "This address cannot be shown. Use one that starts with https://."
       }
     },
     "loadingGuiEditor": "Loading GUI editor…",

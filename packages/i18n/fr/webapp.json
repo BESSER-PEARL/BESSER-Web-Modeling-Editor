@@ -2794,7 +2794,8 @@
     "gui": {
       "blocks": {
         "recordDetails": "Détails de la fiche",
-        "cardList": "Liste de cartes"
+        "cardList": "Liste de cartes",
+        "embed": "Vidéo ou page web"
       },
       "traits": {
         "agent": "Agent",
@@ -2971,7 +2972,8 @@
         "listLayoutOptions": {
           "cards": "Cartes",
           "list": "Liste"
-        }
+        },
+        "embedAddress": "Adresse"
       },
       "pages": {
         "title": "Pages",
@@ -3264,6 +3266,10 @@
           "timeout": "La génération audio a expiré. Réessayez avec un bloc de texte plus court.",
           "canceled": "Aperçu annulé"
         }
+      },
+      "embed": {
+        "empty": "Collez l'adresse d'une vidéo ou d'une page web dans les paramètres.",
+        "refused": "Cette adresse ne peut pas être affichée. Utilisez une adresse qui commence par https://."
       }
     },
     "loadingGuiEditor": "Chargement de l'éditeur GUI…",

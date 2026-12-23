@@ -39,7 +39,7 @@ The **Map** button next to **Add Page** opens a read-only map of the pages and t
 *   **Style Manager**: Modify visual properties (colors, fonts, margins).
 *   **Settings**: Bind UI elements to entities and attributes from your Class Diagram.
 *   **Layer Manager**: View the hierarchical tree of UI elements.
-*   **Blocks Palette**: Drag and drop components like Layouts, Forms, Charts, and Data Tables.
+*   **Blocks Palette**: Drag and drop components like Layouts, Forms, Charts, and Data Tables. **Video or web page** shows another page inside yours, such as a video or a booking calendar: paste its address, which must start with ``https://``. A normal YouTube or Vimeo link works too.
 
 Generating a Web Application
 ----------------------------

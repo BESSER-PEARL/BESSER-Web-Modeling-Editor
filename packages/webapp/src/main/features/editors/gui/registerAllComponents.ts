@@ -8,6 +8,7 @@ import { registerTableComponent } from './component-registrars/registerTableComp
 import { registerMetricCardComponent } from './component-registrars/registerMetricCardComponent';
 import { registerRecordDetailsComponent } from './component-registrars/registerRecordDetailsComponent';
 import { registerCardListComponent } from './component-registrars/registerCardListComponent';
+import { registerEmbedComponent } from './component-registrars/registerEmbedComponent';
 import { registerMapComponent } from './component-registrars/registerMapComponent';
 import { registerButtonComponent } from './component-registrars/registerButtonComponent';
 import { registerLayoutComponents } from './component-registrars/registerLayoutComponents';
@@ -40,6 +41,7 @@ export function registerAllComponents(editor: Editor): void {
   registerMetricCardComponent(editor, getMetricCardConfig());
   registerRecordDetailsComponent(editor);
   registerCardListComponent(editor);
+  registerEmbedComponent(editor);
   registerMapComponent(editor, getMapConfig());
   registerButtonComponent(editor);
   // registerFormComponents(editor); // Uncomment when form components are re-enabled
