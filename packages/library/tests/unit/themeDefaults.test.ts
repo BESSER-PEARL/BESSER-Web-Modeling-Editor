@@ -20,8 +20,8 @@ const block = (selector: string): Record<string, string> => {
     [...body.matchAll(/(--besser-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]])
   )
 }
-const light = block(":root")
-const dark = block('html.dark,\n:root[data-theme="dark"]')
+const light = block(":where(:root)")
+const dark = block(':where(html.dark, :root[data-theme="dark"])')
 
 describe("theme defaults in app.css", () => {
   it("defines the palette the exports fall back to", () => {
@@ -39,6 +39,13 @@ describe("theme defaults in app.css", () => {
       [...css.matchAll(/(--besser-[\w-]+)\s*:/g)].map((m) => m[1])
     )
     expect([...new Set(read)].filter((name) => !defined.has(name))).toEqual([])
+  })
+
+  it("sets the palette without specificity, so a host's own :root values win", () => {
+    // jsdom counts the specificity of `:where`, so read the selectors instead.
+    const selectors = [...css.matchAll(/^([^{}@/*]+)\{[^}]*--besser-primary:/gm)].map((m) => m[1].trim())
+    expect(selectors).toHaveLength(2)
+    expect(selectors.filter((selector) => !/^:where\(.*\)$/.test(selector))).toEqual([])
   })
 
   it("has a dark value for each colour, so a dark host gets no white boxes", () => {

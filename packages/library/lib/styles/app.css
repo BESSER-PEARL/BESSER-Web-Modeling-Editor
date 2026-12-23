@@ -9,9 +9,10 @@
  * variants live, since webapp's themings doesn't carry them yet).
  *
  * The palette below them is what a host without a theme of its own gets: the
- * light values equal CSS_VARIABLE_FALLBACKS (constants.ts).
+ * light values equal CSS_VARIABLE_FALLBACKS (constants.ts). `:where` keeps
+ * them below any rule of the host, whichever stylesheet is loaded first.
  */
-:root {
+:where(:root) {
   --besser-primary: #35798c;
   --besser-primary-contrast: #000000;
   --besser-secondary: #6c757d;
@@ -44,8 +45,7 @@
 }
 
 /* Dark-mode fallbacks — webapp toggles `dark` on documentElement. */
-html.dark,
-:root[data-theme="dark"] {
+:where(html.dark, :root[data-theme="dark"]) {
   --besser-primary: #73bbd3;
   --besser-primary-contrast: #e7ebef;
   --besser-secondary: #888888;
