@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
+import { DEFAULT_PALETTE } from '../utils/chartBinding';
 
 interface SeriesItem {
   name: string;
-  color?: string;
-  data: Array<{ name: string; value: number; fill: string }>;
+  palette?: string[];
+  data: Array<{ name: string; value: number }>;
 }
 
 interface RadialBarChartComponentProps {
@@ -45,10 +45,9 @@ export const RadialBarChartComponent: React.FC<RadialBarChartComponentProps> = (
 
   // Memoize chart data derivation to avoid recomputation on every render
   const chartData = useMemo(() => {
-    if (Array.isArray(series)) {
-      return series.length > 0 ? series[0].data : [];
-    }
-    return data;
+    if (!Array.isArray(series)) return data;
+    const palette = series[0]?.palette ?? DEFAULT_PALETTE;
+    return (series[0]?.data ?? []).map((row, idx) => ({ ...row, fill: palette[idx % palette.length] }));
   }, [data, series]);
 
   const isEmpty = !chartData || chartData.length === 0;
@@ -69,26 +68,32 @@ export const RadialBarChartComponent: React.FC<RadialBarChartComponentProps> = (
       {isEmpty ? (
         <div style={{ textAlign: 'center', paddingTop: 160, color: '#888' }}>{t('editors.charts.noDataAvailable')}</div>
       ) : (
-        <ResponsiveContainer width="100%" height={320}>
+        <ResponsiveContainer width="100%" height={350}>
           <RadialBarChart
             cx="50%"
             cy="50%"
-            innerRadius="10%"
+            innerRadius="30%"
             outerRadius="80%"
             data={chartData}
             startAngle={startAngle}
             endAngle={endAngle}
           >
             <RadialBar
-              label={{ position: 'insideStart', fill: '#fff' }}
               background
               dataKey="value"
             />
             <Legend
-              iconSize={10}
-              layout="vertical"
-              verticalAlign="middle"
-              align="right"
+              verticalAlign="top"
+              content={() => (
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 14, padding: 8, fontSize: 13 }}>
+                  {chartData.map(({ name, fill }) => (
+                    <span key={name} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ width: 12, height: 12, backgroundColor: fill, borderRadius: 2 }} />
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              )}
             />
             <Tooltip />
           </RadialBarChart>

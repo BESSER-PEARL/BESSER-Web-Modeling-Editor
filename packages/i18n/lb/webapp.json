@@ -2888,7 +2888,6 @@
         },
         "aggregation": "Aggregatioun",
         "aggregationOptions": {
-          "none": "Keng",
           "sum": "Zomm",
           "avg": "Duerchschnëtt",
           "count": "Unzuel",
@@ -2896,7 +2895,8 @@
           "max": "Maximum",
           "median": "Median",
           "first": "Éischten",
-          "last": "Leschten"
+          "last": "Leschten",
+          "automatic": "Automatesch (Zomm oder Unzuel)"
         },
         "dataEndpoint": "Endpunkt (fakultativ)",
         "dataEndpointPlaceholder": "/stats/verkaf?joer=2025 oder https://… (brauch eng Datequell)",
@@ -2949,7 +2949,6 @@
         "showLegend": "Legend weisen",
         "showRadiusAxis": "Radiusachs weisen",
         "showTooltip": "Tooltip weisen",
-        "showTrend": "Trend weisen",
         "stacked": "Gestapelt",
         "barWidth": "Balkebreet",
         "lineWidth": "Linnebreet",
@@ -2961,8 +2960,6 @@
         "zoom": "Zoom",
         "valueColor": "Wäert-Faarf",
         "valueSize": "Wäert-Gréisst",
-        "negativeTrendColor": "Faarf negativen Trend",
-        "positiveTrendColor": "Faarf positiven Trend",
         "latitudeField": "Breedegrad-Feld",
         "longitudeField": "Längegrad-Feld",
         "markerLabelField": "Marker-Titel-Feld",
@@ -2971,7 +2968,10 @@
         "listLayoutOptions": {
           "cards": "Kaarten",
           "list": "Lëscht"
-        }
+        },
+        "currency": "Währung",
+        "currencyHint": "Gëllt fir all Montanten an der App.",
+        "fitToData": "Op d'Donnéeë zoomen"
       },
       "pages": {
         "title": "Säiten",
@@ -3081,12 +3081,18 @@
         "labelField": "Etiketten-Feld",
         "dataField": "Datefeld",
         "color": "Faarf",
-        "filter": "Filter",
-        "filterPlaceholder": "Filterausdrock",
         "endpoint": "Endpunkt (fakultativ)",
         "endpointPlaceholder": "/stats/verkaf?joer=2025 oder https://… (brauch eng Datequell; Standard: d'Donnéeë vun der Klass)",
         "pickColor": "Faarf wielen",
-        "addSeries": "Serie dobäisetzen"
+        "addSeries": "Serie dobäisetzen",
+        "chooseField": "E Feld wielen",
+        "groupByOptions": {
+          "automatic": "Automatesch",
+          "day": "Dag",
+          "week": "Woch",
+          "month": "Mount",
+          "year": "Joer"
+        }
       },
       "agentPreview": {
         "previewMode": "Virschau-Modus",
@@ -3200,7 +3206,8 @@
         "typeHeatmap": "Hëtztkaart",
         "weightField": "Gewiichtsfeld",
         "geometryField": "Geometrifeld (GeoJSON)",
-        "valueField": "Wäertfeld"
+        "valueField": "Wäertfeld",
+        "layerType": "Typ vun der Schicht"
       },
       "colorPalette": "Faarfpalette",
       "colorPaletteOption": "Palette {{index}}",
@@ -3294,6 +3301,14 @@
           "less": "ass virum",
           "atMost": "ass bis"
         }
+      },
+      "numberOfRecords": "Unzuel vun den Datesätz",
+      "preview": {
+        "sample": "Beispilldaten",
+        "notConnected": "Net mat Daten verbonnen",
+        "fieldOf": "{{aggregation}} vun {{field}}",
+        "by": "no {{label}}",
+        "where": "mat {{filter}}"
       }
     },
     "loadingGuiEditor": "GUI-Editor gëtt gelueden…",

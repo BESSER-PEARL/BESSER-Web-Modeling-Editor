@@ -5,7 +5,9 @@ import { ChartConfig } from '../configs/chartConfigs';
 import { markEndpointTrait } from '../configs/endpoint';
 import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions, getClassMetadata, getInheritedAttributeOptionsByClassId, getInheritedEndsByClassId } from '../diagram-helpers';
 
-import registerSeriesManagerTrait from '../traits/registerSeriesManagerTrait';
+import registerSeriesManagerTrait, { parseSeries } from '../traits/registerSeriesManagerTrait';
+import { previewSeries } from '../utils/chartBinding';
+import { PreviewCaption } from '../widgets/PreviewCaption';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
@@ -177,19 +179,17 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
             container.innerHTML = '';
             view.__reactRoot = ReactDOM.createRoot(container);
           }
-          const props = getChartProps(attrs, config);
-          view.__reactRoot.render(React.createElement(config.component, props));
+          view.__reactRoot.render(renderChart(attrs, config));
         }
       },
     },
     view: {
       onRender({ el, model }: any) {
         const attrs = model.get('attributes') || {};
-        const props = getChartProps(attrs, config);
         if (!(this as any).__reactRoot) {
           (this as any).__reactRoot = ReactDOM.createRoot(el);
         }
-        (this as any).__reactRoot.render(React.createElement(config.component, props));
+        (this as any).__reactRoot.render(renderChart(attrs, config));
       },
       removed() {
         unmountReactRootLater(this as any);
@@ -202,18 +202,12 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
     },
   });
 
-  // Patch: Wrap buildChartProps to never inject fake/default series/data. Pass empty series/data if none exist.
-  const getChartProps = (attrs: Record<string, any>, config: ChartConfig) => {
-    const props = buildChartProps(attrs, config);
-    // For all charts with series-manager, always use the real series, or empty array
-    if (config.traits && config.traits.some(t => t.name === 'series')) {
-      let series: any[] = [];
-      try {
-        series = JSON.parse(attrs['series'] || '[]');
-      } catch {}
-      props.series = Array.isArray(series) ? series : [];
-    }
-    return props;
+  // The chart with sample values under the real labels, and what it is connected to.
+  const renderChart = (attrs: Record<string, any>, config: ChartConfig) => {
+    const { series, caption } = previewSeries(parseSeries(attrs['series'] || '[]'));
+    return React.createElement('div', { style: { position: 'relative' } },
+      React.createElement(config.component, { ...buildChartProps(attrs, config), series }),
+      React.createElement(PreviewCaption, { text: caption }));
   };
 
   // For charts with series-manager, ensure a default series is created on block creation

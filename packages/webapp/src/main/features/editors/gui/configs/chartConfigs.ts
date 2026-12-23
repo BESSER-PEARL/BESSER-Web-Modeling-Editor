@@ -6,20 +6,6 @@ import { RadialBarChartComponent } from '../widgets/RadialBarChartComponent';
 import { getClassOptions } from '../diagram-helpers';
 import i18n from '@/main/shared/i18n';
 
-// Aggregation options for dashboard metrics.
-// Factory so labels resolve in the current language each time it is called.
-export const getAggregationOptions = () => [
-  { value: '', label: i18n.t('editors.gui.traits.aggregationOptions.none') },
-  { value: 'sum', label: i18n.t('editors.gui.traits.aggregationOptions.sum') },
-  { value: 'avg', label: i18n.t('editors.gui.traits.aggregationOptions.avg') },
-  { value: 'count', label: i18n.t('editors.gui.traits.aggregationOptions.count') },
-  { value: 'min', label: i18n.t('editors.gui.traits.aggregationOptions.min') },
-  { value: 'max', label: i18n.t('editors.gui.traits.aggregationOptions.max') },
-  { value: 'median', label: i18n.t('editors.gui.traits.aggregationOptions.median') },
-  { value: 'first', label: i18n.t('editors.gui.traits.aggregationOptions.first') },
-  { value: 'last', label: i18n.t('editors.gui.traits.aggregationOptions.last') },
-];
-
 // Chart configuration interface
 export interface ChartTrait {
   type: string;
@@ -60,10 +46,8 @@ export const getChartConfigs = (): ChartConfig[] => [
       { type: 'select', label: i18n.t('editors.gui.traits.dataSource'), name: 'data-source', value: '', options: getClassOptions(), changeProp: 1 },
       { type: 'select', label: i18n.t('editors.gui.traits.labelField'), name: 'label-field', value: '', options: [], changeProp: 1 },
       { type: 'select', label: i18n.t('editors.gui.traits.dataField'), name: 'data-field', value: '', options: [], changeProp: 1 },
-      { type: 'select', label: i18n.t('editors.gui.traits.aggregation'), name: 'aggregation', value: '', options: getAggregationOptions(), changeProp: 1 },
       // Optional: read the chart's records from this backend path or URL instead of the class's CRUD list
       { type: 'text', label: i18n.t('editors.gui.traits.dataEndpoint'), name: 'data-endpoint', value: '', placeholder: i18n.t('editors.gui.traits.dataEndpointPlaceholder'), changeProp: 1 },
-      // { type: 'select', label: i18n.t('editors.gui.traits.groupBy'), name: 'group-by', value: '', options: [], changeProp: 1 },
       { type: 'number', label: i18n.t('editors.gui.traits.lineWidth'), name: 'line-width', value: 2, changeProp: 1 },
       { type: 'checkbox', label: i18n.t('editors.gui.traits.showGrid'), name: 'show-grid', value: true, changeProp: 1 },
       { type: 'checkbox', label: i18n.t('editors.gui.traits.showLegend'), name: 'show-legend', value: true, changeProp: 1 },
