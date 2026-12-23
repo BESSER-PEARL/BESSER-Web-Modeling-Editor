@@ -174,7 +174,7 @@ export const registerButtonComponent = (editor: any) => {
         const actionType = this.get('action-type');
         const confirmRequired = this.get('confirmation-required');
         const traits = this.get('traits');
-        const pageOptions = getPageOptions(editor);
+        const pageOptions = getPageOptions(editor, this, { chosen: this.get('target-screen') });
         const classOptions = getClassOptions();
         const actsOn = this.instanceClass();
         // Without a table the app takes the record its page shows, or asks for one

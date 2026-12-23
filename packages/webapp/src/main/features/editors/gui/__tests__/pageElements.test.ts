@@ -46,6 +46,26 @@ describe('the target "Custom URL" of a button', () => {
   });
 });
 
+describe('the target page of a button', () => {
+  it('is a page that shows one record only on a page of the same class', async () => {
+    const page = (id: string, recordClass?: string, target = '') => ({
+      id, name: id, ...(recordClass && { record_class: recordClass }),
+      frames: [{ component: { type: 'wrapper', components: [{ type: 'action-button', 'target-screen': target }] } }],
+    });
+    editor.loadProjectData({ pages: [page('home'), page('book', 'Book'), page('edit', 'Book'), page('author', 'Author'), page('old', undefined, 'page:author')] } as any);
+    await new Promise((resolve) => setTimeout(resolve, 150)); // the buttons refresh their pages once a project is open
+    const choices = (id: string) => {
+      const [button] = editor.Pages.get(id)!.getMainComponent().components().models as any[];
+      return button.getTrait('target-screen').getOptions().map(({ value }: any) => value).filter((value: string) => value.startsWith('page:'));
+    };
+
+    expect(choices('home')).toEqual(['page:home', 'page:old']);
+    expect(choices('book')).toEqual(['page:home', 'page:book', 'page:edit', 'page:old']);
+    // One that was chosen before still says where it goes
+    expect(choices('old')).toEqual(['page:home', 'page:author', 'page:old']);
+  });
+});
+
 describe('data settings', () => {
   it('are offered only for elements whose binding the app reads', () => {
     expect(isDataBindable(add({ type: 'text', tagName: 'p', content: 'Hello' }))).toBe(false);

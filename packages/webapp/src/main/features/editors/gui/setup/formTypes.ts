@@ -113,9 +113,11 @@ function refreshForm(editor: Editor, form: Component): void {
     { id: 'create', label: t('modeCreate') },
     { id: 'edit', label: t(pageShowsRecord ? 'modeEdit' : 'modeEditNoRecord') },
   ]);
+  const savedClass = form.get('form-mode') === 'edit' ? undefined : form.getAttributes()['data-source'];
+  const pages = getPageOptions(editor, form, { chosen: form.get('success-screen'), savedClass });
   form.getTrait('success-screen')?.set('options', [
     { id: '', label: t('stay') },
-    ...list(getPageOptions(editor).filter(({ value }) => value.startsWith('page:'))),
+    ...list(pages.filter(({ value }) => value.startsWith('page:'))),
   ]);
   offerMessage(form);
 }
@@ -171,6 +173,7 @@ export function registerFormType(editor: Editor): void {
             Object.entries(FORM_SETTINGS).map(([setting, attribute]) => [attribute, this.get(setting) || ''])));
         });
         this.on('change:success-screen', () => offerMessage(this));
+        this.on('change:data-source change:form-mode', () => refreshForm(editor, this));
         this.on('change:data-source', (_: Component, classId: string, options: { fromUndo?: boolean } = {}) => {
           if (classId && !options.fromUndo && !hasFields(this)) addMissingFields(this);
         });

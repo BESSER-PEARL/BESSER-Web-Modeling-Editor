@@ -1,12 +1,15 @@
-import type { Editor, Page } from 'grapesjs';
+import type { Component, Editor, Page } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
+import { resolveClassId } from './chartBinding';
 
 /**
- * Get page options dynamically from the editor
- * @param editor - GrapesJS editor instance
- * @returns Array of page options for select dropdown
+ * The pages `opener` (a button, link or form) can open, as the choices of a select. A page that shows one record is
+ * among them only when the app knows which one: the record of the page `opener` is on, or the one a form just saved,
+ * of the class `savedClass`. The page `chosen` before is always there.
  */
-export const getPageOptions = (editor: any) => {
+export const getPageOptions = (
+  editor: any, opener: Component, { chosen, savedClass }: { chosen?: string; savedClass?: string } = {},
+) => {
   const options = [
     { value: '', label: i18n.t('editors.gui.utils.selectPage') },
     { value: 'custom', label: i18n.t('editors.gui.utils.customUrl') },
@@ -20,9 +23,17 @@ export const getPageOptions = (editor: any) => {
   
   try {
     const pages = editor.Pages.getAll();
+    const root = opener.closestType('wrapper');
+    const openClass = pages.find((page: any) => page.getMainComponent() === root)?.get('record_class');
+    // A class is stored by its id or its name
+    const names = (stored: string) => [stored, resolveClassId(stored)].filter(Boolean);
+    const known = [openClass, savedClass].flatMap(names);
+    const isKnown = (stored: string) => known.length > 0 && names(stored).some((name) => known.includes(name));
     pages.forEach((page: any) => {
       const pageName = page.getName();
       const pageId = page.getId();
+      const recordClass = page.get('record_class');
+      if (recordClass && chosen !== `page:${pageId}` && !isKnown(recordClass)) return;
       options.push({ 
         value: `page:${pageId}`, 
         label: pageName 

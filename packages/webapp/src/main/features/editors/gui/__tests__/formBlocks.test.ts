@@ -160,6 +160,25 @@ describe('a form and its class', () => {
     expect(settings()).toContain('success-message');
   });
 
+  it('can open the page of the record it saves, and of the record that is open', () => {
+    const record = (name: string) => editor.Pages.add({ id: name, name, record_class: `cls-${name}` } as never)!;
+    const pages = (form: Component) => form.getTrait('success-screen').getOptions().map(({ id }) => id).filter(Boolean).slice(1);
+    const [, library] = [record('Book'), record('Library')];
+    const form = add({ type: 'gui-form' });
+    editor.select(form);
+    expect(pages(form)).toEqual([]);
+
+    form.set('data-source', 'cls-Book');
+    expect(pages(form)).toEqual(['page:Book']);
+
+    editor.Pages.select(library);
+    const onLibrary = add({ type: 'gui-form', attributes: { 'data-source': 'cls-Book' } });
+    editor.select(onLibrary);
+    expect(pages(onLibrary)).toEqual(['page:Book', 'page:Library']);
+    onLibrary.set('form-mode', 'edit');
+    expect(pages(onLibrary)).toEqual(['page:Library']);
+  });
+
   it('asks for the two records that a record of an association class links', () => {
     vi.restoreAllMocks();
     setProjectWithClasses(
