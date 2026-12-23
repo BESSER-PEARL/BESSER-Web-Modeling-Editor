@@ -32,6 +32,26 @@ export interface MergedGui {
   clashes: Array<{ id: string; name: string }>;
 }
 
+/** A GUI to put into the open editor. */
+export interface GuiLoadRequest {
+  model: unknown;
+  base?: GrapesJSProjectData;
+  changedPages?: string[];
+  /** An undo; else the edit is the assistant's. */
+  source?: 'user';
+  /** Called when the user is asked something first. */
+  onAsk?: () => void;
+}
+
+export interface GuiLoadResult {
+  ok: boolean;
+  error?: string;
+  /** The pages that keep the user's version, by the user's choice. */
+  keptPages?: string[];
+  /** What to load to go back; missing when nothing changed. */
+  undo?: { model: GrapesJSProjectData; base: GrapesJSProjectData };
+}
+
 function sorted(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sorted);
   if (!value || typeof value !== 'object') return value;
@@ -45,6 +65,13 @@ function sorted(value: unknown): unknown {
 /** Whether two parts of a GUI are the same JSON, whatever the order of their keys. */
 export const sameGuiPart = (a: unknown, b: unknown): boolean =>
   a === b || JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+
+/** The page without the copy the editor takes of it for its profiles, at any time, while none of them is open. */
+const withoutBaseCopy = (page: any): unknown =>
+  page?.besserActiveVariantId ? page : { ...page, besserBaseSnapshot: undefined };
+
+/** Whether two versions of a page are the same to the user. */
+export const sameGuiPage = (a: unknown, b: unknown): boolean => sameGuiPart(withoutBaseCopy(a), withoutBaseCopy(b));
 
 /** An older agent rewrites this attribute on every table, also on the pages it was not asked about. */
 const withoutMethodButtons = (page: Page): Page =>
@@ -101,16 +128,18 @@ function mergeStyles(live: Rule[], base: Rule[], reply: Rule[]): Rule[] {
 }
 
 /**
- * The page to open after an edit: the open one when it is part of the edit, when nothing is page-bound (a theme), or
- * when the user is working on it; else the first page that changed.
+ * The page to open after an edit: the open one while the user is working on it; else a page the edit added; else the
+ * open one when it is part of the edit or nothing is page-bound (a theme); else the first page that changed.
  */
-export function pageToShow(open: string, changed: string[], isWorking: boolean, pages: string[]): string | undefined {
-  const stays = isWorking || changed.length === 0 || changed.includes(open);
-  return [...(stays ? [open] : []), ...changed, open].find((id) => pages.includes(id));
+export function pageToShow(
+  open: string, changed: string[], added: string[], isWorking: boolean, pages: string[],
+): string | undefined {
+  const stays = changed.length === 0 || changed.includes(open);
+  return [...(isWorking ? [open] : []), ...added, ...(stays ? [open] : []), ...changed, open].find((id) => pages.includes(id));
 }
 
 export function mergeGuiEdit({
-  reply, base, live, changedPages, isUntouched = sameGuiPart, keep = [],
+  reply, base, live, changedPages, isUntouched = sameGuiPage, keep = [],
 }: GuiEdit): MergedGui {
   // A page never saved by the editor has no id yet: it goes by its name.
   const liveIds = new Map(live.pages.map((page: Page) => [page.name, page.id]));
@@ -127,6 +156,10 @@ export function mergeGuiEdit({
   };
   const take = (id: string, page: Page | undefined) => {
     const mine = livePages.get(id);
+    if (mine && page && isUntouched(mine, page)) {
+      pages.push(mine); // already so, as after an undo that left other pages
+      return;
+    }
     if (mine && editedByUser(id)) {
       clashes.push({ id, name: String(mine.name ?? id) });
       if (keep.includes(id)) {

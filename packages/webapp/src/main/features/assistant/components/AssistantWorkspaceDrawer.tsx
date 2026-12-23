@@ -20,6 +20,7 @@ import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus } from '../hooks/useAssistantLogic';
 import { useOpenTraceability } from '../../traceability';
 import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, UNDO_GUI_CHIP_ACTION, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { useUndoGuiChip } from '../hooks/useUndoGuiChip';
 import { resolveDrawerSnap } from '../hooks/drawerGesture';
 import { placeDrawerPill, type PillPlacement } from '../hooks/drawerPillPlacement';
 import { AssistantByokDialog } from './AssistantByokDialog';
@@ -450,6 +451,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     }
   }
   const lastMeta = lastAssistantMsg ? messageMeta[lastAssistantMsg.id] : undefined;
+  const undoGuiChip = useUndoGuiChip(isGenerating ? undefined : lastAssistantMsg?.id);
+  const quickActions = [...(lastMeta?.suggestedActions ?? []), ...undoGuiChip];
 
   /* ---- Drawer measurement & animation ---- */
 
@@ -992,8 +995,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
 
 
                     {/* Quick actions after last assistant message */}
-                    {lastMeta?.suggestedActions && lastMeta.suggestedActions.length > 0 && (
-                      <QuickActions actions={lastMeta.suggestedActions} onAction={handleQuickAction} />
+                    {quickActions.length > 0 && (
+                      <QuickActions actions={quickActions} onAction={handleQuickAction} />
                     )}
 
                     {/* Limit reached / auth error → offer the user their own key */}

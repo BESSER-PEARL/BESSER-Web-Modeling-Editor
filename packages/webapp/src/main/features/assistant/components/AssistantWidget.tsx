@@ -31,6 +31,7 @@ import { useAssistantLogic, type ConnectionStatus, type MessageMeta } from '../h
 import { isAssistantApplicableTo } from '../services/assistantSupport';
 import { useOpenTraceability } from '../../traceability';
 import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, UNDO_GUI_CHIP_ACTION, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { useUndoGuiChip } from '../hooks/useUndoGuiChip';
 import { AssistantByokDialog } from './AssistantByokDialog';
 import { GenerationKeyChip } from './GenerationKeyChip';
 import { ChangeTargetChip } from './ChangeTargetChip';
@@ -274,6 +275,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     ? [...messages].reverse().find((m) => m.role === 'assistant')
     : undefined;
   const lastMeta = lastAssistantMsg ? messageMeta[lastAssistantMsg.id] : undefined;
+  const undoGuiChip = useUndoGuiChip(isGenerating ? undefined : lastAssistantMsg?.id);
+  const quickActions = [...(lastMeta?.suggestedActions ?? []), ...undoGuiChip];
 
   /* ---- Hide when not on an editor page or on a non-applicable diagram ---- */
 
@@ -446,8 +449,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 visibly show motion. Clears automatically on completion. */}
 
             {/* Quick actions after last assistant message */}
-            {lastMeta?.suggestedActions && lastMeta.suggestedActions.length > 0 && (
-              <QuickActions actions={lastMeta.suggestedActions} onAction={handleSuggestedAction} />
+            {quickActions.length > 0 && (
+              <QuickActions actions={quickActions} onAction={handleSuggestedAction} />
             )}
 
             {/* Limit reached / auth error → offer the user their own key */}

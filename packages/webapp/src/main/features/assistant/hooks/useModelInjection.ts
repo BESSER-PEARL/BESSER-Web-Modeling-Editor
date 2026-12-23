@@ -28,9 +28,9 @@ import {
 import { popUndo, canUndo, pushUndoSnapshot } from '../services/undoStack';
 import { applyModelToEditor } from '../services/UMLModelingService';
 import {
-  loadIntoGuiEditor, rememberGuiEdit, rememberSentGui, sentGuiOf, takeGuiEdit, waitForGuiEditor,
+  forgetGuiEdit, lastGuiEdit, loadIntoGuiEditor, rememberGuiEdit, rememberSentGui, sentGuiOf, waitForGuiEditor,
+  type GuiUndo,
 } from '../services/guiEditor';
-import { UNDO_GUI_CHIP_ACTION } from './suggestedActionRouting';
 import { freeCanvasSize, fitEditorAroundAssistantPanel, isAssistantPanelOpen } from './panelAwareViewport';
 
 /** User-facing notice for a modification batch that only partly applied. */
@@ -44,6 +44,7 @@ export function describeCollateralRemoval(classNames: string[]): string {
   return `This change also removed ${classNames.join(', ')}, which you did not ask to delete. ` +
     'Check the diagram before continuing.';
 }
+import type { GuiLoadResult } from '../../../shared/utils/guiAssistantEdit';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import type { ProjectDiagram, SupportedDiagramType } from '../../../shared/types/project';
 import { getActiveDiagram } from '../../../shared/types/project';
@@ -492,7 +493,7 @@ export function useModelInjection({
       const sentGui = targetDiagramType === 'GUINoCodeDiagram' ? sentGuiOf(command.turnId) : undefined;
       const targetId = command.diagramId ?? sentGui?.diagramId;
       let guiEditNote = '';
-      let undoesGuiEdit = false;
+      let guiEdit: GuiUndo | undefined;
 
       // New tab: create it, convert systemSpec -> model, write to Redux directly.
       //
@@ -903,10 +904,9 @@ export function useModelInjection({
           }
           const diagramId = shownDiagramId('GUINoCodeDiagram');
           if (diagramId && loadResult.undo) {
-            rememberGuiEdit({ diagramId, turnId: command.turnId, ...loadResult.undo });
+            guiEdit = { diagramId, turnId: command.turnId, ...loadResult.undo };
             // A second edit of this turn starts from this answer.
             if (command.turnId) rememberSentGui(command.turnId, { diagramId, model: command.model });
-            undoesGuiEdit = true;
           }
           if (loadResult.keptPages?.length) {
             guiEditNote = `\n\n${i18n.t('assistant.guiEdit.kept', { pages: loadResult.keptPages.join(', ') })}`;
@@ -975,16 +975,7 @@ export function useModelInjection({
         'injection',
         `Applied to ${diagramLabel}`,
       );
-      if (undoesGuiEdit) {
-        const undoChip = { label: i18n.t('assistant.guiEdit.undo'), prompt: '', action: UNDO_GUI_CHIP_ACTION };
-        setMessageMeta((prev) => ({
-          ...prev,
-          [injMsg.id]: {
-            ...prev[injMsg.id],
-            suggestedActions: [...(prev[injMsg.id]?.suggestedActions ?? []), undoChip],
-          },
-        }));
-      }
+      if (guiEdit) rememberGuiEdit({ ...guiEdit, messageId: injMsg.id });
 
       // Show timing summary after injection
       if (injectionTiming || totalTiming) {
@@ -1046,20 +1037,21 @@ export function useModelInjection({
     refreshUndoState();
   }, [editor, dispatch, setMessages]);
 
-  /** Undo the assistant's last edit of the GUI; what the user did since stays. */
+  /** Undo the assistant's last edit of the GUI; what the user did since stays, or is asked about. */
   const handleUndoGui = async () => {
-    const edit = takeGuiEdit();
-    let text = i18n.t('assistant.guiEdit.undoGone');
-    if (edit && (await ensureTargetDiagramReady('GUINoCodeDiagram', edit.diagramId)) && (await waitForGuiEditor())) {
-      const result = await loadIntoGuiEditor({ model: edit.model, base: edit.base, source: 'user' });
-      if (result.ok) {
-        text = i18n.t('assistant.guiEdit.undone');
-        if (result.keptPages?.length) {
-          text += `\n\n${i18n.t('assistant.guiEdit.undoKept', { pages: result.keptPages.join(', ') })}`;
-        }
-      }
-    }
-    setMessages((prev) => [...prev, toKitMessage('assistant', text)]);
+    const project = currentProjectRef.current;
+    const edit = lastGuiEdit(project ? getActiveDiagram(project, 'GUINoCodeDiagram')?.id : undefined);
+    if (!edit) return;
+    const isReady =
+      (await ensureTargetDiagramReady('GUINoCodeDiagram', edit.diagramId)) && (await waitForGuiEditor());
+    const result: GuiLoadResult = isReady
+      ? await loadIntoGuiEditor({ model: edit.model, base: edit.base, source: 'user' })
+      : { ok: false };
+    const pages = result.keptPages?.join(', ');
+    // A page left as it is can still be undone later.
+    if (result.ok && !pages) forgetGuiEdit(edit);
+    const outcome = !result.ok ? 'undoFailed' : pages ? (result.undo ? 'undonePart' : 'undoKept') : result.undo ? 'undone' : 'undoGone';
+    setMessages((prev) => [...prev, toKitMessage('assistant', i18n.t(`assistant.guiEdit.${outcome}`, { pages }))]);
   };
 
   return {

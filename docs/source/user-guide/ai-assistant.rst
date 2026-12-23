@@ -133,8 +133,12 @@ That check validates the model, not the behaviour of a generated application.
 
 You can keep working on your screens while the assistant answers: only the
 pages it changed are replaced. If you changed the same page meanwhile, you
-choose which version to keep. **Undo this change** under the reply takes the
-screens back to how they were before it, and keeps what you did since.
+choose which version to keep. **Undo this change** under the reply takes back
+what the assistant changed; under later messages the button is called **Undo the
+assistant's last change**, and it takes back one change after the other, up to the
+last ten. If you changed a page after the assistant did, it asks first: undoing
+also removes your later changes on that page. What you did on other pages stays.
+Reloading the editor ends this list.
 
 Supported diagram types
 -----------------------
@@ -193,8 +197,8 @@ through an uploaded file) therefore cannot mutate your project or start a run.
 **Undo.** :kbd:`Ctrl+Z` does not undo a change the assistant makes. Applying
 it reloads the diagram as a fresh starting point, which also clears the
 editor's undo history, so edits made before it can no longer be undone either.
-Edits you make afterwards undo as usual. To revert an assistant change, ask the
-assistant to reverse it.
+Edits you make afterwards undo as usual. To revert an assistant change, use the
+undo button under its reply for screens, or ask the assistant to reverse it.
 
 **Report an issue.** The chat header has a *Report an issue* button that opens a
 pre-filled GitHub issue containing the recent conversation context.
