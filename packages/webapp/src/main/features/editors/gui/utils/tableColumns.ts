@@ -1,8 +1,9 @@
 import {
-  getClassMetadata, getDisplayAttribute, getEndsByClassId, getLinkedEnds, inheritedFirst,
+  getClassMetadata, getDisplayAttribute, getEndsByClassId, getLinkedEnds,
 } from '../diagram-helpers';
 import type { EndMetadata } from './classBindingHelpers';
 import { readableLabel } from './displayNames';
+import { getShownAttributes } from './shownAttributes';
 
 export interface AutoTableColumn {
   field: string;
@@ -29,10 +30,10 @@ const lookupColumn = (end: EndMetadata, label: string): AutoTableColumn => {
 };
 
 /**
- * The columns a table shows for a class by default: what identifies a record first, then its other attributes and
- * the one record each relation leads to. The records of a to-many relation have a table on the record's page.
+ * Everything to show of one record: the two records a link joins, the attributes and the one record each relation leads
+ * to. The records of a to-many relation have a table on the record's page.
  */
-export function defaultTableColumns(classId: string): AutoTableColumn[] {
+export function recordColumns(classId: string): AutoTableColumn[] {
   const classMetadata = getClassMetadata(classId);
   // A link is known by the two records it joins; roles are plural ("students"), so each is called by its class
   const linked = getLinkedEnds(classId);
@@ -40,12 +41,7 @@ export function defaultTableColumns(classId: string): AutoTableColumn[] {
   const links = linked.map((end) =>
     lookupColumn(end, sameClass ? end.role : getClassMetadata(end.value)?.name || end.role));
 
-  // An email labels a person in a list of choices, but reads oddly before the name in a table
-  const display = links.length > 0 ? undefined : getDisplayAttribute(classMetadata);
-  // The generated API never sends a password, so its column would stay empty
-  const attributes = (classMetadata ? inheritedFirst(classMetadata) : []).filter(({ name }) => !/pass(word|wd)/i.test(name));
-  const leading = attributes.filter((attribute) => attribute.id === display?.id && attribute.name !== 'email');
-  const fields = [...leading, ...attributes.filter((attribute) => !leading.includes(attribute))]
+  const fields = (classMetadata ? getShownAttributes(classMetadata) : [])
     .map((attribute): AutoTableColumn => ({
       field: attribute.name,
       fieldId: attribute.id,
@@ -58,4 +54,18 @@ export function defaultTableColumns(classId: string): AutoTableColumn[] {
     .filter((end) => !end.isMany && !linked.some(({ associationId }) => associationId === end.associationId))
     .map((end) => lookupColumn(end, end.role));
   return [...links, ...fields, ...related];
+}
+
+/** The most attributes a table starts with: more do not fit beside each other. */
+const MAX_FIELDS = 6;
+
+/**
+ * The columns a table shows for a class by default: those of `recordColumns` with its first attributes, and without the
+ * number the server gives a record that something else tells apart. The rest can be added in the table's settings.
+ */
+export function defaultTableColumns(classId: string): AutoTableColumn[] {
+  const columns = recordColumns(classId);
+  const isField = ({ columnType }: AutoTableColumn) => columnType === 'field';
+  const shown = columns.filter(isField).slice(0, MAX_FIELDS).filter(({ field }) => field.toLowerCase() !== 'id' || columns.length === 1);
+  return columns.filter((column) => !isField(column) || shown.includes(column));
 }
