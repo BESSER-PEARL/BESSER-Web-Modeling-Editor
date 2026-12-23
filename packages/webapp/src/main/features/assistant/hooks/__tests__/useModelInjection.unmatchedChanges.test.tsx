@@ -73,6 +73,8 @@ const cases: Array<[string, any, unknown]> = [
   ['a link of a user profile',
     diagram('UserDiagram', [node('a', 'UserModelName', 'Adult')]),
     { action: 'remove_element', target: { sourceProfile: 'Adult', targetProfile: 'ghost' }, changes: null }],
+  ['a user profile', diagram('UserDiagram', [node('a', 'UserModelName', 'Adult')]), { action: 'remove_element', target: { profileName: 'ghost' }, changes: null }],
+  ['a state', diagram('StateMachineDiagram', [node('s', 'State', 'Red')]), { action: 'remove_element', target: { stateName: 'ghost' }, changes: null }],
   ['a relationship',
     diagram('ClassDiagram', [node('b', 'class', 'Book')]),
     { action: 'remove_element', target: { sourceClass: 'Book', targetClass: 'ghost' }, changes: null }],
@@ -92,6 +94,34 @@ describe('removing what is not in the diagram', () => {
       const result = await apply(model, command);
       expect(result.model).toBeUndefined();
       expect(result.message).toMatch(/wasn't able to apply.*'ghost'/);
+    }
+  });
+
+  it.each([
+    ['a link of a user profile',
+      diagram('UserDiagram', [node('a', 'UserModelName', 'Adult'), node('b', 'UserModelName', 'Skill')], [edge('l', 'UserModelLink', 'a', 'b')]),
+      { action: 'remove_element', target: { sourceProfile: 'Adult', targetProfile: 'Skill' }, changes: null }],
+    ['a relationship',
+      diagram('ClassDiagram', [node('a', 'class', 'Book'), node('b', 'class', 'Loan')], [edge('l', 'ClassBidirectional', 'a', 'b')]),
+      { action: 'remove_element', target: { sourceClass: 'Book', targetClass: 'Loan' }, changes: null }],
+    ['a class',
+      diagram('ClassDiagram', [node('a', 'class', 'Book'), node('b', 'class', 'Loan')], [edge('l', 'ClassBidirectional', 'a', 'b')]),
+      { action: 'remove_element', target: { className: 'Loan' }, changes: null }],
+    ['a BPMN flow',
+      diagram('BPMN', [node('a', 'bpmnTask', 'Check'), node('b', 'bpmnTask', 'Ship')], [edge('l', 'BPMNSequenceFlow', 'a', 'b')]),
+      { action: 'remove_flow', target: {}, changes: { source: 'Check', target: 'Ship' } }],
+    ['a transition',
+      diagram('StateMachineDiagram', [node('a', 'State', 'Red'), node('b', 'State', 'Green')], [edge('l', 'StateTransition', 'a', 'b')]),
+      { action: 'remove_transition', target: { sourceState: 'Red', targetState: 'Green' }, changes: null }],
+    ['an agent state',
+      diagram('AgentDiagram', [node('a', 'AgentState', 'idle'), node('b', 'AgentState', 'help')], [edge('l', 'AgentStateTransition', 'a', 'b')]),
+      { action: 'remove_element', target: { stateName: 'help' }, changes: null }],
+  ])('is done without a notice when %s is there', async (_label, model, modification) => {
+    for (const command of [{ modifications: [modification] }, { modification }]) {
+      const result = await apply(model, command);
+      expect(result.model.edges).toEqual([]);
+      expect(result.message).toBe('Done.');
+      expect(result.warnings).toEqual([]);
     }
   });
 
