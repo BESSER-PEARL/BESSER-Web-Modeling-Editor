@@ -29,8 +29,8 @@ export const DEFAULT_SCREENS_CSS = `
 .screen-link-current { background-color: color-mix(in srgb, currentColor 20%, transparent); }
 .screen-link-current:hover { background-color: color-mix(in srgb, currentColor 20%, transparent); }
 .screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: var(--ds-background, #f5f5f5); }
-.screen-title { margin: 0 0 10px 0; color: var(--ds-text, #333333); font-family: var(--ds-font-heading, inherit); font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
-.screen-intro { margin: 0 0 30px 0; color: var(--ds-muted, #666666); }
+.screen-title { margin: 0 0 20px 0; color: var(--ds-text, #333333); font-family: var(--ds-font-heading, inherit); font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
+.screen-intro { margin: -10px 0 30px 0; color: var(--ds-muted, #666666); }
 .screen-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 @media (max-width: 768px) {
   .screen-layout { flex-direction: column; height: auto; min-height: 100vh; }
@@ -49,6 +49,7 @@ export const RECORD_SCREENS_CSS = `
 .screen-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 20px; }
 .screen-card { display: block; color: inherit; text-decoration: none; }
 .screen-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin-top: 24px; }
+.screen-charts > * { box-sizing: border-box; min-width: 0; padding: 16px; border-radius: var(--ds-radius, 8px); background-color: var(--ds-surface, #ffffff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 .screen-back { display: inline-block; margin-bottom: 16px; padding: 4px 0; color: var(--ds-primary, #4b3c82); text-decoration: none; }
 .screen-back:hover { text-decoration: underline; }
 .screen-edit { margin-top: 20px; }

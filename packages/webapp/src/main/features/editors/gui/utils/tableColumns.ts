@@ -66,6 +66,7 @@ const MAX_FIELDS = 6;
 export function defaultTableColumns(classId: string): AutoTableColumn[] {
   const columns = recordColumns(classId);
   const isField = ({ columnType }: AutoTableColumn) => columnType === 'field';
-  const shown = columns.filter(isField).slice(0, MAX_FIELDS).filter(({ field }) => field.toLowerCase() !== 'id' || columns.length === 1);
+  const shown = columns.filter(isField)
+    .filter(({ field }) => field.toLowerCase() !== 'id' || columns.length === 1).slice(0, MAX_FIELDS);
   return columns.filter((column) => !isField(column) || shown.includes(column));
 }
