@@ -15,6 +15,12 @@ export type CustomEdgeProps = {
   targetRole: string | null
   targetMultiplicity: string | null
   /**
+   * Class-diagram relations nobody edited the multiplicities of: the end the
+   * line was drawn from. The diagram store keeps their multiplicities, see
+   * `applyNewRelationMultiplicities` in `utils/multiplicity`.
+   */
+  multiplicitiesAsDrawn?: "source" | "target"
+  /**
    * Class-diagram associations only (ClassBidirectional / Composition /
    * Aggregation): whether each end can be navigated to. The editor always
    * writes explicit booleans; when missing (legacy data) see

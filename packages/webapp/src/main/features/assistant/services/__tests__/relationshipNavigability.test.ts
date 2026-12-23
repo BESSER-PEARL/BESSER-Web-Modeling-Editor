@@ -124,6 +124,23 @@ describe('ClassDiagramModifier relationships', () => {
   });
 });
 
+// The editor keeps the multiplicities of a relation marked `multiplicitiesAsDrawn`.
+describe('ClassDiagramModifier on a relation nobody edited', () => {
+  it.each([
+    [{ sourceMultiplicity: '0..1' }, undefined],
+    [{ targetMultiplicity: '0..*' }, undefined],
+    [{ name: 'places', sourceMultiplicity: null, targetMultiplicity: null }, 'source'],
+  ])('%o leaves the mark %s', (changes, mark) => {
+    const add = { action: 'add_relationship', target: { sourceClass: 'Customer', targetClass: 'Order' }, changes: {} };
+    const model = new ClassDiagramModifier().applyModification(makeEmptyModel(), add as any);
+    const relation = (m: unknown) => (m as { edges: { data: Record<string, unknown> }[] }).edges[0];
+    relation(model).data.multiplicitiesAsDrawn = 'source';
+    const modify = { ...add, action: 'modify_relationship', changes };
+    const { data } = relation(new ClassDiagramModifier().applyModification(model, modify as any));
+    expect(data.multiplicitiesAsDrawn).toBe(mark);
+  });
+});
+
 describe('ClassDiagramConverter relationships', () => {
   const converter = new ClassDiagramConverter();
 

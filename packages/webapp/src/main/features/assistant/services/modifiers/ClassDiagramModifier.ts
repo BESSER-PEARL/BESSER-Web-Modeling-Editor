@@ -639,6 +639,10 @@ export class ClassDiagramModifier implements DiagramModifier {
     }
     const data = matchedEdge.data as any;
     // The agent sends an unset field as null; an empty string clears the field.
+    if (changes.sourceMultiplicity != null || changes.targetMultiplicity != null) {
+      // Given now: the editor keeps only the multiplicities nobody gave.
+      delete data.multiplicitiesAsDrawn;
+    }
     if (changes.sourceMultiplicity != null) data.sourceMultiplicity = changes.sourceMultiplicity;
     if (changes.targetMultiplicity != null) data.targetMultiplicity = changes.targetMultiplicity;
     if (changes.name != null) data.name = changes.name;
