@@ -43,10 +43,12 @@ import {
 } from "@/utils/typeNormalization"
 import { ClassRename } from "@/utils/typeReferences"
 import {
+  attributeShorthandName,
   extractMethodSignatureFromCode,
   isRangeType,
   isUnusableName,
   mergeParameterIds,
+  methodShorthandName,
   parseAttributeInput,
   parseMethodInput,
   parseParameterList,
@@ -55,7 +57,6 @@ import {
   sanitizeIdentifier,
   sanitizeNumericDefault,
   selectDefaultValueWidget,
-  shorthandName,
 } from "@/utils/classifierMemberDisplay"
 import { generateUUID } from "@/utils"
 import { diagramBridge } from "@/services/diagramBridge"
@@ -654,7 +655,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               // Plain identifiers patch only the (sanitized) name.
               const parsed = parseAttributeInput(raw, attributeType)
               onPatch({
-                ...(!isUnusableName(shorthandName(raw)) && { name: parsed.name }),
+                ...(!isUnusableName(attributeShorthandName(raw)) && { name: parsed.name }),
                 ...(parsed.visibility && { visibility: parsed.visibility }),
                 ...(parsed.attributeType !== undefined && {
                   attributeType: parsed.attributeType,
@@ -719,7 +720,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       </div>
       {nameDraft !== null && (
         <NameHint
-          typed={isEnumerationParent ? nameDraft : shorthandName(nameDraft)}
+          typed={isEnumerationParent ? nameDraft : attributeShorthandName(nameDraft)}
         />
       )}
 
@@ -1130,7 +1131,7 @@ const MethodRow: React.FC<MethodRowProps> = ({
               // identifiers patch only the (sanitized) name.
               const parsed = parseMethodInput(raw)
               const patch: Partial<ClassNodeElement> = {}
-              if (!isUnusableName(shorthandName(raw))) patch.name = parsed.name
+              if (!isUnusableName(methodShorthandName(raw))) patch.name = parsed.name
               if (parsed.visibility) patch.visibility = parsed.visibility
               if (parsed.parameters) {
                 patch.parameters = mergeParameterIds(
@@ -1184,7 +1185,7 @@ const MethodRow: React.FC<MethodRowProps> = ({
           </RowActionButton>
         </div>
       </div>
-      {nameDraft !== null && <NameHint typed={shorthandName(nameDraft)} />}
+      {nameDraft !== null && <NameHint typed={methodShorthandName(nameDraft)} />}
 
       {/* Parameters + implementation type + code editor are collapsed
           behind the per-row options toggle so the row stays compact when
@@ -1862,7 +1863,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   }
   // A name without one usable letter stays in the field, next to its hint.
   const submitNewAttribute = () => {
-    if (!newAttrName.trim() || isUnusableName(shorthandName(newAttrName))) return
+    if (!newAttrName.trim() || isUnusableName(attributeShorthandName(newAttrName))) return
     addAttribute(newAttrName)
     setNewAttrName("")
   }
@@ -1872,7 +1873,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
     if (e.key === "Enter") submitNewMethod()
   }
   const submitNewMethod = () => {
-    if (!newMethodName.trim() || isUnusableName(shorthandName(newMethodName))) return
+    if (!newMethodName.trim() || isUnusableName(methodShorthandName(newMethodName))) return
     addMethod(newMethodName)
     setNewMethodName("")
   }
@@ -1882,7 +1883,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   // "📝 Code" quick-create button adds a method (named from the pending
   // input, else `new_method`) that already carries a Python code body.
   const addMethodWithCode = () => {
-    if (isUnusableName(shorthandName(newMethodName))) return
+    if (isUnusableName(methodShorthandName(newMethodName))) return
     addMethod(newMethodName.trim() || "new_method", (methodName) => ({
       implementationType: "code",
       code: `def ${methodName || "new_method"}(self):\n    """Add your docstring here."""\n    # Add your implementation here\n    pass\n`,
@@ -2079,7 +2080,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
             </div>
           </div>
           <NameHint
-            typed={isEnumeration ? newAttrName : shorthandName(newAttrName)}
+            typed={isEnumeration ? newAttrName : attributeShorthandName(newAttrName)}
           />
         </div>
       </Box>
@@ -2186,7 +2187,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
                   </button>
                 </Tooltip>
               </div>
-              <NameHint typed={shorthandName(newMethodName)} />
+              <NameHint typed={methodShorthandName(newMethodName)} />
             </div>
           </Box>
         </>

@@ -408,13 +408,20 @@ export const isUnusableName = (raw: string): boolean =>
 
 const unquote = (text: string): string => text.replace(/^(['"])(.*)\1$/, "$2")
 
-/** The name part of an attribute / method shorthand, as typed. */
-export const shorthandName = (raw: string): string =>
+const textBefore = (raw: string, end: RegExp): string =>
   raw
     .trim()
     .replace(/^[+\-#~]\s*/, "")
-    .split(/[:(=]/, 1)[0]
+    .split(end, 1)[0]
     .trim()
+
+/** The name in an attribute shorthand, as typed; a `(` is part of it. */
+export const attributeShorthandName = (raw: string): string =>
+  textBefore(raw, /[:=]/)
+
+/** The name in a method shorthand, as typed; a `=` is part of it. */
+export const methodShorthandName = (raw: string): string =>
+  textBefore(raw, /[:(]/)
 
 export interface ParsedAttributeInput {
   /** Sanitized bare identifier left after shorthand parsing. */

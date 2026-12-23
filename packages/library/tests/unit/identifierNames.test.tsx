@@ -118,6 +118,41 @@ describe("typing a name with spaces and accents", () => {
     expect(data().attributes[0].name).toBe("phone_numero")
   })
 
+  // The hint read the name up to "(", which only ends the name of a method:
+  // "price (eur)" was stored as price_eur without a word.
+  it("shows the stored name of an attribute with a parenthesis in it", async () => {
+    const data = renderPanel(ClassEditPanel, {
+      attributes: [{ id: "a1", name: "price", attributeType: "float" }],
+    })
+    const row = screen.getByDisplayValue("price")
+    await userEvent.type(row, " (eur)")
+    expect(data().attributes[0].name).toBe("price_eur")
+    expect(screen.getByRole("status")).toHaveTextContent("Saved as price_eur")
+    fireEvent.blur(row)
+
+    const add = screen.getByPlaceholderText("+ attribute: str")
+    await userEvent.type(add, "+ weight (kg): float = 3")
+    expect(screen.getByRole("status")).toHaveTextContent("Saved as weight_kg")
+    await userEvent.type(add, "{Enter}")
+    expect(data().attributes[1].name).toBe("weight_kg")
+  })
+
+  it("shows the stored name of a method with an equals sign in it", async () => {
+    const data = renderPanel(ClassEditPanel, {})
+    const add = screen.getByPlaceholderText(/^\+ method/)
+    await userEvent.type(add, "find = all")
+    expect(screen.getByRole("status")).toHaveTextContent("Saved as find_all")
+    await userEvent.type(add, "{Enter}")
+    expect(data().methods[0].name).toBe("find_all")
+  })
+
+  it("shows no hint for the parameters of a method", async () => {
+    renderPanel(ClassEditPanel, {})
+    const add = screen.getByPlaceholderText(/^\+ method/)
+    await userEvent.type(add, "find(title: str): str")
+    expect(screen.queryByRole("status")).toBeNull()
+  })
+
   it("says so when no letter can be kept, instead of adding attribute1", async () => {
     const data = renderPanel(ClassEditPanel, {})
     const field = screen.getByPlaceholderText("+ attribute: str")
