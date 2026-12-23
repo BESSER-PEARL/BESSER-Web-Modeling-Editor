@@ -34,7 +34,7 @@ export function registerEmbedComponent(editor: Editor): void {
     },
     view: {
       // A box instead of the page itself, which would take the clicks that select the component.
-      tagName: 'div',
+      tagName: () => 'div',
       init({ model }) {
         this.listenTo(model, 'change:attributes change:embed-address', () => this.render());
       },
