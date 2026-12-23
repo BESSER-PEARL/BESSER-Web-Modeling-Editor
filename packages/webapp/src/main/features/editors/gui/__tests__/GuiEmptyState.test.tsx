@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { GuiEmptyState, pluralize } from '../GuiEmptyState';
+import { GuiEmptyState } from '../GuiEmptyState';
+import { pluralize } from '../utils/displayNames';
 
 const handlers = () => ({
   onGenerate: vi.fn(),
@@ -51,5 +52,6 @@ describe('GuiEmptyState', () => {
     expect(pluralize('Category')).toBe('Categories');
     expect(pluralize('Address')).toBe('Addresses');
     expect(pluralize('Day')).toBe('Days');
+    expect(pluralize('Settings')).toBe('Settings');
   });
 });

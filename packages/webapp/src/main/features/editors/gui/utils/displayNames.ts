@@ -35,3 +35,10 @@ export function readableLabel(name: string): string {
 /** A readable label inside a sentence: "Order item" -> "order item"; an acronym keeps its capitals. */
 export const labelInSentence = (label: string): string =>
   label.replace(/^\p{Lu}(?=\p{Ll})/u, (first) => first.toLowerCase());
+
+/** The English plural of a name: "Category" -> "Categories". One that ends in "s" already names several ("Settings"). */
+export function pluralize(name: string): string {
+  if (/[^aeiou]y$/i.test(name)) return `${name.slice(0, -1)}ies`;
+  if (/(ss|us|x|z|ch|sh)$/i.test(name)) return `${name}es`;
+  return name.endsWith('s') ? name : `${name}s`;
+}
