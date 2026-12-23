@@ -12,7 +12,7 @@ import { setupLayoutBlocks } from '../setup/setupLayoutBlocks';
 import { setupInputBlocks } from '../setup/setupInputBlocks';
 import { addBlockToPage, arrangePalette } from '../setup/setupPalette';
 import { setupAutoOpenSettings, setupBackgroundColor, setupDialogs, setupEmptyPage, styleSectors } from '../setup/setupPanels';
-import { pageBehind } from '../setup/setupPreview';
+import { pageBehind, setupPreview } from '../setup/setupPreview';
 import { setupButtonText } from '../setup/setupButtonText';
 
 vi.mock('../../../../shared/services/confirm/globalConfirm', () => ({ globalConfirm: vi.fn(), globalAlert: vi.fn() }));
@@ -221,6 +221,35 @@ it('preview follows the links and buttons that open a page', () => {
   expect(pageBehind(editor, at('word', at('menu')))?.getId()).toBe('author');
   expect(pageBehind(editor, at('out'))).toBeUndefined();
   expect(pageBehind(editor, at('nothing'))).toBeUndefined();
+});
+
+it('preview keeps following links after the first one', () => {
+  editor.Pages.add({ id: 'orders', name: 'Orders' });
+  editor.Pages.add({ id: 'items', name: 'Items' });
+  const [home, orders, items] = editor.Pages.getAll();
+  home.getMainComponent().append({ tagName: 'a', type: 'link', attributes: { id: 'go', href: '/orders' } });
+  orders.getMainComponent().append({ tagName: 'a', type: 'link', attributes: { id: 'on', href: '/items' } });
+  const canvasOf = (id: string) => {
+    const canvas = document.implementation.createHTMLDocument();
+    canvas.body.innerHTML = `<a id="${id}" href="#">x</a>`;
+    return canvas;
+  };
+  const [first, second] = [canvasOf('go'), canvasOf('on')];
+  // GrapesJS says that the canvas of the new page is loaded while its document is still the one of the old page
+  let shown = first;
+  vi.spyOn(editor.Canvas, 'getDocument').mockImplementation(() => shown);
+  vi.spyOn(editor.Commands, 'isActive').mockReturnValue(true);
+  editor.on('page:select:before', () => {
+    editor.trigger('canvas:frame:load:body');
+    shown = second;
+  });
+  setupPreview(editor);
+
+  editor.trigger('command:run:preview');
+  first.getElementById('go')!.click();
+  expect(editor.Pages.getSelected()).toBe(orders);
+  second.getElementById('on')!.click();
+  expect(editor.Pages.getSelected()).toBe(items);
 });
 
 it('preview follows a form from its button and a table from a row, as the app does', () => {

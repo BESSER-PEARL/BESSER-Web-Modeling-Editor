@@ -56,8 +56,8 @@ export function setupPreview(editor: Editor): void {
     // GrapesJS selects again what was selected, also when that is on another page now.
     if (editor.Pages.getSelected() !== startPage) editor.select();
   });
-  // Another page is another canvas document.
-  editor.on('canvas:frame:load:body', () => editor.Commands.isActive('preview') && listen(true));
+  // Another page is another canvas document, which the canvas gives only once the page is selected.
+  editor.on('canvas:frame:load:body page:select', () => editor.Commands.isActive('preview') && listen(true));
   // GrapesJS turns selecting on again for a new or resized canvas.
   editor.on('frame:updated', () => {
     if (editor.Commands.isActive('preview')) editor.getModel().stopDefault();
