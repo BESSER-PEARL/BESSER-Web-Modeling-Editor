@@ -1,9 +1,16 @@
 import { sameExceptSelection } from "@/utils/storeUtils"
-import type { Edge, Node } from "@xyflow/react"
+import { useStore, type Edge, type Node } from "@xyflow/react"
 import { useDiagramStore, useDiagramStoreApi } from "@/store/context"
 import { useClassNotation } from "@/store/settingsStore"
-import { computeFloatingLayout, type FloatingEdgeLayout } from "@/utils/floatingEdges"
+import {
+  computeFloatingLayout,
+  endLabelBoxes,
+  nodeRects,
+  type FloatingEdgeLayout,
+} from "@/utils/floatingEdges"
 import { estimateLabelWidth } from "@/utils/edgeLabelPlacement"
+import { NODE_TOOLBAR, offsetClearOfLabels } from "@/utils/toolbarOffset"
+import { useIsOnlyThisElementSelected } from "./useIsOnlyThisElementSelected"
 
 let measureCtx: CanvasRenderingContext2D | null | undefined
 /** Width of a 16px edge label in the editor font (canvas), estimate headless. */
@@ -82,4 +89,23 @@ export const useFloatingEdgeLayout = (edgeId: string, enabled = true): FloatingE
   return useDiagramStore((state) =>
     enabled ? layoutFor(storeApi, state.nodes, state.edges, er).get(edgeId) : undefined
   )
+}
+
+/**
+ * Distance between a selected class and its toolbar: raised when the usual
+ * place is taken by a role or multiplicity at that class.
+ */
+export const useClassToolbarOffset = (nodeId: string): number => {
+  const storeApi = useDiagramStoreApi()
+  const er = useClassNotation() === "ER"
+  const selected = useIsOnlyThisElementSelected(nodeId)
+  const zoom = useStore((state) => (selected ? state.transform[2] : 1))
+  return useDiagramStore((state) => {
+    if (!selected) return NODE_TOOLBAR.OFFSET
+    const rect = nodeRects(state.nodes).get(nodeId)
+    if (!rect) return NODE_TOOLBAR.OFFSET
+    const layout = layoutFor(storeApi, state.nodes, state.edges, er)
+    const labels = endLabelBoxes(nodeId, state.edges, layout, measureLabel, er)
+    return offsetClearOfLabels(rect, labels, zoom)
+  })
 }

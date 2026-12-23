@@ -13,7 +13,14 @@ import {
   ROUTE_TRANSPARENT_NODE_TYPES,
   type NodeShape,
 } from "./nodeShapes"
-import { placeEdgeLabels, estimateLabelWidth, type EdgeLabelLayout } from "./edgeLabelPlacement"
+import {
+  boxOf,
+  estimateLabelWidth,
+  NO_END_LABEL_TYPES,
+  placeEdgeLabels,
+  type Box,
+  type EdgeLabelLayout,
+} from "./edgeLabelPlacement"
 import { getEdgeMarkerStyles, endMarkerLength } from "./edgeUtils"
 import { getAssociationMarkers } from "./uml-association-navigability"
 import { toERCardinality } from "./multiplicity"
@@ -65,6 +72,36 @@ export const nodeRects = (nodes: readonly Node[]): Map<string, LayoutRect> => {
 }
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined)
+
+/** A multiplicity as the canvas shows it. */
+const multiplicityText = (v: unknown, erNotation: boolean) => {
+  const s = str(v)
+  return s && erNotation ? toERCardinality(s) : s
+}
+
+/** Where the role and multiplicity labels at one node are drawn. */
+export const endLabelBoxes = (
+  nodeId: string,
+  edges: readonly Edge[],
+  layout: ReadonlyMap<string, FloatingEdgeLayout>,
+  measure: (text: string) => number,
+  erNotation: boolean
+): Box[] =>
+  edges.flatMap((edge) => {
+    const labels = layout.get(edge.id)?.labels
+    if (!labels || NO_END_LABEL_TYPES.has(edge.type ?? "")) return []
+    const d = (edge.data ?? {}) as Record<string, unknown>
+    return (["source", "target"] as const).flatMap((end) => {
+      if (edge[end] !== nodeId) return []
+      const { role, multiplicity } = labels[end]
+      const roleText = str(d[`${end}Role`])
+      const text = multiplicityText(d[`${end}Multiplicity`], erNotation)
+      return [
+        ...(role && roleText ? [boxOf(role, measure(roleText))] : []),
+        ...(multiplicity && text ? [boxOf(multiplicity, measure(text))] : []),
+      ]
+    })
+  })
 
 /** Marker lengths of both ends, as `ClassDiagramEdge` draws them. */
 const markerLengths = (edge: Edge, erNotation: boolean): [number, number] => {
@@ -141,10 +178,6 @@ export const computeFloatingLayout = (
     movingRects(nodes, rects)
   )
   const er = !!options.erNotation
-  const mult = (v: unknown) => {
-    const s = str(v)
-    return s && er ? toERCardinality(s) : s
-  }
   const labels = placeEdgeLabels(
     floating
       .filter((e) => geometry.has(e.id))
@@ -156,8 +189,8 @@ export const computeFloatingLayout = (
           points: geometry.get(e.id)!.points,
           sourceRole: str(d.sourceRole),
           targetRole: str(d.targetRole),
-          sourceMultiplicity: mult(d.sourceMultiplicity),
-          targetMultiplicity: mult(d.targetMultiplicity),
+          sourceMultiplicity: multiplicityText(d.sourceMultiplicity, er),
+          targetMultiplicity: multiplicityText(d.targetMultiplicity, er),
           sourceMarkerLength,
           targetMarkerLength,
         }

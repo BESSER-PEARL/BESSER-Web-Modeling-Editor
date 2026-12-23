@@ -102,10 +102,24 @@ To create relationships between classes:
 *   **Name**: Assign a name to the association.
 *   **Type**: Association, Composition, or Generalization.
 *   **Multiplicity**: Define cardinality (e.g., ``1``, ``0..1``, ``*``, ``1..*``).
+    See below for the multiplicities a new relationship starts with.
 *   **Navigable**: Each end of an association or composition has its own
     **Navigable** checkbox. A navigable end can be reached from the class at the
     other end. When both ends are navigable the line has no arrowhead; when only
     one end is navigable, the arrowhead points at that end.
+
+A new relationship starts as one to many, read from the class you draw it from:
+that class gets ``1`` and the other one ``0..*``. Drawn from ``Customer`` to
+``Order``, it says that a customer has any number of orders and that an order
+belongs to one customer. A class related to itself starts with ``0..1`` and
+``0..*``, so that its first object does not need an earlier one.
+
+As long as you have not edited the multiplicities or named a role, they follow
+the type. Choosing **Composition** swaps the two, because the ``1`` belongs at
+the diamond: a part has one whole. Flipping that composition keeps the ``1`` at
+the diamond. Choosing **Generalization** removes them. Multiplicities you typed,
+and those of an imported diagram or one saved by an earlier version, stay at
+their class.
 
 Navigability rules:
 

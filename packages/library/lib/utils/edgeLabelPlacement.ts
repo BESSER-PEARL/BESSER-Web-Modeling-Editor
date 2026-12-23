@@ -46,14 +46,20 @@ const DESCENT = 4
 /** Gap between a label and the line it labels. */
 const LINE_GAP = 5
 
-interface Box {
+export interface Box {
   x0: number
   y0: number
   x1: number
   y1: number
 }
 
-const boxOf = (pos: LabelPos, width: number): Box => {
+/** Edge kinds whose ends never show role / multiplicity labels. */
+export const NO_END_LABEL_TYPES: ReadonlySet<string> = new Set([
+  "ClassInheritance",
+  "ClassRealization",
+])
+
+export const boxOf = (pos: LabelPos, width: number): Box => {
   const x0 = pos.anchor === "start" ? pos.x : pos.anchor === "end" ? pos.x - width : pos.x - width / 2
   return { x0, y0: pos.y - ASCENT, x1: x0 + width, y1: pos.y + DESCENT }
 }
