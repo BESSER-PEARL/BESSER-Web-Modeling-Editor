@@ -5,6 +5,7 @@ import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup
 import { buildDefaultScreens, descendants } from '../defaultScreens';
 import { followRenames } from '../followRenames';
 import { addPage, renamePage, useOnAllPages } from '../navigation/pageOperations';
+import libraryProject from '../../../../templates/pattern/project/library_full_stack.json';
 import { setProjectWithClasses } from './projectWithClasses';
 import { contentOf, menuOf, ofType, pageNames, pageNamed, setShop, shopEditor, SHOP_CLASSES, texts, withClass } from './screens';
 
@@ -16,7 +17,7 @@ beforeEach(async () => {
 });
 afterEach(() => editor.destroy());
 
-const PAGES = ['Overview', 'Purchase orders', 'Purchase order', 'Customers', 'Customer', 'Products', 'Product'];
+const PAGES = ['Overview', 'Purchase orders', 'Purchase order', 'Customers', 'Customer', 'Products', 'Product', 'Review'];
 const suggested = () => findAdditions(editor).filter((addition) => addition.suggested);
 
 describe('adding what the pages do not show yet', () => {
@@ -55,8 +56,11 @@ describe('adding what the pages do not show yet', () => {
   it('adds new fields to a table that is there, behind the columns it has', async () => {
     setShop({ Customer: { attributes: [...SHOP_CLASSES.Customer.attributes!, ['phone', 'str']] } });
     const columns = findAdditions(editor).filter(({ kind }) => kind === 'columns');
-    expect(columns.map(({ label, names }) => [label, names])).toEqual([['Customers', ['Phone']], ['Product - Reviewers', ['Phone']]]);
+    expect(columns.map(({ label, names }) => [label, names])).toEqual([['Customers', ['Phone']], ['Customer', ['Phone']]]);
     await applyAdditions(editor, columns);
+    expect(findAdditions(editor).filter(({ kind }) => kind === 'columns')).toEqual([]);
+    const fields = contentOf(editor, 'Customer').map((component) => component.getAttributes()['data-field-name']).filter(Boolean);
+    expect(fields).toEqual(['name', 'email', 'phone']);
     expect(ofType(contentOf(editor, 'Customers'), 'table')[0].getAttributes().columns.map((column: any) => column.label))
       .toEqual(['Name', 'Email', 'Phone']);
   });
@@ -91,6 +95,43 @@ describe('adding what the pages do not show yet', () => {
     await removePage(editor, pageNamed(editor, 'Customers'));
     expect(pageNames(editor)).not.toContain('Customers');
     expect(menuOf(editor, 'Overview')).toEqual(['Overview', 'Purchase orders', 'Products']);
+  });
+});
+
+describe('adding pages to a project with older default screens', () => {
+  beforeEach(() => {
+    setProjectWithClasses({ Book: { attributes: [['title', 'str']] }, Library: { attributes: [['name', 'str']] },
+      Author: { attributes: [['name', 'str']] }, Member: { attributes: [['name', 'str']] } });
+    editor.loadProjectData(structuredClone(libraryProject.project.diagrams.GUINoCodeDiagram[0].model) as any);
+    ['Book', 'Library', 'Author'].forEach((name) => ofType(contentOf(editor, name), 'table')[0].addAttributes({ 'data-source': name }));
+  });
+  const main = (name: string) => contentOf(editor, name).find((component) => component.get('tagName') === 'main')!;
+
+  it('puts their content in the layout of the others, once', async () => {
+    await applyAdditions(editor, findAdditions(editor));
+    for (const name of ['Members', 'Member', 'Book details']) {
+      const [shell] = pageNamed(editor, name).getMainComponent().components().models;
+      expect(shell.getClasses()).toEqual(['auto-page']);
+      expect(shell.components().models.map((part) => part.getClasses())).toEqual([['auto-page-nav'], ['auto-page-main']]);
+      // Another box with a padding of its own set the title further in than that of the page "Book"
+      expect(withClass(contentOf(editor, name), 'screen-content')).toEqual([]);
+    }
+    expect(texts([main('Members').components().at(0)])).toEqual(['Members']);
+  });
+
+  it('calls the page of one book apart from the list "Book", which its link back names in the plural', async () => {
+    await applyAdditions(editor, findAdditions(editor));
+    expect(pageNames(editor)).toEqual(['Book', 'Library', 'Author', 'Book details', 'Library details', 'Author details', 'Members', 'Member']);
+    expect(texts(withClass(contentOf(editor, 'Book details'), 'screen-back'))).toEqual(['All books']);
+    expect(texts(withClass(contentOf(editor, 'Member'), 'screen-back'))).toEqual(['All members']);
+  });
+
+  it('adds a relation to a record page inside its layout', async () => {
+    await applyAdditions(editor, findAdditions(editor));
+    setProjectWithClasses({ Book: { attributes: [['title', 'str']] }, Library: { attributes: [['name', 'str']] } },
+      [[['Library', 'library', '1'], ['Book', 'books', '0..*']]]);
+    await applyAdditions(editor, findAdditions(editor).filter(({ kind }) => kind === 'related'));
+    expect(withClass(descendants(main('Library details')), 'screen-related')).toHaveLength(1);
   });
 });
 

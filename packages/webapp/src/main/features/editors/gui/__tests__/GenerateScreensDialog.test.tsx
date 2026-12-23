@@ -38,7 +38,7 @@ describe('the dialog that makes pages from the class diagram', () => {
 
   it('replaces everything only on a separate click that says how many pages go', () => {
     const onRequest = open();
-    click(/replace all 7 pages/i);
+    click(/replace all 8 pages/i);
     expect(onRequest).toHaveBeenCalledWith({ kind: 'create', classIds: ['PurchaseOrder', 'Customer', 'Product'] });
   });
 
@@ -117,6 +117,24 @@ describe('the notice for lost classes', () => {
     const cards = ofType(contentOf(editor, 'Overview'), 'metric-card').filter((card) => card.getAttributes()['data-source'] === 'Product');
     expect(cards.map((card) => [card.getAttributes()['metric-title'], card.parent()!.getAttributes().href]))
       .toEqual([['Products', '/products'], ['Products', '/products']]);
+  }, 20000);
+
+  it('lets a table follow a renamed relation, and its rows open another page or none', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    setProjectWithClasses(SHOP_CLASSES, [
+      SHOP_ASSOCIATIONS[0], [['Customer', 'customer', '1'], ['PurchaseOrder', 'purchases', '0..*']], SHOP_ASSOCIATIONS[2]], SHOP_ENUMS);
+    editor.Pages.remove('page-product');
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    const row = screen.getByText(/a relation that no longer exists/).closest('li')!;
+    fireEvent.keyDown(within(row).getByRole('combobox', { name: 'Choose another relation' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Purchases' }));
+    await vi.waitFor(() => expect(screen.queryByText(/a relation that no longer exists/)).toBeNull());
+    expect(ofType(contentOf(editor, 'Customer'), 'table')[0].getAttributes()['context-end']).toBe('purchases');
+
+    fireEvent.click(screen.getByText('Open no page'));
+    await vi.waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(ofType(contentOf(editor, 'Products'), 'table')[0].getAttributes()).not.toHaveProperty('row-screen');
   }, 20000);
 
   it('removes the lost parts of a page that shows more than the deleted class', async () => {

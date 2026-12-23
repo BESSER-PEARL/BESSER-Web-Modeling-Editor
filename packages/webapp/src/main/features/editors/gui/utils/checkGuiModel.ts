@@ -1,8 +1,11 @@
 import {
   getClassMetadata, getClassOptions, getEndsByClassId, getMethodsByClassId,
 } from '../diagram-helpers';
+import { routeKey } from '../navigation/pageLinks';
+import { readableLabel } from './displayNames';
+import { isRelation, relationsTo } from './recordRelations';
 
-/** A component, or a whole page, whose settings name something the class diagram no longer has. */
+/** A component, or a whole page, whose settings name something the class diagram or the project no longer has. */
 export interface GuiProblem {
   pageId: string;
   page: string;
@@ -13,11 +16,14 @@ export interface GuiProblem {
   componentId?: string;
   /** What the user calls it: its title or its text. */
   widget: string;
-  missing: 'class' | 'field' | 'method';
+  missing: 'class' | 'field' | 'method' | 'relation' | 'page';
   /** Name of the field; empty when only its id was stored. */
   name: string;
   /** What the page still says of the lost class, where another class can take its place. */
   reference?: string;
+  /** The setting that named a lost relation or page, and what it can name instead. */
+  setting?: string;
+  choices?: { value: string; label: string }[];
 }
 
 /** The class that a setting names by its id or, in imported projects, by its name. */
@@ -47,7 +53,7 @@ const parsed = (value: unknown): any[] => {
   }
 };
 
-type Finding = Pick<GuiProblem, 'missing' | 'name' | 'reference'>;
+type Finding = Pick<GuiProblem, 'missing' | 'name' | 'reference' | 'setting' | 'choices'>;
 
 /** What is missing from one source of records and the fields read from it. */
 function checkSource(source: unknown, fields: unknown[]): Finding[] {
@@ -96,20 +102,59 @@ function checkComponent(component: any, formSource: unknown): Finding[] {
   ];
 }
 
+/** The relation that keeps a component to the records of the open one: without it the component stays empty. */
+function checkRelation(attrs: Record<string, any>, recordClass: unknown): Finding[] {
+  const [stored, recordId, classId] = [attrs['context-end'], classIdOf(recordClass), classIdOf(attrs['data-source'])];
+  if (!stored || !recordId || !classId) return [];
+  const relations = relationsTo(recordId, classId);
+  if (relations.some((end) => isRelation(stored, end))) return [];
+  return [{
+    missing: 'relation', name: '', setting: 'context-end',
+    choices: relations.map(({ role }) => ({ value: role, label: readableLabel(role) })),
+  }];
+}
+
+/** The settings that name a page: what a click on a row, a link or a button opens, and where a form goes once saved. */
+const PAGE_SETTINGS = ['row-screen', 'data-navigate-to', 'data-target-screen', 'data-success-screen'];
+
+const pageKey = (reference: unknown): string => String(reference ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+
+/** Finds the settings that name a page the project does not have, as the generator looks it up: by id, address or name. */
+function pageCheck(pages: any[]): (attrs: Record<string, any>) => Finding[] {
+  const known = new Set(pages.flatMap(({ id, name, route_path: route }) => [id, `page:${id}`, route, name].map(pageKey)));
+  // A link whose page is gone still opens its address, when that is another page or a web address
+  const opensAddress = (href: unknown) => {
+    const route = routeKey(href);
+    return route ? route === '/' || known.has(pageKey(route)) : Boolean(href);
+  };
+  return (attrs) => PAGE_SETTINGS
+    .filter((setting) => pageKey(attrs[setting]) && attrs[setting] !== 'custom' && !known.has(pageKey(attrs[setting])))
+    .filter((setting) => setting !== 'data-navigate-to' || !opensAddress(attrs.href))
+    .map((setting) => {
+      // A row opens a page that shows its record
+      const classId = setting === 'row-screen' ? classIdOf(attrs['data-source']) : undefined;
+      const fitting = pages.filter(({ record_class: recordClass }) => (classId ? classIdOf(recordClass) === classId : !recordClass));
+      return { missing: 'page', name: '', setting, choices: fitting.map(({ id, name }) => ({ value: `page:${id}`, label: name || id })) };
+    });
+}
+
 const textOf = (component: any): string =>
   (component.type === 'textnode' ? String(component.content ?? '') : (component.components ?? []).map(textOf).join('')).trim();
 
 const titleOf = (component: any): string => {
   const attrs = component.attributes ?? {};
-  return attrs['chart-title'] || attrs['metric-title'] || attrs['data-button-label'] || attrs['data-label'] || textOf(component).slice(0, 40);
+  return attrs['chart-title'] || attrs['metric-title'] || attrs['data-button-label'] || attrs['data-label'] || textOf(component).slice(0, 40)
+    // A link around a card is known by the card
+    || (component.type === 'link' && (component.components ?? []).map(titleOf).find(Boolean)) || '';
 };
 
 /**
- * What the pages of a GUI (GrapesJS project data) show of classes, fields and methods that its class diagram does not
- * have any more. A setting that is still empty is not a problem of this kind.
+ * What the pages of a GUI (GrapesJS project data) name of classes, fields, relations and methods that its class diagram
+ * does not have any more, and of pages that were deleted. A setting that is still empty is not a problem of this kind.
  */
 export function checkGuiModel(gui: { pages?: any[] } | undefined): GuiProblem[] {
   if (getClassOptions().length === 0) return [];
+  const checkPages = pageCheck(gui?.pages ?? []);
   return (gui?.pages ?? []).flatMap((page) => {
     const found: GuiProblem[] = [];
     // One lost class is one problem of a page, however many parts of the page show it
@@ -124,7 +169,8 @@ export function checkGuiModel(gui: { pages?: any[] } | undefined): GuiProblem[] 
       if (!component || typeof component !== 'object') return;
       const { 'data-source': source, series } = component.attributes ?? {};
       [source, ...parsed(series).map((entry) => entry['data-source'])].filter(Boolean).forEach((shown) => sources.add(shown));
-      report(component, checkComponent(component, formSource));
+      const attrs = component.attributes ?? {};
+      report(component, [...checkComponent(component, formSource), ...checkRelation(attrs, page.record_class), ...checkPages(attrs)]);
       const isForm = component.tagName === 'form' || component.attributes?.['data-gui-type'] === 'Form';
       (Array.isArray(component.components) ? component.components : [])
         .forEach((child: any) => visit(child, isForm ? component.attributes?.['data-source'] : formSource));

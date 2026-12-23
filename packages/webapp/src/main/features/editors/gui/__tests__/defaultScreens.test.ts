@@ -15,9 +15,9 @@ afterEach(() => editor.destroy());
 const attributesOf = (page: string, type: string) => ofType(contentOf(editor, page), type).map((component) => component.getAttributes());
 
 describe('default screens', () => {
-  it('are an overview, a list and a record page per class, and a record page for a part only if it has records of its own', async () => {
+  it('are an overview, a list and a record page per class, and a record page for a part or a link only if it has something to show', async () => {
     editor = await shopEditor();
-    expect(pageNames(editor)).toEqual(['Overview', 'Purchase orders', 'Purchase order', 'Customers', 'Customer', 'Products', 'Product']);
+    expect(pageNames(editor)).toEqual(['Overview', 'Purchase orders', 'Purchase order', 'Customers', 'Customer', 'Products', 'Product', 'Review']);
     expect(pageNamed(editor, 'Overview').get('is_main_page' as any)).toBe(true);
     expect(pageNamed(editor, 'Purchase order').get('record_class' as any)).toBe('PurchaseOrder');
     expect(pageNamed(editor, 'Purchase orders').get('record_class' as any)).toBeUndefined();
@@ -30,7 +30,8 @@ describe('default screens', () => {
       expect(menuOf(editor, name)).toEqual(['Overview', 'Purchase orders', 'Customers', 'Products']);
       const links = withClass(contentOf(editor, name), 'screen-link');
       links.forEach((link) => expect(routes).toContain(link.getAttributes().href));
-      expect(texts(links.filter((link) => link.getAttributes()['aria-current'] === 'page'))).toHaveLength(1);
+      // A review is on no list of the menu
+      expect(texts(links.filter((link) => link.getAttributes()['aria-current'] === 'page'))).toHaveLength(name === 'Review' ? 0 : 1);
       expect(texts(withClass(contentOf(editor, name), 'screen-app-name'))).toEqual(['Online Shop']);
     }
     // A record page belongs to its list
@@ -90,6 +91,59 @@ describe('default screens', () => {
     expect(items).toMatchObject({ 'data-source': 'OrderItem', 'context-end': 'items', 'chart-title': 'Items' });
     // A line does not say again which order it is of
     expect(items.columns.map((column: any) => column.field)).toEqual(['quantity']);
+  });
+
+  it('show what a link of two records says on the pages of both', async () => {
+    // The page of a customer listed the products reviewed, without the rating
+    editor = await shopEditor();
+    const columnsOf = (page: string) => attributesOf(page, 'table').at(-1)!.columns.map((column: any) => column.label);
+    expect(attributesOf('Customer', 'table').at(-1)).toMatchObject({
+      'data-source': 'Review', 'context-end': 'reviewed', 'chart-title': 'Reviewed', 'row-screen': 'page:page-review' });
+    expect(columnsOf('Customer')).toEqual(['Product', 'Rating']);
+    expect(columnsOf('Product')).toEqual(['Customer', 'Rating']);
+    // A link without a word of its own: the other records themselves
+    setProjectWithClasses({ Student: { attributes: [['name', 'str']] }, Course: { attributes: [['title', 'str']] }, Attends: {} },
+      [[['Student', 'students', '0..*'], ['Course', 'courses', '0..*'], { linkClass: 'Attends' }]]);
+    await buildDefaultScreens(editor, 'School');
+    expect(attributesOf('Student', 'table')).toMatchObject([{ 'data-source': 'Course', 'context-end': 'courses' }]);
+    expect(pageNames(editor)).not.toContain('Attends');
+  });
+
+  it('show both links between two records of one class, each with the other record', async () => {
+    setProjectWithClasses({ Person: { attributes: [['name', 'str']] }, Friendship: { attributes: [['since', 'date']] } },
+      [[['Person', 'friend_of', '0..*'], ['Person', 'friends', '0..*'], { linkClass: 'Friendship' }]]);
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Friends');
+    expect(attributesOf('Person', 'table').map((table) => [table['context-end'], table.columns.map((column: any) => column.field)]))
+      .toEqual([['friends', ['friends', 'since']], ['friend_of', ['friend_of', 'since']]]);
+  });
+
+  it('ask for everything a record stores in its edit form, but not for what the server sets or the other side stores', async () => {
+    const texts = ['first_name', 'phone', 'street', 'city', 'country', 'notes', 'job'];
+    setProjectWithClasses({
+      Employee: { attributes: [['id', 'int'], ['created_at', 'datetime'], ['updated_at', 'datetime'], ['password', 'str'],
+        ['age', 'int', { isDerived: true }], ...texts.map((name): [string, string] => [name, 'str'])] },
+      Contract: { attributes: [['number', 'str']] }, Badge: { attributes: [['code', 'str']] }, Team: { attributes: [['name', 'str']] },
+    }, [
+      [['Employee', 'employee', '1'], ['Contract', 'contract', '1']], [['Badge', 'badge', '0..1'], ['Employee', 'holder', '1']],
+      [['Team', 'team', '1'], ['Employee', 'members', '0..*']],
+    ]);
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Staff');
+    const fieldsOf = (page: string) => descendants(ofType(contentOf(editor, page), 'gui-form')[0])
+      .map((field) => field.getAttributes()['data-field-name']).filter(Boolean);
+    expect(fieldsOf('Employee')).toEqual([...texts, 'team']);
+    expect(fieldsOf('Contract')).toEqual(['number', 'employee']);
+    expect(fieldsOf('Badge')).toEqual(['code', 'holder']);
+  });
+
+  it('call the records of a relation without a role by their class, several of them in the plural', async () => {
+    setProjectWithClasses({ Room: { attributes: [['number', 'str']] }, Session: { attributes: [['title', 'str']] }, Equipment: { attributes: [['label', 'str']] } },
+      [[['Room', '', '0..1'], ['Session', '', '0..*']], [['Room', '', '1'], ['Equipment', '', '0..*']]]);
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Club');
+    expect(attributesOf('Room', 'table').map((table) => table['chart-title'])).toEqual(['Sessions', 'Equipment']);
+    expect(pageNames(editor)).toEqual(['Overview', 'Rooms', 'Room', 'Sessions', 'Session', 'Equipment', 'Equipment details']);
   });
 
   it('call the page of one record apart from its list where a class name has no plural', async () => {

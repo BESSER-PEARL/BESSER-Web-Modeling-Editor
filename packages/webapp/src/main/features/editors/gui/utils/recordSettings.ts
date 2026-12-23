@@ -1,9 +1,10 @@
 import type { Component, Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
-import { getClassMetadata, getClassOptions, getElementNameById, getEndsByClassId, isKindOf } from '../diagram-helpers';
+import { getClassMetadata, getClassOptions, getElementNameById } from '../diagram-helpers';
 import { parseConditions } from './conditions';
 import { labelInSentence, readableLabel } from './displayNames';
 import { getFieldOptions } from './fieldOptions';
+import { relationsTo } from './recordRelations';
 import { traitValue } from './traitValues';
 
 const t = (key: string, values?: Record<string, unknown>) => i18n.t(`editors.gui.traits.${key}`, values);
@@ -47,8 +48,7 @@ function relationsToRecord(component: Component, editor: Editor, classId: string
   const stored = page?.get('record_class' as never) as string | undefined;
   const recordClass = stored && getClassOptions().find(({ value, label }) => value === stored || label === stored);
   if (!recordClass || !classId) return [];
-  return getEndsByClassId(recordClass.value)
-    .filter((end) => isKindOf(classId, end.value))
+  return relationsTo(recordClass.value, classId)
     .map(({ role }) => ({
       id: role,
       label: t('contextEndRelated', {

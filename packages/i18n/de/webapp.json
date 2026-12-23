@@ -3261,7 +3261,7 @@
           "none": "Keine Klassen zum Anzeigen"
         },
         "intro": {
-          "create": "Sie erhalten eine Startseite mit Zahlen und für jede gewählte Klasse eine Tabelle und eine Seite für einen Datensatz. Die Teile einer Klasse stehen auf der Seite ihres Datensatzes.",
+          "create": "Sie erhalten eine Startseite mit Zahlen und für jede gewählte Klasse eine Tabelle und eine Seite für einen Datensatz. Die Teile einer Klasse stehen auf der Seite ihres Datensatzes. Eine Tabelle beginnt mit höchstens sechs Feldern; weitere fügen Sie in ihren Einstellungen hinzu.",
           "add": "Wählen Sie, was hinzukommen soll. Ihre vorhandenen Seiten bleiben, wie sie sind.",
           "fill": "Wählen Sie die Klasse, deren Datensätze diese Seite auflistet. Ihre anderen Seiten bleiben, wie sie sind.",
           "none": "Fügen Sie zuerst im Klasseneditor eine Klasse mit Attributen hinzu. Eine abstrakte Klasse hat keine eigenen Datensätze, deshalb erhalten ihre Unterklassen die Seiten."
@@ -3271,7 +3271,7 @@
           "screens": "Klassen",
           "record": "Eine Seite zum Öffnen eines Datensatzes",
           "related": "Zugehörige Datensätze",
-          "columns": "Neue Felder in Tabellen"
+          "columns": "Neue Felder in Tabellen und Formularen"
         },
         "partOf": "Teil von {{names}}: steht auf der Seite des Datensatzes",
         "isLink": "Verbindet zwei Klassen: steht bei deren Datensätzen",
@@ -3301,12 +3301,17 @@
         "field": "Seite {{page}}: {{widget}} verwendet das Feld „{{name}}“, das es nicht mehr gibt.",
         "someField": "Seite {{page}}: {{widget}} verwendet ein Feld, das es nicht mehr gibt.",
         "method": "Seite {{page}}: Die Schaltfläche {{widget}} führt eine gelöschte Methode aus.",
-        "notice_one": "1 Einstellung auf Ihren Seiten hat ihre Klasse oder ihr Feld verloren",
-        "notice_other": "{{count}} Einstellungen auf Ihren Seiten haben ihre Klasse oder ihr Feld verloren",
+        "relation": "Seite {{page}}: {{widget}} listet die Datensätze einer Beziehung auf, die es nicht mehr gibt.",
+        "page": "Seite {{page}}: {{widget}} öffnet eine gelöschte Seite.",
+        "notice_one": "1 Einstellung auf Ihren Seiten funktioniert nicht mehr",
+        "notice_other": "{{count}} Einstellungen auf Ihren Seiten funktionieren nicht mehr",
         "review": "Prüfen",
-        "title": "Einstellungen ohne Klasse oder Feld",
-        "intro": "Das Klassendiagramm wurde geändert, nachdem diese Seiten entstanden sind. In der generierten App bleiben diese Teile leer.",
+        "title": "Einstellungen, die nicht mehr funktionieren",
+        "intro": "Eine Klasse, ein Feld, eine Beziehung oder eine Seite, auf die sie sich beziehen, wurde gelöscht oder umbenannt. In der generierten App bleiben diese Teile leer oder ohne Wirkung.",
         "chooseClass": "Andere Klasse wählen",
+        "chooseRelation": "Andere Beziehung wählen",
+        "choosePage": "Andere Seite wählen",
+        "openNoPage": "Keine Seite öffnen",
         "show": "Anzeigen",
         "remove": "Entfernen",
         "removePage": "Seite {{page}} entfernen",

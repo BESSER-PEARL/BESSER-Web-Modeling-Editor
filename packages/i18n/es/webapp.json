@@ -3261,7 +3261,7 @@
           "none": "No hay clases que mostrar"
         },
         "intro": {
-          "create": "Obtendrá una página de inicio con cifras y, para cada clase que elija, una tabla y una página para un registro. Las partes de una clase se muestran en la página de su registro.",
+          "create": "Obtendrá una página de inicio con cifras y, para cada clase que elija, una tabla y una página para un registro. Las partes de una clase se muestran en la página de su registro. Una tabla empieza con seis campos como máximo; puede añadir otros en sus ajustes.",
           "add": "Elija qué añadir. Las páginas que ya tiene no cambian.",
           "fill": "Elija la clase cuyos registros muestra esta página. Sus otras páginas no cambian.",
           "none": "Añada primero una clase con atributos en el editor de clases. Una clase abstracta no tiene registros propios, por eso las páginas son para sus subclases."
@@ -3271,7 +3271,7 @@
           "screens": "Clases",
           "record": "Una página para abrir un registro",
           "related": "Registros relacionados",
-          "columns": "Campos nuevos en las tablas"
+          "columns": "Campos nuevos en las tablas y los formularios"
         },
         "partOf": "Parte de {{names}}: se muestra en la página de su registro",
         "isLink": "Une dos clases: se muestra con sus registros",
@@ -3301,12 +3301,17 @@
         "field": "Página {{page}}: {{widget}} usa el campo «{{name}}», que ya no existe.",
         "someField": "Página {{page}}: {{widget}} usa un campo que ya no existe.",
         "method": "Página {{page}}: el botón {{widget}} ejecuta un método eliminado.",
-        "notice_one": "1 ajuste de sus páginas ha perdido su clase o su campo",
-        "notice_other": "{{count}} ajustes de sus páginas han perdido su clase o su campo",
+        "relation": "Página {{page}}: {{widget}} muestra los registros de una relación que ya no existe.",
+        "page": "Página {{page}}: {{widget}} abre una página eliminada.",
+        "notice_one": "1 ajuste de sus páginas ya no funciona",
+        "notice_other": "{{count}} ajustes de sus páginas ya no funcionan",
         "review": "Revisar",
-        "title": "Ajustes sin clase o sin campo",
-        "intro": "El diagrama de clases cambió después de crear estas páginas. En la aplicación generada estas partes quedan vacías.",
+        "title": "Ajustes que ya no funcionan",
+        "intro": "Se eliminó o se cambió el nombre de una clase, un campo, una relación o una página que mencionan. En la aplicación generada estas partes quedan vacías o no hacen nada.",
         "chooseClass": "Elegir otra clase",
+        "chooseRelation": "Elegir otra relación",
+        "choosePage": "Elegir otra página",
+        "openNoPage": "No abrir ninguna página",
         "show": "Mostrar",
         "remove": "Quitarlo",
         "removePage": "Eliminar la página {{page}}",

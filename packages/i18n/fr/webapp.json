@@ -3261,7 +3261,7 @@
           "none": "Aucune classe à afficher"
         },
         "intro": {
-          "create": "Vous obtenez une page d'accueil avec des chiffres et, pour chaque classe choisie, un tableau et une page pour un enregistrement. Les parties d'une classe sont affichées sur la page de son enregistrement.",
+          "create": "Vous obtenez une page d'accueil avec des chiffres et, pour chaque classe choisie, un tableau et une page pour un enregistrement. Les parties d'une classe sont affichées sur la page de son enregistrement. Un tableau commence avec six champs au plus ; vous pouvez en ajouter d'autres dans ses réglages.",
           "add": "Choisissez ce qu'il faut ajouter. Vos pages actuelles ne changent pas.",
           "fill": "Choisissez la classe dont cette page liste les enregistrements. Vos autres pages ne changent pas.",
           "none": "Ajoutez d'abord une classe avec des attributs dans l'éditeur de classes. Une classe abstraite n'a pas d'enregistrements : ce sont ses sous-classes qui reçoivent les pages."
@@ -3271,7 +3271,7 @@
           "screens": "Classes",
           "record": "Une page pour ouvrir un enregistrement",
           "related": "Enregistrements liés",
-          "columns": "Nouveaux champs dans les tableaux"
+          "columns": "Nouveaux champs dans les tableaux et les formulaires"
         },
         "partOf": "Partie de {{names}} : affichée sur la page de son enregistrement",
         "isLink": "Relie deux classes : affichée avec leurs enregistrements",
@@ -3301,12 +3301,17 @@
         "field": "Page {{page}} : {{widget}} utilise le champ « {{name}} », qui n'existe plus.",
         "someField": "Page {{page}} : {{widget}} utilise un champ qui n'existe plus.",
         "method": "Page {{page}} : le bouton {{widget}} lance une méthode supprimée.",
-        "notice_one": "1 réglage de vos pages a perdu sa classe ou son champ",
-        "notice_other": "{{count}} réglages de vos pages ont perdu leur classe ou leur champ",
+        "relation": "Page {{page}} : {{widget}} liste les enregistrements d'une relation qui n'existe plus.",
+        "page": "Page {{page}} : {{widget}} ouvre une page supprimée.",
+        "notice_one": "1 réglage de vos pages ne fonctionne plus",
+        "notice_other": "{{count}} réglages de vos pages ne fonctionnent plus",
         "review": "Vérifier",
-        "title": "Réglages sans classe ou sans champ",
-        "intro": "Le diagramme de classes a changé après la création de ces pages. Dans l'application générée, ces parties restent vides.",
+        "title": "Réglages qui ne fonctionnent plus",
+        "intro": "Une classe, un champ, une relation ou une page qu'ils désignent a été supprimé ou renommé. Dans l'application générée, ces parties restent vides ou ne font rien.",
         "chooseClass": "Choisir une autre classe",
+        "chooseRelation": "Choisir une autre relation",
+        "choosePage": "Choisir une autre page",
+        "openNoPage": "N'ouvrir aucune page",
         "show": "Afficher",
         "remove": "Le retirer",
         "removePage": "Supprimer la page {{page}}",

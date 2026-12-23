@@ -11,13 +11,15 @@ import { getClassMetadata, getScreenClasses } from './diagram-helpers';
 import { listPageOf, removePage, setColumns } from './screenAdditions';
 import { checkGuiModel, lostColumns, type GuiProblem } from './utils/checkGuiModel';
 import { pluralize, readableLabel } from './utils/displayNames';
+import { pageRoute } from './utils/pageUtils';
 import { problemText } from './utils/problemText';
 import { defaultTableColumns } from './utils/tableColumns';
 
 /** The pages as they are saved, with the id of every component: a saved page leaves out the ids that no rule uses. */
 const liveModel = (editor: Editor) => ({
   pages: editor.Pages.getAll().map((page) => ({
-    id: page.getId(), name: page.getName(), record_class: page.get('record_class' as any), frames: [{ component: withIds(page.getMainComponent()) }],
+    id: page.getId(), name: page.getName(), route_path: pageRoute(page), record_class: page.get('record_class' as any),
+    frames: [{ component: withIds(page.getMainComponent()) }],
   })),
 });
 const withIds = (component: Component): object => ({
@@ -52,6 +54,14 @@ function replaceClass(editor: Editor, page: Page, lost: string, classId: string)
   });
 }
 
+/** Let a setting name another relation or page; without a value it names none. */
+function repairSetting(editor: Editor, component: Component, setting: string, value: string): void {
+  const page = editor.Pages.get(value.replace(/^page:/, ''));
+  if (setting === 'data-navigate-to' && page) pointLinkAt(nodeOf(component), page);
+  // The settings of a button and a form are kept without "data-"
+  else component.set(setting.replace(/^data-/, '') as any, value);
+}
+
 /** Take the lost columns out of a table or record, or the whole component off the page, with the link it leaves empty. */
 function removeLost(component: Component, { missing }: GuiProblem): void {
   const attributes = component.getAttributes();
@@ -68,7 +78,7 @@ function removeLost(component: Component, { missing }: GuiProblem): void {
   if (parent?.get('type') === 'link' && parent.components().length === 0) parent.remove();
 }
 
-/** Says that pages show classes or fields that the class diagram does not have any more, and offers to repair them. */
+/** Says that pages name classes, fields, relations or pages that were deleted or renamed, and offers to repair them. */
 export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
   const { t } = useTranslation();
   const [problems, setProblems] = useState<GuiProblem[]>([]);
@@ -106,6 +116,17 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
     check();
   };
 
+  // A table or a form without a page to open is of use; a link or a button is not
+  const opensNothing = ({ setting }: GuiProblem) => setting === 'row-screen' || setting === 'data-success-screen';
+  const choice = (label: string, options: { value: string; label: string }[], onChoose: (value: string) => void) => (
+    <Select onValueChange={onChoose}>
+      <SelectTrigger className="h-8 w-56" aria-label={label}><SelectValue placeholder={label} /></SelectTrigger>
+      <SelectContent>
+        {options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+
   return (
     <>
       <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-full border border-warning/50 bg-background/95 py-1 pl-3 pr-1 text-xs shadow-sm" role="status">
@@ -123,21 +144,21 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
           </DialogHeader>
           <ul className="max-h-[55vh] divide-y overflow-y-auto">
             {problems.map((problem) => (
-              <li key={`${problem.pageId} ${problem.componentId} ${problem.missing} ${problem.name}`} className="space-y-2 py-3 text-sm">
+              <li key={`${problem.pageId} ${problem.componentId} ${problem.missing} ${problem.setting} ${problem.name}`} className="space-y-2 py-3 text-sm">
                 <p>{problemText(problem)}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  {problem.reference && (
-                    <Select onValueChange={(classId) => void repair((page) => replaceClass(editor, page, problem.reference!, classId), problem)}>
-                      <SelectTrigger className="h-8 w-56" aria-label={t('editors.gui.problems.chooseClass')}>
-                        <SelectValue placeholder={t('editors.gui.problems.chooseClass')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getScreenClasses().map(({ value, label }) => <SelectItem key={value} value={value}>{readableLabel(label)}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  )}
+                  {problem.reference && choice(t('editors.gui.problems.chooseClass'),
+                    getScreenClasses().map(({ value, label }) => ({ value, label: readableLabel(label) })),
+                    (classId) => void repair((page) => replaceClass(editor, page, problem.reference!, classId), problem))}
+                  {problem.choices && problem.choices.length > 0 && choice(
+                    t(problem.missing === 'page' ? 'editors.gui.problems.choosePage' : 'editors.gui.problems.chooseRelation'), problem.choices,
+                    (value) => void repair((page) => repairSetting(editor, componentOf(problem, page)!, problem.setting!, value), problem))}
                   <Button variant="outline" size="sm" onClick={() => show(problem)}>{t('editors.gui.problems.show')}</Button>
-                  {!problem.isPage && (
+                  {opensNothing(problem) ? (
+                    <Button variant="outline" size="sm" onClick={() => void repair((page) => repairSetting(editor, componentOf(problem, page)!, problem.setting!, ''), problem)}>
+                      {t('editors.gui.problems.openNoPage')}
+                    </Button>
+                  ) : !problem.isPage && (
                     <Button variant="outline" size="sm" onClick={() => void repair((page) => removeLost(componentOf(problem, page)!, problem), problem)}>
                       {t('editors.gui.problems.remove')}
                     </Button>
