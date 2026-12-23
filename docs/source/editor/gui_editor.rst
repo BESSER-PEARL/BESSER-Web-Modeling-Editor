@@ -24,7 +24,28 @@ Usage
 Default Screens
 ---------------
 
-**Generate GUI** replaces the GUI's pages with one page per class of the class diagram: a navigation panel, a table of the class's records and a button per method. The panel shows the project's name, or the class diagram's title while the project still has its default name. On a phone the panel becomes a header above the content. The pages share one set of ``.screen-*`` class rules for their layout and colours.
+The wand in the toolbar, and **Generate from class diagram** on an empty page, create screens for the classes of the class diagram. A dialog shows what will be made; every class can be left out or added there.
+
+* **Overview**: the start page, with cards that count the records of the classes (up to eight) and up to two charts of classes with an enumeration attribute.
+* **A list page per class**: a table that starts with what names a record. A click on a row opens its record.
+* **A record page per class**: the fields of one record, the class's methods as buttons, a form to edit it, and a table for each kind of related record. **Add** in such a table already fills in the open record.
+
+Parts of a class (composition) and classes that only link two others get no page of their own unless you tick them: they are shown on the pages of the records they belong to. An abstract class has no records of its own, so its subclasses get the pages.
+
+The pages share a navigation panel that shows the project's name, or the class diagram's title while the project still has its default name. On a phone the panel becomes a header above the content. The pages share one set of ``.screen-*`` class rules for their layout and colours.
+
+What the button does later depends on the pages:
+
+* **The class diagram has new classes, associations or attributes**: the dialog offers the missing pages, related tables and columns. The pages you have, and your changes to them, stay.
+* **The open page is empty**: **Fill page** puts the list of one class on it and leaves the other pages alone.
+* **You want to start over**: **Replace all pages by new screens** keeps the pages it replaces until you close the browser tab. **Restore the previous screens**, in the message and in the dialog, brings them back.
+
+When the Class Diagram Changes
+------------------------------
+
+A page keeps the ids of the classes and attributes it shows. After a rename the editor updates the pages the next time the GUI is opened; a label you wrote yourself stays. Association ends have no id: a column whose end was renamed is reported as lost.
+
+When a page shows something that no longer exists, a notice on the canvas counts the settings that lost their class or field. **Review** lists them by page: choose another class, open the component, remove it, or remove the whole page. The same list is shown in the dialog before a web app is generated, where those parts stay empty.
 
 Navigation Map
 --------------
