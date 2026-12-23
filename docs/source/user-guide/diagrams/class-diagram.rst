@@ -112,8 +112,9 @@ A new relationship starts as one to many: the class you draw it from gets ``1``
 and the other one ``0..*``. Drawn from ``Customer`` to ``Order``, it says that a
 customer has any number of orders and that an order belongs to one customer. In
 a composition the ``1`` is at the diamond, because a part has one whole. A
-generalization has no multiplicities; changed into an association, it starts like
-a new relationship.
+generalization has no multiplicities; changed into an association in its
+properties, it starts like a new relationship. Changed by the AI assistant, it
+gets only the multiplicities the assistant sets.
 
 The ``1`` is ``0..1`` instead:
 
@@ -125,8 +126,13 @@ The ``1`` is ``0..1`` instead:
 
 This depends on the diagram as it is, not on the order in which you drew it. Add
 or delete a generalization and the relationships change with it, until you edit
-their multiplicities. Multiplicities you typed, those the AI assistant set, and
-those of an imported diagram or an older project never change by themselves.
+their multiplicities. A locked relationship does not change; once unlocked, it
+follows the diagram again.
+
+Multiplicities you typed, those the AI assistant set, and those of an older
+project never change by themselves. An exported project remembers which
+relationships nobody edited, so these still change with the generalizations after
+you import it.
 
 Navigability rules:
 
