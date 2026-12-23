@@ -1441,6 +1441,17 @@
     }
   },
   "assistant": {
+    "guiEdit": {
+      "undo": "Deshacer este cambio",
+      "undone": "Deshecho. Las pantallas están como antes del cambio del asistente.",
+      "undoGone": "No queda ningún cambio del asistente por deshacer.",
+      "undoKept": "{{pages}} se queda como está, porque lo has cambiado después.",
+      "clashTitle": "También has cambiado esta página",
+      "clashDescription": "Mientras el asistente trabajaba, has cambiado {{pages}}. ¿Qué versión quieres conservar?",
+      "clashReplace": "Usar la nueva versión",
+      "clashKeep": "Conservar la mía",
+      "kept": "{{pages}} conserva tu versión, así que este cambio no está en ella."
+    },
     "generatedFiles": {
       "download": "Descargar",
       "opening": "Abriendo el proyecto…",

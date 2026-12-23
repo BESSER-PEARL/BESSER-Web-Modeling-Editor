@@ -19,7 +19,7 @@ import type { GeneratorType } from '../../../shared/types/workspace-types';
 import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus } from '../hooks/useAssistantLogic';
 import { useOpenTraceability } from '../../traceability';
-import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, UNDO_GUI_CHIP_ACTION, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
 import { resolveDrawerSnap } from '../hooks/drawerGesture';
 import { placeDrawerPill, type PillPlacement } from '../hooks/drawerPillPlacement';
 import { AssistantByokDialog } from './AssistantByokDialog';
@@ -300,6 +300,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     requestNewChat,
     reportIssue,
     assistantClient,
+    handleUndoGui,
   } = useAssistantLogic({
     isActive: open,
     switchDiagram,
@@ -396,6 +397,10 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     }
     if (isReviewSpecAction(action)) {
       onOpenChange(false);
+      return;
+    }
+    if (action.action === UNDO_GUI_CHIP_ACTION) {
+      void handleUndoGui();
       return;
     }
     if (shouldOpenGuiTab(action)) {

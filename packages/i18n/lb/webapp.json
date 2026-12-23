@@ -1441,6 +1441,17 @@
     }
   },
   "assistant": {
+    "guiEdit": {
+      "undo": "Dës Ännerung réckgängeg maachen",
+      "undone": "Réckgängeg gemaach. D'Säite si wéi virun der Ännerung vum Assistent.",
+      "undoGone": "Et gëtt keng Ännerung vum Assistent méi fir réckgängeg ze maachen.",
+      "undoKept": "{{pages}} bleift wéi et ass, well Dir et zënterhier geännert hutt.",
+      "clashTitle": "Dir hutt dës Säit och geännert",
+      "clashDescription": "Wärend den Assistent geschafft huet, hutt Dir {{pages}} geännert. Wéi eng Versioun wëllt Dir halen?",
+      "clashReplace": "Déi nei Versioun huelen",
+      "clashKeep": "Meng halen",
+      "kept": "{{pages}} behält Är Versioun, dofir ass dës Ännerung do net dran."
+    },
     "generatedFiles": {
       "download": "Eroflueden",
       "opening": "De Projet gëtt opgemaach…",

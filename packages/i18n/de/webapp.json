@@ -1441,6 +1441,17 @@
     }
   },
   "assistant": {
+    "guiEdit": {
+      "undo": "Diese Änderung rückgängig machen",
+      "undone": "Rückgängig gemacht. Die Seiten sind wieder wie vor der Änderung des Assistenten.",
+      "undoGone": "Es gibt keine Änderung des Assistenten mehr, die rückgängig gemacht werden kann.",
+      "undoKept": "{{pages}} bleibt, wie es ist, weil Sie es seitdem geändert haben.",
+      "clashTitle": "Sie haben diese Seite auch geändert",
+      "clashDescription": "Während der Assistent gearbeitet hat, haben Sie {{pages}} geändert. Welche Version möchten Sie behalten?",
+      "clashReplace": "Neue Version übernehmen",
+      "clashKeep": "Meine behalten",
+      "kept": "{{pages}} behält Ihre Version, diese Änderung ist dort also nicht enthalten."
+    },
     "generatedFiles": {
       "download": "Herunterladen",
       "opening": "Projekt wird geöffnet…",

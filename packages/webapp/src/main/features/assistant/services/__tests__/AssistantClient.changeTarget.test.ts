@@ -23,6 +23,11 @@ describe('AssistantClient: change target', () => {
     expect(sendWith(() => ({ changeTarget })).context.changeTarget).toBe(changeTarget);
   });
 
+  it('sends the page and element open in the GUI editor', () => {
+    const guiFocus = { pageName: 'Orders', path: [1, 0] };
+    expect(sendWith(() => ({ guiFocus })).context.guiFocus).toEqual(guiFocus);
+  });
+
   it('sends nothing when the indicator is not shown', () => {
     expect('changeTarget' in sendWith(() => ({})).context).toBe(false);
   });

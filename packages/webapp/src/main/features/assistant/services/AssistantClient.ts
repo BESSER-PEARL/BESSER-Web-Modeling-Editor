@@ -226,6 +226,7 @@ const mergeContexts = (
     traceDigest: override?.traceDigest || base?.traceDigest,
     traceabilityEnabled: override?.traceabilityEnabled ?? base?.traceabilityEnabled,
     generationKey: override?.generationKey || base?.generationKey,
+    guiFocus: override?.guiFocus ?? base?.guiFocus,
     lastGeneration: override?.lastGeneration || base?.lastGeneration,
     changeTarget: override?.changeTarget || base?.changeTarget,
   };

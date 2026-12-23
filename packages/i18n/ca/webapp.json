@@ -1441,6 +1441,17 @@
     }
   },
   "assistant": {
+    "guiEdit": {
+      "undo": "Desfés aquest canvi",
+      "undone": "S'ha desfet. Les pantalles són com abans del canvi de l'assistent.",
+      "undoGone": "No queda cap canvi de l'assistent per desfer.",
+      "undoKept": "{{pages}} es queda com està, perquè l'has canviat després.",
+      "clashTitle": "També has canviat aquesta pàgina",
+      "clashDescription": "Mentre l'assistent treballava, has canviat {{pages}}. Quina versió vols conservar?",
+      "clashReplace": "Fes servir la versió nova",
+      "clashKeep": "Conserva la meva",
+      "kept": "{{pages}} conserva la teva versió, així que aquest canvi no hi és."
+    },
     "generatedFiles": {
       "download": "Baixa",
       "opening": "S’està obrint el projecte…",
