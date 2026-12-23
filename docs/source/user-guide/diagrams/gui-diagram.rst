@@ -52,6 +52,8 @@ You can generate a full-stack web application from your GUI and Class diagrams:
 
 If the GUI diagram has no screens yet, the dialog offers **Create screens and generate**: the editor first creates one page per class, with a table and a button for each method, and then generates the application from them. Each page is headed with the name of your project, and on a phone its navigation moves above the content. Without classes and screens there is nothing to generate, and the dialog links to the class editor instead.
 
+If the GUI diagram has screens and a class has none, for example one you added to an example project, the dialog offers **Add a page for** that class. Your other pages stay as they are and only get a link to it in their menu. Untick it to generate the screens you have.
+
 The generator produces:
 
 *   **Backend**: FastAPI application with SQLAlchemy.
