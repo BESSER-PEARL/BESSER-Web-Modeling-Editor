@@ -128,9 +128,13 @@ describe('imported form fields', () => {
     }
   });
 
-  it('a field placed from the palette keeps the default text', () => {
-    const [field] = open({ type: 'gui-input-slider' });
-    expect(canvasText(field)).toContain('Slider');
+  it('a field without a label is called what the generated app calls it', () => {
+    const [field, stored] = open({ type: 'gui-input-slider' }, {
+      type: 'gui-input-radio', components: [{ tagName: 'label', components: 'Radio Group' }, { tagName: 'div' }],
+    });
+    expect(canvasText(field)).toContain('Number');
+    expect(canvasText(stored)).toContain('Choice');
+    expect(stored.getAttributes()['data-label']).toBe('');
     expect(field.getAttributes()).toMatchObject({ 'data-label': '', 'data-max': '100', 'data-step': '1' });
   });
 

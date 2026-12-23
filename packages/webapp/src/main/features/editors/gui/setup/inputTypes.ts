@@ -40,8 +40,10 @@ interface InputBlock {
   type: string;
   /** The input type of the model (`data-gui-type`). */
   guiType: string;
-  /** What its label says until it gets one; the converter does not take this text for a label. */
+  /** The text of its label when it is added; the converter does not take this text for a label. */
   name: string;
+  /** What it is called without a label where `name` is no plain word, as in the generated app (`_READABLE_TYPES`). */
+  readableName?: string;
   className?: string;
   settings: string[];
   /** Initial values that differ from those of `SETTINGS`. */
@@ -68,13 +70,16 @@ export const INPUT_BLOCKS: InputBlock[] = [
   textInput('password', 'password', 'Password', [LABEL, 'field-name', 'placeholder', 'required']),
   textInput('email', 'email', 'Email'),
   textInput('search', 'search', 'Search'),
-  textInput('url', 'url', 'URL'),
+  { ...textInput('url', 'url', 'URL'), readableName: 'Web address' },
   textInput('tel', 'tel', 'Phone'),
   textInput('date', 'date', 'Date', [LABEL, 'field-name', 'required', 'default-value']),
   textInput('time', 'time', 'Time', [LABEL, 'field-name', 'required', 'default-value']),
-  textInput('datetime', 'datetime-local', 'Date & Time', [LABEL, 'field-name', 'required', 'default-value']),
   {
-    type: 'gui-input-slider', guiType: 'Slider', name: 'Slider', className: 'gui-slider',
+    ...textInput('datetime', 'datetime-local', 'Date & Time', [LABEL, 'field-name', 'required', 'default-value']),
+    readableName: 'Date and time',
+  },
+  {
+    type: 'gui-input-slider', guiType: 'Slider', name: 'Slider', readableName: 'Number', className: 'gui-slider',
     settings: [LABEL, 'field-name', 'required', 'default-value', 'input-min', 'input-max', 'input-step'],
     initial: { 'input-min': '0', 'input-max': '100', 'input-step': '1' },
     control: `
@@ -85,15 +90,15 @@ export const INPUT_BLOCKS: InputBlock[] = [
       </div>`,
   },
   {
-    type: 'gui-input-spinner', guiType: 'Spinner', name: 'Spinner', className: 'gui-spinner', settings: NUMBER_SETTINGS,
+    type: 'gui-input-spinner', guiType: 'Spinner', name: 'Spinner', readableName: 'Number', className: 'gui-spinner', settings: NUMBER_SETTINGS,
     control: '<input type="number" value="0" class="ds-input">',
   },
   {
-    type: 'gui-input-dropdown', guiType: 'Dropdown', name: 'Dropdown', className: 'gui-dropdown', settings: CHOICE_SETTINGS,
+    type: 'gui-input-dropdown', guiType: 'Dropdown', name: 'Dropdown', readableName: 'Choice', className: 'gui-dropdown', settings: CHOICE_SETTINGS,
     control: '<select class="ds-input" style="cursor:pointer;"></select>',
   },
   {
-    type: 'gui-input-toggle', guiType: 'Toggle', name: 'Toggle', className: 'gui-toggle',
+    type: 'gui-input-toggle', guiType: 'Toggle', name: 'Toggle', readableName: 'Yes or no', className: 'gui-toggle',
     settings: [LABEL, 'field-name', 'default-checked'],
     control: `
       <div style="display:flex;align-items:center;gap:12px;">
@@ -105,7 +110,7 @@ export const INPUT_BLOCKS: InputBlock[] = [
       </div>`,
   },
   {
-    type: 'gui-input-checkbox', guiType: 'Checkbox', name: 'Checkbox', className: 'gui-checkbox',
+    type: 'gui-input-checkbox', guiType: 'Checkbox', name: 'Checkbox', readableName: 'Yes or no', className: 'gui-checkbox',
     settings: [LABEL, 'field-name', 'required', 'default-checked'],
     control: `
       <div style="display:flex;align-items:center;gap:8px;">
@@ -114,21 +119,21 @@ export const INPUT_BLOCKS: InputBlock[] = [
       </div>`,
   },
   {
-    type: 'gui-input-radio', guiType: 'RadioGroup', name: 'Radio Group', className: 'gui-radio-group', settings: CHOICE_SETTINGS,
+    type: 'gui-input-radio', guiType: 'RadioGroup', name: 'Radio Group', readableName: 'Choice', className: 'gui-radio-group', settings: CHOICE_SETTINGS,
     control: '<div style="display:flex;flex-direction:column;gap:6px;"></div>',
   },
   {
-    type: 'gui-input-checkbox-group', guiType: 'CheckboxGroup', name: 'Checkbox Group', className: 'gui-checkbox-group',
+    type: 'gui-input-checkbox-group', guiType: 'CheckboxGroup', name: 'Checkbox Group', readableName: 'Choices', className: 'gui-checkbox-group',
     settings: CHOICE_SETTINGS,
     control: '<div style="display:flex;flex-direction:column;gap:6px;"></div>',
   },
   {
-    type: 'gui-input-multi-select', guiType: 'MultiSelect', name: 'Multi-Select', className: 'gui-multi-select',
+    type: 'gui-input-multi-select', guiType: 'MultiSelect', name: 'Multi-Select', readableName: 'Choices', className: 'gui-multi-select',
     settings: CHOICE_SETTINGS,
     control: '<select multiple class="ds-input" style="min-height:80px;"></select>',
   },
   {
-    type: 'gui-input-textarea', guiType: 'TextArea', name: 'Text Area', className: 'gui-textarea',
+    type: 'gui-input-textarea', guiType: 'TextArea', name: 'Text Area', readableName: 'Text', className: 'gui-textarea',
     settings: [...TEXT_SETTINGS, 'textarea-rows', 'max-length'],
     control: '<textarea rows="4" placeholder="Enter text here..." class="ds-input" style="resize:vertical;"></textarea>',
   },
@@ -138,7 +143,7 @@ export const INPUT_BLOCKS: InputBlock[] = [
     control: '<div style="display:flex;gap:4px;font-size:24px;color:#f59e0b;cursor:pointer;"></div>',
   },
   {
-    type: 'gui-input-color', guiType: 'Color', name: 'Color Picker', className: 'gui-color-picker',
+    type: 'gui-input-color', guiType: 'Color', name: 'Color Picker', readableName: 'Color', className: 'gui-color-picker',
     settings: [LABEL, 'field-name', 'required', 'default-value'],
     control: `
       <div style="display:flex;align-items:center;gap:10px;">
@@ -148,7 +153,7 @@ export const INPUT_BLOCKS: InputBlock[] = [
       </div>`,
   },
   {
-    type: 'gui-input-file', guiType: 'File', name: 'File Upload', className: 'gui-file-upload',
+    type: 'gui-input-file', guiType: 'File', name: 'File Upload', readableName: 'File', className: 'gui-file-upload',
     settings: [LABEL, 'field-name', 'required', 'accept-types', 'multiple-files'],
     control: '<input type="file" class="ds-input">',
   },
@@ -206,9 +211,9 @@ export const setText = (component: Component | undefined, text: string): void =>
   component?.components([{ type: 'textnode', content: text }]);
 };
 
-function showLabel(component: Component, { name }: InputBlock): void {
+function showLabel(component: Component, { name, readableName = name }: InputBlock): void {
   const field = component.get('field-name') as string;
-  setText(partsOf(component, 'label')[0], component.get(LABEL) || (field ? readableLabel(field) : name));
+  setText(partsOf(component, 'label')[0], component.get(LABEL) || (field ? readableLabel(field) : readableName));
 }
 
 /** What a user can choose from: the choices typed, else the values of the enumeration or related records. */
@@ -321,7 +326,7 @@ export function setupTypedLabels(editor: Editor): void {
 // ─── Registration ────────────────────────────────────────────────────────────
 
 export function registerInputType(editor: Editor, block: InputBlock): void {
-  const { type, guiType, name, className = '', settings, initial = {}, control } = block;
+  const { type, guiType, name, readableName, className = '', settings, initial = {}, control } = block;
   const show = (component: Component) => {
     showLabel(component, block);
     showControl(component, block);
@@ -353,7 +358,7 @@ export function registerInputType(editor: Editor, block: InputBlock): void {
           // A label once typed on the canvas is the label
           const typed = textOf(partsOf(this, 'label')[0]);
           const field = this.get('field-name') as string | undefined;
-          if (typed && typed !== name && !(field && typed === readableLabel(field))) this.set(LABEL, typed, { silent: true });
+          if (typed && typed !== name && typed !== readableName && !(field && typed === readableLabel(field))) this.set(LABEL, typed, { silent: true });
         }
         const store = () => {
           const values = settings.map((setting) => {
