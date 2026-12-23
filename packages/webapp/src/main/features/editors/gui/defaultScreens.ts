@@ -361,7 +361,8 @@ export function followAppName(editor: Editor, diagramId: string | null): () => v
 function noteWrittenInHistory(editor: Editor, rename: AppRename, written: WeakSet<Component>): void {
   editor.UndoManager.getStack().forEach((step: any) => {
     const { type, object, before, after } = step.attributes;
-    const header: Component | undefined = type === 'reset' ? object.parent : undefined;
+    // Other lists than a component's content are reset too, a rule's selectors for instance.
+    const header = type === 'reset' && object.parent?.getClasses ? (object.parent as Component) : undefined;
     if (!header || !isAppHeader(header.getClasses(), header.getId())) return;
     for (const contents of [before, after]) {
       const node = onlyText(contents ?? []);
