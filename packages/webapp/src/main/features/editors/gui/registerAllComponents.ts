@@ -16,6 +16,7 @@ import { registerAgentComponent } from './component-registrars/registerAgentComp
 import { setupLayoutBlocks } from './setup/setupLayoutBlocks';
 import { setupInputBlocks } from './setup/setupInputBlocks';
 import { setupGuiCurrency } from './setup/setupGuiCurrency';
+import { setupMenuButtons } from './navigation/menuButton';
 import registerColumnsManagerTrait from './traits/registerColumnsManagerTrait';
 import { registerConditionTrait } from './traits/conditionTrait';
 
@@ -61,4 +62,5 @@ export function registerAllComponents(editor: Editor): void {
   // registerFormComponents(editor); // Uncomment when form components are re-enabled
   registerLayoutComponents(editor);
   registerAgentComponent(editor);
+  setupMenuButtons(editor);
 }

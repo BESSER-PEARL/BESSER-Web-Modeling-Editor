@@ -18,7 +18,8 @@ import { defaultTableColumns, recordColumns, type AutoTableColumn } from './util
  *
  * Their look is in class rules, not in each component's own `style`, so that every screen shares one copy of it.
  * Colours, fonts and the corner radius come from the theme (`--ds-*`, set in the Theme panel).
- * On a phone the panel is a header above the content; its links wrap, and past three and a half rows they scroll.
+ * On a small tablet the panel is a header above the content; its links wrap, and past three and a half rows they scroll.
+ * On a phone they are behind a button (navigation/menuButton.ts).
  */
 export const DEFAULT_SCREENS_CSS = `
 .screen-layout { display: flex; height: 100vh; font-family: var(--ds-font, Arial, sans-serif); }
