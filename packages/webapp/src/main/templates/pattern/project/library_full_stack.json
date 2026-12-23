@@ -2258,7 +2258,6 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "flex-direction": "column",
                   "flex": "1"
                 }
               },
@@ -2267,10 +2266,8 @@
                   "#ihyzm"
                 ],
                 "style": {
-                  "width": "250px",
                   "background": "linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%)",
                   "color": "white",
-                  "padding": "20px",
                   "overflow-y": "auto",
                   "display": "flex",
                   "flex-direction": "column"
@@ -2343,7 +2340,6 @@
                 ],
                 "style": {
                   "flex": "1",
-                  "padding": "40px",
                   "overflow-y": "auto",
                   "background": "#f5f5f5"
                 }
@@ -2354,7 +2350,6 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "height": "100vh",
                   "font-family": "Arial, sans-serif"
                 }
               },
@@ -2417,7 +2412,6 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "flex-direction": "column",
                   "flex": "1"
                 }
               },
@@ -2426,10 +2420,8 @@
                   "#i5v1l"
                 ],
                 "style": {
-                  "width": "250px",
                   "background": "linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%)",
                   "color": "white",
-                  "padding": "20px",
                   "overflow-y": "auto",
                   "display": "flex",
                   "flex-direction": "column"
@@ -2502,7 +2494,6 @@
                 ],
                 "style": {
                   "flex": "1",
-                  "padding": "40px",
                   "overflow-y": "auto",
                   "background": "#f5f5f5"
                 }
@@ -2513,7 +2504,6 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "height": "100vh",
                   "font-family": "Arial, sans-serif"
                 }
               },
@@ -2576,7 +2566,6 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "flex-direction": "column",
                   "flex": "1"
                 }
               },
@@ -2585,10 +2574,8 @@
                   "#is7w8"
                 ],
                 "style": {
-                  "width": "250px",
                   "background": "linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%)",
                   "color": "white",
-                  "padding": "20px",
                   "overflow-y": "auto",
                   "display": "flex",
                   "flex-direction": "column"
@@ -2629,7 +2616,6 @@
                 ],
                 "style": {
                   "flex": "1",
-                  "padding": "40px",
                   "overflow-y": "auto",
                   "background": "#f5f5f5"
                 }
@@ -2640,7 +2626,6 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "height": "100vh",
                   "font-family": "Arial, sans-serif"
                 }
               },
@@ -2661,8 +2646,19 @@
                   }
                 ],
                 "style": {
-                  "flex-direction": "column !important",
-                  "height": "auto !important",
+                  "height": "100vh"
+                }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "flex-direction": "column",
+                  "height": "auto",
                   "min-height": "100vh"
                 },
                 "mediaText": "(max-width: 640px)",
@@ -2677,8 +2673,20 @@
                   }
                 ],
                 "style": {
-                  "width": "auto !important",
-                  "padding": "16px !important"
+                  "width": "250px",
+                  "padding": "20px"
+                }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-nav",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "width": "auto",
+                  "padding": "16px"
                 },
                 "mediaText": "(max-width: 640px)",
                 "atRuleType": "media",
@@ -2692,7 +2700,18 @@
                   }
                 ],
                 "style": {
-                  "flex-direction": "row !important",
+                  "flex-direction": "column"
+                }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-links",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "flex-direction": "row",
                   "flex-wrap": "wrap"
                 },
                 "mediaText": "(max-width: 640px)",
@@ -2707,7 +2726,18 @@
                   }
                 ],
                 "style": {
-                  "padding": "16px !important",
+                  "padding": "40px"
+                }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-main",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "padding": "16px",
                   "min-width": "0"
                 },
                 "mediaText": "(max-width: 640px)",

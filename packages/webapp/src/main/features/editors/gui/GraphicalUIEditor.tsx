@@ -1414,7 +1414,7 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
       // Every page's components are initialized before the GUI is saved and recorded.
       await Promise.all(initializations);
 
-      addPhoneLayoutRules(editor);
+      addPageLayoutRules(editor);
 
       // Return to the first page after all pages are processed
       if (createdPages.length > 0) {
@@ -1437,22 +1437,24 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
 }
 
 /**
- * On a phone the sidebar of a generated page goes on top of its content. `!important`, because the generated
- * React app writes the layout's own styles inline.
+ * The layout styles of a generated page that change on a phone, where the sidebar goes on top of the content.
+ * Class rules, not element styles: a Style Manager edit wins over them, on the canvas and in the generated app,
+ * which writes element styles inline.
  */
-const PHONE_LAYOUT_RULES: Array<[className: string, style: Record<string, string>]> = [
-  ['auto-page', { 'flex-direction': 'column !important', height: 'auto !important', 'min-height': '100vh' }],
-  ['auto-page-nav', { width: 'auto !important', padding: '16px !important' }],
-  ['auto-page-links', { 'flex-direction': 'row !important', 'flex-wrap': 'wrap' }],
-  ['auto-page-main', { padding: '16px !important', 'min-width': '0' }],
+const PAGE_LAYOUT_RULES: Array<[className: string, style: Record<string, string>, phoneStyle: Record<string, string>]> = [
+  ['auto-page', { height: '100vh' }, { 'flex-direction': 'column', height: 'auto', 'min-height': '100vh' }],
+  ['auto-page-nav', { width: '250px', padding: '20px' }, { width: 'auto', padding: '16px' }],
+  ['auto-page-links', { 'flex-direction': 'column' }, { 'flex-direction': 'row', 'flex-wrap': 'wrap' }],
+  ['auto-page-main', { padding: '40px' }, { padding: '16px', 'min-width': '0' }],
 ];
 
-/** Marks a layout element for PHONE_LAYOUT_RULES. Private: the Style Manager keeps styling the element itself. */
+/** Marks a layout element for PAGE_LAYOUT_RULES. Private: the Style Manager keeps styling the element itself. */
 const layoutClass = (name: string) => [{ name, private: true }];
 
-function addPhoneLayoutRules(editor: Editor): void {
-  PHONE_LAYOUT_RULES.forEach(([name, style]) => {
-    editor.Css.setRule(`.${name}`, style, { atRuleType: 'media', atRuleParams: '(max-width: 640px)' });
+function addPageLayoutRules(editor: Editor): void {
+  PAGE_LAYOUT_RULES.forEach(([name, style, phoneStyle]) => {
+    editor.Css.setRule(`.${name}`, style);
+    editor.Css.setRule(`.${name}`, phoneStyle, { atRuleType: 'media', atRuleParams: '(max-width: 640px)' });
   });
 }
 
@@ -1532,7 +1534,6 @@ function buildPageComponents(
     classes: layoutClass('auto-page'),
     style: {
       display: 'flex',
-      height: '100vh',
       'font-family': 'Arial, sans-serif',
     },
     components: [
@@ -1541,10 +1542,8 @@ function buildPageComponents(
         tagName: 'nav',
         classes: layoutClass('auto-page-nav'),
         style: {
-          width: '250px',
           background: 'linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%)',
           color: 'white',
-          padding: '20px',
           'overflow-y': 'auto',
           display: 'flex',
           'flex-direction': 'column',
@@ -1568,7 +1567,6 @@ function buildPageComponents(
             classes: layoutClass('auto-page-links'),
             style: {
               display: 'flex',
-              'flex-direction': 'column',
               flex: '1',
             },
             components: navLinksComponents,
@@ -1581,7 +1579,6 @@ function buildPageComponents(
         classes: layoutClass('auto-page-main'),
         style: {
           flex: '1',
-          padding: '40px',
           'overflow-y': 'auto',
           background: '#f5f5f5',
         },

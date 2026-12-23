@@ -43,17 +43,36 @@ const find = (node: any, tagName: string): any =>
 const rootOf = (page: any) => page.frames[0].component;
 const classNames = (component: any) => (component.classes ?? []).map((c: any) => (typeof c === 'string' ? c : c.name));
 
+const PHONE = '(max-width: 640px)';
+const layoutOf = (page: any) => {
+  const root = rootOf(page).components[0];
+  const nav = find(root, 'nav');
+  return { root, nav, links: nav.components[1], main: find(root, 'main') };
+};
+/** The style of the rule on one selector (`#id` or a class name), without media or for a phone. */
+const styleOf = (data: any, selector: string, mediaText = '') =>
+  data.styles.find((rule: any) => (rule.mediaText ?? '') === mediaText && classNames({ classes: rule.selectors })[0] === selector)?.style;
+
 function expectPhoneLayout(data: any) {
-  const phoneRules = Object.fromEntries(
-    data.styles
-      .filter((rule: any) => rule.atRuleType === 'media' && rule.mediaText === '(max-width: 640px)')
-      .map((rule: any) => [classNames({ classes: rule.selectors })[0], rule.style]),
-  );
   for (const page of data.pages) {
-    const layout = rootOf(page).components[0];
-    expect(phoneRules[classNames(layout)[0]]).toMatchObject({ 'flex-direction': 'column !important', height: 'auto !important' });
-    expect(phoneRules[classNames(find(layout, 'nav'))[0]]).toMatchObject({ width: 'auto !important' });
-    expect(phoneRules[classNames(find(layout, 'main'))[0]]).toMatchObject({ padding: '16px !important' });
+    const { root, nav, links, main } = layoutOf(page);
+    expect(styleOf(data, classNames(root)[0], PHONE)).toMatchObject({ 'flex-direction': 'column', height: 'auto' });
+    expect(styleOf(data, classNames(nav)[0], PHONE)).toMatchObject({ width: 'auto' });
+    expect(styleOf(data, classNames(links)[0], PHONE)).toMatchObject({ 'flex-direction': 'row' });
+    expect(styleOf(data, classNames(main)[0], PHONE)).toMatchObject({ padding: '16px' });
+  }
+}
+
+/** An `#id` rule and an inline style beat a class rule, and `!important` beats both. */
+function expectElementStylesToWin(data: any) {
+  for (const page of data.pages) {
+    for (const element of Object.values(layoutOf(page))) {
+      const phoneStyle = styleOf(data, classNames(element)[0], PHONE);
+      const ownStyle = { ...styleOf(data, `#${element.attributes?.id}`), ...element.style };
+      expect(Object.keys(ownStyle)).toContain(element.tagName === 'main' ? 'background' : 'display');
+      expect(Object.keys(phoneStyle).filter((property) => property in ownStyle)).toEqual([]);
+      expect(JSON.stringify(phoneStyle)).not.toContain('!important');
+    }
   }
 }
 
@@ -67,6 +86,22 @@ describe('pages generated from the class diagram', () => {
 
   it('do so in the bundled library project, whose pages were generated the same way', () => {
     expectPhoneLayout(libraryProject.project.diagrams.GUINoCodeDiagram[0].model);
+  });
+
+  it('keep the sidebar next to the content on a wide screen', async () => {
+    for (const data of [await generate(), libraryProject.project.diagrams.GUINoCodeDiagram[0].model as any]) {
+      const { root, nav, links, main } = layoutOf(data.pages[0]);
+      expect(styleOf(data, classNames(root)[0])).toEqual({ height: '100vh' });
+      expect(styleOf(data, classNames(nav)[0])).toEqual({ width: '250px', padding: '20px' });
+      expect(styleOf(data, classNames(links)[0])).toEqual({ 'flex-direction': 'column' });
+      expect(styleOf(data, classNames(main)[0])).toEqual({ padding: '40px' });
+    }
+  });
+
+  // The phone rules were !important, so a phone edit in the Style Manager was saved and changed nothing.
+  it('let the Style Manager change the phone layout', async () => {
+    expectElementStylesToWin(await generate());
+    expectElementStylesToWin(libraryProject.project.diagrams.GUINoCodeDiagram[0].model);
   });
 
   it('keep the layout classes out of the Style Manager, which still styles each element itself', async () => {
