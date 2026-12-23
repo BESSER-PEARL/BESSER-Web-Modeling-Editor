@@ -103,17 +103,19 @@ export interface ScreenClass {
   isLink: boolean;
 }
 
+/** The id of a class and those of the classes it inherits from. */
+const lineageOf = (id: string, edges: any[], seen: string[] = []): string[] => (seen.includes(id) ? seen : edges
+  .filter((edge) => edge?.type === 'ClassInheritance' && edge.source === id)
+  .reduce((ids, edge) => lineageOf(edge.target, edges, ids), [...seen, id]));
+
 export function getScreenClasses(): ScreenClass[] {
   const { nodes = [], edges = [] } = (getClassDiagramModel() ?? {}) as { nodes?: any[]; edges?: any[] };
-  const lineage = (id: string, seen: string[] = []): string[] => (seen.includes(id) ? seen : edges
-    .filter((edge) => edge?.type === 'ClassInheritance' && edge.source === id)
-    .reduce((ids, edge) => lineage(edge.target, ids), [...seen, id]));
   return nodes
     // An abstract class has no records of its own: they are on the pages of its subclasses
     .filter((node) => isPlainOrAbstractClassNode(node) && node.type !== 'AbstractClass' && !node.data?.stereotype)
     .filter((node) => getClassMetadata(node.id)?.attributes.length || getEndsByClassId(node.id).length)
     .map((node) => {
-      const classIds = lineage(node.id);
+      const classIds = lineageOf(node.id, edges);
       const wholes = edges.filter((edge) => edge?.type === 'ClassComposition' && classIds.includes(edge.source) && !classIds.includes(edge.target));
       return {
         value: node.id,
@@ -259,6 +261,38 @@ export function getClassMetadata(classId: string, includeInherited: boolean = tr
   };
 }
 
+type EndRoles = Map<string, { source: string; target: string }>;
+
+/**
+ * What a GUI stores to name each association end, by the id of its association: its role, or without one the name of the
+ * class it leads to. A flight that has two airports has them under the names the generated app gives them, "airport" and
+ * "airport_1" (BESSER's `_dedupe_end_name`): their class name would mean the first one twice.
+ */
+function getEndRoles(nodes: any[], edges: any[]): EndRoles {
+  const className = (id: string): string => classNodeName(nodes.find((node) => node?.id === id));
+  const ends = edges
+    .filter((edge) => edge && supportsNavigability(edge.type))
+    .flatMap(({ id, source, target, data }) => [
+      { id, side: 'source', from: lineageOf(target, edges), to: source, role: data?.sourceRole?.trim(), name: '' },
+      { id, side: 'target', from: lineageOf(source, edges), to: target, role: data?.targetRole?.trim(), name: '' },
+    ]);
+  const taken = new Set<string>();
+  const roles: EndRoles = new Map();
+  ends.forEach((end) => {
+    const wanted = end.role || className(end.to).toLowerCase();
+    end.name = wanted;
+    for (let count = 1; end.from.some((classId) => taken.has(`${classId} ${end.name}`)); count++) end.name = `${wanted}_${count}`;
+    taken.add(`${end.from[0]} ${end.name}`);
+    // Without roles, the two ends of a class linked to itself count as one: see getNavigableEndsForClassIds
+    const isOneOfSeveral = ends.some((other) =>
+      other !== end && (other.id !== end.id || other.role) && other.to === end.to
+      && (other.from.includes(end.from[0]) || end.from.includes(other.from[0])));
+    const isClassName = !end.role && !isOneOfSeveral && end.name === wanted;
+    roles.set(end.id, { ...roles.get(end.id)!, [end.side]: isClassName ? className(end.to) : end.name });
+  });
+  return roles;
+}
+
 /**
  * Map a v4 edge to the association ends navigable from any of the given classes: one, or both when the
  * association links a class to itself.
@@ -274,25 +308,25 @@ export function getClassMetadata(classId: string, includeInherited: boolean = tr
  *   - role / multiplicity live on edge.data.{sourceRole, sourceMultiplicity,
  *     targetRole, targetMultiplicity}.
  */
-function getNavigableEndsForClassIds(edge: any, classIds: string[], nodes: any[]): EndMetadata[] {
+function getNavigableEndsForClassIds(edge: any, classIds: string[], nodes: any[], roles: EndRoles): EndMetadata[] {
   if (!edge || !supportsNavigability(edge.type)) return [];
   const navigable = resolveAssociationNavigability(edge);
   const ends: EndMetadata[] = [];
-  const addEnd = (otherId: string, roleText: string | undefined, multiplicityText: string | undefined) => {
+  const addEnd = (otherId: string, side: 'source' | 'target', multiplicityText: string | undefined) => {
     const otherNode = nodes.find((n: any) => n?.id === otherId);
     if (otherNode?.type === 'ClassOCLConstraint') return;
-    const role = roleText?.trim() || classNodeName(otherNode);
-    // Without roles, both ends of a class linked to itself have the same name: they cannot be told apart
-    if (ends.some((end) => end.role === role)) return;
+    const role = roles.get(edge.id)![side];
     const multiplicity = multiplicityText?.trim() || '1';
     const max = parseMultiplicity(multiplicity)?.max;
     ends.push({ value: otherId, label: role, associationId: edge.id, role, multiplicity, isMany: max === '*' || Number(max) > 1 });
   };
-  if (navigable.target && classIds.includes(edge.source)) {
-    addEnd(edge.target, edge.data?.targetRole, edge.data?.targetMultiplicity);
+  // Without roles nothing tells a reader which end of a class linked to itself is which: one is enough
+  const isSame = edge.source === edge.target && navigable.source && !edge.data?.sourceRole?.trim() && !edge.data?.targetRole?.trim();
+  if (navigable.target && classIds.includes(edge.source) && !isSame) {
+    addEnd(edge.target, 'target', edge.data?.targetMultiplicity);
   }
   if (navigable.source && classIds.includes(edge.target)) {
-    addEnd(edge.source, edge.data?.sourceRole, edge.data?.sourceMultiplicity);
+    addEnd(edge.source, 'source', edge.data?.sourceMultiplicity);
   }
   return ends;
 }
@@ -333,12 +367,11 @@ export function getLinkedEnds(classId: string): EndMetadata[] {
   const link = edges.find((edge) => edge?.type === 'ClassLinkRel' && [edge.source, edge.target].includes(classId));
   const association = link && edges.find((edge) => [link.source, link.target].includes(edge.id));
   if (!association) return [];
-  const end = (nodeId: string, role?: string): EndMetadata => {
-    const name = classNodeName(nodes.find((n) => n?.id === nodeId));
-    return { value: nodeId, label: role?.trim() || name, associationId: association.id, role: role?.trim() || name,
-      multiplicity: '1', isMany: false };
-  };
-  return [end(association.source, association.data?.sourceRole), end(association.target, association.data?.targetRole)];
+  const roles = getEndRoles(nodes, edges).get(association.id);
+  if (!roles) return [];
+  const end = (value: string, role: string): EndMetadata =>
+    ({ value, label: role, associationId: association.id, role, multiplicity: '1', isMany: false });
+  return [end(association.source, roles.source), end(association.target, roles.target)];
 }
 
 export function getEndsByClassId(classId: string, includeInherited: boolean = true): EndMetadata[] {
@@ -350,9 +383,10 @@ export function getEndsByClassId(classId: string, includeInherited: boolean = tr
 
   // Only return association ends with navigability from the given class
   const nodes = classDiagram.nodes ?? [];
+  const roles = getEndRoles(nodes, classDiagram.edges);
   const directEnds = [
     ...getLinkedEnds(classId),
-    ...(classDiagram.edges as any[]).flatMap((edge: any) => getNavigableEndsForClassIds(edge, [classId], nodes)),
+    ...(classDiagram.edges as any[]).flatMap((edge: any) => getNavigableEndsForClassIds(edge, [classId], nodes, roles)),
   ];
 
   // Add inherited association ends if requested
@@ -398,12 +432,13 @@ function isStoredAtOtherEnd(edge: any, end: EndMetadata): boolean {
 /** The ends that are not navigable, but that a new record has to name: it stores them (BESSER's `required_hidden_ends`). */
 function getRequiredHiddenEnds(classId: string, nodes: any[], edges: any[]): EndMetadata[] {
   const classIds = nodes.map(({ id }) => id).filter((id) => isKindOf(classId, id));
+  const roles = getEndRoles(nodes, edges);
   return edges.flatMap((edge) => {
     if (!edge || !supportsNavigability(edge.type)) return [];
     const { source, target } = resolveAssociationNavigability(edge);
     if (source && target) return [];
     const hidden = { ...edge, data: { ...edge.data, sourceNavigable: !source, targetNavigable: !target } };
-    return getNavigableEndsForClassIds(hidden, classIds, nodes)
+    return getNavigableEndsForClassIds(hidden, classIds, nodes, roles)
       .filter((end) => !end.isMany && Number(parseMultiplicity(end.multiplicity)?.min) > 0);
   });
 }
@@ -542,8 +577,9 @@ export function getInheritedEndsByClassId(classId: string): EndMetadata[] {
 
   // Collect association ends from all parent classes — same navigability and
   // OCL filtering as the direct ends in getEndsByClassId
+  const roles = getEndRoles(classDiagram.nodes ?? [], classDiagram.edges);
   const inheritedEnds = (classDiagram.edges as any[])
-    .flatMap((edge: any) => getNavigableEndsForClassIds(edge, parentIds, classDiagram.nodes ?? []));
+    .flatMap((edge: any) => getNavigableEndsForClassIds(edge, parentIds, classDiagram.nodes ?? [], roles));
 
   return inheritedEnds;
 }
@@ -606,6 +642,12 @@ export function getAgentOptions(): { value: string; label: string }[] {
     .filter((d) => !!d?.title)
     .map((d) => ({ value: d.title as string, label: d.title as string }));
 }
+
+/** The agent of the project that a chat widget names. After an import from Python a name has "_" for its spaces. */
+export const findAgent = (name: unknown, agents: { value: string }[]): string | undefined => {
+  const key = (text: unknown) => String(text ?? '').replace(/\s+/g, '_');
+  return agents.find(({ value }) => key(value) === key(name))?.value;
+};
 
 /**
  * Get methods for a specific class

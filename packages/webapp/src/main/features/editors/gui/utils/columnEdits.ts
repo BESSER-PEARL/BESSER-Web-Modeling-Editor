@@ -1,6 +1,7 @@
 import { getClassMetadata, getDisplayAttribute, getEndsByClassId, getEnumerationValues } from '../diagram-helpers';
 import type { AttributeMetadata, EndMetadata } from './classBindingHelpers';
 import { readableLabel } from './displayNames';
+import { readList } from './traitValues';
 
 export const COLUMN_FORMATS = ['auto', 'number', 'currency', 'percent', 'badge', 'link', 'image'] as const;
 export type ColumnFormat = (typeof COLUMN_FORMATS)[number];
@@ -19,16 +20,8 @@ export interface TableColumn {
   format?: ColumnFormat;
 }
 
-/** The columns as they are stored: a list, or its JSON text in older projects. */
-export function readColumns(stored: unknown): TableColumn[] {
-  if (Array.isArray(stored)) return stored;
-  if (typeof stored !== 'string' || !stored.trim().startsWith('[')) return [];
-  try {
-    return JSON.parse(stored);
-  } catch {
-    return [];
-  }
-}
+/** The columns as they are stored. */
+export const readColumns = (stored: unknown): TableColumn[] => readList(stored);
 
 export const columnAttribute = (column: TableColumn, classId: string): AttributeMetadata | undefined => {
   const attributes = getClassMetadata(classId)?.attributes ?? [];
@@ -108,11 +101,14 @@ export const withType = (column: TableColumn, type: TableColumn['columnType'], c
     format: column.format,
   }, classId);
 
+/** The attributes a formula names. */
+export const FORMULA_NAME = /[\p{L}_][\p{L}\p{N}_]*/gu;
+
 /** What keeps a formula from giving a result: a name that is no number of the class, or how it is written. */
 export function formulaProblem(formula: string, classId: string): { unknown: string } | 'syntax' | undefined {
   if (!formula.trim()) return undefined;
   const names = (getClassMetadata(classId)?.attributes ?? []).filter(({ isNumeric }) => isNumeric).map(({ name }) => name);
-  const unknown = formula.match(/[\p{L}_][\p{L}\p{N}_]*/gu)?.find((name) => !names.includes(name));
+  const unknown = formula.match(FORMULA_NAME)?.find((name) => !names.includes(name));
   if (unknown) return { unknown };
   // Every number and name becomes "n"; what can be calculated then shrinks to a single "n"
   let rest = formula.replace(/[\p{L}_][\p{L}\p{N}_]*|\d+(\.\d+)?|\.\d+/gu, 'n').replace(/\s/g, '');

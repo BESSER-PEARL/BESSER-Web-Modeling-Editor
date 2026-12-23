@@ -60,6 +60,7 @@ const redrawWithTheme = (editor: any, type: string) =>
     observer.observe(page.documentElement, { attributeFilter: ['style'] }); // while a colour is dragged
     const rules = page.querySelector('.gjs-css-rules');
     if (rules) observer.observe(rules, { childList: true, characterData: true, subtree: true });
+    editor.on('destroy', () => observer.disconnect());
   });
 
 /**

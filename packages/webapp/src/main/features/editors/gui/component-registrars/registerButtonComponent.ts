@@ -89,6 +89,9 @@ export const registerButtonComponent = (editor: any) => {
         'success-message': 'Action completed successfully',
       },
       init(this: any) {
+        // Default screens stored the confirmation under a second name, which the generator reads first
+        const { 'data-confirmation-required': asksFirst, ...stored } = this.getAttributes();
+        if (asksFirst !== undefined) this.setAttributes({ 'data-confirmation': asksFirst, ...stored });
         readSettings(this, BUTTON_SETTINGS);
 
         // Initialize components array with textnode for label extraction
@@ -111,6 +114,7 @@ export const registerButtonComponent = (editor: any) => {
             const attrs = this.getAttributes();
             attrs['instance-method'] = methodMetadata.isInstanceMethod ? 'true' : 'false';
             this.setAttributes(attrs);
+            this.set('method', methodMetadata.id, { silent: true }); // as the choices of the setting have it
           }
         }
         
@@ -132,7 +136,6 @@ export const registerButtonComponent = (editor: any) => {
 
         // Set up traits with proper visibility from the start
         this.updateTraitVisibility();
-        this.updateMethodOptions();
 
         // Another class or method acts on other records
         this.on('change:method-class change:method change:entity-class', () => {

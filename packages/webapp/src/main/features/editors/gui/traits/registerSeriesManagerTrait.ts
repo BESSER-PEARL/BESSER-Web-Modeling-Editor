@@ -9,6 +9,7 @@ import { isValidEndpoint, markEndpointInput, normalizeEndpoint } from '../config
 import { readTheme } from '../theme/theme';
 import { chosenColor, isDateField, paletteOf, seriesBinding } from '../utils/chartBinding';
 import type { FieldOption } from '../utils/fieldOptions';
+import { readList } from '../utils/traitValues';
 import { chartColors } from '../widgets/chartColors';
 import { createConditionEditor } from './conditionTrait';
 
@@ -47,34 +48,27 @@ export interface SeriesItem {
 /**
  * Parse the serialised `series` attribute into a series list, with kebab-case keys.
  *
- * The attribute holds a JSON array string; anything else (unset, malformed or not an
- * array) yields an empty list. Older series used camelCase keys (`dataSource`,
- * `labelField`, `dataField`), which are converted.
+ * The attribute holds a JSON array string, or the array; anything else (unset, malformed)
+ * yields an empty list. Older series used camelCase keys (`dataSource`, `labelField`,
+ * `dataField`), which are converted.
  */
 export function parseSeries(raw: unknown): SeriesItem[] {
-  if (typeof raw !== 'string' || !raw.trim().startsWith('[')) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map((s: any) => {
-      const out: any = { ...s };
-      if ('dataSource' in out && !('data-source' in out)) {
-        out['data-source'] = out.dataSource;
-        delete out.dataSource;
-      }
-      if ('labelField' in out && !('label-field' in out)) {
-        out['label-field'] = out.labelField;
-        delete out.labelField;
-      }
-      if ('dataField' in out && !('data-field' in out)) {
-        out['data-field'] = out.dataField;
-        delete out.dataField;
-      }
-      return out;
-    });
-  } catch {
-    return [];
-  }
+  return readList(raw).map((s: any) => {
+    const out: any = { ...s };
+    if ('dataSource' in out && !('data-source' in out)) {
+      out['data-source'] = out.dataSource;
+      delete out.dataSource;
+    }
+    if ('labelField' in out && !('label-field' in out)) {
+      out['label-field'] = out.labelField;
+      delete out.labelField;
+    }
+    if ('dataField' in out && !('data-field' in out)) {
+      out['data-field'] = out.dataField;
+      delete out.dataField;
+    }
+    return out;
+  });
 }
 
 /**

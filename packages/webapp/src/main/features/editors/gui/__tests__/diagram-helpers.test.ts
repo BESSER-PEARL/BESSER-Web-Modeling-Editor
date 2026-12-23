@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAgentOptions, getClassMetadata, getClassOptions, getEndsByClassId, getInheritedEndsByClassId, getMethodsByClassId } from '../diagram-helpers';
+import { setProjectWithClasses } from './projectWithClasses';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { BesserProject, createDefaultProject, ProjectDiagram } from '../../../../shared/types/project';
 
@@ -294,7 +295,19 @@ describe('getEndsByClassId / getInheritedEndsByClassId', () => {
   it('gives both ends of a class linked to itself, once when they have no roles to tell them apart', () => {
     setSchoolProject();
     const ends = getInheritedEndsByClassId('student');
-    expect(ends.map(({ role, isMany }) => [role, isMany])).toEqual([['mentees', true], ['mentor', false], ['Person', false]]);
+    expect(ends.map(({ role, isMany }) => [role, isMany])).toEqual([['mentees', true], ['mentor', false], ['person', false]]);
+  });
+
+  it('names the ends of two associations between the same classes as the generated app does', () => {
+    const twice = (...ends: [string, string][]) => setProjectWithClasses({ Airport: {}, Hub: { extends: 'Airport' }, Flight: {} },
+      ends.map(([airport, flight]) => [['Airport', airport, '1'], ['Flight', flight, '0..*']]));
+    const roles = (classId: string) => getInheritedEndsByClassId(classId).concat(getEndsByClassId(classId, false)).map(({ role }) => role);
+    twice(['', ''], ['', '']);
+    expect([roles('Airport'), roles('Flight'), roles('Hub')]).toEqual([['flight', 'flight_1'], ['airport', 'airport_1'], ['flight', 'flight_1']]);
+    twice(['', 'arrivals'], ['origin', '']);
+    expect([roles('Airport'), roles('Flight')]).toEqual([['arrivals', 'flight'], ['airport', 'origin']]);
+    twice(['', '']);
+    expect([roles('Airport'), roles('Flight')]).toEqual([['Flight'], ['Airport']]);
   });
 
   it('gives what an own or inherited attribute requires', () => {

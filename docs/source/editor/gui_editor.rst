@@ -39,14 +39,16 @@ What the button does later depends on the pages:
 
 * **The class diagram has new classes, associations or attributes**: the dialog offers the missing pages, related tables, columns and fields of edit forms. The pages you have, and your changes to them, stay.
 * **The open page is empty**: **Fill page** puts the list of one class on it and leaves the other pages alone.
-* **You want to start over**: **Replace all pages by new screens** keeps the pages it replaces until you close the browser tab. **Restore the previous screens**, in the message and in the dialog, brings them back.
+* **You want to start over**: **Replace all pages by new screens** keeps the pages it replaces until you close the browser tab. **Restore the previous screens**, in the message and in the dialog, brings them back, also after you left the diagram and opened it again. The GUI the pages belong to has to be open; otherwise a message says that nothing was restored.
 
 When the Class Diagram Changes
 ------------------------------
 
-A page keeps the ids of the classes and attributes it shows. After a rename the editor updates the pages the next time the GUI is opened; a label you wrote yourself stays. Association ends have no id: a column, or a table of related records, whose end was renamed is reported as lost.
+A page keeps the ids of the classes and attributes it shows. After a rename the editor updates the pages the next time the GUI is opened, with the conditions and formulas that name the attribute; a label you wrote yourself stays. Conditions and formulas hold names only: they follow when a column or a form field on some page shows the attribute, and are reported as lost otherwise. Association ends have no id: a column, or a table of related records, whose end was renamed is reported as lost.
 
-When a page shows something that no longer exists, a notice on the canvas counts the settings that no longer work: they name a class, field, method or relation that is gone, or a page that was deleted. **Review** lists them by page: choose another class, relation or page, open the component, remove it, or remove the whole page. The same list is shown in the dialog before a web app is generated, where those parts stay empty or do nothing.
+An association end without a role is called like the class it leads to. When several associations lead there, the ends are called like in the generated app: ``airport`` and ``airport_1`` for the two airports of a flight, shown as "Airport" and "Airport 1". Role names in the class diagram, such as ``origin`` and ``destination``, read better.
+
+When a page shows something that no longer exists, a notice on the canvas counts the settings that no longer work: they name a class, field, method or relation that is gone, or a page or an agent that was deleted or renamed. **Review** lists them by page: choose another class, relation, page or agent, open the component, or remove what is lost. That is the column, the condition or the setting that names a lost field, and the component when nothing is left to show without it. A page of a deleted class can be removed as a whole, unless it is the only one. The same list is shown in the dialog before a web app is generated, where those parts stay empty or do nothing.
 
 Theme
 -----
@@ -74,7 +76,7 @@ The **Pages** panel lists the pages in the order of the menu, with the address o
 * **Set as start page**: the app opens on this page. Without a choice it opens on the first page.
 * **Move up**, **Move down**: change the order of the pages. The start page stays the start page.
 * **Rename page**: also renames the page in the menus, where they show its name. The address stays, so that links from outside the app keep working.
-* **Change address**: links to the page follow. Two pages never have the same address: the second page called "Author" gets ``/author-2``.
+* **Change address**: links to the page follow, and keep the section or query they name (``/about#team``). Two pages never have the same address: the second page called "Author" gets ``/author-2``.
 * **Duplicate page**: copies the content, with styles and element ids of its own. Personalized variants are not copied.
 * **Delete page**: also removes the page's links from the menus, headers and footers. The question before deleting names the links and buttons in the content of other pages that open it: these stay.
 

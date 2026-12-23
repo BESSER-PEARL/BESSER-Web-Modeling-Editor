@@ -374,6 +374,9 @@ it('the text of a plain button can be changed in its settings', () => {
   expect(trait.getValue()).toBe('Choose Ridge');
   trait.setValue('Book now');
   expect(button.getInnerHTML()).toBe('Book now');
+  // Not the HTML code of the text, which the next change would store
+  trait.setValue('Save & close <now>');
+  expect(trait.getValue()).toBe('Save & close <now>');
 });
 
 // Removing a field while the panel is open makes GrapesJS drop it from the panel.
@@ -392,12 +395,17 @@ describe('agent widget', () => {
   const agents = (...names: string[]) =>
     vi.spyOn(diagramHelpers, 'getAgentOptions').mockReturnValue(names.map((name) => ({ value: name, label: name })));
 
-  it('starts with the first agent, also when its own agent is gone', () => {
+  it('starts with the first agent, and keeps the name of a lost one unless only one agent can be meant', () => {
     agents('Greeter', 'Planner');
     registerAgentComponent(editor);
     expect(add({ type: 'agent-component' }).getAttributes()['agent-name']).toBe('Greeter');
     expect(add({ type: 'agent-component', attributes: { 'agent-name': 'Planner' } }).getAttributes()['agent-name']).toBe('Planner');
-    expect(add({ type: 'agent-component', attributes: { 'agent-name': 'Deleted' } }).getAttributes()['agent-name']).toBe('Greeter');
+    const lost = () => add({ type: 'agent-component', attributes: { 'agent-name': 'Deleted' } }).getAttributes()['agent-name'];
+    expect(lost()).toBe('Deleted');
+    agents('Greeter');
+    expect(lost()).toBe('Greeter');
+    agents();
+    expect(lost()).toBe('Deleted');
   });
 
   it('says so when the project has no agent', () => {

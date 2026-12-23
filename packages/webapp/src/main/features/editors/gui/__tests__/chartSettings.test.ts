@@ -242,6 +242,11 @@ it('charts are drawn again when a colour of the theme is dragged, applied or und
   await vi.waitFor(() => expect(redraw).toHaveBeenCalledTimes(1));
   page.querySelector('style')!.textContent = ':root{--ds-primary:#1f6b47}';
   await vi.waitFor(() => expect(redraw).toHaveBeenCalledTimes(2));
+  // A closed editor takes its page apart, and has no charts to find any more
+  editor.trigger('destroy');
+  page.documentElement.style.setProperty('--ds-primary', '#112233');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(redraw).toHaveBeenCalledTimes(2);
 });
 
 describe('the preview of a chart', () => {

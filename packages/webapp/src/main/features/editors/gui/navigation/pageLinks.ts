@@ -209,7 +209,7 @@ export const routeKey = (href: unknown): string | null => {
 };
 
 /** A page reference (id, route or name) in one comparable form, as `_page_key` of BESSER's processor.py. */
-const pageKey = (reference: unknown): string =>
+export const pageKey = (reference: unknown): string =>
   String(reference ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 
 /**

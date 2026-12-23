@@ -1,15 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
+import { toast } from 'react-toastify';
+import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
+import { runScreensRequest } from '../GraphicalUIEditor';
 import { applyAdditions, fillPage, findAdditions, removePage } from '../screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup';
 import { buildDefaultScreens, descendants } from '../defaultScreens';
 import { followRenames } from '../followRenames';
+import { checkGuiModel } from '../utils/checkGuiModel';
 import { addPage, renamePage, useOnAllPages } from '../navigation/pageOperations';
 import libraryProject from '../../../../templates/pattern/project/library_full_stack.json';
 import { setProjectWithClasses } from './projectWithClasses';
 import { contentOf, menuOf, ofType, pageNames, pageNamed, setShop, shopEditor, SHOP_CLASSES, texts, withClass } from './screens';
 
-vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
+vi.mock('react-toastify', () => ({ toast: { warning: vi.fn(), success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 
 let editor: Editor;
 beforeEach(async () => {
@@ -143,11 +147,61 @@ describe('replacing every page', () => {
     expect(pageNames(editor)).toContain('Reviews');
 
     expect(canRestoreScreens()).toBe(true);
-    await restoreScreens(editor);
+    expect(await restoreScreens(editor)).toBe(true);
     expect(pageNames(editor)).toEqual(PAGES);
     expect(texts(withClass(contentOf(editor, 'Customers'), 'screen-title'))).toEqual(['Our clients']);
     await restoreScreens(editor);
     expect(pageNames(editor)).toContain('Reviews');
+  });
+
+  it('says that nothing was restored without an open editor or in another project, and keeps the pages', async () => {
+    keepScreens(editor);
+    expect(await restoreScreens(null)).toBe(false);
+    const project = ProjectStorageRepository.getCurrentProject()!;
+    // An imported copy of a project has the same diagram ids
+    ProjectStorageRepository.saveProject({ ...project, id: 'copy' });
+    expect(canRestoreScreens()).toBe(false);
+    expect(await restoreScreens(editor)).toBe(false);
+    ProjectStorageRepository.saveProject(project);
+    expect(canRestoreScreens()).toBe(true);
+  });
+
+  it('is said to have worked only when the diagram is open', async () => {
+    const said = vi.mocked(toast);
+    keepScreens(editor);
+    await runScreensRequest(editor, { kind: 'restore' });
+    expect(said.success).not.toHaveBeenCalled();
+    expect(said.info).toHaveBeenCalledWith(expect.stringMatching(/^Nothing was restored/));
+  });
+});
+
+describe('two associations between the same classes, without role names', () => {
+  const twice = () => setProjectWithClasses({ Airport: { attributes: [['name', 'str']] }, Flight: { attributes: [['number', 'str']] } },
+    [[['Airport', '', '1'], ['Flight', '', '0..*']], [['Airport', '', '1'], ['Flight', '', '0..*']]]);
+
+  it('are told apart on the pages', async () => {
+    twice();
+    await buildDefaultScreens(editor, 'Air');
+    expect(ofType(contentOf(editor, 'Airport'), 'table').map((table) => [table.getAttributes()['chart-title'], table.getAttributes()['context-end']]))
+      .toEqual([['Flights', 'flight'], ['Flight 1', 'flight_1']]);
+    expect(ofType(contentOf(editor, 'Flights'), 'table')[0].getAttributes().columns).toMatchObject([
+      { field: 'number' }, { field: 'airport', label: 'Airport' }, { field: 'airport_1', label: 'Airport 1' }]);
+    const fields = contentOf(editor, 'Flight').map((component) => component.getAttributes()['data-field-name']).filter(Boolean);
+    expect(fields).toEqual(['number', 'airport', 'airport_1']);
+    expect(checkGuiModel(editor.getProjectData())).toEqual([]);
+    expect(suggested()).toEqual([]);
+  });
+
+  it('take over what was stored under the class name when there was only one', async () => {
+    setProjectWithClasses({ Airport: { attributes: [['name', 'str']] }, Flight: { attributes: [['number', 'str']] } }, [[['Airport', '', '1'], ['Flight', '', '0..*']]]);
+    await buildDefaultScreens(editor, 'Air');
+    twice();
+    followRenames(editor);
+    expect(ofType(contentOf(editor, 'Airport'), 'table').map((table) => table.getAttributes()['context-end'])).toEqual(['flight']);
+    expect(ofType(contentOf(editor, 'Flights'), 'table')[0].getAttributes().columns.map((column: any) => column.field)).toEqual(['number', 'airport']);
+    expect(contentOf(editor, 'Flight').map((component) => component.getAttributes()['data-field-name']).filter(Boolean)).toEqual(['number', 'airport']);
+    expect(checkGuiModel(editor.getProjectData())).toEqual([]);
+    expect(findAdditions(editor).filter(({ kind }) => kind === 'related')).toHaveLength(1);
   });
 });
 
@@ -184,6 +238,31 @@ describe('a renamed attribute', () => {
     expect(input.getAttributes()['data-field-name']).toBe('email');
   });
 
+  it('is followed by the conditions and formulas that name it, also of related records', () => {
+    setProjectWithClasses({ Product: { attributes: [['price', 'float'], ['qty', 'int']] }, Sale: { attributes: [['day', 'date']] } },
+      [[['Product', 'product', '1'], ['Sale', 'sales', '0..*']]]);
+    const [table, sales, card, chart] = pageNamed(editor, 'Overview').getMainComponent().append([
+      { type: 'table', attributes: { 'data-source': 'Product', filter: 'price > 10 and qty < 5', 'sort-field': 'price', columns: JSON.stringify([
+        { field: 'price', label: 'Price', columnType: 'field' }, { field: 'qty', fieldId: 'Product.qty', label: 'Qty', columnType: 'field' },
+        { label: 'Total', columnType: 'expression', expression: 'price * qty + pricey' }]) } },
+      { type: 'table', attributes: { 'data-source': 'Sale', filter: 'product.price > 10', columns: [
+        { field: 'product', label: 'Product', columnType: 'lookup', lookupEntity: 'Product', lookupField: 'price' }] } },
+      { type: 'metric-card', attributes: { 'data-source': 'Product', filter: 'qty > 1' } },
+      { type: 'bar-chart', attributes: { series: JSON.stringify([{ name: 'price', 'data-source': 'Product', filter: 'price > 1' }]) } },
+    ] as any);
+    followRenames(editor);
+    // The two names change places: one after the other would make both the same
+    setProjectWithClasses({ Product: { attributes: [['qty', 'float', { id: 'Product.price' }], ['price', 'int', { id: 'Product.qty' }]] }, Sale: { attributes: [['day', 'date']] } },
+      [[['Product', 'product', '1'], ['Sale', 'sales', '0..*']]]);
+    followRenames(editor);
+    expect(table.getAttributes()).toMatchObject({ filter: 'qty > 10 and price < 5', 'sort-field': 'qty' });
+    expect(table.getAttributes().columns).toMatchObject([
+      { field: 'qty', label: 'Qty' }, { field: 'price', label: 'Price' }, { expression: 'qty * price + pricey' }]);
+    expect(sales.getAttributes().filter).toBe('product.qty > 10');
+    expect(card.getAttributes().filter).toBe('price > 1');
+    expect(JSON.parse(chart.getAttributes().series as string)).toMatchObject([{ name: 'price', filter: 'qty > 1' }]);
+  });
+
   it('is followed in a project that stored names only, once it was opened before the rename', () => {
     const [table] = ofType(contentOf(editor, 'Customers'), 'table');
     table.addAttributes({ columns: [{ field: 'name', label: 'Client', columnType: 'field' }] });
@@ -207,4 +286,29 @@ it('a button refreshes its choices once for a whole new page, and not at all whe
   } finally {
     vi.useRealTimers();
   }
+});
+
+describe('a button that runs a method', () => {
+  const buttonOf = (one: Editor) => ofType(contentOf(one, 'Purchase order'), 'action-button')[0] as any;
+
+  it('stops asking for confirmation when that is turned off, also on pages that stored it twice', () => {
+    buttonOf(editor).set('confirmation-required', false);
+    expect(buttonOf(editor).getAttributes()).toMatchObject({ 'data-confirmation': 'false' });
+    expect(buttonOf(editor).getAttributes()).not.toHaveProperty('data-confirmation-required');
+
+    const parent = buttonOf(editor).parent();
+    const stored = { 'data-action-type': 'run-method', 'data-method-class': 'PurchaseOrder', 'data-confirmation-required': 'true' };
+    const [untouched, turnedOff] = parent.append([
+      { type: 'action-button', attributes: stored }, { type: 'action-button', attributes: { ...stored, 'data-confirmation': 'false' } }]);
+    expect([untouched, turnedOff].map((button) => button.get('confirmation-required'))).toEqual([true, false]);
+    [untouched, turnedOff].forEach((button) => expect(button.getAttributes()).not.toHaveProperty('data-confirmation-required'));
+    expect(untouched.getAttributes()['data-confirmation']).toBe('true');
+  });
+
+  it('keeps a method that was stored by its name', () => {
+    const [button] = buttonOf(editor).parent().append({ type: 'action-button',
+      attributes: { 'data-action-type': 'run-method', 'data-method-class': 'PurchaseOrder', 'data-method-name': 'markAsPaid' } });
+    expect(button.get('method')).toBe('PurchaseOrder.markAsPaid');
+    expect(button.getAttributes()['data-method-name']).toBeTruthy();
+  });
 });

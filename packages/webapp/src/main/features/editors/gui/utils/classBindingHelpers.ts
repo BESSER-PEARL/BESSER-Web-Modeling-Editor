@@ -31,7 +31,7 @@ export interface EndMetadata {
   /** The association (edge) it belongs to; both ends of a class linked to itself share it. */
   associationId: string;
   /** What a GUI stores to name the end (`field` of a lookup column, `context-end`): its role, or without one
-   *  the name of the class it leads to. */
+   *  the name of the class it leads to; several ends that lead there have the names of the generated app. */
   role: string;
   /** As in the class diagram ("1", "0..*"); "1" when empty. */
   multiplicity: string;

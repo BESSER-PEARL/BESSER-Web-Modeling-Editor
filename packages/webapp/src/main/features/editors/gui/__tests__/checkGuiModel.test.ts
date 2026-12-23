@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
+import * as diagramHelpers from '../diagram-helpers';
 import { checkGuiModel } from '../utils/checkGuiModel';
 import { problemText } from '../utils/problemText';
 import { setProjectWithClasses } from './projectWithClasses';
-import { setShop, shopEditor, SHOP_ASSOCIATIONS, SHOP_CLASSES, SHOP_ENUMS } from './screens';
+import { headlessEditor, setShop, shopEditor, SHOP_ASSOCIATIONS, SHOP_CLASSES, SHOP_ENUMS } from './screens';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
 
@@ -11,6 +12,7 @@ let editor: Editor | undefined;
 afterEach(() => {
   editor?.destroy();
   editor = undefined;
+  vi.restoreAllMocks();
 });
 
 const page = (...components: object[]) => ({ pages: [{ id: 'p', name: 'Orders', frames: [{ component: { type: 'wrapper', components } }] }] });
@@ -49,7 +51,61 @@ describe('the check for lost classes and fields', () => {
       { type: 'gui-form', tagName: 'form', attributes: { 'data-gui-type': 'Form', 'data-source': 'Customer' }, components: [
         { attributes: { 'data-field-name': 'email', 'data-label': 'Email' } }, { attributes: { 'data-field-name': 'age', 'data-label': 'Age' } }] },
       { type: 'action-button', attributes: { 'data-button-label': 'Ship', 'data-action-type': 'run-method', 'data-method-class': 'PurchaseOrder', 'data-method': 'gone' } },
-    )).toEqual([['All', 'field', 'Age'], ['All', 'field', 'Spouse'], ['Ages', 'field', ''], ['Age', 'field', 'Age'], ['Ship', 'method', '']]);
+    )).toEqual([['All', 'field', 'Age'], ['All', 'field', 'Spouse'], ['All', 'field', 'a'], ['Ages', 'field', ''], ['Age', 'field', 'Age'], ['Ship', 'method', '']]);
+  });
+
+  it('finds a lost attribute in the conditions of tables, cards and series, and in a formula', () => {
+    setShop();
+    const filter = 'price > 10 and status = OPEN';
+    const formula = { label: 'Sum', columnType: 'expression', expression: 'total_price * 2 + price' };
+    expect(check(
+      { type: 'table', attributes: { 'chart-title': 'Orders', 'data-source': 'PurchaseOrder', filter, columns: [formula] } },
+      { type: 'card-list', attributes: { 'chart-title': 'Cards', 'data-source': 'PurchaseOrder', filter } },
+      { type: 'metric-card', attributes: { 'metric-title': 'Count', 'data-source': 'PurchaseOrder', filter } },
+      { type: 'bar-chart', attributes: { 'chart-title': 'Bars', series: JSON.stringify([{ 'data-source': 'PurchaseOrder', filter }, { 'data-source': 'PurchaseOrder', filter }]) } },
+    )).toEqual([['Orders', 'field', 'price'], ['Orders', 'field', 'price'], ['Cards', 'field', 'price'], ['Count', 'field', 'price'], ['Bars', 'field', 'price']]);
+  });
+
+  it('accepts what conditions and formulas can name, and rows that do not come from the class', () => {
+    setShop();
+    expect(check(
+      { type: 'table', attributes: { 'data-source': 'PurchaseOrder', filter: 'id > 3 and customer.name = Ada and customer_id = 4 and total_price > 1',
+        columns: [{ label: 'Sum', columnType: 'expression', expression: 'id * total_price' }, { label: '', field: '', columnType: 'field' }] } },
+      { type: 'table', attributes: { 'data-source': 'PurchaseOrder', filter: 'not a condition' } },
+      { type: 'bar-chart', attributes: { series: JSON.stringify([{ 'data-source': 'PurchaseOrder', 'data-endpoint': '/top', filter: 'score > 1' }]) } },
+    )).toEqual([]);
+  });
+
+  it('finds the fields a card list lost', () => {
+    setShop();
+    const cards = { type: 'card-list', attributes: { 'data-source': 'Customer',
+      'title-field': 'Customer.name', 'subtitle-field': 'Customer.a', 'badge-field': 'Customer.b', 'image-field': 'Customer.c', 'sort-field': 'Customer.d' } };
+    expect(checkGuiModel(page(cards)).map(({ setting }) => setting)).toEqual(['sort-field', 'subtitle-field', 'badge-field', 'image-field']);
+  });
+
+  it('finds the deleted method of a button set up in its settings, before and after the project is opened again', () => {
+    setShop();
+    editor = headlessEditor();
+    const [button] = editor.getWrapper()!.append({ type: 'action-button' } as any) as any[];
+    button.set({ 'action-type': 'run-method', 'method-class': 'PurchaseOrder' });
+    button.set('method', 'PurchaseOrder.markAsPaid');
+    const saved = JSON.parse(JSON.stringify(editor.getProjectData()));
+    expect(checkGuiModel(saved)).toEqual([]);
+
+    setProjectWithClasses({ ...SHOP_CLASSES, PurchaseOrder: { attributes: [] } }, SHOP_ASSOCIATIONS, SHOP_ENUMS);
+    expect(checkGuiModel(saved)).toMatchObject([{ missing: 'method' }]);
+    editor.loadProjectData(saved);
+    expect(checkGuiModel(editor.getProjectData())).toMatchObject([{ missing: 'method' }]);
+  });
+
+  it('finds a chat widget whose agent is gone, also in a project without classes', () => {
+    vi.spyOn(diagramHelpers, 'getAgentOptions').mockReturnValue(['Sales', 'Help desk'].map((name) => ({ value: name, label: name })));
+    setProjectWithClasses({});
+    const chat = (name: string) => ({ type: 'agent-component', attributes: { 'agent-name': name, 'agent-title': 'Ask us' } });
+    const problems = checkGuiModel(page(chat('Support'), chat('Sales'), chat('Help_desk'), chat('')));
+    expect(problems).toMatchObject([
+      { widget: 'Ask us', missing: 'agent', name: 'Support', setting: 'agent-name', choices: [{ value: 'Sales' }, { value: 'Help desk' }] }]);
+    expect(problems.map(problemText)).toEqual(['Page Orders: "Ask us" talks to the agent "Support", which no longer exists.']);
   });
 
   it('accepts the mandatory end of a form that is not navigable', () => {

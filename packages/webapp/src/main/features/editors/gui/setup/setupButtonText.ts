@@ -17,7 +17,7 @@ export function setupButtonText(editor: Editor): void {
       type: 'text',
       name: NAME,
       label: i18n.t('editors.gui.traits.buttonLabel'),
-      getValue: () => component.getInnerHTML(),
+      getValue: () => [component, ...children.models].map((part) => part.get('content') ?? '').join(''),
       setValue: ({ value }: { value: string }) => {
         component.components({ type: 'textnode', content: value } as any);
       },

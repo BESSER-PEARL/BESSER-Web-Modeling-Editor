@@ -300,6 +300,18 @@ describe('changing a page', () => {
     expect(menu(page('Home'))).toEqual([['About', '/about-us']]);
   });
 
+  it('keeps the section and the query of the links that lead to it', () => {
+    open([{ id: 'a', name: 'About', route_path: '/about', component: [
+      link('Team', '/about#team'), link('Map', '/about?view=map#top'), link('Old', '#/about#team'), link('Page', '/about#team', [], { 'data-navigate-to': 'page:a' }), link('Top', '/about'),
+    ] }]);
+    const found = () => links(page('Company')).map((a) => [a.getAttributes().href, a.getAttributes()['data-navigate-to']]);
+    renamePage(editor, page('About'), 'Company');
+    // The generated app opens the page that `data-navigate-to` names, at its top
+    expect(found()).toEqual([['/about#team', undefined], ['/about?view=map#top', undefined], ['/about#team', undefined], ['/about#team', 'page:a'], ['/about', 'page:a']]);
+    changeRoute(editor, page('Company'), '/company');
+    expect(found().map(([href]) => href)).toEqual(['/company#team', '/company?view=map#top', '/company#team', '/company#team', '/company']);
+  });
+
   it('gives it a new address that links follow, never one of another page', () => {
     changeRoute(editor, page('Book'), 'our books/all!');
     expect(route(page('Book'))).toBe('/our-books/all');
