@@ -126,17 +126,16 @@ const CUSTOM_EVENTS = [
 
 const VARIABLE_OPERATORS = ["<", "<=", "==", ">=", ">", "!="] as const
 
-const CUSTOM_CONDITION_TEMPLATE = `def condition(session: 'Session', params: dict) -> bool:
+const CUSTOM_CONDITION_TEMPLATE = `def condition(session: 'Session') -> bool:
     """Boolean function
 
     Args:
         session (Session): the current user session
-        params (dict): the function parameters
 
     Returns:
         bool: True or False
     """
-    if session.get('x') > 10:
+    if session.get('x', 0) > 10:
         return True
     else:
         return False`

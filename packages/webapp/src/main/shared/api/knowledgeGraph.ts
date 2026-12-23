@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import { apiClient } from './api-client';
+import { filenameFromContentDisposition } from './contentDisposition';
 import type { components } from './generated/besser-openapi';
 import type { ConsistencyReport, KnowledgeGraphData, ProjectDiagram, ProjectDiagramModel } from '../types/project';
 import type { KeyProvider } from '../services/llmKeyStorage';
@@ -284,16 +285,6 @@ export interface ExportKgRdfRequest {
   diagram: KgDiagramRef;
   format: KgRdfFormat;
   vocab: KgRdfVocab;
-}
-
-/** The file name the server chose, from a `Content-Disposition` header. */
-export function filenameFromContentDisposition(header: string | null): string | null {
-  if (!header) return null;
-  for (const pattern of [/filename="([^"]+)"/, /filename=([^;\s]+)/]) {
-    const match = header.match(pattern);
-    if (match) return match[1];
-  }
-  return null;
 }
 
 /** Serialise the graph as OWL (RDF/XML) or Turtle. `filename` is the server's

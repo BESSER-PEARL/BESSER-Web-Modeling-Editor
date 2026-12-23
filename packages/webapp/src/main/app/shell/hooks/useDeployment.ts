@@ -282,7 +282,8 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
     });
     const startedAt = performance.now();
     const result = await deployToRender(projectForPayload, {
-      repoName: sanitizeRepoName(githubRepoName),
+      // An existing repository is addressed by its exact name, which may hold a dot.
+      repoName: useExistingRepo ? githubRepoName.trim() : sanitizeRepoName(githubRepoName),
       description: githubRepoDescription.trim() || defaultDescriptionForTarget(deploymentTarget),
       isPrivate: githubRepoPrivate,
       githubSession,

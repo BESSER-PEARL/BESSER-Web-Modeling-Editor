@@ -10,18 +10,18 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BesserEditor } from '@besser/wme';
 
-import i18n from '../../../i18n';
-import { store } from '../../../../app/store/store';
-import { loadProjectThunk } from '../../../../app/store/workspaceSlice';
-import { WorkspaceShell } from '../../../../app/shell/WorkspaceShell';
-import { BesserEditorProvider } from '../../../../features/editors';
-import { markDiagramShown } from '../../../../features/editors/uml/besser-editor-context';
-import { ProjectStorageRepository } from '../../../services/storage/ProjectStorageRepository';
-import { createDefaultProject, type BesserProject } from '../../../types/project';
-import { consumeElementFocusRequest } from '../../../utils/elementFocusSignal';
-import lstmModel from '../../../../templates/pattern/nn/lstm_nn.json';
-import { CommandPalette } from '../CommandPalette';
-import { buildElementActions } from '../elementActions';
+import i18n from '../../../shared/i18n';
+import { store } from '../../store/store';
+import { loadProjectThunk } from '../../store/workspaceSlice';
+import { WorkspaceShell } from '../WorkspaceShell';
+import { BesserEditorProvider } from '../../../features/editors';
+import { markDiagramShown } from '../../../features/editors/uml/besser-editor-context';
+import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
+import { createDefaultProject, type BesserProject } from '../../../shared/types/project';
+import { consumeElementFocusRequest } from '../../../shared/utils/elementFocusSignal';
+import lstmModel from '../../../templates/pattern/nn/lstm_nn.json';
+import { CommandPalette } from '../../../shared/components/command-palette/CommandPalette';
+import { buildElementActions } from '../../../shared/components/command-palette/elementActions';
 
 // jsdom has no layout, so no scrollIntoView.
 Element.prototype.scrollIntoView = vi.fn();

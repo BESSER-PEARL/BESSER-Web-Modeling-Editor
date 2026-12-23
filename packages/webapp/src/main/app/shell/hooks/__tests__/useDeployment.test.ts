@@ -159,6 +159,12 @@ describe('useDeployment repository of a project saved on GitHub', () => {
     expect(await openAndPublish()).toMatchObject({ repoName: 'hospital-acme', useExisting: true });
   });
 
+  // The dot was removed from the name, so the deploy looked for a repository "shopapp".
+  it('names an existing repository exactly as GitHub does', async () => {
+    setProjectGitHubLink('p1', { owner: 'jdoe', repo: 'shop.app', branch: 'main' });
+    expect(await openAndPublish()).toMatchObject({ repoName: 'shop.app', useExisting: true });
+  });
+
   it("still creates a new repository when the project's repository belongs to someone else", async () => {
     setProjectGitHubLink('p1', { owner: 'acme-org', repo: 'hospital-acme', branch: 'main' });
     expect(await openAndPublish()).toMatchObject({ repoName: 'hospital-acme', useExisting: false });
