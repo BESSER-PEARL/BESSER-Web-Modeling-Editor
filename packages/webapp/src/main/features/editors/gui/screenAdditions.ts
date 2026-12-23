@@ -27,7 +27,7 @@ const contentOf = (page: Page): Component[] => descendants(page.getMainComponent
 const showsClass = (component: Component, classId: string, types = ['table', 'card-list']): boolean =>
   types.includes(String(component.get('type'))) && component.getAttributes()['data-source'] === classId;
 
-const listPageOf = (pages: Page[], classId: string): Page | undefined =>
+export const listPageOf = (pages: Page[], classId: string): Page | undefined =>
   pages.find((page) => !page.get('record_class' as any) && contentOf(page).some((component) => showsClass(component, classId)));
 
 const recordPageOf = (pages: Page[], cls: ScreenClass): Page | undefined =>

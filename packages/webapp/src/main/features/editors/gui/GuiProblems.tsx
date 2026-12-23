@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { descendants } from './defaultScreens';
-import { getScreenClasses } from './diagram-helpers';
-import { removePage, setColumns } from './screenAdditions';
+import { descendants, pageRoute } from './defaultScreens';
+import { getClassMetadata, getScreenClasses } from './diagram-helpers';
+import { listPageOf, removePage, setColumns } from './screenAdditions';
 import { checkGuiModel, lostColumns, type GuiProblem } from './utils/checkGuiModel';
-import { readableLabel } from './utils/displayNames';
+import { pluralize, readableLabel } from './utils/displayNames';
 import { problemText } from './utils/problemText';
 import { defaultTableColumns } from './utils/tableColumns';
 
@@ -27,8 +27,17 @@ const withIds = (component: Component): object => ({
   components: component.components().models.map(withIds),
 });
 
+/** A card is named after the class it counts, and leads to its list. */
+function retitleCard(editor: Editor, card: Component, classId: string): void {
+  const title = readableLabel(pluralize(getClassMetadata(classId)!.name));
+  card.addAttributes({ 'metric-title': title });
+  card.set('metric-title' as any, title);
+  const list = listPageOf(editor.Pages.getAll(), classId);
+  if (list && card.parent()?.get('type') === 'link') card.parent()!.addAttributes({ href: pageRoute(list) });
+}
+
 /** Let what a page shows of a deleted class show another one. */
-function replaceClass(page: Page, lost: string, classId: string): void {
+function replaceClass(editor: Editor, page: Page, lost: string, classId: string): void {
   if (page.get('record_class' as any) === lost) page.set('record_class' as any, classId);
   descendants(page.getMainComponent()).forEach((component) => {
     const { 'data-source': source, series } = component.getAttributes();
@@ -36,6 +45,7 @@ function replaceClass(page: Page, lost: string, classId: string): void {
       component.addAttributes({ 'data-source': classId });
       component.set('data-source' as any, classId);
       if (component.get('type') === 'table') setColumns(component, defaultTableColumns(classId));
+      if (component.get('type') === 'metric-card') retitleCard(editor, component, classId);
     }
     if (typeof series === 'string' && series.includes(lost)) component.addAttributes({ series: series.split(lost).join(classId) });
   });
@@ -111,12 +121,12 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
             <DialogDescription>{t('editors.gui.problems.intro')}</DialogDescription>
           </DialogHeader>
           <ul className="max-h-[55vh] divide-y overflow-y-auto">
-            {problems.map((problem, index) => (
-              <li key={index} className="space-y-2 py-3 text-sm">
+            {problems.map((problem) => (
+              <li key={`${problem.pageId} ${problem.componentId} ${problem.missing} ${problem.name}`} className="space-y-2 py-3 text-sm">
                 <p>{problemText(problem)}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {problem.reference && (
-                    <Select onValueChange={(classId) => void repair((page) => replaceClass(page, problem.reference!, classId), problem)}>
+                    <Select onValueChange={(classId) => void repair((page) => replaceClass(editor, page, problem.reference!, classId), problem)}>
                       <SelectTrigger className="h-8 w-56" aria-label={t('editors.gui.problems.chooseClass')}>
                         <SelectValue placeholder={t('editors.gui.problems.chooseClass')} />
                       </SelectTrigger>

@@ -93,6 +93,32 @@ describe('the notice for lost classes', () => {
     expect(ofType(contentOf(editor, 'Customer'), 'record-details')[0].getAttributes()['data-source']).toBe('Product');
   }, 20000);
 
+  it('does not show a choice at the next problem', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    deleteCustomer();
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    const row = screen.getByText(/^Page Customers: /).closest('li')!;
+    fireEvent.keyDown(within(row).getByRole('combobox'), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Product' }));
+    await vi.waitFor(() => expect(screen.queryByText(/^Page Customers: /)).toBeNull());
+    screen.getAllByRole('combobox', { hidden: true }).forEach((select) => expect(select.textContent).toBe('Choose another class'));
+  }, 20000);
+
+  it('names and links a card after the class it now counts', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    deleteCustomer();
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    const row = screen.getByText(/^Page Overview: /).closest('li')!;
+    fireEvent.keyDown(within(row).getByRole('combobox'), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Product' }));
+    await vi.waitFor(() => expect(screen.queryByText(/^Page Overview: /)).toBeNull());
+    const cards = ofType(contentOf(editor, 'Overview'), 'metric-card').filter((card) => card.getAttributes()['data-source'] === 'Product');
+    expect(cards.map((card) => [card.getAttributes()['metric-title'], card.parent()!.getAttributes().href]))
+      .toEqual([['Products', '/products'], ['Products', '/products']]);
+  }, 20000);
+
   it('removes the lost parts of a page that shows more than the deleted class', async () => {
     deleteCustomer();
     render(<GuiProblems editor={editor} />);
