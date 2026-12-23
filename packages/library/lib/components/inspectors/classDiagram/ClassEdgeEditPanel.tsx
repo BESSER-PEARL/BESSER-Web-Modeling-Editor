@@ -16,7 +16,10 @@ import { DividerLine, EdgeStyleEditor, Typography } from "@/components/ui"
 import { CustomEdgeProps } from "@/edges/EdgeProps"
 import { PopoverProps } from "@/components/popovers/types"
 import { SwapHorizIcon } from "@/components/Icon"
-import { erCardinalityToUML } from "@/utils/multiplicity"
+import {
+  erCardinalityToUML,
+  hasNewRelationMultiplicities,
+} from "@/utils/multiplicity"
 import { InspectorSectionHeader } from "../_shared"
 import { useTranslation } from "@/i18n"
 import { flipEdge } from "@/utils/edgeUtils"
@@ -280,8 +283,14 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         // Each end's multiplicity, role and navigability belong to the
         // class at that end, so they swap together with the endpoints.
         // Normalizing first makes implicit (legacy) flags explicit.
+        // A composition nobody gave multiplicities keeps its 1 at the
+        // diamond: a part belongs to one whole.
+        const keepsMultiplicities =
+          e.type === "ClassComposition" && hasNewRelationMultiplicities(e)
         const swapped = flipEdge(normalizeEdgeNavigability(e), [
-          ["sourceMultiplicity", "targetMultiplicity"],
+          ...(keepsMultiplicities
+            ? []
+            : [["sourceMultiplicity", "targetMultiplicity"] as const]),
           ["sourceRole", "targetRole"],
           ["sourceNavigable", "targetNavigable"],
         ])

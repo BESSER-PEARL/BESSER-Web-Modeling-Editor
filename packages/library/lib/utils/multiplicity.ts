@@ -57,3 +57,50 @@ export const erCardinalityToUML = (value: string | undefined): string => {
   const max = /^n$/i.test(rawMax) ? '*' : rawMax;
   return `${min}..${max}`;
 };
+
+export type EndMultiplicities = {
+  sourceMultiplicity: string
+  targetMultiplicity: string
+}
+
+/**
+ * The multiplicities a new relation between two classes starts with: one to
+ * many, read from the class the line was drawn from. In a composition the
+ * whole (the target end, where the diamond sits) is the one. A class related
+ * to itself gets `0..1` instead of `1`: with `1`, its first record would need
+ * an earlier one. Other edge types have no multiplicities.
+ *
+ * Only for relations being created. A stored relation without multiplicities
+ * means 1 to 1 to the backend and must keep that meaning.
+ */
+export const newRelationMultiplicities = (edge: {
+  type?: string
+  source?: string
+  target?: string
+}): EndMultiplicities | undefined => {
+  const one = edge.source && edge.source === edge.target ? "0..1" : "1"
+  switch (edge.type) {
+    case "ClassBidirectional":
+      return { sourceMultiplicity: one, targetMultiplicity: "0..*" }
+    case "ClassComposition":
+      return { sourceMultiplicity: "0..*", targetMultiplicity: one }
+    default:
+      return undefined
+  }
+}
+
+/** Whether a relation still has the multiplicities it started with. */
+export const hasNewRelationMultiplicities = (edge: {
+  type?: string
+  source?: string
+  target?: string
+  data?: object | null
+}): boolean => {
+  const initial = newRelationMultiplicities(edge)
+  const data = edge.data as Partial<EndMultiplicities> | null | undefined
+  return (
+    !!initial &&
+    data?.sourceMultiplicity === initial.sourceMultiplicity &&
+    data?.targetMultiplicity === initial.targetMultiplicity
+  )
+}

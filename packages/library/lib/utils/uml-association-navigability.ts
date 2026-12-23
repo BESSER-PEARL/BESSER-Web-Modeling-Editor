@@ -15,6 +15,11 @@
  * relationships alike.
  */
 
+import {
+  hasNewRelationMultiplicities,
+  newRelationMultiplicities,
+} from "./multiplicity"
+
 export type AssociationEnd = "source" | "target"
 
 export type AssociationNavigability = { source: boolean; target: boolean }
@@ -22,6 +27,8 @@ export type AssociationNavigability = { source: boolean; target: boolean }
 /** Any v4 edge-shaped value; the data fields are read loosely. */
 export type NavigableEdgeLike = {
   type?: string
+  source?: string
+  target?: string
   data?: object | null
 }
 
@@ -141,6 +148,11 @@ export const canToggleNavigability = (
  * Edge patch for a type change: the new type plus the navigability it
  * requires, so the change is a single update (one undo step) and never leaves
  * an invalid association behind. Types without navigability drop the flags.
+ *
+ * Multiplicities nobody edited follow the type: a composition has its `1` at
+ * the diamond, a generalization has none, and one turned into an association
+ * starts as a new one does. Edited ones, and an association saved without
+ * any, stay as they are.
  */
 export const applyAssociationTypeChange = <E extends NavigableEdgeLike>(
   edge: E,
@@ -148,6 +160,14 @@ export const applyAssociationTypeChange = <E extends NavigableEdgeLike>(
 ): E => {
   const type = normalizeAssociationType(newType)
   const data = { ...((edge.data ?? {}) as Record<string, unknown>) }
+  const multiplicitiesUntouched = supportsNavigability(edge.type)
+    ? hasNewRelationMultiplicities(edge)
+    : !data.sourceMultiplicity && !data.targetMultiplicity
+  if (multiplicitiesUntouched) {
+    delete data.sourceMultiplicity
+    delete data.targetMultiplicity
+    Object.assign(data, newRelationMultiplicities({ ...edge, type }))
+  }
   if (!supportsNavigability(type)) {
     delete data.sourceNavigable
     delete data.targetNavigable

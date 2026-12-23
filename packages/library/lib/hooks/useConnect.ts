@@ -24,6 +24,7 @@ import { DiagramNodeTypeRecord } from "@/nodes"
 import { useDiagramStore, useMetadataStore } from "@/store/context"
 import { useShallow } from "zustand/shallow"
 import { FLOATING_PORT_DIAGRAMS } from "@/utils/floatingEdges"
+import { newRelationMultiplicities } from "@/utils/multiplicity"
 import { facingHandleIds } from "@/utils/edgePorts"
 import { NO_PORT_NODE_TYPES } from "@/utils/nodeShapes"
 import { setConnectStart } from "@/edges/FloatingConnectionLine"
@@ -47,8 +48,9 @@ import { useTranslation } from "@/i18n"
 
 /**
  * Last adjustments to a new edge: BPMN sequence flows across pools become
- * message flows (null = refused) and object / user-model links preselect
- * their only possible association.
+ * message flows (null = refused), object / user-model links preselect
+ * their only possible association and a relation between classes starts as
+ * one to many.
  */
 export const finalizeNewEdge = (
   nodes: Node[],
@@ -96,6 +98,10 @@ export const finalizeNewEdge = (
       nodes.find((n) => n.id === target)
     )
     if (association) return { type: flowType, data: { ...data, ...association } }
+  }
+  if (sourceNode?.type === "class" && targetNode?.type === "class") {
+    const multiplicities = newRelationMultiplicities({ type: flowType, source, target })
+    if (multiplicities) return { type: flowType, data: { ...data, ...multiplicities } }
   }
   return { type: flowType, ...(data ? { data } : {}) }
 }
