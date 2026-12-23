@@ -2835,13 +2835,13 @@
         },
         "actionType": "Action Type",
         "actionTypeOptions": {
-          "navigate": "Navigate to Screen",
+          "navigate": "Go to a page",
           "runMethod": "Run Method",
           "create": "Create Entity",
           "update": "Update Entity",
           "delete": "Delete Entity"
         },
-        "targetScreen": "Target Screen",
+        "targetScreen": "Page to open",
         "requireConfirm": "Require Confirm",
         "confirmMessage": "Confirm Message",
         "methodClass": "Method Class",
@@ -2995,18 +2995,27 @@
         "listLayoutOptions": {
           "cards": "Cards",
           "list": "List"
-        }
+        },
+        "goesTo": "Goes to",
+        "webAddress": "Web address",
+        "address": "Address",
+        "opensIn": "Opens in",
+        "opensInOptions": {
+          "same": "Same tab",
+          "new": "New tab"
+        },
+        "linkHint": "Hint on hover"
       },
       "pages": {
         "title": "Pages",
         "searchPlaceholder": "Search pages…",
         "addNewPage": "Add new page",
         "addPage": "Add Page",
-        "editRoute": "Edit URL route",
+        "editRoute": "Change address",
         "renamePage": "Rename page",
         "duplicatePage": "Duplicate page",
         "deletePage": "Delete page",
-        "promptRoute": "Enter URL route for this page (e.g., /about-us):",
+        "promptRoute": "Address of this page (for example /about-us):",
         "promptRename": "Enter new page name:",
         "promptDuplicate": "Enter name for duplicated page:",
         "promptNewPage": "Enter page name:",
@@ -3057,7 +3066,6 @@
         "defaultContact": "Contact",
         "enableReadAloud": "Enable read aloud",
         "disableReadAloud": "Disable read aloud",
-        "toggleReadAloud": "Toggle read aloud",
         "readAloudEnabledHint": "Read aloud enabled · Use Play in the canvas",
         "addPersonalizedVariant": "Add personalized variant",
         "createVariantTitle": "Create page variant",
@@ -3075,7 +3083,20 @@
         "variantExistsBaseDescription": "A personalized variant for \"{{name}}\" already exists. Creating it again will replace its current content with the Base page. Continue?",
         "regenerateWithAi": "Regenerate with AI",
         "untitledPage": "Untitled page",
-        "copySuffix": "Copy"
+        "copySuffix": "Copy",
+        "startPage": "Start page",
+        "setStartPage": "Set as start page",
+        "movePageUp": "Move up",
+        "movePageDown": "Move down",
+        "pageActions": "Page actions",
+        "addressChanged": "The page got the address {{address}}. An address uses letters, digits and \"-\", and only one page can have it.",
+        "linkOnPage": "“{{link}}” on {{page}}",
+        "deleteLeavesLinks_one": "{{count}} link or button in the content of another page opens it, and will lead nowhere: {{links}}.",
+        "deleteLeavesLinks_other": "{{count}} links or buttons in the content of other pages open it, and will lead nowhere: {{links}}.",
+        "starterText": "Start building this page.",
+        "useOnAllPages": "Use on all pages",
+        "useOnAllPagesHint": "Copy this menu, header or footer to every page",
+        "usedOnAllPages": "Now on every page. Undo takes it back."
       },
       "columnsManager": {
         "title": "Table Columns",

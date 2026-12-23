@@ -2811,13 +2811,13 @@
         },
         "actionType": "Type d'action",
         "actionTypeOptions": {
-          "navigate": "Naviguer vers l'écran",
+          "navigate": "Aller à une page",
           "runMethod": "Exécuter la méthode",
           "create": "Créer l'entité",
           "update": "Mettre à jour l'entité",
           "delete": "Supprimer l'entité"
         },
-        "targetScreen": "Écran cible",
+        "targetScreen": "Page à ouvrir",
         "requireConfirm": "Exiger confirmation",
         "confirmMessage": "Message de confirmation",
         "methodClass": "Classe de méthode",
@@ -2971,18 +2971,27 @@
         "listLayoutOptions": {
           "cards": "Cartes",
           "list": "Liste"
-        }
+        },
+        "goesTo": "Mène à",
+        "webAddress": "Adresse web",
+        "address": "Adresse",
+        "opensIn": "S'ouvre dans",
+        "opensInOptions": {
+          "same": "Le même onglet",
+          "new": "Un nouvel onglet"
+        },
+        "linkHint": "Info au survol"
       },
       "pages": {
         "title": "Pages",
         "searchPlaceholder": "Rechercher des pages…",
         "addNewPage": "Ajouter une nouvelle page",
         "addPage": "Ajouter une page",
-        "editRoute": "Modifier la route d'URL",
+        "editRoute": "Modifier l'adresse",
         "renamePage": "Renommer la page",
         "duplicatePage": "Dupliquer la page",
         "deletePage": "Supprimer la page",
-        "promptRoute": "Saisissez la route d'URL de cette page (par ex. /about-us) :",
+        "promptRoute": "Adresse de cette page (par exemple /about-us) :",
         "promptRename": "Saisissez le nouveau nom de page :",
         "promptDuplicate": "Saisissez le nom de la page dupliquée :",
         "promptNewPage": "Saisissez le nom de la page :",
@@ -3010,7 +3019,6 @@
         "defaultContact": "Contact",
         "enableReadAloud": "Activer la lecture à voix haute",
         "disableReadAloud": "Désactiver la lecture à voix haute",
-        "toggleReadAloud": "Activer/désactiver la lecture à voix haute",
         "readAloudEnabledHint": "Lecture à voix haute activée · Utilisez « Play » dans le canevas",
         "addPersonalizedVariant": "Ajouter une variante personnalisée",
         "createVariantTitle": "Créer une variante de page",
@@ -3051,7 +3059,20 @@
         "regenerateAi": "Régénérer avec l'IA",
         "createVariantsTitle": "Créer des variantes de page",
         "createVariantsDescription": "Choisissez un profil utilisateur et les pages à personnaliser.",
-        "createVariants": "Créer les variantes"
+        "createVariants": "Créer les variantes",
+        "startPage": "Page d'accueil",
+        "setStartPage": "Définir comme page d'accueil",
+        "movePageUp": "Monter",
+        "movePageDown": "Descendre",
+        "pageActions": "Actions de la page",
+        "addressChanged": "La page a reçu l'adresse {{address}}. Une adresse contient des lettres, des chiffres et « - », et une seule page peut l'avoir.",
+        "linkOnPage": "« {{link}} » sur {{page}}",
+        "deleteLeavesLinks_one": "{{count}} lien ou bouton dans le contenu d'une autre page l'ouvre et ne mènera nulle part : {{links}}.",
+        "deleteLeavesLinks_other": "{{count}} liens ou boutons dans le contenu d'autres pages l'ouvrent et ne mèneront nulle part : {{links}}.",
+        "starterText": "Commencez à construire cette page.",
+        "useOnAllPages": "Utiliser sur toutes les pages",
+        "useOnAllPagesHint": "Copier ce menu, cet en-tête ou ce pied de page sur toutes les pages",
+        "usedOnAllPages": "Présent sur toutes les pages. Annuler pour revenir en arrière."
       },
       "columnsManager": {
         "title": "Colonnes du tableau",

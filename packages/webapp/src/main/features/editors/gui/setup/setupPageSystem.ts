@@ -10,24 +10,18 @@ import { GUI_PERSONALIZE_EVENT, GUI_VARIANTS_REQUEST_EVENT, GUI_VARIANTS_STATE_E
 import { isReadAloudVariant, setPageReadAloud, setupGuiReadAloudControls } from './guiReadAloudControls';
 import { aggregateGuiPresentation, aggregateGuiContent, guiReadAloudEnabled, applyGuiPresentation, captureGuiFontSizes, guiProfileOptions, READABILITY_FONT_STYLESHEETS, usesReadabilityWebFont, type GuiProfileOption } from '../../../../shared/utils/gui-personalization';
 import { mergeSingletonBoxes, reinjectHiddenContainers } from '../../../../shared/utils/user-profile-graph';
+import { isRecordPage, pageRoute, separateSharedRoutes, setStartPage, startPage } from '../utils/pageUtils';
+import { buildNavigationGraph, linksLeftBy } from '../navigation/navigationGraph';
+import { setupLinkSettings } from '../navigation/linkSettings';
+import { addPage, changeRoute, deletePage, duplicatePage, movePage, renamePage } from '../navigation/pageOperations';
 
 
 // Track initialization per editor instance
 let pagesListRaf: number | null = null;
 
-import type { PageSnapshot, PageVariant } from '../../../../shared/utils/buildWebAppVersions';
+import { BASE_SNAPSHOT_FIELD, VARIANT_FIELD, type PageSnapshot, type PageVariant } from '../../../../shared/utils/buildWebAppVersions';
 
-const VARIANT_STORAGE_FIELD = 'besserPageVariants';
 const ACTIVE_VARIANT_FIELD = 'besserActiveVariantId';
-const BASE_SNAPSHOT_FIELD = 'besserBaseSnapshot';
-
-const slugify = (value: string): string =>
-  (value || 'page')
-    .toString()
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'page';
 
 // Escape strings from the project (names, routes, ids, model text) before innerHTML interpolation.
 export const escapeHtml = (value: unknown): string =>
@@ -39,7 +33,7 @@ export const escapeHtml = (value: unknown): string =>
     .replace(/'/g, '&#39;');
 
 const getPageVariants = (page: any): PageVariant[] => {
-  const raw = page?.get?.(VARIANT_STORAGE_FIELD);
+  const raw = page?.get?.(VARIANT_FIELD);
   if (!raw || typeof raw !== 'string') return [];
   try {
     return JSON.parse(raw);
@@ -50,7 +44,7 @@ const getPageVariants = (page: any): PageVariant[] => {
 
 const setPageVariants = (page: any, variants: PageVariant[]) => {
   if (!page?.set) return;
-  page.set(VARIANT_STORAGE_FIELD, JSON.stringify(variants));
+  page.set(VARIANT_FIELD, JSON.stringify(variants));
 };
 
 const getActiveVariantId = (page: any): string | null => {
@@ -236,18 +230,6 @@ const switchVariant = (editor: Editor, page: any, targetId: string | null) => {
   }
   setActiveVariantId(page, targetId);
 };
-
-const getPageRoute = (page: any): string => {
-  try {
-    const name = page?.getName?.() || 'page';
-    return page?.get?.('route_path') || '/' + slugify(name);
-  } catch {
-    // Never let route computation blank out the whole pages list.
-    return '/page';
-  }
-};
-
-const createUniquePageId = (baseName: string): string => `${slugify(baseName)}-${Date.now()}`;
 
 type ProfileOption = GuiProfileOption;
 
@@ -461,6 +443,7 @@ const openPageDeleteModal = (
     deleteEntirePage: () => void;
     deleteVariant: (variantId: string) => void;
   },
+  linksLeft: string,
 ) => {
   const variants = getPageVariants(page);
   const activeId = getActiveVariantId(page);
@@ -479,6 +462,7 @@ const openPageDeleteModal = (
   const content = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 360px;">
       <p style="margin:0 0 12px; color:hsl(var(--foreground)); line-height:1.5;">${escapeHtml(i18n.t('editors.gui.pages.deleteVariantDescription', { name: page.getName() }))}</p>
+      ${linksLeft ? `<p style="margin:0 0 12px; color:hsl(var(--foreground)); line-height:1.5;">${escapeHtml(linksLeft)}</p>` : ''}
       <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid hsl(var(--border)); border-radius:6px; margin-bottom:6px; background:hsl(var(--muted));">
         <span style="font-size:14px; color:hsl(var(--foreground));">${i18n.t('editors.gui.pages.basePage')} <span style="color:hsl(var(--muted-foreground)); font-size:11px;">— ${i18n.t('editors.gui.pages.basePageDescription')}</span></span>
         <button type="button" id="gjs-del-base-btn" style="padding:6px 10px; border:none; color:hsl(var(--destructive-foreground)); background:hsl(var(--destructive)); border-radius:6px; cursor:pointer; font-size:12px;">${i18n.t('editors.gui.pages.deleteAll')}</button>
@@ -511,6 +495,16 @@ const openPageDeleteModal = (
 };
 
 /** Create the personalized variant of one page for the chosen profile. */
+/** What a person should know before deleting a page: which links and buttons of other pages open it. */
+const describeLinksLeft = (editor: Editor, page: any): string => {
+  const graph = buildNavigationGraph(editor.Pages.getAll());
+  const links = linksLeftBy(graph, page.getId()).map((link) =>
+    i18n.t('editors.gui.pages.linkOnPage', { link: link.label, page: graph.pages.find((p) => p.id === link.fromPageId)?.name }));
+  if (!links.length) return '';
+  const shown = links.length > 5 ? `${links.slice(0, 5).join(', ')}, …` : links.join(', ');
+  return i18n.t('editors.gui.pages.deleteLeavesLinks', { count: links.length, links: shown });
+};
+
 const createVariantForPage = async (
   editor: Editor,
   page: any,
@@ -724,6 +718,7 @@ export function setupPageSystem(editor: Editor) {
   setupPageCommands(editor);
   setupPageListeners(editor);
   setupGuiReadAloudControls(editor);
+  setupLinkSettings(editor);
 
   // The top bar button cannot reach the editor instance, so it sends an event.
   const onTopBarPersonalize = () => editor.runCommand('personalization:add-variant');
@@ -1011,47 +1006,38 @@ function updatePagesList(editor: Editor) {
     const selected = editor.Pages.getSelected();
     list.innerHTML = '';
     
-    editor.Pages.getAll().forEach((page: any) => {
+    const all = editor.Pages.getAll();
+    const start = startPage(all);
+    all.forEach((page: any, index: number) => {
      try {
-      const pageRoute = getPageRoute(page);
+      const readAloud = isReadAloudVariant(page);
+      const isStart = page === start;
       const item = document.createElement('div');
       item.className = 'gjs-page-item' + (selected?.getId() === page.getId() ? ' selected' : '');
-      
-      // Only the page name + route are shown here. Personalized variants are created with
-      // the Personalize button and switched with the variant dropdown of the top bar.
+      const action = (name: string, label: string, attributes = '') =>
+        `<button type="button" class="gjs-page-btn ${name}-btn" ${attributes}>${i18n.t(`editors.gui.pages.${label}`)}</button>`;
+
+      // Personalized variants are created with the Personalize button and switched with the dropdown of the top bar.
       item.innerHTML = `
-        <div class="gjs-page-info">
-          <span class="gjs-page-name">${escapeHtml(page.getName())}</span>
-          <span class="gjs-page-route">${escapeHtml(pageRoute)}</span>
+        <div class="gjs-page-row">
+          <div class="gjs-page-info">
+            <span class="gjs-page-name">${escapeHtml(page.getName())}</span>
+            <span class="gjs-page-route">${escapeHtml(pageRoute(page))}</span>
+          </div>
+          ${isStart ? `<span class="gjs-page-start">${i18n.t('editors.gui.pages.startPage')}</span>` : ''}
+          <button type="button" class="gjs-page-menu-btn" aria-expanded="false" title="${i18n.t('editors.gui.pages.pageActions')}" aria-label="${escapeHtml(`${i18n.t('editors.gui.pages.pageActions')}: ${page.getName()}`)}">⋯</button>
         </div>
         <div class="gjs-page-actions">
-          <button class="gjs-page-btn route-page-btn" title="${i18n.t('editors.gui.pages.editRoute')}" aria-label="${i18n.t('editors.gui.pages.editRoute')}">
-            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
-              <path d="M10.59,13.41C11,13.8 11,14.44 10.59,14.83C10.2,15.22 9.56,15.22 9.17,14.83C6.22,11.88 6.22,7.12 9.17,4.17C12.12,1.22 16.88,1.22 19.83,4.17C22.78,7.12 22.78,11.88 19.83,14.83C19.44,15.22 18.8,15.22 18.41,14.83C18,14.44 18,13.8 18.41,13.41C20.59,11.23 20.59,7.77 18.41,5.59C16.23,3.41 12.77,3.41 10.59,5.59C8.41,7.77 8.41,11.23 10.59,13.41M13.41,9.17C13.8,8.78 14.44,8.78 14.83,9.17C17.78,12.12 17.78,16.88 14.83,19.83C11.88,22.78 7.12,22.78 4.17,19.83C1.22,16.88 1.22,12.12 4.17,9.17C4.56,8.78 5.2,8.78 5.59,9.17C6,9.56 6,10.2 5.59,10.59C3.41,12.77 3.41,16.23 5.59,18.41C7.77,20.59 11.23,20.59 13.41,18.41C15.59,16.23 15.59,12.77 13.41,10.59C13,10.2 13,9.56 13.41,9.17Z" />
-            </svg>
-          </button>
-          <button class="gjs-page-btn rename-page-btn" title="${i18n.t('editors.gui.pages.renamePage')}" aria-label="${i18n.t('editors.gui.pages.renamePage')}">
-            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
-              <path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z" />
-            </svg>
-          </button>
-          <button class="gjs-page-btn duplicate-page-btn" title="${i18n.t('editors.gui.pages.duplicatePage')}" aria-label="${i18n.t('editors.gui.pages.duplicatePage')}">
-            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
-              <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z" />
-            </svg>
-          </button>
-          <button class="gjs-page-btn read-aloud-btn" title="${i18n.t(isReadAloudVariant(page) ? 'editors.gui.pages.disableReadAloud' : 'editors.gui.pages.enableReadAloud')}" aria-label="${i18n.t('editors.gui.pages.toggleReadAloud')}" aria-pressed="${isReadAloudVariant(page)}" style="${isReadAloudVariant(page) ? 'color:#1d4ed8;' : ''}">
-            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
-              <path d="M3,9V15H7L12,20V4L7,9M16.5,12A4.5,4.5 0 0,0 14,7.97V16.02C15.5,15.29 16.5,13.77 16.5,12M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23Z" />
-            </svg>
-          </button>
-          <button class="gjs-page-btn delete-page-btn" title="${i18n.t('editors.gui.pages.deletePage')}" aria-label="${i18n.t('editors.gui.pages.deletePage')}">
-            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
-              <path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" />
-            </svg>
-          </button>
+          ${isStart || isRecordPage(page) ? '' : action('start-page', 'setStartPage')}
+          ${index > 0 ? action('move-page-up', 'movePageUp') : ''}
+          ${index < all.length - 1 ? action('move-page-down', 'movePageDown') : ''}
+          ${action('rename-page', 'renamePage')}
+          ${action('route-page', 'editRoute')}
+          ${action('duplicate-page', 'duplicatePage')}
+          ${action('read-aloud', readAloud ? 'disableReadAloud' : 'enableReadAloud', `aria-pressed="${readAloud}"`)}
+          ${action('delete-page', 'deletePage')}
         </div>
-        ${isReadAloudVariant(page) ? `<div class="gjs-page-audio-hint">${i18n.t('editors.gui.pages.readAloudEnabledHint')}</div>` : ''}
+        ${readAloud ? `<div class="gjs-page-audio-hint">${i18n.t('editors.gui.pages.readAloudEnabledHint')}</div>` : ''}
       `;
       
       item.addEventListener('click', (e) => {
@@ -1061,44 +1047,38 @@ function updatePagesList(editor: Editor) {
         }
       });
       
-      // Route edit button
-      item.querySelector('.route-page-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const currentRoute = page.get('route_path') || '/' + page.getName().toLowerCase().replace(/\s+/g, '-');
-        const newRoute = prompt(i18n.t('editors.gui.pages.promptRoute'), currentRoute);
-        if (newRoute !== null) {
-          // Ensure route starts with /
-          let cleanRoute = newRoute.trim();
-          if (cleanRoute && !cleanRoute.startsWith('/')) {
-            cleanRoute = '/' + cleanRoute;
-          }
-          // Clean the route - only allow alphanumeric, hyphens, underscores, and slashes
-          cleanRoute = cleanRoute.replace(/[^a-zA-Z0-9\-_\/]/g, '');
-          page.set('route_path', cleanRoute || '/');
-          updatePagesList(editor);
-        }
+      item.querySelector('.gjs-page-menu-btn')?.addEventListener('click', (e) => {
+        const isOpen = item.classList.toggle('open');
+        (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(isOpen));
       });
-      
-      item.querySelector('.rename-page-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const newName = prompt(i18n.t('editors.gui.pages.promptRename'), page.getName());
-        if (newName?.trim()) {
-          page.set('name', newName.trim());
+
+      const onAction = (name: string, run: () => void) =>
+        item.querySelector(`.${name}-btn`)?.addEventListener('click', () => {
+          run();
           updatePagesList(editor);
-        }
+        });
+
+      onAction('start-page', () => setStartPage(editor, page));
+      onAction('move-page-up', () => movePage(editor, page, -1));
+      onAction('move-page-down', () => movePage(editor, page, 1));
+
+      onAction('route-page', () => {
+        const wanted = prompt(i18n.t('editors.gui.pages.promptRoute'), pageRoute(page))?.trim();
+        if (!wanted) return;
+        changeRoute(editor, page, wanted);
+        const route = pageRoute(page);
+        if (route !== `/${wanted.replace(/^\/+/, '')}`) toast.info(i18n.t('editors.gui.pages.addressChanged', { address: route }));
       });
-      
-      item.querySelector('.duplicate-page-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        
-        const originalName = page.getName();
-        const newName = prompt(i18n.t('editors.gui.pages.promptDuplicate'), `${originalName} ${i18n.t('editors.gui.pages.copySuffix')}`);
-        if (!newName?.trim()) return;
-        const newPage = editor.Pages?.add({ id: createUniquePageId(newName), name: newName.trim() });
-        if (newPage) {
-          editor.Pages.select(newPage);
-        }
-        updatePagesList(editor);
+
+      onAction('rename-page', () => {
+        const newName = prompt(i18n.t('editors.gui.pages.promptRename'), page.getName())?.trim();
+        if (newName) renamePage(editor, page, newName);
+      });
+
+      onAction('duplicate-page', () => {
+        const suggested = `${page.getName()} ${i18n.t('editors.gui.pages.copySuffix')}`;
+        const newName = prompt(i18n.t('editors.gui.pages.promptDuplicate'), suggested)?.trim();
+        if (newName) editor.Pages.select(duplicatePage(editor, page, newName));
       });
 
       // Read aloud toggle: works on the live canvas of Base or the active variant,
@@ -1136,28 +1116,19 @@ function updatePagesList(editor: Editor) {
             return;
           }
 
-          // If deleting the selected page, select another one first
-          if (editor.Pages.getSelected()?.getId() === page.getId()) {
-            const allPages = editor.Pages.getAll();
-            const currentIndex = allPages.findIndex((p: any) => p.getId() === page.getId());
-            const nextPage = allPages[currentIndex + 1] || allPages[currentIndex - 1];
-            if (nextPage) {
-              editor.Pages.select(nextPage);
-            }
-          }
-
-          editor.Pages.remove(page);
+          deletePage(editor, page);
           updatePagesList(editor);
           track('editor_action', { editor: 'gui', action: 'page_deleted', pages_count: editor.Pages.getAll().length });
         };
 
         const variants = getPageVariants(page);
+        const linksLeft = describeLinksLeft(editor, page);
 
         // No variants — keep the simple confirm.
         if (variants.length === 0) {
           const confirmed = await globalConfirm({
             title: i18n.t('editors.gui.pages.deletePageTitle'),
-            description: i18n.t('editors.gui.pages.deleteConfirm', { name: page.getName() }),
+            description: [i18n.t('editors.gui.pages.deleteConfirm', { name: page.getName() }), linksLeft].filter(Boolean).join(' '),
             confirmLabel: i18n.t('editors.gui.pages.delete'),
             variant: 'danger',
           });
@@ -1184,7 +1155,7 @@ function updatePagesList(editor: Editor) {
             updatePagesList(editor);
 
           },
-        });
+        }, linksLeft);
       });
       
       list.appendChild(item);
@@ -1232,54 +1203,9 @@ function setupPageCommands(editor: Editor) {
   
   editor.Commands.add('add-page', {
     run() {
-      const name = prompt(i18n.t('editors.gui.pages.promptNewPage'));
-      if (!name?.trim() || !editor.Pages) return;
-
-      const trimmed = name.trim();
-      const safeName = trimmed.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const slug = trimmed.toLowerCase().replace(/\s+/g, '-');
-      const id = slug + '-' + Date.now();
-      const source = editor.Pages.getSelected();
-      const page = editor.Pages.add({ id, name: trimmed });
-      if (!page) return;
-      (page as any).set?.('route_path', '/' + slug);
-
-      // A new page should belong to the app, not open as a blank white
-      // canvas: carry over the current page's shell (nav/footer bands and
-      // wrapper classes) and seed an on-theme starter section between them.
-      try {
-        const srcRoot: any = (source as any)?.getMainComponent?.();
-        const destRoot: any = (page as any).getMainComponent?.();
-        if (destRoot) {
-          const bandKind = (comp: any): 'nav' | 'footer' | null => {
-            const classes: string[] = comp.getClasses?.() || [];
-            const tag = String(comp.get?.('tagName') || '').toLowerCase();
-            if (classes.includes('ds-nav') || classes.includes('assistant-nav-header') || tag === 'nav') return 'nav';
-            if (classes.includes('ds-footer') || classes.includes('assistant-footer') || tag === 'footer') return 'footer';
-            return null;
-          };
-          let navHtml = '';
-          let footerHtml = '';
-          if (srcRoot) {
-            (srcRoot.getClasses?.() || []).forEach((cls: string) => destRoot.addClass?.(cls));
-            srcRoot.components?.()?.forEach((comp: any) => {
-              const kind = bandKind(comp);
-              if (kind === 'nav' && !navHtml) navHtml = comp.toHTML();
-              if (kind === 'footer' && !footerHtml) footerHtml = comp.toHTML();
-            });
-          }
-          const starter =
-            '<section class="ds-section"><div class="ds-container">' +
-            `<h2 class="ds-heading">${safeName}</h2>` +
-            '<p>Start building this page.</p>' +
-            '</div></section>';
-          destRoot.append(navHtml + starter + footerHtml);
-        }
-      } catch (cloneError) {
-        console.warn('[Pages] Could not clone the app shell into the new page:', cloneError);
-      }
-
-      editor.Pages.select(page);
+      const name = prompt(i18n.t('editors.gui.pages.promptNewPage'))?.trim();
+      if (!name || !editor.Pages) return;
+      editor.Pages.select(addPage(editor, name));
       updatePagesList(editor);
       track('editor_action', { editor: 'gui', action: 'page_added', pages_count: editor.Pages.getAll().length });
     }
@@ -1325,6 +1251,7 @@ function setupPageListeners(editor: Editor) {
   editor.on('load', () => {
     setTimeout(() => {
       loadDefaultPages(editor);
+      separateSharedRoutes(editor);
       updatePagesList(editor);
     }, 500);
   });
@@ -1522,32 +1449,63 @@ function addPagesPanelCSS() {
       color: hsl(var(--brand-foreground) / 0.75);
     }
     
-    .gjs-page-actions {
-      display: none;
-      flex-wrap: wrap;
-      gap: 4px;
-      justify-content: flex-end;
+    .gjs-page-row {
+      display: flex;
       align-items: center;
+      gap: 8px;
     }
-    .gjs-page-audio-hint { font-size:12px; color:#174ea6; }
-    .gjs-page-item.selected .gjs-page-audio-hint { color:#fff; }
 
-    .gjs-page-item:hover .gjs-page-actions,
-    .gjs-page-item.selected .gjs-page-actions {
-      display: flex;
+    .gjs-page-start {
+      flex-shrink: 0;
+      padding: 1px 8px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      font-size: 11px;
+      color: hsl(var(--muted-foreground));
     }
-    
-    .gjs-page-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
+
+    .gjs-page-menu-btn {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
       background: transparent;
       border: none;
       border-radius: 4px;
       cursor: pointer;
-      color: hsl(var(--muted-foreground));
+      font-size: 18px;
+      line-height: 1;
+      color: hsl(var(--foreground));
+    }
+
+    .gjs-page-menu-btn:hover {
+      background: hsl(var(--foreground) / 0.08);
+    }
+
+    .gjs-page-item.selected .gjs-page-start,
+    .gjs-page-item.selected .gjs-page-menu-btn {
+      color: hsl(var(--brand-foreground));
+    }
+
+    .gjs-page-actions {
+      display: none;
+      flex-direction: column;
+    }
+    .gjs-page-audio-hint { font-size:12px; color:#174ea6; }
+    .gjs-page-item.selected .gjs-page-audio-hint { color:#fff; }
+
+    .gjs-page-item.open .gjs-page-actions {
+      display: flex;
+    }
+    
+    .gjs-page-btn {
+      padding: 6px 8px;
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      text-align: left;
+      color: hsl(var(--foreground));
       transition: background-color 150ms ease-out, color 150ms ease-out;
     }
     
@@ -1557,7 +1515,7 @@ function addPagesPanelCSS() {
     }
     
     .gjs-page-item.selected .gjs-page-btn {
-      color: hsl(var(--brand-foreground) / 0.8);
+      color: hsl(var(--brand-foreground));
     }
     
     .gjs-page-item.selected .gjs-page-btn:hover {

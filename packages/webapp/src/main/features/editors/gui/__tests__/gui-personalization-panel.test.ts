@@ -146,11 +146,10 @@ describe('GUI page personalization panel', () => {
       await openPicker();
       await confirmChoices();
       const button = document.querySelector('.read-aloud-btn')!;
-      expect(button.getAttribute('title')).toBe(i18n.t('editors.gui.pages.disableReadAloud'));
-      expect(button.getAttribute('aria-label')).toBe(i18n.t('editors.gui.pages.toggleReadAloud'));
+      expect(button.getAttribute('aria-pressed')).toBe('true');
       expect(document.querySelector('.gjs-page-audio-hint')!.textContent).toBe(i18n.t('editors.gui.pages.readAloudEnabledHint'));
       // Real French strings, not the English source or a missing-key fallback.
-      expect(button.getAttribute('title')).toBe('Désactiver la lecture à voix haute');
+      expect(button.textContent).toBe('Désactiver la lecture à voix haute');
     } finally {
       await i18n.changeLanguage('en');
     }

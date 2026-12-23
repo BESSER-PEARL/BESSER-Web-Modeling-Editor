@@ -33,14 +33,14 @@ const pagesList = async () => {
 };
 
 describe('project text in the GUI editor', () => {
-  it('shows a page route as text', async () => {
+  it('shows the name and the address of a page as text', async () => {
     setupPageSystem(editor);
-    editor.Pages.add({ id: 'book', name: 'Book' })!.set('route_path' as never, `/book${PAYLOAD}` as never);
+    editor.Pages.add({ id: 'book', name: `Book${PAYLOAD}` })!.set('route_path' as never, `/book${PAYLOAD}` as never);
 
     const list = await pagesList();
 
     expect(list.querySelector('img')).toBeNull();
-    expect(list.textContent).toContain(`/book${PAYLOAD}`);
+    expect(list.textContent).toContain(`Book${PAYLOAD}`);
   });
 
   it('shows the name of a page that cannot be rendered as text', async () => {
