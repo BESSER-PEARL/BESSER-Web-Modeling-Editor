@@ -163,12 +163,15 @@ describe('a form and its class', () => {
   it('asks for the two records that a record of an association class links', () => {
     vi.restoreAllMocks();
     setProjectWithClasses(
-      { Student: { attributes: [['name', 'str']] }, Course: { attributes: [['title', 'str']] }, Enrollment: { attributes: [['grade', 'int']] } },
-      [[['Student', 'students', '*'], ['Course', 'courses', '*'], { linkClass: 'Enrollment' }]]);
+      { Student: { attributes: [['name', 'str']] }, Course: { attributes: [['title', 'str']] }, Teacher: { attributes: [['name', 'str']] },
+        Enrollment: { attributes: [['grade', 'int']] } },
+      [[['Student', 'students', '*'], ['Course', 'courses', '*'], { linkClass: 'Enrollment' }],
+        [['Enrollment', 'enrollments', '*'], ['Teacher', 'teacher', '1']]]);
 
     expect(getFormFields('Enrollment').filter(({ isEnd }) => isEnd)).toMatchObject([
       { name: 'students', type: 'Student', isMany: false, isRequired: true, isUsual: true },
       { name: 'courses', type: 'Course', isMany: false, isRequired: true, isUsual: true },
+      { name: 'teacher', type: 'Teacher', isMany: false, isRequired: true, isUsual: true },
     ]);
   });
 
