@@ -5,7 +5,7 @@ import { type FormField, getClassOptions, getEnumerationValues, getFormFields } 
 import { readSettings } from '../utils/componentSettings';
 import { readableLabel } from '../utils/displayNames';
 import { getPageOptions } from '../utils/pageUtils';
-import { fieldOptions, partsOf, setText, textOf } from './inputTypes';
+import { CANVAS_STYLE, fieldOptions, partsOf, setText, textOf } from './inputTypes';
 
 /** The form itself, and the plain `<form>`, `<input>`, `<select>` and `<textarea>` of the assistant's designs. */
 
@@ -96,6 +96,14 @@ export function addMissingFields(form: Component): Component[] {
 
 // ─── Form ────────────────────────────────────────────────────────────────────
 
+/** The app shows the message on the page of the form, so only a form that stays there has one. */
+function offerMessage(form: Component): void {
+  const stays = !form.get('success-screen');
+  if (stays === Boolean(form.getTrait('success-message'))) return;
+  if (stays) form.addTrait([{ type: 'text', name: 'success-message', label: t('message'), placeholder: t('messageExample'), changeProp: true }]);
+  else form.removeTrait('success-message');
+}
+
 /** Settings whose choices depend on the project and the page: read again each time the form is selected. */
 function refreshForm(editor: Editor, form: Component): void {
   const list = (options: { value: string; label: string }[]) => options.map(({ value, label }) => ({ id: value, label }));
@@ -109,6 +117,7 @@ function refreshForm(editor: Editor, form: Component): void {
     { id: '', label: t('stay') },
     ...list(getPageOptions(editor).filter(({ value }) => value.startsWith('page:'))),
   ]);
+  offerMessage(form);
 }
 
 export function registerFormType(editor: Editor): void {
@@ -143,7 +152,6 @@ export function registerFormType(editor: Editor): void {
             },
           },
           { type: 'select', name: 'success-screen', label: t('afterSaving'), options: [], changeProp: true },
-          { type: 'text', name: 'success-message', label: t('message'), placeholder: t('messageExample'), changeProp: true },
         ],
         components: [],
       },
@@ -162,6 +170,7 @@ export function registerFormType(editor: Editor): void {
           this.addAttributes(Object.fromEntries(
             Object.entries(FORM_SETTINGS).map(([setting, attribute]) => [attribute, this.get(setting) || ''])));
         });
+        this.on('change:success-screen', () => offerMessage(this));
         this.on('change:data-source', (_: Component, classId: string, options: { fromUndo?: boolean } = {}) => {
           if (classId && !options.fromUndo && !hasFields(this)) addMissingFields(this);
         });
@@ -177,16 +186,13 @@ export function registerFormType(editor: Editor): void {
     },
   });
 
-  // On the canvas only: neither the text nor the space it takes is part of the page
-  editor.on('component:mount', (component: Component) => {
-    const canvas = component.is(FORM_TYPE) ? component.getEl()?.ownerDocument : undefined;
-    if (!canvas || canvas.getElementById('gui-form-hint')) return;
-    const style = canvas.createElement('style');
-    style.id = 'gui-form-hint';
+  // On the canvas only: neither the hint nor the space it takes is part of the page
+  editor.on('canvas:frame:load:body', ({ window: { document } }: { window: Window }) => {
+    const style = document.createElement('style');
     style.textContent = `.gui-form:not(:has([data-gui-type], input, select, textarea))::before {
       content: ${JSON.stringify(t('hint'))}; display: block; margin-bottom: 12px; padding: 16px; text-align: center;
-      font-size: 13px; color: #64748b; border: 2px dashed #cbd5e1; border-radius: 6px; }`;
-    canvas.head.append(style);
+      font-size: 13px; color: #64748b; border: 2px dashed #cbd5e1; border-radius: 6px; }${CANVAS_STYLE}`;
+    document.head.append(style);
   });
 
   editor.on('component:selected', (component: Component) => {
