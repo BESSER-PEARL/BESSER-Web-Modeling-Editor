@@ -329,11 +329,15 @@ function methodButton(method: MethodMetadata, classId: string, tableId = '') {
 
 /**
  * What a form that changes a record asks for: each attribute and each single related record that it stores, in the order
- * they are shown. Not the two records that a link joins, which identify it, nor a password, which the app cannot show.
+ * they are shown. Not what identifies it, which an update leaves as it is: its key, or the two records that a link joins.
+ * Nor a password, which the app cannot show.
  */
 export function editFields(classId: string): FormField[] {
-  const linked = getLinkedEnds(classId).map(({ role }) => role);
-  const fields = getFormFields(classId).filter(({ name }) => !linked.includes(name));
+  const keys = [
+    ...getLinkedEnds(classId).map(({ role }) => role),
+    ...(getClassMetadata(classId)?.attributes ?? []).filter(({ isId }) => isId).map(({ name }) => name),
+  ];
+  const fields = getFormFields(classId).filter(({ name }) => !keys.includes(name));
   return recordColumns(classId).flatMap((column) => fields.filter(({ name }) => name === column.field));
 }
 

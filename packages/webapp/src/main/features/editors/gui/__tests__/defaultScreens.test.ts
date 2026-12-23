@@ -123,7 +123,7 @@ describe('default screens', () => {
     setProjectWithClasses({
       Employee: { attributes: [['id', 'int'], ['created_at', 'datetime'], ['updated_at', 'datetime'], ['password', 'str'],
         ['age', 'int', { isDerived: true }], ...texts.map((name): [string, string] => [name, 'str'])] },
-      Contract: { attributes: [['number', 'str']] }, Badge: { attributes: [['code', 'str']] }, Team: { attributes: [['name', 'str']] },
+      Contract: { attributes: [['number', 'str'], ['code', 'int', { isId: true }]] }, Badge: { attributes: [['code', 'str']] }, Team: { attributes: [['name', 'str']] },
     }, [
       [['Employee', 'employee', '1'], ['Contract', 'contract', '1']], [['Badge', 'badge', '0..1'], ['Employee', 'holder', '1']],
       [['Team', 'team', '1'], ['Employee', 'members', '0..*']],

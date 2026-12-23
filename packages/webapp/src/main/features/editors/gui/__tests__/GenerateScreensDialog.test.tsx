@@ -137,6 +137,23 @@ describe('the notice for lost classes', () => {
     expect(ofType(contentOf(editor, 'Products'), 'table')[0].getAttributes()).not.toHaveProperty('row-screen');
   }, 20000);
 
+  it.each([
+    ['a link', { type: 'link', attributes: { 'data-navigate-to': 'page:gone' }, components: 'Go' }, { 'data-navigate-to': 'page:page-customers', href: '/customers' }],
+    ['a button', { type: 'action-button', 'action-type': 'navigate', 'target-screen': 'page:gone', 'button-label': 'Go',
+      attributes: { 'data-action-type': 'navigate', 'target-screen': 'page:gone', 'data-target-screen': 'gone' } }, { 'data-target-screen': 'page-customers' }],
+    ['a form', { type: 'gui-form', attributes: { 'data-source': 'Customer', 'data-success-screen': 'page:gone' } }, { 'data-success-screen': 'page:page-customers' }],
+  ])('lets %s open another page than the deleted one', async (_, component, repaired) => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const [added] = pageNamed(editor, 'Overview').getMainComponent().append(component as any);
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    const row = screen.getByText(/opens a page that was deleted/).closest('li')!;
+    fireEvent.keyDown(within(row).getByRole('combobox', { name: 'Choose another page' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Customers' }));
+    await vi.waitFor(() => expect(screen.queryByText(/opens a page that was deleted/)).toBeNull());
+    expect(added.getAttributes()).toMatchObject(repaired);
+  }, 20000);
+
   it('removes the lost parts of a page that shows more than the deleted class', async () => {
     deleteCustomer();
     render(<GuiProblems editor={editor} />);
