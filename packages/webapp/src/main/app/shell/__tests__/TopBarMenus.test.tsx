@@ -43,6 +43,7 @@ describe('GenerateMenu', () => {
 });
 
 describe('FileMenu', () => {
+  const onImportSingleDiagram = vi.fn();
   const renderOpen = (hasProject = true, activeDiagramType: SupportedDiagramType = 'ClassDiagram') => {
     withTooltips(
       <FileMenu
@@ -52,7 +53,7 @@ describe('FileMenu', () => {
         onOpenProjectHub={vi.fn()}
         onOpenTemplateDialog={vi.fn()}
         onExportProject={vi.fn()}
-        onImportSingleDiagram={vi.fn()}
+        onImportSingleDiagram={onImportSingleDiagram}
         onImportBpmnDiagram={vi.fn()}
         onOpenAssistantImportImage={vi.fn()}
         onOpenAssistantImportKg={vi.fn()}
@@ -68,6 +69,21 @@ describe('FileMenu', () => {
     expect(screen.getAllByRole('menuitem', { name: /import/i })).toHaveLength(1);
     expect(screen.queryByText('Import Class Diagram from')).toBeNull();
     expect(screen.queryByText('Project Actions')).toBeNull();
+  });
+
+  // The entry was commented out, so a diagram the editor had exported on its own could not be read back.
+  it.each([true, false])('imports a single diagram into the open project (project open: %s)', (hasProject) => {
+    onImportSingleDiagram.mockClear();
+    renderOpen(hasProject);
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Import' }), { key: 'ArrowRight' });
+    const item = screen.getByRole('menuitem', { name: /^Diagram file/ });
+
+    if (!hasProject) {
+      expect(item).toHaveAttribute('data-disabled');
+      return;
+    }
+    fireEvent.click(item);
+    expect(onImportSingleDiagram).toHaveBeenCalledTimes(1);
   });
 
   // BESSER-PEARL/BESSER#749: Export covers the preview, and the GitHub menu covers sharing.
