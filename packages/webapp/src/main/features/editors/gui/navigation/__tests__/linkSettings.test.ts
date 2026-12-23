@@ -39,6 +39,22 @@ describe('the settings of a link', () => {
     expect(options.map((option: any) => option.value)).toEqual(['', 'page:home', 'page:shop', 'custom']);
   });
 
+  // The app has no page to show without a record: such a link led to the start page
+  it('offers a page that shows one record only on a page of the same class', () => {
+    editor.Pages.add({ id: 'book', name: 'Book', record_class: 'Book', component: [link('Edit', { href: '#' })] } as any);
+    editor.Pages.add({ id: 'edit', name: 'Edit book', record_class: 'Book' } as any);
+    editor.Pages.add({ id: 'author', name: 'Author', record_class: 'Author' } as any);
+    const choices = (label: string) => select(label).getTrait('goes-to').getOptions().map((option: any) => option.value);
+
+    expect(choices('New')).toEqual(['', 'page:home', 'page:shop', 'custom']);
+    editor.Pages.select('book');
+    expect(choices('Edit')).toEqual(['', 'page:home', 'page:shop', 'page:book', 'page:edit', 'custom']);
+    // One that was chosen before still says where it goes
+    find('Edit').addAttributes({ 'data-navigate-to': 'page:author' });
+    editor.select();
+    expect(choices('Edit')).toContain('page:author');
+  });
+
   it('point it at a page, or at a web address, without leaving a setting in the project', () => {
     const chosen = select('New');
     chosen.getTrait('goes-to').setValue('page:shop');

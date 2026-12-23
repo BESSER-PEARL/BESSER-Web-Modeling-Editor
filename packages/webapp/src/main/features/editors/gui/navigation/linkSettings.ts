@@ -45,7 +45,7 @@ function showLinkSettings(editor: Editor, link: Component): void {
   const settings = [
     {
       type: 'select', name: 'goes-to', label: t('goesTo'),
-      options: [...getPageOptions(editor).filter((option) => option.value !== WEB_ADDRESS), { value: WEB_ADDRESS, label: t('webAddress') }],
+      options: [...getPageOptions(editor, link, { chosen: target }).filter((option) => option.value !== WEB_ADDRESS), { value: WEB_ADDRESS, label: t('webAddress') }],
       getValue: () => linkTarget(editor, link),
       setValue: ({ value }: { value: string }) => setLinkTarget(editor, link, value),
     },

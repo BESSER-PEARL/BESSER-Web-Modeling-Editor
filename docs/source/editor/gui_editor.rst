@@ -87,6 +87,8 @@ Links
 
 The settings of a link start with **Goes to**: a page of the GUI, chosen from a list, or a web address. ``example.com`` becomes ``https://example.com``, and an e-mail address becomes a ``mailto:`` link. **Opens in** chooses the same or a new tab.
 
+A page that shows one record needs to know which one, so a link or a button is offered such a page only on a page of the same class: "Edit" on the page of an order opens that order. After saving, a form can open the page of the record it saved.
+
 Navigation Map
 --------------
 
