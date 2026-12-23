@@ -2999,7 +2999,7 @@
         "cannotDeleteDescription": "Déi lescht Säit kann net geläscht ginn. Op d'mannst eng Säit ass néideg.",
         "ok": "OK",
         "deletePageTitle": "Säit läschen",
-        "deleteConfirm": "Säit \"{{name}}\" läschen?",
+        "deleteConfirm": "Säit \"{{name}}\" läschen? Hir Linken an de Menüe ginn och ewech.",
         "delete": "Läschen",
         "unnamedProfile": "Profil ouni Numm",
         "loadingNotice": "Dëst ka bis zu enger Minutt daueren. Maacht den Editeur w.e.g net zou.",
@@ -3071,7 +3071,6 @@
         "deleteLeavesLinks_other": "{{count}} Linken oder Knäppercher am Inhalt vun anere Säite maachen se op a féieren dann néierens hin: {{links}}.",
         "starterText": "Fänkt un, dës Säit opzebauen.",
         "useOnAllPages": "Op alle Säite benotzen",
-        "useOnAllPagesHint": "Dëse Menü, dës Kapp- oder Fousszeil op all Säit kopéieren",
         "usedOnAllPages": "Elo op alle Säiten. Réckgängeg hëlt et zeréck."
       },
       "columnsManager": {

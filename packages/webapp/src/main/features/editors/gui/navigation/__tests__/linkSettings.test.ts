@@ -58,10 +58,29 @@ describe('the settings of a link', () => {
     expect(setting(chosen, 'goes-to')).toBe('page:shop');
   });
 
+  it('open it in the same or in a new tab', () => {
+    const chosen = select('Site');
+    chosen.getTrait('opens-in').setValue('_blank');
+    expect(chosen.getAttributes().target).toBe('_blank');
+    chosen.getTrait('opens-in').setValue('');
+    expect(chosen.getAttributes()).not.toHaveProperty('target');
+  });
+
   it('complete an address as a person types it', () => {
     expect(['example.com', 'me@example.com', 'mailto:a@b.c', 'tel:12', '#top', '/files/a.pdf', 'javascript:alert(1)', ' '].map(webAddress)).toEqual([
       'https://example.com', 'mailto:me@example.com', 'mailto:a@b.c', 'tel:12', '#top', '/files/a.pdf', 'https://javascript:alert(1)', '']);
   });
+});
+
+it('offers to use a menu on all pages, once, and does it', () => {
+  const nav = find('Home').parent()!;
+  editor.select(nav);
+  editor.select(find('New'));
+  editor.select(nav);
+  const offers = nav.getTraits().filter((trait) => trait.getName() === 'use-on-all-pages');
+  expect(offers.map((trait) => trait.get('text' as any))).toEqual(['Use on all pages']);
+  offers[0].runCommand();
+  expect(editor.Pages.get('shop')!.getMainComponent().components().map((c: Component) => c.get('tagName'))).toEqual(['nav', 'a']);
 });
 
 it('marks the menu link of the open page in the canvas only', () => {

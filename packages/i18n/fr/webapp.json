@@ -2999,7 +2999,7 @@
         "cannotDeleteDescription": "Impossible de supprimer la dernière page. Au moins une page est requise.",
         "ok": "OK",
         "deletePageTitle": "Supprimer la page",
-        "deleteConfirm": "Supprimer la page « {{name}} » ?",
+        "deleteConfirm": "Supprimer la page « {{name}} » ? Ses liens dans les menus disparaissent aussi.",
         "delete": "Supprimer",
         "unnamedProfile": "Profil sans nom",
         "loadingNotice": "Cela peut prendre jusqu'à une minute. Ne fermez pas l'éditeur.",
@@ -3071,7 +3071,6 @@
         "deleteLeavesLinks_other": "{{count}} liens ou boutons dans le contenu d'autres pages l'ouvrent et ne mèneront nulle part : {{links}}.",
         "starterText": "Commencez à construire cette page.",
         "useOnAllPages": "Utiliser sur toutes les pages",
-        "useOnAllPagesHint": "Copier ce menu, cet en-tête ou ce pied de page sur toutes les pages",
         "usedOnAllPages": "Présent sur toutes les pages. Annuler pour revenir en arrière."
       },
       "columnsManager": {

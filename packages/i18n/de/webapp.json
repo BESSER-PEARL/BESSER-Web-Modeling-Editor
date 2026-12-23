@@ -2999,7 +2999,7 @@
         "cannotDeleteDescription": "Die letzte Seite kann nicht gelöscht werden. Mindestens eine Seite ist erforderlich.",
         "ok": "OK",
         "deletePageTitle": "Seite löschen",
-        "deleteConfirm": "Seite \"{{name}}\" löschen?",
+        "deleteConfirm": "Seite \"{{name}}\" löschen? Ihre Links in den Menüs verschwinden mit ihr.",
         "delete": "Löschen",
         "unnamedProfile": "Unbenanntes Profil",
         "loadingNotice": "Dies kann bis zu einer Minute dauern. Schließen Sie den Editor nicht.",
@@ -3071,7 +3071,6 @@
         "deleteLeavesLinks_other": "{{count}} Links oder Buttons im Inhalt anderer Seiten öffnen sie und führen dann ins Leere: {{links}}.",
         "starterText": "Beginne mit dem Aufbau dieser Seite.",
         "useOnAllPages": "Auf allen Seiten verwenden",
-        "useOnAllPagesHint": "Dieses Menü, diese Kopf- oder Fußzeile auf jede Seite kopieren",
         "usedOnAllPages": "Jetzt auf allen Seiten. Rückgängig nimmt es zurück."
       },
       "columnsManager": {

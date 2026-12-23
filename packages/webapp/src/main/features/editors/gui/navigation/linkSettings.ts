@@ -50,13 +50,16 @@ function showLinkSettings(editor: Editor, link: Component): void {
       setValue: ({ value }: { value: string }) => setLinkTarget(editor, link, value),
     },
     ...(target === WEB_ADDRESS ? [{
-      type: 'text', name: 'href', label: t('address'), placeholder: 'https://example.com',
+      type: 'text', name: 'href', label: t('address'),
       getValue: () => (link.getAttributes().href === '#' ? '' : link.getAttributes().href),
       setValue: ({ value }: { value: string }) => { link.addAttributes({ href: webAddress(value) || '#' }); },
     }] : []),
     {
-      type: 'select', name: 'target', label: t('opensIn'),
+      // Not named "target": GrapesJS has option texts of its own for that name.
+      type: 'select', name: 'opens-in', label: t('opensIn'),
       options: [{ value: '', label: t('opensInOptions.same') }, { value: '_blank', label: t('opensInOptions.new') }],
+      getValue: () => link.getAttributes().target ?? '',
+      setValue: ({ value }: { value: string }) => (value ? link.addAttributes({ target: value }) : link.removeAttributes('target')),
     },
     { type: 'text', name: 'title', label: t('linkHint') },
   ] as any);
@@ -79,13 +82,14 @@ export function markCurrentLinks(editor: Editor): void {
 
 const USE_ON_ALL_PAGES = 'use-on-all-pages';
 
-/** Offers "Use on all pages" on the toolbar of a selected menu, header or footer. */
+/** Offers "Use on all pages" in the settings of a menu, header or footer. */
 function offerUseOnAllPages(editor: Editor, component: Component): void {
-  const others = (component.get('toolbar') ?? []).filter((item: any) => item.id !== USE_ON_ALL_PAGES);
-  const label = i18n.t('editors.gui.pages.useOnAllPages');
-  component.set('toolbar', editor.Pages.getAll().length > 1
-    ? [{ id: USE_ON_ALL_PAGES, command: USE_ON_ALL_PAGES, label, attributes: { title: i18n.t('editors.gui.pages.useOnAllPagesHint') } }, ...others]
-    : others);
+  component.removeTrait(USE_ON_ALL_PAGES);
+  if (editor.Pages.getAll().length < 2) return;
+  component.addTrait({
+    type: 'button', name: USE_ON_ALL_PAGES, label: false, full: true, command: USE_ON_ALL_PAGES,
+    text: i18n.t('editors.gui.pages.useOnAllPages'),
+  } as any);
 }
 
 export function setupLinkSettings(editor: Editor): void {

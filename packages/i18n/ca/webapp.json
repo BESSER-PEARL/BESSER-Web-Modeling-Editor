@@ -2999,7 +2999,7 @@
         "cannotDeleteDescription": "No es pot eliminar l'última pàgina. Es requereix almenys una pàgina.",
         "ok": "D'acord",
         "deletePageTitle": "Elimina la pàgina",
-        "deleteConfirm": "Vols eliminar la pàgina \"{{name}}\"?",
+        "deleteConfirm": "Vols eliminar la pàgina \"{{name}}\"? Els seus enllaços als menús també s'eliminen.",
         "delete": "Elimina",
         "unnamedProfile": "Perfil sense nom",
         "loadingNotice": "Això pot trigar fins a un minut. No tanquis l'editor.",
@@ -3071,7 +3071,6 @@
         "deleteLeavesLinks_other": "{{count}} enllaços o botons al contingut d'altres pàgines l'obren i no portaran enlloc: {{links}}.",
         "starterText": "Comença a construir aquesta pàgina.",
         "useOnAllPages": "Utilitza a totes les pàgines",
-        "useOnAllPagesHint": "Copia aquest menú, capçalera o peu de pàgina a totes les pàgines",
         "usedOnAllPages": "Ara és a totes les pàgines. Desfés ho reverteix."
       },
       "columnsManager": {

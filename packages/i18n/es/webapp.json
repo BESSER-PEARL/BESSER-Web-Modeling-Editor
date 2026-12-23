@@ -2999,7 +2999,7 @@
         "cannotDeleteDescription": "No se puede eliminar la última página. Se requiere al menos una página.",
         "ok": "Aceptar",
         "deletePageTitle": "Eliminar página",
-        "deleteConfirm": "¿Eliminar la página \"{{name}}\"?",
+        "deleteConfirm": "¿Eliminar la página \"{{name}}\"? Sus enlaces en los menús se eliminan también.",
         "delete": "Eliminar",
         "unnamedProfile": "Perfil sin nombre",
         "loadingNotice": "Esto puede tardar hasta un minuto. No cierre el editor.",
@@ -3071,7 +3071,6 @@
         "deleteLeavesLinks_other": "{{count}} enlaces o botones en el contenido de otras páginas la abren y no llevarán a ninguna parte: {{links}}.",
         "starterText": "Empieza a construir esta página.",
         "useOnAllPages": "Usar en todas las páginas",
-        "useOnAllPagesHint": "Copiar este menú, encabezado o pie de página a todas las páginas",
         "usedOnAllPages": "Ahora está en todas las páginas. Deshacer lo revierte."
       },
       "columnsManager": {

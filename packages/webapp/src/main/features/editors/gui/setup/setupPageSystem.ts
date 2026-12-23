@@ -1023,8 +1023,8 @@ function updatePagesList(editor: Editor) {
           <div class="gjs-page-info">
             <span class="gjs-page-name">${escapeHtml(page.getName())}</span>
             <span class="gjs-page-route">${escapeHtml(pageRoute(page))}</span>
+            ${isStart ? `<span class="gjs-page-start">${i18n.t('editors.gui.pages.startPage')}</span>` : ''}
           </div>
-          ${isStart ? `<span class="gjs-page-start">${i18n.t('editors.gui.pages.startPage')}</span>` : ''}
           <button type="button" class="gjs-page-menu-btn" aria-expanded="false" title="${i18n.t('editors.gui.pages.pageActions')}" aria-label="${escapeHtml(`${i18n.t('editors.gui.pages.pageActions')}: ${page.getName()}`)}">⋯</button>
         </div>
         <div class="gjs-page-actions">
@@ -1408,6 +1408,7 @@ function addPagesPanelCSS() {
       flex: 1;
       min-width: 0;
       gap: 2px;
+      text-align: left;
     }
 
     .gjs-page-profile {
@@ -1456,7 +1457,8 @@ function addPagesPanelCSS() {
     }
 
     .gjs-page-start {
-      flex-shrink: 0;
+      align-self: flex-start;
+      margin-top: 2px;
       padding: 1px 8px;
       border: 1px solid currentColor;
       border-radius: 999px;
@@ -1550,6 +1552,19 @@ function addPagesPanelCSS() {
       background: hsl(var(--muted-foreground) / 0.4);
     }
     
+    /* "Use on all pages" in the settings of a menu: a button, not a line of text */
+    .gjs-trt-trait .gjs-btn--full {
+      padding: 7px 10px;
+      border: 1px solid hsl(var(--border));
+      border-radius: 4px;
+      background: hsl(var(--background));
+    }
+
+    .gjs-trt-trait .gjs-btn--full:hover {
+      border-color: hsl(var(--brand));
+      color: hsl(var(--brand));
+    }
+
     /* Hide the old floating panel if it exists */
     .pages-panel-container {
       display: none !important;

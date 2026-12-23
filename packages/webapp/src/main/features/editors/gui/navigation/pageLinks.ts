@@ -52,7 +52,12 @@ class LiveNode implements PageNode {
   set classes(classes: string[]) { this.raw.setClass(classes); }
   get attributes() { return this.raw.getAttributes({ noClass: true, noStyle: true }); }
   set attributes(attributes: Attributes) { this.raw.setAttributes(attributes); }
-  setText(text: string) { (firstText(this)?.raw ?? this.raw).set('content', text); }
+  setText(text: string) {
+    const node: Component = (firstText(this) ?? this).raw;
+    // The canvas does not follow the content of a text node: a new one does show.
+    if (node.get('type') === 'textnode') node.replaceWith({ type: 'textnode', content: text });
+    else node.set('content', text);
+  }
   remove() { this.raw.remove(); }
   copyAfter(sibling: PageNode): PageNode {
     const [copy] = sibling.raw.parent().append(this.raw.clone(), { at: sibling.raw.index() + 1 });

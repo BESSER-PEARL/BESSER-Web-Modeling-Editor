@@ -3023,7 +3023,7 @@
         "cannotDeleteDescription": "Cannot delete the last page. At least one page is required.",
         "ok": "OK",
         "deletePageTitle": "Delete Page",
-        "deleteConfirm": "Delete page \"{{name}}\"?",
+        "deleteConfirm": "Delete page \"{{name}}\"? Its links in the menus go with it.",
         "delete": "Delete",
         "unnamedProfile": "Unnamed Profile",
         "loadingNotice": "This can take up to a minute. Please don't close the editor.",
@@ -3095,7 +3095,6 @@
         "deleteLeavesLinks_other": "{{count}} links or buttons in the content of other pages open it, and will lead nowhere: {{links}}.",
         "starterText": "Start building this page.",
         "useOnAllPages": "Use on all pages",
-        "useOnAllPagesHint": "Copy this menu, header or footer to every page",
         "usedOnAllPages": "Now on every page. Undo takes it back."
       },
       "columnsManager": {
