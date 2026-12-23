@@ -104,7 +104,8 @@ export function addBlockToPage(block: Block, editor: Editor): void {
 
   const [added] = target.append(content, at === undefined ? {} : { at });
   if (!added) return;
-  editor.select(added, { scroll: true } as any);
+  // Smooth moves the part that scrolls, the content of a default screen included; the other way moves only the window
+  editor.select(added, { scroll: { behavior: 'smooth', block: 'center', force: true } } as any);
   if (block.get('activate')) added.trigger('active');
   track('editor_action', { editor: 'gui', action: 'block_added', block_id: block.getId() });
 }

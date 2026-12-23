@@ -206,6 +206,14 @@ describe('Blocks panel', () => {
     addBlockToPage(editor.Blocks.get('divider'), editor);
     expect(editor.getHtml()).toMatch(/<\/h1><hr[^>]*\/?><\/main>/);
   });
+
+  // Live: a new chart stayed below the edge. A default screen scrolls its content, and GrapesJS moves only the window
+  // unless the scroll is smooth.
+  it('scrolls to it on a page that scrolls its content', () => {
+    const select = vi.spyOn(editor, 'select');
+    addBlockToPage(editor.Blocks.get('divider'), editor);
+    expect(select).toHaveBeenCalledWith(expect.anything(), { scroll: expect.objectContaining({ behavior: 'smooth', force: true }) });
+  });
 });
 
 it('preview follows the links and buttons that open a page', () => {
