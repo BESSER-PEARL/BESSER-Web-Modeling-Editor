@@ -125,4 +125,15 @@ describe('pre-migration backups and the storage quota', () => {
     expect(() => ProjectStorageRepository.saveProject(project)).toThrow('storage is full');
     expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining('storage is full'), expect.anything());
   });
+
+  // "delete the projects you no longer need" was the advice when one photo filled the store.
+  it('names the page whose pictures fill the storage', () => {
+    const project = createDefaultProject('P', '', '');
+    const image = (chars: number) => ({ frames: [{ component: { components: [{ type: 'image', attributes: { src: `data:image/png;base64,${'A'.repeat(chars)}` } }] } }] });
+    project.diagrams.GUINoCodeDiagram[0].model = {
+      pages: [{ id: 'home', name: 'Home', ...image(1000) }, { id: 'trip', name: 'Our trip', ...image(5_400_000) }],
+      styles: [], assets: [], symbols: [], version: '0.21.13',
+    } as never;
+    expect(() => ProjectStorageRepository.saveProject(project)).toThrow('Our trip');
+  });
 });
