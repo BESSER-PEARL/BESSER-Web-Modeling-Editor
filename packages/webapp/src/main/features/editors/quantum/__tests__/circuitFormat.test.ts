@@ -93,6 +93,34 @@ describe('the wires a gate is stored with', () => {
     const model = { cols: [['A < B', 1]], gateMetadata: { '0_0': { type: 'COMPARE', height: 1 } } };
     expect(drawn(stored(deserializeCircuit(model)))).toEqual([[[0, 'COMPARE', 1]]]);
   });
+
+  // The assistant puts a function of two wires on the last wire. The editor drew it below the circuit and stored
+  // it so, and the project could not be exported.
+  it('adds the wires a stored gate needs below the last one', () => {
+    const model = {
+      cols: [['H', 1], [1, '__FUNC__f']],
+      gateMetadata: { '1_1': { type: 'FUNCTION', label: 'f', isFunctionGate: true, height: 2 } },
+      qubitCount: 2,
+      initialStates: ['|1⟩', '|0⟩'],
+    };
+    const opened = deserializeCircuit(model);
+    expect(opened.qubitCount).toBe(3);
+    expect(opened.initialStates).toEqual(['|1⟩', '|0⟩', '|0⟩']);
+    expect(opened.columns.map(({ gates }) => gates.length)).toEqual([3, 3]);
+    expect(serializeCircuit(opened).cols).toEqual([['H', 1, 1], [1, '__FUNC__f', 1]]);
+  });
+
+  it('adds no more wires than dropping a gate does', () => {
+    const model = { cols: [['QFT', 1]], gateMetadata: { '0_0': { type: 'QFT', height: 1000 } } };
+    expect(deserializeCircuit(model).qubitCount).toBe(16);
+  });
+
+  // Without a height the palette's was used, over other gates and below the last wire; the backend uses the free wires.
+  it('draws a gate without a stored height on the free wires only', () => {
+    expect(drawn(deserializeCircuit({ cols: [['QFT', 'H'], [1, 'QFT'], ['+AB', 1]] }))).toEqual([
+      [[0, 'QFT', 1], [1, 'H', 1]], [[1, 'QFT', 1]], [[0, 'ADD_AB', 2]],
+    ]);
+  });
 });
 
 describe('gates the palette lacks', () => {

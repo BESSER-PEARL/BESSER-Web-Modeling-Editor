@@ -2,6 +2,9 @@ import { Circuit, CircuitColumn, Gate } from './types';
 import { GATES } from './constants';
 import { downloadJson } from '../../../shared/utils/download';
 
+/** The wires a circuit grows to at most for a gate that needs more than it has, as when one is dropped on it. */
+const MAX_ADDED_WIRES = 16;
+
 /**
  * Restores gate definitions from GATES constant to ensure drawer functions and other
  * properties are present after deserialization from JSON
@@ -304,16 +307,22 @@ export function deserializeCircuit(data: any): Circuit {
     const initialStates = data.initialStates;
     const columns: CircuitColumn[] = [];
     let maxWires = 0;
+    let neededWires = 0; // The assistant can store a function of two wires on the last one
 
     // First pass: determine the number of wires (qubits)
-    cols.forEach((col: any[]) => {
+    cols.forEach((col: any[], colIndex: number) => {
         if (Array.isArray(col)) {
             maxWires = Math.max(maxWires, col.length);
+            col.forEach((symbol, row) => {
+                if (symbol === 1) return;
+                neededWires = Math.max(neededWires, row + (storedHeight(symbol, gateMetadata[`${colIndex}_${row}`]) ?? 1));
+            });
         }
     });
 
     // Ensure at least 1 qubit or enough to fit the circuit
-    const qubitCount = Math.max(1, maxWires, Number.isInteger(data.qubitCount) ? data.qubitCount : 0);
+    const qubitCount = Math.max(
+        1, maxWires, Number.isInteger(data.qubitCount) ? data.qubitCount : 0, Math.min(MAX_ADDED_WIRES, neededWires));
 
     // Second pass: reconstruct columns and gates
     cols.forEach((colData: any[], colIndex: number) => {
@@ -356,6 +365,12 @@ export function deserializeCircuit(data: any): Circuit {
                         }
                     }
                     gate.height = swapHeights.get(row) ?? gate.height;
+                    if (!swapHeights.has(row) && storedHeight(symbol, metadata) === undefined) {
+                        // The palette's height, on the wires that are free, as the backend reads it
+                        let free = 1;
+                        while (free < (gate.height ?? 1) && row + free < qubitCount && (colData[row + free] ?? 1) === 1) free++;
+                        gate.height = free;
+                    }
 
                     gates[row] = gate;
 
@@ -384,7 +399,7 @@ export function deserializeCircuit(data: any): Circuit {
         columns,
         qubitCount,
         classicalBitCount: data.classicalBitCount || 0,
-        initialStates: initialStates || Array(qubitCount).fill('|0⟩'),
+        initialStates: [...(initialStates ?? []), ...Array(Math.max(0, qubitCount - (initialStates?.length ?? 0))).fill('|0⟩')],
     };
 }
 
@@ -407,6 +422,12 @@ function storedGate(symbol: string | number, metadata: any): Gate | undefined {
     const definition = metadata && GATES.find(g => g.type === metadata.type);
     if (!definition || mapGateToQuirkSymbol(definition) !== symbol) return undefined;
     return { ...definition, height: metadata.height || definition.height };
+}
+
+/** The wires a cell's metadata gives its gate; undefined when it gives none or is not about this symbol. */
+function storedHeight(symbol: string | number, metadata: any): number | undefined {
+    if (!Number.isInteger(metadata?.height) || metadata.height < 1) return undefined;
+    return metadata.isFunctionGate || metadata.nestedCircuit || storedGate(symbol, metadata) ? metadata.height : undefined;
 }
 
 /**
