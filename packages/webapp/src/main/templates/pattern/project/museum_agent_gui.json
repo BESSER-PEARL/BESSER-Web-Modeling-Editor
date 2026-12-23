@@ -1184,6 +1184,10 @@
                                     },
                                     {
                                       "tagName": "div",
+                                      "classes": [
+                                        "screen-app-name"
+                                      ],
+                                      "appName": "Luxembourg Museum",
                                       "attributes": {
                                         "id": "ie8gx"
                                       },
