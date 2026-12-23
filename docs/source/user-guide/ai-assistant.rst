@@ -134,6 +134,10 @@ The reply can vary between runs. A **Modified** response confirms an edit was
 applied; use the canvas and Quality Check to inspect the resulting model.
 That check validates the model, not the behaviour of a generated application.
 
+When only some of the changes could be made, the reply says how many, which ones,
+and which not with the reason, for example *"I made 2 of the 3 changes."* The mark
+under the reply names the diagram they were applied to.
+
 You can keep working on your screens while the assistant answers: only the
 pages it changed are replaced. If you changed the same page meanwhile, you
 choose which version to keep. **Undo this change** under the reply takes back
@@ -142,6 +146,7 @@ assistant's last change**, and it takes back one change after the other, up to t
 last ten. If you changed a page after the assistant did, it asks first: undoing
 also removes your later changes on that page. What you did on other pages stays.
 Reloading the editor ends this list.
+Typing *"undo"* changes nothing; the assistant answers where the button is.
 
 Supported diagram types
 -----------------------
