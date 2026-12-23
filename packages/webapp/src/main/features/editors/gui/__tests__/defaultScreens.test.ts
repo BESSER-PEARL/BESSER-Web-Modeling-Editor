@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import grapesjs, { type Component, type Editor } from 'grapesjs';
-import { buildDefaultScreens, followAppName, renameAppInScreens } from '../defaultScreens';
+import { appNameOf, buildDefaultScreens, followAppName, renameAppInScreens } from '../defaultScreens';
 import { getClassOptions } from '../diagram-helpers';
 import { registerButtonComponent } from '../component-registrars/registerButtonComponent';
 import { registerTableComponent } from '../component-registrars/registerTableComponent';
 import { getTableConfig } from '../configs/tableConfig';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
-import { createDefaultProject } from '../../../../shared/types/project';
+import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
 
 // react-toastify is pulled in transitively via localStorageQuota; stub it.
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
@@ -52,7 +52,7 @@ afterEach(() => {
 
 const build = async (appName = 'Online Shop'): Promise<Component[]> => {
   vi.useFakeTimers();
-  const done = buildDefaultScreens(editor, getClassOptions(), appName);
+  const done = buildDefaultScreens(editor, getClassOptions(), () => appName);
   await vi.runAllTimersAsync();
   expect(await done).toBe(2);
   return editor.Pages.getAll().map((page) => page.getMainComponent());
@@ -135,11 +135,15 @@ describe('renaming the project', () => {
     change(gui.model);
     ProjectStorageRepository.saveProject(project);
   };
-  /** What the user does in the top bar or in the project settings (`useProject().updateProject`). */
-  const rename = (name: string) => {
-    renameAppInScreens(projectId(), name);
-    ProjectStorageRepository.saveProject({ ...stored(), name });
+  /** Change the project, and have its screens follow as `useAppNameInScreens` does. */
+  const change = (edit: (project: BesserProject) => void) => {
+    const before = stored();
+    const after = structuredClone(before);
+    edit(after);
+    ProjectStorageRepository.saveProject(after);
+    renameAppInScreens(before, after);
   };
+  const rename = (name: string) => change((project) => { project.name = name; });
   /** Header texts of the stored GUI, which is what the code generator gets. */
   const storedHeaders = () => {
     const reader = grapesjs.init({ headless: true, storageManager: false });
@@ -175,6 +179,36 @@ describe('renaming the project', () => {
     expect(storedHeaders()).toEqual(['Corner Bakery', 'Corner Bakery']);
   });
 
+  it('shows the new title of the class diagram while the project has no name of its own', async () => {
+    ProjectStorageRepository.saveProject({ ...stored(), name: 'New_Project' });
+    await build('Generated app');
+    save();
+    const retitle = (title: string) => change((project) => { project.diagrams.ClassDiagram[0].title = title; });
+    retitle('Library');
+    expect(storedHeaders()).toEqual(['Library', 'Library']);
+    retitle('Corner Bakery');
+    expect(storedHeaders()).toEqual(['Corner Bakery', 'Corner Bakery']);
+    rename('Online_Shop');
+    retitle('Orders');
+    expect(storedHeaders()).toEqual(['Online Shop', 'Online Shop']);
+  });
+
+  it('reaches the pages built after it, when it comes while the screens are being built', async () => {
+    vi.useFakeTimers();
+    const stop = followAppName(editor, stored().diagrams.GUINoCodeDiagram[0].id);
+    const done = buildDefaultScreens(editor, getClassOptions(), () => appNameOf(stored(), undefined));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(liveHeaders()).toEqual(['Online Shop']); // the second page is still empty
+    rename('Corner_Bakery');
+    await vi.runAllTimersAsync();
+    await done;
+    expect(liveHeaders()).toEqual(['Corner Bakery', 'Corner Bakery']);
+    save();
+    rename('Corner_Shop');
+    expect(storedHeaders()).toEqual(['Corner Shop', 'Corner Shop']);
+    stop();
+  });
+
   it('leaves a header the user edited as it is, and only that one', async () => {
     await build();
     save((gui) => { headerOf(gui.pages[0]).components = [{ type: 'textnode', content: 'My little shop' }]; });
@@ -183,12 +217,30 @@ describe('renaming the project', () => {
     expect(storedHeaders()).toEqual(['My little shop', 'Corner Shop']);
   });
 
+  /** Screens built before the header kept the name it was given; a B-UML file does not keep it either. */
+  const saveUnmarked = (secondHeader: string) => save((gui) => {
+    gui.pages.forEach((page: any) => { delete headerOf(page).appName; });
+    headerOf(gui.pages[1]).components[0].content = secondHeader;
+  });
+
   it('follows in screens built before the header kept the name it was given', async () => {
     await build();
-    save((gui) => {
-      gui.pages.forEach((page: any) => { delete headerOf(page).appName; });
-      headerOf(gui.pages[1]).components[0].content = 'My little shop';
-    });
+    saveUnmarked('My little shop');
+    rename('Corner_Bakery');
+    expect(storedHeaders()).toEqual(['Corner Bakery', 'My little shop']);
+  });
+
+  it('never takes a header the user wrote for its own when a later name matches it', async () => {
+    await build();
+    saveUnmarked('Shop');
+    for (const typed of ['S', 'Sh', 'Sho', 'Shop', 'Shopl', 'Shoply']) rename(typed);
+    expect(storedHeaders()).toEqual(['Shoply', 'Shop']);
+  });
+
+  it('follows in a B-UML file imported next to its original, whose name got a number', async () => {
+    await build();
+    saveUnmarked('My little shop');
+    ProjectStorageRepository.saveProject({ ...stored(), name: 'Online_Shop (2)' });
     rename('Corner_Bakery');
     expect(storedHeaders()).toEqual(['Corner Bakery', 'My little shop']);
   });
@@ -218,9 +270,27 @@ describe('renaming the project', () => {
     editor.UndoManager.undo();
     expect(liveHeaders()[0]).toBe('Corner Bakery');
 
+    // The undo took back the user's text: that header follows again.
+    expect(liveHeaders()[1]).toBe('Online Shop');
+    rename('Bakery');
+    expect(liveHeaders()).toEqual(['Bakery', 'Bakery']);
+
     stop();
     rename('Corner_Shop');
-    expect(liveHeaders()[0]).toBe('Corner Bakery');
+    expect(liveHeaders()[0]).toBe('Bakery');
+  });
+
+  it('keeps the user\'s text in an open editor too, also where nothing says who wrote it', async () => {
+    await build();
+    saveUnmarked('Shop');
+    editor.loadProjectData(stored().diagrams.GUINoCodeDiagram[0].model as any);
+    const stop = followAppName(editor, stored().diagrams.GUINoCodeDiagram[0].id);
+    for (const typed of ['Sho', 'Shop', 'Shoply']) rename(typed);
+    expect(liveHeaders()).toEqual(['Shoply', 'Shop']);
+    save();
+    rename('Corner_Bakery');
+    expect(storedHeaders()).toEqual(['Corner Bakery', 'Shop']);
+    stop();
   });
 
   it('does not touch another project, or an editor open on another diagram', async () => {
@@ -229,7 +299,7 @@ describe('renaming the project', () => {
     const stop = followAppName(editor, 'another-diagram');
     const bakery = stored();
     ProjectStorageRepository.saveProject(createDefaultProject('Online_Shop', '', 'user')); // now the latest one
-    renameAppInScreens(projectId(), 'Corner_Bakery');
+    rename('Corner_Bakery');
     expect(ProjectStorageRepository.loadProject(bakery.id)!.diagrams.GUINoCodeDiagram).toEqual(bakery.diagrams.GUINoCodeDiagram);
     expect(liveHeaders()).toEqual(['Online Shop', 'Online Shop']);
     stop();

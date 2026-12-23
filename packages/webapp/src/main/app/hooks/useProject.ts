@@ -1,7 +1,6 @@
 import { UMLDiagramType, UMLModel } from '@besser/wme';
 import { BesserProject, InterfaceMode, PerspectiveSettings, SupportedDiagramType } from '../../shared/types/project';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { renameAppInScreens } from '../../features/editors/gui/defaultScreens';
 import { exportProjectAsJson } from '../../features/export/useExportProjectJSON';
 import { useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -25,7 +24,6 @@ export const useProject = () => {
   
   // Redux state selectors (unified workspace slice)
   const currentProject = useAppSelector(selectProject);
-  const currentProjectId = currentProject?.id;
   const currentDiagram = useAppSelector(selectActiveDiagram);
   const currentDiagramType = useAppSelector(selectActiveDiagramType);
   const loading = useAppSelector(selectWorkspaceLoading);
@@ -87,11 +85,8 @@ export const useProject = () => {
       ? { ...updates, name: normalizeProjectName(updates.name) }
       : updates;
 
-    if (currentProjectId && normalizedUpdates.name !== undefined) {
-      renameAppInScreens(currentProjectId, normalizedUpdates.name);
-    }
     dispatch(updateProjectInfo(normalizedUpdates));
-  }, [dispatch, currentProjectId]);
+  }, [dispatch]);
   
   // Utility functions
   const getAllProjects = useCallback(() => {

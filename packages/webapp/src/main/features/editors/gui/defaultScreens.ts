@@ -1,9 +1,9 @@
 import type { Editor } from 'grapesjs';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { recordDiagramUpdate } from '../../../shared/traceability/traceStore';
-import { getReferencedDiagram } from '../../../shared/types/project';
+import { getReferencedDiagram, type BesserProject, type ProjectDiagram } from '../../../shared/types/project';
 import { getMethodsByClassId, type MethodMetadata } from './diagram-helpers';
-import { appDisplayName, labelInSentence, readableLabel } from './utils/displayNames';
+import { appDisplayName, labelInSentence, NEUTRAL_APP_NAME, readableLabel } from './utils/displayNames';
 import { defaultTableColumns } from './utils/tableColumns';
 
 /**
@@ -38,7 +38,10 @@ export const DEFAULT_SCREENS_CSS = `
 }
 `;
 
-/** Class of the header that shows the app's name. Its `appName` property is the name the editor last wrote there. */
+/**
+ * Class of the header that shows the app's name. Its `appName` property is the name the editor last wrote there, or
+ * null when the text was the user's before the editor kept this.
+ */
 const APP_NAME_CLASS = 'screen-app-name';
 
 interface ClassOption {
@@ -59,11 +62,16 @@ const text = (tagName: string, className: string, content: string) => ({
   components: [{ type: 'textnode', content }],
 });
 
+/** The app's name as its users read it, for the app of the GUI diagram `gui`. */
+export const appNameOf = (project: BesserProject, gui: ProjectDiagram | undefined): string =>
+  appDisplayName(project.name, getReferencedDiagram(project, gui, 'ClassDiagram')?.title);
+
 /**
- * Replace the GUI's pages with the default screens of `classes`. `appName` is the app's name as its users read it.
- * Resolves to the number of pages, once the result is saved.
+ * Replace the GUI's pages with the default screens of `classes`. `appName` gives the app's name as its users read it;
+ * it is asked for each page, as the project can be renamed while they are built. Resolves to the number of pages,
+ * once the result is saved.
  */
-export async function buildDefaultScreens(editor: Editor, classes: ClassOption[], appName: string): Promise<number> {
+export async function buildDefaultScreens(editor: Editor, classes: ClassOption[], appName: () => string): Promise<number> {
   const pages = editor.Pages;
   [...pages.getAll()].forEach((page) => pages.remove(page));
   editor.Css.addRules(DEFAULT_SCREENS_CSS);
@@ -82,7 +90,7 @@ export async function buildDefaultScreens(editor: Editor, classes: ClassOption[]
     const page = created[index];
     if (!page) continue;
     pages.select(page);
-    initializations.push(buildScreen(editor, page, classes, index, appName));
+    initializations.push(buildScreen(editor, page, classes, index, appName()));
     await wait(150);
     editor.refresh();
   }
@@ -268,23 +276,31 @@ const APP_RENAMED_EVENT = 'wme:app-renamed';
 interface AppRename {
   /** The GUI diagram whose app is renamed. */
   diagramId: string;
-  from: string;
+  /** What a header holds that the editor wrote before it kept `appName`. */
+  from: string[];
   to: string;
 }
 
 /**
- * Carry a project's new name into the headers of its default screens. Call it before the project itself is renamed.
- * A header whose text is no longer the one the editor wrote was edited by the user, and stays as it is.
+ * Carry the app's new name into the headers of its default screens, in the stored project and in an open GUI editor.
+ * `before` and `after` are the project around the change: its own name, or a class diagram's title when it has none.
+ * A header the user edited stays as it is.
  */
-export function renameAppInScreens(projectId: string, projectName: string): void {
-  const project = ProjectStorageRepository.loadProject(projectId);
+export function renameAppInScreens(before: BesserProject, after: BesserProject): void {
+  const renames = after.diagrams.GUINoCodeDiagram.flatMap((gui): AppRename[] => {
+    const earlier = before.diagrams.GUINoCodeDiagram.find((diagram) => diagram.id === gui.id);
+    if (!earlier || appNameOf(before, earlier) === appNameOf(after, gui)) return [];
+    // An import adds " (2)" to a name that is taken; the headers in the file have the name without it.
+    const imported = { ...before, name: before.name.replace(/\s\(\d+\)$/, '') };
+    const from = [appNameOf(before, earlier), appNameOf(imported, earlier), NEUTRAL_APP_NAME];
+    return [{ diagramId: gui.id, from, to: appNameOf(after, gui) }];
+  });
+  const project = renames.length > 0 && ProjectStorageRepository.loadProject(after.id);
   if (!project) return;
-  const renames: AppRename[] = [];
   let changed = false;
-  for (const diagram of project.diagrams.GUINoCodeDiagram) {
-    const classTitle = getReferencedDiagram(project, diagram, 'ClassDiagram')?.title;
-    const rename = { diagramId: diagram.id, from: appDisplayName(project.name, classTitle), to: appDisplayName(projectName, classTitle) };
-    renames.push(rename);
+  for (const rename of renames) {
+    const diagram = project.diagrams.GUINoCodeDiagram.find(({ id }) => id === rename.diagramId);
+    if (!diagram) continue;
     const previous = diagram.model;
     const model = structuredClone(previous);
     if (!renameHeaders(model, rename)) continue;
@@ -298,7 +314,7 @@ export function renameAppInScreens(projectId: string, projectName: string): void
   renames.forEach((detail) => window.dispatchEvent(new CustomEvent<AppRename>(APP_RENAMED_EVENT, { detail })));
 }
 
-/** Keep the headers of the GUI open in `editor` on the project's name. Returns the function that stops it. */
+/** Keep the headers of the GUI open in `editor` on the app's name. Returns the function that stops it. */
 export function followAppName(editor: Editor, diagramId: string | null): () => void {
   const onRenamed = (event: Event) => {
     const rename = (event as CustomEvent<AppRename>).detail;
@@ -318,7 +334,7 @@ function renameLiveHeaders(page: any, rename: AppRename): void {
   for (const component of headers) {
     const header = JSON.parse(JSON.stringify(component));
     if (!renameHeader(header, rename)) continue;
-    component.components(header.components);
+    if (header.appName !== null) component.components(header.components);
     component.set('appName', header.appName);
   }
   for (const field of PAGE_VERSION_FIELDS) {
@@ -327,7 +343,7 @@ function renameLiveHeaders(page: any, rename: AppRename): void {
   }
 }
 
-/** Rename the headers anywhere in stored GUI data, in place. Whether there was one to rename. */
+/** Rename the headers anywhere in stored GUI data, in place. Whether one changed. */
 function renameHeaders(data: any, rename: AppRename): boolean {
   if (!data || typeof data !== 'object') return false;
   if (Array.isArray(data.classes) && data.classes.some((name: any) => (name?.name ?? name) === APP_NAME_CLASS)) {
@@ -352,12 +368,19 @@ function renameVersions(json: unknown, rename: AppRename): string | null {
   }
 }
 
-/** Screens built before `appName` was kept are compared with the name the project gave them. */
+/**
+ * Put the new name in a header that still holds what the editor wrote. Screens of an earlier version, and those read
+ * from a B-UML file, do not say what that was: such a header is judged by the names it can have (`from`) on the first
+ * rename only, so that a later name, or a half-typed one, never matches the user's text. Whether the header changed.
+ */
 function renameHeader(header: any, { from, to }: AppRename): boolean {
   const texts = textNodes(header);
-  if (texts.length !== 1 || texts[0].content !== (header.appName ?? from) || texts[0].content === to) return false;
-  texts[0].content = to;
-  header.appName = to;
+  const text = texts.length === 1 ? texts[0].content : undefined;
+  const noted = header.appName !== undefined;
+  const written = noted ? text === header.appName : from.includes(text);
+  if (written ? header.appName === to : noted) return false;
+  if (written) texts[0].content = to;
+  header.appName = written ? to : null;
   return true;
 }
 

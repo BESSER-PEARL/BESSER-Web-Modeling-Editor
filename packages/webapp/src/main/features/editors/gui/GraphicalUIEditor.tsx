@@ -20,8 +20,7 @@ import { validateDiagram } from '../../../shared/services/validation/validateDia
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
-import { buildDefaultScreens, followAppName } from './defaultScreens';
-import { appDisplayName } from './utils/displayNames';
+import { appNameOf, buildDefaultScreens, followAppName } from './defaultScreens';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
@@ -1343,7 +1342,10 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
   const traceRecorder = guiTraceRecorderOf(editor);
   traceRecorder.beginDerivation();
   try {
-    return await buildDefaultScreens(editor, classes, appDisplayName(project.name, classDiagramData?.title));
+    return await buildDefaultScreens(editor, classes, () => {
+      const current = ProjectStorageRepository.loadProject(project.id) ?? project;
+      return appNameOf(current, current.diagrams.GUINoCodeDiagram.find(({ id }) => id === activeGUI?.id));
+    });
   } finally {
     traceRecorder.endDerivation();
   }
