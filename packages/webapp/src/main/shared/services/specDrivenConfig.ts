@@ -13,6 +13,8 @@
  * advertisement too, and shared code must not import from features.
  */
 
+import type { TFunction } from 'i18next';
+import i18n from '../i18n';
 import { fetchSpecDrivenConfig } from '../api/specDriven';
 import type { components } from '../api/generated/besser-openapi';
 
@@ -248,10 +250,10 @@ export function resolveFreeRunModel(
  * labelled "(self-hosted)", misleading about who pays. `:free` is excluded
  * because that suffix marks a vendor's free tier, not our hardware.
  */
-export function freeModelLabel(model: SpecDrivenFreeModel): string {
-  if (model.default) return `${model.id} (default)`;
+export function freeModelLabel(model: SpecDrivenFreeModel, t: TFunction = i18n.t): string {
+  if (model.default) return t('shared.byok.freeModelDefault', '{{model}} (default)', { model: model.id });
   const isOllamaTag = model.id.includes(':') && !model.id.endsWith(':free');
-  if (isOllamaTag) return `${model.id} (self-hosted)`;
+  if (isOllamaTag) return t('shared.byok.freeModelSelfHosted', '{{model}} (self-hosted)', { model: model.id });
   return model.id;
 }
 

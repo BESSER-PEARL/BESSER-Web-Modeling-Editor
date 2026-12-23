@@ -13,7 +13,8 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { ChevronDown, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -133,6 +134,8 @@ interface ProviderOption {
   value: LlmProvider;
   label: string;
   placeholder: string;
+  /** Set when the placeholder is wording, not a key pattern. */
+  placeholderKey?: string;
   hint: string;
   expectedPrefix: string;
 }
@@ -155,12 +158,14 @@ const PROVIDER_COPY: Record<KeyProvider, ProviderCopy> = {
   mistral: {
     label: 'Mistral',
     placeholder: 'Your Mistral API key',
+    placeholderKey: 'shared.byok.placeholder.mistral',
     hint: 'Paste your Mistral API key (no fixed prefix)',
     expectedPrefix: '',
   },
   nebius: {
     label: 'Nebius Token Factory',
     placeholder: 'Your Nebius Token Factory API key',
+    placeholderKey: 'shared.byok.placeholder.nebius',
     hint:
       'Open-weight models on Nebius. Powers the Spec-Driven generator; the ' +
       'modeling assistant keeps using its default model. No fixed key prefix.',
@@ -177,12 +182,14 @@ const PROVIDER_COPY: Record<KeyProvider, ProviderCopy> = {
   gateway: {
     label: 'Gateway',
     placeholder: 'Your API key',
+    placeholderKey: 'shared.byok.placeholder.gateway',
     hint: 'Your personal gateway key.',
     expectedPrefix: '',
   },
   local: {
     label: 'Local (self-hosted)',
     placeholder: 'ollama (any value)',
+    placeholderKey: 'shared.byok.placeholder.local',
     hint: 'A local OpenAI-compatible server (Ollama, llama.cpp, vLLM, LM Studio…). Most need no key — leave it as "ollama".',
     expectedPrefix: '',
   },
@@ -193,6 +200,14 @@ export const PROVIDER_OPTIONS: readonly ProviderOption[] = KEY_PROVIDERS.map((va
   value,
   ...PROVIDER_COPY[value],
 }));
+
+/** The built-in options with their wording in the user's language; labels are provider names. */
+const _builtInOptions = (t: TFunction): ProviderOption[] =>
+  PROVIDER_OPTIONS.map((option) => ({
+    ...option,
+    placeholder: option.placeholderKey ? t(option.placeholderKey, option.placeholder) : option.placeholder,
+    hint: t(`shared.byok.hint.${option.value}`, option.hint),
+  }));
 
 /** A provider's display name: the server catalog's, else the built-in one. */
 export function llmProviderLabel(provider: string): string {
@@ -209,23 +224,13 @@ export function llmProviderLabel(provider: string): string {
  * list. Applies to the Spec-Driven generator — the assistant keeps using the
  * stored BYOK key (or its server default) unchanged.
  */
-const FREE_PROVIDER_OPTION: ProviderOption = {
+const _freeProviderOption = (t: TFunction): ProviderOption => ({
   value: 'free',
-  label: 'Free — included, no key required',
+  label: t('shared.byok.freeLabel', 'Free — included, no key required'),
   placeholder: '',
-  hint: 'Runs on the server-hosted free models. No API key required.',
+  hint: '',
   expectedPrefix: '',
-};
-
-/**
- * 'local' sends the user's own base URL, which the BACKEND must reach — so it
- * only works when the WME backend runs locally. A short note is shown under
- * the dropdown. On the hosted deploy the backend rejects it (see
- * BESSER_LLM_ALLOW_CUSTOM_BASE_URL) — it degrades to a clear error.
- */
-const LOCAL_BACKEND_NOTE: Partial<Record<LlmProvider, string>> = {
-  local: 'The BESSER backend opens this URL, not your browser — so run the full WME locally, on the same machine/network as your model server.',
-};
+});
 
 /**
  * pia/gateway/local are OpenAI-compatible endpoints with no server-side default
@@ -260,8 +265,6 @@ export const CUSTOM_MODEL_VALUE = '__custom__';
 // provider. This is the DEFAULT selection so nothing specific is pre-chosen.
 export const DEFAULT_MODEL_VALUE = '';
 
-const CUSTOM_MODEL_PRESET: ModelPreset = { value: CUSTOM_MODEL_VALUE, label: 'Custom model ID…' };
-
 // The model lists come from the server's model catalog (GET /spec-driven/config
 // → providers). These are the last resort when it cannot be read: vendors keep
 // "Recommended default" and Custom, local keeps one real model to preselect.
@@ -281,7 +284,8 @@ const FALLBACK_MODEL_PRESETS: Record<LlmProvider, readonly ModelPreset[]> = {
 type ModelPresets = Record<LlmProvider, readonly ModelPreset[]>;
 
 /** Each provider's model choices: the catalog's when it lists the provider. */
-function _modelPresets(catalog: readonly SpecDrivenCatalogProvider[]): ModelPresets {
+function _modelPresets(catalog: readonly SpecDrivenCatalogProvider[], t: TFunction): ModelPresets {
+  const custom: ModelPreset = { value: CUSTOM_MODEL_VALUE, label: t('shared.byok.modelCustom', 'Custom model ID…') };
   const presets: ModelPresets = { ...FALLBACK_MODEL_PRESETS };
   for (const entry of catalog) {
     if (entry.id in presets && entry.id !== 'free') {
@@ -291,7 +295,7 @@ function _modelPresets(catalog: readonly SpecDrivenCatalogProvider[]): ModelPres
     }
   }
   for (const provider of Object.keys(presets) as LlmProvider[]) {
-    if (provider !== 'free') presets[provider] = [...presets[provider], CUSTOM_MODEL_PRESET];
+    if (provider !== 'free') presets[provider] = [...presets[provider], custom];
   }
   return presets;
 }
@@ -300,8 +304,9 @@ function _modelPresets(catalog: readonly SpecDrivenCatalogProvider[]): ModelPres
  * The providers to offer: the catalog's, in its order and with its wording;
  * the built-in vendors when there is no catalog. 'local' needs a local backend.
  */
-function _providerOptions(catalog: readonly SpecDrivenCatalogProvider[]): ProviderOption[] {
-  const builtIn = new Map(PROVIDER_OPTIONS.map((p) => [p.value, p]));
+function _providerOptions(catalog: readonly SpecDrivenCatalogProvider[], t: TFunction): ProviderOption[] {
+  const builtInOptions = _builtInOptions(t);
+  const builtIn = new Map(builtInOptions.map((p) => [p.value, p]));
   const options: ProviderOption[] = catalog.length
     ? catalog.flatMap((entry) => {
         const known = builtIn.get(entry.id as LlmProvider);
@@ -313,18 +318,19 @@ function _providerOptions(catalog: readonly SpecDrivenCatalogProvider[]): Provid
           expectedPrefix: entry.key_prefix ?? known.expectedPrefix,
         }];
       })
-    : PROVIDER_OPTIONS.filter((p) => p.value !== 'pia' && p.value !== 'gateway');
+    : builtInOptions.filter((p) => p.value !== 'pia' && p.value !== 'gateway');
   return _isLocalDeployment() ? options : options.filter((p) => p.value !== 'local');
 }
 
-const CUSTOM_MODEL_PLACEHOLDER: Record<LlmProvider, string> = {
-  anthropic: 'e.g. claude-opus-4-8',
-  openai: 'e.g. gpt-4.1',
-  mistral: 'e.g. mistral-medium-latest',
-  nebius: 'e.g. Qwen/Qwen3-235B-A22B-Instruct-2507',
-  pia: 'e.g. claude-opus-4-8',
-  gateway: 'e.g. vendor/model-name',
-  local: 'e.g. qwen2.5-coder:14b',
+/** Example id shown in the custom model field. */
+const CUSTOM_MODEL_EXAMPLE: Record<LlmProvider, string> = {
+  anthropic: 'claude-opus-4-8',
+  openai: 'gpt-4.1',
+  mistral: 'mistral-medium-latest',
+  nebius: 'Qwen/Qwen3-235B-A22B-Instruct-2507',
+  pia: 'claude-opus-4-8',
+  gateway: 'vendor/model-name',
+  local: 'qwen2.5-coder:14b',
   free: '',
 } as const;
 
@@ -359,11 +365,6 @@ function _classifyStoredModel(
   return { choice: CUSTOM_MODEL_VALUE, custom: stored };
 }
 
-const DEFAULT_PRIVACY_COPY =
-  'Your key stays in this browser tab only and is used to power your modeling ' +
-  'assistant and the Spec-Driven generator with your own model. It is never ' +
-  'stored on our servers and it is cleared when you close the tab.';
-
 /** Infer the provider from the key prefix; null when ambiguous. */
 function _inferProviderFromKey(trimmedKey: string): LlmProvider | null {
   if (!trimmedKey) return null;
@@ -375,9 +376,10 @@ function _inferProviderFromKey(trimmedKey: string): LlmProvider | null {
 function _providerLabel(
   provider: LlmProvider | null,
   options: readonly ProviderOption[],
+  t: TFunction,
 ): string {
   const found = options.find((p) => p.value === provider);
-  return found ? found.label : 'the other provider';
+  return found ? found.label : t('shared.byok.otherProvider', 'the other provider');
 }
 
 /** The places that open the key dialog. */
@@ -445,20 +447,20 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   const [catalog, setCatalog] = useState<readonly SpecDrivenCatalogProvider[]>(
     () => peekSpecDrivenConfig()?.providers ?? [],
   );
-  const modelPresets = useMemo(() => _modelPresets(catalog), [catalog]);
-  const providerOptions = useMemo(() => _providerOptions(catalog), [catalog]);
+  const modelPresets = useMemo(() => _modelPresets(catalog, t), [catalog, t]);
+  const providerOptions = useMemo(() => _providerOptions(catalog, t), [catalog, t]);
 
   // The keyless Free tier is offered first whenever the backend advertises it.
   const visibleProviderOptions = useMemo(
-    () => (freeTier.available ? [FREE_PROVIDER_OPTION, ...providerOptions] : providerOptions),
-    [freeTier.available, providerOptions],
+    () => (freeTier.available ? [_freeProviderOption(t), ...providerOptions] : providerOptions),
+    [freeTier.available, providerOptions, t],
   );
 
   // Provider, model and base URL from the stored key, for the providers this
   // catalog offers.
   const applyStoredSelection = (providers: readonly SpecDrivenCatalogProvider[]) => {
-    const offered = _providerOptions(providers);
-    const presets = _modelPresets(providers);
+    const offered = _providerOptions(providers, t);
+    const presets = _modelPresets(providers, t);
     const stored = readLlmKey();
     let nextProvider = preferProvider ?? stored?.provider ?? 'anthropic';
     // A stored provider this server does not offer (a pia key on a server
@@ -589,9 +591,9 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   const selectedProvider = useMemo(
     () =>
       providerOptions.find((p) => p.value === provider) ??
-      PROVIDER_OPTIONS.find((p) => p.value === provider) ??
+      _builtInOptions(t).find((p) => p.value === provider) ??
       PROVIDER_OPTIONS[0],
-    [provider, providerOptions],
+    [provider, providerOptions, t],
   );
 
   const formatLooksWrong =
@@ -713,7 +715,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
       const chosenFree = freeModels.find((m) => m.id === freeModelChoice);
       toast.success(
         t('shared.byok.toast.freeSelected', {
-          model: chosenFree ? freeModelLabel(chosenFree) : t('shared.byok.toast.freeDefaultModel'),
+          model: chosenFree ? freeModelLabel(chosenFree, t) : t('shared.byok.toast.freeDefaultModel'),
         }),
       );
       onSaved?.({
@@ -727,21 +729,23 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     if (providerMismatch) {
       track('llm_key_save_failed', { reason: 'provider_mismatch', provider });
       setSaveError(
-        `This key looks like ${_providerLabel(inferredProvider, providerOptions)} but the ` +
-          `Provider is set to ${selectedProvider.label}. Change one so they ` +
-          `match, or paste a different key.`,
+        t(
+          'shared.byok.error.mismatch',
+          'This key looks like {{detected}} but the Provider is set to {{selected}}. Change one so they match, or paste a different key.',
+          { detected: _providerLabel(inferredProvider, providerOptions, t), selected: selectedProvider.label },
+        ),
       );
       return;
     }
     if (modelMissing) {
       track('llm_key_save_failed', { reason: 'custom_model_empty', provider });
-      setSaveError('Custom model ID is empty — pick a preset or type a model name.');
+      setSaveError(t('shared.byok.error.customEmpty', 'Custom model ID is empty — pick a preset or type a model name.'));
       return;
     }
     if (modelFormatInvalid) {
       track('llm_key_save_failed', { reason: 'custom_model_invalid', provider });
       setSaveError(
-        'Model ID may only contain letters, digits, dashes, dots, underscores, or slashes.',
+        t('shared.byok.error.customInvalid', 'Model ID may only contain letters, digits, dashes, dots, underscores, or slashes.'),
       );
       return;
     }
@@ -752,12 +756,12 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
       effectiveBaseUrl = baseUrl.trim();
       if (!effectiveBaseUrl) {
         track('llm_key_save_failed', { reason: 'local_url_invalid', provider });
-        setSaveError('Enter your local server URL, e.g. http://localhost:11434/v1');
+        setSaveError(t('shared.byok.error.localUrlMissing', 'Enter your local server URL, e.g. {{url}}', { url: DEFAULT_LOCAL_BASE_URL }));
         return;
       }
       if (!/^https?:\/\//i.test(effectiveBaseUrl)) {
         track('llm_key_save_failed', { reason: 'local_url_invalid', provider });
-        setSaveError('Local server URL must start with http:// or https://');
+        setSaveError(t('shared.byok.error.localUrlScheme', 'Local server URL must start with http:// or https://'));
         return;
       }
     }
@@ -765,8 +769,10 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     if (!saved) {
       track('llm_key_save_failed', { reason: 'storage', provider });
       setSaveError(
-        'Could not store the key in this browser tab (sessionStorage is unavailable). ' +
-          'Try enabling site storage or use a different browser.',
+        t(
+          'shared.byok.error.storage',
+          'Could not store the key in this browser tab (sessionStorage is unavailable). Try enabling site storage or use a different browser.',
+        ),
       );
       return;
     }
@@ -839,9 +845,16 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
           <DialogDescription>
             {description ?? (
               <>
-                Bring your own Anthropic, OpenAI, Mistral, or Nebius key to power the
-                modeling assistant and the Spec-Driven generator with your own
-                model and avoid shared rate limits. <strong>{DEFAULT_PRIVACY_COPY}</strong>
+                {t(
+                  'shared.byok.description',
+                  'Bring your own Anthropic, OpenAI, Mistral, or Nebius key to power the modeling assistant and the Spec-Driven generator with your own model and avoid shared rate limits.',
+                )}{' '}
+                <strong>
+                  {t(
+                    'shared.byok.privacy',
+                    'Your key stays in this browser tab only and is used to power your modeling assistant and the Spec-Driven generator with your own model. It is never stored on our servers and it is cleared when you close the tab.',
+                  )}
+                </strong>
               </>
             )}
           </DialogDescription>
@@ -849,7 +862,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
 
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="llm-key-provider">Provider</Label>
+            <Label htmlFor="llm-key-provider">{t('shared.byok.provider', 'Provider')}</Label>
             <select
               id="llm-key-provider"
               value={provider}
@@ -867,17 +880,26 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
               inferredProvider === provider &&
               typedKey.length > 0 &&
               !_isCustomEndpoint(provider) && (
-                <p className="text-xs text-muted-foreground">Provider auto-selected from the key prefix.</p>
+                <p className="text-xs text-muted-foreground">
+                  {t('shared.byok.providerAutoSelected', 'Provider auto-selected from the key prefix.')}
+                </p>
               )}
             {isFreeProvider && (
               <p className="text-xs text-muted-foreground">
-                No API key required — runs on the server-hosted free models.
-                Applies to the Spec-Driven generator; quality is lower than the
-                paid providers.
+                {t(
+                  'shared.byok.freeNote',
+                  'No API key required — runs on the server-hosted free models. Applies to the Spec-Driven generator; quality is lower than the paid providers.',
+                )}
               </p>
             )}
-            {LOCAL_BACKEND_NOTE[provider] && (
-              <p className="text-xs text-warning">{LOCAL_BACKEND_NOTE[provider]}</p>
+            {/* The backend opens the URL, so 'local' needs a local backend; a hosted one rejects it. */}
+            {provider === 'local' && (
+              <p className="text-xs text-warning">
+                {t(
+                  'shared.byok.localNote',
+                  'The BESSER backend opens this URL, not your browser — so run the full WME locally, on the same machine/network as your model server.',
+                )}
+              </p>
             )}
           </div>
 
@@ -889,8 +911,8 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
               writes the same stored choice as the Spec-Driven run dialog. */}
           {isFreeProvider && freeModels.length > 1 && (
             <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium leading-none">Model</legend>
-              <div className="space-y-1" role="radiogroup" aria-label="Free model">
+              <legend className="text-sm font-medium leading-none">{t('shared.byok.freeModelLegend', 'Model')}</legend>
+              <div className="space-y-1" role="radiogroup" aria-label={t('shared.byok.freeModel', 'Free model')}>
                 {freeModels.map((m) => (
                   <label
                     key={m.id}
@@ -904,21 +926,22 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                       onChange={() => setFreeModelChoice(m.id)}
                       className="accent-current"
                     />
-                    <span>{freeModelLabel(m)}</span>
+                    <span>{freeModelLabel(m, t)}</span>
                   </label>
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                Every option is free. The self-hosted model runs on BESSER
-                infrastructure; if it is unavailable your run reports an error
-                instead of switching models.
+                {t(
+                  'shared.byok.freeModelNote',
+                  'Every option is free. The self-hosted model runs on BESSER infrastructure; if it is unavailable your run reports an error instead of switching models.',
+                )}
               </p>
             </fieldset>
           )}
 
           {provider === 'local' && (
             <div className="space-y-1.5">
-              <Label htmlFor="llm-key-base-url">Local server URL</Label>
+              <Label htmlFor="llm-key-base-url">{t('shared.byok.localUrl', 'Local server URL')}</Label>
               <Input
                 id="llm-key-base-url"
                 type="text"
@@ -932,15 +955,19 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                 spellCheck={false}
               />
               <p className="text-xs text-muted-foreground">
-                Your OpenAI-compatible endpoint. For Ollama use{' '}
-                <code>{DEFAULT_LOCAL_BASE_URL}</code>.
+                <Trans
+                  i18nKey="shared.byok.localUrlHint"
+                  defaults="Your OpenAI-compatible endpoint. For Ollama use <code>{{url}}</code>."
+                  values={{ url: DEFAULT_LOCAL_BASE_URL }}
+                  components={{ code: <code /> }}
+                />
               </p>
             </div>
           )}
 
           {!isFreeProvider && (
           <div className="space-y-1.5">
-            <Label htmlFor="llm-key-api-key">API Key</Label>
+            <Label htmlFor="llm-key-api-key">{t('shared.byok.apiKey', 'API Key')}</Label>
             <SecretInput
               id="llm-key-api-key"
               value={apiKey}
@@ -962,19 +989,25 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
             <p className="text-xs text-muted-foreground">{selectedProvider.hint}</p>
             {providerMismatch && (
               <p id="llm-key-mismatch" role="alert" className="text-xs font-medium text-destructive">
-                This key looks like a {_providerLabel(inferredProvider, providerOptions)} key, but Provider is set to{' '}
-                {selectedProvider.label}. Change one so they match — otherwise the API will reject the key.
+                {t(
+                  'shared.byok.keyMismatch',
+                  'This key looks like a {{detected}} key, but Provider is set to {{selected}}. Change one so they match — otherwise the API will reject the key.',
+                  { detected: _providerLabel(inferredProvider, providerOptions, t), selected: selectedProvider.label },
+                )}
               </p>
             )}
             {keepsStoredKey && (
               <p className="text-xs text-muted-foreground">
-                Your saved key is kept. Leave this empty to change only the model.
+                {t('shared.byok.keyKept', 'Your saved key is kept. Leave this empty to change only the model.')}
               </p>
             )}
             {!providerMismatch && formatLooksWrong && (
               <p className="text-xs text-warning">
-                That doesn&rsquo;t look like a {selectedProvider.label} key, but the prefix is unusual enough
-                that we can&rsquo;t tell for sure. Save will still proceed.
+                {t(
+                  'shared.byok.keyUnusual',
+                  'That doesn’t look like a {{provider}} key, but the prefix is unusual enough that we can’t tell for sure. Save will still proceed.',
+                  { provider: selectedProvider.label },
+                )}
               </p>
             )}
             {saveError && (
@@ -987,7 +1020,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
 
           {!isFreeProvider && (
           <div className="space-y-1.5">
-            <Label htmlFor="llm-key-model">Model (optional)</Label>
+            <Label htmlFor="llm-key-model">{t('shared.byok.model', 'Model (optional)')}</Label>
             <select
               id="llm-key-model"
               value={modelChoice}
@@ -1002,7 +1035,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
               }}
               className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
             >
-              <option value={DEFAULT_MODEL_VALUE}>Recommended default</option>
+              <option value={DEFAULT_MODEL_VALUE}>{t('shared.byok.modelRecommended', 'Recommended default')}</option>
               {modelPresets[provider].map((p) => (
                 <option key={p.value} value={p.value}>
                   {p.label}
@@ -1018,16 +1051,16 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                   setCustomModel(e.target.value);
                   setSaveError(null);
                 }}
-                placeholder={CUSTOM_MODEL_PLACEHOLDER[provider]}
+                placeholder={t('shared.byok.modelExample', 'e.g. {{example}}', { example: CUSTOM_MODEL_EXAMPLE[provider] })}
                 autoComplete="off"
                 spellCheck={false}
               />
             )}
             <p className="text-xs text-muted-foreground">
-              Each option is labelled with its trade-off: “most capable” models give the
-              best results but cost more and run slower, while “fast &amp; cheap” models are
-              quicker and lower-cost. Leave on “Recommended default” to let the backend pick a
-              sensible default for your provider, or choose Custom for any model ID your account can access.
+              {t(
+                'shared.byok.modelHelp',
+                'Each option is labelled with its trade-off: “most capable” models give the best results but cost more and run slower, while “fast & cheap” models are quicker and lower-cost. Leave on “Recommended default” to let the backend pick a sensible default for your provider, or choose Custom for any model ID your account can access.',
+              )}
             </p>
           </div>
           )}
@@ -1040,7 +1073,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                 aria-expanded={budgetOpen}
                 className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-foreground hover:bg-muted/50"
               >
-                Spec-Driven Agent settings
+                {t('shared.byok.budget.title', 'Spec-Driven Agent settings')}
                 <ChevronDown
                   className={`size-4 transition-transform ${budgetOpen ? 'rotate-180' : ''}`}
                 />
@@ -1048,12 +1081,14 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
               {budgetOpen && (
                 <div className="space-y-3 border-t border-border px-3 py-3">
                   <p className="text-xs text-muted-foreground">
-                    Limits for a single Spec-Driven generation run (billed to your key). The server
-                    enforces these caps too.
+                    {t(
+                      'shared.byok.budget.intro',
+                      'Limits for a single Spec-Driven generation run (billed to your key). The server enforces these caps too.',
+                    )}
                   </p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="llm-budget-cost">Max spend / run (USD)</Label>
+                      <Label htmlFor="llm-budget-cost">{t('shared.byok.budget.cost', 'Max spend / run (USD)')}</Label>
                       <Input
                         id="llm-budget-cost"
                         type="number"
@@ -1065,7 +1100,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="llm-budget-runtime">Max time / run (min)</Label>
+                      <Label htmlFor="llm-budget-runtime">{t('shared.byok.budget.runtime', 'Max time / run (min)')}</Label>
                       <Input
                         id="llm-budget-runtime"
                         type="number"
@@ -1078,7 +1113,10 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Up to ${budgetBounds.maxCostUsd} and {budgetBounds.maxRuntimeMin} min per run.
+                    {t('shared.byok.budget.limit', 'Up to ${{cost}} and {{minutes}} min per run.', {
+                      cost: budgetBounds.maxCostUsd,
+                      minutes: budgetBounds.maxRuntimeMin,
+                    })}
                   </p>
                 </div>
               )}
@@ -1091,18 +1129,18 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
               onClick={handleRemove}
               className="text-xs text-muted-foreground underline hover:text-foreground"
             >
-              Remove key
+              {t('shared.byok.removeKey', 'Remove key')}
             </button>
           )}
           {removePending && (
             <p role="status" className="text-xs text-muted-foreground">
-              Your key will be removed when you save.{' '}
+              {t('shared.byok.removePending', 'Your key will be removed when you save.')}{' '}
               <button
                 type="button"
                 onClick={() => setRemovePending(false)}
                 className="font-medium text-foreground underline"
               >
-                Undo
+                {t('shared.byok.undo', 'Undo')}
               </button>
             </p>
           )}
@@ -1110,14 +1148,14 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             onClick={handleSave}
             disabled={!canSave}
             className="bg-brand text-brand-foreground hover:bg-brand-dark"
           >
-            {saveLabel ?? 'Save'}
+            {saveLabel ?? t('common.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

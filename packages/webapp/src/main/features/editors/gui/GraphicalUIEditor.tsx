@@ -8,8 +8,8 @@ import { GuiEmptyState, pluralize } from './GuiEmptyState';
 import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
-import { registerAllComponents } from './registerAllComponents';
+import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
+import { CANVAS_FRAME_CONTENT, registerAllComponents } from './registerAllComponents';
 import { ensureDesignSystemStyles } from './designSystem';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
@@ -540,6 +540,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     canvas: {
       styles: ['/fonts/design-fonts.css'],
       scripts: [],
+      frameContent: CANVAS_FRAME_CONTENT,
     },
 
     // Translate GrapesJS's built-in UI chrome. `en` is the default; `lb` uses our
@@ -1058,7 +1059,7 @@ function createModalContent(downloadBtn: string, content: string, textareaId: st
   return `
     <div style="padding: 20px;">
       ${downloadBtn}
-      <textarea id="${textareaId}" style="width:100%; height: 450px; font-family: 'Courier New', monospace; font-size: 12px; padding: 15px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--muted)); color: hsl(var(--foreground));">${content}</textarea>
+      <textarea id="${textareaId}" style="width:100%; height: 450px; font-family: 'Courier New', monospace; font-size: 12px; padding: 15px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--muted)); color: hsl(var(--foreground));">${escapeHtml(content)}</textarea>
     </div>
   `;
 }
@@ -1295,7 +1296,7 @@ const generationFailureReason = (error: unknown): string =>
  * Auto-generate GUI pages and components from the class diagram.
  * Resolves to the number of pages created.
  */
-async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> {
+export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> {
   // Get class diagram model for validation
   const project = ProjectStorageRepository.getCurrentProject();
   if (!project) {
@@ -1315,7 +1316,7 @@ async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> 
     // Show errors in a custom modal
     const modal = editor.Modal;
     const errorList = (result.errors && result.errors.length > 0)
-      ? result.errors.map((e: string) => `<li style='margin-bottom:8px;'>${e}</li>`).join('')
+      ? result.errors.map((e: string) => `<li style='margin-bottom:8px;'>${escapeHtml(e)}</li>`).join('')
       : `<li>${i18n.t('editors.gui.unknownError')}</li>`;
     const modalContent = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
