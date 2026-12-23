@@ -3548,7 +3548,6 @@
       },
       "emptyPageTitle": "¿Vaciar la página «{{page}}»?",
       "emptyPageDescription": "Se elimina todo lo que hay en esta página. Tus otras páginas, colores y estilos se conservan. Puedes deshacerlo.",
-      "autoGenerateReplace": "Se eliminan todas las páginas actuales y se crean un menú y una página por clase, con una tabla de sus registros y botones para sus métodos.\n\nEsta acción no se puede deshacer.",
       "images": {
         "tooLarge": "«{{name}}» es demasiado grande para el proyecto. Elige una imagen más pequeña.",
         "unreadable": "No se pudo leer «{{name}}» como imagen."

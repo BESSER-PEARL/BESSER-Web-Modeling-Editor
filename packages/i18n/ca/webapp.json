@@ -3548,7 +3548,6 @@
       },
       "emptyPageTitle": "Vols buidar la pàgina «{{page}}»?",
       "emptyPageDescription": "S'elimina tot el que hi ha en aquesta pàgina. Les altres pàgines, els colors i els estils es conserven. Ho pots desfer.",
-      "autoGenerateReplace": "S'eliminen totes les pàgines actuals i es creen un menú i una pàgina per classe, amb una taula dels seus registres i botons per als seus mètodes.\n\nAquesta acció no es pot desfer.",
       "images": {
         "tooLarge": "«{{name}}» és massa gran per al projecte. Tria una imatge més petita.",
         "unreadable": "No s'ha pogut llegir «{{name}}» com a imatge."

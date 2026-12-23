@@ -3548,7 +3548,6 @@
       },
       "emptyPageTitle": "Vider la page « {{page}} » ?",
       "emptyPageDescription": "Tout le contenu de cette page est supprimé. Vos autres pages, couleurs et styles restent. Vous pouvez annuler cette action.",
-      "autoGenerateReplace": "Toutes les pages actuelles sont supprimées, puis un menu et une page par classe sont créés, avec un tableau de ses enregistrements et des boutons pour ses méthodes.\n\nCette action est irréversible.",
       "images": {
         "tooLarge": "« {{name}} » est trop volumineuse pour le projet. Choisissez une image plus petite.",
         "unreadable": "« {{name}} » n’a pas pu être lue comme image."

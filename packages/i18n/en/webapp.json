@@ -3548,7 +3548,6 @@
       },
       "emptyPageTitle": "Empty the page “{{page}}”?",
       "emptyPageDescription": "Everything on this page is removed. Your other pages, colors and styles stay. You can undo this.",
-      "autoGenerateReplace": "This removes all pages you have now and creates a menu and one page per class, with a table of its records and buttons for its methods.\n\nThis cannot be undone.",
       "images": {
         "tooLarge": "“{{name}}” is too large to keep in the project. Choose a smaller picture.",
         "unreadable": "“{{name}}” could not be read as a picture."

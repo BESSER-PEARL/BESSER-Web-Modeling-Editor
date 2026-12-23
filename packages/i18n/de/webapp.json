@@ -3548,7 +3548,6 @@
       },
       "emptyPageTitle": "Seite „{{page}}“ leeren?",
       "emptyPageDescription": "Alles auf dieser Seite wird entfernt. Ihre anderen Seiten, Farben und Stile bleiben. Sie können dies rückgängig machen.",
-      "autoGenerateReplace": "Dadurch werden alle jetzigen Seiten entfernt und ein Menü sowie eine Seite pro Klasse erstellt, mit einer Tabelle ihrer Datensätze und Schaltflächen für ihre Methoden.\n\nDies kann nicht rückgängig gemacht werden.",
       "images": {
         "tooLarge": "„{{name}}“ ist zu groß für das Projekt. Wählen Sie ein kleineres Bild.",
         "unreadable": "„{{name}}“ konnte nicht als Bild gelesen werden."

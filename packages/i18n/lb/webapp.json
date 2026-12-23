@@ -3548,7 +3548,6 @@
       },
       "emptyPageTitle": "Säit „{{page}}“ eidelmaachen?",
       "emptyPageDescription": "Alles op dëser Säit gëtt ewechgeholl. Är aner Säiten, Faarwen a Stiler bleiwen. Dir kënnt dat réckgängeg maachen.",
-      "autoGenerateReplace": "Dëst läscht all aktuell Säiten a mécht e Menü an eng Säit pro Klass, mat enger Tabell vun hiren Datesätz a Knäppercher fir hir Methoden.\n\nDat kann net réckgängeg gemaach ginn.",
       "images": {
         "tooLarge": "„{{name}}“ ass ze grouss fir de Projet. Wielt e méi klengt Bild.",
         "unreadable": "„{{name}}“ konnt net als Bild gelies ginn."
