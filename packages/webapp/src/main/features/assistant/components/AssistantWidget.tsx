@@ -30,7 +30,7 @@ import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus, type MessageMeta } from '../hooks/useAssistantLogic';
 import { isAssistantApplicableTo } from '../services/assistantSupport';
 import { useOpenTraceability } from '../../traceability';
-import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, UNDO_GUI_CHIP_ACTION, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
 import { AssistantByokDialog } from './AssistantByokDialog';
 import { GenerationKeyChip } from './GenerationKeyChip';
 import { ChangeTargetChip } from './ChangeTargetChip';
@@ -160,6 +160,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     stopGenerating,
     reportIssue,
     assistantClient,
+    handleUndoGui,
   } = useAssistantLogic({
     isActive: isVisible,
     switchDiagram,
@@ -185,6 +186,10 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // visible — it's a UI-only action, never relayed to the agent.
     if (isReviewSpecAction(action)) {
       setIsVisible(false);
+      return;
+    }
+    if (action.action === UNDO_GUI_CHIP_ACTION) {
+      void handleUndoGui();
       return;
     }
     if (shouldOpenGuiTab(action)) {

@@ -27,6 +27,10 @@ import {
 } from '../../../app/store/workspaceSlice';
 import { popUndo, canUndo, pushUndoSnapshot } from '../services/undoStack';
 import { applyModelToEditor } from '../services/UMLModelingService';
+import {
+  loadIntoGuiEditor, rememberGuiEdit, rememberSentGui, sentGuiOf, takeGuiEdit, waitForGuiEditor,
+} from '../services/guiEditor';
+import { UNDO_GUI_CHIP_ACTION } from './suggestedActionRouting';
 import { freeCanvasSize, fitEditorAroundAssistantPanel, isAssistantPanelOpen } from './panelAwareViewport';
 
 /** User-facing notice for a modification batch that only partly applied. */
@@ -309,6 +313,7 @@ export interface UseModelInjectionReturn {
   handleInjection: (command: InjectionCommand) => Promise<void>;
   ensureTargetDiagramReady: (targetType?: string, targetDiagramId?: string) => Promise<boolean>;
   handleUndo: () => void;
+  handleUndoGui: () => Promise<void>;
   undoAvailable: boolean;
   refreshUndoState: () => void;
 }
@@ -484,6 +489,10 @@ export function useModelInjection({
       let createdTab: { index: number; diagram: ProjectDiagram } | null = null;
       // Read before any tab switch: the class tab the agent's snapshot had active.
       const sourceClassDiagramId = activeClassDiagramId(currentProjectRef.current);
+      const sentGui = targetDiagramType === 'GUINoCodeDiagram' ? sentGuiOf(command.turnId) : undefined;
+      const targetId = command.diagramId ?? sentGui?.diagramId;
+      let guiEditNote = '';
+      let undoesGuiEdit = false;
 
       // New tab: create it, convert systemSpec -> model, write to Redux directly.
       //
@@ -547,14 +556,14 @@ export function useModelInjection({
 
       if (!applied) {
         // The tab was closed, or another project opened, while the answer was on its way.
-        if (command.diagramId && findDiagramIndexById(targetDiagramType, command.diagramId) < 0) {
+        if (targetId && findDiagramIndexById(targetDiagramType, targetId) < 0) {
           throw new TargetDiagramLeftError(
             i18n.t('assistant.errors.targetDiagramGone', {
               defaultValue: 'the diagram this change was for is no longer open, so nothing was changed',
             }),
           );
         }
-        const diagramReady = await ensureTargetDiagramReady(command.diagramType, command.diagramId);
+        const diagramReady = await ensureTargetDiagramReady(command.diagramType, targetId);
         if (!diagramReady) {
           throw new Error(`Could not switch to ${command.diagramType || 'the target diagram'}`);
         }
@@ -882,26 +891,25 @@ export function useModelInjection({
       if (!applied && command.model) {
         const targetDiagramIsGui = targetDiagramType === 'GUINoCodeDiagram';
 
-        if (targetDiagramIsGui && (window as any).__WME_GUI_EDITOR_READY__) {
-          const loadResult = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
-            const timeout = setTimeout(() => {
-              window.removeEventListener('wme:assistant-load-gui-model-done', onDone);
-              resolve({ ok: false, error: 'Timed out waiting for GUI editor' });
-            }, 10_000);
-            const onDone = (event: Event) => {
-              clearTimeout(timeout);
-              window.removeEventListener('wme:assistant-load-gui-model-done', onDone);
-              resolve((event as CustomEvent).detail ?? { ok: false, error: 'No response' });
-            };
-            window.addEventListener('wme:assistant-load-gui-model-done', onDone);
-            window.dispatchEvent(
-              new CustomEvent('wme:assistant-load-gui-model', {
-                detail: { model: command.model },
-              }),
-            );
+        // The tab may just have been opened: an editor still loading would not show a model written to storage.
+        if (targetDiagramIsGui && (await waitForGuiEditor())) {
+          const loadResult = await loadIntoGuiEditor({
+            model: command.model,
+            base: sentGui?.model,
+            changedPages: Array.isArray(command.changedPages) ? command.changedPages : undefined,
           });
           if (!loadResult.ok) {
             throw new Error(loadResult.error || 'Failed to load GUI model into editor');
+          }
+          const diagramId = shownDiagramId('GUINoCodeDiagram');
+          if (diagramId && loadResult.undo) {
+            rememberGuiEdit({ diagramId, turnId: command.turnId, ...loadResult.undo });
+            // A second edit of this turn starts from this answer.
+            if (command.turnId) rememberSentGui(command.turnId, { diagramId, model: command.model });
+            undoesGuiEdit = true;
+          }
+          if (loadResult.keptPages?.length) {
+            guiEditNote = `\n\n${i18n.t('assistant.guiEdit.kept', { pages: loadResult.keptPages.join(', ') })}`;
           }
           applied = true;
         } else {
@@ -956,7 +964,7 @@ export function useModelInjection({
         typeof command.message === 'string' && command.message.trim()
           ? command.message
           : 'Applied assistant model update.';
-      const injMsg = toKitMessage('assistant', infoMessage, {
+      const injMsg = toKitMessage('assistant', infoMessage + guiEditNote, {
         injectionType: command.action,
       });
       setMessages((prev) => [...prev, injMsg]);
@@ -967,6 +975,16 @@ export function useModelInjection({
         'injection',
         `Applied to ${diagramLabel}`,
       );
+      if (undoesGuiEdit) {
+        const undoChip = { label: i18n.t('assistant.guiEdit.undo'), prompt: '', action: UNDO_GUI_CHIP_ACTION };
+        setMessageMeta((prev) => ({
+          ...prev,
+          [injMsg.id]: {
+            ...prev[injMsg.id],
+            suggestedActions: [...(prev[injMsg.id]?.suggestedActions ?? []), undoChip],
+          },
+        }));
+      }
 
       // Show timing summary after injection
       if (injectionTiming || totalTiming) {
@@ -1028,8 +1046,25 @@ export function useModelInjection({
     refreshUndoState();
   }, [editor, dispatch, setMessages]);
 
+  /** Undo the assistant's last edit of the GUI; what the user did since stays. */
+  const handleUndoGui = async () => {
+    const edit = takeGuiEdit();
+    let text = i18n.t('assistant.guiEdit.undoGone');
+    if (edit && (await ensureTargetDiagramReady('GUINoCodeDiagram', edit.diagramId)) && (await waitForGuiEditor())) {
+      const result = await loadIntoGuiEditor({ model: edit.model, base: edit.base, source: 'user' });
+      if (result.ok) {
+        text = i18n.t('assistant.guiEdit.undone');
+        if (result.keptPages?.length) {
+          text += `\n\n${i18n.t('assistant.guiEdit.undoKept', { pages: result.keptPages.join(', ') })}`;
+        }
+      }
+    }
+    setMessages((prev) => [...prev, toKitMessage('assistant', text)]);
+  };
+
   return {
     handleInjection,
+    handleUndoGui,
     ensureTargetDiagramReady,
     handleUndo,
     undoAvailable,

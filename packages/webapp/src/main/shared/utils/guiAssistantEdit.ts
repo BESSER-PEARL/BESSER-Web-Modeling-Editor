@@ -1,0 +1,161 @@
+/**
+ * Put a GUI the assistant edited into the GUI the user has now.
+ *
+ * The assistant answers with the whole GUI it was sent (`base`), changed. What the user did while it answered is
+ * in `live`, so only what the assistant changed since `base` is taken over: pages, page order, style rules (per
+ * property) and the other keys of the project data. Undoing an edit is the same merge with the two sides swapped.
+ */
+import type { GrapesJSProjectData } from '../types/project';
+
+type Page = { id?: string; name?: string } & Record<string, unknown>;
+type Rule = { style?: Record<string, unknown> } & Record<string, unknown>;
+
+export interface GuiEdit {
+  /** The GUI as the assistant answered it. */
+  reply: GrapesJSProjectData;
+  /** The GUI the assistant was sent; unknown for a request of an earlier browser session. */
+  base?: GrapesJSProjectData;
+  live: GrapesJSProjectData;
+  /** The pages the assistant says it changed; an older agent does not say. */
+  changedPages?: string[];
+  /** Whether the user left a page as it was in `base`; compares the two when not given. */
+  isUntouched?: (live: Page, base: Page) => boolean;
+  /** Pages that keep the user's version. */
+  keep?: string[];
+}
+
+export interface MergedGui {
+  model: GrapesJSProjectData;
+  /** The pages taken from the reply. */
+  changed: string[];
+  /** The pages both sides changed, which the reply replaces unless `keep` names them. */
+  clashes: Array<{ id: string; name: string }>;
+}
+
+function sorted(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([key, item]) => [key, sorted(item)]),
+  );
+}
+
+/** Whether two parts of a GUI are the same JSON, whatever the order of their keys. */
+export const sameGuiPart = (a: unknown, b: unknown): boolean =>
+  a === b || JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+
+/** An older agent rewrites this attribute on every table, also on the pages it was not asked about. */
+const withoutMethodButtons = (page: Page): Page =>
+  JSON.parse(JSON.stringify(page, (key, value) => (key === 'data-method-buttons' ? undefined : value)));
+
+const pageId = (page: Page): string => String(page.id ?? page.name ?? '');
+
+/** A style rule by selector, media and state; the second rule of the same key is another one. */
+function rulesByKey(rules: Rule[]): Map<string, Rule> {
+  const byKey = new Map<string, Rule>();
+  for (const rule of rules) {
+    // The editor saves a class selector as its name, the assistant as `{name}`.
+    const selectors = (Array.isArray(rule.selectors) ? rule.selectors : []).map((selector: unknown) =>
+      typeof selector === 'string' ? selector.replace(/^\./, '') : (selector as { name?: string })?.name ?? selector);
+    const key = JSON.stringify(sorted({ ...rule, style: undefined, selectors }));
+    let nth = 0;
+    while (byKey.has(`${key}#${nth}`)) nth += 1;
+    byKey.set(`${key}#${nth}`, rule);
+  }
+  return byKey;
+}
+
+/** The live rule with the properties the assistant changed. */
+function mergeRule(live: Rule, base: Rule, reply: Rule): Rule {
+  const style = { ...live.style };
+  const [before, after] = [base.style ?? {}, reply.style ?? {}];
+  for (const property of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (before[property] === after[property]) continue;
+    delete style[property]; // set again at the end, so it wins over the longhands the editor saves
+    if (property in after) style[property] = after[property];
+  }
+  return { ...live, style };
+}
+
+function mergeStyles(live: Rule[], base: Rule[], reply: Rule[]): Rule[] {
+  const [liveRules, baseRules, replyRules] = [live, base, reply].map(rulesByKey);
+  const merged: Rule[] = [];
+  for (const [key, rule] of replyRules) {
+    const [mine, before] = [liveRules.get(key), baseRules.get(key)];
+    if (mine && before) merged.push(mergeRule(mine, before, rule));
+    else if (mine || !before || !sameGuiPart(before.style, rule.style)) merged.push(rule);
+  }
+  for (const [key, rule] of liveRules) {
+    if (!replyRules.has(key) && !baseRules.has(key)) merged.push(rule);
+  }
+  return merged;
+}
+
+export function mergeGuiEdit({
+  reply, base, live, changedPages, isUntouched = sameGuiPart, keep = [],
+}: GuiEdit): MergedGui {
+  const byId = (model?: GrapesJSProjectData) => new Map((model?.pages ?? []).map((page: Page) => [pageId(page), page]));
+  const [replyPages, livePages, basePages] = [byId(reply), byId(live), byId(base)];
+
+  const changed: string[] = [];
+  const clashes: MergedGui['clashes'] = [];
+  const pages: Page[] = [];
+  const editedByUser = (id: string) => {
+    const [mine, before] = [livePages.get(id), basePages.get(id)];
+    return Boolean(mine && before && !isUntouched(mine, before));
+  };
+  const take = (id: string, page: Page | undefined) => {
+    const mine = livePages.get(id);
+    if (mine && editedByUser(id)) {
+      clashes.push({ id, name: String(mine.name ?? id) });
+      if (keep.includes(id)) {
+        pages.push(mine);
+        return;
+      }
+    }
+    changed.push(id);
+    if (page) pages.push(page);
+  };
+
+  for (const [id, page] of replyPages) {
+    const [mine, before] = [livePages.get(id), basePages.get(id)];
+    if (before && !mine) continue; // the user deleted it meanwhile
+    const isChanged = !mine || !before
+      ? !mine || !changedPages || changedPages.includes(id)
+      : changedPages
+        ? changedPages.includes(id)
+        : !sameGuiPart(withoutMethodButtons(before), withoutMethodButtons(page));
+    if (isChanged) take(id, page);
+    else pages.push(mine!);
+  }
+  // Pages the user has and the reply does not: added meanwhile, or removed by the assistant.
+  for (const [id, page] of livePages) {
+    if (replyPages.has(id)) continue;
+    if (basePages.has(id)) take(id, undefined);
+    else if (base) pages.push(page);
+  }
+
+  // The page order is the user's, unless the assistant changed it.
+  const order = (model?: GrapesJSProjectData) => (model?.pages ?? []).map(pageId);
+  const common = (ids: string[], other: Map<string, Page>) => ids.filter((id) => other.has(id));
+  if (base && sameGuiPart(common(order(base), replyPages), common(order(reply), basePages))) {
+    const at = new Map(order(live).map((id, index) => [id, index]));
+    const known = pages.filter((page) => at.has(pageId(page))).sort((a, b) => at.get(pageId(a))! - at.get(pageId(b))!);
+    pages.forEach((page, index) => {
+      if (at.has(pageId(page))) pages[index] = known.shift()!;
+    });
+  }
+
+  const model = { ...live } as GrapesJSProjectData & Record<string, unknown>;
+  const [from, to] = [base as Record<string, unknown> | undefined, reply as unknown as Record<string, unknown>];
+  for (const key of new Set([...Object.keys(from ?? {}), ...Object.keys(to)])) {
+    if (key === 'pages' || key === 'styles' || (from && sameGuiPart(from[key], to[key]))) continue;
+    if (key in to) model[key] = to[key];
+    else delete model[key];
+  }
+  model.pages = pages;
+  model.styles = base ? mergeStyles(live.styles ?? [], base.styles ?? [], reply.styles ?? []) : reply.styles;
+  return { model, changed, clashes };
+}

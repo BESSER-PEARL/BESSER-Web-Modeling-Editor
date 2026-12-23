@@ -20,6 +20,8 @@ import { validateDiagram } from '../../../shared/services/validation/validateDia
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
+import { mergeGuiEdit, sameGuiPart } from '../../../shared/utils/guiAssistantEdit';
+import { setGuiFocusReader } from '../../../shared/services/guiFocus';
 import { buildDefaultScreens } from './defaultScreens';
 import { appDisplayName } from './utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
@@ -60,6 +62,19 @@ function applyVariantFieldsToSerializedPages(
     console.warn('[GraphicalUIEditor] Failed to persist variant fields:', err);
   }
   return grapesData;
+}
+
+/** The whole GUI as the editor would save it now. */
+const currentGui = (editor: Editor): GrapesJSProjectData =>
+  applyVariantFieldsToSerializedPages(editor, normalizeToGrapesJSProjectData(editor.getProjectData()));
+
+/** The open page and the place of the selected element in it. */
+function readFocus(editor: Editor) {
+  const pageName = editor.Pages.getSelected()?.getName();
+  if (!pageName) return null;
+  const path: number[] = [];
+  for (let element = editor.getSelected(); element?.parent(); element = element.parent()) path.unshift(element.index());
+  return { pageName, path };
 }
 
 export const GraphicalUIEditor: React.FC = () => {
@@ -152,13 +167,50 @@ export const GraphicalUIEditor: React.FC = () => {
         }
       };
 
+      // The GUI last loaded, as it was stored and as the editor writes it back, which is not the same JSON.
+      let loaded: { stored: GrapesJSProjectData; written: GrapesJSProjectData } | null = null;
+      editor.onReady(() => {
+        if (isGrapesJSProjectData(mountDiagram?.model)) loaded = { stored: mountDiagram.model, written: currentGui(editor) };
+      });
+      const isUntouched = (live: any, sent: any): boolean => {
+        if (sameGuiPart(live, sent)) return true;
+        const pageOf = (gui?: GrapesJSProjectData) => gui?.pages.find((page: any) => page.id === live.id);
+        return Boolean(loaded) && sameGuiPart(pageOf(loaded!.stored), sent) && sameGuiPart(pageOf(loaded!.written), live);
+      };
+
       const handleAssistantLoadModel = async (event: Event) => {
         try {
           const detail = (event as CustomEvent).detail;
-          const model = detail?.model;
-          if (!model || !isGrapesJSProjectData(model)) {
+          const reply = detail?.model;
+          if (!reply || !isGrapesJSProjectData(reply)) {
             throw new Error('Invalid GrapesJS model data');
           }
+          // A load still under way would replace the model put here.
+          await new Promise<void>((resolve) => editor.onReady(() => resolve()));
+          // Text being typed is in the model only once its editing ends.
+          await (editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined)?.disableEditing?.();
+
+          const live = currentGui(editor);
+          const edit = { reply, base: detail.base, live, changedPages: detail.changedPages, isUntouched };
+          let merged = mergeGuiEdit(edit);
+          const clashes = merged.clashes;
+          let keptPages: string[] = [];
+          if (clashes.length > 0) {
+            detail.onAsk?.();
+            const pages = clashes.map((page) => page.name).join(', ');
+            const replace = await globalConfirm({
+              title: i18n.t('assistant.guiEdit.clashTitle'),
+              description: i18n.t('assistant.guiEdit.clashDescription', { pages }),
+              confirmLabel: i18n.t('assistant.guiEdit.clashReplace'),
+              cancelLabel: i18n.t('assistant.guiEdit.clashKeep'),
+            });
+            if (!replace) {
+              merged = mergeGuiEdit({ ...edit, keep: clashes.map((page) => page.id) });
+              keptPages = clashes.map((page) => page.name);
+            }
+          }
+          const model = merged.model;
+          const selectedId = String(editor.Pages.getSelected()?.getId() ?? '');
 
           // GrapesJS only allows double-click text editing when a component has
           // BOTH type:'text' AND editable:true. Models loaded via loadProjectData
@@ -179,7 +231,16 @@ export const GraphicalUIEditor: React.FC = () => {
           }
 
           // Load the new project data into the live editor
-          editor.loadProjectData(model);
+          editor.loadProjectData(structuredClone(model));
+          loaded = { stored: model, written: currentGui(editor) };
+
+          // Show the change: the open page when it is part of it, else the first page that is.
+          const wanted = [
+            ...(merged.changed.length === 0 || merged.changed.includes(selectedId) ? [selectedId] : []),
+            ...merged.changed,
+            selectedId,
+          ].find((id) => editor.Pages.get(id));
+          if (wanted) editor.Pages.select(wanted);
 
           // The undo stack now spans two unrelated documents — Ctrl+Z would
           // walk back into a mix of the old and new pages. Programmatic loads
@@ -202,13 +263,13 @@ export const GraphicalUIEditor: React.FC = () => {
                 model: normalized,
                 lastUpdate: new Date().toISOString(),
               });
-              guiTraceRecorderOf(editor).recordLoaded(project, currentGuiDiagram, 'assistant');
+              guiTraceRecorderOf(editor).recordLoaded(project, currentGuiDiagram, detail.source ?? 'assistant');
             }
           }
 
           window.dispatchEvent(
             new CustomEvent('wme:assistant-load-gui-model-done', {
-              detail: { ok: true },
+              detail: { ok: true, keptPages, undo: { model: live, base: model } },
             }),
           );
         } catch (error) {
@@ -262,6 +323,7 @@ export const GraphicalUIEditor: React.FC = () => {
         }
       };
 
+      setGuiFocusReader(() => readFocus(editor));
       window.addEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
       window.addEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
       window.addEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
@@ -346,6 +408,7 @@ export const GraphicalUIEditor: React.FC = () => {
         // Call cleanup function
         if (cleanup) cleanup();
 
+        setGuiFocusReader(null);
         window.removeEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
         window.removeEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
         window.removeEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
@@ -520,6 +583,8 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     fromElement: false,
     telemetry: false,
     components: '', // Empty initially - pages will load default content
+    // A closed question shows its answer in the canvas, or it could not be edited.
+    canvasCss: 'details::details-content { content-visibility: visible; }',
 
     // Load the design typefaces (Inter + Fraunces, shipped same-origin in
     // /public/fonts) into the canvas iframe — the CSP blocks external font

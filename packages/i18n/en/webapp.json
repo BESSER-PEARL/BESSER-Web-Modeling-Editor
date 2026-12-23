@@ -1441,6 +1441,17 @@
     }
   },
   "assistant": {
+    "guiEdit": {
+      "undo": "Undo this change",
+      "undone": "Undone. The screens are as they were before the assistant's change.",
+      "undoGone": "There is no assistant change left to undo.",
+      "undoKept": "{{pages}} stays as it is, because you changed it since.",
+      "clashTitle": "You changed this page too",
+      "clashDescription": "While the assistant was working, you changed {{pages}}. Which version do you want to keep?",
+      "clashReplace": "Use the new version",
+      "clashKeep": "Keep mine",
+      "kept": "{{pages}} keeps your own version, so this change is not on it."
+    },
     "import": {
       "titleImage": "Import Class Diagram from Image",
       "titleKg": "Import Class Diagram from Knowledge Graph",

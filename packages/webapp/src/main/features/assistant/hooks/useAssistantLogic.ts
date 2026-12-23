@@ -82,7 +82,11 @@ import {
   type InjectionCommand,
   formatErrorForUser,
 } from '../services';
-import { isUMLModel, type AssistantTurnUsage, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
+import {
+  getActiveDiagram, isGrapesJSProjectData, isUMLModel,
+  type AssistantTurnUsage, type BesserProject, type ProjectDiagram, type SupportedDiagramType,
+} from '../../../shared/types/project';
+import { readGuiFocus } from '../../../shared/services/guiFocus';
 import {
   endAssistantConversation,
   expectAssistantRequirements,
@@ -101,6 +105,7 @@ import { readChangeTarget } from '../services/changeTarget';
 import { useWebSocketConnection, type ConnectionStatus } from './useWebSocketConnection';
 import { useStreamingResponse, startTimer, stopTimer } from './useStreamingResponse';
 import { useModelInjection } from './useModelInjection';
+import { rememberSentGui, waitForGuiEditor } from '../services/guiEditor';
 import {
   useSpecDrivenTrigger,
   openByokDialog,
@@ -268,6 +273,8 @@ export interface UseAssistantLogicReturn {
   reportIssue: () => Promise<void>;
   /** Undo the last assistant-driven model change using the undo stack. */
   handleUndo: () => void;
+  /** Undo the last edit of the GUI by the assistant (the chip under its reply). */
+  handleUndoGui: () => Promise<void>;
   /** Whether an undo action is available. */
   canUndo: boolean;
 
@@ -904,6 +911,19 @@ export function useAssistantLogic({
     return editorRef.current?.getSelectedElements() ?? [];
   }
 
+  /** The GUI editor saves two seconds after an edit; a request carries what is on screen now. */
+  function saveOpenGui() {
+    if (currentDiagramTypeRef.current === 'GUINoCodeDiagram') {
+      window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation'));
+    }
+  }
+
+  /** Keep the GUI a request carried: its answer is merged with what the user does until it comes. */
+  function rememberGuiOf(project: BesserProject | undefined, turnId: string | null) {
+    const gui = project && getActiveDiagram(project, 'GUINoCodeDiagram');
+    if (gui && isGrapesJSProjectData(gui.model)) rememberSentGui(turnId, { diagramId: gui.id, model: gui.model });
+  }
+
   /** The context a send passes as its override: without the digest, which the client's provider builds once, from the
    *  message being sent (also when a queued message is sent later); an override's digest would replace it. */
   function workspaceContextWithoutDigest() {
@@ -951,6 +971,7 @@ export function useAssistantLogic({
       traceabilityEnabled: isTraceabilityEnabled(project),
       ...readGenerationContext(project?.id),
       changeTarget: readChangeTarget(project)?.target,
+      guiFocus: (activeType === 'GUINoCodeDiagram' && readGuiFocus()) || undefined,
     };
   }
 
@@ -1384,19 +1405,7 @@ export function useAssistantLogic({
         setMessages((prev) => [...prev, toKitMessage('assistant', t('assistant.errors.guiSwitchFailed'))]);
         return;
       }
-      const editorReady = await new Promise<boolean>((resolve) => {
-        if ((window as any).__WME_GUI_EDITOR_READY__) { resolve(true); return; }
-        const timeout = setTimeout(() => {
-          window.removeEventListener('wme:gui-editor-ready', onReady);
-          resolve((window as any).__WME_GUI_EDITOR_READY__ === true);
-        }, 8000);
-        const onReady = () => {
-          clearTimeout(timeout);
-          window.removeEventListener('wme:gui-editor-ready', onReady);
-          resolve(true);
-        };
-        window.addEventListener('wme:gui-editor-ready', onReady);
-      });
+      const editorReady = await waitForGuiEditor();
       if (!editorReady) {
         setMessages((prev) => [...prev, toKitMessage('assistant', t('assistant.errors.guiNotReady'))]);
         return;
@@ -1707,12 +1716,14 @@ export function useAssistantLogic({
         }
       }
 
+      saveOpenGui();
       const context = workspaceContextWithoutDigest();
       const modelSnapshot = modelingServiceRef.current?.getCurrentModel() || context.activeModel;
       startTimer('response', 'Agent response time');
       startTimer('total', 'Total round-trip (response + render)');
       const sendResult = assistantClient.sendMessage(messageText, context.activeDiagramType, context, attachments, surface);
       if (sendResult !== 'error') {
+        rememberGuiOf(context.projectSnapshot, sendResult === 'sent' ? assistantClient.turnId : null);
         void recordAssistantRequest(currentProjectRef.current, displayText);
         markMessageSent();
       }
@@ -1793,6 +1804,7 @@ export function useAssistantLogic({
       voicePlaceholderIdRef.current = voicePlaceholder.id;
       setMessages((prev) => [...prev, voicePlaceholder]);
 
+      saveOpenGui();
       const context = workspaceContextWithoutDigest();
       const mimeType = audioBlob.type || 'audio/wav';
       const sendResult = assistantClient.sendVoiceMessage(
@@ -1802,7 +1814,10 @@ export function useAssistantLogic({
         context,
         surface,
       );
-      if (sendResult !== 'error') markMessageSent();
+      if (sendResult !== 'error') {
+        rememberGuiOf(context.projectSnapshot, null);
+        markMessageSent();
+      }
       track('assistant_message', {
         input: 'voice',
         send_result: sendResult,
@@ -2167,6 +2182,7 @@ export function useAssistantLogic({
     requestNewChat,
     reportIssue,
     handleUndo: injection.handleUndo,
+    handleUndoGui: injection.handleUndoGui,
     canUndo: injection.undoAvailable,
     assistantClient,
   };
