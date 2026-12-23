@@ -121,9 +121,10 @@ export function createConditionEditor({ classId, value = '', onChange }: Conditi
         changed();
         render();
       });
-      const comparesDates = isTemporal(field?.type);
+      const isTime = /^time$/i.test(field?.type ?? '');
+      const wording = isTime ? 'timeOperators' : isTemporal(field?.type) ? 'dateOperators' : 'operators';
       const operator = select(
-        operatorsFor(field).map((op) => ({ value: op, label: t(`${comparesDates ? 'dateOperators' : 'operators'}.${OPERATOR_KEYS[op]}`) })),
+        operatorsFor(field).map((op) => ({ value: op, label: t(`${wording}.${OPERATOR_KEYS[op]}`) })),
         row.op,
         t('comparison'),
       );

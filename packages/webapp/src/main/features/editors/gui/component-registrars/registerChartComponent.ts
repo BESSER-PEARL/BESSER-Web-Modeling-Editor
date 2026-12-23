@@ -205,7 +205,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
 
   // The chart with sample values under the real labels, and what it is connected to.
   const renderChart = (attrs: Record<string, any>, config: ChartConfig) => {
-    const { series, caption } = previewSeries(parseSeries(attrs['series'] || '[]'));
+    const { series, caption } = previewSeries(parseSeries(attrs['series'] || '[]'), attrs['aggregation']);
     return React.createElement('div', { style: { position: 'relative' } },
       React.createElement(config.component, { ...buildChartProps(attrs, config), series }),
       React.createElement(PreviewCaption, { text: caption }));

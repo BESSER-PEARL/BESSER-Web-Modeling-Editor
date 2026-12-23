@@ -15,7 +15,7 @@ const node = (id: string, name: string, attributes: unknown[], stereotype?: stri
 const SHOP = {
   version: '4.0.0', type: 'ClassDiagram',
   nodes: [
-    node('cls-Record', 'Record', [attribute('created', 'date')]),
+    node('cls-Record', 'Record', [attribute('created', 'date'), attribute('opens', 'time')]),
     node('cls-Order', 'Order', [attribute('status', 'OrderStatus'), attribute('total', 'float'), attribute('paid', 'bool'), attribute('note', 'str')]),
     node('cls-Customer', 'Customer', [attribute('full_name', 'str')]),
     node('enum-Status', 'OrderStatus', [{ id: 'l1', name: 'Open' }, { id: 'l2', name: 'InProgress' }], 'Enumeration'),
@@ -81,7 +81,7 @@ describe('the rows', () => {
   it('build a condition from the attributes of the class, with the values of an enumeration as a list', () => {
     const { el, onChange, change, options } = setUp();
     el.querySelector<HTMLButtonElement>('.condition-add')!.click();
-    expect(options(0)).toEqual(['Choose an attribute', 'Status', 'Total', 'Paid', 'Note', 'Created', 'Customer › Full name']);
+    expect(options(0)).toEqual(['Choose an attribute', 'Status', 'Total', 'Paid', 'Note', 'Created', 'Opens', 'Customer › Full name']);
     change(0, 'status');
     expect(options(1)).toEqual(['is', 'is not']);
     expect(options(2)).toEqual(['Choose a value', 'Open', 'In progress']);
@@ -99,6 +99,12 @@ describe('the rows', () => {
     expect(fields()[2]).toMatchObject({ type: 'date', value: '2026-01-02' });
     expect(options(1)).toContain('is on or after');
     expect(fields()[5]).toMatchObject({ type: 'number', value: '5' });
+  });
+
+  it('name the comparisons of a time by the clock, not by the day', () => {
+    const { fields, options } = setUp("opens >= '09:00'");
+    expect(fields()[2]).toMatchObject({ type: 'time', value: '09:00' });
+    expect(options(1)).toEqual(['is', 'is not', 'is after', 'is at or after', 'is before', 'is at or before']);
   });
 
   it('show an attribute the class does not have, and can remove it', () => {

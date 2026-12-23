@@ -3475,11 +3475,20 @@
           "atLeast": "ass vun … un",
           "less": "ass virum",
           "atMost": "ass bis"
+        },
+        "timeOperators": {
+          "is": "ass",
+          "isNot": "ass net",
+          "more": "ass no",
+          "atLeast": "ass vun … un",
+          "less": "ass virum",
+          "atMost": "ass bis"
         }
       },
       "numberOfRecords": "Unzuel vun den Datesätz",
       "preview": {
         "sample": "Beispilldaten",
+        "category": "Kategorie",
         "notConnected": "Net mat Daten verbonnen",
         "fieldOf": "{{aggregation}} vun {{field}}",
         "by": "no {{label}}",

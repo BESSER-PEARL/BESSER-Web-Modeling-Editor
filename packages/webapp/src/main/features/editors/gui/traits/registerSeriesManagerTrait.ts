@@ -15,6 +15,7 @@ type GrapesJSEditor = any;
 type GrapesJSComponent = {
   getAttributes: () => Record<string, any>;
   addAttributes: (attrs: Record<string, any>) => void;
+  renderReactChart?: () => void;
 };
 
 export interface SeriesItem {
@@ -207,10 +208,10 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             input.style.overflow = 'hidden';
             input.style.textOverflow = 'ellipsis';
             input.style.whiteSpace = 'nowrap';
-            input.style.border = '1.5px solid #3182ce';
+            input.style.border = '1.5px solid hsl(var(--border))';
             input.style.borderRadius = '4px';
             input.style.padding = '2px 6px';
-            input.style.background = '#fff';
+            input.style.background = 'hsl(var(--background))';
             input.style.margin = '0';
             input.style.minWidth = '60px';
             input.style.maxWidth = '100%';
@@ -348,8 +349,9 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             value: s.filter,
             onChange: (filter) => {
               if (filter) s.filter = filter; else delete s.filter;
-              // Without a render, which would close the row being filled in.
+              // Without a render of the settings, which would close the row being filled in.
               persistSeries(true);
+              component.renderReactChart?.();
             },
           });
 
@@ -412,7 +414,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             colorBox.style.display = 'inline-block';
             colorBox.style.width = '28px';
             colorBox.style.height = '28px';
-            colorBox.style.border = '1.5px solid #3182ce';
+            colorBox.style.border = '1.5px solid hsl(var(--border))';
             colorBox.style.borderRadius = '4px';
             colorBox.style.cursor = 'pointer';
             colorBox.style.verticalAlign = 'middle';
@@ -440,8 +442,8 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
               popover.style.position = 'absolute';
               popover.style.zIndex = String(Z_INDEX.DROPDOWN);
               popover.style.bottom = '38px';
-              popover.style.background = '#fff';
-              popover.style.border = '1.5px solid #3182ce';
+              popover.style.background = 'hsl(var(--popover))';
+              popover.style.border = '1.5px solid hsl(var(--border))';
               popover.style.borderRadius = '8px';
               popover.style.boxShadow = '0 2px 8px rgba(0,0,0,0.12)';
               popover.style.padding = '8px';

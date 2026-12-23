@@ -3475,11 +3475,20 @@
           "atLeast": "est à partir de",
           "less": "est avant",
           "atMost": "est jusqu’à"
+        },
+        "timeOperators": {
+          "is": "est",
+          "isNot": "n’est pas",
+          "more": "est après",
+          "atLeast": "est à partir de",
+          "less": "est avant",
+          "atMost": "est jusqu’à"
         }
       },
       "numberOfRecords": "Nombre d'enregistrements",
       "preview": {
         "sample": "Données d'exemple",
+        "category": "Catégorie",
         "notConnected": "Non relié à des données",
         "fieldOf": "{{aggregation}} de {{field}}",
         "by": "par {{label}}",
