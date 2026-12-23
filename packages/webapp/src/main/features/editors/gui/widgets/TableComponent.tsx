@@ -149,7 +149,7 @@ export const TableComponent: React.FC<TableComponentProps> = ({
                 }}
               >
                 {shownColumns.map((column, columnIndex) => (
-                  <td key={columnIndex} style={{ padding: '10px 12px', overflowWrap: 'anywhere' }}>
+                  <td key={columnIndex} style={{ padding: '10px 12px' }}>
                     {row ? row[column.field ?? ''] ?? '' : <SampleValue column={column} index={index} currency={currency} />}
                   </td>
                 ))}

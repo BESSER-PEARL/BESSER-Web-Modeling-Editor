@@ -347,6 +347,8 @@ describe('the previews', () => {
     expect(cells).toEqual(['€12.50', 'Planned', 'Yes', 'Note 1']);
     expect(screen.getByText(/The app shows your records: Visit/)).toBeTruthy();
     expect(screen.getByText('Search')).toBeTruthy();
+    // The app breaks no word inside a cell either: a wide table scrolls
+    screen.getAllByRole('cell').forEach((cell) => expect(cell.style.overflowWrap).toBe(''));
   });
 
   it('ask for a class only while none is chosen', () => {
