@@ -100,7 +100,7 @@ export function addMissingFields(form: Component): Component[] {
 function offerMessage(form: Component): void {
   const stays = !form.get('success-screen');
   if (stays === Boolean(form.getTrait('success-message'))) return;
-  if (stays) form.addTrait({ type: 'text', name: 'success-message', label: t('message'), placeholder: t('messageExample'), changeProp: true });
+  if (stays) form.addTrait([{ type: 'text', name: 'success-message', label: t('message'), placeholder: t('messageExample'), changeProp: true }]);
   else form.removeTrait('success-message');
 }
 
