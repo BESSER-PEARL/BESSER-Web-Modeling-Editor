@@ -513,8 +513,9 @@ export class BPMNDiagramModifier implements DiagramModifier {
     const target = this.resolveNode(model, m.changes.target);
     // Unchanged without both ends: `applyChange` tells whether an earlier change removed the flow.
     if (!source || !target) return model;
-    const doomed = ModifierHelpers.edges(model).find((e) => e.source === source.id && e.target === target.id);
-    if (!doomed) throw new Error(`No flow from '${source.data.name}' to '${target.data.name}'.`);
+    const flows = ModifierHelpers.edges(model).filter((e) => e.source === source.id && e.target === target.id);
+    if (flows.length === 0) throw new Error(`No flow from '${source.data.name}' to '${target.data.name}'.`);
+    const doomed = ModifierHelpers.pickLabelled(flows, source, target, m.changes.label);
     mm.edges = mm.edges.filter((e: BesserEdge) => e !== doomed);
     return model;
   }

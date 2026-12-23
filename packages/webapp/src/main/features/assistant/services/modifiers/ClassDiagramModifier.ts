@@ -618,25 +618,13 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (target.relationshipId) {
       matchedEdge = edges.find((e) => e.id === target.relationshipId);
     }
-    if (!matchedEdge && target.relationshipName) {
-      const normalized = target.relationshipName.trim().toLowerCase();
-      matchedEdge = edges.find((e) => {
-        const name = (e.data as any)?.name;
-        return typeof name === 'string' && name.trim().toLowerCase() === normalized;
-      });
-    }
     if (!matchedEdge) {
-      const sourceClassName = changes.sourceClass || target.sourceClass || target.className;
-      const targetClassName = changes.targetClass || target.targetClass;
-      if (sourceClassName && targetClassName) {
-        const src = this.findClassNode(model, sourceClassName);
-        const tgt = this.findClassNode(model, targetClassName);
-        if (src && tgt) {
-          matchedEdge = edges.find((e) =>
-            (e.source === src.id && e.target === tgt.id) || (e.source === tgt.id && e.target === src.id),
-          );
-        }
-      }
+      matchedEdge = this.findRelationship(
+        model,
+        changes.sourceClass || target.sourceClass || target.className,
+        changes.targetClass || target.targetClass,
+        target.relationshipName,
+      );
     }
 
     if (!matchedEdge) {
@@ -686,7 +674,10 @@ export class ClassDiagramModifier implements DiagramModifier {
       const resolvedRelId =
         relationshipId && edgeList.some((e) => e.id === relationshipId)
           ? relationshipId
-          : this.findRelationshipIdByEndpoints(model, endpoints.source, endpoints.target);
+          : this.findRelationship(
+              // An arrow label ("Book → BookCopy") gives the ends, not a name.
+              model, endpoints.source, endpoints.target, modification.target.sourceClass ? relationshipName : null,
+            )?.id;
       if (resolvedRelId) {
         m.edges = edgeList.filter((e) => e.id !== resolvedRelId);
       } else {
@@ -736,11 +727,11 @@ export class ClassDiagramModifier implements DiagramModifier {
     }
 
     // Remove relationship
-    // Remove relationship: by id, else the first edge with that name (develop)
+    // Remove relationship: by id, else the one with that name
     if (relationshipId || relationshipName) {
       const edgeList: BesserEdge[] = m.edges ?? [];
       const byId = relationshipId ? edgeList.find((e) => e.id === relationshipId) : undefined;
-      const doomed = byId ?? (relationshipName ? edgeList.find((e) => (e.data as any)?.name === relationshipName) : undefined);
+      const doomed = byId ?? this.findRelationship(model, null, null, relationshipName);
       if (doomed) m.edges = edgeList.filter((e) => e !== doomed);
       return model;
     }
@@ -1306,28 +1297,43 @@ export class ClassDiagramModifier implements DiagramModifier {
   }
 
   /**
-   * Resolve a relationship edge from the names of the classes it connects.
+   * The relationship between two classes, told apart by `name` when there are several, or
+   * the one called `name` when no classes are given. Throws when it stays open which one.
    *
    * Matching by `data.name` alone is not enough: the agent's label is the arrow
    * form ("Book → BookCopy") while the stored name is the role ("copies"), so
    * a name comparison never matches and the caller is left with nothing to do.
    */
-  private findRelationshipIdByEndpoints(
+  private findRelationship(
     model: BESSERModel,
-    sourceName: string,
-    targetName: string,
-  ): string | null {
+    sourceName?: string | null,
+    targetName?: string | null,
+    name?: string | null,
+  ): BesserEdge | undefined {
+    const edges = ModifierHelpers.edges(model);
+    if (!sourceName || !targetName) {
+      const wanted = name?.trim().toLowerCase();
+      const called = wanted ? edges.filter((e) => String(e.data?.name ?? '').trim().toLowerCase() === wanted) : [];
+      if (called.length === 0) return undefined;
+      const className = (id: string) => ModifierHelpers.findNodeById(model, id)?.data.name ?? id;
+      return ModifierHelpers.pickLink(called, {}, null, (e) => [`${name} (${className(e.source)} → ${className(e.target)})`]);
+    }
     const sourceId = this.findClassNode(model, sourceName)?.id;
     const targetId = this.findClassNode(model, targetName)?.id;
-    if (!sourceId || !targetId) return null;
-
-    const edges = ModifierHelpers.edges(model);
-    const direct = edges.find((e) => e.source === sourceId && e.target === targetId);
-    if (direct) return direct.id;
+    if (!sourceId || !targetId) return undefined;
     // An association is drawn one way but reads either way, and the LLM names
     // the endpoints in whichever order it described them.
-    const reverse = edges.find((e) => e.source === targetId && e.target === sourceId);
-    return reverse ? reverse.id : null;
+    const links = edges.filter(
+      (e) => (e.source === sourceId && e.target === targetId) || (e.source === targetId && e.target === sourceId),
+    );
+    if (links.length === 0) return undefined;
+    // Without a name, the only one drawn the way it is described is meant.
+    const drawnSo = links.filter((e) => e.source === sourceId);
+    if (!name && drawnSo.length === 1) return drawnSo[0];
+    return ModifierHelpers.pickLink(links, { source: sourceName, target: targetName }, name, (link) =>
+      // An unnamed one goes by its kind, e.g. "Inheritance".
+      [String(link.data?.name || '') || String(link.type).replace(/^Class/, '')],
+    );
   }
 
   private normalizeAttributeName(label: string): string {

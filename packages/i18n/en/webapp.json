@@ -1898,7 +1898,10 @@
       }
     },
     "edit": {
-      "transitionsRemoved": "Also removed, because their intent is gone: {{transitions}}."
+      "transitionsRemoved": "Also removed, because their intent is gone: {{transitions}}.",
+      "unnamedLink": "(no name)",
+      "severalLinks": "More than one connection fits: {{names}}. Say which one you mean.",
+      "linkNotFound": "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}."
     }
   },
   "deploy": {

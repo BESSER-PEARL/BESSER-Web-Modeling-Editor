@@ -339,10 +339,10 @@ export class ComponentDiagramModifier implements DiagramModifier {
     if (matches.length === 0) {
       throw new Error(`No dependency from '${m.changes.source ?? ''}' to '${m.changes.target ?? ''}' found.`);
     }
-    if (matches.length > 1) {
-      throw new Error('Several Component dependencies match. Specify the dependencyStereotype, relationship id or interface binding.');
-    }
-    model.edges = ModifierHelpers.edges(model).filter((e: BesserEdge) => e.id !== matches[0].id);
+    const doomed = ModifierHelpers.pickLink(matches, m.changes, null, (link) =>
+      link.data?.stereotype ? [String(link.data.stereotype)] : ModifierHelpers.linkNames(link),
+    );
+    model.edges = ModifierHelpers.edges(model).filter((e: BesserEdge) => e.id !== doomed.id);
     return model;
   }
 }

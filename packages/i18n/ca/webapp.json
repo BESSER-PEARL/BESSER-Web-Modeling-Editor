@@ -1898,7 +1898,10 @@
       }
     },
     "edit": {
-      "transitionsRemoved": "També s'han eliminat, perquè la seva intenció ja no existeix: {{transitions}}."
+      "transitionsRemoved": "També s'han eliminat, perquè la seva intenció ja no existeix: {{transitions}}.",
+      "unnamedLink": "(sense nom)",
+      "severalLinks": "Hi ha més d'una connexió que coincideix: {{names}}. Indica quina.",
+      "linkNotFound": "No hi ha cap connexió «{{wanted}}» entre «{{source}}» i «{{target}}», només: {{names}}."
     }
   },
   "deploy": {
