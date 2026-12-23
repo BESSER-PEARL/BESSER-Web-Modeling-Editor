@@ -47,7 +47,7 @@ describe('design tokens', () => {
   it('exist for every colour, size and shadow the code reads', () => {
     const files = (readdirSync(path.join(webapp, 'src'), { recursive: true }) as string[])
       .filter((file) => /\.(css|tsx?)$/.test(file) && !file.includes('__tests__'))
-      .map((file) => read(path.join('src', file)));
+      .map((file) => read(path.join('src', file)).replace(/\/\*[\s\S]*?\*\//g, ''));
     const used = [...files, read('tailwind.config.ts')].flatMap((text) => [
       ...[...text.matchAll(/hsl\(var\((--[\w-]+)/g)].map((m) => m[1]),
       ...[...text.matchAll(/var\((--(?:text|shadow)-[\w-]+)/g)].map((m) => m[1]),
