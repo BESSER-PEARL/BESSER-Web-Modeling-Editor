@@ -33,7 +33,7 @@ The wand in the toolbar, and **Generate from class diagram** on an empty page, c
 
 Parts of a class (composition) and classes that only link two others get no list page unless you tick them: they are shown on the pages of the records they belong to. A link with attributes (the grade of an enrollment) is a row there beside the other record, and has a record page of its own to open and edit it. An abstract class has no records of its own, so its subclasses get the pages.
 
-The pages share a navigation panel that shows the project's name, or the class diagram's title while the project still has its default name. On a phone the panel becomes a header above the content. The pages share one set of ``.screen-*`` class rules for their layout and colours.
+The pages share a navigation panel that shows the project's name, or the class diagram's title while the project still has its default name. On a phone the panel becomes a header above the content, with the links behind a menu button. ``features/editors/gui/navigation/menuButton.ts`` adds the button to every menu of three or more links, also those of templates and of the assistant, in the phone view of the canvas; it is not saved with the page, and the generator adds its own. The pages share one set of ``.screen-*`` class rules for their layout and colours.
 
 What the button does later depends on the pages:
 
@@ -54,6 +54,8 @@ Theme
 The theme is one ``:root`` rule of the GUI's stylesheet with ``--ds-*`` variables (``--ds-primary``, ``--ds-background``, ``--ds-surface``, ``--ds-text``, ``--ds-border``, ``--ds-radius``, ``--ds-font`` and others). The default screens, the ``.ds-*`` classes of assistant-made pages and new buttons read them, and the generated app receives the same rule. ``features/editors/gui/theme/theme.ts`` holds the presets and the font list.
 
 Pages saved before the theme existed repeat its colours as literal values. The first theme change replaces those values in the rules of classes (such as ``.ds-card``), in default screens and buttons that still have their former look, and in the page and menu bar of assistant-made pages, by the variables. Other colours are left alone: a rule of the page's own design that mixes them with the theme's keeps all of its colours, and so does the text in a part that keeps its background.
+
+In a theme with a dark background the menu panel and the heads of tables are dark surfaces (``--ds-nav``, ``--ds-table-head``) with the main colour as accent. A menu or table head whose colour was chosen by hand keeps it.
 
 The Style panel shows a colour that comes from a variable as the colour it has now. It is replaced only when another one is picked.
 
