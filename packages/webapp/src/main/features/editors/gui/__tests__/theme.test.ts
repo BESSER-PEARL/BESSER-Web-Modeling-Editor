@@ -1,10 +1,13 @@
 /** The Theme panel changes one `:root` rule; every page, the default screens and older projects follow it. */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import grapesjs, { type Editor } from 'grapesjs';
 import { DS_BASELINE_CSS } from '../designSystem';
 import { DEFAULT_SCREENS_CSS } from '../defaultScreens';
+import { registerAgentComponent } from '../component-registrars/registerAgentComponent';
+import { registerLayoutComponents } from '../component-registrars/registerLayoutComponents';
+import formerStyles from './former_project_styles.json';
 import {
-  DEFAULT_TOKENS, THEME_PRESETS, applyTheme, contrast, readTheme, tokensForBackground, tokensForPrimary,
+  DEFAULT_TOKENS, THEME_PRESETS, applyTheme, contrast, readTheme, shownTheme, tokensForBackground, tokensForPrimary,
 } from '../theme/theme';
 
 let editor: Editor | null = null;
@@ -99,8 +102,8 @@ describe('projects saved with literal colours', () => {
     expect(styleOf(ed, '.ds-card')).toMatchObject({ 'background-color': 'var(--ds-surface)', color: 'var(--ds-text)' });
     expect(JSON.stringify(styleOf(ed, '.ds-card'))).toContain('var(--ds-border)');
     expect(styleOf(ed, '.ds-btn-primary')).toMatchObject({ background: 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
-    expect(styleOf(ed, '.screen-nav')).toMatchObject({ background: 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
-    expect(styleOf(ed, '#btn').background).toBe('var(--ds-primary)');
+    expect(styleOf(ed, '.screen-nav')).toEqual({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
+    expect(styleOf(ed, '#btn')).toEqual({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
   });
 
   it('keep the colours someone chose', () => {
@@ -116,6 +119,86 @@ describe('projects saved with literal colours', () => {
     expect(styleOf(ed, '.ds-card')['background-color']).toBe('#ffffff');
     expect(styleOf(ed, '.screen-nav').background).toContain('gradient');
   });
+});
+
+/** `former_project_styles.json`: rules as the editor stored them before the theme panel, written by a real browser. */
+describe('a project that the former editor saved', () => {
+  const former = (): Editor => {
+    const ed = editorWith('');
+    ed.loadProjectData({ styles: structuredClone(formerStyles), pages: [{ frames: [{ component: { type: 'wrapper' } }] }] });
+    return ed;
+  };
+
+  it('follows the theme with its menu, pages, titles, cards and buttons', () => {
+    const ed = former();
+    applyTheme(ed, THEME_PRESETS[4].tokens);
+    expect(styleOf(ed, '.screen-nav')).toMatchObject({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
+    expect(JSON.stringify(styleOf(ed, '.screen-nav'))).not.toContain('gradient');
+    expect(styleOf(ed, '.screen-link').color).toBe('var(--ds-on-primary)');
+    expect(styleOf(ed, '.screen-layout')['font-family']).toBe('var(--ds-font)');
+    expect(styleOf(ed, '.screen-content')['background-color']).toBe('var(--ds-background)');
+    expect(styleOf(ed, '.screen-title').color).toBe('var(--ds-text)');
+    expect(styleOf(ed, '.screen-intro').color).toBe('var(--ds-muted)');
+    expect(styleOf(ed, '.ds-card')).toMatchObject({
+      'background-color': 'var(--ds-surface)', 'border-top-color': 'var(--ds-border)', 'border-top-left-radius': 'var(--ds-radius)',
+    });
+    expect(styleOf(ed, '.ds-btn-primary')).toMatchObject({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
+    expect(styleOf(ed, '.ds-hero')['background-image']).toBe('linear-gradient(135deg, var(--ds-primary) 0%, var(--ds-accent) 100%)');
+    expect(styleOf(ed, '.ds-kpi-value')).toMatchObject({ color: 'var(--ds-primary)', 'font-family': 'var(--ds-font-heading)' });
+    expect(styleOf(ed, '#ifdtt')).toMatchObject({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
+  });
+
+  it('shows its own colours in the panel, not those of a theme it does not follow', () => {
+    const ed = former();
+    expect(shownTheme(ed)).toMatchObject({ '--ds-primary': '#4b3c82', '--ds-background': '#f5f5f5', '--ds-text': '#333333' });
+    applyTheme(ed, THEME_PRESETS[0].tokens);
+    expect(shownTheme(ed)).toEqual(THEME_PRESETS[0].tokens);
+  });
+});
+
+it('a page the assistant made follows with its ground and its menu bar', () => {
+  const ed = editorWith(':root { --ds-primary: #9a3412; --ds-surface: #ffffff; --ds-background: #fffaf3; --ds-text: #292017; --ds-border: #eadfce; }');
+  ed.setComponents([
+    {
+      tagName: 'nav', classes: ['assistant-nav-header'], attributes: { id: 'bar' }, style: { 'background-color': '#ffffff', 'border-bottom': '1px solid #eadfce' },
+      components: [{ attributes: { id: 'open' }, style: { color: '#9a3412', 'background-color': 'rgba(154, 52, 18, 0.1)' } }],
+    },
+    { attributes: { id: 'mine' }, style: { 'background-color': '#ffffff' } },
+  ] as any);
+  ed.getWrapper()!.setStyle({ 'background-color': '#fffaf3', color: '#292017' });
+  applyTheme(ed, THEME_PRESETS[4].tokens);
+  const look = (id: string) => ed.Components.getById(id).getStyle();
+  expect(ed.getWrapper()!.getStyle()).toMatchObject({ 'background-color': 'var(--ds-background)', color: 'var(--ds-text)' });
+  expect(look('bar')).toMatchObject({ 'background-color': 'var(--ds-surface)' });
+  expect(JSON.stringify(look('bar'))).toContain('var(--ds-border)');
+  expect(look('open')).toEqual({ color: 'var(--ds-primary)', 'background-color': 'color-mix(in srgb, var(--ds-primary) 10%, transparent)' });
+  expect(look('mine')).toEqual({ 'background-color': '#ffffff' });
+});
+
+// Live: on a cream hero the label of one button became the near-white text of the Night theme.
+it('a rule of a page\'s own design follows as a whole or not at all', () => {
+  const ed = editorWith(`:root { --ds-primary: #9a3412; --ds-on-primary: #ffffff; --ds-surface: #ffffff; --ds-text: #292017; --ds-border: #eadfce; }
+    .offer { background-color: #f3e3cd; color: #292017; }
+    .outline { background-color: transparent; color: #292017; border-color: #292017; }
+    .plan { background-color: #ffffff; color: #292017; }
+    .order { background-color: #9a3412; color: #ffffff; }`);
+  applyTheme(ed, THEME_PRESETS[4].tokens);
+  expect(styleOf(ed, '.offer')).toEqual({ 'background-color': '#f3e3cd', color: '#292017' });
+  expect(styleOf(ed, '.outline').color).toBe('#292017');
+  expect(styleOf(ed, '.plan')).toEqual({ 'background-color': 'var(--ds-surface)', color: 'var(--ds-text)' });
+  expect(styleOf(ed, '.order')).toEqual({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
+});
+
+// Live: the title in a dark band became the dark text of the Forest theme.
+it('a band that keeps its background keeps the text in it', () => {
+  const ed = editorWith(`:root { --ds-surface: #111a2e; --ds-background: #0b1220; --ds-text: #e6edf7; --ds-muted: #8fa3bf; }
+    .topline { background-image: radial-gradient(circle, #17335c 0%, #0f1a30 60%); }
+    .topline p { color: #8fa3bf; }
+    .note { color: #8fa3bf; }`);
+  applyTheme(ed, THEME_PRESETS[1].tokens);
+  expect(styleOf(ed, '.topline').color).toBe('#e6edf7');
+  expect(styleOf(ed, '.topline p').color).toBe('#8fa3bf');
+  expect(styleOf(ed, '.note').color).toBe('var(--ds-muted)');
 });
 
 describe('colours picked by hand stay readable', () => {
@@ -136,7 +219,34 @@ describe('colours picked by hand stay readable', () => {
 
   it.each(THEME_PRESETS)('preset $id', ({ tokens }) => {
     expect(contrast(tokens['--ds-primary'], tokens['--ds-on-primary'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokens['--ds-secondary'], tokens['--ds-on-secondary'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(tokens['--ds-background'], tokens['--ds-text'])).toBeGreaterThanOrEqual(7);
     expect(contrast(tokens['--ds-surface'], tokens['--ds-muted'])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// On the Night theme the chat with an agent was a white box, and so was a card with a header and a footer.
+describe('parts with colours of their own', () => {
+  /** Colours outside a `var(--ds-…, today's colour)`; shadows keep theirs. */
+  const fixedColors = (css: string) => css.replace(/var\([^)]*\)/g, '').match(/#[0-9a-f]{3,6}\b|rgb\([^)]*\)/gi) ?? [];
+
+  it('a card takes them from the theme', () => {
+    const ed = editorWith('');
+    registerLayoutComponents(ed);
+    ed.setComponents([{ type: 'card-component' }] as any);
+    const css: string[] = ed.Css.getAll().map((rule: any) => JSON.stringify({ ...rule.getStyle(), 'box-shadow': '' }));
+    expect(css.length).toBeGreaterThan(2);
+    expect(fixedColors(css.join())).toEqual([]);
+  });
+
+  it('the chat with an agent takes them from the theme', async () => {
+    const ed = editorWith('');
+    registerAgentComponent(ed);
+    const view = ed.Components.getType('agent-component')!.view.prototype;
+    const el = document.createElement('div');
+    const model = { get: () => ({ 'agent-name': 'Helper', 'agent-title': 'Helper' }) };
+    view.onRender.call({}, { el, model });
+    await vi.waitFor(() => expect(el.textContent).toContain('Helper'));
+    expect(fixedColors(el.innerHTML)).toEqual([]);
   });
 });

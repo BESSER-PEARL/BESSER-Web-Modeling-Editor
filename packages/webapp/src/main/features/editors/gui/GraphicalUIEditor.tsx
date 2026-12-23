@@ -20,6 +20,7 @@ import {
   removeHtmlImport,
   setupAutoOpenSettings,
   setupBackgroundColor,
+  setupColorFields,
   setupDialogs,
   setupEmptyPage,
   setupPanelButtons,
@@ -383,7 +384,7 @@ export const GraphicalUIEditor: React.FC = () => {
         deferEmptyCheck();
         if (component) track('editor_action', { editor: 'gui', action: 'block_added', block_id: block?.getId?.() });
       };
-      editor.on('load page:select component:add component:remove', deferEmptyCheck);
+      editor.on('load page:select component:add component:remove undo redo', deferEmptyCheck);
       editor.on('block:drag:start', onBlockDragStart);
       editor.on('block:drag:stop', onBlockDragStop);
       updateEmptyState();
@@ -436,7 +437,7 @@ export const GraphicalUIEditor: React.FC = () => {
         window.removeEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
         window.removeEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
         window.removeEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
-        editor.off('load page:select component:add component:remove', deferEmptyCheck);
+        editor.off('load page:select component:add component:remove undo redo', deferEmptyCheck);
         editor.off('block:drag:start', onBlockDragStart);
         editor.off('block:drag:stop', onBlockDragStop);
         document.body.classList.remove('gui-dragging-block');
@@ -661,6 +662,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     // A function gets no options from `pluginsOpts`, which goes by plugin name: pass them here.
     plugins: [
       panelNames,
+      setupColorFields,
       (ed) => gjsPresetWebpage(ed, { blocks: ['link-block', 'text-basic'], showStylesOnChange: false, useCustomTheme: false }),
       gjsStyleBg as any,
       (ed) => gjsBlocksBasic(ed, { blocks: ['text', 'link', 'image'] }),

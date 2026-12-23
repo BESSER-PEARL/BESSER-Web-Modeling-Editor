@@ -11,7 +11,7 @@ import { registerLayoutComponents } from '../component-registrars/registerLayout
 import { setupLayoutBlocks } from '../setup/setupLayoutBlocks';
 import { setupInputBlocks } from '../setup/setupInputBlocks';
 import { addBlockToPage, arrangePalette } from '../setup/setupPalette';
-import { setupAutoOpenSettings, setupBackgroundColor, setupDialogs, setupEmptyPage, styleSectors } from '../setup/setupPanels';
+import { setupAutoOpenSettings, setupBackgroundColor, setupColorFields, setupDialogs, setupEmptyPage, styleSectors } from '../setup/setupPanels';
 import { pageBehind, setupPreview } from '../setup/setupPreview';
 import { setupButtonText } from '../setup/setupButtonText';
 
@@ -106,6 +106,69 @@ describe('Style panel', () => {
     expect(button.getStyle()['background-image']).toBeUndefined();
     expect(button.getStyle().padding).toBe('4px');
   });
+
+  // Live: the purple menu of an older project stayed purple, because its gradient is in the rule of a class.
+  it('shows it over the gradient of a class too, and clearing the colour brings that back', () => {
+    setupBackgroundColor(editor);
+    editor.setComponents('<nav class="screen-nav"></nav>');
+    editor.Css.addRules('.screen-nav { background-image: linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%); }');
+    const menu = editor.getWrapper()!.components().at(0);
+    editor.StyleManager.select(menu as any);
+    const color = editor.StyleManager.getProperty('decorations', 'background-color')!;
+    color.upValue('#00aa00');
+    expect(menu.getStyle()).toEqual({ 'background-color': '#00aa00', 'background-image': 'none' });
+    color.clear();
+    expect(menu.getStyle()).toEqual({});
+  });
+
+  // Live: opening the picker on a themed colour and leaving it made the element black.
+  describe('a colour of the theme', () => {
+    const field = () => {
+      setupColorFields(editor);
+      editor.Css.addRules(':root { --ds-primary: #1f6b47; }');
+      const button = add({ tagName: 'div', style: { color: 'var(--ds-primary, #2563eb)' } });
+      editor.StyleManager.select(button as any);
+      const property = editor.StyleManager.getProperty('typography', 'color')!;
+      const { view: View } = editor.StyleManager.getType('color') as any;
+      const view = new View({ model: property, config: { ...editor.StyleManager.getConfig(), em: editor.getModel() } });
+      view.render();
+      return { button, view, input: view.el.querySelector('input') as HTMLInputElement };
+    };
+
+    it('is shown as the colour it is now', () => {
+      const { view, input } = field();
+      view.setValue('var(--ds-primary, #2563eb)');
+      expect(input.value).toBe('#1f6b47');
+    });
+
+    it('stays when nothing was picked, and gives way to a picked colour', () => {
+      const { button, view } = field();
+      view.__handleChange('#1f6b47', false);
+      expect(button.getStyle().color).toBe('var(--ds-primary, #2563eb)');
+      view.__handleChange('#cc3300', true);
+      view.__handleChange('var(--ds-primary, #2563eb)', true);
+      view.__handleChange('#1f6b47', false);
+      expect(button.getStyle().color).toBe('var(--ds-primary, #2563eb)');
+      view.__handleChange('#cc3300', true);
+      view.__handleChange('#cc3300', false);
+      expect(button.getStyle().color).toBe('#cc3300');
+    });
+
+    it('is not made black by looking at the picker of an element without a colour', () => {
+      const { button, view, input } = field();
+      button.setStyle({});
+      view.model.clear();
+      view.setValue('');
+      view.__handleChange('#000000', false);
+      expect(button.getStyle()).toEqual({});
+      input.value = 'black';
+      view.__handleChange('#000000', false);
+      expect(button.getStyle().color).toBe('#000000');
+      input.value = '';
+      view.__handleChange('', false);
+      expect(button.getStyle()).toEqual({});
+    });
+  });
 });
 
 describe('side panels', () => {
@@ -194,6 +257,30 @@ describe('Blocks panel', () => {
     addBlockToPage(editor.Blocks.get('divider'), editor);
     expect(editor.getWrapper()!.components().map((c: any) => c.get('tagName'))).toEqual(['p', 'hr', 'p']);
     expect(editor.getSelected()!.get('tagName')).toBe('hr');
+  });
+
+  // Live: Card, Card, Image put the second card into the first and the picture into the second.
+  it('adds blocks clicked one after the other below each other, and into one the user selected', () => {
+    const click = (id: string) => addBlockToPage(editor.Blocks.get(id), editor);
+    click('card');
+    click('card');
+    click('divider');
+    const page = editor.getWrapper()!.components();
+    expect(page.map((c: any) => c.get('tagName') === 'hr' || c.getClasses().includes('ds-card'))).toEqual([true, true, true]);
+    editor.select(page.at(2));
+    editor.select(page.at(1));
+    click('divider');
+    expect(page.at(1).components().last().get('tagName')).toBe('hr');
+  });
+
+  it('adds a field clicked after a new form into the form', async () => {
+    for (const id of ['gui-form', 'gui-input-text', 'gui-input-number']) {
+      addBlockToPage(editor.Blocks.get(id), editor);
+      await pause();
+    }
+    const page = editor.getWrapper()!.components();
+    expect(page).toHaveLength(1);
+    expect(page.at(0).components().map((c: any) => c.get('type') || c.get('tagName'))).toEqual(['gui-input-text', 'gui-input-number', 'button']);
   });
 
   it('adds a block that is made from the class diagram', () => {

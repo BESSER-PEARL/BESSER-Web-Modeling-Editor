@@ -34,18 +34,19 @@ const AgentComponentPreview: React.FC<{
 }) => {
   const containerStyle: React.CSSProperties = {
     minHeight: '400px',
-    border: '1px solid #ddd',
+    border: '1px solid var(--ds-border, #ddd)',
     borderRadius: '8px',
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: '#fff',
+    backgroundColor: 'var(--ds-surface, #fff)',
+    color: 'var(--ds-text, inherit)',
     overflow: 'hidden',
   };
 
   const headerStyle: React.CSSProperties = {
     padding: '15px',
-    borderBottom: '1px solid #ddd',
-    backgroundColor: '#f5f5f5',
+    borderBottom: '1px solid var(--ds-border, #ddd)',
+    backgroundColor: 'var(--ds-background, #f5f5f5)',
     borderRadius: '8px 8px 0 0',
     display: 'flex',
     alignItems: 'center',
@@ -57,7 +58,7 @@ const AgentComponentPreview: React.FC<{
     alignItems: 'center',
     gap: '8px',
     fontSize: '12px',
-    color: '#999',
+    color: 'var(--ds-muted, #999)',
   };
 
   const messagesStyle: React.CSSProperties = {
@@ -67,30 +68,32 @@ const AgentComponentPreview: React.FC<{
     display: 'flex',
     flexDirection: 'column',
     gap: '10px',
-    backgroundColor: '#fafafa',
+    backgroundColor: 'var(--ds-surface, #fafafa)',
     minHeight: '200px',
   };
 
   const inputContainerStyle: React.CSSProperties = {
     padding: '15px',
-    borderTop: '1px solid #ddd',
+    borderTop: '1px solid var(--ds-border, #ddd)',
     display: 'flex',
     gap: '10px',
-    backgroundColor: '#fff',
+    backgroundColor: 'var(--ds-surface, #fff)',
   };
 
   const inputStyle: React.CSSProperties = {
     flex: 1,
     padding: '10px',
-    border: '1px solid #ddd',
+    border: '1px solid var(--ds-border, #ddd)',
     borderRadius: '6px',
     fontSize: '14px',
+    backgroundColor: 'var(--ds-surface, #fff)',
+    color: 'inherit',
   };
 
   const buttonStyle: React.CSSProperties = {
     padding: '10px 20px',
-    backgroundColor: '#007bff',
-    color: '#fff',
+    backgroundColor: 'var(--ds-primary, #007bff)',
+    color: 'var(--ds-on-primary, #fff)',
     border: 'none',
     borderRadius: '6px',
     cursor: 'pointer',
@@ -129,8 +132,8 @@ const AgentComponentPreview: React.FC<{
               borderRadius: '12px',
               maxWidth: '70%',
               alignSelf: 'flex-start',
-              backgroundColor: '#e9ecef',
-              color: '#333',
+              backgroundColor: 'var(--ds-background, #e9ecef)',
+              color: 'var(--ds-text, #333)',
             }}>
               {i18n.t('editors.gui.agentPreview.greeting', { agentName })}
             </div>
@@ -139,8 +142,8 @@ const AgentComponentPreview: React.FC<{
               borderRadius: '12px',
               maxWidth: '70%',
               alignSelf: 'flex-end',
-              backgroundColor: '#007bff',
-              color: '#fff',
+              backgroundColor: 'var(--ds-primary, #007bff)',
+              color: 'var(--ds-on-primary, #fff)',
             }}>
               {i18n.t('editors.gui.agentPreview.previewMessage')}
             </div>
@@ -148,7 +151,7 @@ const AgentComponentPreview: React.FC<{
         ) : (
           <div style={{ 
             textAlign: 'center', 
-            color: '#999', 
+            color: 'var(--ds-muted, #999)', 
             padding: '20px',
             flex: 1,
             display: 'flex',

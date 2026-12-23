@@ -2,6 +2,7 @@
 import type { Component, Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
 import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
+import { resolveTheme, sameColor } from '../theme/theme';
 
 /** Names of the toolbar and side-panel buttons, by button id. GrapesJS shows them as `title`. */
 const buttonNames = () => ({
@@ -148,16 +149,54 @@ export function setupDialogs(editor: Editor): void {
   editor.on('destroy', stop);
 }
 
-/** `background-color` lies under a gradient, so a colour picked in the Style panel would not show: take the gradient off. */
+/**
+ * The colour fields of the Style panel show a colour of the theme as the colour it is now. GrapesJS gave its picker the
+ * text `var(--ds-primary)`, which the picker took for black and wrote to the element when it was closed.
+ * A GrapesJS plugin, so that it is there before the panel is drawn.
+ */
+export function setupColorFields(editor: Editor): void {
+  // GrapesJS keeps its types for all editors of the session
+  const base = (editor.StyleManager.getType('color') as any).view.prototype;
+  if (base.showsTheme) return;
+  // A field can still be drawn after its editor is gone
+  const shown = ({ em }: any, value: string): string => (em?.Editor ? resolveTheme(em.Editor, value) : value);
+  editor.StyleManager.addType('color', {
+    view: {
+      showsTheme: true,
+      setValue(this: any, value?: string) {
+        base.setValue.call(this, value && shown(this, value));
+      },
+      __handleChange(this: any, value: string, partial: boolean) {
+        const current = String(this.model.getValue({ noDefault: true }));
+        const text = this.input.value;
+        if (partial) this.beforePick ??= current;
+        // Nothing picked: closing the picker, or selecting another element, reports the colour on show, and black for none
+        else if (value && this.beforePick === undefined && (sameColor(value, shown(this, current)) || !text || text === 'none')) return;
+        base.__handleChange.call(this, value, partial);
+        const isRestored = !value || value === this.beforePick;
+        if (!partial || isRestored) this.beforePick = undefined;
+        // Esc gives the picker the former value back as it is stored
+        if (partial && isRestored) this.setValue(value);
+      },
+    },
+  });
+}
+
+const hasGradient = ({ background, 'background-image': image }: Record<string, unknown>) => /gradient\(/.test(`${background} ${image}`);
+
+/**
+ * `background-color` lies under a gradient, so a colour picked in the Style panel would not show: take the gradient off,
+ * also one that comes from a class.
+ */
 export function setupBackgroundColor(editor: Editor): void {
   editor.on('style:property:update', ({ property, to, opts }: any) => {
-    if (property.getName() !== 'background-color' || !to?.value || opts?.__up || opts?.__clear) return;
+    if (property.getName() !== 'background-color' || !to || !('value' in to) || opts?.__up) return;
+    const inClass = editor.StyleManager.getSelectedParents().some((rule: any) => hasGradient(rule.getStyle()));
     editor.StyleManager.getSelectedAll().forEach((target: any) => {
-      const style = target.getStyle();
-      const covered = ['background', 'background-image'].filter((name) => /gradient\(/.test(String(style[name] ?? '')));
-      if (!covered.length) return;
-      covered.forEach((name) => delete style[name]);
-      target.setStyle(style);
+      const { background, 'background-image': image, ...rest } = target.getStyle();
+      if (to.value && hasGradient({ background, 'background-image': image })) target.setStyle(inClass ? { ...rest, 'background-image': 'none' } : rest);
+      else if (to.value && inClass && !background && !image) target.addStyle({ 'background-image': 'none' });
+      else if (!to.value && image === 'none') target.setStyle(rest);
     });
   });
 }

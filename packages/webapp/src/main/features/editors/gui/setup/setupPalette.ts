@@ -78,9 +78,13 @@ function mainPart(page: Component): Component | undefined {
   return main;
 }
 
+/** The block just added by a click, while it is still selected. */
+const justAdded = new WeakMap<Editor, Component>();
+
 /**
- * Add a block without dragging: into the selected element, else after it or after the closest parent that takes it, else
- * at the end of the page's content. The new element is selected and scrolled into view.
+ * Add a block without dragging: into the element the user selected, else after it or after the closest parent that takes
+ * it, else at the end of the page's content. Blocks clicked one after the other follow each other: a new one takes
+ * the next in only when it is empty, or a form that gets a field. The new element is selected and scrolled into view.
  */
 export function addBlockToPage(block: Block, editor: Editor): void {
   const made = block.getContent() as any;
@@ -94,7 +98,9 @@ export function addBlockToPage(block: Block, editor: Editor): void {
   let at: number | undefined;
   const selected = editor.getSelected();
   if (selected && selected !== page) {
-    if (accepts(selected)) target = selected;
+    const takesNext = selected !== justAdded.get(editor) || !selected.components().length
+      || (selected.get('tagName') === 'form' && block.getId().startsWith('gui-input-'));
+    if (takesNext && accepts(selected)) target = selected;
     for (let child = selected; !target && child.parent(); child = child.parent()!) {
       const parent = child.parent()!;
       if (accepts(parent, child.index() + 1)) [target, at] = [parent, child.index() + 1];
@@ -106,6 +112,8 @@ export function addBlockToPage(block: Block, editor: Editor): void {
   if (!added) return;
   // Smooth moves the part that scrolls, the content of a default screen included; the other way moves only the window
   editor.select(added, { scroll: { behavior: 'smooth', block: 'center', force: true } } as any);
+  justAdded.set(editor, added);
+  editor.once('component:deselected', () => justAdded.delete(editor));
   if (block.get('activate')) added.trigger('active');
   track('editor_action', { editor: 'gui', action: 'block_added', block_id: block.getId() });
 }

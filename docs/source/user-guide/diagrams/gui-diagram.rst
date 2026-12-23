@@ -43,7 +43,7 @@ The **Map** button next to **Add Page** opens a read-only map of the pages and t
 *   **Style**: Change the colors, font, size and spacing of the selected element. Only that element changes.
 *   **Settings**: Bind the selected element to classes and attributes of your Class Diagram, and set its texts and actions. It opens when you select an element, unless **Style** or **Layers** is open.
 *   **Layers**: See the tree of elements of the page.
-*   **Blocks**: Drag a block onto the page, or click it to add it after the selected element. **Video or web page** shows another page inside yours, such as a video or a booking calendar: paste its address, which must start with ``https://``. A normal YouTube or Vimeo link works too.
+*   **Blocks**: Drag a block onto the page, or click it to add it after the selected element. A block goes into a section, column or card that you select first. **Video or web page** shows another page inside yours, such as a video or a booking calendar: paste its address, which must start with ``https://``. A normal YouTube or Vimeo link works too.
 *   **Pages**: Add, open, rename and delete pages.
 *   **Theme**: Set the look of all pages at once: five ready-made themes, the main color, the background, the font and the corners. A color you gave one element stays.
 
