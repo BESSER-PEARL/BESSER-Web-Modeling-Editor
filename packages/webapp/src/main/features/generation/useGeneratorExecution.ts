@@ -50,8 +50,6 @@ import {
 } from './hooks/useGenerateCode';
 import type { GenerationResult } from './types';
 import type { QualityCheckResult } from '../../shared/types/quality-check';
-import { checkGuiModel } from '../editors/gui/utils/checkGuiModel';
-import { problemText } from '../editors/gui/utils/problemText';
 import { useDeployLocally } from './hooks/useDeployLocally';
 import { GrapesJSProjectData, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
 import type { BesserProject, ProjectDiagram } from '../../shared/types/project';
@@ -80,7 +78,7 @@ import {
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
-import { isPlainOrAbstractClassNode } from '../editors';
+import { checkGuiModel, isPlainOrAbstractClassNode, problemText } from '../editors';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
