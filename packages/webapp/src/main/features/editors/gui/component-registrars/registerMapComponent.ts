@@ -1,8 +1,5 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-// Vite hands the bundled stylesheet over as a plain string, so the canvas can be
-// styled from the build output instead of a runtime CDN request.
-import leafletCss from 'leaflet/dist/leaflet.css?inline';
 import { MapConfig } from '../configs/mapConfig';
 import { getElementNameById } from '../diagram-helpers';
 import registerLayerManagerTrait, { parseLayers } from '../traits/registerLayerManagerTrait';
@@ -10,22 +7,6 @@ import { unmountReactRootLater } from './unmountReactRootLater';
 
 /** Zoom level used when the `map-zoom` attribute is missing or unparseable. */
 const DEFAULT_ZOOM = 12;
-
-/**
- * GrapesJS renders its canvas inside an <iframe>, so CSS bundled by Vite for the
- * parent frame is NOT automatically available inside the canvas. Leaflet relies on
- * its CSS for tile / control / marker positioning, so we inject the bundled
- * stylesheet text once into the iframe document as a <style> element.  The id
- * guard prevents double-injection.
- */
-function ensureLeafletCssInFrame(el: HTMLElement): void {
-  const frameDoc = el.ownerDocument;
-  if (!frameDoc || frameDoc.getElementById('leaflet-css-injected')) return;
-  const style = frameDoc.createElement('style');
-  style.id = 'leaflet-css-injected';
-  style.textContent = leafletCss;
-  (frameDoc.head || frameDoc.body || frameDoc.documentElement)?.appendChild(style);
-}
 
 /**
  * Read a numeric attribute, falling back only when it is genuinely unusable.
@@ -143,7 +124,6 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
         const view = this.getView();
         if (view && view.el) {
           const container = view.el;
-          ensureLeafletCssInFrame(container);
           if (!view.__reactRoot) {
             container.innerHTML = '';
             view.__reactRoot = ReactDOM.createRoot(container);
@@ -157,7 +137,6 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
 
     view: {
       onRender({ el, model }: any) {
-        ensureLeafletCssInFrame(el);
         const attrs = model.get('attributes') || {};
         if (!(this as any).__reactRoot) {
           (this as any).__reactRoot = ReactDOM.createRoot(el);

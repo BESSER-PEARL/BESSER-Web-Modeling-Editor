@@ -12,6 +12,7 @@
   text-align: center;
 }
 
+.gjs-trt-trait.gjs-trt-trait--layer-manager,
 .gjs-trt-trait.gjs-trt-trait--series-manager {
   padding: 0 !important;
 }

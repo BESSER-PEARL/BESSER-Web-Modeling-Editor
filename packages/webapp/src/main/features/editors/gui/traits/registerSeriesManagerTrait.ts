@@ -152,9 +152,8 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
   hr.className = 'series-title-separator';
   el.appendChild(hr);
 
-  // Detect chart type from component class (for single-series restriction)
-  const chartClass = (component.getAttributes()?.class || '').toLowerCase();
-  const isPieOrRadial = chartClass.includes('pie-chart') || chartClass.includes('radial-bar-chart');
+  // Detect the chart type (for single-series restriction)
+  const isPieOrRadial = ['pie-chart', 'radial-bar-chart'].includes((component as any).get('type'));
 
 
         series.forEach((s: SeriesItem, idx: number) => {

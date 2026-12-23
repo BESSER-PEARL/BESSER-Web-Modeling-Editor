@@ -1,6 +1,7 @@
 /** The settings and the canvas preview of charts, metric cards and maps. */
 import grapesjs, { type Component, type Editor } from 'grapesjs';
-import { act } from 'react-dom/test-utils';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultProject } from '../../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
@@ -12,12 +13,16 @@ import { getMapConfig } from '../configs/mapConfig';
 import { getMetricCardConfig } from '../configs/metricCardConfigs';
 import { getGuiCurrency } from '../setup/setupGuiCurrency';
 import { registerConditionTrait } from '../traits/conditionTrait';
+import { mountPaletteDropdown } from '../traits/mountPaletteDropdown';
 import type { SeriesItem } from '../traits/registerSeriesManagerTrait';
 import { newSeries } from '../traits/registerSeriesManagerTrait';
 import { describeBinding, paletteOf, previewSeries, seriesBinding } from '../utils/chartBinding';
+import { MapComponent } from '../widgets/MapComponent';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
-vi.mock('../traits/mountPaletteDropdown', () => ({ mountPaletteDropdown: () => ({ unmount: vi.fn() }) }));
+// jsdom has no layout, which the chart and map libraries need to draw.
+vi.mock('react-dom/client', () => ({ default: { createRoot: () => ({ render: vi.fn(), unmount: vi.fn() }) } }));
+vi.mock('../traits/mountPaletteDropdown', () => ({ mountPaletteDropdown: vi.fn(() => ({ unmount: vi.fn() })) }));
 
 const attribute = (name: string, attributeType: string) => ({ id: `attr-${name}`, name, attributeType });
 const node = (id: string, name: string, attributes: unknown[], stereotype?: string) =>
@@ -44,8 +49,8 @@ beforeEach(() => {
   const project = createDefaultProject('Test', '', 'user');
   project.diagrams.ClassDiagram = [{ id: 'cd', title: 'Classes', lastUpdate: '', model: SHOP as never }];
   vi.spyOn(ProjectStorageRepository, 'getCurrentProject').mockReturnValue(project);
-  document.body.innerHTML = '<div id="gjs"></div>';
-  editor = grapesjs.init({ container: '#gjs', storageManager: false });
+  document.body.innerHTML = '';
+  editor = grapesjs.init({ headless: true, storageManager: false });
   registerConditionTrait(editor);
   getChartConfigs().forEach((config) => registerChartComponent(editor, config));
   registerMetricCardComponent(editor, getMetricCardConfig());
@@ -53,7 +58,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => editor.destroy());
+  editor.destroy();
   vi.restoreAllMocks();
 });
 
@@ -160,6 +165,20 @@ describe('the settings of a series', () => {
   });
 });
 
+describe('the colours of a pie chart', () => {
+  it('are a palette, also for a chart the assistant made without a class name', async () => {
+    const component = chart('pie-chart', ORDERS);
+    component.removeAttributes('class');
+    const { el } = panel(component, 'series-manager');
+    expect(el.querySelector('[data-color-idx]')).toBeNull();
+    const { palettes, onChange } = await vi.waitFor(() =>
+      vi.mocked(mountPaletteDropdown).mock.calls.find(([{ container }]) => el.contains(container))![0]);
+    expect(palettes[0][0]).toBe('#3498db');
+    onChange(2);
+    expect(seriesOf(component)[0]).toMatchObject({ palette: palettes[2], color: palettes[2][0] });
+  });
+});
+
 describe('a new series', () => {
   it('gets a name and a colour the chart does not use yet', () => {
     const series: SeriesItem[] = [{ ...ORDERS, name: 'Series 2', color: '#111111' }];
@@ -253,6 +272,10 @@ describe('a map', () => {
     const name = el.querySelector('input')!;
     expect(name.parentElement).not.toBe(select('Layer type').parentElement);
     expect(select('Layer type').style.width).toBe('100%');
+  });
+
+  it('brings the styles of its tiles along: the canvas is a document of its own', () => {
+    expect(renderToStaticMarkup(createElement(MapComponent))).toContain('<style>');
   });
 
   it('zooms to its data until a centre is chosen, and stores only a choice', () => {

@@ -104,6 +104,8 @@ export function preselectCoordinates(layer: LayerItem, fields: FieldOption[]): v
  */
 export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
   editor.TraitManager.addType('layer-manager', {
+    // The panel has its own title and needs the whole width.
+    noLabel: true,
     createInput({ trait, component }: { trait: any; component: GrapesJSComponent }) {
       const el = document.createElement('div');
       el.className = 'series-manager-panel'; // reuse existing panel CSS
