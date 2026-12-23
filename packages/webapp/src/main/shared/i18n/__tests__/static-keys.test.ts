@@ -34,11 +34,14 @@ it('every static t() key is in the English file or has a default text', () => {
   let calls = 0;
   for (const [file, text] of Object.entries(sources)) {
     if (file.includes('__tests__')) continue;
-    for (const match of text.matchAll(/(?<![\w$])t\(\s*(['"])([\w-]+(?:\.[\w-]+)+)\1/g)) {
+    // A file may shorten its keys: const t = (key: string) => i18n.t(`editors.gui.traits.${key}`)
+    const prefix = /const t = \(key[^=]*\)[^=]*=> i18n\.t\(`([\w.]+\.)\$\{key\}`/.exec(text)?.[1];
+    const key = prefix ? /(?<![\w$])t\(\s*(['"])([\w-]+(?:\.[\w-]+)*)\1/g : /(?<![\w$])t\(\s*(['"])([\w-]+(?:\.[\w-]+)+)\1/g;
+    for (const match of text.matchAll(key)) {
       calls += 1;
       const rest = restOfCall(text, match.index + match[0].length);
       const hasDefault = /^\s*,\s*['"`]/.test(rest) || /\bdefaultValue\b/.test(rest);
-      if (!known.has(match[2]) && !hasDefault) missing.push(`${match[2]} (${file})`);
+      if (!known.has(match[2]) && !known.has(`${prefix}${match[2]}`) && !hasDefault) missing.push(`${match[2]} (${file})`);
     }
   }
   expect(calls).toBeGreaterThan(500);
