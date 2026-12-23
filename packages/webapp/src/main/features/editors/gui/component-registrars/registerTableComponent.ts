@@ -16,7 +16,8 @@ const buildTableProps = (attrs: Record<string, any>, config: TableConfig): any =
   };
 
   const props: any = {
-    title: attrs['chart-title'] || config.defaultTitle,
+    // An emptied title is no title
+    title: attrs['chart-title'] ?? config.defaultTitle,
     color: attrs['chart-color'] || config.defaultColor,
     showHeader: toBool(attrs['show-header'], true),
     striped: toBool(attrs['striped-rows'], false),

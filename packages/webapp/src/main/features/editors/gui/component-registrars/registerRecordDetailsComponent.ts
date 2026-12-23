@@ -1,8 +1,9 @@
 import type { Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
-import { getClassMetadata } from '../diagram-helpers';
+import { getClassMetadata, getDisplayAttribute } from '../diagram-helpers';
 import { readableLabel } from '../utils/displayNames';
-import { offerClasses, renderRecordPlaceholder } from './recordComponents';
+import { defaultTableColumns } from '../utils/tableColumns';
+import { offerClasses, renderRecordPlaceholder, renderSampleRecord } from './recordComponents';
 
 export const RECORD_DETAILS_TYPE = 'record-details';
 
@@ -28,8 +29,14 @@ export function registerRecordDetailsComponent(editor: Editor): void {
         this.listenTo(model, 'change:attributes', () => this.render());
       },
       onRender({ el, model }) {
-        const classMetadata = getClassMetadata(model.getAttributes()['data-source']);
-        renderRecordPlaceholder(el, label, classMetadata, classMetadata?.attributes.map(({ name }) => readableLabel(name)));
+        const { 'data-source': classId, fields } = model.getAttributes();
+        const classMetadata = getClassMetadata(classId);
+        if (!classMetadata) return renderRecordPlaceholder(el, label, undefined);
+        const title = getDisplayAttribute(classMetadata)?.name;
+        const names: string[] = Array.isArray(fields) && fields.length > 0
+          ? fields.map((field) => readableLabel(field.field ?? field))
+          : defaultTableColumns(classId).filter(({ field }) => field !== title).map((column) => column.label);
+        renderSampleRecord(el, readableLabel(title ?? classMetadata.name), names);
       },
     },
   });
