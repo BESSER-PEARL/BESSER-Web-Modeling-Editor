@@ -302,6 +302,17 @@ export const CURRENT_LINK_CLASS = 'screen-link-current';
 const CURRENT_LINK_CLASSES = [CURRENT_LINK_CLASS, 'assistant-nav-link-active'];
 const withoutMark = (classes: string[]) => classes.filter((name) => !CURRENT_LINK_CLASSES.includes(name));
 
+// The menu entries of an older assistant differ by the rules of their ids. With one page left there is no plain entry to
+// copy, so its look is written here, as the assistant does (`_OLD_PLAIN_LOOK`).
+const OLD_PLAIN_LOOK = { color: 'var(--ds-muted, #64748b)', 'font-weight': '500', 'background-color': 'transparent' };
+const isBase = ({ state, mediaText }: StoredRule) => !state && !mediaText;
+const inAssistantMenu = (node?: PageNode): boolean =>
+  !!node && (node.classes.includes('assistant-nav-header') || inAssistantMenu(node.parent));
+const hasOldOpenLook = (link: PageNode): boolean =>
+  inAssistantMenu(link) && link.rules.some((rule) => isBase(rule) && String(rule.style['font-weight']) === '600');
+const oldPlainRules = (link: PageNode): StoredRule[] =>
+  link.rules.map((rule) => (isBase(rule) ? { ...rule, style: { ...rule.style, ...OLD_PLAIN_LOOK } } : rule));
+
 /** Adds the page `added`, whose own menu is a copy of the one of `source`, to the menus of all pages. */
 export function addToMenus(contents: PageContent[], pages: Page[], added: Page, source: Page): void {
   const known = pages.filter((page) => page !== added);
@@ -316,6 +327,7 @@ export function addToMenus(contents: PageContent[], pages: Page[], added: Page, 
       const { title: _title, 'aria-current': _current, ...attributes } = link.attributes;
       link.attributes = attributes;
       link.classes = withoutMark(link.classes);
+      if (model.page === open && hasOldOpenLook(link)) link.rules = oldPlainRules(link);
       link.setText(added.getName());
       pointLinkAt(link, added);
     });
@@ -339,7 +351,7 @@ function currentLook(entry: MenuEntry, pages: Page[]): { classes: boolean; rules
   const plain = sameLinkElsewhere(entry, pages);
   if (withoutMark(entry.link.classes).length < entry.link.classes.length) return { classes: true, rules: false, plain };
   const [own, other] = [entry.link, plain ?? entry.link].map(looksOf);
-  return { classes: own[0] !== other[0], rules: own[1] !== other[1], plain };
+  return { classes: own[0] !== other[0], rules: plain ? own[1] !== other[1] : hasOldOpenLook(entry.link), plain };
 }
 
 /** The link a menu shows as open. On a page that shows a record it is the list of these records. */
@@ -374,7 +386,7 @@ export function moveCurrentLook(root: PageNode, pages: Page[], from: Page, to: P
     if (look.rules) [link.rules, target.rules] = [target.rules, link.rules];
   } else {
     link.classes = withoutMark(look.classes && look.plain ? look.plain.classes : link.classes);
-    if (look.rules) link.rules = look.plain!.rules;
+    if (look.rules) link.rules = look.plain?.rules ?? oldPlainRules(link);
   }
 }
 

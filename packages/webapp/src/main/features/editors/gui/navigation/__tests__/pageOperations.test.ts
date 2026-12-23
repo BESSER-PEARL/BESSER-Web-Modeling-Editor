@@ -188,6 +188,14 @@ describe('the menus of the assistant', () => {
     expect(pages().map(highlighted)).toEqual([['Storefront'], ['Products']]);
   });
 
+  it('do so for a page added when only one page is left', () => {
+    ['Products', 'Customers', 'Orders'].forEach((name) => deletePage(editor, page(name)));
+    addPage(editor, 'Reports');
+    expect(pages().map(highlighted)).toEqual([['Storefront'], ['Reports']]);
+    useOnAllPages(editor, nav(page('Reports')));
+    expect(pages().map(highlighted)).toEqual([['Storefront'], ['Reports']]);
+  });
+
   it('keep the list highlighted on a page that shows one of its records', () => {
     const order = editor.Pages.add({ id: 'order', name: 'Order', record_class: 'c' } as any)!;
     fillInShell(editor, page('Orders'), order, () => []);
