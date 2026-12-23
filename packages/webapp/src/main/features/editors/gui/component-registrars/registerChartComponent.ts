@@ -6,6 +6,7 @@ import { markEndpointTrait } from '../configs/endpoint';
 import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions, getClassMetadata, getInheritedAttributeOptionsByClassId, getInheritedEndsByClassId } from '../diagram-helpers';
 
 import registerSeriesManagerTrait from '../traits/registerSeriesManagerTrait';
+import { traitValue } from '../utils/traitValues';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
@@ -119,7 +120,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         // On init, copy all values from attributes to top-level for traits (so sidebar shows correct values)
         traitsList.forEach(trait => {
           if (attrs[trait.name] !== undefined) {
-            this.set(trait.name, attrs[trait.name]);
+            this.set(trait.name, traitValue(trait, attrs[trait.name]));
           }
         });
 

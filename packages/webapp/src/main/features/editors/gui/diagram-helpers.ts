@@ -336,6 +336,18 @@ export function getFormFields(classId: string): FormField[] {
   ];
 }
 
+/** Whether a class is the given one or inherits from it. */
+export function isKindOf(classId: string, ancestorId: string): boolean {
+  if (classId === ancestorId) return true;
+  const classDiagram = getClassDiagramModel();
+  const edges: any[] = isUMLModel(classDiagram) ? classDiagram.edges ?? [] : [];
+  const seen = new Set([classId]);
+  for (const id of seen) {
+    edges.filter((edge) => edge?.type === 'ClassInheritance' && edge.source === id).forEach((edge) => seen.add(edge.target));
+  }
+  return seen.has(ancestorId);
+}
+
 export function getElementNameById(elementId: string): string | null {
   const classDiagram = getClassDiagramModel();
 
@@ -486,6 +498,10 @@ export interface MethodMetadata {
   id: string;
   name: string;
   isInstanceMethod: boolean;
+  /** Runs on the class and not on one record: written as code without "self", as BESSER's `is_class_level` reads it. */
+  isClassLevel: boolean;
+  /** Whether it says what it gives back; one that does not is run for what it changes. */
+  returnsValue: boolean;
   parameters: MethodParameter[];
 }
 
@@ -514,6 +530,9 @@ export function getMethodsByClassId(classId: string): MethodMetadata[] {
 
   return classNodeMethods(classNode)
     .map((method: any) => {
+      const isClassLevel = method.implementationType === 'code' && /\S/.test(method.code ?? '') && !/\(\s*self/.test(method.code);
+      const returnType = String(method.returnType || method.attributeType || /\)\s*(?:->|:)\s*(\w+)/.exec(method.name)?.[1] || '');
+      const returnsValue = returnType !== '' && !/^(any|none|void)$/i.test(returnType);
       // Current shape: a bare name plus structured `parameters[]` (imported v3
       // methods are normalised to it too). `self` / `session` are supplied by
       // the runtime, not by the GUI.
@@ -523,6 +542,8 @@ export function getMethodsByClassId(classId: string): MethodMetadata[] {
           id: method.id,
           name: String(method.name || '').replace(/\(.*$/, '').trim(),
           isInstanceMethod: structured[0]?.name === 'self',
+          isClassLevel,
+          returnsValue,
           parameters: structured
             .filter((p) => p?.name && p.name !== 'self' && p.name !== 'session')
             .map((p) => {
@@ -580,6 +601,8 @@ export function getMethodsByClassId(classId: string): MethodMetadata[] {
         id: method.id,
         name: cleanName,
         isInstanceMethod: isInstanceMethod,
+        isClassLevel,
+        returnsValue,
         parameters: parameters
       };
     });
@@ -602,10 +625,10 @@ export function getMethodOptions(classId: string): { value: string; label: strin
 }
 
 /**
- * Get table options from the GrapesJS editor (current page only)
+ * Get table options from the GrapesJS editor (current page only); with a class, only the tables that show its records
  * Returns an array of { value: tableId, label: "TableTitle (table)" }
  */
-export function getTableOptions(editor: any): { value: string; label: string }[] {
+export function getTableOptions(editor: any, classId?: string): { value: string; label: string }[] {
   const options: Array<{ value: string; label: string }> = [
     { value: '', label: i18n.t('editors.gui.utils.selectSource') }
   ];
@@ -628,6 +651,7 @@ export function getTableOptions(editor: any): { value: string; label: string }[]
     const processTable = (table: any) => {
       try {
         const attrs = table.getAttributes();
+        if (classId && !isKindOf(attrs['data-source'], classId)) return;
         const title = attrs['chart-title'] || table.get('chart-title') || 'Untitled Table';
         const tableId = attrs['id'] || table.getId();
         if (seenIds.has(tableId)) return;

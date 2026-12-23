@@ -1,14 +1,17 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { SampleColumn, SampleValue } from './SampleValue';
 
-interface TableColumn {
-  field: string;
-  label?: string;
+interface TableColumn extends SampleColumn {
+  /** Where `data` has the value of the column. */
+  field?: string;
 }
 
 interface TableComponentProps {
+  /** Colour of the header; without one it is the design's. */
   color?: string;
   title?: string;
+  /** Shown instead of sample rows. */
   data?: Array<Record<string, any>>;
   showHeader?: boolean;
   striped?: boolean;
@@ -16,225 +19,152 @@ interface TableComponentProps {
   rowsPerPage?: number;
   columns?: TableColumn[];
   actionButtons?: boolean;
-  dataBinding?: { entity?: string };
-  filter?: string;
+  searchable?: boolean;
+  /** The class whose records it shows, as its readers call it; undefined when none is chosen. */
+  entity?: string;
+  currency?: string;
 }
 
+const SAMPLE_ROWS = 5;
+
+/** White or dark text, whichever can be read on a colour; the same rule as in the generated app. */
+const textColorOn = (color: string): string => {
+  const [red, green, blue] = (/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(color) ?? []).slice(1).map((part) => Number.parseInt(part, 16));
+  return red * 0.299 + green * 0.587 + blue * 0.114 > 160 ? '#0f172a' : '#ffffff';
+};
+
+const BORDER = '1px solid var(--ds-border, #e2e8f0)';
+
+const buttonStyle: React.CSSProperties = {
+  padding: '6px 14px',
+  border: '1px solid var(--ds-border, #cbd5e1)',
+  borderRadius: '4px',
+  background: 'var(--ds-surface, #ffffff)',
+  color: 'inherit',
+  fontSize: '13px',
+  fontWeight: 600,
+};
+
+const iconButtonStyle: React.CSSProperties = { display: 'flex', padding: '2px', border: 'none', background: 'none' };
+
+/** What the canvas shows for a table. It looks like the table of the generated app (TableComponent.tsx.j2 in BESSER). */
 export const TableComponent: React.FC<TableComponentProps> = ({
-  color = '#2c3e50',
+  color,
   title = 'Table Title',
   data = [],
   showHeader = true,
   striped = false,
   showPagination = true,
   rowsPerPage = 5,
-  columns,
+  columns = [],
   actionButtons = true,
-  dataBinding,
+  searchable = true,
+  entity,
+  currency,
 }) => {
   const { t } = useTranslation();
-  const headerColor = useMemo(() => {
-    if (typeof color === 'string' && color.trim().length > 0) {
-      return color;
-    }
-    return '#2c3e50';
-  }, [color]);
-
-  const pageSize = useMemo(() => Math.max(1, Number(rowsPerPage) || 1), [rowsPerPage]);
-
-  const resolvedColumns = useMemo<TableColumn[]>(() => {
-    if (Array.isArray(columns) && columns.length > 0) {
-      return columns.map(col => ({
-        field: col.field,
-        label: col.label || col.field,
-      }));
-    }
-    return [
-      { field: 'label', label: t('editors.table.columnLabel') },
-      { field: 'value', label: t('editors.table.columnValue') },
-    ];
-  }, [columns, t]);
-
-  const placeholderRows = useMemo(() => {
-    const sampleRowCount = Math.max(3, resolvedColumns.length || 1);
-    return Array.from({ length: sampleRowCount }).map((_, index) => {
-      return resolvedColumns.reduce<Record<string, string>>((row, col) => {
-        row[col.field] = `${col.label ?? col.field} ${index + 1}`;
-        return row;
-      }, {});
-    });
-  }, [resolvedColumns]);
-
-  const sourceRows = useMemo(() => {
-    if (Array.isArray(data) && data.length > 0) {
-      return data;
-    }
-    return placeholderRows;
-  }, [data, placeholderRows]);
-
-  const visibleRows = useMemo(() => {
-    return showPagination ? sourceRows.slice(0, pageSize) : sourceRows;
-  }, [sourceRows, pageSize, showPagination]);
-
-  // Get class/entity name for Add button
-  const entityName = typeof dataBinding?.entity === 'string' && dataBinding.entity ? dataBinding.entity : '';
-  const addButtonText = entityName ? t('editors.table.addEntity', { entity: entityName }) : t('editors.table.addRegister');
+  const pageSize = Math.max(1, Number(rowsPerPage) || 1);
+  const shownColumns: TableColumn[] = columns.length > 0
+    ? columns
+    : [{ label: t('editors.table.columnLabel') }, { label: t('editors.table.columnValue'), type: 'int' }];
+  const rows: (Record<string, any> | null)[] = data.length > 0 ? data : Array(SAMPLE_ROWS).fill(null);
+  const visibleRows = showPagination ? rows.slice(0, pageSize) : rows;
 
   return (
     <div
       className="table-container"
       style={{
-        padding: '20px',
-        background: 'white',
-        borderRadius: '8px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
         display: 'flex',
         flexDirection: 'column',
         gap: '16px',
-        minHeight: '240px',
-        boxSizing: 'border-box',
+        alignSelf: 'stretch',
         width: '100%',
         maxWidth: '100%',
-        alignSelf: 'stretch',
         minWidth: 0,
+        minHeight: '240px',
+        padding: '20px',
         overflowX: 'hidden',
+        boxSizing: 'border-box',
+        borderRadius: 'var(--ds-radius, 8px)',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+        background: 'var(--ds-surface, #ffffff)',
+        color: 'var(--ds-text, #1f2937)',
       }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <h3 style={{ margin: 0, color: '#333', fontFamily: 'Arial, sans-serif' }}>
-          {title}
-        </h3>
-        <p style={{ margin: 0, color: '#666', fontSize: '13px', fontFamily: 'Arial, sans-serif' }}>
-          {t('editors.table.previewDescription')}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 400, fontFamily: 'var(--ds-font-heading, inherit)' }}>{title}</h3>
+        <p style={{ margin: 0, color: 'var(--ds-muted, #64748b)', fontSize: '12px' }}>
+          {entity ? t('editors.table.previewOf', { entity }) : t('editors.table.previewUnbound', { setting: t('editors.gui.traits.dataSource') })}
         </p>
       </div>
 
-      {actionButtons ? (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
-          <button
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '8px' }}>
+        {searchable && (
+          <span
             style={{
-              padding: '6px 14px',
-              background: 'linear-gradient(90deg, #2563eb 0%, #1e40af 100%)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontSize: '13px',
-              boxShadow: '0 1px 4px rgba(37,99,235,0.10)',
-              letterSpacing: '0.01em',
-              transition: 'background 0.2s',
-              marginRight: '0',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
+              ...buttonStyle, flex: '1 1 180px', maxWidth: '320px', marginRight: 'auto', color: 'var(--ds-muted, #64748b)', fontWeight: 400,
             }}
-            type="button"
-            title={addButtonText}
-            onClick={() => {}}
           >
-            {/* Smaller Add icon */}
-            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="10" cy="10" r="8" fill="#2563eb"/>
-              <rect x="9" y="5.5" width="2" height="9" rx="1" fill="white"/>
-              <rect x="5.5" y="9" width="9" height="2" rx="1" fill="white"/>
-            </svg>
-            {addButtonText}
+            {t('editors.table.search')}
+          </span>
+        )}
+        <button type="button" style={{ ...buttonStyle, color: 'var(--ds-muted, #475569)' }}>{t('editors.table.downloadCsv')}</button>
+        {actionButtons && (
+          <button
+            type="button"
+            style={{
+              ...buttonStyle, border: 'none', background: 'var(--ds-primary, linear-gradient(90deg, #2563eb 0%, #1e40af 100%))',
+              color: 'var(--ds-on-primary, #ffffff)',
+            }}
+          >
+            {`+ ${entity ? t('editors.table.addEntity', { entity }) : t('editors.table.addRegister')}`}
           </button>
-        </div>
-      ) : null}
+        )}
+      </div>
 
-      <div style={{ overflowX: 'auto', width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
-        <table
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '14px',
-            tableLayout: 'auto',
-            maxWidth: '100%',
-            boxSizing: 'border-box',
-          }}
-        >
+      <div style={{ overflowX: 'auto', width: '100%' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
           {showHeader && (
             <thead>
-              <tr style={{ backgroundColor: headerColor, color: '#fff' }}>
-                {resolvedColumns.map(column => (
-                  <th key={column.field} style={{ textAlign: 'left', padding: '10px 12px', fontWeight: 600 }}>
-                    {column.label ?? column.field}
-                  </th>
+              <tr
+                style={{
+                  background: color ?? 'var(--ds-text, #1e293b)',
+                  color: color ? textColorOn(color) : 'var(--ds-surface, #ffffff)',
+                }}
+              >
+                {shownColumns.map((column, index) => (
+                  <th key={index} style={{ textAlign: 'left', padding: '12px', fontWeight: 600 }}>{column.label}</th>
                 ))}
-                {actionButtons ? (
-                  <th style={{ textAlign: 'center', padding: '10px 4px', fontWeight: 600, width: '40px', minWidth: '40px', maxWidth: '40px', overflow: 'hidden' }}>
-                    {/* Slimmer Actions column, no label for minimalist look */}
-                  </th>
-                ) : null}
+                {actionButtons && <th style={{ width: '1%' }} />}
               </tr>
             </thead>
           )}
           <tbody>
             {visibleRows.map((row, index) => (
               <tr
-                key={`row-${index}`}
+                key={index}
                 style={{
-                  backgroundColor: striped && index % 2 === 1 ? '#f5f7fa' : index % 2 === 0 ? '#ffffff' : '#fafafa',
-                  borderBottom: '1px solid #e5e7eb',
+                  background: striped && index % 2 === 1 ? 'var(--ds-background, #f8fafc)' : 'transparent',
+                  borderBottom: BORDER,
                 }}
               >
-                {resolvedColumns.map(column => (
-                  <td
-                    key={column.field}
-                    style={{
-                      padding: '10px 12px',
-                      color: '#34495e',
-                      wordBreak: 'break-word',
-                      whiteSpace: 'normal',
-                      maxWidth: '100%',
-                    }}
-                  >
-                    {(row as any)?.[column.field] ?? ''}
+                {shownColumns.map((column, columnIndex) => (
+                  <td key={columnIndex} style={{ padding: '10px 12px', overflowWrap: 'anywhere' }}>
+                    {row ? row[column.field ?? ''] ?? '' : <SampleValue column={column} index={index} currency={currency} />}
                   </td>
                 ))}
-                {actionButtons ? (
-                  <td style={{ textAlign: 'center', padding: '10px 2px', width: '40px', minWidth: '40px', maxWidth: '40px', overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: '2px', width: '100%' }}>
-                      <button
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: '2px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                        }}
-                        type="button"
-                        title={t('editors.table.edit')}
-                        aria-label={t('editors.table.editRow')}
-                        onClick={() => {}}
-                      >
-                        {/* Modern pencil icon */}
+                {actionButtons && (
+                  <td style={{ padding: '4px 8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '2px' }}>
+                      <button type="button" style={iconButtonStyle} title={t('editors.table.edit')} aria-label={t('editors.table.editRow')}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e42" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
                       </button>
-                      <button
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: '2px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                        }}
-                        type="button"
-                        title={t('editors.table.remove')}
-                        aria-label={t('editors.table.removeRow')}
-                        onClick={() => {}}
-                      >
-                        {/* Modern trash icon */}
+                      <button type="button" style={iconButtonStyle} title={t('editors.table.remove')} aria-label={t('editors.table.removeRow')}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m5 0V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                       </button>
                     </div>
                   </td>
-                ) : null}
+                )}
               </tr>
             ))}
           </tbody>
@@ -242,20 +172,8 @@ export const TableComponent: React.FC<TableComponentProps> = ({
       </div>
 
       {showPagination && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginTop: '8px',
-            color: '#64748b',
-            fontSize: '13px',
-            fontFamily: 'Arial, sans-serif',
-          }}
-        >
-          <span>
-            {t('editors.table.showingRows', { visible: visibleRows.length, total: sourceRows.length })}
-          </span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--ds-muted, #64748b)', fontSize: '13px' }}>
+          <span>{t('editors.table.showingRows', { visible: visibleRows.length, total: rows.length })}</span>
           <span>{t('editors.table.rowsPerPage', { count: pageSize })}</span>
         </div>
       )}

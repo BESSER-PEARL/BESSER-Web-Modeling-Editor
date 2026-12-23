@@ -1,0 +1,129 @@
+import type { Component, Editor } from 'grapesjs';
+import i18n from '@/main/shared/i18n';
+import { getClassMetadata, getClassOptions, getElementNameById, getEndsByClassId, isKindOf } from '../diagram-helpers';
+import { parseConditions } from './conditions';
+import { labelInSentence, readableLabel } from './displayNames';
+import { getFieldOptions } from './fieldOptions';
+import { traitValue } from './traitValues';
+
+const t = (key: string, values?: Record<string, unknown>) => i18n.t(`editors.gui.traits.${key}`, values);
+
+/** A choice of a setting that names something: `id` is stored, projects from the assistant can hold the name instead. */
+interface Reference {
+  id: string;
+  name?: string;
+  label: string;
+}
+
+const NONE = '';
+
+/** The settings a table and a card list share. */
+export const recordTraits = () => [
+  { type: 'select', name: 'sort-field', label: t('sortField'), options: [], changeProp: 1 },
+  {
+    type: 'select', name: 'sort-direction', label: t('sortDirection'), changeProp: 1, default: 'asc',
+    options: [{ id: 'asc', label: t('sortDirectionOptions.asc') }, { id: 'desc', label: t('sortDirectionOptions.desc') }],
+  },
+  { type: 'select', name: 'row-screen', label: t('rowScreen'), options: [], changeProp: 1 },
+  { type: 'select', name: 'context-end', label: t('contextEnd'), options: [], changeProp: 1 },
+];
+
+export const attributeReferences = (classId: string): Reference[] =>
+  (getClassMetadata(classId)?.attributes ?? []).map(({ id, name }) => ({ id, name, label: readableLabel(name) }));
+
+/** The record pages of a class. */
+function recordPages(editor: Editor, classId: string): Reference[] {
+  if (!classId) return [];
+  const className = getElementNameById(classId);
+  return editor.Pages.getAll()
+    .filter((page) => [classId, className].includes(page.get('record_class' as never) as string))
+    .map((page) => ({ id: `page:${page.getId()}`, name: page.getName(), label: page.getName() || page.getId() }));
+}
+
+/** The relations from the record a page shows to the class of the component on it. */
+function relationsToRecord(component: Component, editor: Editor, classId: string): Reference[] {
+  const root = component.closestType('wrapper') ?? component;
+  const page = editor.Pages.getAll().find((candidate) => candidate.getMainComponent() === root);
+  const stored = page?.get('record_class' as never) as string | undefined;
+  const recordClass = stored && getClassOptions().find(({ value, label }) => value === stored || label === stored);
+  if (!recordClass || !classId) return [];
+  return getEndsByClassId(recordClass.value)
+    .filter((end) => isKindOf(classId, end.value))
+    .map(({ role }) => ({
+      id: role,
+      label: t('contextEndRelated', {
+        role: labelInSentence(readableLabel(role)), record: labelInSentence(readableLabel(recordClass.label)),
+      }),
+    }));
+}
+
+/** Give a select its choices, the stored one as it is stored. */
+function offer(component: Component, name: string, none: string, references: Reference[]): void {
+  const stored = component.getAttributes()[name];
+  component.getTrait(name)?.set('options', [
+    { id: NONE, label: none },
+    ...references.map(({ id, name: byName, label }) => ({ id: stored && stored === byName ? stored : id, label })),
+  ]);
+}
+
+/**
+ * Refresh the choices of a component that shows records, since the class diagram and the pages change while it exists.
+ * With `forget`, clear the settings that name something its class does not have. `attributeTraits` name an attribute.
+ */
+export function offerRecordChoices(editor: Editor, component: Component, attributeTraits: string[], forget = false): void {
+  const classId: string = component.get('data-source') ?? '';
+  const pages = recordPages(editor, classId);
+  const relations = relationsToRecord(component, editor, classId);
+  const attributes = attributeReferences(classId);
+  const choices: [string, string, Reference[]][] = [
+    ['row-screen', t(pages.length > 0 ? 'rowScreenNone' : 'rowScreenMissing'), pages],
+    ['context-end', t(relations.length > 0 ? 'contextEndAll' : 'contextEndMissing'), relations],
+    ...attributeTraits.map((name): [string, string, Reference[]] => [name, t('noAttribute'), attributes]),
+  ];
+  if (forget) {
+    choices.forEach(([name, , references]) => {
+      const stored = component.get(name);
+      if (stored && !references.some(({ id, name: byName }) => [id, byName].includes(stored))) component.set(name, NONE);
+    });
+    const paths = getFieldOptions(classId).map(({ path }) => path);
+    if (parseConditions(component.get('filter'))?.some(({ field }) => !paths.includes(field))) component.set('filter', NONE);
+  }
+  offer(component, 'data-source', t('chooseClass'), getClassOptions().map(({ value, label }) => ({ id: value, name: label, label })));
+  choices.forEach(([name, none, references]) => offer(component, name, none, references));
+}
+
+interface SettingTrait {
+  type: string;
+  name: string;
+  /** Written when the component has none; without it (or when empty) a setting is stored only once it is chosen. */
+  value?: unknown;
+}
+
+/**
+ * Keep the settings a component has in the panel (its properties) and those it is saved with (its attributes) the same.
+ * `onClassChange` runs when another class is chosen, not when a project is loaded, and before the attributes have it.
+ */
+export function bindTraits(component: Component, traits: SettingTrait[], onClassChange: (classId: string) => void): void {
+  const attributes: Record<string, unknown> = { ...component.get('attributes') };
+  const properties: Record<string, unknown> = {};
+  traits.forEach((trait) => {
+    const { name, value } = trait;
+    attributes[name] ??= value === NONE ? undefined : value;
+    if (attributes[name] === undefined) delete attributes[name];
+    else properties[name] = traitValue(trait, attributes[name]);
+  });
+  component.set({ attributes, ...properties } as never);
+
+  component.on('change:data-source', () => {
+    const classId = component.get('data-source');
+    if (classId) onClassChange(classId);
+  });
+  traits.forEach(({ name, value }) => {
+    component.on(`change:${name}`, (_component: unknown, _value: unknown, options: object) => {
+      const { [name]: _old, ...others } = component.get('attributes') as Record<string, unknown>;
+      const chosen = component.get(name);
+      const stored = chosen === undefined || (chosen === NONE && (value ?? NONE) === NONE) ? others : { ...others, [name]: chosen };
+      component.set('attributes', stored as never, options);
+    });
+  });
+}

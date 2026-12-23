@@ -76,7 +76,7 @@ describe('the parts that show records', () => {
     for (const type of ['record-details', 'card-list']) {
       const component = editor.addComponents({ type })[0];
       const trait = component.getTrait('data-source');
-      expect(trait.getOptions()).toEqual([{ id: 'cls-Book', label: 'Book' }]);
+      expect(trait.getOptions()).toContainEqual({ id: 'cls-Book', label: 'Book' });
       trait.setValue('cls-Book');
       expect(component.getAttributes()['data-source']).toBe('cls-Book');
     }

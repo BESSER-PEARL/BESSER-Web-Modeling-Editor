@@ -2637,13 +2637,17 @@
       "columnValue": "Valeur",
       "addEntity": "Ajouter {{entity}}",
       "addRegister": "Ajouter un enregistrement",
-      "previewDescription": "Aperçu des données uniquement. Configurez les liaisons pour connecter les lignes du tableau à votre modèle de domaine.",
       "edit": "Modifier",
       "editRow": "Modifier la ligne",
       "remove": "Supprimer",
       "removeRow": "Supprimer la ligne",
       "showingRows": "Affichage de {{visible}} sur {{total}} lignes",
-      "rowsPerPage": "Lignes par page : {{count}}"
+      "rowsPerPage": "Lignes par page : {{count}}",
+      "previewUnbound": "Lignes d’exemple. Choisissez une classe sous « {{setting}} ».",
+      "previewOf": "Lignes d’exemple. L’application affiche vos enregistrements : {{entity}}.",
+      "search": "Rechercher",
+      "downloadCsv": "Télécharger en CSV",
+      "record": "Enregistrement"
     },
     "quantum": {
       "editorTitle": "Éditeur quantique",
@@ -3020,7 +3024,27 @@
         "listLayoutOptions": {
           "cards": "Cartes",
           "list": "Liste"
-        }
+        },
+        "chooseClass": "Choisir une classe",
+        "noAttribute": "Aucun",
+        "sortField": "Trier par",
+        "sortDirection": "Ordre de tri",
+        "sortDirectionOptions": {
+          "asc": "Du plus petit au plus grand, de A à Z",
+          "desc": "Du plus grand au plus petit, de Z à A"
+        },
+        "rowScreen": "Un clic ouvre",
+        "rowScreenNone": "Rien",
+        "rowScreenMissing": "Rien (cette classe n’a pas encore de page d’enregistrement)",
+        "contextEnd": "Quels enregistrements",
+        "contextEndAll": "Tous",
+        "contextEndMissing": "Tous (sur une page d’enregistrement : seulement ceux liés)",
+        "contextEndRelated": "Seulement ceux de l’enregistrement ouvert ({{record}}, {{role}})",
+        "searchBox": "Champ de recherche",
+        "cardTitle": "Titre d’une carte",
+        "cardSubtitle": "Texte sous le titre",
+        "cardBadge": "Badge",
+        "cardImage": "Image (adresse web)"
       },
       "pages": {
         "title": "Pages",
@@ -3104,25 +3128,41 @@
       },
       "columnsManager": {
         "title": "Colonnes du tableau",
-        "columnType": "Type de colonne",
+        "columnType": "Contenu",
         "columnTypeOptions": {
-          "field": "Champ",
-          "lookup": "Recherche",
-          "expression": "Expression"
+          "field": "Un attribut",
+          "lookup": "Un enregistrement lié",
+          "expression": "Un calcul"
         },
-        "field": "Champ",
-        "lookupPath": "Chemin de recherche",
-        "lookupField": "Champ de recherche",
-        "expression": "Expression",
+        "field": "Attribut",
+        "lookupPath": "Relation",
+        "lookupField": "Affiché par",
+        "expression": "Calcul",
         "addColumn": "Ajouter une colonne",
         "moveUp": "Monter",
         "moveDown": "Descendre",
-        "selectField": "-- Sélectionner un champ --",
-        "selectPath": "-- Sélectionner un chemin --",
-        "selectPathFirst": "(Sélectionnez d'abord un chemin)",
+        "selectField": "-- Sélectionner un attribut --",
+        "selectPath": "-- Sélectionner une relation --",
         "noDataSource": "(Aucune source de données)",
         "noRelationships": "(Aucune relation)",
-        "noAttributes": "(Aucun attribut)"
+        "noAttributes": "(Aucun attribut)",
+        "heading": "En-tête",
+        "format": "Affiché comme",
+        "formatOptions": {
+          "auto": "Tel quel",
+          "number": "Nombre",
+          "currency": "Montant",
+          "percent": "Pourcentage (25 donne 25 %)",
+          "badge": "Badge de couleur",
+          "link": "Lien",
+          "image": "Image (adresse web)"
+        },
+        "removeColumn": "Supprimer la colonne {{name}}",
+        "incomplete": "L’application ignore cette colonne tant que vous n’avez pas choisi ce qu’elle affiche.",
+        "formulaExample": "prix * quantite",
+        "formulaUnknown": "« {{name}} » n’est pas un attribut numérique de cette classe.",
+        "formulaSyntax": "Calcul impossible. Utilisez des nombres, des attributs, + - * / et des parenthèses.",
+        "insertName": "Ajouter {{name}} à la formule"
       },
       "seriesManager": {
         "title": "Séries du graphique",
@@ -3150,7 +3190,8 @@
       "utils": {
         "selectPage": "-- Sélectionner une page --",
         "customUrl": "URL personnalisée",
-        "selectSource": "-- Sélectionner une source --"
+        "selectSource": "-- Sélectionner une source --",
+        "askForRecord": "Aucune : prendre l’enregistrement de la page, ou demander lequel"
       },
       "styleManager": {
         "position": "Position",

@@ -2636,14 +2636,18 @@
       "columnLabel": "Bezeichnung",
       "columnValue": "Wert",
       "addEntity": "{{entity}} hinzufügen",
-      "addRegister": "Eintrag hinzufügen",
-      "previewDescription": "Nur Datenvorschau. Konfigurieren Sie Bindungen, um Tabellenzeilen mit Ihrem Domänenmodell zu verbinden.",
+      "addRegister": "Datensatz hinzufügen",
       "edit": "Bearbeiten",
       "editRow": "Zeile bearbeiten",
       "remove": "Entfernen",
       "removeRow": "Zeile entfernen",
       "showingRows": "{{visible}} von {{total}} Zeilen werden angezeigt",
-      "rowsPerPage": "Zeilen pro Seite: {{count}}"
+      "rowsPerPage": "Zeilen pro Seite: {{count}}",
+      "previewUnbound": "Beispielzeilen. Wählen Sie unter „{{setting}}“ eine Klasse.",
+      "previewOf": "Beispielzeilen. Die App zeigt Ihre Datensätze: {{entity}}.",
+      "search": "Suchen",
+      "downloadCsv": "CSV herunterladen",
+      "record": "Datensatz"
     },
     "quantum": {
       "editorTitle": "Quanteneditor",
@@ -3020,7 +3024,27 @@
         "listLayoutOptions": {
           "cards": "Karten",
           "list": "Liste"
-        }
+        },
+        "chooseClass": "Klasse wählen",
+        "noAttribute": "Keines",
+        "sortField": "Sortieren nach",
+        "sortDirection": "Reihenfolge",
+        "sortDirectionOptions": {
+          "asc": "Kleinste oder A zuerst",
+          "desc": "Größte oder Z zuerst"
+        },
+        "rowScreen": "Ein Klick öffnet",
+        "rowScreenNone": "Nichts",
+        "rowScreenMissing": "Nichts (diese Klasse hat noch keine Datensatzseite)",
+        "contextEnd": "Welche Datensätze",
+        "contextEndAll": "Alle",
+        "contextEndMissing": "Alle (auf einer Datensatzseite: nur die verknüpften)",
+        "contextEndRelated": "Nur die des geöffneten Datensatzes ({{record}}, {{role}})",
+        "searchBox": "Suchfeld",
+        "cardTitle": "Titel einer Karte",
+        "cardSubtitle": "Text unter dem Titel",
+        "cardBadge": "Kennzeichen",
+        "cardImage": "Bild (Webadresse)"
       },
       "pages": {
         "title": "Seiten",
@@ -3104,25 +3128,41 @@
       },
       "columnsManager": {
         "title": "Tabellenspalten",
-        "columnType": "Spaltentyp",
+        "columnType": "Was sie zeigt",
         "columnTypeOptions": {
-          "field": "Feld",
-          "lookup": "Nachschlagen",
-          "expression": "Ausdruck"
+          "field": "Ein Attribut",
+          "lookup": "Ein verknüpfter Datensatz",
+          "expression": "Eine Berechnung"
         },
-        "field": "Feld",
-        "lookupPath": "Nachschlagepfad",
-        "lookupField": "Nachschlagefeld",
-        "expression": "Ausdruck",
+        "field": "Attribut",
+        "lookupPath": "Beziehung",
+        "lookupField": "Angezeigt durch",
+        "expression": "Berechnung",
         "addColumn": "Spalte hinzufügen",
         "moveUp": "Nach oben",
         "moveDown": "Nach unten",
-        "selectField": "-- Feld auswählen --",
-        "selectPath": "-- Pfad auswählen --",
-        "selectPathFirst": "(Zuerst Pfad auswählen)",
+        "selectField": "-- Attribut auswählen --",
+        "selectPath": "-- Beziehung auswählen --",
         "noDataSource": "(Keine Datenquelle)",
         "noRelationships": "(Keine Beziehungen)",
-        "noAttributes": "(Keine Attribute)"
+        "noAttributes": "(Keine Attribute)",
+        "heading": "Überschrift",
+        "format": "Anzeigen als",
+        "formatOptions": {
+          "auto": "Wie es ist",
+          "number": "Zahl",
+          "currency": "Geldbetrag",
+          "percent": "Prozent (25 ist 25 %)",
+          "badge": "Farbiges Kennzeichen",
+          "link": "Link",
+          "image": "Bild (Webadresse)"
+        },
+        "removeColumn": "Spalte {{name}} entfernen",
+        "incomplete": "Die App lässt diese Spalte weg, bis Sie wählen, was sie zeigt.",
+        "formulaExample": "preis * menge",
+        "formulaUnknown": "„{{name}}“ ist kein Zahlenattribut dieser Klasse.",
+        "formulaSyntax": "Das lässt sich nicht berechnen. Verwenden Sie Zahlen, Attribute, + - * / und Klammern.",
+        "insertName": "{{name}} in die Formel einfügen"
       },
       "seriesManager": {
         "title": "Diagrammreihen",
@@ -3150,7 +3190,8 @@
       "utils": {
         "selectPage": "-- Seite auswählen --",
         "customUrl": "Benutzerdefinierte URL",
-        "selectSource": "-- Quelle auswählen --"
+        "selectSource": "-- Quelle auswählen --",
+        "askForRecord": "Keine: den Datensatz der Seite nehmen oder danach fragen"
       },
       "styleManager": {
         "position": "Position",

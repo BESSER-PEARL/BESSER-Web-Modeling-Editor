@@ -4,6 +4,7 @@ import i18n from '@/main/shared/i18n';
 import { MetricCardConfig } from '../configs/metricCardConfigs';
 import { markEndpointTrait } from '../configs/endpoint';
 import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions } from '../diagram-helpers';
+import { traitValue } from '../utils/traitValues';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
@@ -91,7 +92,7 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
           const attrs = this.get('attributes') || {};
           config.traits.forEach(trait => {
             if (attrs[trait.name] !== undefined) {
-              this.set(trait.name, attrs[trait.name]);
+              this.set(trait.name, traitValue(trait, attrs[trait.name]));
             }
           });
         }

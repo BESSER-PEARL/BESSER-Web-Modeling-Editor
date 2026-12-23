@@ -2636,14 +2636,18 @@
       "columnLabel": "Etikett",
       "columnValue": "Wäert",
       "addEntity": "{{entity}} bäifügen",
-      "addRegister": "Entrée bäifügen",
-      "previewDescription": "Nëmme Datevirschau. Konfiguréiert d'Bindungen fir d'Tabellenzeilen mat ärem Domänmodell ze verbannen.",
+      "addRegister": "Datesaz dobäisetzen",
       "edit": "Änneren",
       "editRow": "Zeil änneren",
       "remove": "Ewechhuelen",
       "removeRow": "Zeil ewechhuelen",
       "showingRows": "{{visible}} vu {{total}} Zeile weisen",
-      "rowsPerPage": "Zeile pro Säit: {{count}}"
+      "rowsPerPage": "Zeile pro Säit: {{count}}",
+      "previewUnbound": "Beispillzeilen. Wielt eng Klass ënner „{{setting}}“.",
+      "previewOf": "Beispillzeilen. D’App weist Är Donnéeën: {{entity}}.",
+      "search": "Sichen",
+      "downloadCsv": "CSV eroflueden",
+      "record": "Datesaz"
     },
     "quantum": {
       "editorTitle": "Quantum Editor",
@@ -3020,7 +3024,27 @@
         "listLayoutOptions": {
           "cards": "Kaarten",
           "list": "Lëscht"
-        }
+        },
+        "chooseClass": "Klass wielen",
+        "noAttribute": "Keent",
+        "sortField": "Zortéieren no",
+        "sortDirection": "Reiefolleg",
+        "sortDirectionOptions": {
+          "asc": "Klengst oder A fir d’éischt",
+          "desc": "Gréisst oder Z fir d’éischt"
+        },
+        "rowScreen": "E Klick mécht op",
+        "rowScreenNone": "Näischt",
+        "rowScreenMissing": "Näischt (dës Klass huet nach keng Datesazsäit)",
+        "contextEnd": "Wéi eng Datesätz",
+        "contextEndAll": "All",
+        "contextEndMissing": "All (op enger Datesazsäit: just déi verbonnen)",
+        "contextEndRelated": "Just déi vum opgemaachten Datesaz ({{record}}, {{role}})",
+        "searchBox": "Sichfeld",
+        "cardTitle": "Titel vun enger Kaart",
+        "cardSubtitle": "Text ënner dem Titel",
+        "cardBadge": "Badge",
+        "cardImage": "Bild (Webadress)"
       },
       "pages": {
         "title": "Säiten",
@@ -3104,25 +3128,41 @@
       },
       "columnsManager": {
         "title": "Tabellekolonnen",
-        "columnType": "Kolonnentyp",
+        "columnType": "Wat se weist",
         "columnTypeOptions": {
-          "field": "Feld",
-          "lookup": "Nokucken",
-          "expression": "Ausdrock"
+          "field": "En Attribut",
+          "lookup": "E verbonnenen Datesaz",
+          "expression": "Eng Berechnung"
         },
-        "field": "Feld",
-        "lookupPath": "Nokuck-Wee",
-        "lookupField": "Nokuck-Feld",
-        "expression": "Ausdrock",
+        "field": "Attribut",
+        "lookupPath": "Bezéiung",
+        "lookupField": "Ugewisen duerch",
+        "expression": "Berechnung",
         "addColumn": "Kolonn dobäisetzen",
         "moveUp": "Erop",
         "moveDown": "Erof",
-        "selectField": "-- Feld auswielen --",
-        "selectPath": "-- Wee auswielen --",
-        "selectPathFirst": "(Fir d'éischt e Wee auswielen)",
+        "selectField": "-- Attribut auswielen --",
+        "selectPath": "-- Bezéiung auswielen --",
         "noDataSource": "(Keng Datequell)",
         "noRelationships": "(Keng Bezéiungen)",
-        "noAttributes": "(Keng Attributer)"
+        "noAttributes": "(Keng Attributer)",
+        "heading": "Iwwerschrëft",
+        "format": "Ugewise als",
+        "formatOptions": {
+          "auto": "Wéi et ass",
+          "number": "Zuel",
+          "currency": "Geldbetrag",
+          "percent": "Prozent (25 ass 25 %)",
+          "badge": "Faarwege Badge",
+          "link": "Link",
+          "image": "Bild (Webadress)"
+        },
+        "removeColumn": "D’Kolonn {{name}} ewechhuelen",
+        "incomplete": "D’App léisst dës Kolonn ewech, bis Dir wielt, wat se weist.",
+        "formulaExample": "präis * quantitéit",
+        "formulaUnknown": "„{{name}}“ ass keen Zuelenattribut vun dëser Klass.",
+        "formulaSyntax": "Dat kann net gerechent ginn. Benotzt Zuelen, Attributer, + - * / a Klameren.",
+        "insertName": "{{name}} an d’Formel setzen"
       },
       "seriesManager": {
         "title": "Diagramm-Serien",
@@ -3150,7 +3190,8 @@
       "utils": {
         "selectPage": "-- Säit auswielen --",
         "customUrl": "Personaliséiert URL",
-        "selectSource": "-- Quell auswielen --"
+        "selectSource": "-- Quell auswielen --",
+        "askForRecord": "Keng: den Datesaz vun der Säit huelen oder froen, wéi een"
       },
       "styleManager": {
         "position": "Positioun",

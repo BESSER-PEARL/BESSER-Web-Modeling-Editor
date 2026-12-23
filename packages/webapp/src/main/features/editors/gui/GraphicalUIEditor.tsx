@@ -1198,7 +1198,7 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
  * Setup data binding traits for components
  */
 export function setupDataBindingTraits(editor: Editor) {
-  const dataBindableTypes = ['text', 'input', 'select', 'textarea', 'default', 'list', 'data-list', 'table'];
+  const dataBindableTypes = ['text', 'input', 'select', 'textarea', 'default', 'list', 'data-list'];
 
   // Bindings are picked from the class diagram, never typed by hand: the
   // class dropdown lists the referenced diagram's classes, and the two field

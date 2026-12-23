@@ -2637,13 +2637,17 @@
       "columnValue": "Valor",
       "addEntity": "Afegeix {{entity}}",
       "addRegister": "Afegeix un registre",
-      "previewDescription": "Només vista prèvia de dades. Configura els enllaços per connectar les files de la taula amb el teu model de domini.",
       "edit": "Edita",
       "editRow": "Edita la fila",
       "remove": "Elimina",
       "removeRow": "Elimina la fila",
       "showingRows": "Mostrant {{visible}} de {{total}} files",
-      "rowsPerPage": "Files per pàgina: {{count}}"
+      "rowsPerPage": "Files per pàgina: {{count}}",
+      "previewUnbound": "Files d’exemple. Trieu una classe a «{{setting}}».",
+      "previewOf": "Files d’exemple. L’aplicació mostra els vostres registres: {{entity}}.",
+      "search": "Cerca",
+      "downloadCsv": "Baixa CSV",
+      "record": "Registre"
     },
     "quantum": {
       "editorTitle": "Editor Quàntic",
@@ -3020,7 +3024,27 @@
         "listLayoutOptions": {
           "cards": "Targetes",
           "list": "Llista"
-        }
+        },
+        "chooseClass": "Trieu una classe",
+        "noAttribute": "Cap",
+        "sortField": "Ordena per",
+        "sortDirection": "Ordre",
+        "sortDirectionOptions": {
+          "asc": "Primer els més petits o la A",
+          "desc": "Primer els més grans o la Z"
+        },
+        "rowScreen": "Un clic obre",
+        "rowScreenNone": "Res",
+        "rowScreenMissing": "Res (aquesta classe encara no té pàgina de registre)",
+        "contextEnd": "Quins registres",
+        "contextEndAll": "Tots",
+        "contextEndMissing": "Tots (en una pàgina de registre: només els relacionats)",
+        "contextEndRelated": "Només els del registre obert ({{record}}, {{role}})",
+        "searchBox": "Quadre de cerca",
+        "cardTitle": "Títol de la targeta",
+        "cardSubtitle": "Text sota el títol",
+        "cardBadge": "Etiqueta",
+        "cardImage": "Imatge (adreça web)"
       },
       "pages": {
         "title": "Pàgines",
@@ -3104,25 +3128,41 @@
       },
       "columnsManager": {
         "title": "Columnes de la taula",
-        "columnType": "Tipus de columna",
+        "columnType": "Què mostra",
         "columnTypeOptions": {
-          "field": "Camp",
-          "lookup": "Cerca",
-          "expression": "Expressió"
+          "field": "Un atribut",
+          "lookup": "Un registre relacionat",
+          "expression": "Un càlcul"
         },
-        "field": "Camp",
-        "lookupPath": "Camí de cerca",
-        "lookupField": "Camp de cerca",
-        "expression": "Expressió",
+        "field": "Atribut",
+        "lookupPath": "Relació",
+        "lookupField": "Es mostra per",
+        "expression": "Càlcul",
         "addColumn": "Afegeix columna",
         "moveUp": "Amunt",
         "moveDown": "Avall",
-        "selectField": "-- Selecciona un camp --",
-        "selectPath": "-- Selecciona un camí --",
-        "selectPathFirst": "(Selecciona primer un camí)",
+        "selectField": "-- Selecciona un atribut --",
+        "selectPath": "-- Selecciona una relació --",
         "noDataSource": "(Sense font de dades)",
         "noRelationships": "(Sense relacions)",
-        "noAttributes": "(Sense atributs)"
+        "noAttributes": "(Sense atributs)",
+        "heading": "Capçalera",
+        "format": "Mostra com a",
+        "formatOptions": {
+          "auto": "Tal com és",
+          "number": "Nombre",
+          "currency": "Import",
+          "percent": "Percentatge (25 és 25 %)",
+          "badge": "Etiqueta de color",
+          "link": "Enllaç",
+          "image": "Imatge (adreça web)"
+        },
+        "removeColumn": "Elimina la columna {{name}}",
+        "incomplete": "L’aplicació omet aquesta columna fins que trieu què mostra.",
+        "formulaExample": "preu * quantitat",
+        "formulaUnknown": "«{{name}}» no és un atribut numèric d’aquesta classe.",
+        "formulaSyntax": "No es pot calcular. Useu nombres, atributs, + - * / i parèntesis.",
+        "insertName": "Afegeix {{name}} a la fórmula"
       },
       "seriesManager": {
         "title": "Sèries del gràfic",
@@ -3150,7 +3190,8 @@
       "utils": {
         "selectPage": "-- Selecciona una pàgina --",
         "customUrl": "URL personalitzada",
-        "selectSource": "-- Selecciona una font --"
+        "selectSource": "-- Selecciona una font --",
+        "askForRecord": "Cap: usa el registre de la pàgina o pregunta quin"
       },
       "styleManager": {
         "position": "Posició",
