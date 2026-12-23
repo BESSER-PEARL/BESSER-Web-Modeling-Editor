@@ -147,28 +147,52 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   /** Find an attribute row on a class node by name (case-insensitive, name-only match). */
   private findAttributeRow(classNode: BesserNode, attributeName: string): ClassifierMember | undefined {
-    const data: any = classNode.data || {};
-    const rows: ClassifierMember[] = Array.isArray(data.attributes) ? data.attributes : [];
-    const normalizedTarget = this.normalizeAttributeName(attributeName);
-    for (const row of rows) {
-      const candidate = this.normalizeAttributeName(row.name || '');
-      if (candidate.toLowerCase() === normalizedTarget.toLowerCase()) return row;
-      if ((row.name || '').toLowerCase().includes(attributeName.toLowerCase())) return row;
-    }
-    return undefined;
+    return this.findRow(classNode, 'attributes', attributeName, (label) => this.normalizeAttributeName(label));
   }
 
   /** Find a method row on a class node by name (case-insensitive). */
   private findMethodRow(classNode: BesserNode, methodName: string): ClassifierMember | undefined {
+    return this.findRow(classNode, 'methods', methodName, (label) => this.normalizeMethodName(label));
+  }
+
+  /** The row with exactly that name, else the only row whose name contains it; throws when several do. */
+  private findRow(
+    classNode: BesserNode,
+    list: 'attributes' | 'methods',
+    requested: string,
+    nameOf: (label: string) => string,
+  ): ClassifierMember | undefined {
     const data: any = classNode.data || {};
-    const rows: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
-    const normalizedTarget = this.normalizeMethodName(methodName);
-    for (const row of rows) {
-      const candidate = this.normalizeMethodName(row.name || '');
-      if (candidate.toLowerCase() === normalizedTarget.toLowerCase()) return row;
-      if ((row.name || '').toLowerCase().includes(methodName.toLowerCase())) return row;
+    const rows: ClassifierMember[] = Array.isArray(data[list]) ? data[list] : [];
+    const wanted = nameOf(requested).toLowerCase();
+    if (!wanted) return undefined;
+    const named = rows.map((row) => ({ row, name: nameOf(row.name || '') }));
+    const exact = named.find(({ name }) => name.toLowerCase() === wanted);
+    if (exact) return exact.row;
+    const partial = named.filter(({ name }) => name.toLowerCase().includes(wanted));
+    if (partial.length > 1) {
+      throw new Error(
+        `'${requested}' matches several ${list} of '${data.name}': ${partial.map(({ name }) => name).join(', ')}.`,
+      );
     }
-    return undefined;
+    return partial[0]?.row;
+  }
+
+  /** The row an edit or removal targets: by id, else by name; throws when the class has no such row. */
+  private requireRow(
+    node: BesserNode,
+    list: 'attributes' | 'methods',
+    id: string | undefined,
+    requested: string | undefined,
+  ): ClassifierMember {
+    const data: any = node.data || {};
+    const rows: ClassifierMember[] = Array.isArray(data[list]) ? data[list] : [];
+    const row = (id && rows.find((r) => r.id === id)) ||
+      (requested && (list === 'attributes' ? this.findAttributeRow(node, requested) : this.findMethodRow(node, requested)));
+    if (!row) {
+      throw new Error(`${list === 'attributes' ? 'Attribute' : 'Method'} '${requested || id}' not found in class '${data.name}'.`);
+    }
+    return row;
   }
 
   /** The class node named `className`, else (as develop's id lookup) the one holding row `rowId` in `list`. */
@@ -454,35 +478,12 @@ export class ClassDiagramModifier implements DiagramModifier {
     const { attributeId, attributeName, className } = modification.target;
     const node = this.findClassNodeForRow(model, className, 'attributes', attributeId);
     if (!node) {
-      console.warn(`[ClassDiagramModifier] modifyAttribute: class '${className}' not found`);
-      return model;
+      throw new Error(`Class '${className}' not found in the model.`);
     }
 
-    const data = node.data as any;
-    const rows: ClassifierMember[] = Array.isArray(data.attributes) ? data.attributes : [];
-
-    let row: ClassifierMember | undefined;
-    if (attributeId) {
-      row = rows.find((r) => r.id === attributeId);
-    }
-    if (!row) {
-      const candidates = [
-        attributeName,
-        modification.changes.previousName,
-        modification.changes.name,
-      ].filter((v): v is string => Boolean(v));
-      for (const cand of candidates) {
-        const found = this.findAttributeRow(node, cand);
-        if (found) { row = found; break; }
-      }
-    }
-
-    if (!row) {
-      console.warn(
-        `[ClassDiagramModifier] modifyAttribute: could not find attribute '${attributeName || attributeId}' in class '${className}'`,
-      );
-      return model;
-    }
+    const row = this.requireRow(
+      node, 'attributes', attributeId, attributeName || modification.changes.previousName || modification.changes.name,
+    );
 
     const parsed = this.parseAttributeLabel(row.name || '');
 
@@ -510,35 +511,12 @@ export class ClassDiagramModifier implements DiagramModifier {
     const { methodId, methodName, className } = modification.target;
     const node = this.findClassNodeForRow(model, className, 'methods', methodId);
     if (!node) {
-      console.warn(`[ClassDiagramModifier] modifyMethod: class '${className}' not found`);
-      return model;
+      throw new Error(`Class '${className}' not found in the model.`);
     }
 
-    const data = node.data as any;
-    const rows: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
-
-    let row: ClassifierMember | undefined;
-    if (methodId) {
-      row = rows.find((r) => r.id === methodId);
-    }
-    if (!row) {
-      const candidates = [
-        methodName,
-        modification.changes.previousName,
-        modification.changes.name,
-      ].filter((v): v is string => Boolean(v));
-      for (const cand of candidates) {
-        const found = this.findMethodRow(node, cand);
-        if (found) { row = found; break; }
-      }
-    }
-
-    if (!row) {
-      console.warn(
-        `[ClassDiagramModifier] modifyMethod: could not find method '${methodName || methodId}' in class '${className}'`,
-      );
-      return model;
-    }
+    const row = this.requireRow(
+      node, 'methods', methodId, methodName || modification.changes.previousName || modification.changes.name,
+    );
 
     const parsed = this.parseMethodLabel(row.name || '');
     const visibilitySymbol =
@@ -760,30 +738,24 @@ export class ClassDiagramModifier implements DiagramModifier {
       return model;
     }
 
-    // Remove one attribute row: by id, else by name as develop matched it (exact or partial)
+    // Remove one attribute row
     if ((attributeId || attributeName) && className) {
       const node = (classId && ModifierHelpers.findNodeById(model, classId)) || this.findClassNode(model, className);
       if (node) {
+        const doomed = this.requireRow(node, 'attributes', attributeId, attributeName || modification.changes?.name);
         const data = node.data as any;
-        const rows: ClassifierMember[] = Array.isArray(data.attributes) ? data.attributes : [];
-        const targetName = attributeName || modification.changes?.name || '';
-        const doomed = (attributeId && rows.find((row) => row.id === attributeId)) ||
-          (targetName ? this.findAttributeRow(node, targetName) : undefined);
-        if (doomed) data.attributes = rows.filter((row) => row !== doomed);
+        data.attributes = data.attributes.filter((row: ClassifierMember) => row !== doomed);
       }
       return model;
     }
 
-    // Remove one method row: by id, else by name as develop matched it (exact or partial)
+    // Remove one method row
     if ((methodId || methodName) && className) {
       const node = (classId && ModifierHelpers.findNodeById(model, classId)) || this.findClassNode(model, className);
       if (node) {
+        const doomed = this.requireRow(node, 'methods', methodId, methodName || modification.changes?.name);
         const data = node.data as any;
-        const rows: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
-        const targetName = methodName || modification.changes?.name || '';
-        const doomed = (methodId && rows.find((row) => row.id === methodId)) ||
-          (targetName ? this.findMethodRow(node, targetName) : undefined);
-        if (doomed) data.methods = rows.filter((row) => row !== doomed);
+        data.methods = data.methods.filter((row: ClassifierMember) => row !== doomed);
       }
       return model;
     }
@@ -1137,7 +1109,7 @@ export class ClassDiagramModifier implements DiagramModifier {
 
     const sourceData = sourceNode.data as any;
     const sourceAttrs: ClassifierMember[] = Array.isArray(sourceData.attributes) ? sourceData.attributes : [];
-    const promoted = this.findAttributeRow(sourceNode, attributeName);
+    const promoted = this.requireRow(sourceNode, 'attributes', undefined, attributeName);
     sourceData.attributes = sourceAttrs.filter((a) => a !== promoted);
     this.recalculateClassHeight(sourceNode);
 
