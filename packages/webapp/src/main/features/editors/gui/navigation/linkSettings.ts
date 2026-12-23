@@ -38,11 +38,11 @@ function setLinkTarget(editor: Editor, link: Component, target: string): void {
   showLinkSettings(editor, link);
 }
 
-/** The settings of a link: the page it opens, chosen from the list, or a web address. */
+/** The settings of a link: the page it opens, chosen from the list, or a web address. They are no change to undo. */
 function showLinkSettings(editor: Editor, link: Component): void {
   const t = (key: string) => i18n.t(`editors.gui.traits.${key}`);
   const target = linkTarget(editor, link);
-  link.set('traits', [
+  const settings = [
     {
       type: 'select', name: 'goes-to', label: t('goesTo'),
       options: [...getPageOptions(editor).filter((option) => option.value !== WEB_ADDRESS), { value: WEB_ADDRESS, label: t('webAddress') }],
@@ -62,7 +62,8 @@ function showLinkSettings(editor: Editor, link: Component): void {
       setValue: ({ value }: { value: string }) => (value ? link.addAttributes({ target: value }) : link.removeAttributes('target')),
     },
     { type: 'text', name: 'title', label: t('linkHint') },
-  ] as any);
+  ];
+  editor.UndoManager.skip(() => link.set('traits', settings as any));
 }
 
 /** Marks the links to the open page in the menus of the canvas, as the generated app does. The model is not touched. */
@@ -83,14 +84,16 @@ export function markCurrentLinks(editor: Editor): void {
 
 const USE_ON_ALL_PAGES = 'use-on-all-pages';
 
-/** Offers "Use on all pages" in the settings of a menu, header or footer. */
+/** Offers "Use on all pages" in the settings of a menu, header or footer. This is no change to undo either. */
 function offerUseOnAllPages(editor: Editor, component: Component): void {
-  component.removeTrait(USE_ON_ALL_PAGES);
-  if (editor.Pages.getAll().length < 2) return;
-  component.addTrait({
-    type: 'button', name: USE_ON_ALL_PAGES, label: false, full: true, command: USE_ON_ALL_PAGES,
-    text: i18n.t('editors.gui.pages.useOnAllPages'),
-  } as any);
+  editor.UndoManager.skip(() => {
+    component.removeTrait(USE_ON_ALL_PAGES);
+    if (editor.Pages.getAll().length < 2) return;
+    component.addTrait({
+      type: 'button', name: USE_ON_ALL_PAGES, label: false, full: true, command: USE_ON_ALL_PAGES,
+      text: i18n.t('editors.gui.pages.useOnAllPages'),
+    } as any);
+  });
 }
 
 export function setupLinkSettings(editor: Editor): void {
