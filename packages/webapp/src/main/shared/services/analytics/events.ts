@@ -247,7 +247,7 @@ export interface AnalyticsEvents {
     is_private: boolean;
     diagram_type?: string;
     deployment_target: string;
-    stage?: 'github' | 'render' | 'exception';
+    stage?: 'github' | 'render' | 'exception' | 'conflict';
     duration_ms?: number;
   } & Partial<ErrorProperties>;
 

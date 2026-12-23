@@ -33,6 +33,12 @@ test.describe('GitHub deploy: projectExport envelope', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           success: true,
+          status: 'pushed',
+          branch: 'main',
+          conflict_branch: null,
+          commit_sha: 'c1',
+          own_commit_sha: 'c1',
+          warnings: [],
           repo_url: 'https://github.com/e2e-user/deploy-e2e-repo',
           repo_name: REPO_NAME,
           owner: 'e2e-user',

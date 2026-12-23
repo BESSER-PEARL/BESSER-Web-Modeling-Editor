@@ -7,12 +7,14 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BesserProject } from '../../../../shared/types/project';
 import { ApiError } from '../../../../shared/api/api-client';
-import { setProjectGitHubLink } from '../../../../shared/services/storage/projectGitHubLink';
+import { getProjectGitHubLink, setProjectGitHubLink } from '../../../../shared/services/storage/projectGitHubLink';
 
 const captureEvent = vi.hoisted(() => vi.fn());
 const deployToRender = vi.hoisted(() => vi.fn());
 const buildPersonalizationMapping = vi.hoisted(() => vi.fn(() => [] as unknown[]));
 const reportError = vi.hoisted(() => vi.fn());
+const createPullRequest = vi.hoisted(() => vi.fn());
+const shownResult = vi.hoisted(() => ({ current: null as unknown }));
 const hasPersonalizationVariants = vi.hoisted(() => vi.fn(() => false));
 
 vi.mock('../../../../shared/services/analytics/lazy-analytics', () => ({ captureEvent }));
@@ -20,7 +22,11 @@ vi.mock('../../../../shared/hooks/useGitHubAuth', () => ({
   useGitHubAuth: () => ({ isAuthenticated: true, githubSession: 'session', username: 'JDoe' }),
 }));
 vi.mock('../../../../features/deploy/hooks/useRenderDeploy', () => ({
-  useRenderDeploy: () => ({ deployToRender, isDeploying: false, deploymentResult: null }),
+  useRenderDeploy: () => ({ deployToRender, isDeploying: false, deploymentResult: shownResult.current }),
+}));
+vi.mock('../../../../shared/api/github', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../shared/api/github')>()),
+  createPullRequest,
 }));
 vi.mock('../../../../features/deploy/utils/restoreBaseAgentModels', () => ({
   restoreBaseAgentModels: (project: unknown) => project,
@@ -59,6 +65,8 @@ beforeEach(() => {
   buildPersonalizationMapping.mockReset();
   buildPersonalizationMapping.mockReturnValue([]);
   reportError.mockReset();
+  createPullRequest.mockReset();
+  shownResult.current = null;
   hasPersonalizationVariants.mockReturnValue(false);
 });
 
@@ -168,5 +176,81 @@ describe('useDeployment repository of a project saved on GitHub', () => {
   it("still creates a new repository when the project's repository belongs to someone else", async () => {
     setProjectGitHubLink('p1', { owner: 'acme-org', repo: 'hospital-acme', branch: 'main' });
     expect(await openAndPublish()).toMatchObject({ repoName: 'hospital-acme', useExisting: false });
+  });
+});
+
+// A redeploy replaced every file of the repository with the generated ones, so
+// commits made since were undone. The backend merges when it knows the base.
+describe('useDeployment on a repository others commit to', () => {
+  const answer = (overrides: Record<string, unknown>) => ({
+    success: true, status: 'pushed', repo_name: 'hospital-acme', owner: 'jdoe', branch: 'main', files_uploaded: 1,
+    conflict_branch: null, own_commit_sha: 'own-1', warnings: [], ...overrides,
+  });
+  const conflict = answer({ success: false, status: 'conflict', conflict_branch: 'besser/update-1', own_commit_sha: 'own-2' });
+
+  const deploy = async (result: unknown) => {
+    deployToRender.mockReset();
+    deployToRender.mockResolvedValue(result);
+    const hook = renderHook(() => useDeployment({ currentProject: project, isDeploymentAvailable: true }));
+    act(() => hook.result.current.handleDeploymentTargetChange('webapp'));
+    await act(() => hook.result.current.handlePublishToRender());
+    return { hook, sent: deployToRender.mock.calls[0][1] };
+  };
+
+  beforeEach(() => {
+    setProjectGitHubLink('p1', { owner: 'jdoe', repo: 'hospital-acme', branch: 'main', baseCommitSha: 'saved' });
+  });
+
+  it('sends the last synced commit, then the commit of the last deploy', async () => {
+    expect((await deploy(answer({}))).sent).toMatchObject({ baseCommitSha: 'saved', deployCommitShas: [] });
+    expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe('own-1');
+    expect((await deploy(answer({}))).sent).toMatchObject({ baseCommitSha: 'own-1', deployCommitShas: ['own-1'] });
+  });
+
+  it('sends no commit of another repository', async () => {
+    await deploy(answer({}));
+    setProjectGitHubLink('p1', { owner: 'jdoe', repo: 'other', branch: 'main', baseCommitSha: 'other-sha' });
+    const { sent } = await deploy(answer({}));
+    expect(sent).toMatchObject({ repoName: 'hospital-acme', deployCommitShas: ['own-1'] });
+    expect(sent.baseCommitSha).toBeUndefined();
+    expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe('other-sha');
+  });
+
+  it('keeps the synced commit of a branch the deploy did not go to', async () => {
+    setProjectGitHubLink('p1', { owner: 'jdoe', repo: 'hospital-acme', branch: 'dev', baseCommitSha: 'saved' });
+    await deploy(answer({}));
+    expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe('saved');
+  });
+
+  it('shows a deploy left on its own branch, and keeps the base until it is merged', async () => {
+    await deploy(answer({}));
+    captureEvent.mockClear();
+
+    const { hook } = await deploy(conflict);
+
+    expect(hook.result.current.isDeployResultOpen).toBe(true);
+    const events = captureEvent.mock.calls.filter(([event]) => event.startsWith('render_deploy_'));
+    expect(events.map(([event]) => event)).toEqual(['render_deploy_started', 'render_deploy_failure']);
+    expect(events[1][1]).toMatchObject({ stage: 'conflict' });
+    expect(getProjectGitHubLink('p1')).toMatchObject({
+      baseCommitSha: 'own-1',
+      pendingChange: { kind: 'conflict', branch: 'besser/update-1' },
+    });
+    expect((await deploy(answer({}))).sent.deployCommitShas).toEqual(['own-2', 'own-1']);
+  });
+
+  it('opens the pull request of a deploy left on its own branch', async () => {
+    shownResult.current = conflict;
+    createPullRequest.mockResolvedValue({ html_url: 'https://github.com/jdoe/hospital-acme/pull/7', number: 7 });
+    const { hook } = await deploy(conflict);
+
+    let url: string | null = null;
+    await act(async () => { url = await hook.result.current.handleOpenDeployPullRequest(); });
+
+    expect(url).toBe('https://github.com/jdoe/hospital-acme/pull/7');
+    expect(createPullRequest).toHaveBeenCalledWith('session', expect.objectContaining({
+      owner: 'jdoe', repo: 'hospital-acme', head: 'besser/update-1', base: 'main',
+    }));
+    expect(getProjectGitHubLink('p1')?.pendingChange).toMatchObject({ pullRequestNumber: 7, pullRequestUrl: url });
   });
 });

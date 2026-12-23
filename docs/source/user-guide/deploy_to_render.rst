@@ -60,6 +60,22 @@ Deploying step by step
    * On **redeploys** -- the live ``*.onrender.com`` URL(s) of your running
      services.
 
+When the repository changed since your last deploy
+--------------------------------------------------
+
+A redeploy keeps the commits others made to the repository. Changes to different
+parts are merged, and the result dialog says so. When the same lines changed on
+both sides, nothing is overwritten and the app is not redeployed: your deploy is
+put on its own branch, and the dialog offers to open a pull request to merge it.
+
+The editor remembers your last deploy in this browser. Deploying from another
+browser, or for the first time since this was added, it cannot tell your
+colleagues' edits from its own older code, so a deploy that would replace a file
+goes to its own branch as well.
+
+The repository's own ``README.md``, ``.gitignore`` and ``.dockerignore`` are
+always kept.
+
 Environment variables and secrets
 ---------------------------------
 
