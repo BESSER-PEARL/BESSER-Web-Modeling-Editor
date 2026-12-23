@@ -5,8 +5,8 @@ const toast = vi.hoisted(() => ({ warn: vi.fn(), info: vi.fn() }));
 vi.mock('react-toastify', () => ({ toast }));
 
 import { findDiagramToUpdate, reportLayoutAdoption } from '../bumlReimport';
-import { bumlExportFilename } from '../../export/useExportBuml';
 import { createDefaultProject, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
+import { bumlFileBaseName } from '../../../shared/utils/bumlFileName';
 
 const diagram = (title: string, type = 'ClassDiagram', nodes: unknown[] = [{ id: 'n1' }]): ProjectDiagram =>
   ({ id: `id-${title}`, title, lastUpdate: 'x', model: { version: '4.0.0', type, nodes, edges: [] } }) as unknown as ProjectDiagram;
@@ -20,7 +20,7 @@ const projectWith = (type: SupportedDiagramType, ...diagrams: ProjectDiagram[]) 
 describe('findDiagramToUpdate', () => {
   it.each(['Library System', 'a/b: c?', 'Bibliothèque', 'Order (2)'])('finds "%s" by the name of its own export', (title) => {
     const project = projectWith('ClassDiagram', diagram('Other'), diagram(title));
-    const file = bumlExportFilename(title, 'ClassDiagram', null).replace(/\.py$/, '');
+    const file = bumlFileBaseName(title);
     expect(findDiagramToUpdate(project, 'ClassDiagram', file)?.title).toBe(title);
     expect(findDiagramToUpdate(project, 'ClassDiagram', file.normalize('NFD'))?.title).toBe(title);
   });
