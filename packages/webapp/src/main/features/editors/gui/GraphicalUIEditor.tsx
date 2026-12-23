@@ -1493,7 +1493,7 @@ function resolveSidebarButtonLabel(
  * Setup data binding traits for components
  */
 function setupDataBindingTraits(editor: Editor) {
-  const dataBindableTypes = ['text', 'input', 'select', 'textarea', 'default', 'list', 'data-list', 'table'];
+  const dataBindableTypes = ['text', 'input', 'select', 'textarea', 'default', 'list', 'data-list'];
 
   // Bindings are picked from the class diagram, never typed by hand: the
   // class dropdown lists the referenced diagram's classes, and the two field

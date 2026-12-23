@@ -2635,14 +2635,18 @@
       "columnLabel": "Label",
       "columnValue": "Value",
       "addEntity": "Add {{entity}}",
-      "addRegister": "Add Register",
-      "previewDescription": "Data preview only. Configure bindings to connect table rows to your domain model.",
+      "addRegister": "Add record",
       "edit": "Edit",
       "editRow": "Edit row",
       "remove": "Remove",
       "removeRow": "Remove row",
       "showingRows": "Showing {{visible}} of {{total}} rows",
-      "rowsPerPage": "Rows per page: {{count}}"
+      "rowsPerPage": "Rows per page: {{count}}",
+      "previewUnbound": "Sample rows. Choose a class under “{{setting}}”.",
+      "previewOf": "Sample rows. The app shows your records: {{entity}}.",
+      "search": "Search",
+      "downloadCsv": "Download CSV",
+      "record": "Record"
     },
     "quantum": {
       "editorTitle": "Quantum Editor",
@@ -2995,7 +2999,27 @@
         "listLayoutOptions": {
           "cards": "Cards",
           "list": "List"
-        }
+        },
+        "chooseClass": "Choose a class",
+        "noAttribute": "None",
+        "sortField": "Sort by",
+        "sortDirection": "Sort order",
+        "sortDirectionOptions": {
+          "asc": "Smallest or A first",
+          "desc": "Largest or Z first"
+        },
+        "rowScreen": "A click opens",
+        "rowScreenNone": "Nothing",
+        "rowScreenMissing": "Nothing (this class has no record page yet)",
+        "contextEnd": "Which records",
+        "contextEndAll": "All",
+        "contextEndMissing": "All (on a record page: only the related ones)",
+        "contextEndRelated": "Only the {{role}} of the open {{record}}",
+        "searchBox": "Search box",
+        "cardTitle": "Title of a card",
+        "cardSubtitle": "Text below the title",
+        "cardBadge": "Badge",
+        "cardImage": "Picture (web address)"
       },
       "pages": {
         "title": "Pages",
@@ -3079,25 +3103,41 @@
       },
       "columnsManager": {
         "title": "Table Columns",
-        "columnType": "Column Type",
+        "columnType": "What it shows",
         "columnTypeOptions": {
-          "field": "Field",
-          "lookup": "Lookup",
-          "expression": "Expression"
+          "field": "An attribute",
+          "lookup": "A related record",
+          "expression": "A calculation"
         },
-        "field": "Field",
-        "lookupPath": "Lookup Path",
-        "lookupField": "Lookup Field",
-        "expression": "Expression",
+        "field": "Attribute",
+        "lookupPath": "Relation",
+        "lookupField": "Shown by",
+        "expression": "Calculation",
         "addColumn": "Add Column",
         "moveUp": "Move up",
         "moveDown": "Move down",
-        "selectField": "-- Select Field --",
-        "selectPath": "-- Select Path --",
-        "selectPathFirst": "(Select path first)",
+        "selectField": "-- Select Attribute --",
+        "selectPath": "-- Select Relation --",
         "noDataSource": "(No data source)",
         "noRelationships": "(No relationships)",
-        "noAttributes": "(No attributes)"
+        "noAttributes": "(No attributes)",
+        "heading": "Heading",
+        "format": "Shown as",
+        "formatOptions": {
+          "auto": "As it is",
+          "number": "Number",
+          "currency": "Amount of money",
+          "percent": "Percentage (25 is 25%)",
+          "badge": "Coloured badge",
+          "link": "Link",
+          "image": "Picture (web address)"
+        },
+        "removeColumn": "Remove the column {{name}}",
+        "incomplete": "The app leaves this column out until you choose what it shows.",
+        "formulaExample": "price * quantity",
+        "formulaUnknown": "“{{name}}” is not a number attribute of this class.",
+        "formulaSyntax": "This cannot be calculated. Use numbers, attributes, + - * / and brackets.",
+        "insertName": "Add {{name}} to the formula"
       },
       "seriesManager": {
         "title": "Chart Series",
@@ -3124,7 +3164,8 @@
       "utils": {
         "selectPage": "-- Select Page --",
         "customUrl": "Custom URL",
-        "selectSource": "-- Select Source --"
+        "selectSource": "-- Select Source --",
+        "askForRecord": "None: use the record of the page, or ask which one"
       },
       "styleManager": {
         "position": "Position",

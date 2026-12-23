@@ -2636,13 +2636,17 @@
       "columnValue": "Valor",
       "addEntity": "Añadir {{entity}}",
       "addRegister": "Añadir registro",
-      "previewDescription": "Solo vista previa de datos. Configura los enlaces para conectar las filas de la tabla con tu modelo de dominio.",
       "edit": "Editar",
       "editRow": "Editar fila",
       "remove": "Eliminar",
       "removeRow": "Eliminar fila",
       "showingRows": "Mostrando {{visible}} de {{total}} filas",
-      "rowsPerPage": "Filas por página: {{count}}"
+      "rowsPerPage": "Filas por página: {{count}}",
+      "previewUnbound": "Filas de ejemplo. Elija una clase en «{{setting}}».",
+      "previewOf": "Filas de ejemplo. La aplicación muestra sus registros: {{entity}}.",
+      "search": "Buscar",
+      "downloadCsv": "Descargar CSV",
+      "record": "Registro"
     },
     "quantum": {
       "editorTitle": "Quantum Editor",
@@ -2971,7 +2975,27 @@
         "listLayoutOptions": {
           "cards": "Tarjetas",
           "list": "Lista"
-        }
+        },
+        "chooseClass": "Elegir una clase",
+        "noAttribute": "Ninguno",
+        "sortField": "Ordenar por",
+        "sortDirection": "Orden",
+        "sortDirectionOptions": {
+          "asc": "Primero los menores o la A",
+          "desc": "Primero los mayores o la Z"
+        },
+        "rowScreen": "Un clic abre",
+        "rowScreenNone": "Nada",
+        "rowScreenMissing": "Nada (esta clase aún no tiene página de registro)",
+        "contextEnd": "Qué registros",
+        "contextEndAll": "Todos",
+        "contextEndMissing": "Todos (en una página de registro: solo los relacionados)",
+        "contextEndRelated": "Solo los del registro abierto ({{record}}, {{role}})",
+        "searchBox": "Cuadro de búsqueda",
+        "cardTitle": "Título de la tarjeta",
+        "cardSubtitle": "Texto bajo el título",
+        "cardBadge": "Etiqueta",
+        "cardImage": "Imagen (dirección web)"
       },
       "pages": {
         "title": "Páginas",
@@ -3055,25 +3079,41 @@
       },
       "columnsManager": {
         "title": "Columnas de la tabla",
-        "columnType": "Tipo de columna",
+        "columnType": "Qué muestra",
         "columnTypeOptions": {
-          "field": "Campo",
-          "lookup": "Búsqueda",
-          "expression": "Expresión"
+          "field": "Un atributo",
+          "lookup": "Un registro relacionado",
+          "expression": "Un cálculo"
         },
-        "field": "Campo",
-        "lookupPath": "Ruta de búsqueda",
-        "lookupField": "Campo de búsqueda",
-        "expression": "Expresión",
+        "field": "Atributo",
+        "lookupPath": "Relación",
+        "lookupField": "Se muestra por",
+        "expression": "Cálculo",
         "addColumn": "Añadir columna",
         "moveUp": "Subir",
         "moveDown": "Bajar",
-        "selectField": "-- Seleccionar campo --",
-        "selectPath": "-- Seleccionar ruta --",
-        "selectPathFirst": "(Selecciona primero una ruta)",
+        "selectField": "-- Seleccionar atributo --",
+        "selectPath": "-- Seleccionar relación --",
         "noDataSource": "(Sin fuente de datos)",
         "noRelationships": "(Sin relaciones)",
-        "noAttributes": "(Sin atributos)"
+        "noAttributes": "(Sin atributos)",
+        "heading": "Encabezado",
+        "format": "Mostrar como",
+        "formatOptions": {
+          "auto": "Tal cual",
+          "number": "Número",
+          "currency": "Importe",
+          "percent": "Porcentaje (25 es 25 %)",
+          "badge": "Etiqueta de color",
+          "link": "Enlace",
+          "image": "Imagen (dirección web)"
+        },
+        "removeColumn": "Quitar la columna {{name}}",
+        "incomplete": "La aplicación omite esta columna hasta que elija qué muestra.",
+        "formulaExample": "precio * cantidad",
+        "formulaUnknown": "«{{name}}» no es un atributo numérico de esta clase.",
+        "formulaSyntax": "No se puede calcular. Use números, atributos, + - * / y paréntesis.",
+        "insertName": "Añadir {{name}} a la fórmula"
       },
       "seriesManager": {
         "title": "Series del gráfico",
@@ -3100,7 +3140,8 @@
       "utils": {
         "selectPage": "-- Seleccionar página --",
         "customUrl": "URL personalizada",
-        "selectSource": "-- Seleccionar fuente --"
+        "selectSource": "-- Seleccionar fuente --",
+        "askForRecord": "Ninguno: usar el registro de la página o preguntar cuál"
       },
       "styleManager": {
         "position": "Posición",
