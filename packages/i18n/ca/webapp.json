@@ -3178,7 +3178,6 @@
         "linkOnPage": "«{{link}}» a {{page}}",
         "deleteLeavesLinks_one": "{{count}} enllaç o botó al contingut d'una altra pàgina l'obre i no portarà enlloc: {{links}}.",
         "deleteLeavesLinks_other": "{{count}} enllaços o botons al contingut d'altres pàgines l'obren i no portaran enlloc: {{links}}.",
-        "starterText": "Comença a construir aquesta pàgina.",
         "useOnAllPages": "Utilitza a totes les pàgines",
         "usedOnAllPages": "Ara és a totes les pàgines. Desfés ho reverteix."
       },

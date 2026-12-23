@@ -3178,7 +3178,6 @@
         "linkOnPage": "«{{link}}» en {{page}}",
         "deleteLeavesLinks_one": "{{count}} enlace o botón en el contenido de otra página la abre y no llevará a ninguna parte: {{links}}.",
         "deleteLeavesLinks_other": "{{count}} enlaces o botones en el contenido de otras páginas la abren y no llevarán a ninguna parte: {{links}}.",
-        "starterText": "Empieza a construir esta página.",
         "useOnAllPages": "Usar en todas las páginas",
         "usedOnAllPages": "Ahora está en todas las páginas. Deshacer lo revierte."
       },

@@ -3178,7 +3178,6 @@
         "linkOnPage": "« {{link}} » sur {{page}}",
         "deleteLeavesLinks_one": "{{count}} lien ou bouton dans le contenu d'une autre page l'ouvre et ne mènera nulle part : {{links}}.",
         "deleteLeavesLinks_other": "{{count}} liens ou boutons dans le contenu d'autres pages l'ouvrent et ne mèneront nulle part : {{links}}.",
-        "starterText": "Commencez à construire cette page.",
         "useOnAllPages": "Utiliser sur toutes les pages",
         "usedOnAllPages": "Présent sur toutes les pages. Annuler pour revenir en arrière."
       },

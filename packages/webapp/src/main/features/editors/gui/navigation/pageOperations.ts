@@ -1,5 +1,4 @@
 import type { Component, Editor, Page } from 'grapesjs';
-import i18n from '@/main/shared/i18n';
 import { isRecordPage, pageRoute, routeFromName, setStartPage, startPage, uniqueRoute } from '../utils/pageUtils';
 import {
   addToMenus, descendants, editPages, isInShell, isLink, isPageName, isShell, linkResolver, liveContent, markedEntry, moveCurrentLook, nodeOf,
@@ -79,13 +78,11 @@ const holdsBand = (node: PageNode): boolean =>
 const starterSection = (name: string) => ({
   tagName: 'section',
   classes: ['ds-section'],
-  components: [{ tagName: 'div', classes: ['ds-container'], components: starterTexts(name, 'h2', 'ds-heading') }],
+  components: [{ tagName: 'div', classes: ['ds-container'], components: [pageTitle(name, 'h2', 'ds-heading')] }],
 });
 
-const starterTexts = (name: string, tagName: string, titleClass: string, introClass?: string) => [
-  { tagName, type: 'text', classes: [titleClass], components: [{ type: 'textnode', content: name }] },
-  { tagName: 'p', type: 'text', classes: introClass ? [introClass] : [], components: [{ type: 'textnode', content: i18n.t('editors.gui.pages.starterText') }] },
-];
+const pageTitle = (name: string, tagName: string, titleClass: string) =>
+  ({ tagName, type: 'text', classes: [titleClass], components: [{ type: 'textnode', content: name }] });
 
 /** Fills an empty page with the menu and footer of `source`, and with `content` where the content goes. */
 export function fillInShell(editor: Editor, source: Page, page: Page, content: (area: Component) => object): void {
@@ -129,7 +126,7 @@ export function addPage(editor: Editor, name: string): Page {
   const source = [open, ...editor.Pages.getAll()].find(hasShell) ?? open;
   const page = createPage(editor, name);
   fillInShell(editor, source, page, (area) => (
-    area.getClasses().includes('screen-content') ? starterTexts(name, 'h1', 'screen-title', 'screen-intro') : starterSection(name)));
+    area.getClasses().includes('screen-content') ? pageTitle(name, 'h1', 'screen-title') : starterSection(name)));
   listNewPage(editor, page, source);
   return page;
 }

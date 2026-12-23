@@ -64,7 +64,8 @@ describe('adding a page', () => {
     expect(current(added)).toEqual(['Reports & more']);
     expect(current(page('Book'))).toEqual(['Book']);
     const content = parts(added).find((c) => c.getClasses().includes('screen-content'))!;
-    expect(content.components().map(textOf)[0]).toBe('Reports & more');
+    // Its title alone: a hint to the user would be a text of the generated app
+    expect(content.components().map(textOf)).toEqual(['Reports & more']);
     expect(parts(added).some((c) => c.getAttributes().id?.startsWith('table-'))).toBe(false);
   });
 

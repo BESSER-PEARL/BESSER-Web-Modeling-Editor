@@ -3178,7 +3178,6 @@
         "linkOnPage": "„{{link}}“ op {{page}}",
         "deleteLeavesLinks_one": "{{count}} Link oder Knäppchen am Inhalt vun enger anerer Säit mécht se op a féiert dann néierens hin: {{links}}.",
         "deleteLeavesLinks_other": "{{count}} Linken oder Knäppercher am Inhalt vun anere Säite maachen se op a féieren dann néierens hin: {{links}}.",
-        "starterText": "Fänkt un, dës Säit opzebauen.",
         "useOnAllPages": "Op alle Säite benotzen",
         "usedOnAllPages": "Elo op alle Säiten. Réckgängeg hëlt et zeréck."
       },
