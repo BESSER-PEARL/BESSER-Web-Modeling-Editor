@@ -229,7 +229,8 @@ Dockerfile exposes the same names as build args.
 > nothing in `packages/webapp` or `packages/server` reads it, so it never reaches the browser bundle. GitHub sign-in
 > works because the **BESSER Python backend** owns the OAuth app: the webapp redirects to
 > `<BACKEND_URL>/github/auth/login`, the backend does the code-for-token exchange with its own `GITHUB_CLIENT_ID` /
-> `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI`, and redirects back to `<DEPLOYMENT_URL>?github_session=…&username=…`.
+> `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI`, and redirects back to `<DEPLOYMENT_URL>#github_code=…`, a one-time
+> code that only the tab that started the sign-in can exchange for a session.
 > The access token never reaches the browser — only an opaque session id, kept in `localStorage` and shared
 > by every tab until the backend's 24-hour session ends.
 

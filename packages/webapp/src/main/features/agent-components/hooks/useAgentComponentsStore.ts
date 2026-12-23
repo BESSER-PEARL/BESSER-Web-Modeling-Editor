@@ -1,13 +1,15 @@
 import React, { useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { track } from '../../../shared/services/analytics/events';
-import { AgentComponentType, UMLModelComponent } from '@besser/wme';
+import type { Id } from 'react-toastify';
+import { AgentComponentType, UMLModelComponent, type UMLModel } from '@besser/wme';
 
 import { useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagram, selectProject } from '../../../app/store/workspaceSlice';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { getActiveDiagram, isUMLModel } from '../../../shared/types/project';
 import { getAgentComponents, normalizeStoredAgentModel } from '../../../shared/utils/projectExportUtils';
+import { dropTransitionsOfRemovedIntents } from '../../../shared/utils/removedIntentTransitions';
 import type { SqlDatabaseEntry } from '../../agent-config';
 import {
   DEFAULT_AGENT_CONFIG_FORM,
@@ -24,8 +26,11 @@ import {
   removeComponent,
   renameIntentInTransitions,
   removeIntentBody,
+  mergeOrder,
+  putBack,
   stripBounds,
 } from '../agentComponentModel';
+import { dismissUndoToasts, showTransitionsRemoved } from '../ui/transitionsRemovedToast';
 
 const EMPTY_SQL_DATABASE: SqlDatabaseEntry = {
   name: '',
@@ -36,6 +41,17 @@ const EMPTY_SQL_DATABASE: SqlDatabaseEntry = {
   username: '',
   password: '',
 };
+
+/** `model` with the `removed` transitions back in their place; the runtime tries them in this order. */
+function restoreTransitions<M extends { edges?: unknown[] }>(model: M, removed: unknown[], order: string[]): M {
+  const { nodes, edges } = model as unknown as UMLModel;
+  const states = new Set(nodes.map((node) => node.id));
+  // Not one whose state is gone by now.
+  const usable = (removed as UMLModel['edges']).filter((edge) => states.has(edge.source) && states.has(edge.target));
+  const byId = new Map([...usable, ...edges].map((edge) => [edge.id, edge]));
+  const ids = putBack(edges.map((edge) => edge.id), usable.map((edge) => edge.id), order);
+  return { ...model, edges: ids.map((id) => byId.get(id)) };
+}
 
 /**
  * Read/write access to the active AgentDiagram's components, SQL databases and default LLM.
@@ -99,9 +115,11 @@ export function useAgentComponentsStore() {
       updater: (current: AgentComponents) => AgentComponents,
       // Optional same-write change to the rest of the model, given the components before the update.
       transformModel?: <M extends { edges?: unknown[] }>(model: M, before: AgentComponents) => M,
+      // Write only while the diagram with this id is the active one.
+      onlyIn?: string,
     ) => {
       const diagram = loadLatestDiagram();
-      if (!project || !diagram) return;
+      if (!project || !diagram || (onlyIn && diagram.id !== onlyIn)) return;
       const baseModel = normalizeStoredAgentModel(diagram);
       const before = getAgentComponents(diagram);
       const next = stripBounds(updater({ ...before }));
@@ -203,17 +221,60 @@ export function useAgentComponentsStore() {
     [components, byType.llms, defaultLlmName, writeComponents, writeConfig],
   );
 
-  /** Remove a component (and what it owns). Removing the default LLM clears the default. */
+  // The canvas keeps its own copy of the model, so an undo is offered only while this page
+  // shows the diagram it belongs to.
+  const diagramId = activeDiagram?.id;
+  const undoToasts = React.useRef<Id[]>([]);
+  // Component and transition ids in the order they had, also those removed since.
+  const order = React.useRef<string[]>([]);
+  React.useEffect(
+    () => () => {
+      dismissUndoToasts(undoToasts.current.splice(0));
+      order.current = [];
+    },
+    [diagramId],
+  );
+
+  /**
+   * Remove a component (and what it owns). Removing the default LLM clears the default;
+   * removing an intent also removes the transitions that wait for it, as the assistant does.
+   */
   const removeAgentComponent = useCallback(
     (id: string) => {
       const target = components[id];
-      writeComponents((current) => removeComponent(current, id));
+      writeComponents(
+        (current) => removeComponent(current, id),
+        (model, before) => {
+          const { model: next, dropped } = dropTransitionsOfRemovedIntents(
+            { ...model, components: before },
+            { ...model, components: removeComponent(before, id) },
+          );
+          const edges = (model.edges ?? []) as UMLModel['edges'];
+          order.current = mergeOrder(order.current, [...Object.keys(before), ...edges.map((edge) => edge.id)]);
+          if (dropped.length > 0) {
+            const kept = new Set(next.edges);
+            const removed = edges.filter((edge) => !kept.has(edge));
+            const own = Object.keys(before).filter((key) => key === id || before[key].owner === id);
+            const undo = () =>
+              writeComponents(
+                (current) => {
+                  const all = { ...before, ...current };
+                  return Object.fromEntries(putBack(Object.keys(current), own, order.current).map((key) => [key, all[key]]));
+                },
+                (latest) => restoreTransitions(latest, removed, order.current),
+                diagramId,
+              );
+            undoToasts.current.push(showTransitionsRemoved(dropped, undo));
+          }
+          return next;
+        },
+      );
       if (target) track('agent_component_changed', { change: 'removed', type: String(target.type) });
       if (target && (target.type as string) === AgentComponentType.AgentLLM && target.name && target.name === defaultLlmName) {
         writeConfig((config) => ({ ...config, default_llm_name: '' }));
       }
     },
-    [components, defaultLlmName, writeComponents, writeConfig],
+    [components, defaultLlmName, diagramId, writeComponents, writeConfig],
   );
 
   const setDefaultLlm = useCallback(

@@ -1104,7 +1104,10 @@
       "projectLoadedFromRepo": "Projet vum GitHub-Repository gelueden",
       "repoUnlinked": "Repository ofgekoppelt",
       "projectRestored": "Projet vum ausgewielte Commit nei opgespillt",
-      "authFailed": "GitHub-Authentifikatioun feelgeschloen: {{error}}",
+      "authFailed": "D'Umeldung bei GitHub huet net geklappt. Probéiert w.e.g. nach eng Kéier.",
+      "needsSecureConnection": "Äre Browser erlaabt d'Umeldung bei GitHub nëmmen iwwer eng sécher Verbindung. Maacht den Editor iwwer https oder op localhost op.",
+      "signInCancelled": "GitHub-Umeldung ofgebrach.",
+      "signInExpired": "Dës GitHub-Umeldung ass net méi gülteg. Mellt Iech w.e.g. nach eng Kéier un.",
       "signedInAs": "Ageloggt als {{username}}",
       "noProjectToDeploy": "Kee Projet fir ze deployen.",
       "notSignedIn": "Net bei GitHub ageloggt.",
@@ -1913,7 +1916,12 @@
       }
     },
     "edit": {
-      "transitionsRemoved": "Och ewechgeholl, well hir Intentioun net méi existéiert: {{transitions}}."
+      "transitionsRemoved": "Och ewechgeholl, well hir Intentioun net méi existéiert: {{transitions}}.",
+      "unnamedLink": "(ouni Numm)",
+      "severalLinks": "Méi wéi eng Verbindung passt: {{names}}. Sot, wéi eng Dir mengt.",
+      "linkNotFound": "Et gëtt keng Verbindung '{{wanted}}' tëscht '{{source}}' an '{{target}}', nëmmen: {{names}}.",
+      "linkGone": "Déi Verbindung ass net méi am Diagramm.",
+      "sameNameLinks": "Méi Verbindunge passen a gesinn d'selwecht aus: {{name}}. Ännert déi, déi Dir mengt, op der Zeechefläch."
     }
   },
   "deploy": {
@@ -1970,6 +1978,12 @@
       "manualSyncBodyAgent": ". Dat setzt all Service am Blueprint aus dem leschte Commit mat engem Klick nei an. Den Auto-Deploy vu Render ka Pushen verpassen wann dem GitHub App den Accès op d'Repo net erlaabt ass, dofir ass Manual Sync dee verlässleche Wee.",
       "openLiveAgent": "Live-Agent opmaachen",
       "liveAfterApply": "Si ass e puer Minutten nodeems Dir op Render op Apply klickt online.",
+      "titleConflict": "Nach net deployt",
+      "descConflict": "Am Repository sinn Ännerungen, déi dësen Deployment réckgängeg maache kéint. Dofir gouf näischt iwwerschriwwen an Är App net nei deployt.",
+      "conflict": "Ären Deployment läit am Branch {{branch}}. Soubal en zesummegefouert ass, kann Är App nei deployt ginn.",
+      "missing": "Am Repository ass och {{elements}}; an Ärem Projet feelt dat. Wann Dir de Pull Request zesummeféiert, gëtt et ewechgeholl. Fir et ze behalen, huelt de Projet vu GitHub, ier Dir nach eng Kéier deployt.",
+      "merged": "Aner Ännerungen am Repository goufe behalen a mat Ären zesummegefouert.",
+      "prTitle": "App-Update aus dem BESSER-Editor",
       "openLiveApp": "Live-App opmaachen",
       "openRenderDeployment": "Render-Deployment opmaachen",
       "openBlueprint": "Render-Blueprint opmaachen",
@@ -4845,6 +4859,7 @@
       "passwordPlaceholder": "YOUR-DB-PASSWORD"
     },
     "remove": "Ewechhuelen",
+    "undo": "Réckgängeg maachen",
     "json": {
       "mustBeObject": "Muss en JSON-Objet sinn",
       "invalid": "Ongültegen JSON"

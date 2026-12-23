@@ -299,6 +299,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     handleDeploymentTargetChange,
     handlePublishToRender,
     handleCreateNewInstead,
+    handleOpenDeployPullRequest,
   } = useDeployment({ currentProject, isDeploymentAvailable });
 
   const {
@@ -1486,6 +1487,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         open={isDeployResultOpen}
         deploymentResult={deploymentResult}
         onOpenChange={setIsDeployResultOpen}
+        onOpenPullRequest={handleOpenDeployPullRequest}
         onOpenExternal={(url) => openExternalUrl(url, 'deployed_app')}
       />
 

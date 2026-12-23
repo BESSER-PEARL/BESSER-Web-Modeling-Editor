@@ -168,20 +168,26 @@ export class StateMachineModifier implements DiagramModifier {
     };
   }
 
-  /** Transitions picked by `target.transitionId`, else every edge from the named source to the named target. */
-  private findTransitions(model: BESSERModel, modification: ModelModification): BesserEdge[] {
-    const { transitionId } = modification.target || {};
-    if (transitionId) {
-      const edge = ModifierHelpers.findEdgeById(model, transitionId);
-      return edge ? [edge] : [];
-    }
+  /**
+   * The transition `target.transitionId` gives, else the one between the two named states
+   * (told apart by `target.transitionName`). Throws when several fit.
+   */
+  private findTransition(model: BESSERModel, modification: ModelModification): BesserEdge | undefined {
+    const { transitionId, transitionName } = modification.target || {};
+    if (transitionId) return ModifierHelpers.findEdgeById(model, transitionId);
     const names = this.endpointNames(modification);
     const source = this.findEndpoint(model, names.source, 'source');
     const target = this.findEndpoint(model, names.target, 'target');
-    if (!source || !target) return [];
-    return ModifierHelpers.edges(model).filter(
+    if (!source || !target) return undefined;
+    const links = ModifierHelpers.edges(model).filter(
       (e) => (e.type as string) === 'StateTransition' && e.source === source.id && e.target === target.id,
     );
+    if (links.length === 0) return undefined;
+    return ModifierHelpers.pickLink(links, names, transitionName, (link) => {
+      const [event] = ModifierHelpers.linkNames(link);
+      const guard = link.data?.guard;
+      return guard ? [`${event} [${guard}]`, event] : [event];
+    });
   }
 
   /** Trigger → `name` (+ `label`), guard → `guard`, effect → `code`. An empty string clears the field. */
@@ -317,7 +323,7 @@ export class StateMachineModifier implements DiagramModifier {
   }
 
   private modifyTransition(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const [edge] = this.findTransitions(model, modification);
+    const edge = this.findTransition(model, modification);
     if (!edge) {
       const names = this.endpointNames(modification);
       throw new Error(`No transition from '${names.source}' to '${names.target}'.`);
@@ -329,14 +335,14 @@ export class StateMachineModifier implements DiagramModifier {
   }
 
   private removeTransition(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const doomed = new Set(this.findTransitions(model, modification).map((e) => e.id));
-    if (doomed.size === 0) {
+    const doomed = this.findTransition(model, modification);
+    if (!doomed) {
       const names = this.endpointNames(modification);
       // Unchanged without both ends: `applyChange` tells whether an earlier change removed the transition.
       if (!this.findEndpoint(model, names.source, 'source') || !this.findEndpoint(model, names.target, 'target')) return model;
       throw new Error(`No transition from '${names.source}' to '${names.target}'.`);
     }
-    (model as any).edges = ModifierHelpers.edges(model).filter((e) => !doomed.has(e.id));
+    (model as any).edges = ModifierHelpers.edges(model).filter((e) => e !== doomed);
     return model;
   }
 

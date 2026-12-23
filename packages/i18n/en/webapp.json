@@ -1104,7 +1104,10 @@
       "projectLoadedFromRepo": "Project loaded from GitHub repository",
       "repoUnlinked": "Repository unlinked",
       "projectRestored": "Project restored from selected commit",
-      "authFailed": "GitHub authentication failed: {{error}}",
+      "authFailed": "Could not sign in to GitHub. Please try again.",
+      "needsSecureConnection": "Your browser only allows GitHub sign-in over a secure connection. Open the editor over https or on localhost.",
+      "signInCancelled": "GitHub sign-in cancelled.",
+      "signInExpired": "This GitHub sign-in is no longer valid. Please sign in again.",
       "signedInAs": "Signed in as {{username}}",
       "noProjectToDeploy": "No project to deploy.",
       "notSignedIn": "Not signed in to GitHub.",
@@ -1913,7 +1916,12 @@
       }
     },
     "edit": {
-      "transitionsRemoved": "Also removed, because their intent is gone: {{transitions}}."
+      "transitionsRemoved": "Also removed, because their intent is gone: {{transitions}}.",
+      "unnamedLink": "(no name)",
+      "severalLinks": "More than one connection fits: {{names}}. Say which one you mean.",
+      "linkNotFound": "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}.",
+      "linkGone": "That connection is no longer in the diagram.",
+      "sameNameLinks": "Several connections fit and look the same: {{name}}. Change the one you mean on the canvas."
     }
   },
   "deploy": {
@@ -1970,6 +1978,12 @@
       "manualSyncBodyAgent": ". That redeploys every service in the blueprint from the latest commit in one click. Render's auto-deploy can miss pushes when the GitHub App isn't granted access to the repo, so Manual Sync is the reliable path.",
       "openLiveAgent": "Open Live Agent",
       "liveAfterApply": "It goes live a few minutes after you click Apply on Render.",
+      "titleConflict": "Not Deployed Yet",
+      "descConflict": "The repository has changes this deploy could undo, so nothing was overwritten and your app was not redeployed.",
+      "conflict": "Your deploy is on the branch {{branch}}. Once it is merged, your app can be redeployed.",
+      "missing": "The repository also has {{elements}}, which your project does not. Merging the pull request removes them. To keep them, get the project from GitHub before you deploy again.",
+      "merged": "Other changes in the repository were kept and merged with yours.",
+      "prTitle": "App update from the BESSER editor",
       "openLiveApp": "Open Live App",
       "openRenderDeployment": "Open Render Deployment",
       "openBlueprint": "Open Render Blueprint",
@@ -4845,6 +4859,7 @@
       "passwordPlaceholder": "YOUR-DB-PASSWORD"
     },
     "remove": "Remove",
+    "undo": "Undo",
     "json": {
       "mustBeObject": "Must be a JSON object",
       "invalid": "Invalid JSON"

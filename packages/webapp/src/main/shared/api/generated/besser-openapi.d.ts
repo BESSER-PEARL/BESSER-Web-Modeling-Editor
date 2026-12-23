@@ -15,6 +15,8 @@ export interface paths {
          * Github Login
          * @description Initiate GitHub OAuth flow.
          *
+         *     ``challenge`` is the base64url SHA-256 of a random verifier the browser keeps:
+         *     only that browser can exchange the result (``POST /auth/session``).
          *     Returns redirect URL to GitHub authorization page.
          */
         get: operations["github_login_besser_api_github_auth_login_get"];
@@ -44,6 +46,29 @@ export interface paths {
         get: operations["github_callback_besser_api_github_auth_callback_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/github/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange Sign In Code
+         * @description Exchange the callback's one-time code for the session, in the browser that started the sign-in.
+         *
+         *     ``verifier`` must hash to the ``challenge`` sent to ``/auth/login``. The first attempt uses the code up;
+         *     a wrong, used or expired one answers 400. A refused attempt ends the session as a logout does.
+         */
+        post: operations["exchange_sign_in_code_besser_api_github_auth_session_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2373,6 +2398,23 @@ export interface components {
              * @enum {string}
              */
             deployment_type: "webapp" | "chatbot";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pushed" | "merged" | "conflict";
+            /** Branch */
+            branch: string;
+            /** Conflict Branch */
+            conflict_branch: string | null;
+            /** Commit Sha */
+            commit_sha: string;
+            /** Own Commit Sha */
+            own_commit_sha: string;
+            /** Warnings */
+            warnings: string[];
+            /** Missing Elements */
+            missing_elements: string[];
         };
         /**
          * DeploymentUrls
@@ -2666,6 +2708,18 @@ export interface components {
              * @default false
              */
             truncated: boolean;
+        };
+        /**
+         * GitHubSessionResponse
+         * @description The session a sign-in code was exchanged for.
+         */
+        GitHubSessionResponse: {
+            /** Session Id */
+            session_id: string;
+            /** Username */
+            username: string;
+            /** Avatar Url */
+            avatar_url: string | null;
         };
         /** GoLiveRequest */
         GoLiveRequest: {
@@ -3661,6 +3715,16 @@ export interface components {
             customUrlAllowed: boolean;
         };
         /**
+         * SignInCodeRequest
+         * @description Body of ``POST /auth/session``.
+         */
+        SignInCodeRequest: {
+            /** Code */
+            code: string;
+            /** Verifier */
+            verifier: string;
+        };
+        /**
          * SimulationLimitsResponse
          * @description Resource limits and quota settings that apply to a simulation session.
          */
@@ -4299,7 +4363,9 @@ export type $defs = Record<string, never>;
 export interface operations {
     github_login_besser_api_github_auth_login_get: {
         parameters: {
-            query?: never;
+            query?: {
+                challenge?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4313,6 +4379,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4336,6 +4411,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exchange_sign_in_code_besser_api_github_auth_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubSessionResponse"];
                 };
             };
             /** @description Validation Error */

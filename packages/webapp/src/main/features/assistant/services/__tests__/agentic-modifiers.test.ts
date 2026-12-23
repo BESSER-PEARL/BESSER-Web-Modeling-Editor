@@ -323,12 +323,12 @@ describe('ComponentDiagramModifier', () => {
     }
   });
 
-  it('names the stereotype filter the agent can send when several dependencies match', () => {
+  it('lists the stereotypes when several dependencies match', () => {
     const original = components();
     edgesOf(original).push({ ...edge('d2', 'ComponentDependency', 'c2', 'c1'), data: { name: '', label: '', points: [], stereotype: 'uses' } });
     expect(() =>
       modifier.applyModification(original, mod('remove_dependency', {}, { source: 'Gateway', target: 'Planner' })),
-    ).toThrow(/dependencyStereotype/);
+    ).toThrow(/uses/);
   });
 
   it('keeps one collaboration per pair: the reverse direction makes it reciprocal', () => {

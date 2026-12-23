@@ -1104,7 +1104,10 @@
       "projectLoadedFromRepo": "Proyecto cargado desde el repositorio de GitHub",
       "repoUnlinked": "Repositorio desvinculado",
       "projectRestored": "Proyecto restaurado desde el commit seleccionado",
-      "authFailed": "Error de autenticación de GitHub: {{error}}",
+      "authFailed": "No se pudo iniciar sesión en GitHub. Inténtalo de nuevo.",
+      "needsSecureConnection": "Tu navegador solo permite iniciar sesión en GitHub con una conexión segura. Abre el editor por https o en localhost.",
+      "signInCancelled": "Inicio de sesión en GitHub cancelado.",
+      "signInExpired": "Este inicio de sesión en GitHub ya no es válido. Vuelve a iniciar sesión.",
       "signedInAs": "Sesión iniciada como {{username}}",
       "noProjectToDeploy": "No hay ningún proyecto para desplegar.",
       "notSignedIn": "No has iniciado sesión en GitHub.",
@@ -1913,7 +1916,12 @@
       }
     },
     "edit": {
-      "transitionsRemoved": "También se han eliminado, porque su intención ya no existe: {{transitions}}."
+      "transitionsRemoved": "También se han eliminado, porque su intención ya no existe: {{transitions}}.",
+      "unnamedLink": "(sin nombre)",
+      "severalLinks": "Hay más de una conexión que coincide: {{names}}. Indica cuál.",
+      "linkNotFound": "No hay ninguna conexión «{{wanted}}» entre «{{source}}» y «{{target}}», solo: {{names}}.",
+      "linkGone": "Esa conexión ya no está en el diagrama.",
+      "sameNameLinks": "Hay varias conexiones que coinciden y son iguales: {{name}}. Cambia la que quieras en el lienzo."
     }
   },
   "deploy": {
@@ -1970,6 +1978,12 @@
       "manualSyncBodyAgent": ". Eso redespliega cada servicio del blueprint desde el último commit con un solo clic. El autodespliegue de Render puede pasar por alto los envíos cuando la app de GitHub no tiene acceso al repositorio, por lo que Manual Sync es la vía fiable.",
       "openLiveAgent": "Abrir agente en vivo",
       "liveAfterApply": "Estará en línea unos minutos después de hacer clic en Apply en Render.",
+      "titleConflict": "Aún sin desplegar",
+      "descConflict": "El repositorio tiene cambios que este despliegue podría deshacer, así que no se sobrescribió nada y tu aplicación no se ha vuelto a desplegar.",
+      "conflict": "Tu despliegue está en la rama {{branch}}. Cuando se combine, tu aplicación podrá volver a desplegarse.",
+      "missing": "El repositorio también tiene {{elements}}, que no están en tu proyecto. Al combinar la pull request se eliminan. Para conservarlos, obtén el proyecto de GitHub antes de volver a desplegar.",
+      "merged": "Los demás cambios del repositorio se han conservado y combinado con los tuyos.",
+      "prTitle": "Actualización de la aplicación desde el editor de BESSER",
       "openLiveApp": "Abrir aplicación en vivo",
       "openRenderDeployment": "Abrir despliegue de Render",
       "openBlueprint": "Abrir Blueprint de Render",
@@ -4845,6 +4859,7 @@
       "passwordPlaceholder": "YOUR-DB-PASSWORD"
     },
     "remove": "Eliminar",
+    "undo": "Deshacer",
     "json": {
       "mustBeObject": "Debe ser un objeto JSON",
       "invalid": "JSON no válido"
