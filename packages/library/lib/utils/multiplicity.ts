@@ -69,9 +69,9 @@ const otherEnd = (end: End): End => (end === "source" ? "target" : "source")
  * the class it was drawn from, in a composition the whole (the diamond).
  */
 const newRelationOneEnd = ({ type, data }: Edge): End | undefined => {
-  const drawnFrom = data?.multiplicitiesAsDrawn as End | undefined
-  const hasDiamond = type === "ClassComposition" || type === "ClassAggregation"
-  return drawnFrom && hasDiamond ? "target" : drawnFrom
+  const drawnFrom = data?.multiplicitiesAsDrawn
+  if (drawnFrom !== "source" && drawnFrom !== "target") return undefined
+  return type === "ClassComposition" || type === "ClassAggregation" ? "target" : drawnFrom
 }
 
 /**

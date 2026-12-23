@@ -324,6 +324,7 @@ describe("a stored project", () => {
       relation("untouched", "ClassBidirectional", flags),
       relation("panel-opened", "ClassBidirectional", { ...flags, sourceMultiplicity: "" }),
       relation("same-as-new", "ClassBidirectional", { ...flags, sourceMultiplicity: "1", targetMultiplicity: "0..*" }),
+      relation("unknown-mark", "ClassBidirectional", { ...flags, sourceMultiplicity: "1", multiplicitiesAsDrawn: "?" }),
       relation("whole", "ClassComposition", flags),
       parent,
     ])
