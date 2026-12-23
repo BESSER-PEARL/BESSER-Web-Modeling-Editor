@@ -177,8 +177,10 @@ export function serializeCircuit(circuit: Circuit): any {
             const symbol = mapGateToQuirkSymbol(gate);
             const metadataKey = `${colIndex}_${row}`;
 
-            // Store metadata for ALL function gates, including nested circuits and custom labels
-            if (gate.isFunctionGate || gate.nestedCircuit) {
+            if (isUnchangedStoredGate(gate)) {
+                if (gateHeight > 1) gateMetadata[metadataKey] = { type: symbol, height: gateHeight };
+            } else if (gate.isFunctionGate || gate.nestedCircuit) {
+                // Store metadata for ALL function gates, including nested circuits and custom labels
                 // Serialize nested circuit recursively to Quirk format
                 const serializedNested = gate.nestedCircuit ? serializeCircuit(gate.nestedCircuit) : undefined;
                 gateMetadata[metadataKey] = {
@@ -217,6 +219,8 @@ export function serializeCircuit(circuit: Circuit): any {
  * Maps our internal gate type to Quirk's gate symbol
  */
 function mapGateToQuirkSymbol(gate: any): string | number {
+    if (isUnchangedStoredGate(gate)) return gate.storedSymbol;
+
     // Control gates
     if (gate.isControl) {
         return gate.type === 'ANTI_CONTROL' ? '◦' : '•';
@@ -395,6 +399,10 @@ for (const gate of GATES) {
  * the assistant can put another gate in a cell and leave the old metadata.
  */
 function storedGate(symbol: string | number, metadata: any): Gate | undefined {
+    if (metadata && metadata.type === symbol && !GATE_BY_SYMBOL.has(symbol)) {
+        const gate = mapQuirkSymbolToGate(symbol);
+        return gate ? { ...gate, height: metadata.height || gate.height } : undefined;
+    }
     const definition = metadata && GATES.find(g => g.type === metadata.type);
     if (!definition || mapGateToQuirkSymbol(definition) !== symbol) return undefined;
     return { ...definition, height: metadata.height || definition.height };
@@ -413,6 +421,11 @@ function pairSwapCells(col: any[], colIndex: number, gateMetadata: Record<string
         heights.set(rows[i + 1], 0);
     }
     return heights;
+}
+
+/** A gate the palette lacks that the user did not turn into a function of their own. */
+function isUnchangedStoredGate(gate: Gate): boolean {
+    return gate.storedSymbol !== undefined && !gate.nestedCircuit && gate.label === gate.storedSymbol;
 }
 
 /** A function gate; its metadata, when there is any, gives its label, height and nested circuit. */
@@ -444,8 +457,8 @@ function mapQuirkSymbolToGate(symbol: string | number): Gate | null {
         ?? GATES.find(g => g.type === symbol);
     if (match) return { ...match };
 
-    // Fallback: a short unknown symbol is a function gate label (like "Uf", "V", "Oracle", etc.)
-    if (typeof symbol === 'string' && symbol.length <= 20) return functionGate(symbol);
+    // Fallback: a short unknown symbol is shown as a function gate with that label (like "Uf", "Rx", "Oracle", etc.)
+    if (typeof symbol === 'string' && symbol.length <= 20) return { ...functionGate(symbol), storedSymbol: symbol };
 
     // Final fallback: Create a mystery gate for truly unknown symbols
     return {

@@ -24,9 +24,6 @@ interface UseCircuitPersistenceReturn {
 /** Two circuits with the same snapshot are the same circuit; gate ids differ on every load. */
 const snapshot = (circuit: Circuit): string => JSON.stringify(serializeCircuit(circuit));
 
-const activeDiagramId = (project: BesserProject | null | undefined): string | undefined =>
-    project ? getActiveDiagram(project, 'QuantumCircuitDiagram')?.id : undefined;
-
 /**
  * Custom hook to handle circuit persistence (load/save to project storage)
  */
@@ -63,9 +60,11 @@ export function useCircuitPersistence(
 
             // The editor's own diagram, not the active one: the user may be on another tab already.
             const diagrams = project.diagrams.QuantumCircuitDiagram;
-            const diagramId = diagramIdRef.current ?? activeDiagramId(project);
-            const diagramIndex = diagrams.findIndex((diagram) => diagram.id === diagramId);
-            if (diagramIdRef.current && diagramIndex === -1) {
+            const diagramId = diagramIdRef.current;
+            const diagramIndex = diagramId
+                ? diagrams.findIndex((diagram) => diagram.id === diagramId)
+                : project.currentDiagramIndices.QuantumCircuitDiagram;
+            if (diagramIndex === -1) {
                 setSaveStatus('saved'); // the diagram was deleted or replaced: nothing to save to
                 return;
             }

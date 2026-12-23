@@ -87,6 +87,25 @@ describe('circuits written by others', () => {
   });
 });
 
+describe('gates the palette lacks', () => {
+  // They are shown as function gates, and one save made them custom gates: an imported Rx or RXX lost its meaning.
+  it('saves them with the symbol they had', () => {
+    const model = {
+      cols: [['•', 'Rx', 'RXX', 'RXX', 'POST_SELECT_X_ON'], ['InputA', 1, 1, 1, 1]],
+      gateMetadata: { '1_0': { type: 'InputA', height: 3 } },
+    };
+    const saved = serializeCircuit(deserializeCircuit(model));
+    expect(saved.cols).toEqual(model.cols);
+    expect(saved.gateMetadata).toEqual(model.gateMetadata);
+  });
+
+  it('makes one a function when it gets a circuit of its own', () => {
+    const opened = deserializeCircuit({ cols: [['Rx']] });
+    opened.columns[0].gates[0]!.nestedCircuit = circuit(1, column(1, [[0, 'H']]));
+    expect(serializeCircuit(opened).cols).toEqual([['__FUNC__Rx']]);
+  });
+});
+
 describe('the palette', () => {
   // S and V were listed under types that no gate has, so the palette left them out.
   it('has a gate for every entry', () => {
