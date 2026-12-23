@@ -164,6 +164,9 @@ describe('Style panel', () => {
       input.value = 'black';
       view.__handleChange('#000000', false);
       expect(button.getStyle().color).toBe('#000000');
+      input.value = '';
+      view.__handleChange('', false);
+      expect(button.getStyle()).toEqual({});
     });
   });
 });

@@ -171,7 +171,7 @@ export function setupColorFields(editor: Editor): void {
         const text = this.input.value;
         if (partial) this.beforePick ??= current;
         // Nothing picked: closing the picker, or selecting another element, reports the colour on show, and black for none
-        else if (this.beforePick === undefined && (sameColor(value, shown(this, current)) || !text || text === 'none')) return;
+        else if (value && this.beforePick === undefined && (sameColor(value, shown(this, current)) || !text || text === 'none')) return;
         base.__handleChange.call(this, value, partial);
         const isRestored = !value || value === this.beforePick;
         if (!partial || isRestored) this.beforePick = undefined;
