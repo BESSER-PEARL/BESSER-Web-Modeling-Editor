@@ -796,6 +796,7 @@ export function setupProjectStorageIntegration(
         const activeDiagram = project.diagrams?.GUINoCodeDiagram?.[activeIndex];
         if (activeDiagram && initDiagramId && activeDiagram.id !== initDiagramId) {
           console.warn('[Storage] Editor diagram mismatch — skipping save (stale editor)');
+          setSaveStatus('error');
           return;
         }
 
@@ -836,7 +837,8 @@ export function setupProjectStorageIntegration(
     setSaveStatus('saving');
   });
 
-  editor.on('storage:end', () => {
+  // Loads only: `storage:end` also follows a failed or skipped save, whose status store() has set.
+  editor.on('storage:end:load', () => {
     setSaveStatus('saved');
   });
 
