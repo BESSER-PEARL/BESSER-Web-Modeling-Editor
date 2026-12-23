@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import grapesjs, { type Editor } from 'grapesjs';
 import { menusToFold, setupMenuButtons } from '../menuButton';
 import { liveContent } from '../pageLinks';
@@ -67,5 +67,15 @@ describe('the menu button of a phone', () => {
     nav.components().at(1).remove();
     await new Promise((resolve) => setTimeout(resolve, 80));
     expect(document.querySelector('.bsr-menu-button')).toBeNull();
+  });
+
+  it('are not placed in an editor that was closed meanwhile', () => {
+    vi.useFakeTimers();
+    const closed = grapesjs.init({ container: document.createElement('div'), headless: true, storageManager: false });
+    setupMenuButtons(closed);
+    closed.destroy();
+    closed.trigger('component:remove'); // the screens go after the editor
+    expect(() => vi.runOnlyPendingTimers()).not.toThrow();
+    vi.useRealTimers();
   });
 });

@@ -63,6 +63,7 @@ function newButton(doc: Document): HTMLButtonElement {
 
 /** Puts the buttons where they belong on the open page, and takes away those of menus that are gone. */
 function placeButtons(editor: Editor): void {
+  if (!editor.Pages) return; // closed since
   const page = editor.Pages.getSelected();
   const doc = editor.Canvas.getDocument();
   if (!page || !doc) return;
