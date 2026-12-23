@@ -36,6 +36,8 @@ export interface ClassifierMemberLike {
   minValue?: number | null
   /** Optional upper bound of an int / float attribute (inclusive). */
   maxValue?: number | null
+  /** Optional maximum number of characters of a str attribute. */
+  maxLength?: number | null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   defaultValue?: any
   /**
@@ -173,6 +175,52 @@ export const rangePatchForTypeChange = (
   return patch
 }
 
+/* -------------------------------------------------------------------------- */
+/* Attribute maximum length (str only)                                         */
+/* -------------------------------------------------------------------------- */
+
+/** Only str attributes can carry a maximum length. */
+export const isLengthType = (attributeType: string | undefined): boolean =>
+  attributeType === "str"
+
+/** Whether a stored length is usable: a positive whole number. */
+const isLength = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1
+
+/**
+ * Read what the user typed into the Maximum length field.
+ * Returns `undefined` for an empty field (the length is cleared), `null`
+ * for an entry that is not accepted (not a positive whole number) and the
+ * number otherwise.
+ */
+export const parseMaxLength = (raw: string): number | null | undefined => {
+  const text = raw.trim()
+  if (text === "") return undefined
+  if (!/^\+?\d+$/.test(text)) return null
+  const value = Number(text)
+  return Number.isSafeInteger(value) && value >= 1 ? value : null
+}
+
+/**
+ * Patch to apply with a type change: the length is cleared (`undefined`)
+ * when the new type is not str. Empty when nothing changes.
+ */
+export const lengthPatchForTypeChange = (
+  member: Pick<ClassifierMemberLike, "maxLength">,
+  nextType: string | undefined
+): { maxLength?: undefined } =>
+  member.maxLength !== undefined &&
+  member.maxLength !== null &&
+  !isLengthType(nextType)
+    ? { maxLength: undefined }
+    : {}
+
+/** The attribute type as shown on a row: `str(50)` with a length, else the type. */
+export const formatAttributeType = (member: ClassifierMemberLike): string => {
+  const type = member.attributeType ?? ""
+  return isLengthType(type) && isLength(member.maxLength) ? `${type}(${member.maxLength})` : type
+}
+
 /**
  * Format an Object-diagram attribute row for canvas rendering.
  *
@@ -287,7 +335,7 @@ export const formatDisplayName = (
   if (mode === "ER") {
     if (bareName && member.attributeType) {
       const rangeSuffix = valueRange ? ` {${valueRange}}` : ""
-      return `${derivedPrefix}${bareName}${optionalMarker}: ${member.attributeType}${defaultSuffix}${rangeSuffix}`
+      return `${derivedPrefix}${bareName}${optionalMarker}: ${formatAttributeType(member)}${defaultSuffix}${rangeSuffix}`
     }
     return `${derivedPrefix}${bareName}${optionalMarker}${defaultSuffix}`
   }
@@ -309,7 +357,7 @@ export const formatDisplayName = (
       valueRange,
     ].filter(Boolean)
     const idSuffix = idMarkers.length > 0 ? ` {${idMarkers.join(", ")}}` : ""
-    return `${visSymbol} ${derivedPrefix}${bareName}${optionalMarker}: ${member.attributeType}${defaultSuffix}${idSuffix}`
+    return `${visSymbol} ${derivedPrefix}${bareName}${optionalMarker}: ${formatAttributeType(member)}${defaultSuffix}${idSuffix}`
   }
   // Fallback to name for backward compatibility or simple display
   return bareName

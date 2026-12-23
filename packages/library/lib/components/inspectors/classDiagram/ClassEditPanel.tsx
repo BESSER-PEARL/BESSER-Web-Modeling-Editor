@@ -45,11 +45,14 @@ import { ClassRename } from "@/utils/typeReferences"
 import {
   attributeShorthandName,
   extractMethodSignatureFromCode,
+  isLengthType,
   isRangeType,
   isUnusableName,
+  lengthPatchForTypeChange,
   mergeParameterIds,
   methodShorthandName,
   parseAttributeInput,
+  parseMaxLength,
   parseMethodInput,
   parseParameterList,
   parseRangeBound,
@@ -486,6 +489,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       (row.defaultValue !== undefined && row.defaultValue !== "") ||
       row.minValue !== undefined ||
       row.maxValue !== undefined ||
+      row.maxLength !== undefined ||
       !!row.fillColor ||
       !!row.textColor
   )
@@ -495,14 +499,32 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   // default for the previous type would render in the wrong widget.
   // A value range only exists on int / float: a type change drops the
   // bounds that no longer fit (all of them for a non-numeric type, a
-  // fractional one when the type becomes int).
+  // fractional one when the type becomes int). The same goes for the
+  // maximum length, which only a str attribute has.
   const commitAttributeType = (nextType: string) => {
     onPatch({
       attributeType: nextType,
       defaultValue: undefined,
       ...rangePatchForTypeChange(row, nextType),
+      ...lengthPatchForTypeChange(row, nextType),
     })
   }
+
+  // The shorthand passes through transient types ("i" on the way to "int"),
+  // so the range and the length are matched to the type typed in the end.
+  const matchLimitsToType = () => {
+    const typePatch = {
+      ...rangePatchForTypeChange(row, attributeType),
+      ...lengthPatchForTypeChange(row, attributeType),
+    }
+    if (Object.keys(typePatch).length > 0) onPatch(typePatch)
+  }
+  // A panel that closes while the name is typed gives the field no blur.
+  const onClose = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    onClose.current = nameDraft === null ? null : matchLimitsToType
+  })
+  useEffect(() => () => onClose.current?.(), [])
 
   // Metamodel rule (v3 `style-pane.tsx:264-270`): an attribute marked as
   // an identifier (primary or external) cannot also be optional. Lock
@@ -577,6 +599,44 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       maxValue: accepted.includes("maxValue") ? null : d.maxValue,
     }))
   }
+  // Optional maximum length (str only). The text is kept as a draft so the
+  // field shows what is typed, but a valid entry is written to the row as it
+  // is typed (like the default value): a field that saved on blur only lost
+  // the length when the panel closed with the field still focused. A refused
+  // entry (not a positive whole number) leaves the stored length as it was
+  // and shows its error.
+  const showLength = !isEnumerationParent && isLengthType(attributeType)
+  const [lengthDraft, setLengthDraft] = useState<string | null>(null)
+  useEffect(() => {
+    setLengthDraft(null)
+  }, [attributeType])
+  const changeLength = (text: string) => {
+    setLengthDraft(text)
+    const parsed = parseMaxLength(text)
+    if (parsed !== null && parsed !== (row.maxLength ?? undefined)) {
+      onPatch({ maxLength: parsed })
+    }
+  }
+  const draftedLength =
+    lengthDraft === null ? null : parseMaxLength(lengthDraft)
+  const lengthProblem =
+    lengthDraft !== null && draftedLength === null
+      ? t(
+          "popup.attribute.maxLengthWholeNumber",
+          "Enter a whole number of at least 1"
+        )
+      : null
+  const commitLength = () => {
+    if (lengthDraft === null || draftedLength === null) return
+    if (draftedLength !== (row.maxLength ?? undefined)) {
+      onPatch({ maxLength: draftedLength })
+    }
+    setLengthDraft(null)
+  }
+  const maxLengthLabel = t(
+    "popup.attribute.maxLength",
+    "Maximum length (optional)"
+  )
   const renderRangeField = (key: RangeKey, label: string) => {
     const draft = rangeDrafts[key]
     const stored = row[key]
@@ -676,13 +736,10 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                   : replaced && { defaultValue: replaced.value }),
               })
             }}
-            // The shorthand passes through transient types ("i" on the way
-            // to "int"), so the range is matched to the type typed in the end.
             onBlur={() => {
               setNameDraft(null)
               defaultBeforeDraft.current = null
-              const rangePatch = rangePatchForTypeChange(row, attributeType)
-              if (Object.keys(rangePatch).length > 0) onPatch(rangePatch)
+              matchLimitsToType()
             }}
           />
           {!isEnumerationParent && (
@@ -887,6 +944,35 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               }
               inputProps={{
                 "aria-label": t("popup.attribute.defaultValue", "Default value"),
+                autoComplete: "off",
+              }}
+            />
+          )}
+          {/* Optional maximum length: only str attributes have one. It sits
+              directly under the default value. Empty field = no limit. */}
+          {showLength && (
+            <MuiTextField
+              size="small"
+              variant="outlined"
+              fullWidth
+              placeholder={maxLengthLabel}
+              value={
+                lengthDraft ??
+                (row.maxLength === undefined || row.maxLength === null
+                  ? ""
+                  : String(row.maxLength))
+              }
+              error={lengthProblem !== null}
+              helperText={lengthProblem ?? undefined}
+              onChange={(e) => changeLength(e.target.value)}
+              onBlur={commitLength}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitLength()
+              }}
+              inputProps={{
+                "aria-label": maxLengthLabel,
+                "data-testid": "attribute-max-length",
+                inputMode: "numeric",
                 autoComplete: "off",
               }}
             />
