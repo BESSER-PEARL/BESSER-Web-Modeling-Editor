@@ -735,7 +735,9 @@ export function useModelInjection({
                   modifiedModel = modifier.applyModification(modifiedModel, mod as ModelModification);
                   appliedActions.push(mod.action);
                 } catch (modErr) {
-                  failedActions.push(mod.action);
+                  // With the reason: which element was not found, or what is not supported.
+                  const reason = modErr instanceof Error ? modErr.message.replace(/\.+$/, '') : '';
+                  failedActions.push(reason ? `${mod.action} (${reason})` : mod.action);
                   console.warn(`[modify_model] action '${mod.action}' failed — skipping:`, modErr);
                 }
               }

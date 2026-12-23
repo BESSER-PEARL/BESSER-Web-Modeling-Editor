@@ -95,6 +95,16 @@ export class ObjectDiagramModifier implements DiagramModifier {
     return undefined;
   }
 
+  /** Name of an attribute row, without the value an older model fused into it (`qty = 1`). */
+  private attributeRowName(row: ObjectAttributeRow): string {
+    return (row.name || '').split('=')[0].trim();
+  }
+
+  private findAttributeRow(rows: ObjectAttributeRow[], attributeName: string): ObjectAttributeRow | undefined {
+    const wanted = attributeName.trim().toLowerCase();
+    return rows.find((row) => this.attributeRowName(row).toLowerCase() === wanted);
+  }
+
   /** Compute the next vertical slot below all existing nodes. */
   private nextPosition(model: BESSERModel): { x: number; y: number } {
     let maxY = 0;
@@ -192,8 +202,9 @@ export class ObjectDiagramModifier implements DiagramModifier {
     const node = (objectId ? ModifierHelpers.findNodeById(model, objectId) : undefined) ||
       (objectName ? this.findObjectNodeByName(model, objectName) : undefined);
     // The agent has sent the new name as `objectName` as well as `name`.
+    if (!node) throw new Error(`Object '${objectName || objectId}' not found in the model.`);
     const newName = modification.changes.name || modification.changes.objectName;
-    if (node && newName) {
+    if (newName) {
       (node.data as any).name = newName;
     }
     return model;
@@ -218,22 +229,12 @@ export class ObjectDiagramModifier implements DiagramModifier {
 
     const data = node.data as any;
     const rows: ObjectAttributeRow[] = Array.isArray(data.attributes) ? data.attributes : [];
-    const targetLower = attributeName.toLowerCase();
-
-    let found = false;
-    for (const row of rows) {
-      const rowName = (row.name || '').split('=')[0].trim();
-      if (rowName === attributeName || rowName.toLowerCase() === targetLower) {
-        row.name = rowName;
-        row.value = newValue as any;
-        found = true;
-        break;
-      }
-    }
-
-    if (!found) {
+    const row = this.findAttributeRow(rows, attributeName);
+    if (!row) {
       throw new Error(`Attribute '${attributeName}' not found on object '${objectName}'.`);
     }
+    row.name = this.attributeRowName(row);
+    row.value = newValue as any;
 
     return model;
   }
@@ -283,7 +284,20 @@ export class ObjectDiagramModifier implements DiagramModifier {
 
   private removeElement(model: BESSERModel, modification: ModelModification): BESSERModel {
     const target = modification.target || {};
-    const { objectId } = target;
+    const { objectId, attributeName, sourceObject, targetObject } = target;
+
+    // A link or an attribute that cannot be resolved must never remove an object instead.
+    if (sourceObject || targetObject) {
+      if (!sourceObject || !targetObject) {
+        throw new Error('Removing a link requires target.sourceObject and target.targetObject.');
+      }
+      return ModifierHelpers.removeLinkBetween(
+        model,
+        this.findObjectNodeByName(model, sourceObject),
+        this.findObjectNodeByName(model, targetObject),
+        modification.changes?.relationshipType || modification.changes?.name,
+      );
+    }
 
     // Collect every plausible name/identifier the LLM may have sent. Users
     // phrase "remove the class book1" / "remove book1" in many ways and
@@ -293,7 +307,7 @@ export class ObjectDiagramModifier implements DiagramModifier {
       const v = (target as any)[key];
       if (typeof v === 'string' && v.trim()) candidates.push(v.trim());
     }
-    if (modification.changes) {
+    if (modification.changes && !attributeName) {
       for (const v of Object.values(modification.changes)) {
         if (typeof v === 'string' && v.trim()) candidates.push(v.trim());
       }
@@ -308,6 +322,16 @@ export class ObjectDiagramModifier implements DiagramModifier {
       }
     }
 
+    if (targetNode && attributeName) {
+      const data = targetNode.data as any;
+      const rows: ObjectAttributeRow[] = Array.isArray(data.attributes) ? data.attributes : [];
+      const doomed = this.findAttributeRow(rows, attributeName);
+      if (!doomed) throw new Error(`Attribute '${attributeName}' not found on object '${data.name}'.`);
+      data.attributes = rows.filter((row) => row !== doomed);
+      targetNode.height = objectNodeHeight(data.attributes.length);
+      targetNode.measured = { width: targetNode.width ?? 240, height: targetNode.height };
+      return model;
+    }
     if (targetNode) {
       return ModifierHelpers.removeNodeWithChildren(model, targetNode.id);
     }

@@ -241,7 +241,8 @@ export class AgentDiagramModifier implements DiagramModifier {
     const { stateId, stateName } = modification.target;
     const node = (stateId ? ModifierHelpers.findNodeById(model, stateId) : undefined) ||
       (stateName ? this.findStateNode(model, stateName) : undefined);
-    if (node && modification.changes.name) {
+    if (!node) throw new Error(`State not found: ${stateName || stateId}`);
+    if (modification.changes.name) {
       (node.data as any).name = modification.changes.name;
     }
     return model;
@@ -251,7 +252,7 @@ export class AgentDiagramModifier implements DiagramModifier {
   private modifyIntent(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { intentId, intentName } = modification.target;
     const intent = this.findIntent(model, intentId, intentName);
-    if (!intent) return model;
+    if (!intent) throw new Error(`Intent not found: ${intentName || intentId}`);
 
     const oldName = intent.name;
     const newName = modification.changes.name;

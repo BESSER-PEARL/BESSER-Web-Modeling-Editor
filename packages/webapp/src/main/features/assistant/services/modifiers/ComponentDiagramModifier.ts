@@ -231,6 +231,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
 
   private modifyElement(model: BESSERModel, m: ModelModification): BESSERModel {
     const node = this.requireElement(model, m);
+    ModifierHelpers.refuseMove(model, node, m.changes.owner);
     const id = node.id;
     const data = node.data;
     const stereotypeOf = (n: BesserNode | undefined) => n?.data?.stereotype as string | undefined;
