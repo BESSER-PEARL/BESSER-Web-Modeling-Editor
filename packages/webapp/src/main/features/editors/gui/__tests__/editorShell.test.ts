@@ -223,6 +223,19 @@ it('preview follows the links and buttons that open a page', () => {
   expect(pageBehind(editor, at('nothing'))).toBeUndefined();
 });
 
+it('preview follows a form from its button and a table from a row, as the app does', () => {
+  editor.Pages.add({ id: 'orders', name: 'Orders' });
+  editor.setComponents([
+    { tagName: 'form', attributes: { id: 'form', 'data-success-screen': 'page:orders' } },
+    { tagName: 'section', attributes: { id: 'table', 'row-screen': 'page:orders' } },
+  ]);
+  document.body.insertAdjacentHTML('beforeend', `
+    <form id="form"><input class="field"><button class="save">Save</button></form>
+    <section id="table"><input class="search"><table><thead><tr><th class="head"></th></tr></thead><tbody><tr><td class="cell"></td></tr></tbody></table></section>`);
+  const opened = (part: string) => pageBehind(editor, document.querySelector(`.${part}`)!)?.getId();
+  expect(['field', 'save', 'search', 'head', 'cell'].map(opened)).toEqual([undefined, 'orders', undefined, undefined, 'orders']);
+});
+
 it('the text of a plain button can be changed in its settings', () => {
   setupButtonText(editor);
   const button = add({ tagName: 'button', components: [{ type: 'textnode', content: 'Choose Ridge' }] });

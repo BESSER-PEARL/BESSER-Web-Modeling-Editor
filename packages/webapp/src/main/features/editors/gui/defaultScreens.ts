@@ -5,6 +5,7 @@ import {
 import { inputFor } from './setup/formTypes';
 import type { AttributeMetadata, EndMetadata } from './utils/classBindingHelpers';
 import { labelInSentence, pluralize, readableLabel } from './utils/displayNames';
+import { pageRoute, routeFromName } from './utils/pageUtils';
 import { defaultTableColumns } from './utils/tableColumns';
 
 /**
@@ -88,18 +89,14 @@ const text = (tagName: string, className: string, content: string) => ({
 
 export const box = (className: string, components: object[], tagName = 'div') => ({ tagName, classes: [className], components });
 
-const pageAttribute = (page: Page, key: string): unknown => page.get(key as any);
-
-// The address that the code generator would give a page of this name
-export const slugOf = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '-').replace(/^-|-$/g, '') || 'page';
-
-export const pageRoute = (page: Page): string => String(pageAttribute(page, 'route_path') || `/${slugOf(page.getName())}`);
+/** What the address of a page of this name has behind the "/". */
+export const slugOf = (name: string): string => routeFromName(name).slice(1) || 'page';
 
 /** The page of one record is called as the class is; where the list has that name already ("Diagnosis"), its details. */
 export const recordPageName = ({ label }: ScreenClass): string =>
   (pluralize(label) === label ? `${readableLabel(label)} details` : readableLabel(label));
 
-export const isRecordPageOf = (page: Page, classId: string): boolean => pageAttribute(page, 'record_class') === classId;
+export const isRecordPageOf = (page: Page, classId: string): boolean => page.get('record_class' as any) === classId;
 
 /** Hands out page names, routes and ids that no page has yet. */
 export function freePageRefs(taken: Page[]): (name: string) => PageRef {
@@ -139,9 +136,12 @@ export async function buildDefaultScreens(editor: Editor, appName: string, liste
   editor.Css.addRules(DEFAULT_SCREENS_CSS);
   editor.Css.addRules(RECORD_SCREENS_CSS);
 
-  const start = addPage(editor, overview, screen(appName, menu, overview, overviewContent(classes)));
-  start.set('is_main_page' as any, true);
-  classes.forEach((cls) => addClassPages(editor, cls, classes, (current, content) => screen(appName, menu, current, content)));
+  const fill = (page: Page, current: PageRef, content: object[]) => {
+    page.getMainComponent().components(screen(appName, menu, current, content) as any);
+  };
+  const start = addPage(editor, overview, { is_main_page: true });
+  fill(start, overview, overviewContent(classes));
+  classes.forEach((cls) => addClassPages(editor, cls, classes, fill));
 
   editor.Pages.select(start);
   await editor.store();
@@ -160,21 +160,20 @@ export function standaloneClassIds(): string[] {
 /** `root` and everything in it. `Component.find` needs a page that was shown, which a new one was not. */
 export const descendants = (root: Component): Component[] => [root, ...root.components().models.flatMap(descendants)];
 
-function addPage(editor: Editor, { id, name, route }: PageRef, content: object): Page {
+function addPage(editor: Editor, { id, name, route }: PageRef, settings: object = {}): Page {
   const page = editor.Pages.add({ id, name })!;
-  page.set('route_path' as any, route);
-  page.getMainComponent().components(content as any);
+  page.set({ route_path: route, ...settings } as any);
   return page;
 }
 
-/** Add the pages of one class. `inShell` puts the menu around the content of a page. */
+/** Add the pages of one class. `fill` puts the content of a page in it, with the menu around it; `current` is what the menu marks. */
 export function addClassPages(
-  editor: Editor, cls: ClassPages, classes: ClassPages[], inShell: (current: PageRef, content: object[]) => object, isNew = (_: PageRef) => true,
+  editor: Editor, cls: ClassPages, classes: ClassPages[],
+  fill: (page: Page, current: PageRef, content: object[]) => void, isNew = (_: PageRef) => true,
 ): void {
-  if (cls.list && isNew(cls.list)) addPage(editor, cls.list, inShell(cls.list, listContent(cls)));
+  if (cls.list && isNew(cls.list)) fill(addPage(editor, cls.list), cls.list, listContent(cls));
   if (cls.record && isNew(cls.record)) {
-    const page = addPage(editor, cls.record, inShell(cls.list ?? cls.record, recordContent(cls, classes)));
-    page.set('record_class' as any, cls.value);
+    fill(addPage(editor, cls.record, { record_class: cls.value }), cls.list ?? cls.record, recordContent(cls, classes));
   }
 }
 

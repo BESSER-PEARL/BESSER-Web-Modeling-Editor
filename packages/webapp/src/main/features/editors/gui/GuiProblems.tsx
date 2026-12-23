@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { descendants, pageRoute } from './defaultScreens';
+import { descendants } from './defaultScreens';
+import { nodeOf, pointLinkAt } from './navigation/pageLinks';
 import { getClassMetadata, getScreenClasses } from './diagram-helpers';
 import { listPageOf, removePage, setColumns } from './screenAdditions';
 import { checkGuiModel, lostColumns, type GuiProblem } from './utils/checkGuiModel';
@@ -33,7 +34,7 @@ function retitleCard(editor: Editor, card: Component, classId: string): void {
   card.addAttributes({ 'metric-title': title });
   card.set('metric-title' as any, title);
   const list = listPageOf(editor.Pages.getAll(), classId);
-  if (list && card.parent()?.get('type') === 'link') card.parent()!.addAttributes({ href: pageRoute(list) });
+  if (list && card.parent()?.get('type') === 'link') pointLinkAt(nodeOf(card.parent()!), list);
 }
 
 /** Let what a page shows of a deleted class show another one. */

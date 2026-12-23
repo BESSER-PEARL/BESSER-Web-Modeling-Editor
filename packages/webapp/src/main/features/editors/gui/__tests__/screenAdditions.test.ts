@@ -4,6 +4,7 @@ import { applyAdditions, fillPage, findAdditions, removePage } from '../screenAd
 import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup';
 import { buildDefaultScreens, descendants } from '../defaultScreens';
 import { followRenames } from '../followRenames';
+import { addPage, renamePage, useOnAllPages } from '../navigation/pageOperations';
 import { setProjectWithClasses } from './projectWithClasses';
 import { contentOf, menuOf, ofType, pageNames, pageNamed, setShop, shopEditor, SHOP_CLASSES, texts, withClass } from './screens';
 
@@ -37,8 +38,18 @@ describe('adding what the pages do not show yet', () => {
       expect(menuOf(editor, name)).toEqual(['Overview', 'Purchase orders', 'Customers', 'Products', 'Suppliers']);
     }
     expect(texts(withClass(contentOf(editor, 'Suppliers'), 'screen-link-current'))).toEqual(['Suppliers']);
+    // A record page belongs to its list
+    expect(texts(withClass(contentOf(editor, 'Supplier'), 'screen-link-current'))).toEqual(['Suppliers']);
     expect(texts(withClass(contentOf(editor, 'Customers'), 'screen-title'))).toEqual(['Our clients']);
     expect(suggested()).toEqual([]);
+  });
+
+  it('links the new page itself, also in a menu whose links name their page', async () => {
+    renamePage(editor, pageNamed(editor, 'Products'), 'Goods');
+    setShop({ Supplier: { attributes: [['name', 'str']] } });
+    await applyAdditions(editor, suggested());
+    const link = withClass(contentOf(editor, 'Goods'), 'screen-link').at(-1)!;
+    expect(link.getAttributes()).toMatchObject({ href: '/suppliers', 'data-navigate-to': 'page:page-suppliers' });
   });
 
   it('adds new fields to a table that is there, behind the columns it has', async () => {
@@ -62,6 +73,18 @@ describe('adding what the pages do not show yet', () => {
     await fillPage(editor, page, 'Review');
     expect(ofType(contentOf(editor, 'Extra'), 'table')[0].getAttributes()['data-source']).toBe('Review');
     expect(menuOf(editor, 'Extra')).toEqual(['Overview', 'Purchase orders', 'Customers', 'Products']);
+  });
+
+  it('a page added while a record is open marks itself in its menu, not the list of the record', () => {
+    editor.Pages.select(pageNamed(editor, 'Customer'));
+    addPage(editor, 'Reports');
+    expect(texts(withClass(contentOf(editor, 'Reports'), 'screen-link-current'))).toEqual(['Reports']);
+  });
+
+  it('a menu used on all pages still marks the list on the page of a record', () => {
+    useOnAllPages(editor, contentOf(editor, 'Products').find((component) => component.get('tagName') === 'nav')!);
+    expect(['Customer', 'Customers', 'Products'].map((name) => texts(withClass(contentOf(editor, name), 'screen-link-current'))))
+      .toEqual([['Customers'], ['Customers'], ['Products']]);
   });
 
   it('removes a page and its menu links', async () => {

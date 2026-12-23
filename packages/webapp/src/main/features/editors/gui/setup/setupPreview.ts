@@ -9,6 +9,9 @@ export function pageBehind(editor: Editor, element: Element): Page | undefined {
   const { links } = buildNavigationGraph(editor.Pages.getAll());
   for (let el: Element | null = element; el; el = el.parentElement) {
     const link = links.find(({ fromPageId, componentId }) => fromPageId === from && componentId === el!.id);
+    // A form opens its page from its button, a table from a row: not from everything in them
+    const part = el.matches('form') ? 'button' : el.querySelector('tbody') && 'tbody tr';
+    if (link && part && !element.closest(part)) continue;
     if (link) return link.toPageId ? editor.Pages.get(link.toPageId) ?? undefined : undefined;
   }
   return undefined;

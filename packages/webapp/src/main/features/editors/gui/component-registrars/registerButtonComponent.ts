@@ -113,7 +113,7 @@ export const registerButtonComponent = (editor: any) => {
         this.__onPageChange = () => {
           setTimeout(() => {
             const actionType = this.get('action-type');
-            if (actionType === 'run-method' || ['create', 'update', 'delete'].includes(actionType)) {
+            if (['navigate', 'run-method', 'create', 'update', 'delete'].includes(actionType)) {
               this.updateTraitVisibility();
             }
           }, 100);

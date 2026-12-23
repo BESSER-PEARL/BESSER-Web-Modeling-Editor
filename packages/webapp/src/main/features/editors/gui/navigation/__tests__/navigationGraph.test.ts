@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import grapesjs from 'grapesjs';
-import { buildNavigationGraph, routeKey } from '../navigationGraph';
+import { buildNavigationGraph } from '../navigationGraph';
+import { routeKey } from '../pageLinks';
 import { toElements } from '../navigationLayout';
 
 const navButton = (target: string, label: string, action = 'navigate') => ({
@@ -11,7 +12,7 @@ const navButton = (target: string, label: string, action = 'navigate') => ({
   components: [{ type: 'textnode', content: label }],
 });
 
-const graphOf = (pages: { id: string; name: string; component: any; route_path?: string }[]) => {
+const graphOf = (pages: { id: string; name: string; component: any; route_path?: string; is_main_page?: boolean; record_class?: string }[]) => {
   const editor = grapesjs.init({ headless: true, storageManager: false, pageManager: { pages } });
   return buildNavigationGraph(editor.Pages.getAll());
 };
@@ -127,7 +128,7 @@ describe('buildNavigationGraph link encodings', () => {
       ],
     },
     { id: 'shop', name: 'My Shop', component: '' },
-    // Pages-panel routes: a custom one and one left stale by a rename. The generated app serves neither.
+    // Addresses set in the Pages panel: a custom one, and one kept through a rename. The generated app serves both.
     { id: 'about', name: 'About', route_path: '/about-us', component: '' },
     { id: 'renamed', name: 'Renamed', route_path: '/shop', component: '' },
   ]);
@@ -147,9 +148,36 @@ describe('buildNavigationGraph link encodings', () => {
     expect(byLabel('Anchor')).toMatchObject({ toPageId: 'about', kind: 'link' });
   });
 
-  it('resolves routes by page name only, like the generated app', () => {
-    expect(byLabel('Custom route').toPageId).toBeNull();
-    expect(byLabel('Shop link').toPageId).toBeNull();
-    expect(graph.pages.find((p) => p.id === 'about')!.route).toBe('/about');
+  it('resolves the address set on a page, and else its name, like the generated app', () => {
+    expect(byLabel('Custom route').toPageId).toBe('about');
+    expect(byLabel('Shop link').toPageId).toBe('renamed');
+    expect(graph.pages.find((p) => p.id === 'about')!.route).toBe('/about-us');
+  });
+});
+
+describe('buildNavigationGraph start and record pages', () => {
+  const graph = graphOf([
+    { id: 'books', name: 'Books', component: [
+      '<a href="/" data-navigate-to="page:home">Home</a><a href="/old" data-navigate-to="home">By slug</a>',
+      { attributes: { 'row-screen': 'page:book' }, 'chart-title': 'Book list' },
+    ] },
+    { id: 'home', name: 'Home', is_main_page: true, component: '<a href="/books">Books</a>' },
+    { id: 'book', name: 'Book', record_class: 'c-book', component: '' },
+    { id: 'author', name: 'Author', record_class: 'c-author', component: '' },
+  ]);
+
+  it('starts at the page marked as start page', () => {
+    expect(graph.pages.map((p) => [p.id, p.isStart, p.depth])).toEqual([
+      ['books', false, 1], ['home', true, 0], ['book', false, 2], ['author', false, null],
+    ]);
+  });
+
+  it('follows the page a link names by id, and the record page of a table', () => {
+    expect(graph.links.filter((l) => l.fromPageId === 'books').map((l) => l.toPageId)).toEqual(['home', 'home', 'book']);
+  });
+
+  it('does not report a record page as unreached', () => {
+    const author = toElements(graph, 'Navigation bar').find((e) => e.data.id === 'author')!;
+    expect(author.classes).not.toContain('unreached');
   });
 });
