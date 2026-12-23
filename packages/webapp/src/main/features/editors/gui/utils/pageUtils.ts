@@ -82,6 +82,7 @@ export const startPage = (pages: Page[]): Page | undefined => {
 
 export const setStartPage = (editor: Editor, start: Page): void =>
   editor.Pages.getAll().forEach((page: any) => {
-    if (page === start) page.set('is_main_page', true);
-    else page.unset('is_main_page');
+    // Undo sets the old values again but removes no setting, so each page has one before the change.
+    page.set('is_main_page', isMarkedAsStart(page), { silent: true });
+    page.set('is_main_page', page === start);
   });

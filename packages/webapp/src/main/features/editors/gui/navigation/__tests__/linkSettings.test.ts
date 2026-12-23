@@ -110,7 +110,7 @@ describe('the pages list', () => {
   it('sets the start page', async () => {
     await press(1, 'start-page');
     expect((await rows()).map((row) => row.querySelector('.gjs-page-start') !== null)).toEqual([false, true]);
-    expect(editor.Pages.getAll().map((p) => p.get('is_main_page' as any))).toEqual([undefined, true]);
+    expect(editor.Pages.getAll().map((p) => p.get('is_main_page' as any))).toEqual([false, true]);
   });
 
   it('says which links a deleted page leaves without a target', async () => {

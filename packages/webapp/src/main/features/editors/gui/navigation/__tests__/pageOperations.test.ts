@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import grapesjs, { type Component, type Editor, type Page } from 'grapesjs';
 import { buildNavigationGraph, linksLeftBy } from '../navigationGraph';
 import { addPage, changeRoute, deletePage, duplicatePage, isPageBand, movePage, renamePage, useOnAllPages } from '../pageOperations';
-import { separateSharedRoutes, setStartPage, startPage } from '../../utils/pageUtils';
+import { pageRoute, separateSharedRoutes, setStartPage, startPage } from '../../utils/pageUtils';
 
 const text = (content: string) => [{ type: 'textnode', content }];
 const link = (label: string, href: string, classes: string[] = [], attributes = {}) =>
@@ -201,6 +201,27 @@ describe('changing a page', () => {
     expect(startPage(pages())!.getName()).toBe('Book');
     movePage(editor, page('Author'), 1);
     expect(menu(page('Book')).map(([label]) => label)).toEqual(['Book', 'Author', 'Order line']);
+  });
+
+  it('is taken back by one undo each', () => {
+    page('Book').unset('route_path' as any);
+    const state = () => [startPage(pages())!.getName(), ...pages().map((p) => [p.getName(), pageRoute(p), menu(p)])];
+    const changes = [
+      () => setStartPage(editor, page('Author')),
+      () => movePage(editor, page('Author'), -1),
+      () => renamePage(editor, page('Book'), 'Tomes'),
+      () => changeRoute(editor, page('Book'), 'tomes'),
+      () => deletePage(editor, page('Author')),
+      () => duplicatePage(editor, page('Book'), 'Copy'),
+    ];
+    const before = state();
+    for (const change of changes) {
+      editor.UndoManager.clear();
+      change();
+      expect(state()).not.toEqual(before);
+      editor.UndoManager.undo();
+      expect(state()).toEqual(before);
+    }
   });
 
   it('keeps the open page open when it moves', () => {

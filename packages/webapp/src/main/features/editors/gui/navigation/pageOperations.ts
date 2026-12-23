@@ -168,6 +168,8 @@ export const renamePage = (editor: Editor, page: Page, name: string): void =>
 export function changeRoute(editor: Editor, page: Page, wanted: string): void {
   const route = '/' + wanted.split('/').map((part) => routeFromName(part).slice(1)).filter(Boolean).join('/');
   const free = uniqueRoute(editor, route === '/' ? routeFromName(page.getName()) : route, page);
+  // Undo removes no setting: a page without a stored address needs one to go back to.
+  page.set('route_path' as any, pageRoute(page) as any, { silent: true });
   changePage(editor, page, () => page.set('route_path' as any, free));
 }
 
