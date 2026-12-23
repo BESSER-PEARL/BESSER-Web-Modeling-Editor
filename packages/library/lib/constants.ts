@@ -409,6 +409,14 @@ export type DropElementConfig = {
    */
   readonly nameKey?: string
   /**
+   * What a screen reader calls the entry (`paletteLabel`): the English text
+   * and its editor.json key; a key whose text is in the bundles needs no
+   * `label`. Never written to the model, unlike `nameKey`. An entry without
+   * either is called by its default name, or by its type.
+   */
+  readonly label?: string
+  readonly labelKey?: string
+  /**
    * Optional override for the size of the node actually created on
    * canvas-drop, when it must differ from the sidebar-preview
    * `width`/`height` (e.g. NNContainer: compact preview, large default
@@ -442,6 +450,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     // box hugs the visible card with no empty strip below.
     {
       type: "class",
+      labelKey: "packages.ClassDiagram.Class",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 70,
       defaultData: {
@@ -462,6 +471,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     // Height = header (40, no stereotype) + 1 attr (30) + 1 method (30) = 100.
     {
       type: "class",
+      label: "Class with method",
+      labelKey: "packages.ClassDiagram.palette.classWithMethod",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 100,
       defaultData: {
@@ -523,6 +534,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     // round-trip / generator layer rejects.
     {
       type: "class",
+      labelKey: "packages.ClassDiagram.Enumeration",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 140,
       defaultData: {
@@ -544,6 +556,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     // at `lib/nodes/classDiagram/ClassOCLConstraint.tsx`.
     {
       type: "ClassOCLConstraint",
+      labelKey: "packages.ClassDiagram.ClassOCLConstraint",
       width: 180,
       height: 90,
       defaultData: {
@@ -563,6 +576,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
   [UMLDiagramType.ActivityDiagram]: [
     {
       type: "activity",
+      labelKey: "packages.ActivityDiagram.Activity",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 120,
       defaultData: { name: "Activity" },
@@ -570,6 +584,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "activityInitialNode",
+      labelKey: "packages.ActivityDiagram.ActivityInitialNode",
       width: 50,
       height: 50,
       defaultData: { name: "ActivityInitialNode" },
@@ -577,6 +592,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "activityFinalNode",
+      labelKey: "packages.ActivityDiagram.ActivityFinalNode",
       width: 50,
       height: 50,
       defaultData: { name: "ActivityFinalNode" },
@@ -584,6 +600,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "activityActionNode",
+      labelKey: "packages.ActivityDiagram.ActivityActionNode",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 120,
       defaultData: { name: "Action" },
@@ -591,6 +608,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "activityObjectNode",
+      labelKey: "packages.ActivityDiagram.ActivityObjectNode",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 120,
       defaultData: { name: "Object" },
@@ -598,6 +616,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "activityMergeNode",
+      labelKey: "packages.ActivityDiagram.ActivityMergeNode",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 120,
       defaultData: { name: "Condition" },
@@ -605,6 +624,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "activityForkNode",
+      label: "Fork node, vertical",
+      labelKey: "packages.ActivityDiagram.palette.verticalFork",
       width: 20,
       height: 100,
       defaultData: { name: "Fork" },
@@ -612,6 +633,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "activityForkNodeHorizontal",
+      label: "Fork node, horizontal",
+      labelKey: "packages.ActivityDiagram.palette.horizontalFork",
       width: 100,
       height: 20,
       defaultData: { name: "Fork" },
@@ -621,6 +644,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
   [UMLDiagramType.UseCaseDiagram]: [
     {
       type: "useCase",
+      labelKey: "packages.UseCaseDiagram.UseCase",
       width: 160,
       height: 100,
       defaultData: { name: "Use Case" },
@@ -628,6 +652,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "useCaseActor",
+      labelKey: "packages.UseCaseDiagram.UseCaseActor",
       width: 100,
       height: 150,
       defaultData: { name: "Actor" },
@@ -635,6 +660,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "useCaseSystem",
+      labelKey: "packages.UseCaseDiagram.UseCaseSystem",
       width: 160,
       height: 120,
       defaultData: { name: "System" },
@@ -644,6 +670,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
   [UMLDiagramType.CommunicationDiagram]: [
     {
       type: "communicationObjectName",
+      labelKey: "packages.CommunicationDiagram.ObjectName",
       width: 160,
       height: 70,
       defaultData: {
@@ -657,6 +684,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
   [UMLDiagramType.ComponentDiagram]: [
     {
       type: "component",
+      labelKey: "packages.ComponentDiagram.Component",
       width: 180,
       height: 120,
       defaultData: {
@@ -668,6 +696,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "component",
+      label: "Agent component",
+      labelKey: "packages.ComponentDiagram.palette.agent",
       width: 180,
       height: 120,
       defaultData: {
@@ -679,6 +709,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "componentSubsystem",
+      labelKey: "packages.ComponentDiagram.Subsystem",
       width: 180,
       height: 120,
       defaultData: {
@@ -690,6 +721,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "componentInterface",
+      labelKey: "packages.ComponentDiagram.ComponentInterface",
       width: INTERFACE_SIZE,
       height: INTERFACE_SIZE,
       defaultData: { name: "Interface" },
@@ -700,6 +732,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
   [UMLDiagramType.DeploymentDiagram]: [
     {
       type: "deploymentNode",
+      labelKey: "packages.DeploymentDiagram.DeploymentNode",
       width: 160,
       height: 100,
       defaultData: {
@@ -711,6 +744,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "deploymentComponent",
+      labelKey: "packages.DeploymentDiagram.DeploymentComponent",
       width: 160,
       height: 100,
       defaultData: {
@@ -722,6 +756,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "deploymentArtifact",
+      labelKey: "packages.DeploymentDiagram.DeploymentArtifact",
       width: 160,
       height: 50,
       defaultData: { name: "Deployment Artifact" },
@@ -729,6 +764,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "deploymentInterface",
+      labelKey: "packages.DeploymentDiagram.DeploymentInterface",
       width: INTERFACE_SIZE,
       height: INTERFACE_SIZE,
       defaultData: { name: "Deployment Interface" },
@@ -739,6 +775,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
   [UMLDiagramType.SyntaxTree]: [
     {
       type: "syntaxTreeNonterminal",
+      labelKey: "packages.SyntaxTree.SyntaxTreeNonterminal",
       width: 160,
       height: 100,
       defaultData: { name: "Nonterminal" },
@@ -746,6 +783,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "syntaxTreeTerminal",
+      labelKey: "packages.SyntaxTree.SyntaxTreeTerminal",
       width: 160,
       height: 100,
       defaultData: { name: "Terminal" },
@@ -755,6 +793,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
   [UMLDiagramType.PetriNet]: [
     {
       type: "petriNetTransition",
+      labelKey: "packages.PetriNet.PetriNetTransition",
       width: 30,
       height: 60,
       defaultData: { name: "Transition" },
@@ -763,6 +802,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "petriNetPlace",
+      labelKey: "packages.PetriNet.PetriNetPlace",
       width: 60,
       height: 60,
       defaultData: { name: "Place" },
@@ -773,6 +813,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
   [UMLDiagramType.ReachabilityGraph]: [
     {
       type: "reachabilityGraphMarking",
+      labelKey: "packages.ReachabilityGraph.ReachabilityGraphMarking",
       width: 160,
       height: 120,
       defaultData: { name: "Marking" },
@@ -782,6 +823,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
   [UMLDiagramType.Flowchart]: [
     {
       type: "flowchartTerminal",
+      labelKey: "packages.Flowchart.FlowchartTerminal",
       width: 160,
       height: 70,
       defaultData: { name: "Terminal" },
@@ -789,6 +831,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "flowchartProcess",
+      labelKey: "packages.Flowchart.FlowchartProcess",
       width: 160,
       height: 70,
       defaultData: { name: "Process" },
@@ -796,6 +839,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "flowchartDecision",
+      labelKey: "packages.Flowchart.FlowchartDecision",
       width: 160,
       height: 70,
       defaultData: { name: "Decision" },
@@ -803,6 +847,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "flowchartInputOutput",
+      labelKey: "packages.Flowchart.FlowchartInputOutput",
       width: 140,
       height: 70,
       defaultData: { name: "Input/Output" },
@@ -810,6 +855,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "flowchartFunctionCall",
+      labelKey: "packages.Flowchart.FlowchartFunctionCall",
       width: 160,
       height: 70,
       defaultData: { name: "Function Call" },
@@ -867,6 +913,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "bpmnStartEvent",
+      labelKey: "packages.BPMNDiagram.BPMNStartEvent",
       width: 40,
       height: 40,
       defaultData: { name: "", variant: "start" },
@@ -874,6 +921,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "bpmnIntermediateEvent",
+      labelKey: "packages.BPMNDiagram.BPMNIntermediateEvent",
       width: 40,
       height: 40,
       defaultData: { name: "", variant: "intermediate" },
@@ -881,6 +929,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "bpmnEndEvent",
+      labelKey: "packages.BPMNDiagram.BPMNEndEvent",
       width: 40,
       height: 40,
       defaultData: { name: "", variant: "end" },
@@ -888,6 +937,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "bpmnGateway",
+      labelKey: "packages.BPMNDiagram.BPMNGateway",
       width: 40,
       height: 40,
       defaultData: { name: "" },
@@ -895,6 +945,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "bpmnDataObject",
+      labelKey: "packages.BPMNDiagram.BPMNDataObject",
       width: 40,
       height: 60,
       defaultData: { name: "" },
@@ -902,6 +953,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "bpmnDataStore",
+      labelKey: "packages.BPMNDiagram.BPMNDataStore",
       width: 60,
       height: 60,
       defaultData: { name: "" },
@@ -944,6 +996,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     // `DraggableGhost` re-ids them on drop.
     {
       type: "State" as never,
+      labelKey: "packages.StateDiagram.State",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: LAYOUT.DEFAULT_HEADER_HEIGHT,
       defaultData: { name: "State" },
@@ -953,6 +1006,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "State" as never,
+      label: "State with entry action",
+      labelKey: "packages.StateDiagram.palette.stateWithEntry",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 70,
       defaultData: {
@@ -963,6 +1018,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "State" as never,
+      label: "State with entry and error actions",
+      labelKey: "packages.StateDiagram.palette.stateWithEntryAndError",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 100,
       defaultData: {
@@ -976,6 +1033,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "StateInitialNode" as never,
+      labelKey: "packages.StateDiagram.StateInitialNode",
       width: 45,
       height: 45,
       defaultData: { name: "" },
@@ -985,6 +1043,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "StateFinalNode" as never,
+      labelKey: "packages.StateDiagram.StateFinalNode",
       width: 45,
       height: 45,
       defaultData: { name: "" },
@@ -998,6 +1057,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
       // Code names come from the `def` line: the backend reads the
       // function name from it when the block name is empty.
       type: "StateCodeBlock" as never,
+      label: "Code block: entry action",
+      labelKey: "packages.StateDiagram.palette.codeEntryAction",
       width: 240,
       height: 100,
       defaultData: {
@@ -1011,6 +1072,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "StateCodeBlock" as never,
+      label: "Code block: transition condition",
+      labelKey: "packages.StateDiagram.palette.codeCondition",
       width: 240,
       height: 100,
       defaultData: {
@@ -1022,6 +1085,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "StateCodeBlock" as never,
+      label: "Code block: error action",
+      labelKey: "packages.StateDiagram.palette.codeErrorAction",
       width: 240,
       height: 100,
       defaultData: {
@@ -1052,6 +1117,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     // "State Type" toggle (as in smart-gen), not a separate palette entry.
     {
       type: "StateInitialNode" as never,
+      labelKey: "packages.StateDiagram.StateInitialNode",
       width: 45,
       height: 45,
       defaultData: { name: "" },
@@ -1061,6 +1127,8 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "AgentState" as never,
+      label: "Agent state",
+      labelKey: "packages.AgentDiagram.palette.agentState",
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
       height: 100,
       defaultData: { name: "AgentState", replyType: "text" },
@@ -1092,6 +1160,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
       // created on canvas-drop uses `dropWidth`/`dropHeight` below to
       // match develop's `NNContainer.defaultWidth/defaultHeight` (800x200).
       type: "NNContainer" as never,
+      labelKey: "packages.NNDiagram.NNContainer",
       width: 220,
       height: 140,
       dropWidth: 800,
@@ -1103,6 +1172,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "NNReference" as never,
+      labelKey: "packages.NNDiagram.NNReference",
       width: 140,
       height: 40,
       defaultData: { name: "ref" },
@@ -1113,6 +1183,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     // the stereotype/name header.
     {
       type: "Conv1DLayer" as never,
+      labelKey: "packages.NNDiagram.Conv1DLayer",
       width: 90,
       height: 100,
       defaultData: { name: "conv1d_layer", attributes: { name: "conv1d_layer" } },
@@ -1122,6 +1193,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "Conv2DLayer" as never,
+      labelKey: "packages.NNDiagram.Conv2DLayer",
       width: 90,
       height: 100,
       defaultData: { name: "conv2d_layer", attributes: { name: "conv2d_layer" } },
@@ -1129,6 +1201,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "Conv3DLayer" as never,
+      labelKey: "packages.NNDiagram.Conv3DLayer",
       width: 90,
       height: 100,
       defaultData: { name: "conv3d_layer", attributes: { name: "conv3d_layer" } },
@@ -1136,6 +1209,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "PoolingLayer" as never,
+      labelKey: "packages.NNDiagram.PoolingLayer",
       width: 90,
       height: 100,
       defaultData: {
@@ -1154,6 +1228,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "RNNLayer" as never,
+      labelKey: "packages.NNDiagram.RNNLayer",
       width: 90,
       height: 100,
       defaultData: { name: "rnn_layer", attributes: { name: "rnn_layer" } },
@@ -1161,6 +1236,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "LSTMLayer" as never,
+      labelKey: "packages.NNDiagram.LSTMLayer",
       width: 90,
       height: 100,
       defaultData: { name: "lstm_layer", attributes: { name: "lstm_layer" } },
@@ -1168,6 +1244,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "GRULayer" as never,
+      labelKey: "packages.NNDiagram.GRULayer",
       width: 90,
       height: 100,
       defaultData: { name: "gru_layer", attributes: { name: "gru_layer" } },
@@ -1175,6 +1252,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "LinearLayer" as never,
+      labelKey: "packages.NNDiagram.LinearLayer",
       width: 90,
       height: 100,
       defaultData: { name: "linear_layer", attributes: { name: "linear_layer" } },
@@ -1182,6 +1260,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "FlattenLayer" as never,
+      labelKey: "packages.NNDiagram.FlattenLayer",
       width: 90,
       height: 100,
       defaultData: { name: "flatten_layer", attributes: { name: "flatten_layer" } },
@@ -1189,6 +1268,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "EmbeddingLayer" as never,
+      labelKey: "packages.NNDiagram.EmbeddingLayer",
       width: 90,
       height: 100,
       defaultData: { name: "embedding_layer", attributes: { name: "embedding_layer" } },
@@ -1196,6 +1276,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "DropoutLayer" as never,
+      labelKey: "packages.NNDiagram.DropoutLayer",
       width: 90,
       height: 100,
       defaultData: { name: "dropout_layer", attributes: { name: "dropout_layer" } },
@@ -1203,6 +1284,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "LayerNormalizationLayer" as never,
+      labelKey: "packages.NNDiagram.LayerNormalizationLayer",
       width: 90,
       height: 100,
       defaultData: { name: "layernorm_layer", attributes: { name: "layernorm_layer" } },
@@ -1210,6 +1292,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "BatchNormalizationLayer" as never,
+      labelKey: "packages.NNDiagram.BatchNormalizationLayer",
       width: 90,
       height: 100,
       defaultData: {
@@ -1226,6 +1309,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "TensorOp" as never,
+      labelKey: "packages.NNDiagram.TensorOp",
       width: 90,
       height: 100,
       // A reshape needs its target shape: seed it so a dropped TensorOp
@@ -1240,6 +1324,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "Configuration" as never,
+      labelKey: "packages.NNDiagram.Configuration",
       width: 90,
       height: 100,
       defaultData: { name: "Configuration", attributes: {} },
@@ -1249,6 +1334,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "TrainingDataset" as never,
+      labelKey: "packages.NNDiagram.TrainingDataset",
       width: 90,
       height: 100,
       defaultData: { name: "training_data", attributes: { name: "training_data" } },
@@ -1258,6 +1344,7 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
     },
     {
       type: "TestDataset" as never,
+      labelKey: "packages.NNDiagram.TestDataset",
       width: 90,
       height: 100,
       defaultData: { name: "test_data", attributes: { name: "test_data" } },
@@ -1417,6 +1504,9 @@ const getUserDiagramMetaClassEntries = (): ReadonlyArray<DropElementConfig> =>
   (_userDiagramMetaClassEntries ??= getUserModelNamePaletteEntries().map(
     (entry) => ({
       type: "UserModelName" as never,
+      // Several entries share a class (Personal_Information): the attributes
+      // tell them apart. Both come from the meta-model and are English.
+      label: `${entry.className.replace(/_/g, " ")}: ${entry.attributes.map((a) => a.name).join(", ")}`,
       // Dropped node defaults to the icon view, so only reserve room for
       // the header (~40) and the glyph slot (~60).
       width: DROPS.DEFAULT_ELEMENT_WIDTH,
