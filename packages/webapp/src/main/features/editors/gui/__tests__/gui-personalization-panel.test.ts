@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupPageSystem } from '../setup/setupPageSystem';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
-import { apiClient } from '../../../../shared/api/api-client';
+import { apiClient, ApiError } from '../../../../shared/api/api-client';
 import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
 import { track } from '../../../../shared/services/analytics/events';
 import { READABILITY_FONT_STYLESHEETS } from '../../../../shared/utils/gui-personalization';
@@ -192,6 +192,18 @@ describe('GUI page personalization panel', () => {
     }), expect.anything());
     expect(editor.getComponents()[0].content).toBe('Bonjour');
     expect(JSON.parse(editor.page.get('besserBaseSnapshot')).components[0].content).toBe('Hello');
+  });
+
+  it.each([[401, 'Sign in to GitHub'], [413, 'too large'], [429, 'limit for AI requests']])('says why the backend refused the AI request (%i)', async (status, message) => {
+    const model = userModel(24);
+    ((model.nodes[0].data as any).personalization.gui.presentation as any).language = 'french';
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    vi.mocked(apiClient.post).mockRejectedValue(Object.assign(new ApiError(status, 'server text'), { status }));
+    vi.mocked(globalConfirm).mockResolvedValue(false);
+    createEditor();
+    await openPicker();
+    await confirmChoices();
+    expect(globalConfirm).toHaveBeenCalledWith(expect.objectContaining({ description: expect.stringContaining(message) }));
   });
 
   it('calls the backend for sentence length as the only rule without general AI', async () => {
