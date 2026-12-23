@@ -78,7 +78,7 @@ Export
 **File ▸ Export Project** exports the current graph as Turtle or OWL/RDF-XML, with
 its constraints written as OWL, SHACL or both. The project half of the dialog
 exports it as JSON or B-UML. **Export HTML** in the canvas controls downloads the
-graph as an interactive page.
+nodes currently shown as an interactive page.
 
 KG Settings
 -----------
@@ -92,5 +92,5 @@ current graph:
 *   **Layout**: concentric, force-directed or grid.
 *   **RDF/OWL vocabulary nodes**: whether terms such as ``owl:Class`` are listed.
 
-The limits and the vocabulary setting change only what is shown. Every export and
-the conversion use the whole graph.
+The limits and the vocabulary setting change only what is shown. The RDF, JSON and
+B-UML exports and the conversion use the whole graph.

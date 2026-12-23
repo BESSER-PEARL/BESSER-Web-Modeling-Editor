@@ -130,6 +130,7 @@ The left sidebar provides navigation and diagram management:
   *Personalize*. The KG entry lists *KG Settings*.
 - **Traceability**: Opens the :doc:`traceability` page.
 - **Settings**: Opens the project settings page.
+- **Star on GH**: Opens the BESSER GitHub repository.
 
 8. Palette
 ~~~~~~~~~~
