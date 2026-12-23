@@ -5,6 +5,7 @@ import { DS_BASELINE_CSS } from '../designSystem';
 import { DEFAULT_SCREENS_CSS } from '../defaultScreens';
 import { registerAgentComponent } from '../component-registrars/registerAgentComponent';
 import { registerLayoutComponents } from '../component-registrars/registerLayoutComponents';
+import libraryTemplate from '@/main/templates/pattern/project/library_full_stack.json';
 import formerStyles from './former_project_styles.json';
 import {
   DEFAULT_TOKENS, THEME_PRESETS, applyTheme, contrast, readTheme, shownTheme, tokensForBackground, tokensForPrimary,
@@ -153,6 +154,21 @@ describe('a project that the former editor saved', () => {
     expect(shownTheme(ed)).toMatchObject({ '--ds-primary': '#4b3c82', '--ds-background': '#f5f5f5', '--ds-text': '#333333' });
     applyTheme(ed, THEME_PRESETS[0].tokens);
     expect(shownTheme(ed)).toEqual(THEME_PRESETS[0].tokens);
+  });
+
+  it('follows the theme in the Library template, whose screens hold their look by id', () => {
+    const ed = editorWith('');
+    ed.loadProjectData(structuredClone(libraryTemplate.project.diagrams.GUINoCodeDiagram[0].model) as any);
+    expect(shownTheme(ed)).toMatchObject({ '--ds-primary': '#4b3c82', '--ds-background': '#f5f5f5', '--ds-text': '#333333' });
+    applyTheme(ed, THEME_PRESETS[4].tokens);
+    const [shell] = ed.Pages.getAll()[1].getMainComponent().components().models;
+    const [nav, main] = shell.components().models;
+    expect(shell.getStyle()['font-family']).toBe('var(--ds-font)');
+    expect(nav.getStyle()).toMatchObject({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
+    expect(nav.findType('link')[0].getStyle().color).toBe('var(--ds-on-primary)');
+    expect(main.getStyle()['background-color']).toBe('var(--ds-background)');
+    expect(main.components().models.slice(0, 2).map((part) => part.getStyle().color)).toEqual(['var(--ds-text)', 'var(--ds-muted)']);
+    expect(shownTheme(ed)).toEqual(THEME_PRESETS[4].tokens);
   });
 });
 

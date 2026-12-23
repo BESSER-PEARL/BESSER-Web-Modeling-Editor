@@ -181,7 +181,7 @@ const FORMER_VALUES: [selector: RegExp, property: string, value: string, token: 
   [/^\.screen-layout$/, 'font-family', 'arial,sans-serif', '--ds-font', 'Arial, sans-serif'],
   [/^\.screen-nav$/, 'background', 'linear-gradient(135deg,#4b3c820%,#5a3d91100%)', '--ds-primary', '#4b3c82'],
   [/^\.screen-(nav|link)$/, 'color', '#ffffff', '--ds-on-primary'],
-  [/^\.screen-content$/, 'background-color', '#f5f5f5', '--ds-background', '#f5f5f5'],
+  [/^\.screen-content$/, 'background', '#f5f5f5', '--ds-background', '#f5f5f5'],
   [/^\.screen-title$/, 'color', '#333333', '--ds-text', '#333333'],
   [/^\.screen-intro$/, 'color', '#666666', '--ds-muted', '#666666'],
   [/^#/, 'background', 'linear-gradient(90deg,#2563eb0%,#1e40af100%)', '--ds-primary'],
@@ -217,7 +217,30 @@ const plain = (value: string): string =>
   }).replace(/[\s"']/g, '').toLowerCase();
 
 const formerValue = (selector: string, property: string, value: string) =>
-  FORMER_VALUES.find(([s, p, v]) => p === property.replace('-image', '') && s.test(selector) && v === plain(value));
+  FORMER_VALUES.find(([s, p, v]) => p === property.replace(/^background-(image|color)$/, 'background') && s.test(selector) && v === plain(value));
+
+/** The oldest default screens (the Library template) hold their look by id: the class each part would have today. */
+function formerParts(editor: Editor): Map<string, string> {
+  const parts = new Map<string, string>();
+  const add = (part: Component, name: string) => parts.set(`#${part.getId()}`, name);
+  editor.Pages.getAll().forEach((page) => page.getMainComponent().components().forEach((shell: Component) => {
+    if (!shell.getClasses().includes('auto-page')) return;
+    add(shell, '.screen-layout');
+    shell.components().forEach((part: Component) => {
+      if (part.getClasses().includes('auto-page-nav')) {
+        add(part, '.screen-nav');
+        part.findType('link').forEach((link) => add(link, '.screen-link'));
+      } else if (part.getClasses().includes('auto-page-main')) {
+        add(part, '.screen-content');
+        part.components().forEach((child: Component) => {
+          const name = { h1: '.screen-title', p: '.screen-intro' }[child.get('tagName') ?? ''];
+          if (name) add(child, name);
+        });
+      }
+    });
+  }));
+  return parts;
+}
 
 /** Every style of the project that the theme can reach, one property at a time. */
 function eachStyle(editor: Editor, visit: (rule: CssRule, selector: string, property: string, value: string) => void): void {
@@ -233,8 +256,9 @@ function eachStyle(editor: Editor, visit: (rule: CssRule, selector: string, prop
 /** The theme a user sees: that of `:root`, with the colours of former default screens that do not read it yet. */
 export function shownTheme(editor: Editor): ThemeTokens {
   const shown = readTheme(editor);
+  const parts = formerParts(editor);
   eachStyle(editor, (_rule, selector, property, value) => {
-    const [, , , token, look] = formerValue(selector, property, value) ?? [];
+    const [, , , token, look] = formerValue(parts.get(selector) ?? selector, property, value) ?? [];
     if (token && look) shown[token] = look;
   });
   return shown;
@@ -265,12 +289,13 @@ const OWN_RULE = /^#|\.(ds|screen|assistant)-/;
  */
 function adoptVariables(editor: Editor, current: ThemeTokens, changes: Partial<ThemeTokens>): void {
   const elements = themedElements(editor);
+  const parts = formerParts(editor);
   const themed = new Map<CssRule, Record<string, string>>();
   const mixed = new Set<CssRule>();
   const bands = new Map<string, CssRule>();
   eachStyle(editor, (rule, selector, property, value) => {
     const set = (style: Record<string, string>) => themed.set(rule, { ...themed.get(rule), ...style });
-    const token = formerValue(selector, property, value)?.[3];
+    const token = formerValue(parts.get(selector) ?? selector, property, value)?.[3];
     if (token) {
       if (!(token in changes)) return;
       if (!property.startsWith('background')) return set({ [property]: `var(${token})` });
