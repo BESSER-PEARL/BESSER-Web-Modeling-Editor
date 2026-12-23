@@ -1105,6 +1105,7 @@
       "repoUnlinked": "Repositori desvinculat",
       "projectRestored": "Projecte restaurat des del commit seleccionat",
       "authFailed": "No s'ha pogut iniciar la sessió a GitHub. Torna-ho a provar.",
+      "needsSecureConnection": "El teu navegador només permet iniciar la sessió a GitHub amb una connexió segura. Obre l'editor per https o a localhost.",
       "signInCancelled": "Inici de sessió a GitHub cancel·lat.",
       "signInExpired": "Aquest inici de sessió a GitHub ja no és vàlid. Torna a iniciar la sessió.",
       "signedInAs": "Sessió iniciada com a {{username}}",

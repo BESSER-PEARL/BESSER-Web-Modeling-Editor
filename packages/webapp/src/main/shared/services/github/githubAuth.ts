@@ -222,6 +222,12 @@ function restoreStoredSignIn(): void {
  */
 export async function signInWithGitHub(source?: unknown): Promise<void> {
   track('github_sign_in_started', { source: typeof source === 'string' ? source : 'unknown' });
+  if (!crypto.subtle) {
+    // Browsers offer it only over https and on localhost.
+    track('github_sign_in_failed', { reason: 'request' });
+    reportError(i18n.t('github.toasts.needsSecureConnection'));
+    return;
+  }
   setState({ redirecting: true });
   try {
     const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
@@ -229,7 +235,7 @@ export async function signInWithGitHub(source?: unknown): Promise<void> {
     writeGitHubSignInVerifier(verifier);
     window.location.href = `${BACKEND_URL}/github/auth/login?challenge=${challenge}`;
   } catch (error) {
-    // No Web Crypto (a page served over plain http) or no storage.
+    // No storage: the browser blocks it for this site.
     setState({ redirecting: false });
     track('github_sign_in_failed', { reason: 'request' });
     reportError(i18n.t('github.toasts.authFailed'), { error });

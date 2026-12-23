@@ -1105,6 +1105,7 @@
       "repoUnlinked": "Dépôt délié",
       "projectRestored": "Projet restauré depuis le commit sélectionné",
       "authFailed": "Impossible de se connecter à GitHub. Veuillez réessayer.",
+      "needsSecureConnection": "Votre navigateur n'autorise la connexion à GitHub que sur une connexion sécurisée. Ouvrez l'éditeur en https ou sur localhost.",
       "signInCancelled": "Connexion à GitHub annulée.",
       "signInExpired": "Cette connexion à GitHub n'est plus valide. Veuillez vous reconnecter.",
       "signedInAs": "Connecté en tant que {{username}}",

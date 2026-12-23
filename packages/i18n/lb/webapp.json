@@ -1105,6 +1105,7 @@
       "repoUnlinked": "Repository ofgekoppelt",
       "projectRestored": "Projet vum ausgewielte Commit nei opgespillt",
       "authFailed": "D'Umeldung bei GitHub huet net geklappt. Probéiert w.e.g. nach eng Kéier.",
+      "needsSecureConnection": "Äre Browser erlaabt d'Umeldung bei GitHub nëmmen iwwer eng sécher Verbindung. Maacht den Editor iwwer https oder op localhost op.",
       "signInCancelled": "GitHub-Umeldung ofgebrach.",
       "signInExpired": "Dës GitHub-Umeldung ass net méi gülteg. Mellt Iech w.e.g. nach eng Kéier un.",
       "signedInAs": "Ageloggt als {{username}}",

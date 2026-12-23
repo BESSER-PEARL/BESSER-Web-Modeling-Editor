@@ -1105,6 +1105,7 @@
       "repoUnlinked": "Repository-Verknüpfung aufgehoben",
       "projectRestored": "Projekt aus dem ausgewählten Commit wiederhergestellt",
       "authFailed": "Die Anmeldung bei GitHub ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "needsSecureConnection": "Ihr Browser erlaubt die Anmeldung bei GitHub nur über eine sichere Verbindung. Öffnen Sie den Editor über https oder auf localhost.",
       "signInCancelled": "GitHub-Anmeldung abgebrochen.",
       "signInExpired": "Diese GitHub-Anmeldung ist nicht mehr gültig. Bitte melden Sie sich erneut an.",
       "signedInAs": "Angemeldet als {{username}}",

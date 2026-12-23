@@ -1105,6 +1105,7 @@
       "repoUnlinked": "Repositorio desvinculado",
       "projectRestored": "Proyecto restaurado desde el commit seleccionado",
       "authFailed": "No se pudo iniciar sesión en GitHub. Inténtalo de nuevo.",
+      "needsSecureConnection": "Tu navegador solo permite iniciar sesión en GitHub con una conexión segura. Abre el editor por https o en localhost.",
       "signInCancelled": "Inicio de sesión en GitHub cancelado.",
       "signInExpired": "Este inicio de sesión en GitHub ya no es válido. Vuelve a iniciar sesión.",
       "signedInAs": "Sesión iniciada como {{username}}",

@@ -165,6 +165,9 @@ performed by the **BESSER Python backend**:
    once and for two minutes.
 #. The tab that started the sign-in exchanges the code for a session id at
    ``<BACKEND_URL>/github/auth/session``; no other tab or browser can.
+   Sign-in uses the browser's Web Crypto, which browsers offer only on pages
+   served over https or on ``localhost``: on any other plain http address the
+   editor says so instead of opening GitHub.
 #. The webapp keeps only that opaque session id (in ``localStorage``, shared by
    every tab until the backend's 24-hour session ends); the access token never
    reaches the browser.

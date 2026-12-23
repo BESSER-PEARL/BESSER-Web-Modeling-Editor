@@ -1105,6 +1105,7 @@
       "repoUnlinked": "Repository unlinked",
       "projectRestored": "Project restored from selected commit",
       "authFailed": "Could not sign in to GitHub. Please try again.",
+      "needsSecureConnection": "Your browser only allows GitHub sign-in over a secure connection. Open the editor over https or on localhost.",
       "signInCancelled": "GitHub sign-in cancelled.",
       "signInExpired": "This GitHub sign-in is no longer valid. Please sign in again.",
       "signedInAs": "Signed in as {{username}}",

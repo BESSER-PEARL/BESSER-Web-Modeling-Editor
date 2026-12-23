@@ -67,8 +67,16 @@ describe('starting a GitHub sign-in', () => {
     expect(sessionStorage.getItem(VERIFIER_KEY)).not.toBe(verifier);
   });
 
-  it('says so when the browser offers no Web Crypto', async () => {
+  it('asks for https where the browser offers no Web Crypto', async () => {
     vi.stubGlobal('crypto', { getRandomValues: (bytes: Uint8Array) => bytes });
+    await signInWithGitHub('test');
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(reportError.mock.calls[0][0]).toMatch(/Open the editor over https or on localhost/);
+    expect(getGitHubAuthState().redirecting).toBe(false);
+  });
+
+  it('says so when the browser blocks storage', async () => {
+    vi.stubGlobal('sessionStorage', { setItem: () => { throw new Error('denied'); } });
     await signInWithGitHub('test');
     expect(reportError).toHaveBeenCalledWith(i18n.t('github.toasts.authFailed'), expect.anything());
     expect(getGitHubAuthState().redirecting).toBe(false);
