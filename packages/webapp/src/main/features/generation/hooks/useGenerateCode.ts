@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { confirmValidationWarnings } from '../../../shared/services/validation/confirmValidationWarnings';
+import { filenameFromContentDisposition } from '../../../shared/api/contentDisposition';
 import { generateFromDiagram, generateFromProject, type DiagramInput } from '../../../shared/api/generation';
 import { ApiError } from '../../../shared/api/api-client';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
@@ -219,14 +220,7 @@ function reportGenerationFailure(error: unknown, t: TFunction, opts?: Generation
 
 /** The file name a generation response's `Content-Disposition` gives, else a default. */
 function fileNameOf(headers: Headers): string {
-  const contentDisposition = headers.get('Content-Disposition');
-  if (contentDisposition) {
-    for (const pattern of [/filename="([^"]+)"/, /filename=([^;\s]+)/, /filename="?([^";\s]+)"?/]) {
-      const match = contentDisposition.match(pattern);
-      if (match) return match[1];
-    }
-  }
-  return 'generated_code.txt';
+  return filenameFromContentDisposition(headers.get('Content-Disposition')) ?? 'generated_code.txt';
 }
 
 /** Statuses that say the backend has no traced endpoint (an older BESSER): 404, 405, 501. */

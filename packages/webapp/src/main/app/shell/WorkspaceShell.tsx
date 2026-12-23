@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { UMLDiagramType } from '@besser/wme';
@@ -85,6 +85,7 @@ import { useAssistantImport } from './hooks/useAssistantImport';
 import { useImportOwlToKg } from '../../features/import/useImportOwlToKg';
 import { useProjectBumlPreview } from '../../features/export/useProjectBumlPreview';
 import { useGitHubStar } from './hooks/useGitHubStar';
+import { useOpenElement } from './hooks/useOpenElement';
 import { useDialogStates } from './hooks/useDialogStates';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import type { QualityCheckResult, QualityCheckState } from '../../shared/types/quality-check';
@@ -98,6 +99,7 @@ import {
 } from './userModelValidation';
 import type { AgentVariantOption } from './topbar-types';
 import { useHasOpened } from '../hooks/useHasOpened';
+import { LazyOverlay } from '../../shared/components/loading/LazyOverlay';
 import { useStableCallback } from '../hooks/useStableCallback';
 import { sanitizeRepoName } from '../../shared/utils/validation';
 
@@ -124,6 +126,7 @@ const KgImportTargetModal = React.lazy(() =>
 // mixed static/dynamic import warning (the module is already in this chunk).
 import { KeyboardShortcutsDialog, useKeyboardShortcutsToggle } from '../../shared/dialogs/KeyboardShortcutsDialog';
 import { CommandPalette, useCommandPaletteShortcut, buildDefaultActions } from '../../shared/components/command-palette/CommandPalette';
+import { buildElementActions } from '../../shared/components/command-palette/elementActions';
 import { HiddenPerspectivesBanner } from '../../features/editors/HiddenPerspectivesBanner';
 
 export type { GeneratorType, GeneratorMenuMode } from '../../shared/types/workspace-types';
@@ -217,7 +220,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useAppDispatch();
   const diagram = useAppSelector(selectActiveDiagram);
   const { currentProject, currentDiagramType, switchDiagramType, updateProject } = useProject();
@@ -1106,6 +1109,19 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     [handleSwitchUml, handleSwitchDiagramType, handleSafeNavigate, onExportProject, handleTrackedQualityCheck, perspectives],
   );
 
+  const openElement = useOpenElement(ensureUserModelValidationBeforeNavigation);
+  const elementActions = useMemo(
+    () =>
+      isCommandPaletteOpen
+        ? buildElementActions(currentProject, { perspectives, language: i18n.language, t, onOpenElement: openElement })
+        : [],
+    [isCommandPaletteOpen, currentProject, perspectives, i18n.language, t, openElement],
+  );
+  const paletteActions = useMemo(
+    () => [...commandPaletteActions, ...elementActions],
+    [commandPaletteActions, elementActions],
+  );
+
   // Primitive key so the memoized sidebar only re-renders when a count changes.
   const diagramCountsKey = ALL_DIAGRAM_TYPES.map((type) => currentProject?.diagrams?.[type]?.length ?? 0).join(',');
   const diagramCounts = useMemo(() => {
@@ -1168,6 +1184,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const feedbackDialogMounted = useHasOpened(isFeedbackDialogOpen);
   const helpDialogMounted = useHasOpened(isHelpDialogOpen);
   const goLiveDialogMounted = useHasOpened(isGoLiveOpen);
+  const kgImportTargetMounted = useHasOpened(kgImportTargetModalProps.open);
 
   return (
     <TooltipProvider delayDuration={400}>
@@ -1368,7 +1385,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             run started from the drawer streams its events into the same
             chat as the modeling-agent conversation.
           */}
-          <Suspense fallback={null}>
+          <LazyOverlay>
             <AssistantWorkspaceDrawer
               open={isAssistantWorkspaceOpen}
               onOpenChange={setIsAssistantWorkspaceOpen}
@@ -1378,7 +1395,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               // The repository this conversation works on, when the project is linked.
               chatHeader={<RepoChatHeader className="mb-4" />}
             />
-          </Suspense>
+          </LazyOverlay>
         </div>
       </div>
 
@@ -1403,25 +1420,27 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
       {/* Destination prompt for an OWL/RDF import when the active Knowledge
           Graph tab already has content: merge alongside, or a new tab. */}
-      <Suspense fallback={null}>
-        <KgImportTargetModal {...kgImportTargetModalProps} />
-      </Suspense>
+      {kgImportTargetMounted && (
+        <LazyOverlay>
+          <KgImportTargetModal {...kgImportTargetModalProps} />
+        </LazyOverlay>
+      )}
 
       {feedbackDialogMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <FeedbackDialog open={isFeedbackDialogOpen} onOpenChange={setIsFeedbackDialogOpen} />
-        </Suspense>
+        </LazyOverlay>
       )}
 
       {helpDialogMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <HelpGuideDialog open={isHelpDialogOpen} onOpenChange={setIsHelpDialogOpen} initialSection={helpSection} />
-        </Suspense>
+        </LazyOverlay>
       )}
 
       <KeyboardShortcutsDialog open={isKeyboardShortcutsOpen} onOpenChange={setIsKeyboardShortcutsOpen} />
 
-      <Suspense fallback={null}>
+      <LazyOverlay>
         {goLiveDialogMounted && canGoLive && repoSync.link && repoSync.githubSession && currentProject && (
           <GoLiveDialog
             open={isGoLiveOpen}
@@ -1435,7 +1454,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             }}
           />
         )}
-      </Suspense>
+      </LazyOverlay>
 
       <DeployDialog
         open={isDeployDialogOpen}
@@ -1481,7 +1500,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       <CommandPalette
         open={isCommandPaletteOpen}
         onOpenChange={setIsCommandPaletteOpen}
-        actions={commandPaletteActions}
+        actions={paletteActions}
       />
 
       <CredentialsDialog

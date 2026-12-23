@@ -10,11 +10,14 @@
 
 import type { BesserEdge, BesserNode, CollaborationDirection, InterfaceBinding } from '@besser/wme';
 import {
+  CAPABILITY_TOKENS,
   DEFAULT_COMPONENT_AGENT_ROLE,
   getCollaborationDirection,
   getComponentAgentRole,
   getComponentEdgeKind,
+  isAgentStereotype,
   isValidComponentRoleEdge,
+  stereotypeTokens,
 } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
 import { agentDependencyStereotype } from '../converters/ComponentDiagramConverter';
@@ -30,7 +33,7 @@ const CHILD_GAP = 20;
 type ComponentModification = ModelModification & {
   changes: {
     interfaceBinding?: InterfaceBinding | null;
-    collaborationDirection?: CollaborationDirection;
+    collaborationDirection?: CollaborationDirection | null;
   };
 };
 
@@ -222,7 +225,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
           ...(interfaceBinding
             ? { interfaceBinding: { required: interfaceBinding.required, provided: interfaceBinding.provided } }
             : {}),
-          ...(kind === 'collaborates' && collaborationDirection !== undefined && { collaborationDirection }),
+          ...(kind === 'collaborates' && collaborationDirection != null && { collaborationDirection }),
         },
       ),
     );
@@ -231,31 +234,59 @@ export class ComponentDiagramModifier implements DiagramModifier {
 
   private modifyElement(model: BESSERModel, m: ModelModification): BESSERModel {
     const node = this.requireElement(model, m);
+    ModifierHelpers.refuseMove(model, node, m.changes.owner);
     const id = node.id;
     const data = node.data;
-    const stereotypeOf = (n: BesserNode | undefined) => n?.data?.stereotype as string | undefined;
-    if (m.changes.stereotype && getComponentAgentRole(stereotypeOf(node)) !== getComponentAgentRole(m.changes.stereotype)) {
-      const byId = new Map(ModifierHelpers.nodes(model).map((n) => [n.id, n]));
-      const roleOf = (elementId: string) =>
-        getComponentAgentRole(elementId === id ? m.changes.stereotype : stereotypeOf(byId.get(elementId)));
-      const invalid = ModifierHelpers.edges(model).filter((edge) => {
-        if (edge.type !== 'ComponentDependency') return false;
-        if (edge.source !== id && edge.target !== id) return false;
-        return !isValidComponentRoleEdge(
-          getComponentEdgeKind(edge.data?.stereotype as string | undefined),
-          roleOf(edge.source),
-          roleOf(edge.target),
-          edge.source !== edge.target,
-        );
-      });
-      if (invalid.length) {
-        const ids = invalid.map((edge) => edge.id);
-        throw new Error(`Changing the role would invalidate ${ids.join(', ')}. Use the role picker to review these dependencies.`);
-      }
-    }
+    if (m.changes.stereotype) this.refitDependencies(model, node, m.changes.stereotype);
     if (m.changes.name) data.name = m.changes.name;
     if (m.changes.stereotype) data.stereotype = m.changes.stereotype;
     return model;
+  }
+
+  /**
+   * Fit the dependencies of an element to its new stereotype: `knows` leads to a skill and `uses` to
+   * any other resource. Throws when the new stereotype leaves one of them without a valid kind.
+   */
+  private refitDependencies(model: BESSERModel, node: BesserNode, stereotype: string): void {
+    const stereotypes = new Map(ModifierHelpers.nodes(model).map((n) => [n.id, n.data?.stereotype as string | undefined]));
+    const before = (elementId: string) => stereotypes.get(elementId);
+    const after = (elementId: string) => (elementId === node.id ? stereotype : before(elementId));
+    const incident = ModifierHelpers.edges(model).filter(
+      (edge) => edge.type === 'ComponentDependency' && (edge.source === node.id || edge.target === node.id),
+    );
+
+    const invalid = incident.filter((edge) => {
+      const kind = getComponentEdgeKind(edge.data?.stereotype as string | undefined);
+      if (kind === 'knows' || kind === 'uses') {
+        const leadsToResource = (of: typeof before) => isAgentStereotype(of(edge.source)) && !isAgentStereotype(of(edge.target));
+        return leadsToResource(before) && !leadsToResource(after);
+      }
+      return (
+        getComponentAgentRole(before(node.id)) !== getComponentAgentRole(stereotype) &&
+        !isValidComponentRoleEdge(
+          kind,
+          getComponentAgentRole(after(edge.source)),
+          getComponentAgentRole(after(edge.target)),
+          edge.source !== edge.target,
+        )
+      );
+    });
+    if (invalid.length) {
+      const ids = invalid.map((edge) => edge.id);
+      throw new Error(`Changing the role would invalidate ${ids.join(', ')}. Use the role picker to review these dependencies.`);
+    }
+
+    const capabilities: readonly string[] = CAPABILITY_TOKENS;
+    const isSkill =
+      node.type === 'component' && stereotypeTokens(stereotype).find((token) => capabilities.includes(token)) === 'skill';
+    for (const edge of incident) {
+      if (edge.target !== node.id || isAgentStereotype(stereotype)) continue;
+      const [from, to] = isSkill ? ['uses', 'knows'] : ['knows', 'uses'];
+      const current = edge.data?.stereotype as string | undefined;
+      if (current && getComponentEdgeKind(current) === from) {
+        edge.data.stereotype = current.replace(new RegExp(`\\b${from}\\b`, 'i'), to);
+      }
+    }
   }
 
   /** Removes the element, everything it contains and every dependency touching them. */

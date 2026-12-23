@@ -536,16 +536,16 @@ export function useSpecDrivenTrigger(
    * every later call is a no-op. `statusIfRunning` maps a card that is
    * still 'running' at finalize time (user abort, stream cut, failsafe)
    * to its terminal status; `done`/`error` statuses set by the event
-   * reducer are never overwritten.
+   * reducer are never overwritten. Returns whether this call ended the run.
    */
   const finalizeLiveRun = useCallback(
     (
       liveKey: string,
       messageId: string,
       opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number; stoppedByUser?: boolean } = {},
-    ) => {
+    ): boolean => {
       const live = dispatch(readLiveSpecDrivenRun(liveKey));
-      if (!live) return;
+      if (!live) return false;
       dispatch(liveRunEnded({ key: liveKey }));
       const snapshot: SpecDrivenMessageState = {
         ...live,
@@ -558,6 +558,7 @@ export function useSpecDrivenTrigger(
             : live.status,
       };
       upsertCardMessage(messageId, snapshot, { stopStreaming: true });
+      return true;
     },
     [dispatch, upsertCardMessage],
   );
@@ -1657,8 +1658,7 @@ export function useSpecDrivenTrigger(
         const isAbort =
           err instanceof DOMException && err.name === 'AbortError';
         if (isAbort) {
-          finalizeLiveRun(liveKey, streamingId);
-          appendAssistantMessage('⏹ Spec-Driven Agent run stopped by user.');
+          // `abortActive` has already closed the card and said so in the chat.
           reportRunFinished({
             ok: false,
             runId: currentRunIdRef.current,
@@ -1845,12 +1845,15 @@ export function useSpecDrivenTrigger(
       // Snapshot the card into the message NOW — a hung stream may never
       // surface the AbortError that would otherwise drive the finalize
       // path in startRun's catch/finally (both of which stay idempotent
-      // no-ops after this).
+      // no-ops after this). The line goes with it: a moment later the chat may
+      // show another project. The failsafe closed its card itself: no line then.
       if (activeCardRef.current) {
-        finalizeLiveRun(
+        const stopped = finalizeLiveRun(
           activeCardRef.current.liveKey,
           activeCardRef.current.streamingId,
+          { stoppedByUser: true },
         );
+        if (stopped) appendAssistantMessage('⏹ Spec-Driven Agent run stopped by user.');
         activeCardRef.current = null;
       }
       // User-initiated stop is a terminal outcome — report it (the
@@ -1863,7 +1866,7 @@ export function useSpecDrivenTrigger(
         costUsd: lastCostRef.current,
       }, { stage: 'stream' });
     }
-  }, [cancelRunOnServer, clearFailsafeTimer, dispatch, finalizeLiveRun, reportRunFinished, setIsGenerating]);
+  }, [appendAssistantMessage, cancelRunOnServer, clearFailsafeTimer, dispatch, finalizeLiveRun, reportRunFinished, setIsGenerating]);
 
   // Wire up the internal ref so the failsafe timer callback can
   // invoke the same abort logic without circular deps.

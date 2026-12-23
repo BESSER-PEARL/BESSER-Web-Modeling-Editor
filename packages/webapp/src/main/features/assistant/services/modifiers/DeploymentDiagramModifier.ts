@@ -168,7 +168,9 @@ export class DeploymentDiagramModifier implements DiagramModifier {
   }
 
   private modifyElement(model: BESSERModel, m: ModelModification): BESSERModel {
-    const data = this.requireElement(model, m).data;
+    const node = this.requireElement(model, m);
+    ModifierHelpers.refuseMove(model, node, m.changes.owner);
+    const data = node.data;
     if (m.changes.name) data.name = m.changes.name;
     if (m.changes.stereotype) data.stereotype = m.changes.stereotype;
     return model;

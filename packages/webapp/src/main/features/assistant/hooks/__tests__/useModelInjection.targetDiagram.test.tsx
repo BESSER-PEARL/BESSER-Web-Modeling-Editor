@@ -107,4 +107,70 @@ describe('useModelInjection target diagram', () => {
     expect(written()).toHaveLength(1);
     expect(written()[0].payload?.model?.type).toBe('BPMNDiagram');
   });
+
+  /** Two class tabs, the first one open; `switchFails` makes the tab switch reject. */
+  const renderWithClassTabs = (tabIds: string[], switchFails = false) => {
+    const dispatched: Array<{ type: string; payload?: any }> = [];
+    const project = {
+      currentDiagramIndices: { ClassDiagram: 0 },
+      diagrams: { ClassDiagram: tabIds.map((id) => ({ id, title: id })) },
+    };
+    const setMessages = vi.fn();
+    const { result } = renderHook(() =>
+      useModelInjection({
+        dispatch: vi.fn((action: (typeof dispatched)[number]) => {
+          dispatched.push(action);
+          const isSwitch = action.type === 'switchDiagramIndex';
+          if (isSwitch && !switchFails) project.currentDiagramIndices.ClassDiagram = action.payload.index;
+          return { unwrap: () => (isSwitch && switchFails ? Promise.reject(new Error('storage')) : Promise.resolve(action)) };
+        }) as unknown as Parameters<typeof useModelInjection>[0]['dispatch'],
+        editor: null,
+        modelingServiceRef: { current: null },
+        currentModelRef: { current: { version: '4.0.0', type: 'ClassDiagram', nodes: [], edges: [] } },
+        currentProjectRef: { current: project as any },
+        currentDiagramTypeRef: { current: 'ClassDiagram' },
+        switchDiagramRef: { current: () => Promise.resolve(true) },
+        setMessages,
+        setMessageMeta: vi.fn(),
+        setProgressMessage: vi.fn(),
+      }),
+    );
+    const addGenre = () =>
+      act(async () => {
+        await result.current.handleInjection({
+          action: 'modify_model', diagramType: 'ClassDiagram', diagramId: 'tab-2', message: 'Added Genre.',
+          modifications: [{ action: 'add_class', target: { className: 'Genre' }, changes: {} }],
+        } as any);
+      });
+    const written = () => dispatched.filter((a) => a.type === 'updateDiagramModel');
+    const shown = () =>
+      setMessages.mock.calls.flatMap(([update]) => (typeof update === 'function' ? update([]) : update)) as Array<{
+        isError?: boolean; content: string;
+      }>;
+    return { addGenre, written, shown };
+  };
+
+  it('writes an edit into the tab it was made for', async () => {
+    const { addGenre, written } = renderWithClassTabs(['tab-1', 'tab-2']);
+    await addGenre();
+    expect(written()).toHaveLength(1);
+  });
+
+  // The edit landed in whichever tab was open, with the normal success reply.
+  it('changes nothing when the tab or project the edit was made for is gone', async () => {
+    const { addGenre, written, shown } = renderWithClassTabs(['tab-1']);
+    await addGenre();
+    expect(written()).toHaveLength(0);
+    expect(shown()).toHaveLength(1);
+    expect(shown()[0].isError).toBe(true);
+    expect(shown()[0].content).toContain('no longer open');
+    expect(shown()[0].content).not.toContain('rephrasing');
+  });
+
+  it('changes nothing when the tab cannot be opened', async () => {
+    const { addGenre, written, shown } = renderWithClassTabs(['tab-1', 'tab-2'], true);
+    await addGenre();
+    expect(written()).toHaveLength(0);
+    expect(shown()[0].isError).toBe(true);
+  });
 });

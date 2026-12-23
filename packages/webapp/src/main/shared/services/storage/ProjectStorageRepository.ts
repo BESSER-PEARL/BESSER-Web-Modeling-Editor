@@ -391,7 +391,13 @@ export class ProjectStorageRepository {
     this.saveProject(project);
     return true;
   }
-  
+
+  /** Update a diagram wherever its tab is now; false when it was deleted. */
+  static updateDiagramById(projectId: string, diagramType: SupportedDiagramType, diagram: ProjectDiagram): boolean {
+    const index = this.loadProject(projectId)?.diagrams[diagramType].findIndex((d) => d.id === diagram.id) ?? -1;
+    return index >= 0 && this.updateDiagram(projectId, diagramType, diagram, index);
+  }
+
   // Switch active diagram type
   static switchDiagramType(projectId: string, newType: SupportedDiagramType): ProjectDiagram | null {
     const project = this.loadProject(projectId);

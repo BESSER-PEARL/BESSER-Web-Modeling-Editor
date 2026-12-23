@@ -236,9 +236,8 @@ stay for that reason carry an `eslint-disable` comment saying so.
 Defined in `tsconfig.json`, `vite.config.ts` **and** `vitest.config.ts` — change all three:
 `@/` → `src/` for webapp files but `lib/` for library files (a conditional resolver in `vite.config.ts` picks the
 base from the importer, since the library uses `@/*` internally); `@besser/wme` → `../library/lib/index.tsx`
-(local source in dev **and** production — the webapp has no npm dependency on the package); `shared` →
-`../shared/src/index.ts` (legacy; `packages/shared` does not exist); `webapp/*` → `./*`. The server's
-`webpack.config.js` needs the same `@besser/wme` and `@` aliases.
+(local source in dev **and** production — the webapp has no npm dependency on the package); `webapp/*` → `./*`.
+The server's `webpack.config.js` needs the same `@besser/wme` and `@` aliases.
 
 ### API communication
 Every HTTP call lives in `shared/api/`; ESLint (`no-restricted-syntax`) rejects `fetch`, `XMLHttpRequest` and

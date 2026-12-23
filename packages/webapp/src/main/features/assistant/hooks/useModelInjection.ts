@@ -253,7 +253,7 @@ const createMessageId = (): string => {
 /** The target is an unmigrated v3 diagram, which stays read-only. */
 class ReadOnlyDiagramError extends Error {}
 
-/** The user opened another diagram before the change was written; nothing was written. */
+/** The target diagram was closed or left before the change was written; nothing was written. */
 class TargetDiagramLeftError extends Error {}
 
 const toKitMessage = (
@@ -398,21 +398,21 @@ export function useModelInjection({
     // Step 2: switch to the specific tab if diagramId is provided
     if (targetDiagramId && targetType) {
       const tabIndex = findDiagramIndexById(targetType, targetDiagramId);
-      if (tabIndex >= 0) {
-        const project = currentProjectRef.current;
-        const currentIndex = project?.currentDiagramIndices?.[targetType as SupportedDiagramType] ?? 0;
-        if (tabIndex !== currentIndex) {
-          try {
-            await dispatch(
-              switchDiagramIndexThunk({
-                diagramType: targetType as SupportedDiagramType,
-                index: tabIndex,
-              }),
-            ).unwrap();
-            await waitForSwitchRender();
-          } catch (error) {
-            console.warn('[useModelInjection] Could not switch to diagram tab:', error);
-          }
+      if (tabIndex < 0) return false;
+      const project = currentProjectRef.current;
+      const currentIndex = project?.currentDiagramIndices?.[targetType as SupportedDiagramType] ?? 0;
+      if (tabIndex !== currentIndex) {
+        try {
+          await dispatch(
+            switchDiagramIndexThunk({
+              diagramType: targetType as SupportedDiagramType,
+              index: tabIndex,
+            }),
+          ).unwrap();
+          await waitForSwitchRender();
+        } catch (error) {
+          console.warn('[useModelInjection] Could not switch to diagram tab:', error);
+          return false;
         }
       }
     }
@@ -546,6 +546,14 @@ export function useModelInjection({
       const shownBefore = shownDiagramId(targetDiagramType);
 
       if (!applied) {
+        // The tab was closed, or another project opened, while the answer was on its way.
+        if (command.diagramId && findDiagramIndexById(targetDiagramType, command.diagramId) < 0) {
+          throw new TargetDiagramLeftError(
+            i18n.t('assistant.errors.targetDiagramGone', {
+              defaultValue: 'the diagram this change was for is no longer open, so nothing was changed',
+            }),
+          );
+        }
         const diagramReady = await ensureTargetDiagramReady(command.diagramType, command.diagramId);
         if (!diagramReady) {
           throw new Error(`Could not switch to ${command.diagramType || 'the target diagram'}`);
@@ -705,8 +713,10 @@ export function useModelInjection({
             }
             if (Array.isArray(command.modifications) && command.modifications.length > 0) {
               const { ModifierFactory } = await import('../services/modifiers/factory');
+              const { applyChange } = await import('../services/modifiers/applyChange');
               const modifier = ModifierFactory.getModifier(targetDiagramType as any);
-              let modifiedModel = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
+              const modelBefore = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
+              let modifiedModel = modelBefore;
               const appliedActions: string[] = [];
               const failedActions: string[] = [];
               // Apply each modification independently: a single bad sub-op
@@ -723,12 +733,12 @@ export function useModelInjection({
                   console.warn(`[modify_model] unsupported action '${mod.action}' for ${targetDiagramType} — skipping`);
                   continue;
                 }
-                try {
-                  modifiedModel = modifier.applyModification(modifiedModel, mod as ModelModification);
-                  appliedActions.push(mod.action);
-                } catch (modErr) {
-                  failedActions.push(mod.action);
-                  console.warn(`[modify_model] action '${mod.action}' failed — skipping:`, modErr);
+                const outcome = applyChange(modifier, modelBefore, modifiedModel, mod as ModelModification);
+                modifiedModel = outcome.model;
+                if (outcome.applied) appliedActions.push(mod.action);
+                if (!outcome.applied || outcome.skipped) {
+                  // With the reason: which element was not found, or what is not supported.
+                  failedActions.push(outcome.skipped ? `${mod.action} (${outcome.skipped})` : mod.action);
                 }
               }
               if (appliedActions.length === 0) {
@@ -777,6 +787,7 @@ export function useModelInjection({
               command.modification.target
             ) {
               const { ModifierFactory } = await import('../services/modifiers/factory');
+              const { applyChange } = await import('../services/modifiers/applyChange');
               const modifier = ModifierFactory.getModifier(targetDiagramType as any);
               if (!modifier.canHandle(command.modification.action)) {
                 throw new Error(
@@ -784,7 +795,12 @@ export function useModelInjection({
                 );
               }
               const modifiedModel = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
-              newModel = modifier.applyModification(modifiedModel, command.modification as ModelModification);
+              const outcome = applyChange(modifier, modifiedModel, modifiedModel, command.modification as ModelModification);
+              if (!outcome.applied) throw new Error(outcome.skipped || 'modify_model did not apply the modification');
+              if (outcome.skipped) {
+                toast.warning(describeSkippedChanges(1, [`${command.modification.action} (${outcome.skipped})`]));
+              }
+              newModel = outcome.model;
             } else if (command.modification) {
               throw new Error('modify_model payload is missing required action or target fields');
             } else {
@@ -794,6 +810,21 @@ export function useModelInjection({
 
           default:
             break;
+        }
+
+        if (newModel && currentModel && command.action === 'modify_model' && targetDiagramType === 'AgentDiagram') {
+          const { dropTransitionsOfRemovedIntents } = await import('../services/shared/removedIntentTransitions');
+          const { model, dropped } = dropTransitionsOfRemovedIntents(currentModel, newModel);
+          newModel = model;
+          // The agent's summary names the intent only.
+          if (dropped.length > 0) {
+            toast.warning(
+              i18n.t('assistant.edit.transitionsRemoved', {
+                defaultValue: 'Also removed, because their intent is gone: {{transitions}}.',
+                transitions: dropped.join(', '),
+              }),
+            );
+          }
         }
 
         if (newModel && !applied) {
@@ -960,7 +991,7 @@ export function useModelInjection({
         console.warn('[useModelInjection] onModelApplyFailed hook failed:', hookError);
       }
       if (reported) return;
-      // Rephrasing cannot help with a read-only diagram, or one the user left.
+      // Rephrasing cannot help with a read-only diagram, or one that was closed or left.
       const advice =
         error instanceof ReadOnlyDiagramError || error instanceof TargetDiagramLeftError
           ? ''

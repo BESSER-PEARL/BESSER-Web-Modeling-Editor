@@ -19,7 +19,7 @@
  * gateway / lane fields live on `node.data` under their v3 names and only on
  * agentic elements; a gateway's `changes.governancePolicy` (or a policy keyword
  * in `changes.governanceDsl`) is expanded to a generated DSL. A new node goes
- * into the lane named by `changes.owner`.
+ * into the lane, or the pool without lanes, named by `changes.owner`.
  *
  * Node references may be a node id (the agent emits stable ids) or a display
  * name; an id hit always wins over a name match. Tasks, gateways, events and
@@ -232,9 +232,10 @@ export class BPMNDiagramModifier implements DiagramModifier {
   }
 
   /**
-   * Build a flow node. Without a lane it is top-level, right of the existing
-   * content; inside a lane it goes right of the lane's children, and the lane,
-   * its sibling lanes and its pool widen to keep it inside.
+   * Build a flow node. Without a container it is top-level, right of the
+   * existing content; inside a lane, or a pool without lanes, it goes right of
+   * the children there, and the lane, its sibling lanes and its pool widen to
+   * keep it inside.
    */
   private buildNode(
     model: BESSERModel,
@@ -242,7 +243,7 @@ export class BPMNDiagramModifier implements DiagramModifier {
     name: string,
     data: Record<string, unknown>,
     proposedId?: string,
-    lane?: BesserNode,
+    container?: BesserNode,
   ): BesserNode {
     const isSmall = EVENT_NODE_TYPES.has(type) || type === 'bpmnGateway';
     const isData = type === 'bpmnDataObject';
@@ -257,26 +258,27 @@ export class BPMNDiagramModifier implements DiagramModifier {
       measured: { width, height },
       data: { name, ...data },
     };
-    if (lane) {
-      const children = ModifierHelpers.nodes(model).filter((n) => n.parentId === lane.id);
+    if (container) {
+      const children = ModifierHelpers.nodes(model).filter((n) => n.parentId === container.id);
       const right = Math.max(0, ...children.map((n) => (n.position?.x || 0) + (n.width || 0)));
-      node.parentId = lane.id;
+      const start = container.type === 'bpmnPool' ? POOL_HEADER_WIDTH + 40 : 40;
+      node.parentId = container.id;
       node.position = {
-        x: children.length ? right + 60 : 40,
-        y: Math.max(0, Math.round(((lane.height || 0) - height) / 2)),
+        x: children.length ? right + 60 : start,
+        y: Math.max(0, Math.round(((container.height || 0) - height) / 2)),
       };
-      this.widenLane(model, lane, node.position.x + width + 40);
+      this.widenContainer(model, container, node.position.x + width + 40);
     }
     return node;
   }
 
-  private widenLane(model: BESSERModel, lane: BesserNode, minWidth: number): void {
-    const delta = minWidth - (lane.width || 0);
+  private widenContainer(model: BESSERModel, container: BesserNode, minWidth: number): void {
+    const delta = minWidth - (container.width || 0);
     if (delta <= 0) return;
-    const pool = this.owningPool(model, lane);
+    const pool = this.owningPool(model, container);
     const resized = pool
       ? [pool, ...ModifierHelpers.nodes(model).filter((n) => n.type === 'bpmnSwimlane' && n.parentId === pool.id)]
-      : [lane];
+      : [container];
     for (const n of resized) {
       n.width = (n.width || 0) + delta;
       n.measured = { width: n.width, height: n.height };
@@ -301,12 +303,20 @@ export class BPMNDiagramModifier implements DiagramModifier {
     return ModifierHelpers.resolveNodeRef(model, ref, ['bpmnSwimlane']);
   }
 
-  /** The lane a new node goes into; a named lane that does not exist is an error. */
-  private ownerLane(model: BESSERModel, ref?: string): BesserNode | undefined {
+  /**
+   * The lane or pool a new node goes into; a pool with lanes means its top lane.
+   * A name that is neither is an error.
+   */
+  private ownerContainer(model: BESSERModel, ref?: string): BesserNode | undefined {
     if (!ref) return undefined;
     const lane = this.findLane(model, ref);
-    if (!lane) throw new Error(`Lane '${ref}' not found in the model.`);
-    return lane;
+    if (lane) return lane;
+    const pool = this.findPool(model, ref);
+    if (!pool) throw new Error(`Lane or pool '${ref}' not found in the model.`);
+    const [topLane] = ModifierHelpers.nodes(model)
+      .filter((n) => n.type === 'bpmnSwimlane' && n.parentId === pool.id)
+      .sort((a, b) => (a.position?.y || 0) - (b.position?.y || 0));
+    return topLane ?? pool;
   }
 
   // ------------------------------------------------------------------
@@ -316,20 +326,20 @@ export class BPMNDiagramModifier implements DiagramModifier {
   private addTask(model: BESSERModel, m: ModelModification): BESSERModel {
     const taskType = TASK_TYPES.has(String(m.changes.taskType)) ? m.changes.taskType : 'default';
     const name = m.target.nodeName || m.changes.name || 'Task';
-    const lane = this.ownerLane(model, m.changes.owner);
+    const container = this.ownerContainer(model, m.changes.owner);
     // A reviewer lane that does not resolve is dropped, not an error.
     const reviewerLaneId = this.findLane(model, m.changes.reflectionReviewerLaneId)?.id;
     const data = { taskType, marker: 'none', ...bpmnTaskAgenticData(m.changes, reviewerLaneId) };
-    ModifierHelpers.addNode(model, this.buildNode(model, 'bpmnTask', name, data, m.target.nodeId, lane));
+    ModifierHelpers.addNode(model, this.buildNode(model, 'bpmnTask', name, data, m.target.nodeId, container));
     return model;
   }
 
   private addGateway(model: BESSERModel, m: ModelModification): BESSERModel {
     const gatewayType = GATEWAY_TYPES.has(String(m.changes.gatewayType)) ? m.changes.gatewayType : 'exclusive';
     const name = m.target.nodeName || m.changes.name || '';
-    const lane = this.ownerLane(model, m.changes.owner);
+    const container = this.ownerContainer(model, m.changes.owner);
     const data = { gatewayType, ...bpmnGatewayAgenticData(m.changes) };
-    const node = this.buildNode(model, 'bpmnGateway', name, data, m.target.nodeId, lane);
+    const node = this.buildNode(model, 'bpmnGateway', name, data, m.target.nodeId, container);
     ModifierHelpers.addNode(model, node);
     // Expand a policy keyword ("consensus") like modify_node does.
     if (typeof node.data.governanceDsl === 'string') {
@@ -344,15 +354,15 @@ export class BPMNDiagramModifier implements DiagramModifier {
       kind === 'start' ? 'bpmnStartEvent' : kind === 'intermediate' ? 'bpmnIntermediateEvent' : 'bpmnEndEvent';
     const eventType = typeof m.changes.eventType === 'string' && m.changes.eventType ? m.changes.eventType : 'default';
     const name = m.target.nodeName || m.changes.name || '';
-    const lane = this.ownerLane(model, m.changes.owner);
-    ModifierHelpers.addNode(model, this.buildNode(model, type, name, { eventType }, m.target.nodeId, lane));
+    const container = this.ownerContainer(model, m.changes.owner);
+    ModifierHelpers.addNode(model, this.buildNode(model, type, name, { eventType }, m.target.nodeId, container));
     return model;
   }
 
   private addDataObject(model: BESSERModel, m: ModelModification): BESSERModel {
     const name = m.target.nodeName || m.changes.name || '';
-    const lane = this.ownerLane(model, m.changes.owner);
-    ModifierHelpers.addNode(model, this.buildNode(model, 'bpmnDataObject', name, {}, m.target.nodeId, lane));
+    const container = this.ownerContainer(model, m.changes.owner);
+    ModifierHelpers.addNode(model, this.buildNode(model, 'bpmnDataObject', name, {}, m.target.nodeId, container));
     return model;
   }
 
@@ -383,7 +393,8 @@ export class BPMNDiagramModifier implements DiagramModifier {
 
   private modifyNode(model: BESSERModel, m: ModelModification): BESSERModel {
     const target = this.resolveTargetNode(model, m);
-    if (!target) return model;
+    if (!target) return this.modifyContainer(model, m);
+    ModifierHelpers.refuseMove(model, target, m.changes.owner);
 
     const data = target.data;
     const c = m.changes;
@@ -437,6 +448,26 @@ export class BPMNDiagramModifier implements DiagramModifier {
     return model;
   }
 
+  /** modify_node on a lane (as modify_swimlane) or a pool, which can only be renamed. */
+  private modifyContainer(model: BESSERModel, m: ModelModification): BESSERModel {
+    const t = m.target || {};
+    const refs = [t.nodeId, t.swimlaneName, t.poolName, t.nodeName, t.name].filter((ref): ref is string => Boolean(ref));
+    for (const ref of refs) {
+      const lane = this.findLane(model, ref);
+      if (lane) {
+        ModifierHelpers.refuseMove(model, lane, m.changes.owner);
+        return this.modifySwimlane(model, { ...m, target: { swimlaneName: lane.id } });
+      }
+      const pool = this.findPool(model, ref);
+      if (pool) {
+        if (!m.changes.name) throw new Error(`Pool '${pool.data.name}' can only be renamed.`);
+        pool.data.name = m.changes.name;
+        return model;
+      }
+    }
+    throw new Error(`Node '${refs[0] ?? t.stateName ?? t.stateId ?? ''}' not found in the model.`);
+  }
+
   private addFlow(model: BESSERModel, m: ModelModification): BESSERModel {
     const source = this.resolveNode(model, m.changes.source) ?? this.resolveNode(model, m.target.nodeId);
     const target = this.resolveNode(model, m.changes.target);
@@ -480,16 +511,11 @@ export class BPMNDiagramModifier implements DiagramModifier {
     }
     const source = this.resolveNode(model, m.changes.source);
     const target = this.resolveNode(model, m.changes.target);
-    if (source && target) {
-      let removed = false;
-      mm.edges = (mm.edges ?? []).filter((e: BesserEdge) => {
-        if (!removed && e.source === source.id && e.target === target.id) {
-          removed = true;
-          return false;
-        }
-        return true;
-      });
-    }
+    // Unchanged without both ends: `applyChange` tells whether an earlier change removed the flow.
+    if (!source || !target) return model;
+    const doomed = ModifierHelpers.edges(model).find((e) => e.source === source.id && e.target === target.id);
+    if (!doomed) throw new Error(`No flow from '${source.data.name}' to '${target.data.name}'.`);
+    mm.edges = mm.edges.filter((e: BesserEdge) => e !== doomed);
     return model;
   }
 

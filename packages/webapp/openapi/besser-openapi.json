@@ -32,24 +32,38 @@
           "GitHub OAuth"
         ],
         "summary": "Github Callback",
-        "description": "Handle GitHub OAuth callback.\n\nExchange authorization code for access token.",
+        "description": "Handle GitHub OAuth callback.\n\nExchange authorization code for access token. Without a ``code`` (GitHub sends\n``error=access_denied`` when the user cancels) the user goes back to the editor\nwith ``?error=access_denied``.",
         "operationId": "github_callback_besser_api_github_auth_callback_get",
         "parameters": [
           {
             "name": "code",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Code"
             }
           },
           {
             "name": "state",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "State"
             }
           }

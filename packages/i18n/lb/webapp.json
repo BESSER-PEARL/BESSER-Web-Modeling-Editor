@@ -138,7 +138,8 @@
       "importProjectFile": "Projetdatei (.json / .py)…",
       "fromSpreadsheet": "Aus Donnéeën…",
       "fromGithub": "Aus GitHub…",
-      "importKgOwl": "KG importéieren"
+      "importKgOwl": "KG importéieren",
+      "importDiagram": "Diagramm-Datei (.json / .py / .bpmn)…"
     },
     "generate": {
       "title": "Generéieren",
@@ -574,7 +575,6 @@
       "noProjectLoaded": "Kee Projet gelueden. Erstellt oder lued fir d'éischt e Projet.",
       "untitled": "(ouni Titel)",
       "missing": "(feelt)",
-      "emptyWillBeSkipped": " (eidel - gëtt iwwersprongen)",
       "referencesClassDiagram": "Referenzen: Klassendiagramm \"{{title}}\"",
       "diagramRequired": "Dëse Diagramm ass fir d'Web-App-Generéierung erfuerderlech.",
       "diagramEmpty": "Dëse Diagramm ass eidel. D'Generéierung kann onkomplett Resultater erstellen.",
@@ -597,7 +597,13 @@
         "missing": "Feelt",
         "empty": "Eidel",
         "skipped": "Gëtt iwwersprongen"
-      }
+      },
+      "noClassesHint": "Setzt op d'mannst eng Klass derbäi: d'Schiermer an d'Daten vun der App kommen aus Äre Klassen.",
+      "createsScreensHint": "Nach keng Schiermer. Aus Ärem Klassendiagramm gëtt eng Säit pro Klass erstallt.",
+      "noScreensHint": "Nach keng Schiermer. D'Web-App brauch op d'mannst eng Säit mat Inhalt.",
+      "openClassEditor": "De Klassen-Editor opmaachen",
+      "createScreensAndGenerate": "Schiermer erstellen a generéieren",
+      "emptyNote": "(eidel)"
     },
     "toasts": {
       "validationFailed": "Validatioun feelgeschloen",
@@ -1597,7 +1603,8 @@
       "autoScroll": "Automatesch scrollen",
       "autoScrollOn": "Automatescht Scrollen ass un: nei Messagen ginn ugewisen",
       "autoScrollOff": "Automatescht Scrollen ass aus: de Chat bleift, wou Dir sidd",
-      "openTrace": "Trace opmaachen"
+      "openTrace": "Trace opmaachen",
+      "scrollToBottom": "Bis ënnen scrollen"
     },
     "drawer": {
       "pushToClose": "No ënne drécke fir den Assistent zouzemaachen",
@@ -1636,7 +1643,8 @@
       "sendFailed": "Äre Message konnt net geschéckt ginn — probéiert w.e.g. nach eng Kéier.",
       "sendVoiceFailed": "Äre Sproochmessage konnt net geschéckt ginn — probéiert w.e.g. nach eng Kéier.",
       "voiceProcessFailed": "Äre Sproochmessage konnt net verschafft ginn. Probéiert w.e.g. nach eng Kéier.",
-      "backendUnreachable": "Den KI-Assistent konnt net erreecht ginn — vergewëssert Iech, datt de Backend leeft."
+      "backendUnreachable": "Den KI-Assistent konnt net erreecht ginn — vergewëssert Iech, datt de Backend leeft.",
+      "targetDiagramGone": "den Diagramm, fir deen dës Ännerung geduecht war, ass net méi op, dofir gouf näischt geännert"
     },
     "chatKit": {
       "copiedToClipboard": "An d'Tëschenoflag kopéiert!",
@@ -1729,7 +1737,8 @@
         "aggregation": "Aggregatioun",
         "realization": "Realisatioun",
         "dependency": "Ofhängegkeet"
-      }
+      },
+      "showInDiagram": "{{name}} am Diagramm weisen"
     },
     "openingGitHubSave": "„Op GitHub späicheren“ gëtt opgemaach.",
     "generationKey": {
@@ -1884,6 +1893,9 @@
         "modified": "Geännert",
         "deleted": "Ewechgeholl"
       }
+    },
+    "edit": {
+      "transitionsRemoved": "Och ewechgeholl, well hir Intentioun net méi existéiert: {{transitions}}."
     }
   },
   "deploy": {
@@ -2298,7 +2310,8 @@
       "categories": {
         "editors": "Editoren",
         "navigation": "Navigatioun",
-        "actions": "Aktiounen"
+        "actions": "Aktiounen",
+        "elements": "Elementer"
       },
       "actions": {
         "switchClass": "Op Klassendiagramm wiesselen",
@@ -2311,7 +2324,13 @@
         "goQualityCheck": "Op d'Qualitéitskontroll goen",
         "exportJson": "Als JSON exportéieren",
         "exportBuml": "Als B-UML exportéieren"
-      }
+      },
+      "searchPlaceholder": "Gitt e Kommando oder den Numm vun engem Element an…",
+      "searchAllLabel": "Kommandoen an Elementer sichen",
+      "nothingFound": "Keng passend Kommandoen oder Elementer",
+      "moreElements": "Net ugewisen Elementer: {{number}}. Gitt méi Buschtawen an, fir d'Lëscht anzegrenzen.",
+      "enumerationLiteral": "Literal",
+      "openFailed": "D'Diagramm vun dësem Element konnt net opgemaach ginn."
     },
     "appErrorBoundary": {
       "title": "Eppes ass failgeschlag",
@@ -2407,7 +2426,8 @@
       "description": "Am Editor ass en onerwaarte Feeler opgetrueden. Är Aarbecht gouf gespäichert.",
       "unknownError": "Onbekannte Feeler",
       "tryAgainLabel": "Nom Feeler nach eng Kéier probéieren",
-      "tryAgain": "Nach eng Kéier probéieren"
+      "tryAgain": "Nach eng Kéier probéieren",
+      "overlayFailed": "En Deel vum Editor konnt net opgemaach ginn. Luet Är Säit nei, fir et nach eng Kéier ze probéieren."
     },
     "notFound": {
       "title": "Säit net fonnt",
@@ -2432,6 +2452,63 @@
         "freeSelected": "Gratis Stuf gewielt. Generatioune benotzen {{model}}.",
         "freeDefaultModel": "dat abegraffent gratis Modell",
         "keyRemoved": "API-Schlëssel aus dësem Tab ewechgeholl."
+      },
+      "description": "Benotzt Ären eegene Schlëssel vun Anthropic, OpenAI, Mistral oder Nebius, fir de Modelléierungsassistent an de Spec-Driven-Generator mat Ärem eegene Modell ze bedreiwen a gemeinsam Notzungslimitten ze vermeiden.",
+      "privacy": "Äre Schlëssel bleift nëmmen an dësem Browser-Tab a gëtt benotzt, fir Äre Modelléierungsassistent an de Spec-Driven-Generator mat Ärem eegene Modell ze bedreiwen. E gëtt ni op eise Servere gespäichert a gëtt geläscht, wann Dir den Tab zoumaacht.",
+      "provider": "Ubidder",
+      "providerAutoSelected": "Ubidder automatesch no dem Prefix vum Schlëssel ausgewielt.",
+      "otherProvider": "deen aneren Ubidder",
+      "freeLabel": "Gratis — abegraff, kee Schlëssel néideg",
+      "freeNote": "Keen API-Schlëssel néideg — leeft op de gratis Modeller vum Server. Gëllt fir de Spec-Driven-Generator; d'Qualitéit ass méi niddreg wéi bei de bezuelten Ubidder.",
+      "localNote": "De BESSER-Backend mécht dës URL op, net Äre Browser — loosst dofir de ganze WME lokal lafen, op der selwechter Maschinn oder am selwechten Netzwierk wéi Äre Modellserver.",
+      "freeModelLegend": "Modell",
+      "freeModel": "Gratis Modell",
+      "freeModelDefault": "{{model}} (Standard)",
+      "freeModelSelfHosted": "{{model}} (selwer gehost)",
+      "freeModelNote": "All Optioun ass gratis. De selwer gehoste Modell leeft op der BESSER-Infrastruktur; wann en net disponibel ass, mellt Äre Laf e Feeler, amplaz de Modell ze wiesselen.",
+      "localUrl": "URL vum lokale Server",
+      "localUrlHint": "Ären OpenAI-kompatiblen Endpunkt. Fir Ollama benotzt <code>{{url}}</code>.",
+      "apiKey": "API-Schlëssel",
+      "keyMismatch": "Dëse Schlëssel gesäit aus wéi e Schlëssel vun {{detected}}, mee als Ubidder ass {{selected}} agestallt. Ännert eent dovun, fir datt béid zesummepassen — soss refuséiert d'API de Schlëssel.",
+      "keyKept": "Äre gespäicherte Schlëssel bleift erhalen. Loosst dëst Feld eidel, fir nëmmen de Modell z'änneren.",
+      "keyUnusual": "Dat gesäit net aus wéi e Schlëssel vun {{provider}}, mee de Prefix ass esou ongewéinlech, datt mir et net sécher soe kënnen. Späicheren ass trotzdeem méiglech.",
+      "model": "Modell (optional)",
+      "modelRecommended": "Recommandéierte Standard",
+      "modelCustom": "Eegen Modell-ID…",
+      "modelExample": "z. B. {{example}}",
+      "modelHelp": "All Optioun nennt hire Kompromëss: déi leeschtungsfäegst Modeller („most capable“) liwweren déi bescht Resultater, kaschte mee méi a si méi lues; séier a gënschteg Modeller („fast & cheap“) si méi séier a kaschte manner. Loosst „Recommandéierte Standard“ stoen, fir datt de Backend e sënnvolle Standard fir Ären Ubidder wielt, oder wielt eng eege Modell-ID fir all Modell, op deen Äre Kont Zougrëff huet.",
+      "budget": {
+        "title": "Astellunge vum Spec-Driven Agent",
+        "intro": "Limitte fir een eenzege Spec-Driven-Generatiounslaf (iwwer Äre Schlëssel ofgerechent). De Server setzt dës Limitten och duerch.",
+        "cost": "Max. Käschten / Laf (USD)",
+        "runtime": "Max. Zäit / Laf (Min.)",
+        "limit": "Bis zu ${{cost}} an {{minutes}} Min. pro Laf."
+      },
+      "removeKey": "Schlëssel ewechhuelen",
+      "removePending": "Äre Schlëssel gëtt beim Späicheren ewechgeholl.",
+      "undo": "Réckgängeg",
+      "error": {
+        "mismatch": "Dëse Schlëssel gesäit aus wéi {{detected}}, mee als Ubidder ass {{selected}} agestallt. Ännert eent dovun, fir datt béid zesummepassen, oder setzt en anere Schlëssel an.",
+        "customEmpty": "Déi eege Modell-ID ass eidel — wielt eng Virgab oder gitt e Modellnumm an.",
+        "customInvalid": "D'Modell-ID däerf nëmme Buschtawen, Zifferen, Bindestrécher, Punkten, Ënnerstrécher a Schrägstrécher enthalen.",
+        "localUrlMissing": "Gitt d'URL vun Ärem lokale Server an, z. B. {{url}}",
+        "localUrlScheme": "D'URL vum lokale Server muss mat http:// oder https:// ufänken",
+        "storage": "De Schlëssel konnt an dësem Browser-Tab net gespäichert ginn (sessionStorage ass net disponibel). Erlaabt de Späicher fir de Site oder benotzt en anere Browser."
+      },
+      "placeholder": {
+        "mistral": "Ären API-Schlëssel vu Mistral",
+        "nebius": "Ären API-Schlëssel vun der Nebius Token Factory",
+        "gateway": "Ären API-Schlëssel",
+        "local": "ollama (egal wéi ee Wäert)"
+      },
+      "hint": {
+        "anthropic": "Schlëssele fänken normalerweis mat sk-ant- un",
+        "openai": "Schlëssele fänken normalerweis mat sk- un",
+        "mistral": "Setzt Ären API-Schlëssel vu Mistral an (kee feste Prefix)",
+        "nebius": "Open-Weight-Modeller op Nebius. Bedreift de Spec-Driven-Generator; de Modelléierungsassistent benotzt weiderhi säi Standardmodell. Kee feste Schlësselprefix.",
+        "pia": "Äre perséinleche Gateway-Schlëssel.",
+        "gateway": "Äre perséinleche Gateway-Schlëssel.",
+        "local": "E lokalen OpenAI-kompatible Server (Ollama, llama.cpp, vLLM, LM Studio…). Déi meescht brauche kee Schlëssel — gitt einfach „ollama“ an."
       }
     },
     "storageQuota": {
@@ -2935,6 +3012,7 @@
         "requestTimedOut": "D'Ufro huet d'Zäitlimitt iwwerschratt.",
         "personalized": "✓ \"{{pageName}}\" gouf fir {{profileName}} personaliséiert.",
         "personalizationFailed": "KI-Personaliséierung ass feelgeschloen",
+        "personalizedFor": "„{{page}}“ gouf fir {{profile}} personaliséiert.",
         "personalizationFailedDescription": "{{error}}\n\nWëllt Dir trotzdem eng Kopie erstellen, fir se manuell ze personaliséieren?",
         "somethingWentWrong": "Eppes ass schifgaangen.",
         "createCopy": "Kopie erstellen",

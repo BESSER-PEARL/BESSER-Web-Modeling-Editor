@@ -121,6 +121,7 @@ export interface QuantumCircuitData {
   gates: any[]; // Custom gates (optional)
   gateMetadata?: Record<string, any>; // Metadata for gates with nested circuits, custom labels, etc.
   initialStates?: string[]; // Initial qubit states
+  qubitCount?: number; // Wires of the circuit, empty ones below the last gate included
   version?: string;
 }
 

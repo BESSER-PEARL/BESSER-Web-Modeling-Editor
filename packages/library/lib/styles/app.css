@@ -7,8 +7,33 @@
  * amber palette. Webapp's themings.json runtime setProperty still wins when
  * the host sets a value; these are only fallbacks (and the place where dark
  * variants live, since webapp's themings doesn't carry them yet).
+ *
+ * The palette below them is what a host without a theme of its own gets: the
+ * light values equal CSS_VARIABLE_FALLBACKS (constants.ts). `:where` keeps
+ * them below any rule of the host, whichever stylesheet is loaded first.
  */
-:root {
+:where(:root) {
+  --besser-primary: #35798c;
+  --besser-primary-contrast: #000000;
+  --besser-secondary: #6c757d;
+  --besser-alert-warning-yellow: #ffc107;
+  --besser-alert-warning-background: #fff3cd;
+  --besser-alert-warning-border: #ffeeba;
+  --besser-interactive-selection: #f39c12;
+  --besser-background: #ffffff;
+  --besser-background-inverse: #000000;
+  --besser-background-variant: #f8f9fa;
+  --besser-gray: #e9ecef;
+  --besser-grid: rgba(36, 39, 36, 0.1);
+  --besser-grid-minor: rgba(0, 0, 0, 0.2);
+  --besser-gray-variant: #495057;
+  --besser-alert-danger-color: #721c24;
+  --besser-alert-danger-background: #f8d7da;
+  --besser-alert-danger-border: #f5c6cb;
+  --besser-switch-box-border-color: #dee2e6;
+  --besser-list-group-color: #ffffff;
+  --besser-btn-outline-secondary-color: #6c757d;
+  --besser-modal-bottom-border: #e9ecef;
   --besser-text: #212529;
   --besser-text-muted: #6b7280;
   --besser-warning-yellow: #f59e0b;
@@ -20,8 +45,27 @@
 }
 
 /* Dark-mode fallbacks — webapp toggles `dark` on documentElement. */
-html.dark,
-:root[data-theme="dark"] {
+:where(html.dark, :root[data-theme="dark"]) {
+  --besser-primary: #73bbd3;
+  --besser-primary-contrast: #e7ebef;
+  --besser-secondary: #888888;
+  --besser-alert-warning-yellow: #ffffff;
+  --besser-alert-warning-background: #f39c12;
+  --besser-alert-warning-border: #000000;
+  --besser-background: #121721;
+  --besser-background-inverse: #ffffff;
+  --besser-background-variant: #212631;
+  --besser-gray: #2f3541;
+  --besser-grid: rgba(231, 235, 239, 0.07);
+  --besser-grid-minor: rgba(231, 235, 239, 0.14);
+  --besser-gray-variant: #8792a1;
+  --besser-alert-danger-color: #ef8b80;
+  --besser-alert-danger-background: #370b07;
+  --besser-alert-danger-border: #e43725;
+  --besser-switch-box-border-color: #3d423d;
+  --besser-list-group-color: #303130;
+  --besser-btn-outline-secondary-color: #b8c0c5;
+  --besser-modal-bottom-border: #979797;
   --besser-text: #ffffff;
   --besser-text-muted: #94a3b8;
   --besser-warning-yellow: #fbbf24;
@@ -397,8 +441,6 @@ html.dark .besser-editor {
   width: 100%;
   padding: 0 2px;
   box-sizing: border-box;
-  /* One notch stronger than the pane's 58% mix: >= 4.5:1 on the column. */
-  color: var(--besser-gray-variant, #64748b);
 }
 .besser-sidebar__resize-handle {
   position: relative;
@@ -1094,11 +1136,16 @@ svg.react-flow__connectionline {
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
-  color: var(--bp-muted);
+  /* --bp-muted (58%) is 4.4:1 on white, under AA for text this small. */
+  color: color-mix(in srgb, var(--bp-fg) 64%, transparent);
 }
 /* Some labels arrive lowercase from the bundles ("optional attributes"). */
 .bp-section-title::first-letter {
   text-transform: uppercase;
+}
+/* The palette sits on the host's own column color. */
+.bp-section-title.besser-sidebar__section-title {
+  color: var(--besser-gray-variant, #64748b);
 }
 .bp-section-count {
   margin-left: 6px;
@@ -1206,6 +1253,13 @@ svg.react-flow__connectionline {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+/* What a typed name is stored as, under its field. */
+.bp-name-hint {
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: color-mix(in srgb, var(--bp-fg) 70%, transparent);
 }
 .bp-member__row {
   display: flex;
