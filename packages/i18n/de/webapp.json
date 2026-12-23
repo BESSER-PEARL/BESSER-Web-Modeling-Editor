@@ -138,7 +138,8 @@
       "importProjectFile": "Projektdatei (.json / .py)…",
       "fromSpreadsheet": "Aus Daten…",
       "fromGithub": "Aus GitHub…",
-      "importKgOwl": "KG importieren"
+      "importKgOwl": "KG importieren",
+      "importDiagram": "Diagrammdatei (.json / .py / .bpmn)…"
     },
     "generate": {
       "title": "Generieren",
@@ -574,7 +575,6 @@
       "noProjectLoaded": "Kein Projekt geladen. Erstellen oder laden Sie zuerst ein Projekt.",
       "untitled": "(ohne Titel)",
       "missing": "(fehlt)",
-      "emptyWillBeSkipped": " (leer - wird übersprungen)",
       "referencesClassDiagram": "Referenzen: Klassendiagramm \"{{title}}\"",
       "diagramRequired": "Dieses Diagramm ist für die Web-App-Generierung erforderlich.",
       "diagramEmpty": "Dieses Diagramm ist leer. Die Generierung kann unvollständige Ergebnisse liefern.",
@@ -597,7 +597,13 @@
         "missing": "Fehlt",
         "empty": "Leer",
         "skipped": "Wird übersprungen"
-      }
+      },
+      "noClassesHint": "Fügen Sie mindestens eine Klasse hinzu: Die Bildschirme und die Daten der App entstehen aus Ihren Klassen.",
+      "createsScreensHint": "Noch keine Bildschirme. Aus Ihrem Klassendiagramm wird eine Seite pro Klasse erstellt.",
+      "noScreensHint": "Noch keine Bildschirme. Die Web-App braucht mindestens eine Seite mit Inhalt.",
+      "openClassEditor": "Klasseneditor öffnen",
+      "createScreensAndGenerate": "Bildschirme erstellen und generieren",
+      "emptyNote": "(leer)"
     },
     "toasts": {
       "validationFailed": "Validierung fehlgeschlagen",
@@ -1597,7 +1603,8 @@
       "autoScroll": "Automatisch scrollen",
       "autoScrollOn": "Automatisches Scrollen ist an: neue Nachrichten werden angezeigt",
       "autoScrollOff": "Automatisches Scrollen ist aus: der Chat bleibt, wo Sie sind",
-      "openTrace": "Trace öffnen"
+      "openTrace": "Trace öffnen",
+      "scrollToBottom": "Zum Ende scrollen"
     },
     "drawer": {
       "pushToClose": "Nach unten schieben, um den Assistenten zu schließen",
@@ -1636,7 +1643,8 @@
       "sendFailed": "Ihre Nachricht konnte nicht gesendet werden — bitte versuchen Sie es erneut.",
       "sendVoiceFailed": "Ihre Sprachnachricht konnte nicht gesendet werden — bitte versuchen Sie es erneut.",
       "voiceProcessFailed": "Ihre Sprachnachricht konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut.",
-      "backendUnreachable": "Der KI-Assistent konnte nicht erreicht werden – stellen Sie sicher, dass das Backend läuft."
+      "backendUnreachable": "Der KI-Assistent konnte nicht erreicht werden – stellen Sie sicher, dass das Backend läuft.",
+      "targetDiagramGone": "das Diagramm, für das diese Änderung bestimmt war, ist nicht mehr geöffnet, daher wurde nichts geändert"
     },
     "chatKit": {
       "copiedToClipboard": "In die Zwischenablage kopiert!",
@@ -1729,7 +1737,8 @@
         "aggregation": "Aggregation",
         "realization": "Realisierung",
         "dependency": "Abhängigkeit"
-      }
+      },
+      "showInDiagram": "{{name}} im Diagramm anzeigen"
     },
     "openingGitHubSave": "„Auf GitHub speichern“ wird geöffnet.",
     "generationKey": {
@@ -1884,6 +1893,9 @@
         "modified": "Geändert",
         "deleted": "Entfernt"
       }
+    },
+    "edit": {
+      "transitionsRemoved": "Ebenfalls entfernt, weil die zugehörige Absicht nicht mehr existiert: {{transitions}}."
     }
   },
   "deploy": {
@@ -2298,7 +2310,8 @@
       "categories": {
         "editors": "Editoren",
         "navigation": "Navigation",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "elements": "Elemente"
       },
       "actions": {
         "switchClass": "Zum Klassendiagramm wechseln",
@@ -2311,7 +2324,13 @@
         "goQualityCheck": "Zur Qualitätsprüfung",
         "exportJson": "Als JSON exportieren",
         "exportBuml": "Als B-UML exportieren"
-      }
+      },
+      "searchPlaceholder": "Befehl oder Elementnamen eingeben…",
+      "searchAllLabel": "Befehle und Elemente suchen",
+      "nothingFound": "Keine passenden Befehle oder Elemente",
+      "moreElements": "Nicht angezeigte Elemente: {{number}}. Geben Sie weitere Buchstaben ein, um die Liste einzugrenzen.",
+      "enumerationLiteral": "Literal",
+      "openFailed": "Das Diagramm dieses Elements konnte nicht geöffnet werden."
     },
     "appErrorBoundary": {
       "title": "Etwas ist schief gelaufen",
@@ -2407,7 +2426,8 @@
       "description": "Im Editor ist ein unerwarteter Fehler aufgetreten. Ihre Arbeit wurde gespeichert.",
       "unknownError": "Unbekannter Fehler",
       "tryAgainLabel": "Nach dem Fehler erneut versuchen",
-      "tryAgain": "Erneut versuchen"
+      "tryAgain": "Erneut versuchen",
+      "overlayFailed": "Ein Teil des Editors konnte nicht geöffnet werden. Laden Sie die Seite neu, um es erneut zu versuchen."
     },
     "notFound": {
       "title": "Seite nicht gefunden",
@@ -2432,6 +2452,63 @@
         "freeSelected": "Kostenlose Stufe gewählt. Generierungen verwenden {{model}}.",
         "freeDefaultModel": "das enthaltene kostenlose Modell",
         "keyRemoved": "API-Schlüssel aus diesem Tab entfernt."
+      },
+      "description": "Verwenden Sie Ihren eigenen Schlüssel von Anthropic, OpenAI, Mistral oder Nebius, um den Modellierungsassistenten und den Spec-Driven-Generator mit Ihrem eigenen Modell zu betreiben und gemeinsame Nutzungslimits zu vermeiden.",
+      "privacy": "Ihr Schlüssel bleibt ausschließlich in diesem Browser-Tab und wird verwendet, um Ihren Modellierungsassistenten und den Spec-Driven-Generator mit Ihrem eigenen Modell zu betreiben. Er wird nie auf unseren Servern gespeichert und wird gelöscht, wenn Sie den Tab schließen.",
+      "provider": "Anbieter",
+      "providerAutoSelected": "Anbieter automatisch anhand des Schlüsselpräfixes ausgewählt.",
+      "otherProvider": "der andere Anbieter",
+      "freeLabel": "Kostenlos — inbegriffen, kein Schlüssel nötig",
+      "freeNote": "Kein API-Schlüssel nötig — läuft auf den kostenlosen Modellen des Servers. Gilt für den Spec-Driven-Generator; die Qualität ist niedriger als bei den kostenpflichtigen Anbietern.",
+      "localNote": "Das BESSER-Backend öffnet diese URL, nicht Ihr Browser — führen Sie daher den gesamten WME lokal aus, auf demselben Rechner bzw. im selben Netzwerk wie Ihren Modellserver.",
+      "freeModelLegend": "Modell",
+      "freeModel": "Kostenloses Modell",
+      "freeModelDefault": "{{model}} (Standard)",
+      "freeModelSelfHosted": "{{model}} (selbst gehostet)",
+      "freeModelNote": "Jede Option ist kostenlos. Das selbst gehostete Modell läuft auf der BESSER-Infrastruktur; ist es nicht verfügbar, meldet Ihr Lauf einen Fehler, statt das Modell zu wechseln.",
+      "localUrl": "URL des lokalen Servers",
+      "localUrlHint": "Ihr OpenAI-kompatibler Endpunkt. Für Ollama verwenden Sie <code>{{url}}</code>.",
+      "apiKey": "API-Schlüssel",
+      "keyMismatch": "Dieser Schlüssel sieht nach einem Schlüssel von {{detected}} aus, als Anbieter ist aber {{selected}} eingestellt. Ändern Sie eines davon, damit beide zusammenpassen — sonst lehnt die API den Schlüssel ab.",
+      "keyKept": "Ihr gespeicherter Schlüssel bleibt erhalten. Lassen Sie dieses Feld leer, um nur das Modell zu ändern.",
+      "keyUnusual": "Das sieht nicht nach einem Schlüssel von {{provider}} aus, das Präfix ist aber so ungewöhnlich, dass wir es nicht sicher sagen können. Speichern ist trotzdem möglich.",
+      "model": "Modell (optional)",
+      "modelRecommended": "Empfohlener Standard",
+      "modelCustom": "Eigene Modell-ID…",
+      "modelExample": "z. B. {{example}}",
+      "modelHelp": "Jede Option nennt ihren Kompromiss: Die leistungsfähigsten Modelle („most capable“) liefern die besten Ergebnisse, kosten aber mehr und sind langsamer; schnelle und günstige Modelle („fast & cheap“) sind schneller und kosten weniger. Lassen Sie „Empfohlener Standard“ stehen, damit das Backend einen sinnvollen Standard für Ihren Anbieter wählt, oder wählen Sie die eigene Modell-ID für jedes Modell, auf das Ihr Konto Zugriff hat.",
+      "budget": {
+        "title": "Einstellungen des Spec-Driven Agent",
+        "intro": "Grenzen für einen einzelnen Spec-Driven-Generierungslauf (über Ihren Schlüssel abgerechnet). Der Server setzt diese Obergrenzen ebenfalls durch.",
+        "cost": "Max. Kosten / Lauf (USD)",
+        "runtime": "Max. Zeit / Lauf (Min.)",
+        "limit": "Bis zu ${{cost}} und {{minutes}} Min. pro Lauf."
+      },
+      "removeKey": "Schlüssel entfernen",
+      "removePending": "Ihr Schlüssel wird beim Speichern entfernt.",
+      "undo": "Rückgängig",
+      "error": {
+        "mismatch": "Dieser Schlüssel sieht nach {{detected}} aus, als Anbieter ist aber {{selected}} eingestellt. Ändern Sie eines davon, damit beide zusammenpassen, oder fügen Sie einen anderen Schlüssel ein.",
+        "customEmpty": "Die eigene Modell-ID ist leer — wählen Sie eine Vorgabe oder geben Sie einen Modellnamen ein.",
+        "customInvalid": "Die Modell-ID darf nur Buchstaben, Ziffern, Bindestriche, Punkte, Unterstriche und Schrägstriche enthalten.",
+        "localUrlMissing": "Geben Sie die URL Ihres lokalen Servers ein, z. B. {{url}}",
+        "localUrlScheme": "Die URL des lokalen Servers muss mit http:// oder https:// beginnen",
+        "storage": "Der Schlüssel konnte in diesem Browser-Tab nicht gespeichert werden (sessionStorage ist nicht verfügbar). Erlauben Sie den Website-Speicher oder verwenden Sie einen anderen Browser."
+      },
+      "placeholder": {
+        "mistral": "Ihr Mistral-API-Schlüssel",
+        "nebius": "Ihr API-Schlüssel der Nebius Token Factory",
+        "gateway": "Ihr API-Schlüssel",
+        "local": "ollama (beliebiger Wert)"
+      },
+      "hint": {
+        "anthropic": "Schlüssel beginnen in der Regel mit sk-ant-",
+        "openai": "Schlüssel beginnen in der Regel mit sk-",
+        "mistral": "Fügen Sie Ihren Mistral-API-Schlüssel ein (kein festes Präfix)",
+        "nebius": "Open-Weight-Modelle auf Nebius. Betreibt den Spec-Driven-Generator; der Modellierungsassistent verwendet weiterhin sein Standardmodell. Kein festes Schlüsselpräfix.",
+        "pia": "Ihr persönlicher Gateway-Schlüssel.",
+        "gateway": "Ihr persönlicher Gateway-Schlüssel.",
+        "local": "Ein lokaler OpenAI-kompatibler Server (Ollama, llama.cpp, vLLM, LM Studio…). Die meisten brauchen keinen Schlüssel — geben Sie einfach „ollama“ ein."
       }
     },
     "storageQuota": {

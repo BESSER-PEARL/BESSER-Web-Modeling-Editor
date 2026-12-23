@@ -138,7 +138,8 @@
       "importProjectFile": "Fitxer de projecte (.json / .py)…",
       "fromSpreadsheet": "Des de dades…",
       "fromGithub": "Des de GitHub…",
-      "importKgOwl": "Importa un KG"
+      "importKgOwl": "Importa un KG",
+      "importDiagram": "Fitxer de diagrama (.json / .py / .bpmn)…"
     },
     "generate": {
       "title": "Genera",
@@ -574,7 +575,6 @@
       "noProjectLoaded": "No hi ha cap projecte carregat. Crea o carrega un projecte primer.",
       "untitled": "(sense títol)",
       "missing": "(manca)",
-      "emptyWillBeSkipped": " (buit - s'ometrà)",
       "referencesClassDiagram": "Referències: diagrama de classes \"{{title}}\"",
       "diagramRequired": "Aquest diagrama és obligatori per a la generació de l'aplicació web.",
       "diagramEmpty": "Aquest diagrama està buit. La generació pot produir resultats incomplets.",
@@ -597,7 +597,13 @@
         "missing": "Falta",
         "empty": "Buit",
         "skipped": "S’ometrà"
-      }
+      },
+      "noClassesHint": "Afegeix com a mínim una classe: les pantalles i les dades de l'aplicació surten de les teves classes.",
+      "createsScreensHint": "Encara no hi ha pantalles. Es crearà una pàgina per classe a partir del teu diagrama de classes.",
+      "noScreensHint": "Encara no hi ha pantalles. L'aplicació web necessita com a mínim una pàgina amb contingut.",
+      "openClassEditor": "Obre l'editor de classes",
+      "createScreensAndGenerate": "Crea les pantalles i genera",
+      "emptyNote": "(buit)"
     },
     "toasts": {
       "validationFailed": "La validació ha fallat",
@@ -1597,7 +1603,8 @@
       "autoScroll": "Desplaçament automàtic",
       "autoScrollOn": "Desplaçament automàtic activat: els missatges nous es mostren",
       "autoScrollOff": "Desplaçament automàtic desactivat: el xat es queda on és",
-      "openTrace": "Obre la traça"
+      "openTrace": "Obre la traça",
+      "scrollToBottom": "Desplaça't fins al final"
     },
     "drawer": {
       "pushToClose": "Empeny cap avall per tancar l'assistent",
@@ -1636,7 +1643,8 @@
       "sendFailed": "No s'ha pogut enviar el teu missatge — torna-ho a provar.",
       "sendVoiceFailed": "No s'ha pogut enviar el teu missatge de veu — torna-ho a provar.",
       "voiceProcessFailed": "No s'ha pogut processar el teu missatge de veu. Torna-ho a provar.",
-      "backendUnreachable": "No s'ha pogut connectar amb l'assistent d'IA. Assegura't que el servidor s'estigui executant."
+      "backendUnreachable": "No s'ha pogut connectar amb l'assistent d'IA. Assegura't que el servidor s'estigui executant.",
+      "targetDiagramGone": "el diagrama al qual anava dirigit aquest canvi ja no està obert, de manera que no s'ha modificat res"
     },
     "chatKit": {
       "copiedToClipboard": "Copiat al porta-retalls!",
@@ -1729,7 +1737,8 @@
         "aggregation": "agregació",
         "realization": "realització",
         "dependency": "dependència"
-      }
+      },
+      "showInDiagram": "Mostra {{name}} al diagrama"
     },
     "openingGitHubSave": "Obrint «Desa a GitHub».",
     "generationKey": {
@@ -1884,6 +1893,9 @@
         "modified": "Canviat",
         "deleted": "Eliminat"
       }
+    },
+    "edit": {
+      "transitionsRemoved": "També s'han eliminat, perquè la seva intenció ja no existeix: {{transitions}}."
     }
   },
   "deploy": {
@@ -2298,7 +2310,8 @@
       "categories": {
         "editors": "Editors",
         "navigation": "Navegació",
-        "actions": "Accions"
+        "actions": "Accions",
+        "elements": "Elements"
       },
       "actions": {
         "switchClass": "Canvia al diagrama de classes",
@@ -2311,7 +2324,13 @@
         "goQualityCheck": "Vés al control de qualitat",
         "exportJson": "Exporta com a JSON",
         "exportBuml": "Exporta com a B-UML"
-      }
+      },
+      "searchPlaceholder": "Escriu una ordre o el nom d'un element…",
+      "searchAllLabel": "Cerca ordres i elements",
+      "nothingFound": "No hi ha cap ordre ni element coincident",
+      "moreElements": "Elements no mostrats: {{number}}. Escriu més lletres per reduir la llista.",
+      "enumerationLiteral": "Literal",
+      "openFailed": "No s'ha pogut obrir el diagrama d'aquest element."
     },
     "appErrorBoundary": {
       "title": "Alguna cosa ha anat malament",
@@ -2407,7 +2426,8 @@
       "description": "L'editor ha trobat un error inesperat. La teva feina s'ha desat.",
       "unknownError": "Error desconegut",
       "tryAgainLabel": "Torna-ho a provar després de l'error",
-      "tryAgain": "Torna-ho a provar"
+      "tryAgain": "Torna-ho a provar",
+      "overlayFailed": "No s'ha pogut obrir una part de l'editor. Torneu a carregar la pàgina per provar-ho de nou."
     },
     "notFound": {
       "title": "Pàgina no trobada",
@@ -2432,6 +2452,63 @@
         "freeSelected": "Nivell gratuït seleccionat. Les generacions faran servir {{model}}.",
         "freeDefaultModel": "el model gratuït inclòs",
         "keyRemoved": "Clau API eliminada d'aquesta pestanya."
+      },
+      "description": "Fes servir la teva pròpia clau d'Anthropic, OpenAI, Mistral o Nebius perquè l'assistent de modelatge i el generador Spec-Driven funcionin amb el teu propi model i evitar els límits d'ús compartits.",
+      "privacy": "La teva clau es queda només en aquesta pestanya del navegador i es fa servir perquè el teu assistent de modelatge i el generador Spec-Driven funcionin amb el teu propi model. No s'emmagatzema mai als nostres servidors i s'esborra quan tanques la pestanya.",
+      "provider": "Proveïdor",
+      "providerAutoSelected": "Proveïdor seleccionat automàticament segons el prefix de la clau.",
+      "otherProvider": "l'altre proveïdor",
+      "freeLabel": "Gratuït — inclòs, sense clau",
+      "freeNote": "No cal clau API: funciona amb els models gratuïts allotjats al servidor. S'aplica al generador Spec-Driven; la qualitat és inferior a la dels proveïdors de pagament.",
+      "localNote": "Aquesta URL l'obre el backend de BESSER, no el teu navegador; per això, executa tot el WME en local, a la mateixa màquina o xarxa que el teu servidor de models.",
+      "freeModelLegend": "Model",
+      "freeModel": "Model gratuït",
+      "freeModelDefault": "{{model}} (predeterminat)",
+      "freeModelSelfHosted": "{{model}} (autoallotjat)",
+      "freeModelNote": "Totes les opcions són gratuïtes. El model autoallotjat funciona a la infraestructura de BESSER; si no està disponible, la teva execució informa d'un error en lloc de canviar de model.",
+      "localUrl": "URL del servidor local",
+      "localUrlHint": "El teu endpoint compatible amb OpenAI. Per a Ollama fes servir <code>{{url}}</code>.",
+      "apiKey": "Clau API",
+      "keyMismatch": "Aquesta clau sembla de {{detected}}, però el proveïdor triat és {{selected}}. Canvia'n un perquè coincideixin; si no, l'API rebutjarà la clau.",
+      "keyKept": "La teva clau desada es conserva. Deixa aquest camp buit per canviar només el model.",
+      "keyUnusual": "No sembla una clau de {{provider}}, però el prefix és tan poc habitual que no ho podem assegurar. Es podrà desar igualment.",
+      "model": "Model (opcional)",
+      "modelRecommended": "Predeterminat recomanat",
+      "modelCustom": "ID de model personalitzat…",
+      "modelExample": "p. ex. {{example}}",
+      "modelHelp": "Cada opció indica la seva contrapartida: els models més capaços («most capable») donen els millors resultats, però costen més i són més lents; els ràpids i econòmics («fast & cheap») són més ràpids i barats. Deixa «Predeterminat recomanat» perquè el backend triï un model adequat per al teu proveïdor, o tria un ID personalitzat per a qualsevol model al qual el teu compte tingui accés.",
+      "budget": {
+        "title": "Configuració del Spec-Driven Agent",
+        "intro": "Límits per a una sola execució de generació Spec-Driven (es factura a la teva clau). El servidor també aplica aquests topalls.",
+        "cost": "Despesa màx. / execució (USD)",
+        "runtime": "Temps màx. / execució (min)",
+        "limit": "Fins a ${{cost}} i {{minutes}} min per execució."
+      },
+      "removeKey": "Elimina la clau",
+      "removePending": "La teva clau s'eliminarà en desar.",
+      "undo": "Desfés",
+      "error": {
+        "mismatch": "Aquesta clau sembla de {{detected}}, però el proveïdor triat és {{selected}}. Canvia'n un perquè coincideixin o enganxa una altra clau.",
+        "customEmpty": "L'ID de model personalitzat és buit: tria una opció de la llista o escriu un nom de model.",
+        "customInvalid": "L'ID de model només pot contenir lletres, dígits, guions, punts, guions baixos o barres.",
+        "localUrlMissing": "Introdueix la URL del teu servidor local, p. ex. {{url}}",
+        "localUrlScheme": "La URL del servidor local ha de començar per http:// o https://",
+        "storage": "No s'ha pogut desar la clau en aquesta pestanya del navegador (sessionStorage no està disponible). Permet l'emmagatzematge del lloc o fes servir un altre navegador."
+      },
+      "placeholder": {
+        "mistral": "La teva clau API de Mistral",
+        "nebius": "La teva clau API de Nebius Token Factory",
+        "gateway": "La teva clau API",
+        "local": "ollama (qualsevol valor)"
+      },
+      "hint": {
+        "anthropic": "Les claus solen començar per sk-ant-",
+        "openai": "Les claus solen començar per sk-",
+        "mistral": "Enganxa la teva clau API de Mistral (sense prefix fix)",
+        "nebius": "Models de pesos oberts a Nebius. Es fa servir per al generador Spec-Driven; l'assistent de modelatge continua fent servir el seu model predeterminat. Sense prefix de clau fix.",
+        "pia": "La teva clau personal de la passarel·la.",
+        "gateway": "La teva clau personal de la passarel·la.",
+        "local": "Un servidor local compatible amb OpenAI (Ollama, llama.cpp, vLLM, LM Studio…). La majoria no necessiten clau: escriu simplement «ollama»."
       }
     },
     "storageQuota": {

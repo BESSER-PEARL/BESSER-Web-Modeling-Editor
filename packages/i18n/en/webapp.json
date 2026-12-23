@@ -138,7 +138,8 @@
       "importGroupClassDiagram": "Class Diagram from",
       "importImage": "Image…",
       "importKnowledgeGraph": "Knowledge Graph…",
-      "importKgOwl": "Import KG"
+      "importKgOwl": "Import KG",
+      "importDiagram": "Diagram file (.json / .py / .bpmn)…"
     },
     "generate": {
       "title": "Generate",
@@ -574,7 +575,6 @@
       "noProjectLoaded": "No project is loaded. Create or load a project first.",
       "untitled": "(untitled)",
       "missing": "(missing)",
-      "emptyWillBeSkipped": " (empty - will be skipped)",
       "referencesClassDiagram": "References: Class Diagram \"{{title}}\"",
       "diagramRequired": "This diagram is required for Web App generation.",
       "diagramEmpty": "This diagram is empty. Generation may produce incomplete results.",
@@ -597,7 +597,13 @@
         "missing": "Missing",
         "empty": "Empty",
         "skipped": "Will be skipped"
-      }
+      },
+      "noClassesHint": "Add at least one class: the screens and the data of the app come from your classes.",
+      "createsScreensHint": "No screens yet. One page per class will be created from your class diagram.",
+      "noScreensHint": "No screens yet. The web app needs at least one page with content.",
+      "openClassEditor": "Open the class editor",
+      "createScreensAndGenerate": "Create screens and generate",
+      "emptyNote": "(empty)"
     },
     "toasts": {
       "validationFailed": "Validation failed",
@@ -1563,7 +1569,8 @@
       "useOwnApiKey": "Use your own API key",
       "reportIssue": "Report issue",
       "addApiKey": "Add your API key",
-      "openTrace": "Open the trace"
+      "openTrace": "Open the trace",
+      "scrollToBottom": "Scroll to bottom"
     },
     "rateLimitTooltip": "Requests sent in the last minute (limit {{limit}})",
     "generatedFiles": {
@@ -1636,7 +1643,8 @@
       "sendFailed": "Could not send your message — please try again.",
       "sendVoiceFailed": "Could not send your voice message — please try again.",
       "voiceProcessFailed": "Could not process your voice message. Please try again.",
-      "backendUnreachable": "Could not reach the AI assistant — make sure the backend is running."
+      "backendUnreachable": "Could not reach the AI assistant — make sure the backend is running.",
+      "targetDiagramGone": "the diagram this change was for is no longer open, so nothing was changed"
     },
     "chatKit": {
       "copiedToClipboard": "Copied to clipboard!",
@@ -1729,7 +1737,8 @@
         "aggregation": "aggregation",
         "realization": "realization",
         "dependency": "dependency"
-      }
+      },
+      "showInDiagram": "Show {{name}} in the diagram"
     },
     "openingGitHubSave": "Opening Save to GitHub.",
     "generationKey": {
@@ -1884,6 +1893,9 @@
         "modified": "Changed",
         "deleted": "Removed"
       }
+    },
+    "edit": {
+      "transitionsRemoved": "Also removed, because their intent is gone: {{transitions}}."
     }
   },
   "deploy": {
@@ -2298,7 +2310,8 @@
       "categories": {
         "editors": "Editors",
         "navigation": "Navigation",
-        "actions": "Actions"
+        "actions": "Actions",
+        "elements": "Elements"
       },
       "actions": {
         "switchClass": "Switch to Class Diagram",
@@ -2311,7 +2324,13 @@
         "goQualityCheck": "Go to Quality Check",
         "exportJson": "Export as JSON",
         "exportBuml": "Export as B-UML"
-      }
+      },
+      "searchPlaceholder": "Type a command or an element name…",
+      "searchAllLabel": "Search commands and elements",
+      "nothingFound": "No matching commands or elements",
+      "moreElements": "Elements not shown: {{number}}. Type more letters to narrow the list.",
+      "enumerationLiteral": "Literal",
+      "openFailed": "Could not open the diagram of this element."
     },
     "appErrorBoundary": {
       "title": "Something went wrong",
@@ -2407,7 +2426,8 @@
       "description": "The editor encountered an unexpected error. Your work has been saved.",
       "unknownError": "Unknown error",
       "tryAgainLabel": "Try again after error",
-      "tryAgain": "Try Again"
+      "tryAgain": "Try Again",
+      "overlayFailed": "A part of the editor could not be opened. Reload the page to try again."
     },
     "notFound": {
       "title": "Page not found",
@@ -2432,6 +2452,63 @@
         "freeSelected": "Free tier selected. Generations will use {{model}}.",
         "freeDefaultModel": "the included free model",
         "keyRemoved": "API key removed from this tab."
+      },
+      "description": "Bring your own Anthropic, OpenAI, Mistral, or Nebius key to power the modeling assistant and the Spec-Driven generator with your own model and avoid shared rate limits.",
+      "privacy": "Your key stays in this browser tab only and is used to power your modeling assistant and the Spec-Driven generator with your own model. It is never stored on our servers and it is cleared when you close the tab.",
+      "provider": "Provider",
+      "providerAutoSelected": "Provider auto-selected from the key prefix.",
+      "otherProvider": "the other provider",
+      "freeLabel": "Free — included, no key required",
+      "freeNote": "No API key required — runs on the server-hosted free models. Applies to the Spec-Driven generator; quality is lower than the paid providers.",
+      "localNote": "The BESSER backend opens this URL, not your browser — so run the full WME locally, on the same machine/network as your model server.",
+      "freeModelLegend": "Model",
+      "freeModel": "Free model",
+      "freeModelDefault": "{{model}} (default)",
+      "freeModelSelfHosted": "{{model}} (self-hosted)",
+      "freeModelNote": "Every option is free. The self-hosted model runs on BESSER infrastructure; if it is unavailable your run reports an error instead of switching models.",
+      "localUrl": "Local server URL",
+      "localUrlHint": "Your OpenAI-compatible endpoint. For Ollama use <code>{{url}}</code>.",
+      "apiKey": "API Key",
+      "keyMismatch": "This key looks like a {{detected}} key, but Provider is set to {{selected}}. Change one so they match — otherwise the API will reject the key.",
+      "keyKept": "Your saved key is kept. Leave this empty to change only the model.",
+      "keyUnusual": "That doesn’t look like a {{provider}} key, but the prefix is unusual enough that we can’t tell for sure. Save will still proceed.",
+      "model": "Model (optional)",
+      "modelRecommended": "Recommended default",
+      "modelCustom": "Custom model ID…",
+      "modelExample": "e.g. {{example}}",
+      "modelHelp": "Each option is labelled with its trade-off: “most capable” models give the best results but cost more and run slower, while “fast & cheap” models are quicker and lower-cost. Leave on “Recommended default” to let the backend pick a sensible default for your provider, or choose Custom for any model ID your account can access.",
+      "budget": {
+        "title": "Spec-Driven Agent settings",
+        "intro": "Limits for a single Spec-Driven generation run (billed to your key). The server enforces these caps too.",
+        "cost": "Max spend / run (USD)",
+        "runtime": "Max time / run (min)",
+        "limit": "Up to ${{cost}} and {{minutes}} min per run."
+      },
+      "removeKey": "Remove key",
+      "removePending": "Your key will be removed when you save.",
+      "undo": "Undo",
+      "error": {
+        "mismatch": "This key looks like {{detected}} but the Provider is set to {{selected}}. Change one so they match, or paste a different key.",
+        "customEmpty": "Custom model ID is empty — pick a preset or type a model name.",
+        "customInvalid": "Model ID may only contain letters, digits, dashes, dots, underscores, or slashes.",
+        "localUrlMissing": "Enter your local server URL, e.g. {{url}}",
+        "localUrlScheme": "Local server URL must start with http:// or https://",
+        "storage": "Could not store the key in this browser tab (sessionStorage is unavailable). Try enabling site storage or use a different browser."
+      },
+      "placeholder": {
+        "mistral": "Your Mistral API key",
+        "nebius": "Your Nebius Token Factory API key",
+        "gateway": "Your API key",
+        "local": "ollama (any value)"
+      },
+      "hint": {
+        "anthropic": "Keys typically start with sk-ant-",
+        "openai": "Keys typically start with sk-",
+        "mistral": "Paste your Mistral API key (no fixed prefix)",
+        "nebius": "Open-weight models on Nebius. Powers the Spec-Driven generator; the modeling assistant keeps using its default model. No fixed key prefix.",
+        "pia": "Your personal gateway key.",
+        "gateway": "Your personal gateway key.",
+        "local": "A local OpenAI-compatible server (Ollama, llama.cpp, vLLM, LM Studio…). Most need no key — leave it as \"ollama\"."
       }
     },
     "storageQuota": {

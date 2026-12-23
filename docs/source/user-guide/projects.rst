@@ -130,7 +130,7 @@ You can export a class, agent or state machine diagram as B-UML, edit the
     *Library System* becomes ``library_system.py``.
 2.  Edit the file and keep its name. The ``(1)`` a browser adds to a second
     download does not matter.
-3.  Choose **File > Import Diagram** and select the file. When exactly one
+3.  Choose **File > Import > Diagram file** and select the file. When exactly one
     diagram of that type has the file's name, the editor asks what to do:
 
     *   **Update diagram** replaces the diagram's content with the file. Elements

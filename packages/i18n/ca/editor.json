@@ -433,7 +433,11 @@
     "multiplicityInvalid": "Feu servir p. ex. 1, 0..1, *, 1..* o 2..5",
     "associationNameHiddenHint": "Ocult al llenç. Activeu «Mostra els noms d'associació» a Configuració.",
     "personalization": "Personalització",
-    "showTraceability": "Mostra la traçabilitat"
+    "showTraceability": "Mostra la traçabilitat",
+    "nameHint": {
+      "savedAs": "Es desa com a {{name}}",
+      "unusable": "Feu servir les lletres de la A a la Z, dígits i _ als noms."
+    }
   },
   "assessment": {
     "assessment": "Avaluació de",
@@ -459,7 +463,10 @@
       "ClassInheritance": "Generalització",
       "ClassRealization": "Realització",
       "ClassOCLConstraint": "Restricció OCL",
-      "Comments": "Comentaris"
+      "Comments": "Comentaris",
+      "palette": {
+        "classWithMethod": "Classe amb mètode"
+      }
     },
     "ObjectDiagram": {
       "ObjectName": "Objecte",
@@ -477,7 +484,11 @@
       "ActivityMergeNode": "Condició",
       "ActivityObjectNode": "Objecte",
       "ActivityControlFlow": "Flux de control",
-      "Comments": "Comentaris"
+      "Comments": "Comentaris",
+      "palette": {
+        "verticalFork": "Node de bifurcació, vertical",
+        "horizontalFork": "Node de bifurcació, horitzontal"
+      }
     },
     "UseCaseDiagram": {
       "UseCase": "Cas d'ús",
@@ -529,7 +540,10 @@
       "ComponentStereotypePlaceholder": "p. ex. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "p. ex. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "p. ex. subsystem, solution",
-      "Realizes": "Realitza"
+      "Realizes": "Realitza",
+      "palette": {
+        "agent": "Component d'agent"
+      }
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Node",
@@ -716,7 +730,12 @@
       "palette": {
         "states": "Estats",
         "startEnd": "Inici i final",
-        "code": "Codi"
+        "code": "Codi",
+        "stateWithEntry": "Estat amb acció d'entrada",
+        "stateWithEntryAndError": "Estat amb accions d'entrada i d'error",
+        "codeEntryAction": "Bloc de codi: acció d'entrada",
+        "codeCondition": "Bloc de codi: condició de transició",
+        "codeErrorAction": "Bloc de codi: acció d'error"
       }
     },
     "AgentDiagram": {
@@ -725,7 +744,8 @@
         "flow": "Flux",
         "reasoning": "Raonament",
         "knowledge": "Coneixement",
-        "capabilities": "Capacitats"
+        "capabilities": "Capacitats",
+        "agentState": "Estat de l'agent"
       },
       "AgentState": "Estat de l'agent",
       "AgentStateBody": "Cos",
@@ -1164,7 +1184,8 @@
       "stateCodeBlock": "Els blocs de codi no es connecten; feu-hi referència pel nom des del cos d'un estat o una transició.",
       "stateFinalOutgoing": "Un estat final acaba la màquina d'estats; cap transició no en surt.",
       "stateInitialIncoming": "L'estat inicial només inicia la màquina d'estats; cap transició no hi entra.",
-      "generic": "Aquests elements no es poden connectar."
+      "generic": "Aquests elements no es poden connectar.",
+      "edgeTypeMismatch": "Aquesta connexió no pot unir aquests elements. Dibuixeu-ne una de nova entre ells."
     }
   },
   "personalizationEditor": {
