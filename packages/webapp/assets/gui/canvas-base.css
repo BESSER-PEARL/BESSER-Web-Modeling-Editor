@@ -37,11 +37,10 @@
   }
 }
 
-/* The columns of the column blocks take the full width on a phone, whatever width each was given. */
+/* The columns of the column blocks grow with their content on a phone. Their width stays the one the design gives them. */
 @media (max-width: 768px) {
   .gjs-row > .gjs-cell {
     height: auto;
     min-height: 75px;
-    min-width: 100%;
   }
 }

@@ -28,6 +28,8 @@ describe('the target "Custom URL" of a button', () => {
     expect(traits(button)).toContain('target-url');
     button.set('target-url', ' https://example.org/a ');
     expect(button.getAttributes()['target-url']).toBe('https://example.org/a');
+    button.set('target-url', 'www.example.org');
+    expect([button.get('target-url'), button.getAttributes()['target-url']]).toEqual(['https://www.example.org', 'https://www.example.org']);
 
     button.set('target-screen', 'page:home');
     expect(traits(button)).not.toContain('target-url');

@@ -139,6 +139,48 @@ describe('imported form fields', () => {
     // Without the attribute the backend reads the text of the canvas, with its icon
     expect(placed.getAttributes()['data-content']).toBe('This is an informational message.');
   });
+
+  /** An alert as the editor saves it, with these texts on the canvas. */
+  const drawnAlert = (attributes: object, ...texts: object[]) => ({
+    type: 'gui-alert', attributes: { 'data-gui-type': 'Alert', 'data-severity': 'Info', ...attributes }, components: [{ components: [
+      { tagName: 'span', type: 'text', components: [{ type: 'textnode', content: 'ℹ️' }] },
+      { components: texts },
+    ] }],
+  });
+  const line = (...components: unknown[]) => ({ type: 'text', components });
+  const words = (content: string) => ({ type: 'textnode', content });
+
+  it.each([
+    ['saved without the settings', drawnAlert({}, line(words('We are closed on '), { tagName: 'b', type: 'text', components: [words('Monday')] })), ''],
+    ['typed after the settings were chosen', drawnAlert({ 'data-title': 'Old', 'data-content': 'Old' }, line(words('Hours')), line(words('We are closed on Monday'))), 'Hours'],
+  ])('an alert keeps the text typed on the canvas: %s', (_name, saved, title) => {
+    const [alert] = open(saved);
+    expect(canvasText(alert)).toBe(`ℹ️${title}We are closed on Monday`);
+    expect([alert.get('alert-title'), alert.get('alert-content')]).toEqual([title, 'We are closed on Monday']);
+    expect(alert.getAttributes()).toMatchObject({ 'data-title': title, 'data-content': 'We are closed on Monday' });
+    expect(canvasText(reopen()[0])).toBe(`ℹ️${title}We are closed on Monday`);
+  });
+
+  it('an alert of another shape keeps its text', () => {
+    const [alert] = open({ type: 'gui-alert', components: [words('Closed today')] });
+    expect([canvasText(alert), alert.getAttributes()['data-content']]).toEqual(['Closed today', 'Closed today']);
+    const [icon] = open({ type: 'gui-alert', attributes: { 'data-title': 'Hours', 'data-content': 'Closed today' }, components: [words('! Hours: Closed today')] });
+    expect(canvasText(icon)).toBe('! Hours: Closed today');
+    expect(icon.getAttributes()).toMatchObject({ 'data-title': 'Hours', 'data-content': 'Closed today' });
+  });
+
+  it('a text typed into an alert is its message', () => {
+    vi.useFakeTimers();
+    const [alert] = open({ type: 'gui-alert' });
+    const message = alert.components().at(0).components().at(1).components().at(0);
+    editor.trigger('rte:disable', { model: message });
+    message.components([words('Closed'), { tagName: 'br' }, words('on <Monday>')]);
+    vi.runAllTimers();
+    vi.useRealTimers();
+    expect(alert.getAttributes()['data-content']).toBe('Closed on <Monday>');
+    alert.set('alert-severity', 'Error');
+    expect(canvasText(alert)).toBe('❌Closed on <Monday>');
+  });
 });
 
 describe('the block for a video or web page', () => {
