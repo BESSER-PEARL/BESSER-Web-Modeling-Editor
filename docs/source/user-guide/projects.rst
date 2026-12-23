@@ -35,7 +35,8 @@ Under the two choices, **Or open an example** opens a ready project with one
 click: *Library app* (a class diagram and the screens of its web app), *Museum
 guide* (an agent and the web page it is part of) or *Bug-fixing agents* (a
 process, its agents and their deployment). **See all** lists every example; each
-one opens as a new project, next to the ones you have. A link can open an example
+one opens as a new project, next to the ones you have. The app of an example shows
+its project's name: rename the project, and the app's header follows. A link can open an example
 too (see `Linking to an example`_).
 
 To start from code you already have, choose **Open a repository** under the

@@ -77,7 +77,7 @@ Webapp (`packages/webapp/src/main/`):
 | `app/application.tsx` | Root: routes (`/`, `/agent-config`, `/project-settings`, `*`), providers, lazy dialogs/widgets |
 | `app/shell/` | `WorkspaceShell`, top bar, sidebar, `workspace-navigation.tsx`, `menus/` (incl. `generator-menu-config.ts`) |
 | `app/store/` | `store.ts`, `workspaceSlice.ts`, `errorManagementSlice.ts`, typed hooks in `hooks.ts` |
-| `app/hooks/` | `useProject`, `useProjectBootstrap`, `useStorageSync` |
+| `app/hooks/` | `useProject`, `useProjectBootstrap` (also `?template=<id>` links), `useStorageSync`, `useAppNameInScreens` (the header of the GUI's screens follows the project's name; logic in `features/editors/gui/defaultScreens.ts`) |
 | `features/editors/` | `EditorView.tsx` (dispatch: GUI → GrapesJS, quantum → custom, Knowledge Graph → Cytoscape, rest → BesserEditor), `uml/`, `gui/`, `quantum/`, `kg/`, `diagram-tabs/` |
 | `features/assistant/` | AI assistant: WebSocket client, `services/converters/`, `services/modifiers/`, `services/shared/v4Builders.ts` |
 | `features/inter-diagram/` | Derivations BPMN → Component → Deployment and agentic lane → Agent diagram (v4-native), the agent-diagram linker and element picker the editor calls back into, derivation warnings |

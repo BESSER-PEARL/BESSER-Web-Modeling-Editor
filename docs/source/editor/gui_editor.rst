@@ -24,7 +24,7 @@ Usage
 Default Screens
 ---------------
 
-**Generate GUI** replaces the GUI's pages with one page per class of the class diagram: a navigation panel, a table of the class's records and a button per method. The panel shows the project's name, or the class diagram's title while the project still has its default name. On a phone the panel becomes a header above the content. The pages share one set of ``.screen-*`` class rules for their layout and colours.
+**Generate GUI** replaces the GUI's pages with one page per class of the class diagram: a navigation panel, a table of the class's records and a button per method. The panel shows the project's name, or the class diagram's title while the project still has its default name. Its header follows when you rename the project later, on every page; a header you wrote yourself stays as it is. Undo does not bring an earlier name back. On a phone the panel becomes a header above the content. The pages share one set of ``.screen-*`` class rules for their layout and colours.
 
 Navigation Map
 --------------
