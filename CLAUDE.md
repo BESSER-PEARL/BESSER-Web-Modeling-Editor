@@ -277,7 +277,18 @@ is injected by `lazy-analytics.ts` after Accept and disabled with Google's `ga-d
 never add a tracking tag to `index.html`; every provider is named in the cookie banner and privacy policy. Pass the message already translated; pass
 `error` only for a caught exception, not for an expected case such as "open a project first". `notifyError(context)`
 in the same module is the `.catch()` handler for fire-and-forget promises. Developer diagnostics stay `console.*`
-at the call site; `reportError` never logs. Notices that used `alert()` use `globalAlert()` from
+at the call site; `reportError` never logs.
+
+A message says what happened and what to do; the technical text goes behind "Details". For a failed request that is
+`reportError(describeRequestFailure(error), { error })` (`shared/services/errors/describeRequestFailure.tsx`): plain
+words by status (400/422, 413, 429, other 4xx, 5xx, time-out, unreachable) with the server's `detail` folded under
+"Details". For a message of your own, pass `<FailureMessage message={...} details={...} />` from the same file. Such a
+toast stays 12 s, and until it is closed once its details are open. `reportError` does the same by itself when the
+text it gets, together with its `error`, is only the browser's ("Failed to fetch") or a bare `HTTP error! status: N`;
+any other text is shown as it is, so do not pass `error.detail` or `error.message` as the message. `validateDiagram`
+reports its own failures: a caller that adds a message shows two.
+
+Notices that used `alert()` use `globalAlert()` from
 `shared/services/confirm/globalConfirm.ts` (the confirm dialog with one OK button; it does not block, so await it if
 code must wait). ESLint (`no-restricted-syntax`) rejects `toast.error(`, `toast.update(id, { type: 'error' })` and `alert(` anywhere in `src/` outside those modules and tests,
 and `no-restricted-globals` rejects the un-imported global `reportError` (the browser's own, which only fires an

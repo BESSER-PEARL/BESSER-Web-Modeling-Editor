@@ -1,4 +1,4 @@
-import { createElement, useCallback, useState } from 'react';
+import { createElement, useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +33,8 @@ export function useGenerateDockerCompose(): { generate: () => Promise<void>; isL
   const activeDiagram = useAppSelector(selectActiveDiagram);
   const project = useAppSelector(selectProject);
   const [isLoading, setIsLoading] = useState(false);
+  /** A ref, because the menu item still takes clicks while the menu closes. */
+  const isRunning = useRef(false);
 
   const describeError = useCallback(
     (status: number, detail: string): ReactNode => {
@@ -52,6 +54,8 @@ export function useGenerateDockerCompose(): { generate: () => Promise<void>; isL
   );
 
   const generate = useCallback(async () => {
+    if (isRunning.current) return;
+    isRunning.current = true;
     setIsLoading(true);
     const startedAt = performance.now();
     try {
@@ -63,6 +67,7 @@ export function useGenerateDockerCompose(): { generate: () => Promise<void>; isL
         toast.warning(t('generation.dockerCompose.noLinkedAgents'));
       }
     } finally {
+      isRunning.current = false;
       setIsLoading(false);
     }
   }, [activeDiagram, describeError, generateCode, project, t]);

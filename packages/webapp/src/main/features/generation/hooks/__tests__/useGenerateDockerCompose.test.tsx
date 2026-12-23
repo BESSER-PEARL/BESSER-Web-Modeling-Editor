@@ -98,6 +98,19 @@ describe('useGenerateDockerCompose', () => {
     expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('No agent is linked'));
   });
 
+  it('sends one request for ten clicks, and can start again afterwards', async () => {
+    const fetchMock = errorResponse(500, 'boom');
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() => useGenerateDockerCompose());
+
+    await act(async () => { await Promise.all(Array.from({ length: 10 }, () => result.current.generate())); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.isLoading).toBe(false);
+
+    await act(async () => { await result.current.generate(); });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('names the gateway with an invalid governance policy, with the reason under Details', async () => {
     const detail = "Invalid Governance DSL on merging gateway 'gw1': Unexpected token at line 3";
     vi.stubGlobal('fetch', errorResponse(422, detail));

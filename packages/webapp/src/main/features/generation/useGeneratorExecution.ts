@@ -401,8 +401,8 @@ function waitForGuiEditorReady(timeoutMs = 12000): Promise<boolean> {
 }
 
 /**
- * How long the GUI editor may take to create the screens: it builds them page by page, about half a second each, and
- * always answers, also when it fails. This only stops a wait for an editor that is gone.
+ * How long the GUI editor may take to create the screens. It builds them page by page (60 classes take about 45 s) and
+ * always answers, also when it fails, so this only ends the wait for an editor that is gone.
  */
 const CREATE_SCREENS_TIMEOUT_MS = 300_000;
 
