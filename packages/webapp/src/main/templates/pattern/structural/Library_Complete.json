@@ -348,7 +348,7 @@
       "data": {
         "label": "books",
         "name": "books",
-        "sourceMultiplicity": "1..*",
+        "sourceMultiplicity": "1",
         "targetMultiplicity": "*",
         "sourceRole": "library",
         "targetRole": "books",
