@@ -15,18 +15,19 @@ import { createDefaultProject, createEmptyDiagram, DIAGRAM_KIND_BY_TYPE, type Su
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { EditorView } from '../EditorView';
 
-/** Shows the diagram that was active when it was mounted, like the real editors. */
 const FakeEditor = vi.hoisted(() => ({ current: (() => null) as React.FC }));
 vi.mock('../gui', () => ({ GraphicalUIEditor: () => <FakeEditor.current /> }));
 vi.mock('../kg', () => ({ KnowledgeGraphEditor: () => <FakeEditor.current /> }));
 vi.mock('../quantum/QuantumEditorComponent', () => ({ QuantumEditorComponent: () => <FakeEditor.current /> }));
 vi.mock('../uml/BesserEditorComponent', () => ({ BesserEditorComponent: () => null }));
 
-FakeEditor.current = () => {
+/** Shows the diagram that was active when it was mounted, like the real editors. */
+const FakeCanvas: React.FC = () => {
   const active = useAppSelector(selectActiveDiagram);
   const [shown] = useState(active?.title);
   return <p data-testid="canvas">{shown}</p>;
 };
+FakeEditor.current = FakeCanvas;
 
 beforeEach(() => localStorage.clear());
 

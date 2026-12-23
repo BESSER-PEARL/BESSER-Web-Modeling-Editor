@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
-import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import { reportError } from '../../services/errors/reportError';
 import { EditorErrorBoundary } from '../error-handling/ErrorBoundary';
 
 /**
@@ -12,12 +12,12 @@ export const LazyOverlay: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <EditorErrorBoundary
       fallback={<></>}
-      onError={() =>
-        toast.error(
+      onError={(error) =>
+        reportError(
           t('shared.errorBoundary.overlayFailed', {
             defaultValue: 'A part of the editor could not be opened. Reload the page to try again.',
           }),
-          { toastId: 'lazy-overlay-failed', autoClose: false },
+          { error, toastId: 'lazy-overlay-failed', autoClose: false },
         )
       }
     >
