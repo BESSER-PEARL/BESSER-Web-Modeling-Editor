@@ -2,12 +2,15 @@
  * Text of an opened project shown in the GUI editor's own panels and dialogs. A page route such as
  * `/book<img src=x onerror=...>` was inserted as HTML, so opening someone's project file ran its script.
  */
+import { createElement } from 'react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import grapesjs, { type Editor } from 'grapesjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import i18n from '../../../../shared/i18n';
 import { createDefaultProject } from '../../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
+import { GlobalConfirmProvider } from '../../../../shared/services/confirm/GlobalConfirmProvider';
 import { validateDiagram } from '../../../../shared/services/validation/validateDiagram';
 import { autoGenerateGUIFromClassDiagram } from '../GraphicalUIEditor';
 import { setupPageSystem } from '../setup/setupPageSystem';
@@ -22,6 +25,7 @@ beforeEach(() => {
   editor = grapesjs.init({ headless: true, storageManager: false });
 });
 afterEach(() => {
+  cleanup();
   editor.destroy();
   document.body.innerHTML = '';
 });
@@ -59,13 +63,11 @@ describe('project text in the GUI editor', () => {
     const project = createDefaultProject('Shop', '', 'Ada');
     ProjectStorageRepository.saveProject(project);
     vi.mocked(validateDiagram).mockResolvedValue({ isValid: false, errors: [`Class '${PAYLOAD}' is invalid`] } as never);
-    const setContent = vi.fn();
-    vi.spyOn(editor, 'Modal', 'get').mockReturnValue({ setTitle: vi.fn(), setContent, open: vi.fn(), close: vi.fn() } as never);
+    render(createElement(GlobalConfirmProvider));
 
-    await expect(autoGenerateGUIFromClassDiagram(editor)).rejects.toThrow();
+    await act(() => expect(autoGenerateGUIFromClassDiagram(editor)).rejects.toThrow());
 
-    const dialog = document.createElement('div');
-    dialog.innerHTML = setContent.mock.calls[0][0];
+    const dialog = screen.getByRole('dialog');
     expect(dialog.querySelector('img')).toBeNull();
     expect(dialog.textContent).toContain(PAYLOAD);
   });

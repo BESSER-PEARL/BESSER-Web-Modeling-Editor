@@ -24,7 +24,11 @@ Allows you to preview how your GUI looks on Desktop, Tablet, and Mobile devices 
 3. Toolbar
 ~~~~~~~~~~
 
-Provides quick access to actions like Undo/Redo, Full Screen, and **Manage Pages**.
+Shows outlines, previews the page, switches to full screen, shows the HTML and CSS, undoes and redoes, and empties the open page (the other pages and all styles stay). Every icon shows its name when you point at it.
+
+**Preview** (:kbd:`Ctrl+P`) hides the panels. Menu links and buttons open the pages they lead to, as in the generated application. Press :kbd:`Esc` or click **Exit preview** to go back.
+
+The pages of the GUI are in the **Pages** tab of the side panel:
 
 .. image:: ../../images/wme/gui/pages_list.png
   :width: 200
@@ -36,10 +40,17 @@ The **Map** button next to **Add Page** opens a read-only map of the pages and t
 4. Editing Panels
 ~~~~~~~~~~~~~~~~~
 
-*   **Style Manager**: Modify visual properties (colors, fonts, margins).
-*   **Settings**: Bind UI elements to entities and attributes from your Class Diagram.
-*   **Layer Manager**: View the hierarchical tree of UI elements.
-*   **Blocks Palette**: Drag and drop components like Layouts, Forms, Charts, and Data Tables.
+*   **Style**: Change the colors, font, size and spacing of the selected element. Only that element changes.
+*   **Settings**: Bind the selected element to classes and attributes of your Class Diagram, and set its texts and actions. It opens when you select an element, unless **Style** or **Layers** is open.
+*   **Layers**: See the tree of elements of the page.
+*   **Blocks**: Drag a block onto the page, or click it to add it after the selected element.
+*   **Pages**: Add, open, rename and delete pages.
+*   **Theme**: Set the look of all pages at once: five ready-made themes, the main color, the background, the font and the corners. A color you gave one element stays.
+
+5. Pictures
+~~~~~~~~~~~
+
+Drop a picture into an **Image** block or choose a file. Large photos are made smaller, because a project is stored in your browser. Pictures are saved with the page they are on.
 
 Generating a Web Application
 ----------------------------

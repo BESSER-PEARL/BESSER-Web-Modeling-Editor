@@ -2442,7 +2442,8 @@
     "storage": {
       "saveFailedFull": "Der Browserspeicher ist voll, daher konnten Ihre Änderungen nicht gespeichert werden. Exportieren Sie Ihre Projekte und löschen Sie die, die Sie nicht mehr benötigen.",
       "nearlyFull": "Der Browserspeicher ist zu {{percent}} % voll. Exportieren Sie Ihre Projekte und löschen Sie die, die Sie nicht mehr benötigen, damit keine Änderungen verloren gehen.",
-      "oldEditorTabKept": "Eine ältere Version des Editors in einem anderen Tab wollte Diagramme überschreiben, die sie nicht lesen kann. Dieser Tab hat Ihre Diagramme behalten. Laden Sie den anderen Editor-Tab neu, bevor Sie dort weiterarbeiten."
+      "oldEditorTabKept": "Eine ältere Version des Editors in einem anderen Tab wollte Diagramme überschreiben, die sie nicht lesen kann. Dieser Tab hat Ihre Diagramme behalten. Laden Sie den anderen Editor-Tab neu, bevor Sie dort weiterarbeiten.",
+      "saveFailedImages": "Die Bilder auf Ihren Seiten füllen den Browserspeicher, deshalb konnten Ihre Änderungen nicht gespeichert werden. Entfernen oder ersetzen Sie die Bilder auf der Seite „{{page}}“."
     },
     "byok": {
       "toast": {
@@ -2794,7 +2795,55 @@
     "gui": {
       "blocks": {
         "recordDetails": "Datensatzdetails",
-        "cardList": "Kartenliste"
+        "cardList": "Kartenliste",
+        "table": "Tabelle",
+        "gui-form": "Formular",
+        "action-button": "Schaltfläche",
+        "text": "Text",
+        "text-basic": "Überschrift und Text",
+        "image": "Bild",
+        "link": "Link",
+        "agent-component": "Chat mit einem Agenten",
+        "section": "Abschnitt",
+        "card": "Karte",
+        "grid-2col": "2 Spalten",
+        "grid-3col": "3 Spalten",
+        "navbar": "Menüleiste",
+        "hero-section": "Großer Kopfbereich",
+        "feature-grid": "Highlights",
+        "cta-banner": "Handlungsaufruf",
+        "notice": "Hinweis",
+        "divider": "Trennlinie",
+        "footer": "Fußzeile",
+        "metric-card": "Kennzahl",
+        "kpi-row": "Zahlenreihe",
+        "line-chart": "Liniendiagramm",
+        "bar-chart": "Balkendiagramm",
+        "pie-chart": "Kreisdiagramm",
+        "radar-chart": "Netzdiagramm",
+        "radial-bar-chart": "Radiale Balken",
+        "map": "Karte (Landkarte)",
+        "gui-input-text": "Textfeld",
+        "gui-input-textarea": "Langer Text",
+        "gui-input-number": "Zahl",
+        "gui-input-dropdown": "Auswahlliste",
+        "gui-input-date": "Datum",
+        "gui-input-checkbox": "Kontrollkästchen",
+        "gui-input-toggle": "Schalter",
+        "gui-input-radio": "Eine von mehreren",
+        "gui-input-checkbox-group": "Mehrere Kontrollkästchen",
+        "gui-input-multi-select": "Mehrfachauswahl",
+        "gui-input-time": "Uhrzeit",
+        "gui-input-datetime": "Datum und Uhrzeit",
+        "gui-input-slider": "Schieberegler",
+        "gui-input-spinner": "Zahl mit Schritten",
+        "gui-input-rating": "Sternebewertung",
+        "gui-input-color": "Farbe",
+        "gui-input-file": "Datei hochladen",
+        "gui-input-password": "Passwort",
+        "gui-alert": "Meldung",
+        "analytics-dashboard": "Analyseseite",
+        "kpi-dashboard": "Kennzahlenseite"
       },
       "traits": {
         "agent": "Agent",
@@ -3095,7 +3144,8 @@
         "selectAgent": "Wählen Sie einen Agenten aus, um zu chatten…",
         "typeMessage": "Nachricht eingeben…",
         "selectAgentFirst": "Wählen Sie zuerst einen Agenten aus.",
-        "send": "Senden"
+        "send": "Senden",
+        "noAgent": "Dieses Projekt hat noch keinen Agenten. Erstellen Sie einen im Agent-Editor."
       },
       "utils": {
         "selectPage": "-- Seite auswählen --",
@@ -3104,9 +3154,10 @@
       },
       "styleManager": {
         "position": "Position",
-        "dimension": "Dimension",
-        "typography": "Typografie",
-        "decorations": "Dekorationen"
+        "dimension": "Größe und Abstände",
+        "typography": "Text",
+        "decorations": "Hintergrund und Rahmen",
+        "layout": "Anordnung"
       },
       "guiGeneratedFromClass": "GUI erfolgreich aus dem Klassendiagramm generiert.",
       "unknownError": "Unbekannter Fehler",
@@ -3119,24 +3170,13 @@
       "exportTemplate": "Vorlage exportieren",
       "downloadJson": "JSON herunterladen",
       "projectJson": "Projekt-JSON",
-      "clearCanvasTitle": "Arbeitsfläche leeren",
-      "clearCanvasDescription": "Möchten Sie die gesamte Arbeitsfläche wirklich leeren? Dies kann nicht rückgängig gemacht werden.",
-      "clearCanvasConfirm": "Leeren",
       "autoGenerateTitle": "GUI automatisch aus dem Klassendiagramm generieren",
-      "autoGenerateIntro": "Dadurch wird Ihre aktuelle GUI gelöscht und eine neue auf Basis Ihres Klassendiagramms generiert.",
-      "autoGenerateCreatedTitle": "Automatisch erstellt:",
-      "autoGenerateItemNav": "Navigationsbereich mit Links zu jeder Klasse",
-      "autoGenerateItemPage": "Eine Seite für jede Klasse mit einer Datentabelle",
-      "autoGenerateItemMethods": "Methodenschaltflächen für Klassen mit Methoden",
-      "autoGenerateCannotUndo": "Diese Aktion kann nicht rückgängig gemacht werden",
-      "autoGenerateConfirmQuestion": "Möchten Sie wirklich fortfahren?",
       "generateGui": "GUI generieren",
       "guiGeneratedSuccess": "GUI erfolgreich generiert! Seiten, Tabellen und Methodenschaltflächen für alle Klassen erstellt.",
       "noActiveProject": "Kein aktives Projekt gefunden.",
       "noClassDiagramFound": "Kein Klassendiagramm gefunden. Bitte erstellen Sie zuerst ein Klassendiagramm.",
       "qualityCheckFailed": "Klassendiagramm-Qualitätsprüfung fehlgeschlagen",
       "qualityCheckFailedMessage": "In Ihrem Klassendiagramm wurden Fehler gefunden. Bitte beheben Sie diese, bevor Sie die GUI generieren.",
-      "classDiagramErrors": "Fehler im Klassendiagramm",
       "noClassesFound": "Keine Klassen im Klassendiagramm gefunden. Bitte erstellen Sie zuerst ein Klassendiagramm.",
       "sidebarBlocks": "Blöcke",
       "sidebarStyles": "Stile",
@@ -3149,9 +3189,6 @@
       "traitDisplayFieldPlaceholder": "Anzuzeigendes Feld",
       "traitValueField": "Wertfeld",
       "traitValueFieldPlaceholder": "Feld für den Wert",
-      "importTemplate": "Vorlage importieren",
-      "importButton": "Importieren",
-      "importTemplateLabel": "Fügen Sie hier Ihr HTML/CSS ein und klicken Sie auf Importieren",
       "formTraits": {
         "actionUrl": "Aktions-URL",
         "targetEntity": "Zielentität",
@@ -3264,7 +3301,71 @@
           "timeout": "Die Audiogenerierung hat das Zeitlimit überschritten. Versuchen Sie es mit einem kürzeren Textblock erneut.",
           "canceled": "Vorschau abgebrochen"
         }
-      }
+      },
+      "toolbar": {
+        "desktop": "Computergröße",
+        "tablet": "Tablet-Größe",
+        "phone": "Handygröße",
+        "outlines": "Umrisse anzeigen",
+        "preview": "Vorschau",
+        "exitPreview": "Vorschau beenden",
+        "fullscreen": "Vollbild",
+        "code": "HTML anzeigen",
+        "undo": "Rückgängig",
+        "redo": "Wiederholen",
+        "emptyPage": "Seite leeren",
+        "selectParent": "Umgebendes Element auswählen",
+        "move": "Zum Verschieben ziehen",
+        "duplicate": "Duplizieren",
+        "delete": "Löschen"
+      },
+      "emptyPageTitle": "Seite „{{page}}“ leeren?",
+      "emptyPageDescription": "Alles auf dieser Seite wird entfernt. Ihre anderen Seiten, Farben und Stile bleiben. Sie können dies rückgängig machen.",
+      "autoGenerateReplace": "Dadurch werden alle jetzigen Seiten entfernt und ein Menü sowie eine Seite pro Klasse erstellt, mit einer Tabelle ihrer Datensätze und Schaltflächen für ihre Methoden.\n\nDies kann nicht rückgängig gemacht werden.",
+      "images": {
+        "tooLarge": "„{{name}}“ ist zu groß für das Projekt. Wählen Sie ein kleineres Bild.",
+        "unreadable": "„{{name}}“ konnte nicht als Bild gelesen werden."
+      },
+      "blockGroups": {
+        "basic": "Grundelemente",
+        "layout": "Layout",
+        "charts": "Diagramme und Zahlen",
+        "fields": "Formularfelder",
+        "templates": "Fertige Seiten"
+      },
+      "theme": {
+        "title": "Design",
+        "intro": "Farben, Schrift und Ecken aller Seiten. Eine Farbe, die Sie einem einzelnen Element gegeben haben, bleibt.",
+        "presets": "Fertige Designs",
+        "presetNames": {
+          "blue": "Blau",
+          "forest": "Wald",
+          "plum": "Pflaume",
+          "clay": "Ton",
+          "night": "Nacht"
+        },
+        "primary": "Hauptfarbe",
+        "background": "Hintergrund",
+        "font": "Schrift",
+        "fontOfProject": "Schrift dieses Projekts",
+        "fonts": {
+          "inter": "Inter",
+          "fraunces": "Inter, Überschriften in Fraunces",
+          "system": "Schrift des Geräts",
+          "arial": "Arial",
+          "georgia": "Georgia",
+          "mono": "Schreibmaschine"
+        },
+        "corners": "Ecken",
+        "cornerNames": {
+          "square": "Eckig",
+          "small": "Leicht rund",
+          "medium": "Rund",
+          "large": "Sehr rund"
+        }
+      },
+      "selectForSettings": "Wählen Sie ein Element auf der Seite aus, um es einzustellen.",
+      "selectToStyle": "Wählen Sie ein Element auf der Seite aus, um sein Aussehen zu ändern."
     },
     "loadingGuiEditor": "GUI-Editor wird geladen…",
     "loadingQuantumEditor": "Quanteneditor wird geladen…",

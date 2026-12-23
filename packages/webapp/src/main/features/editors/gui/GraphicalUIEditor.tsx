@@ -12,10 +12,25 @@ import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
 import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
 import { CANVAS_FRAME_CONTENT, registerAllComponents } from './registerAllComponents';
 import { ensureDesignSystemStyles } from './designSystem';
+import { addImageFiles, listEmbeddedImages, withoutEmbeddedAssets } from './setup/embeddedImages';
+import { addBlockToPage, setupPalette } from './setup/setupPalette';
+import {
+  panelNames,
+  removeHtmlImport,
+  setupAutoOpenSettings,
+  setupBackgroundColor,
+  setupDialogs,
+  setupEmptyPage,
+  setupPanelButtons,
+  styleSectors,
+} from './setup/setupPanels';
+import { setupButtonText } from './setup/setupButtonText';
+import { setupPreview } from './setup/setupPreview';
+import { setupThemePanel } from './theme/setupThemePanel';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { downloadFile } from '../../../shared/utils/download';
-import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
+import { globalAlert, globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
@@ -61,6 +76,10 @@ function applyVariantFieldsToSerializedPages(
   }
   return grapesData;
 }
+
+/** The editor's data as the project keeps it. */
+const projectForStorage = (editor: Editor, data: unknown): GrapesJSProjectData =>
+  applyVariantFieldsToSerializedPages(editor, withoutEmbeddedAssets(normalizeToGrapesJSProjectData(data)));
 
 export const GraphicalUIEditor: React.FC = () => {
   const editorRef = useRef<Editor | null>(null);
@@ -233,10 +252,7 @@ export const GraphicalUIEditor: React.FC = () => {
           if (isGrapesJSProjectData(data) && mountDiagramId) {
             const project = ProjectStorageRepository.getCurrentProject();
             if (project) {
-              const grapesData = applyVariantFieldsToSerializedPages(
-                editor,
-                normalizeToGrapesJSProjectData(data),
-              );
+              const grapesData = projectForStorage(editor, data);
               const diagrams = project.diagrams.GUINoCodeDiagram ?? [];
               const targetIndex = diagrams.findIndex((d) => d.id === mountDiagramId);
               if (targetIndex >= 0) {
@@ -273,10 +289,14 @@ export const GraphicalUIEditor: React.FC = () => {
         setCanvasEl(editor.Canvas.getElement() ?? null);
       };
       const deferEmptyCheck = () => setTimeout(updateEmptyState, 0);
-      const onBlockDragStart = () => setIsDraggingBlock(true);
+      const onBlockDragStart = () => {
+        setIsDraggingBlock(true);
+        document.body.classList.add('gui-dragging-block');
+      };
       // GrapesJS passes the dropped component (undefined when the drop was cancelled) and the palette block.
       const onBlockDragStop = (component?: unknown, block?: { getId?: () => string }) => {
         setIsDraggingBlock(false);
+        document.body.classList.remove('gui-dragging-block');
         deferEmptyCheck();
         if (component) track('editor_action', { editor: 'gui', action: 'block_added', block_id: block?.getId?.() });
       };
@@ -297,7 +317,10 @@ export const GraphicalUIEditor: React.FC = () => {
       // Blank/manual projects get the baseline ds-* stylesheet so palette
       // blocks render in the same design language as agent-generated pages.
       // (Agent projects already carry their own themed ds-* rules — no-op.)
-      editor.on('load', () => ensureDesignSystemStyles(editor));
+      editor.on('load', () => {
+        ensureDesignSystemStyles(editor);
+        listEmbeddedImages(editor);
+      });
 
       // Store cleanup so the synchronous teardown can call it
       cleanupFn = () => {
@@ -321,10 +344,7 @@ export const GraphicalUIEditor: React.FC = () => {
               if (isGrapesJSProjectData(data)) {
                 const project = ProjectStorageRepository.getCurrentProject();
                 if (project) {
-                  const grapesData = applyVariantFieldsToSerializedPages(
-                    editorRef.current,
-                    normalizeToGrapesJSProjectData(data),
-                  );
+                  const grapesData = projectForStorage(editorRef.current, data);
                   // Find the diagram by the ID we captured at mount time
                   const diagrams = project.diagrams.GUINoCodeDiagram ?? [];
                   const targetIndex = diagrams.findIndex((d) => d.id === mountDiagramId);
@@ -352,6 +372,7 @@ export const GraphicalUIEditor: React.FC = () => {
         editor.off('load page:select component:add component:remove', deferEmptyCheck);
         editor.off('block:drag:start', onBlockDragStart);
         editor.off('block:drag:stop', onBlockDragStop);
+        document.body.classList.remove('gui-dragging-block');
         (window as any).__WME_GUI_EDITOR_READY__ = false;
 
         // Destroy editor and clean up global reference
@@ -513,7 +534,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
   // Match GrapesJS's own locale to the app language (base code, no region).
   const grapesjsLocale = (i18n.language || 'en').split('-')[0];
 
-  return grapesjs.init({
+  const editor = grapesjs.init({
     container,
     height: '100%',
     width: 'auto',
@@ -561,57 +582,25 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
       stepsBeforeSave: 1,
     },
 
-    // Essential plugins only
+    // A function gets no options from `pluginsOpts`, which goes by plugin name: pass them here.
     plugins: [
-      gjsPresetWebpage as any,
+      panelNames,
+      (ed) => gjsPresetWebpage(ed, { blocks: ['text-basic'], showStylesOnChange: false, useCustomTheme: false }),
       gjsStyleBg as any,
-      gjsBlocksBasic as any,
+      (ed) => gjsBlocksBasic(ed, { blocks: ['text', 'link', 'image'] }),
     ],
 
-    pluginsOpts: {
-      'grapesjs-preset-webpage': {
-        modalImportTitle: i18n.t('editors.gui.importTemplate'),
-        modalImportButton: i18n.t('editors.gui.importButton'),
-        modalImportLabel: `<div style="margin-bottom: 10px; font-size: 13px;">${i18n.t('editors.gui.importTemplateLabel')}</div>`,
-        modalImportContent: (editor: Editor) => editor.getHtml() + '<style>' + editor.getCss() + '</style>',
-        filestackOpts: null,
-        aviaryOpts: false,
-        blocksBasicOpts: {
-          blocks: ['column1', 'column2', 'column3', 'text', 'image'],
-          flexGrid: true,
-        },
-        customStyleManager: [
-          {
-            name: i18n.t('editors.gui.styleManager.position'),
-            open: true,
-            buildProps: ['position', 'top', 'right', 'bottom', 'left', 'z-index'],
-          },
-          {
-            name: i18n.t('editors.gui.styleManager.dimension'),
-            open: false,
-            buildProps: ['width', 'height', 'max-width', 'min-height', 'padding', 'margin'],
-          },
-          {
-            name: i18n.t('editors.gui.styleManager.typography'),
-            open: false,
-            buildProps: ['font-size', 'font-weight', 'font-family', 'color', 'line-height', 'text-align'],
-          },
-          {
-            name: i18n.t('editors.gui.styleManager.decorations'),
-            open: false,
-            buildProps: ['background-color', 'border-radius', 'border', 'box-shadow'],
-          },
-        ],
-      },
-      'grapesjs-style-bg': {},
-      'grapesjs-blocks-basic': {
-        blocks: ['column1', 'column2', 'column3', 'text', 'image'],
-        flexGrid: true,
-      },
-    },
+    styleManager: { sectors: styleSectors() as any },
+    // The Style panel changes the selected element. To style everything of a class, click the class in the panel.
+    selectorManager: { componentFirst: true },
+    blockManager: { appendOnClick: addBlockToPage },
+    assetManager: {
+      uploadFile: (event: DragEvent, done?: any) => void addImageFiles(editor, event, done),
+    } as any,
 
     showOffsets: true,
   });
+  return editor;
 }
 
 /**
@@ -628,11 +617,6 @@ function setupEditorFeatures(
   setupCommands(editor);
   setupKeyboardShortcuts(editor);
 
-  // Remove unwanted blocks after editor loads
-  editor.on('load', () => {
-    removeUnwantedBlocks(editor);
-  });
-
   // Page system (consolidated)
   if (editor.Pages) {
     setupPageSystem(editor);
@@ -641,59 +625,24 @@ function setupEditorFeatures(
     console.warn('[GraphicalUIEditor] Pages API not available');
   }
 
-  setupSidebarButtonHoverLabels(editor);
-  setupAutoOpenTraitsPanel(editor);
+  setupThemePanel(editor);
+  setupPanelButtons(editor);
+  setupDialogs(editor);
+  setupAutoOpenSettings(editor);
+  setupPreview(editor);
+  setupEmptyPage(editor);
+  removeHtmlImport(editor);
+  setupBackgroundColor(editor);
 
   // Additional features
   setupDataBindingTraits(editor);
+  setupButtonText(editor);
   // Shared components, blocks and traits (also used by AgentGUIEditor).
   registerAllComponents(editor);
+  setupPalette(editor);
 
   // Return cleanup function
   return cleanupStorage;
-}
-
-/**
- * Remove unwanted blocks from the Block Manager
- */
-function removeUnwantedBlocks(editor: Editor) {
-  const blockManager = editor.BlockManager;
-
-  // Blocks to explicitly remove (unwanted blocks)
-  const blocksToRemove = [
-    'link-block',      // Link Block
-    'quote',           // Quote
-    // 'link',            // Link
-    'video',           // Video
-    // 'map' is our custom Leaflet map block — do NOT remove it
-    'sect100',         // Section blocks
-    'sect50',
-    'sect30',
-    'sect37',
-    'divider',
-    'text-sect',
-    // Form blocks (removing for now as requested)
-    'form',            // Form
-    'input',           // Input Field
-    'textarea',        // Text Area
-    'select',          // Dropdown
-    'button',          // Button (default form button, we have custom)
-    'label',           // Label
-    'checkbox',        // Checkbox
-    'radio',           // Radio
-  ];
-
-  // Remove unwanted blocks by ID
-  blocksToRemove.forEach(blockId => {
-    try {
-      blockManager.remove(blockId);
-      // console.log(`[Block Manager] Removed block: ${blockId}`);
-    } catch (e) {
-      // Block might not exist, ignore
-    }
-  });
-
-  // console.log('[Block Manager] Unwanted blocks removed, keeping Basic, Layout, and Charts');
 }
 
 // ============================================
@@ -791,10 +740,7 @@ export function setupProjectStorageIntegration(
           return;
         }
 
-        const grapesData = applyVariantFieldsToSerializedPages(
-          editor,
-          normalizeToGrapesJSProjectData(data),
-        );
+        const grapesData = projectForStorage(editor, data);
         const targetDiagram = activeDiagram || getActiveDiagram(project, 'GUINoCodeDiagram');
         const updated = ProjectStorageRepository.updateDiagram(
           project.id,
@@ -989,22 +935,6 @@ function setupCommands(editor: Editor) {
     },
   });
 
-  // Clear canvas command
-  editor.Commands.add('clear-canvas', {
-    async run(editor: Editor) {
-      const confirmed = await globalConfirm({
-        title: i18n.t('editors.gui.clearCanvasTitle'),
-        description: i18n.t('editors.gui.clearCanvasDescription'),
-        confirmLabel: i18n.t('editors.gui.clearCanvasConfirm'),
-        variant: 'danger',
-      });
-      if (confirmed) {
-        editor.DomComponents.clear();
-        editor.CssComposer.clear();
-      }
-    },
-  });
-
 }
 
 /**
@@ -1083,7 +1013,10 @@ export function setupKeyboardShortcuts(editor: Editor) {
     
     const shortcuts = [
       { id: 'core:save', keys: 'ctrl+s, ⌘+s', action: () => { editor.store(); }, opts: prevent },
-      { id: 'core:preview-toggle', keys: 'ctrl+p, ⌘+p', action: () => { editor.runCommand('preview'); }, opts: prevent },
+      { id: 'core:preview-toggle', keys: 'ctrl+p, ⌘+p', action: () => {
+        if (editor.Commands.isActive('preview')) editor.stopCommand('preview');
+        else editor.runCommand('preview');
+      }, opts: prevent },
       { id: 'core:undo', keys: 'ctrl+z, ⌘+z', action: () => { editor.runCommand('core:undo'); }, opts: prevent },
       { id: 'core:redo', keys: 'ctrl+shift+z, ⌘+shift+z', action: () => { editor.runCommand('core:redo'); }, opts: prevent },
       { id: 'core:copy', keys: 'ctrl+c, ⌘+c', action: () => { editor.runCommand('core:copy'); return false; } },
@@ -1137,16 +1070,6 @@ function addAutoGenerateGUIButton(editor: Editor) {
   editor.on('load', () => {
     const panelManager = editor.Panels;
 
-    // Remove preview button (eye icon) - moved here from removed addPagesButton
-    try {
-      const previewBtn = document.querySelector('[title="Preview"]');
-      if (previewBtn) {
-        previewBtn.remove();
-      }
-    } catch (error) {
-      console.warn('[Toolbar] Could not remove preview button:', error);
-    }
-
     // Add button to devices panel (where monitor, tablet, cellphone icons are)
     if (!panelManager.getButton('devices-c', 'auto-generate-gui')) {
       panelManager.addButton('devices-c', {
@@ -1159,111 +1082,48 @@ function addAutoGenerateGUIButton(editor: Editor) {
 
   });
 
-  // Define the command for auto-generating GUI
   editor.Commands.add('auto-generate-gui', {
-    run(editor: Editor) {
-
-      // Show custom confirmation modal
-      const modal = editor.Modal;
-      modal.setTitle(i18n.t('editors.gui.autoGenerateTitle'));
-
-      const modalContent = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-          <p style="margin: 0 0 1rem 0; color: inherit; font-size: 1rem; line-height: 1.5;">
-            ${i18n.t('editors.gui.autoGenerateIntro')}
-          </p>
-
-          <div style="background-color: rgba(127, 127, 127, 0.08); border: 1px solid rgba(127, 127, 127, 0.25); border-radius: 0.375rem; padding: 1rem; margin-bottom: 1rem;">
-            <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
-              <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" style="color: hsl(var(--brand)); margin-right: 0.5rem;">
-                <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
-              </svg>
-              <strong style="font-size: 0.875rem;">${i18n.t('editors.gui.autoGenerateCreatedTitle')}</strong>
-            </div>
-            <ul style="margin: 0; padding-left: 1.5rem; color: inherit; font-size: 0.875rem; line-height: 1.8;">
-              <li>${i18n.t('editors.gui.autoGenerateItemNav')}</li>
-              <li>${i18n.t('editors.gui.autoGenerateItemPage')}</li>
-              <li>${i18n.t('editors.gui.autoGenerateItemMethods')}</li>
-            </ul>
-          </div>
-
-          <div style="background-color: rgba(255, 193, 7, 0.14); border: 1px solid rgba(255, 193, 7, 0.55); border-radius: 0.375rem; padding: 0.75rem; margin-bottom: 1rem;">
-            <div style="display: flex; align-items: center; color: inherit;">
-              <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" style="color: #d39e00; margin-right: 0.5rem;">
-                <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
-              </svg>
-              <strong style="font-size: 0.875rem;">${i18n.t('editors.gui.autoGenerateCannotUndo')}</strong>
-            </div>
-          </div>
-
-          <p style="margin: 0 0 1rem 0; color: inherit; font-size: 1rem; font-weight: 500;">
-            ${i18n.t('editors.gui.autoGenerateConfirmQuestion')}
-          </p>
-
-          <div style="display: flex; gap: 0.5rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid rgba(127, 127, 127, 0.25);">
-            <button id="modal-cancel-btn" style="padding: 0.375rem 0.75rem; background-color: transparent; color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); border-radius: 0.375rem; font-size: 1rem; cursor: pointer; transition: background-color 0.15s ease-out, border-color 0.15s ease-out;">
-              ${i18n.t('common.cancel')}
-            </button>
-            <button id="modal-confirm-btn" style="padding: 0.375rem 0.75rem; background-color: hsl(var(--brand)); color: hsl(var(--brand-foreground)); border: 1px solid hsl(var(--brand)); border-radius: 0.375rem; font-size: 1rem; cursor: pointer; transition: background-color 0.15s ease-out, border-color 0.15s ease-out;">
-              ${i18n.t('editors.gui.generateGui')}
-            </button>
-          </div>
-        </div>
-      `;
-
-      modal.setContent(modalContent);
-      modal.open();
-
-      // Add hover effects matching Bootstrap buttons
-      const confirmBtn = document.getElementById('modal-confirm-btn');
-      const cancelBtn = document.getElementById('modal-cancel-btn');
-
-      if (confirmBtn) {
-        confirmBtn.onmouseover = () => {
-          confirmBtn.style.backgroundColor = 'hsl(var(--brand-dark))';
-          confirmBtn.style.borderColor = 'hsl(var(--brand-dark))';
-        };
-        confirmBtn.onmouseout = () => {
-          confirmBtn.style.backgroundColor = 'hsl(var(--brand))';
-          confirmBtn.style.borderColor = 'hsl(var(--brand))';
-        };
-        confirmBtn.onclick = async () => {
-          modal.close();
-          try {
-            const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
-            track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'manual' });
-            toast.success(i18n.t('editors.gui.guiGeneratedSuccess'));
-          } catch (error) {
-            console.error('[Auto-Generate] Error:', error);
-            trackFailure('editor_action_failed', error, {
-              editor: 'gui',
-              action: 'generate_from_classes',
-              reason: generationFailureReason(error),
-            });
-            // An invalid class diagram already shows its errors in a modal.
-            if (!(error instanceof ClassDiagramInvalidError)) {
-              reportError(i18n.t('editors.gui.errorGeneratingGui', { message: (error as Error).message }), { error });
-            }
-          }
-        };
+    async run(editor: Editor) {
+      if (hasPageContent(editor)) {
+        const confirmed = await globalConfirm({
+          title: i18n.t('editors.gui.autoGenerateTitle'),
+          description: i18n.t('editors.gui.autoGenerateReplace'),
+          confirmLabel: i18n.t('editors.gui.generateGui'),
+          variant: 'danger',
+        });
+        if (!confirmed) return;
       }
-
-      if (cancelBtn) {
-        cancelBtn.onmouseover = () => {
-          cancelBtn.style.backgroundColor = 'hsl(var(--muted))';
-        };
-        cancelBtn.onmouseout = () => {
-          cancelBtn.style.backgroundColor = 'transparent';
-        };
-        cancelBtn.onclick = () => {
-          modal.close();
-        };
-      }
-    }
+      await generatePagesFromClasses(editor);
+    },
   });
 }
 
-/** Thrown once the class diagram failed validation; its errors are already shown in a modal. */
+/** Whether generating would throw work away: an element or a personalized version on any page. */
+export const hasPageContent = (editor: Editor): boolean =>
+  editor.Pages.getAll().some(
+    (page) => page.getMainComponent().components().length > 0 || Boolean(page.get('besserPageVariants' as any)),
+  );
+
+async function generatePagesFromClasses(editor: Editor) {
+  try {
+    const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
+    track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'manual' });
+    toast.success(i18n.t('editors.gui.guiGeneratedSuccess'));
+  } catch (error) {
+    console.error('[Auto-Generate] Error:', error);
+    trackFailure('editor_action_failed', error, {
+      editor: 'gui',
+      action: 'generate_from_classes',
+      reason: generationFailureReason(error),
+    });
+    // An invalid class diagram already shows its errors in a dialog.
+    if (!(error instanceof ClassDiagramInvalidError)) {
+      reportError(i18n.t('editors.gui.errorGeneratingGui', { message: (error as Error).message }), { error });
+    }
+  }
+}
+
+/** Thrown once the class diagram failed validation; its errors are already shown in a dialog. */
 class ClassDiagramInvalidError extends Error {
   constructor() {
     super(i18n.t('editors.gui.qualityCheckFailed'));
@@ -1299,34 +1159,11 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
     throw new Error(describeNetworkError(result.failure));
   }
   if (!result.isValid) {
-    // Show errors in a custom modal
-    const modal = editor.Modal;
-    const errorList = (result.errors && result.errors.length > 0)
-      ? result.errors.map((e: string) => `<li style='margin-bottom:8px;'>${escapeHtml(e)}</li>`).join('')
-      : `<li>${i18n.t('editors.gui.unknownError')}</li>`;
-    const modalContent = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-        <h2 style="color:hsl(var(--destructive)); margin-bottom:1rem;">${i18n.t('editors.gui.qualityCheckFailed')}</h2>
-        <p style="font-size:1rem; color:inherit; margin-bottom:1rem;">
-          ${i18n.t('editors.gui.qualityCheckFailedMessage')}
-        </p>
-        <ul style="background:hsl(var(--destructive) / 0.08); border:1px solid hsl(var(--destructive) / 0.5); border-radius:6px; padding:1rem; color:hsl(var(--destructive)); font-size:1rem;">
-          ${errorList}
-        </ul>
-        <div style="display:flex; justify-content:flex-end; margin-top:1.5rem;">
-          <button id="modal-close-errors-btn" style="padding:0.5rem 1.2rem; background-color:hsl(var(--destructive)); color:hsl(var(--destructive-foreground)); border:none; border-radius:4px; font-size:1rem; cursor:pointer;">${i18n.t('common.close')}</button>
-        </div>
-      </div>
-    `;
-    modal.setTitle(i18n.t('editors.gui.classDiagramErrors'));
-    modal.setContent(modalContent);
-    modal.open();
-    setTimeout(() => {
-      const closeBtn = document.getElementById('modal-close-errors-btn');
-      if (closeBtn) {
-        closeBtn.onclick = () => modal.close();
-      }
-    }, 100);
+    const errors: string[] = result.errors?.length ? result.errors : [i18n.t('editors.gui.unknownError')];
+    void globalAlert({
+      title: i18n.t('editors.gui.qualityCheckFailed'),
+      description: [i18n.t('editors.gui.qualityCheckFailedMessage'), ...errors.map((e) => `\u2022 ${e}`)].join('\n\n'),
+    });
     throw new ClassDiagramInvalidError();
   }
 
@@ -1348,141 +1185,6 @@ export async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<n
 }
 
 // ============================================
-// SIDEBAR HOVER LABELS
-// ============================================
-
-/**
- * Add hover labels for GrapesJS sidebar buttons.
- */
-function setupSidebarButtonHoverLabels(editor: Editor) {
-  editor.on('load', () => {
-    const labelOverrides: Record<string, string> = {
-      'open-blocks': i18n.t('editors.gui.sidebarBlocks'),
-      'open-sm': i18n.t('editors.gui.sidebarStyles'),
-      'open-tm': i18n.t('editors.gui.sidebarTraits'),
-      'open-layers': i18n.t('editors.gui.sidebarLayers'),
-      'open-pages-tab': i18n.t('editors.gui.sidebarPages'),
-    };
-
-    const selector = '.gjs-pn-views .gjs-pn-btn, .gjs-pn-commands .gjs-pn-btn';
-    const measurementEl = createTooltipMeasurementElement();
-
-    const updatePlacement = (button: HTMLElement, label: string) => {
-      measurementEl.textContent = label;
-      const tooltipWidth = measurementEl.getBoundingClientRect().width;
-      const rect = button.getBoundingClientRect();
-      const rightSpace = window.innerWidth - rect.right;
-      const leftSpace = rect.left;
-      const prefersRight = rightSpace >= tooltipWidth + 12;
-      const prefersLeft = leftSpace >= tooltipWidth + 12;
-      const placement = prefersRight ? 'right' : prefersLeft ? 'left' : 'right';
-      button.setAttribute('data-tooltip-placement', placement);
-    };
-
-    document.querySelectorAll<HTMLElement>(selector).forEach((button) => {
-      const label = resolveSidebarButtonLabel(button, labelOverrides);
-      if (!label) return;
-
-      button.setAttribute('data-tooltip', label);
-      button.setAttribute('aria-label', label);
-      updatePlacement(button, label);
-
-      button.addEventListener('mouseenter', () => updatePlacement(button, label));
-      button.addEventListener('focus', () => updatePlacement(button, label));
-
-      if (button.getAttribute('title')) {
-        button.removeAttribute('title');
-      }
-    });
-
-    const handleResize = () => {
-      document.querySelectorAll<HTMLElement>(selector).forEach((button) => {
-        const label = button.getAttribute('data-tooltip');
-        if (!label) return;
-        updatePlacement(button, label);
-      });
-    };
-
-    window.addEventListener('resize', handleResize);
-    editor.on('destroy', () => {
-      window.removeEventListener('resize', handleResize);
-    });
-  });
-}
-
-// ============================================
-// PANEL AUTO-SELECTION
-// ============================================
-
-/**
- * Ensure Traits (Settings) panel opens when a component is selected.
- */
-function setupAutoOpenTraitsPanel(editor: Editor) {
-  const openTraitsPanel = () => {
-    const panels = editor.Panels;
-    const traitsButton = panels?.getButton?.('views', 'open-tm');
-    const stylesButton = panels?.getButton?.('views', 'open-sm');
-
-    if (stylesButton?.get('active')) {
-      stylesButton.set('active', false);
-    }
-    if (traitsButton && !traitsButton.get('active')) {
-      traitsButton.set('active', true);
-    }
-    editor.runCommand('open-tm');
-  };
-
-  editor.on('load', () => {
-    openTraitsPanel();
-  });
-
-  editor.on('component:selected', (component: any) => {
-    if (!component) return;
-    // Let GrapesJS finish its own selection logic before forcing traits open.
-    setTimeout(openTraitsPanel, 0);
-  });
-}
-
-function createTooltipMeasurementElement(): HTMLDivElement {
-  let measurementEl = document.getElementById('gjs-tooltip-measure') as HTMLDivElement | null;
-  if (measurementEl) return measurementEl;
-
-  measurementEl = document.createElement('div');
-  measurementEl.id = 'gjs-tooltip-measure';
-  measurementEl.style.position = 'fixed';
-  measurementEl.style.top = '-9999px';
-  measurementEl.style.left = '-9999px';
-  measurementEl.style.whiteSpace = 'nowrap';
-  measurementEl.style.fontSize = '11px';
-  measurementEl.style.lineHeight = '1';
-  measurementEl.style.padding = '6px 8px';
-  measurementEl.style.fontFamily = 'inherit';
-  measurementEl.style.fontWeight = '500';
-  measurementEl.style.visibility = 'hidden';
-  document.body.appendChild(measurementEl);
-  return measurementEl;
-}
-
-function resolveSidebarButtonLabel(
-  button: HTMLElement,
-  labelOverrides: Record<string, string>
-): string | null {
-  const existingLabel = button.getAttribute('data-tooltip')
-    || button.getAttribute('aria-label')
-    || button.getAttribute('title');
-  if (existingLabel) return existingLabel;
-
-  const id = button.getAttribute('id');
-  if (!id) return null;
-  if (labelOverrides[id]) return labelOverrides[id];
-
-  const cleaned = id.replace(/^open-/, '').replace(/-/g, ' ').trim();
-  if (!cleaned) return null;
-
-  return cleaned.replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-// ============================================
 // DATA BINDING
 // ============================================
 
@@ -1492,7 +1194,7 @@ function resolveSidebarButtonLabel(
 /**
  * Setup data binding traits for components
  */
-function setupDataBindingTraits(editor: Editor) {
+export function setupDataBindingTraits(editor: Editor) {
   const dataBindableTypes = ['text', 'input', 'select', 'textarea', 'default', 'list', 'data-list', 'table'];
 
   // Bindings are picked from the class diagram, never typed by hand: the
@@ -1535,9 +1237,10 @@ function setupDataBindingTraits(editor: Editor) {
       },
     ];
     defs.forEach((def) => {
+      // Update a field in place: removing it while the panel is open makes it disappear from the panel.
       const existing = traits.where({ name: def.name })[0];
-      if (existing) traits.remove(existing);
-      traits.add({ ...def, value: currentValue(component, def.name) });
+      if (existing) existing.set(def);
+      else traits.add({ ...def, value: currentValue(component, def.name) });
     });
   };
 

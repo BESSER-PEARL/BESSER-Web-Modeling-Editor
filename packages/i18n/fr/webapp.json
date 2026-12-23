@@ -2442,7 +2442,8 @@
     "storage": {
       "saveFailedFull": "Le stockage du navigateur est plein : vos modifications n'ont pas pu être enregistrées. Exportez vos projets et supprimez ceux dont vous n'avez plus besoin.",
       "nearlyFull": "Le stockage du navigateur est plein à {{percent}} %. Exportez vos projets et supprimez ceux dont vous n'avez plus besoin pour ne pas perdre de modifications.",
-      "oldEditorTabKept": "Une ancienne version de l'éditeur, ouverte dans un autre onglet, a tenté d'écraser des diagrammes qu'elle ne sait pas lire. Cet onglet a conservé vos diagrammes. Rechargez l'autre onglet de l'éditeur avant d'y travailler."
+      "oldEditorTabKept": "Une ancienne version de l'éditeur, ouverte dans un autre onglet, a tenté d'écraser des diagrammes qu'elle ne sait pas lire. Cet onglet a conservé vos diagrammes. Rechargez l'autre onglet de l'éditeur avant d'y travailler.",
+      "saveFailedImages": "Les images de vos pages remplissent le stockage du navigateur : vos modifications n'ont pas pu être enregistrées. Supprimez ou remplacez les images de la page « {{page}} »."
     },
     "byok": {
       "toast": {
@@ -2794,7 +2795,55 @@
     "gui": {
       "blocks": {
         "recordDetails": "Détails de la fiche",
-        "cardList": "Liste de cartes"
+        "cardList": "Liste de cartes",
+        "table": "Tableau",
+        "gui-form": "Formulaire",
+        "action-button": "Bouton",
+        "text": "Texte",
+        "text-basic": "Titre et texte",
+        "image": "Image",
+        "link": "Lien",
+        "agent-component": "Discussion avec un agent",
+        "section": "Section",
+        "card": "Carte",
+        "grid-2col": "2 colonnes",
+        "grid-3col": "3 colonnes",
+        "navbar": "Barre de menu",
+        "hero-section": "Grand en-tête",
+        "feature-grid": "Points forts",
+        "cta-banner": "Appel à l’action",
+        "notice": "Avis",
+        "divider": "Ligne de séparation",
+        "footer": "Pied de page",
+        "metric-card": "Chiffre clé",
+        "kpi-row": "Rangée de chiffres",
+        "line-chart": "Graphique en courbes",
+        "bar-chart": "Graphique en barres",
+        "pie-chart": "Graphique circulaire",
+        "radar-chart": "Graphique radar",
+        "radial-bar-chart": "Barres radiales",
+        "map": "Carte géographique",
+        "gui-input-text": "Champ de texte",
+        "gui-input-textarea": "Texte long",
+        "gui-input-number": "Nombre",
+        "gui-input-dropdown": "Liste déroulante",
+        "gui-input-date": "Date",
+        "gui-input-checkbox": "Case à cocher",
+        "gui-input-toggle": "Interrupteur",
+        "gui-input-radio": "Un choix parmi plusieurs",
+        "gui-input-checkbox-group": "Plusieurs cases",
+        "gui-input-multi-select": "Liste à choix multiple",
+        "gui-input-time": "Heure",
+        "gui-input-datetime": "Date et heure",
+        "gui-input-slider": "Curseur",
+        "gui-input-spinner": "Nombre avec pas",
+        "gui-input-rating": "Note en étoiles",
+        "gui-input-color": "Couleur",
+        "gui-input-file": "Envoi de fichier",
+        "gui-input-password": "Mot de passe",
+        "gui-alert": "Message",
+        "analytics-dashboard": "Page d’analyse",
+        "kpi-dashboard": "Page de chiffres clés"
       },
       "traits": {
         "agent": "Agent",
@@ -3095,7 +3144,8 @@
         "selectAgent": "Sélectionnez un agent pour commencer à discuter…",
         "typeMessage": "Saisissez un message…",
         "selectAgentFirst": "Sélectionnez d'abord un agent",
-        "send": "Envoyer"
+        "send": "Envoyer",
+        "noAgent": "Ce projet n'a pas encore d'agent. Créez-en un dans l'éditeur Agent."
       },
       "utils": {
         "selectPage": "-- Sélectionner une page --",
@@ -3104,9 +3154,10 @@
       },
       "styleManager": {
         "position": "Position",
-        "dimension": "Dimension",
-        "typography": "Typographie",
-        "decorations": "Décorations"
+        "dimension": "Taille et espacement",
+        "typography": "Texte",
+        "decorations": "Arrière-plan et bordure",
+        "layout": "Disposition"
       },
       "guiGeneratedFromClass": "Interface graphique générée avec succès à partir du diagramme de classes.",
       "unknownError": "Erreur inconnue",
@@ -3119,24 +3170,13 @@
       "exportTemplate": "Exporter le modèle",
       "downloadJson": "Télécharger JSON",
       "projectJson": "JSON du projet",
-      "clearCanvasTitle": "Effacer le canevas",
-      "clearCanvasDescription": "Êtes-vous sûr de vouloir effacer tout le canevas ? Cette action est irréversible.",
-      "clearCanvasConfirm": "Effacer",
       "autoGenerateTitle": "Générer automatiquement l'interface à partir du diagramme de classes",
-      "autoGenerateIntro": "Cela effacera votre interface actuelle et en générera une nouvelle à partir de votre diagramme de classes.",
-      "autoGenerateCreatedTitle": "Créé automatiquement :",
-      "autoGenerateItemNav": "Panneau de navigation avec des liens vers chaque classe",
-      "autoGenerateItemPage": "Une page pour chaque classe avec un tableau de données",
-      "autoGenerateItemMethods": "Boutons de méthode pour les classes ayant des méthodes",
-      "autoGenerateCannotUndo": "Cette action est irréversible",
-      "autoGenerateConfirmQuestion": "Êtes-vous sûr de vouloir continuer ?",
       "generateGui": "Générer l'interface",
       "guiGeneratedSuccess": "Interface graphique générée avec succès ! Pages, tableaux et boutons de méthode créés pour toutes les classes.",
       "noActiveProject": "Aucun projet actif trouvé.",
       "noClassDiagramFound": "Aucun diagramme de classes trouvé. Veuillez d'abord créer un diagramme de classes.",
       "qualityCheckFailed": "Échec du contrôle qualité du diagramme de classes",
       "qualityCheckFailedMessage": "Des erreurs ont été détectées dans votre diagramme de classes. Veuillez les corriger avant de générer l'interface.",
-      "classDiagramErrors": "Erreurs du diagramme de classes",
       "noClassesFound": "Aucune classe trouvée dans le diagramme de classes. Veuillez d'abord créer un diagramme de classes.",
       "sidebarBlocks": "Blocs",
       "sidebarStyles": "Styles",
@@ -3149,9 +3189,6 @@
       "traitDisplayFieldPlaceholder": "Champ à afficher",
       "traitValueField": "Champ de valeur",
       "traitValueFieldPlaceholder": "Champ pour la valeur",
-      "importTemplate": "Importer un modèle",
-      "importButton": "Importer",
-      "importTemplateLabel": "Collez ici votre HTML/CSS et cliquez sur Importer",
       "formTraits": {
         "actionUrl": "URL d'action",
         "targetEntity": "Entité cible",
@@ -3264,7 +3301,71 @@
           "timeout": "La génération audio a expiré. Réessayez avec un bloc de texte plus court.",
           "canceled": "Aperçu annulé"
         }
-      }
+      },
+      "toolbar": {
+        "desktop": "Taille ordinateur",
+        "tablet": "Taille tablette",
+        "phone": "Taille téléphone",
+        "outlines": "Afficher les contours",
+        "preview": "Aperçu",
+        "exitPreview": "Quitter l'aperçu",
+        "fullscreen": "Plein écran",
+        "code": "Afficher le HTML",
+        "undo": "Annuler",
+        "redo": "Rétablir",
+        "emptyPage": "Vider cette page",
+        "selectParent": "Sélectionner l'élément parent",
+        "move": "Glisser pour déplacer",
+        "duplicate": "Dupliquer",
+        "delete": "Supprimer"
+      },
+      "emptyPageTitle": "Vider la page « {{page}} » ?",
+      "emptyPageDescription": "Tout le contenu de cette page est supprimé. Vos autres pages, couleurs et styles restent. Vous pouvez annuler cette action.",
+      "autoGenerateReplace": "Toutes les pages actuelles sont supprimées, puis un menu et une page par classe sont créés, avec un tableau de ses enregistrements et des boutons pour ses méthodes.\n\nCette action est irréversible.",
+      "images": {
+        "tooLarge": "« {{name}} » est trop volumineuse pour le projet. Choisissez une image plus petite.",
+        "unreadable": "« {{name}} » n’a pas pu être lue comme image."
+      },
+      "blockGroups": {
+        "basic": "Éléments de base",
+        "layout": "Mise en page",
+        "charts": "Graphiques et chiffres",
+        "fields": "Champs de formulaire",
+        "templates": "Pages prêtes à l’emploi"
+      },
+      "theme": {
+        "title": "Thème",
+        "intro": "Couleurs, police et coins de toutes les pages. Une couleur donnée à un seul élément reste.",
+        "presets": "Thèmes prêts à l’emploi",
+        "presetNames": {
+          "blue": "Bleu",
+          "forest": "Forêt",
+          "plum": "Prune",
+          "clay": "Argile",
+          "night": "Nuit"
+        },
+        "primary": "Couleur principale",
+        "background": "Arrière-plan",
+        "font": "Police",
+        "fontOfProject": "Police de ce projet",
+        "fonts": {
+          "inter": "Inter",
+          "fraunces": "Inter, titres en Fraunces",
+          "system": "Police de l'appareil",
+          "arial": "Arial",
+          "georgia": "Georgia",
+          "mono": "Machine à écrire"
+        },
+        "corners": "Coins",
+        "cornerNames": {
+          "square": "Droits",
+          "small": "Légèrement arrondis",
+          "medium": "Arrondis",
+          "large": "Très arrondis"
+        }
+      },
+      "selectForSettings": "Sélectionnez un élément de la page pour le régler.",
+      "selectToStyle": "Sélectionnez un élément de la page pour changer son apparence."
     },
     "loadingGuiEditor": "Chargement de l'éditeur GUI…",
     "loadingQuantumEditor": "Chargement de l'éditeur quantique…",
