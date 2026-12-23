@@ -109,7 +109,7 @@ export function newSeries(series: SeriesItem[], colors: string[]): SeriesItem {
   };
 }
 
-const SERIES_COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#F39C12', '#4CAF50', '#8884d8', '#3498db'];
+const SERIES_COLORS = ['#3498db', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#4CAF50', '#8884d8', '#F39C12'];
 
 const PERIODS = ['day', 'week', 'month', 'year'];
 

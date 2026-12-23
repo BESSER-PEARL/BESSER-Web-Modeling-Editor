@@ -239,8 +239,11 @@ describe('a metric card', () => {
   it('offers the currency of the app where an amount is shown', () => {
     const card = add('metric-card');
     expect(card.getTrait('currency')).toBeFalsy();
+    const redrawn = vi.fn();
+    editor.on('component:toggled', () => redrawn());
     card.set('format', 'currency');
     expect(card.getTrait('currency')).toBeTruthy();
+    expect(redrawn).toHaveBeenCalledTimes(1);
     const select = panel(card, 'currency').el.querySelector('select')!;
     expect(select.value).toBe('USD');
     select.value = 'EUR';

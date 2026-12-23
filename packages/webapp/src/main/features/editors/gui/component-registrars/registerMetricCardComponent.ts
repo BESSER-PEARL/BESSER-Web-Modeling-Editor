@@ -137,7 +137,10 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
           } else if (this.get('format') !== 'currency' && shown) traits.remove(shown);
         };
         updateCurrencyTrait();
-        this.on('change:format', updateCurrencyTrait);
+        this.on('change:format', () => {
+          updateCurrencyTrait();
+          this.em.trigger('component:toggled'); // redraws the settings
+        });
 
         // On init, if a class is already selected, set the options
         const selectedClass = this.get('attributes')?.['data-source'];
