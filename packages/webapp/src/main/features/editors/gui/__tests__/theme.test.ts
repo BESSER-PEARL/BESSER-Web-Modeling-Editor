@@ -1,8 +1,10 @@
 /** The Theme panel changes one `:root` rule; every page, the default screens and older projects follow it. */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import grapesjs, { type Editor } from 'grapesjs';
 import { DS_BASELINE_CSS } from '../designSystem';
 import { DEFAULT_SCREENS_CSS } from '../defaultScreens';
+import { registerAgentComponent } from '../component-registrars/registerAgentComponent';
+import { registerLayoutComponents } from '../component-registrars/registerLayoutComponents';
 import formerStyles from './former_project_styles.json';
 import {
   DEFAULT_TOKENS, THEME_PRESETS, applyTheme, contrast, readTheme, shownTheme, tokensForBackground, tokensForPrimary,
@@ -205,7 +207,34 @@ describe('colours picked by hand stay readable', () => {
 
   it.each(THEME_PRESETS)('preset $id', ({ tokens }) => {
     expect(contrast(tokens['--ds-primary'], tokens['--ds-on-primary'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokens['--ds-secondary'], tokens['--ds-on-secondary'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(tokens['--ds-background'], tokens['--ds-text'])).toBeGreaterThanOrEqual(7);
     expect(contrast(tokens['--ds-surface'], tokens['--ds-muted'])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// On the Night theme the chat with an agent was a white box, and so was a card with a header and a footer.
+describe('parts with colours of their own', () => {
+  /** Colours outside a `var(--ds-…, today's colour)`; shadows keep theirs. */
+  const fixedColors = (css: string) => css.replace(/var\([^)]*\)/g, '').match(/#[0-9a-f]{3,6}\b|rgb\([^)]*\)/gi) ?? [];
+
+  it('a card takes them from the theme', () => {
+    const ed = editorWith('');
+    registerLayoutComponents(ed);
+    ed.setComponents([{ type: 'card-component' }] as any);
+    const css: string[] = ed.Css.getAll().map((rule: any) => JSON.stringify({ ...rule.getStyle(), 'box-shadow': '' }));
+    expect(css.length).toBeGreaterThan(2);
+    expect(fixedColors(css.join())).toEqual([]);
+  });
+
+  it('the chat with an agent takes them from the theme', async () => {
+    const ed = editorWith('');
+    registerAgentComponent(ed);
+    const view = ed.Components.getType('agent-component')!.view.prototype;
+    const el = document.createElement('div');
+    const model = { get: () => ({ 'agent-name': 'Helper', 'agent-title': 'Helper' }) };
+    view.onRender.call({}, { el, model });
+    await vi.waitFor(() => expect(el.textContent).toContain('Helper'));
+    expect(fixedColors(el.innerHTML)).toEqual([]);
   });
 });

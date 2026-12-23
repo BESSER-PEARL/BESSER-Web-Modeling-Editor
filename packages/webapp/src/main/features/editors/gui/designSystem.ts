@@ -21,12 +21,13 @@ import type { CssRuleJSON, Editor } from 'grapesjs';
 
 export const DS_BASELINE_CSS = `
 * { box-sizing: border-box; }
-:root { --ds-primary: #2563eb; --ds-on-primary: #ffffff; --ds-secondary: #475569; --ds-accent: #0ea5e9; --ds-surface: #ffffff; --ds-background: #f8fafc; --ds-text: #0f172a; --ds-muted: #64748b; --ds-border: #e2e8f0; --ds-radius: 8px; --ds-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); --ds-space-md: 1rem; --ds-space-lg: 1.5rem; --ds-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --ds-font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+:root { --ds-primary: #2563eb; --ds-on-primary: #ffffff; --ds-secondary: #475569; --ds-on-secondary: #ffffff; --ds-accent: #0ea5e9; --ds-surface: #ffffff; --ds-background: #f8fafc; --ds-text: #0f172a; --ds-muted: #64748b; --ds-border: #e2e8f0; --ds-radius: 8px; --ds-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); --ds-space-md: 1rem; --ds-space-lg: 1.5rem; --ds-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --ds-font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
 .ds-page { margin: 0; background-color: var(--ds-background); color: var(--ds-text); font-family: var(--ds-font); font-size: 1rem; font-weight: 400; line-height: 1.6; min-height: 100vh; }
 .ds-container { max-width: 1200px; margin: 0 auto; padding-left: 1rem; padding-right: 1rem; width: 100%; }
 .ds-section { padding-top: 4rem; padding-bottom: 4rem; padding-left: 1rem; padding-right: 1rem; }
 .assistant-main > .ds-section { padding-top: 1.5rem; padding-bottom: 1.5rem; }
 .ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem; padding-left: 1rem; padding-right: 1rem; background-color: var(--ds-surface); border-bottom: 1px solid var(--ds-border); }
+.ds-nav a:not(.ds-btn)[aria-current="page"] { color: var(--ds-primary); font-weight: 600; }
 .ds-hero { background: linear-gradient(135deg, var(--ds-primary) 0%, var(--ds-accent) 100%); color: var(--ds-on-primary); padding-top: 4rem; padding-bottom: 4rem; padding-left: 1rem; padding-right: 1rem; text-align: left; }
 .ds-hero .ds-heading { color: var(--ds-on-primary); }
 .ds-heading { margin: 0 0 0.5rem 0; font-family: var(--ds-font-heading); font-size: 1.875rem; font-weight: 650; line-height: 1.15; letter-spacing: -0.02em; color: var(--ds-text); }
@@ -56,7 +57,8 @@ export const DS_BASELINE_CSS = `
 .ds-label { font-size: 0.875rem; font-weight: 600; color: var(--ds-text); }
 .ds-input { width: 100%; padding: 0.5rem 0.75rem; background-color: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius); color: var(--ds-text); font-family: var(--ds-font); font-size: 1rem; }
 .ds-input:focus { outline: none; border-color: var(--ds-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-primary) 15%, transparent); }
-.ds-footer { background-color: var(--ds-secondary); color: #ffffff; padding: 2.5rem 1rem; font-size: 0.875rem; }
+.ds-footer { background-color: var(--ds-secondary); color: var(--ds-on-secondary); padding: 2.5rem 1rem; font-size: 0.875rem; }
+.ds-footer a:not([class]) { color: inherit; }
 `;
 
 /**

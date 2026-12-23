@@ -2,7 +2,7 @@
  * The look of the whole app: the `--ds-*` variables of the project's `:root` rule. Default screens, palette blocks,
  * widgets and agent-made pages read them, on the canvas and in the generated app's design.css.
  */
-import type { CssRule, Editor } from 'grapesjs';
+import type { Component, CssRule, Editor } from 'grapesjs';
 
 const INTER = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const FRAUNCES = "'Fraunces', Georgia, Cambria, 'Times New Roman', Times, serif";
@@ -12,6 +12,7 @@ export const DEFAULT_TOKENS = {
   '--ds-primary': '#2563eb',
   '--ds-on-primary': '#ffffff',
   '--ds-secondary': '#475569',
+  '--ds-on-secondary': '#ffffff',
   '--ds-accent': '#0ea5e9',
   '--ds-surface': '#ffffff',
   '--ds-background': '#f8fafc',
@@ -31,32 +32,32 @@ export const THEME_PRESETS: { id: 'blue' | 'forest' | 'plum' | 'clay' | 'night';
   {
     id: 'forest',
     tokens: {
-      '--ds-primary': '#1f6b47', '--ds-on-primary': '#ffffff', '--ds-secondary': '#22382d', '--ds-accent': '#0f766e',
-      '--ds-surface': '#ffffff', '--ds-background': '#f4f7f4', '--ds-text': '#17251d', '--ds-muted': '#56685d',
+      '--ds-primary': '#1f6b47', '--ds-on-primary': '#ffffff', '--ds-secondary': '#22382d', '--ds-on-secondary': '#ffffff',
+      '--ds-accent': '#0f766e', '--ds-surface': '#ffffff', '--ds-background': '#f4f7f4', '--ds-text': '#17251d', '--ds-muted': '#56685d',
       '--ds-border': '#d8e2db', '--ds-radius': '4px', '--ds-font': INTER, '--ds-font-heading': INTER,
     },
   },
   {
     id: 'plum',
     tokens: {
-      '--ds-primary': '#7c3aed', '--ds-on-primary': '#ffffff', '--ds-secondary': '#3b2a63', '--ds-accent': '#be185d',
-      '--ds-surface': '#ffffff', '--ds-background': '#faf8ff', '--ds-text': '#1e1433', '--ds-muted': '#6a6180',
+      '--ds-primary': '#7c3aed', '--ds-on-primary': '#ffffff', '--ds-secondary': '#3b2a63', '--ds-on-secondary': '#ffffff',
+      '--ds-accent': '#be185d', '--ds-surface': '#ffffff', '--ds-background': '#faf8ff', '--ds-text': '#1e1433', '--ds-muted': '#6a6180',
       '--ds-border': '#e6e0f4', '--ds-radius': '16px', '--ds-font': INTER, '--ds-font-heading': INTER,
     },
   },
   {
     id: 'clay',
     tokens: {
-      '--ds-primary': '#a8432a', '--ds-on-primary': '#ffffff', '--ds-secondary': '#4a342a', '--ds-accent': '#9a5b0b',
-      '--ds-surface': '#fffdfa', '--ds-background': '#faf5ee', '--ds-text': '#2b1d16', '--ds-muted': '#75614f',
+      '--ds-primary': '#a8432a', '--ds-on-primary': '#ffffff', '--ds-secondary': '#4a342a', '--ds-on-secondary': '#ffffff',
+      '--ds-accent': '#9a5b0b', '--ds-surface': '#fffdfa', '--ds-background': '#faf5ee', '--ds-text': '#2b1d16', '--ds-muted': '#75614f',
       '--ds-border': '#e8dccd', '--ds-radius': '4px', '--ds-font': INTER, '--ds-font-heading': FRAUNCES,
     },
   },
   {
     id: 'night',
     tokens: {
-      '--ds-primary': '#7cb0ff', '--ds-on-primary': '#0f172a', '--ds-secondary': '#0a0f19', '--ds-accent': '#5eead4',
-      '--ds-surface': '#1a2333', '--ds-background': '#101624', '--ds-text': '#e8edf6', '--ds-muted': '#a3b0c6',
+      '--ds-primary': '#7cb0ff', '--ds-on-primary': '#0f172a', '--ds-secondary': '#0a0f19', '--ds-on-secondary': '#ffffff',
+      '--ds-accent': '#5eead4', '--ds-surface': '#1a2333', '--ds-background': '#101624', '--ds-text': '#e8edf6', '--ds-muted': '#a3b0c6',
       '--ds-border': '#324059', '--ds-radius': '8px', '--ds-font': INTER, '--ds-font-heading': INTER,
     },
   },
@@ -245,8 +246,8 @@ function themedElements(editor: Editor): Set<string> {
   editor.Pages.getAll().forEach((page) => {
     const wrapper = page.getMainComponent();
     ids.add(`#${wrapper.getId()}`);
-    wrapper.components().forEach((part) => {
-      if (part.getClasses().includes('assistant-nav-header')) part.onAll((inner) => ids.add(`#${inner.getId()}`));
+    wrapper.components().forEach((part: Component) => {
+      if (part.getClasses().includes('assistant-nav-header')) part.onAll((inner: Component) => ids.add(`#${inner.getId()}`));
     });
   });
   return ids;
