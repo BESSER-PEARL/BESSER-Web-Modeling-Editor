@@ -207,7 +207,7 @@ export const setText = (component: Component | undefined, text: string): void =>
 };
 
 function showLabel(component: Component, { name }: InputBlock): void {
-  const field = component.get('field-name') as string;
+  const field = fieldOf(component)?.label ?? (component.get('field-name') as string);
   setText(partsOf(component, 'label')[0], component.get(LABEL) || (field ? readableLabel(field) : name));
 }
 

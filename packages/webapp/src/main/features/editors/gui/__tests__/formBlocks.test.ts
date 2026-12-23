@@ -169,8 +169,8 @@ describe('a form and its class', () => {
         [['Enrollment', 'enrollments', '*'], ['Teacher', 'teacher', '1']]]);
 
     expect(getFormFields('Enrollment').filter(({ isEnd }) => isEnd)).toMatchObject([
-      { name: 'students', type: 'Student', isMany: false, isRequired: true, isUsual: true },
-      { name: 'courses', type: 'Course', isMany: false, isRequired: true, isUsual: true },
+      { name: 'students', label: 'Student', type: 'Student', isMany: false, isRequired: true, isUsual: true },
+      { name: 'courses', label: 'Course', type: 'Course', isMany: false, isRequired: true, isUsual: true },
       { name: 'teacher', type: 'Teacher', isMany: false, isRequired: true, isUsual: true },
     ]);
   });

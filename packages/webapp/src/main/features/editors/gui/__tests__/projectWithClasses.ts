@@ -8,9 +8,9 @@ export interface ClassSpec {
   abstract?: boolean;
   extends?: string;
 }
-/** [class, role, multiplicity] of both ends, and the class that describes the link or the line's own type. */
+/** [class, role, multiplicity] of both ends, and the class that describes the link, the line's own type or an end that is not navigable. */
 export type AssociationSpec = [
-  source: [string, string, string], target: [string, string, string], extra?: { linkClass?: string; type?: string }];
+  source: [string, string, string], target: [string, string, string], extra?: { linkClass?: string; type?: string; hidden?: string }];
 
 /** Makes a project with these classes the current one. A class has its name as id, an attribute `Class.name`. */
 export function setProjectWithClasses(
@@ -36,7 +36,8 @@ export function setProjectWithClasses(
     ...associations.flatMap(([source, target, extra], index) => [
       {
         id: `edge-${index}`, type: extra?.type ?? 'ClassBidirectional', source: source[0], target: target[0],
-        data: { sourceRole: source[1], sourceMultiplicity: source[2], targetRole: target[1], targetMultiplicity: target[2], points: [] },
+        data: { sourceRole: source[1], sourceMultiplicity: source[2], targetRole: target[1], targetMultiplicity: target[2], points: [],
+          ...(extra?.hidden && { sourceNavigable: source[1] !== extra.hidden, targetNavigable: target[1] !== extra.hidden }) },
       },
       ...(extra?.linkClass
         ? [{ id: `link-${index}`, type: 'ClassLinkRel', source: `edge-${index}`, target: extra.linkClass, data: { points: [] } }]
