@@ -806,7 +806,7 @@ export function useModelInjection({
             break;
         }
 
-        if (newModel && !applied && command.action === 'modify_model' && targetDiagramType === 'AgentDiagram') {
+        if (newModel && currentModel && command.action === 'modify_model' && targetDiagramType === 'AgentDiagram') {
           const { dropTransitionsOfRemovedIntents } = await import('../services/shared/removedIntentTransitions');
           const { model, dropped } = dropTransitionsOfRemovedIntents(currentModel, newModel);
           newModel = model;

@@ -102,4 +102,9 @@ describe('chat edits of an intent that transitions use', () => {
     expect(edgeIds(result)).toEqual([]);
     expect(toast.warning).not.toHaveBeenCalled();
   });
+
+  it('an edit of a diagram that has no model yet still applies', async () => {
+    const result = await applyBatch(undefined, [{ action: 'add_state', target: { stateName: 'idle' }, changes: {} }]);
+    expect(result.nodes).toHaveLength(1);
+  });
 });
