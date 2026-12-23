@@ -68,10 +68,11 @@ parts are merged, and the result dialog says so. When the same lines changed on
 both sides, nothing is overwritten and the app is not redeployed: your deploy is
 put on its own branch, and the dialog offers to open a pull request to merge it.
 
-The editor remembers your last deploy in this browser. Deploying from another
-browser, or for the first time since this was added, it cannot tell your
-colleagues' edits from its own older code, so a deploy that would replace a file
-goes to its own branch as well.
+This works from any browser: when the editor does not remember your last deploy,
+it finds it in the repository. If that deploy was made before BESSER 8.11, the
+editor cannot tell your colleagues' edits from its own older code, so a deploy
+that would replace a file goes to its own branch as well. So does one that would
+replace a file a colleague wrote and BESSER did not.
 
 The repository's own ``README.md``, ``.gitignore`` and ``.dockerignore`` are
 always kept.
