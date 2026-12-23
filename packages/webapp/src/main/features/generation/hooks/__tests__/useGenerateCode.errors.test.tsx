@@ -5,6 +5,7 @@
  */
 import { act, renderHook } from '@testing-library/react';
 import { toast } from 'react-toastify';
+import type { UMLModel } from '@besser/wme';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useGenerateCode } from '../useGenerateCode';
@@ -24,15 +25,16 @@ vi.mock('../../../../shared/services/githubStarPrompt', () => ({ promptForGitHub
 
 /** Render the hook first (outside `act`), then return a call that starts a web-app generation. */
 const renderGenerate = () => {
+  const project = createDefaultProject('P', '', '');
   const { result } = renderHook(() => useGenerateCode());
-  return (): Promise<GenerationResult> => result.current(null, 'web_app', 'Web App', {});
+  return (generatorType = 'web_app'): Promise<GenerationResult> => result.current(null, generatorType, 'Web App', {}, undefined, project.diagrams.ClassDiagram[0].model as UMLModel);
 };
 
-const generate = async (): Promise<GenerationResult> => {
+const generate = async (generatorType?: string): Promise<GenerationResult> => {
   const start = renderGenerate();
   let outcome: GenerationResult | undefined;
   await act(async () => {
-    outcome = await start();
+    outcome = await start(generatorType);
   });
   return outcome!;
 };
@@ -95,6 +97,14 @@ describe('useGenerateCode failures', () => {
     const outcome = await generate();
     expect(outcome).toEqual({ ok: false, error: expect.stringMatching(message), cause: expect.any(ApiError) });
     expect(vi.mocked(toast.error).mock.calls).toEqual([[expect.stringMatching(message)]]);
+  });
+
+  it.each(['python', 'sql', 'django'])('does not speak of AI when %s, which uses none, is refused for too many requests', async (generatorType) => {
+    vi.stubGlobal('fetch', errorResponse(429, { detail: 'Rate limit exceeded.' }));
+    expect(await generate(generatorType)).toMatchObject({ ok: false, cause: expect.objectContaining({ status: 429 }) });
+    const [[content], ...others] = vi.mocked(toast.error).mock.calls;
+    expect(content).toMatchObject({ props: { message: 'There are too many requests right now. Wait a minute, then try again.' } });
+    expect(others).toEqual([]);
   });
 
   it('says the GitHub session expired when the backend refuses it, once also for a traced generation', async () => {
