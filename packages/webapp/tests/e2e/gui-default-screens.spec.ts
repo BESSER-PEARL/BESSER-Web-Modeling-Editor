@@ -179,6 +179,7 @@ test.describe('Default screens of the GUI editor', () => {
       }));
     });
     await expect(header).toHaveText('Shop');
+    await project(); // saves it: the editor does so by itself only from two seconds after it opened
     await workspaceSidebar(page).getByRole('button', { name: /settings/i }).click();
     const setting = page.locator('#settings-name');
     await setting.fill('');
