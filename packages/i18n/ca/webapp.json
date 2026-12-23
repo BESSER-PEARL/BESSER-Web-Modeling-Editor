@@ -3967,7 +3967,7 @@
       "importedFromBpmnXml": "Importat des de BPMN 2.0 XML"
     },
     "update": {
-      "confirmTitle": "Voleu actualitzar «{{title}}»?",
+      "confirmTitle": "Voleu actualitzar «{{title}}» ({{type}})?",
       "confirmDescription": "«{{title}}» té el mateix nom que {{file}}. En actualitzar-lo, el contingut se substitueix pel del fitxer i es conserva la disposició dels elements que coincideixen. Aquesta acció no es pot desfer. També podeu afegir el fitxer com a diagrama nou i deixar «{{title}}» sense canvis.",
       "confirm": "Actualitza el diagrama",
       "addNew": "Afegeix com a diagrama nou",

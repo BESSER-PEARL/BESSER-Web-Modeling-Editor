@@ -150,6 +150,12 @@ diagram has or several share, an empty diagram, or another diagram type.
 **Import Project** always creates a new project, with a new layout for these
 three diagram types.
 
+.. note::
+
+   The backend currently reads an exported state machine file as an **agent**
+   diagram, so for now it is added as a new agent tab. The dialog names the type
+   of the diagram it would update.
+
 Diagram tabs
 ------------
 

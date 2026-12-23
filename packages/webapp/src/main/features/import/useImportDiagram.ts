@@ -186,7 +186,7 @@ export const useImportDiagramToProject = () => {
         const existing = isBumlFile(file) ? findDiagramToUpdate(currentProject, diagramType, diagram.title) : undefined;
         if (existing) {
           const projectId = currentProject.id;
-          if (await confirmDiagramUpdate(existing, file.name)) {
+          if (await confirmDiagramUpdate(existing, diagramType, file.name)) {
             // Converted again, now with the diagram as it is stored after the dialog.
             failureReason = 'request';
             const target = findStoredDiagram(projectId, diagramType, existing.id)?.diagram;

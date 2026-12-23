@@ -44,10 +44,17 @@ export function findDiagramToUpdate(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-/** Ask whether the file updates `diagram` (true) or is added next to it as a new diagram (false, also on Escape). */
-export const confirmDiagramUpdate = (diagram: ProjectDiagram, fileName: string): Promise<boolean> =>
+/**
+ * Ask whether the file updates `diagram` (true) or is added next to it as a new diagram (false, also on Escape).
+ * The dialog names the type: diagrams of two types can share a title, and the backend decides which type a file is.
+ */
+export const confirmDiagramUpdate = (
+  diagram: ProjectDiagram,
+  diagramType: SupportedDiagramType,
+  fileName: string,
+): Promise<boolean> =>
   globalConfirm({
-    title: i18n.t('import.update.confirmTitle', { title: diagram.title }),
+    title: i18n.t('import.update.confirmTitle', { title: diagram.title, type: i18n.t(`diagramTypes.${diagramType}`) }),
     description: i18n.t('import.update.confirmDescription', { title: diagram.title, file: fileName }),
     confirmLabel: i18n.t('import.update.confirm'),
     cancelLabel: i18n.t('import.update.addNew'),

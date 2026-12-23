@@ -85,7 +85,7 @@ describe('importing a B-UML file named after a diagram of the project', () => {
 
     const result = await importFile();
 
-    expect(vi.mocked(globalConfirm).mock.calls[0][0].title).toBe('Update "Library"?');
+    expect(vi.mocked(globalConfirm).mock.calls[0][0].title).toBe('Update "Library" (Class Diagram)?');
     expect(sent()).toEqual([undefined, modelOf('ClassDiagram', 'old', 700)]);
     const { diagrams, currentDiagramIndices } = stored();
     expect(diagrams.ClassDiagram.map(({ id }) => id)).toEqual(['id-Other', 'id-Library']);
@@ -142,6 +142,8 @@ describe('importing a B-UML file named after a diagram of the project', () => {
     vi.mocked(globalConfirm).mockResolvedValue(true);
 
     await importFile();
+
+    expect(vi.mocked(globalConfirm).mock.calls[0][0].title).toBe('Update "Library" (Agent Diagram)?');
 
     expect(stored().diagrams.AgentDiagram[0].config).toEqual({ default_llm_name: 'new', agentPlatform: 'telegram' });
   });

@@ -3967,7 +3967,7 @@
       "importedFromBpmnXml": "Importé depuis BPMN 2.0 XML"
     },
     "update": {
-      "confirmTitle": "Mettre à jour « {{title}} » ?",
+      "confirmTitle": "Mettre à jour « {{title}} » ({{type}}) ?",
       "confirmDescription": "« {{title}} » porte le même nom que {{file}}. La mise à jour remplace son contenu par celui du fichier et conserve la disposition des éléments qui correspondent. Cette action est irréversible. Vous pouvez aussi ajouter le fichier comme nouveau diagramme et laisser « {{title}} » inchangé.",
       "confirm": "Mettre à jour le diagramme",
       "addNew": "Ajouter comme nouveau diagramme",

@@ -3967,7 +3967,7 @@
       "importedFromBpmnXml": "Aus BPMN 2.0 XML importéiert"
     },
     "update": {
-      "confirmTitle": "\"{{title}}\" aktualiséieren?",
+      "confirmTitle": "\"{{title}}\" ({{type}}) aktualiséieren?",
       "confirmDescription": "\"{{title}}\" huet deeselwechte Numm wéi {{file}}. Beim Aktualiséiere gëtt den Inhalt duerch de Fichier ersat; de Layout vun den Elementer, déi iwwereneestëmmen, bleift erhalen. Dat kann net réckgängeg gemaach ginn. Dir kënnt de Fichier och als neien Diagramm derbäisetzen an \"{{title}}\" onverännert loossen.",
       "confirm": "Diagramm aktualiséieren",
       "addNew": "Als neien Diagramm derbäisetzen",

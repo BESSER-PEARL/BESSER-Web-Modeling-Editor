@@ -3976,7 +3976,7 @@
       "moreWarnings": "…and {{count}} more"
     },
     "update": {
-      "confirmTitle": "Update \"{{title}}\"?",
+      "confirmTitle": "Update \"{{title}}\" ({{type}})?",
       "confirmDescription": "\"{{title}}\" has the same name as {{file}}. Updating it replaces its content with the file and keeps the layout of the elements that match. This cannot be undone. You can also add the file as a new diagram and leave \"{{title}}\" unchanged.",
       "confirm": "Update diagram",
       "addNew": "Add as new diagram",
