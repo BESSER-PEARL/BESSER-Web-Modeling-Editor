@@ -142,3 +142,46 @@ it("keeps the default value when the type field is left without a change", () =>
   fireEvent.blur(input)
   expect(data().attributes[0].defaultValue).toBe("x")
 })
+
+describe("default value typed in the name field", () => {
+  const typeName = (...texts: string[]) => {
+    const input = screen.getByRole("textbox", { name: "Attribute name" })
+    for (const text of texts) fireEvent.change(input, { target: { value: text } })
+    fireEvent.blur(input)
+  }
+
+  it("is stored", () => {
+    const { data } = renderBook("str")
+    typeName("genre = a", "genre = ab")
+    expect(data().attributes[0].defaultValue).toBe("ab")
+  })
+
+  // Only text after "=" was patched, so the last fragment stayed as the default.
+  it("gives the earlier default back when it is removed again", () => {
+    const { data } = renderBook("str")
+    typeName("genre = ab", "genre = a", "genre = ", "genre")
+    expect(data().attributes[0].defaultValue).toBe("x")
+  })
+
+  it("leaves no default on an attribute that had none", () => {
+    const { store, data } = renderBook("int")
+    act(() =>
+      store.getState().setNodes((nodes) =>
+        nodes.map((n) =>
+          n.id === "Book"
+            ? { ...n, data: { ...n.data, attributes: [{ id: "a1", name: "copies", attributeType: "int" }] } }
+            : n
+        )
+      )
+    )
+    typeName("copies: int = 3", "copies: int = ", "copies: int")
+    expect(data().attributes[0].defaultValue).toBeUndefined()
+  })
+
+  it("belongs to one edit: removing the text of an earlier one changes nothing", () => {
+    const { data } = renderBook("str")
+    typeName("genre = ab")
+    typeName("genres")
+    expect(data().attributes[0]).toMatchObject({ name: "genres", defaultValue: "ab" })
+  })
+})
