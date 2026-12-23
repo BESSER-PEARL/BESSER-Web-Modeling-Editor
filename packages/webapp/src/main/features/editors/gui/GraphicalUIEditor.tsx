@@ -20,7 +20,7 @@ import { validateDiagram } from '../../../shared/services/validation/validateDia
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
-import { mergeGuiEdit, sameGuiPart } from '../../../shared/utils/guiAssistantEdit';
+import { mergeGuiEdit, pageToShow, sameGuiPart } from '../../../shared/utils/guiAssistantEdit';
 import { setGuiFocusReader } from '../../../shared/services/guiFocus';
 import { buildDefaultScreens } from './defaultScreens';
 import { appDisplayName } from './utils/displayNames';
@@ -69,7 +69,7 @@ const currentGui = (editor: Editor): GrapesJSProjectData =>
   applyVariantFieldsToSerializedPages(editor, normalizeToGrapesJSProjectData(editor.getProjectData()));
 
 /** The open page and the place of the selected element in it. */
-function readFocus(editor: Editor) {
+export function readFocus(editor: Editor) {
   const pageName = editor.Pages.getSelected()?.getName();
   if (!pageName) return null;
   const path: number[] = [];
@@ -170,7 +170,8 @@ export const GraphicalUIEditor: React.FC = () => {
       // The GUI last loaded, as it was stored and as the editor writes it back, which is not the same JSON.
       let loaded: { stored: GrapesJSProjectData; written: GrapesJSProjectData } | null = null;
       editor.onReady(() => {
-        if (isGrapesJSProjectData(mountDiagram?.model)) loaded = { stored: mountDiagram.model, written: currentGui(editor) };
+        const stored = mountDiagram?.model;
+        if (isGrapesJSProjectData(stored)) loaded = { stored, written: currentGui(editor) };
       });
       const isUntouched = (live: any, sent: any): boolean => {
         if (sameGuiPart(live, sent)) return true;
@@ -209,7 +210,15 @@ export const GraphicalUIEditor: React.FC = () => {
               keptPages = clashes.map((page) => page.name);
             }
           }
-          const model = merged.model;
+          // Nothing to load (an older agent also answers a refusal with the model): the undo history stays.
+          if (sameGuiPart(merged.model, live)) {
+            window.dispatchEvent(
+              new CustomEvent('wme:assistant-load-gui-model-done', { detail: { ok: true, keptPages } }),
+            );
+            return;
+          }
+          // A copy: the live pages in it are also the undo.
+          const model = structuredClone(merged.model);
           const selectedId = String(editor.Pages.getSelected()?.getId() ?? '');
 
           // GrapesJS only allows double-click text editing when a component has
@@ -234,12 +243,9 @@ export const GraphicalUIEditor: React.FC = () => {
           editor.loadProjectData(structuredClone(model));
           loaded = { stored: model, written: currentGui(editor) };
 
-          // Show the change: the open page when it is part of it, else the first page that is.
-          const wanted = [
-            ...(merged.changed.length === 0 || merged.changed.includes(selectedId) ? [selectedId] : []),
-            ...merged.changed,
-            selectedId,
-          ].find((id) => editor.Pages.get(id));
+          const pageOf = (gui?: GrapesJSProjectData) => gui?.pages.find((page: any) => page.id === selectedId);
+          const isWorking = Boolean(detail.base) && !isUntouched(pageOf(live) ?? {}, pageOf(detail.base) ?? {});
+          const wanted = pageToShow(selectedId, merged.changed, isWorking, model.pages.map((page) => page.id));
           if (wanted) editor.Pages.select(wanted);
 
           // The undo stack now spans two unrelated documents — Ctrl+Z would

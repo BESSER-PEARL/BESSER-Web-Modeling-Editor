@@ -92,6 +92,12 @@ The assistant understands natural-language modeling requests such as:
   :doc:`traceability`. See *Asking the assistant about
   the trace* in :doc:`../webapp/traceability-recording` for what is sent.
 
+* **Change the screens of your app** — *"Put a chart above the orders table"*,
+  *"Show only the paid orders"*, *"Make the app dark green"*, *"Translate this
+  page to French"*, *"Add a page for one customer"*, *"Open the app with
+  Products"*. The assistant knows the page you have open and the element you
+  selected, so *this* and *here* work.
+
 Suggested **quick actions** appear as one-click chips underneath the
 assistant's replies (for example *Generate web app*, *Open the GUI*, *Replace* /
 *Keep both* when an import would collide, or *Try again* after a recoverable
@@ -124,6 +130,11 @@ and resolve any reported model errors before generating code.
 The reply can vary between runs. A **Modified** response confirms an edit was
 applied; use the canvas and Quality Check to inspect the resulting model.
 That check validates the model, not the behaviour of a generated application.
+
+You can keep working on your screens while the assistant answers: only the
+pages it changed are replaced. If you changed the same page meanwhile, you
+choose which version to keep. **Undo this change** under the reply takes the
+screens back to how they were before it, and keeps what you did since.
 
 Supported diagram types
 -----------------------

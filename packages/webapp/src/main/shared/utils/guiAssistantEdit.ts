@@ -50,6 +50,13 @@ export const sameGuiPart = (a: unknown, b: unknown): boolean =>
 const withoutMethodButtons = (page: Page): Page =>
   JSON.parse(JSON.stringify(page, (key, value) => (key === 'data-method-buttons' ? undefined : value)));
 
+/** The page a new GUI opens with, or one just added: nothing on it can be lost. */
+const isBlank = (page: Page): boolean =>
+  !((page.frames ?? []) as Array<{ component?: { components?: unknown } }>).some((frame) => {
+    const content = frame.component?.components;
+    return Array.isArray(content) ? content.length > 0 : Boolean(content);
+  });
+
 const pageId = (page: Page): string => String(page.id ?? page.name ?? '');
 
 /** A style rule by selector, media and state; the second rule of the same key is another one. */
@@ -93,10 +100,22 @@ function mergeStyles(live: Rule[], base: Rule[], reply: Rule[]): Rule[] {
   return merged;
 }
 
+/**
+ * The page to open after an edit: the open one when it is part of the edit, when nothing is page-bound (a theme), or
+ * when the user is working on it; else the first page that changed.
+ */
+export function pageToShow(open: string, changed: string[], isWorking: boolean, pages: string[]): string | undefined {
+  const stays = isWorking || changed.length === 0 || changed.includes(open);
+  return [...(stays ? [open] : []), ...changed, open].find((id) => pages.includes(id));
+}
+
 export function mergeGuiEdit({
   reply, base, live, changedPages, isUntouched = sameGuiPart, keep = [],
 }: GuiEdit): MergedGui {
-  const byId = (model?: GrapesJSProjectData) => new Map((model?.pages ?? []).map((page: Page) => [pageId(page), page]));
+  // A page never saved by the editor has no id yet: it goes by its name.
+  const liveIds = new Map(live.pages.map((page: Page) => [page.name, page.id]));
+  const byId = (model?: GrapesJSProjectData) =>
+    new Map((model?.pages ?? []).map((page: Page) => [page.id ?? liveIds.get(page.name) ?? pageId(page), page]));
   const [replyPages, livePages, basePages] = [byId(reply), byId(live), byId(base)];
 
   const changed: string[] = [];
@@ -104,7 +123,7 @@ export function mergeGuiEdit({
   const pages: Page[] = [];
   const editedByUser = (id: string) => {
     const [mine, before] = [livePages.get(id), basePages.get(id)];
-    return Boolean(mine && before && !isUntouched(mine, before));
+    return Boolean(mine && before && !isBlank(mine) && !isUntouched(mine, before));
   };
   const take = (id: string, page: Page | undefined) => {
     const mine = livePages.get(id);
@@ -134,11 +153,11 @@ export function mergeGuiEdit({
   for (const [id, page] of livePages) {
     if (replyPages.has(id)) continue;
     if (basePages.has(id)) take(id, undefined);
-    else if (base) pages.push(page);
+    else if (base && !(isBlank(page) && basePages.size === 0)) pages.push(page);
   }
 
   // The page order is the user's, unless the assistant changed it.
-  const order = (model?: GrapesJSProjectData) => (model?.pages ?? []).map(pageId);
+  const order = (model?: GrapesJSProjectData) => [...byId(model).keys()];
   const common = (ids: string[], other: Map<string, Page>) => ids.filter((id) => other.has(id));
   if (base && sameGuiPart(common(order(base), replyPages), common(order(reply), basePages))) {
     const at = new Map(order(live).map((id, index) => [id, index]));

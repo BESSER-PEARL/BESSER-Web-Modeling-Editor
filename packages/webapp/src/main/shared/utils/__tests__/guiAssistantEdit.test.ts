@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeGuiEdit } from '../guiAssistantEdit';
+import { mergeGuiEdit, pageToShow } from '../guiAssistantEdit';
 import type { GrapesJSProjectData } from '../../types/project';
 
 const page = (id: string, text: string, extra: object = {}) => ({
@@ -11,6 +11,17 @@ const texts = (model: GrapesJSProjectData) =>
   Object.fromEntries(model.pages.map((p: any) => [p.id, p.frames[0].component.components[0].content]));
 
 const base = gui([page('Books', 'Books'), page('Authors', 'Authors')]);
+
+describe('pageToShow', () => {
+  it('stays on the open page unless the change is elsewhere', () => {
+    const pages = ['Books', 'Authors'];
+    expect(pageToShow('Authors', ['Authors'], false, pages)).toBe('Authors');
+    expect(pageToShow('Authors', [], false, pages)).toBe('Authors');
+    expect(pageToShow('Authors', ['Books'], false, pages)).toBe('Books');
+    expect(pageToShow('Authors', ['Books'], true, pages)).toBe('Authors');
+    expect(pageToShow('Gone', ['Gone'], false, pages)).toBeUndefined();
+  });
+});
 
 describe('mergeGuiEdit', () => {
   it('keeps what the user typed on another page while the assistant answered', () => {
@@ -77,6 +88,15 @@ describe('mergeGuiEdit', () => {
     const live = gui([page('Books', 'Typed later'), page('Authors', 'Our authors')]);
     const undone = mergeGuiEdit({ reply: base, base: edited, live });
     expect(texts(undone.model)).toEqual({ Books: 'Typed later', Authors: 'Authors' });
+  });
+
+  it('replaces the blank page a new GUI opens with', () => {
+    const blank = (id?: string) => ({ id, name: 'Home', frames: [{ component: { type: 'wrapper', components: [] } }] });
+    for (const sent of [gui([]), gui([blank()])]) {
+      const merged = mergeGuiEdit({ reply: base, base: sent, live: gui([blank('x1')]), changedPages: undefined });
+      expect(merged.model.pages.map((p: any) => p.id)).toEqual(['Books', 'Authors']);
+      expect(merged.clashes).toEqual([]);
+    }
   });
 
   it('takes the reply over when nothing is known of what was sent', () => {
