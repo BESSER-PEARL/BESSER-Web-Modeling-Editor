@@ -116,10 +116,37 @@ To create relationships between classes:
 *   **Name**: Assign a name to the association.
 *   **Type**: Association, Composition, or Generalization.
 *   **Multiplicity**: Define cardinality (e.g., ``1``, ``0..1``, ``*``, ``1..*``).
+    See below for the multiplicities a new relationship starts with.
 *   **Navigable**: Each end of an association or composition has its own
     **Navigable** checkbox. A navigable end can be reached from the class at the
     other end. When both ends are navigable the line has no arrowhead; when only
     one end is navigable, the arrowhead points at that end.
+
+A new relationship starts as one to many: the class you draw it from gets ``1``
+and the other one ``0..*``. Drawn from ``Customer`` to ``Order``, it says that a
+customer has any number of orders and that an order belongs to one customer. In
+a composition the ``1`` is at the diamond, because a part has one whole. A
+generalization has no multiplicities; changed into an association in its
+properties, it starts like a new relationship. Changed by the AI assistant, it
+gets only the multiplicities the assistant sets.
+
+The ``1`` is ``0..1`` instead:
+
+*   When one of the two classes takes part in a generalization, as parent or as
+    child.
+*   When relationships form a circle in which each class needs an object of the
+    next one, such as one from ``Customer`` to ``Order`` and one back, or a class
+    related to itself. No class of the circle could get a first object.
+
+This depends on the diagram as it is, not on the order in which you drew it. Add
+or delete a generalization and the relationships change with it, until you edit
+their multiplicities. A locked relationship does not change; once unlocked, it
+follows the diagram again.
+
+Multiplicities you typed, those the AI assistant set, and those of an older
+project never change by themselves. An exported project remembers which
+relationships nobody edited, so these still change with the generalizations after
+you import it.
 
 Navigability rules:
 

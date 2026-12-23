@@ -33,6 +33,7 @@ import {
   toggleInteractiveRecord,
 } from "@/utils/interactiveUtils"
 import { pruneDanglingLinkRels } from "@/utils/associationClassLink"
+import { applyNewRelationMultiplicities } from "@/utils/multiplicity"
 import { log } from "../logger"
 
 // React Flow reports one change per element. Publish a consistent selection
@@ -258,7 +259,7 @@ export type DiagramStore = {
   isElementInteractive: (elementId: string) => boolean
 }
 
-export const createDiagramStore = (
+const createStore = (
   ydoc: Y.Doc
 ): UseBoundStore<StoreApi<DiagramStore>> =>
   create<DiagramStore>()(
@@ -1094,3 +1095,16 @@ export const createDiagramStore = (
       { name: "DiagramStore", enabled: true }
     )
   )
+
+export const createDiagramStore: typeof createStore = (ydoc) => {
+  const store = createStore(ydoc)
+  // Here rather than in the actions, so that no way to change an edge misses
+  // it: drawing, retyping, deleting, undo, a model from the assistant. It
+  // writes right after the change, so both are one undo step.
+  store.subscribe(({ edges, setEdges }, prev) => {
+    if (edges === prev.edges) return
+    const settled = applyNewRelationMultiplicities(edges)
+    if (settled !== edges) setEdges(settled)
+  })
+  return store
+}

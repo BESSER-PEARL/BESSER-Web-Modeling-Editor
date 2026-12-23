@@ -1,3 +1,4 @@
+export { renameAppInScreens } from './gui/defaultScreens';
 export { isPlainOrAbstractClassNode } from './gui/diagram-helpers';
 export { checkGuiModel } from './gui/utils/checkGuiModel';
 export { problemText } from './gui/utils/problemText';

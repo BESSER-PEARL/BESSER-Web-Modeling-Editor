@@ -44,7 +44,7 @@ import {
 } from '../../../shared/utils/guiAssistantEdit';
 import { BASE_SNAPSHOT_FIELD, getPageVariants, VARIANT_FIELD, VERSION_FIELDS } from '../../../shared/utils/buildWebAppVersions';
 import { setGuiFocusReader } from '../../../shared/services/guiFocus';
-import { buildDefaultScreens } from './defaultScreens';
+import { appNameOf, buildDefaultScreens, followAppName } from './defaultScreens';
 import { applyAdditions, fillPage, hasContent } from './screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from './screensBackup';
 import { GuiProblems } from './GuiProblems';
@@ -52,7 +52,7 @@ import { followRenames } from './followRenames';
 import { matchDarkTheme } from './theme/theme';
 import { dropFormerTableHeight } from './component-registrars/registerTableComponent';
 import { GenerateScreensDialog, type ScreensRequest } from './GenerateScreensDialog';
-import { appDisplayName, pluralize, readableLabel } from './utils/displayNames';
+import { pluralize, readableLabel } from './utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
@@ -370,6 +370,7 @@ export const GraphicalUIEditor: React.FC = () => {
       window.addEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
       window.addEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
       window.addEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
+      const stopFollowingAppName = followAppName(editor, mountDiagramId);
 
       // Empty-page state: re-check after anything that can add/remove components or switch pages.
       const updateEmptyState = () => {
@@ -444,6 +445,7 @@ export const GraphicalUIEditor: React.FC = () => {
         window.removeEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
         window.removeEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
         editor.off('load page:select component:add component:remove undo redo', deferEmptyCheck);
+        stopFollowingAppName();
         editor.off('block:drag:start', onBlockDragStart);
         editor.off('block:drag:stop', onBlockDragStop);
         document.body.classList.remove('gui-dragging-block');
@@ -1300,7 +1302,9 @@ async function changeScreensFromClassDiagram(editor: Editor, change: (appName: s
   const traceRecorder = guiTraceRecorderOf(editor);
   traceRecorder.beginDerivation();
   try {
-    const pagesCount = await change(appDisplayName(project.name, classDiagramData?.title));
+    // The project can have been renamed during the check
+    const current = ProjectStorageRepository.loadProject(project.id) ?? project;
+    const pagesCount = await change(appNameOf(current, current.diagrams.GUINoCodeDiagram.find(({ id }) => id === activeGUI?.id)));
     // The new fields get the ids of their attributes
     followRenames(editor);
     return pagesCount;

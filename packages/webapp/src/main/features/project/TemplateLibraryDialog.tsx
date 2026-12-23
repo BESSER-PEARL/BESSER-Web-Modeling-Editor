@@ -1,9 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { UMLDiagramType, UMLModel } from '@besser/wme';
 import { toast } from 'react-toastify';
-import { reportError } from '../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../shared/services/analytics/events';
-import { trackProjectCreated } from '../../shared/services/analytics/interfaceChoice';
 import { useTranslation, Trans } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Check, Layers, Sparkles, AlertTriangle, FolderTree } from 'lucide-react';
@@ -33,7 +31,9 @@ import {
   SupportedDiagramType,
 } from '../../shared/types/project';
 import { QuantumCircuitData } from '../../shared/types/project';
-import { importProjectFromJson } from '../../shared/services/project-import/projectImport';
+import { centerModelOnOrigin } from './centerModelOnOrigin';
+import { openTemplateAsProject } from './openTemplateAsProject';
+import { reportTemplateError } from './reportTemplateError';
 import { TemplateFactory } from './create-diagram-from-template-modal/template-factory';
 import {
   FULL_PROJECT_DIAGRAM_TYPE,
@@ -45,60 +45,14 @@ import {
 /** A template's diagram is written by the template library: a model generator, in the project trace. */
 const TEMPLATE_SOURCE = { generator: MODEL_GENERATORS.template };
 
-/**
- * Shifts all top-level nodes so their combined bounding box is centered at
- * canvas origin (0, 0). Mirrors the same transform in
- * bpmn-xml-importer.ts::centerOnOrigin so templates load centered in the
- * viewport — the same way imported .bpmn files do.
- *
- * Only root nodes move: React Flow child positions are relative to their
- * parent, so nested nodes (pool lanes, intent rows, …) follow automatically.
- * Absolute edge waypoints (`data.points`) are shifted by the same delta.
- * Anything that is not a v4 model is returned untouched.
- */
-function centerModelOnOrigin<T>(model: T): T {
-  const m = model as unknown as {
-    nodes?: Array<{
-      parentId?: string;
-      position: { x: number; y: number };
-      width?: number;
-      height?: number;
-      measured?: { width?: number; height?: number };
-    }>;
-    edges?: Array<{ data?: { points?: Array<{ x: number; y: number }> } }>;
-  };
-  if (!Array.isArray(m?.nodes) || !Array.isArray(m?.edges)) return model;
-  const roots = m.nodes.filter((n) => !n.parentId && n.position);
-  if (roots.length === 0) return model;
-  let minX = Infinity,
-    minY = Infinity,
-    maxX = -Infinity,
-    maxY = -Infinity;
-  for (const n of roots) {
-    const width = n.width ?? n.measured?.width ?? 0;
-    const height = n.height ?? n.measured?.height ?? 0;
-    minX = Math.min(minX, n.position.x);
-    minY = Math.min(minY, n.position.y);
-    maxX = Math.max(maxX, n.position.x + width);
-    maxY = Math.max(maxY, n.position.y + height);
-  }
-  const dx = -Math.round((minX + maxX) / 2);
-  const dy = -Math.round((minY + maxY) / 2);
-  if (dx === 0 && dy === 0) return model;
-  const nodes = m.nodes.map((n) =>
-    n.parentId || !n.position ? n : { ...n, position: { x: n.position.x + dx, y: n.position.y + dy } },
-  );
-  const edges = m.edges.map((e) =>
-    Array.isArray(e.data?.points) && e.data.points.length > 0
-      ? { ...e, data: { ...e.data, points: e.data.points.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })) } }
-      : e,
-  );
-  return { ...(model as object), nodes, edges } as T;
-}
-
 interface TemplateLibraryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * Set on the first screen, where a new project is started: every template then opens as a project of its own,
+   * never as a diagram of the open one. Called once it has.
+   */
+  onProjectOpened?: () => void;
 }
 
 const categoryOrder: SoftwarePatternCategory[] = [
@@ -152,7 +106,7 @@ const summarizeFullProjectDiagrams = (template: SoftwarePatternTemplate, multiDi
   return labels.length ? labels.join(' · ') : multiDiagramLabel;
 };
 
-export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ open, onOpenChange }) => {
+export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ open, onOpenChange, onProjectOpened }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -175,14 +129,12 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
   const newTabButtonRef = useRef<HTMLButtonElement>(null);
 
   // When dialog opens, jump to the category matching the active diagram type
+  // (on the first screen no diagram is being worked on: it starts with the full projects)
+  const matching = onProjectOpened ? undefined : diagramTypeToCategory[activeDiagramType];
+  const activeCategory = matching && categories.includes(matching) ? matching : undefined;
   React.useEffect(() => {
-    if (open) {
-      const match = diagramTypeToCategory[activeDiagramType];
-      if (match && categories.includes(match)) {
-        setSelectedCategory(match);
-      }
-    }
-  }, [open, activeDiagramType, categories]);
+    if (open && activeCategory) setSelectedCategory(activeCategory);
+  }, [open, activeCategory]);
   const templatesInCategory = useMemo(
     () => templates.filter((template) => template.softwarePatternCategory === selectedCategory),
     [templates, selectedCategory],
@@ -205,18 +157,16 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
 
   const currentProject = useAppSelector(selectProject);
 
-  const isFullProjectTemplate = selectedTemplate?.diagramType === FULL_PROJECT_DIAGRAM_TYPE;
+  // Always a brand-new project alongside existing ones, so the per-diagram
+  // "replace vs new tab" prompt never applies.
+  const opensAsProject = Boolean(onProjectOpened) || selectedTemplate?.diagramType === FULL_PROJECT_DIAGRAM_TYPE;
 
   const hasExistingModel = useMemo(() => {
-    if (!currentProject || !selectedTemplate) return false;
-    // Full-project templates always materialize a brand-new project alongside
-    // existing ones, so the per-diagram "replace vs new tab" prompt doesn't
-    // apply — never trigger it for them.
-    if (selectedTemplate.diagramType === FULL_PROJECT_DIAGRAM_TYPE) return false;
+    if (!currentProject || !selectedTemplate || opensAsProject) return false;
     const supportedType = selectedTemplate.diagramType as SupportedDiagramType;
     const existing = getActiveDiagram(currentProject, supportedType);
     return existing ? diagramHasContent(existing) : false;
-  }, [currentProject, selectedTemplate]);
+  }, [currentProject, selectedTemplate, opensAsProject]);
 
   const handleLoadClick = () => {
     if (!selectedTemplate) return;
@@ -234,20 +184,12 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
     try {
       setIsLoading(true);
 
-      // Full-project templates: materialize a brand-new project from the
-      // bundled V2 export envelope, then switch to it. Reuses the same JSON
-      // import path the user-facing ``Import Project`` flow uses, so any
-      // future schema migrations carry over for free.
-      if (selectedTemplate.diagramType === FULL_PROJECT_DIAGRAM_TYPE) {
-        const jsonStr = JSON.stringify(selectedTemplate.diagram);
-        const file = new File([jsonStr], `${selectedTemplate.type}.json`, { type: 'application/json' });
-        const importedProject = await importProjectFromJson(file);
-        await dispatch(loadProjectThunk(importedProject.id)).unwrap();
-        track('template_used', { mode: 'project', had_model: false });
-        trackProjectCreated(importedProject.settings?.preferredInterface ?? 'model', 'template');
+      if (opensAsProject) {
+        await openTemplateAsProject(selectedTemplate.type, (id) => dispatch(loadProjectThunk(id)).unwrap());
         navigate('/');
         toast.success(t('project.templates.toasts.loadedProjectTemplate', { name: selectedTemplate.type }));
         onOpenChange(false);
+        onProjectOpened?.();
         return;
       }
 
@@ -320,13 +262,10 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
       // toast.success(`Loaded template: ${selectedTemplate.type}`);
       onOpenChange(false);
     } catch (error) {
-      if (selectedTemplate.diagramType === FULL_PROJECT_DIAGRAM_TYPE) {
-        trackFailure('project_creation_failed', error, { via: 'template', reason: 'exception' });
-        trackFailure('template_failed', error, {});
-      } else {
+      if (!opensAsProject) {
         trackFailure('template_failed', error, { diagram_type: selectedTemplate.diagramType });
       }
-      reportError(t('project.templates.toasts.loadFailed', { error: error instanceof Error ? error.message : t('project.templates.unknownError') }), { error });
+      reportTemplateError(error);
     } finally {
       setIsLoading(false);
     }
@@ -339,8 +278,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
         onOpenAutoFocus={(event) => {
           // Land focus on the category that will be selected (the one matching the
           // active diagram), not the first in the list, so focus and selection agree.
-          const match = diagramTypeToCategory[activeDiagramType];
-          const target = match && categories.includes(match) ? match : selectedCategory;
+          const target = activeCategory ?? selectedCategory;
           const button = categoryListRef.current?.querySelector<HTMLButtonElement>(`[data-category="${target}"]`);
           if (button) {
             event.preventDefault();

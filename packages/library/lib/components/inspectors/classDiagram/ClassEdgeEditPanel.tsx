@@ -195,7 +195,7 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   const onMultiplicityChange = (key: MultiplicityKey, value: string) => {
     if (isValidMultiplicity(value)) {
       setMultiplicityDraft(key)
-      updateData({ [key]: value })
+      updateData({ [key]: value, multiplicitiesAsDrawn: undefined })
     } else {
       setMultiplicityDraft(key, value)
     }
@@ -285,6 +285,10 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
           ["sourceRole", "targetRole"],
           ["sourceNavigable", "targetNavigable"],
         ])
+        const drawnFrom = e.data?.multiplicitiesAsDrawn
+        if (drawnFrom) {
+          swapped.data!.multiplicitiesAsDrawn = drawnFrom === "source" ? "target" : "source"
+        }
         // The swapped flags may break a rule (a composition's part end).
         return normalizeEdgeNavigability(swapped)
       })

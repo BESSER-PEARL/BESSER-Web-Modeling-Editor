@@ -1,9 +1,10 @@
 import { sameExceptSelection } from "@/utils/storeUtils"
-import type { Edge, Node } from "@xyflow/react"
+import { useStore, type Edge, type Node } from "@xyflow/react"
 import { useDiagramStore, useDiagramStoreApi } from "@/store/context"
 import { useClassNotation } from "@/store/settingsStore"
-import { computeFloatingLayout, type FloatingEdgeLayout } from "@/utils/floatingEdges"
+import { computeFloatingLayout, nodeRects, type FloatingEdgeLayout } from "@/utils/floatingEdges"
 import { estimateLabelWidth } from "@/utils/edgeLabelPlacement"
+import { useIsOnlyThisElementSelected } from "./useIsOnlyThisElementSelected"
 
 let measureCtx: CanvasRenderingContext2D | null | undefined
 /** Width of a 16px edge label in the editor font (canvas), estimate headless. */
@@ -82,4 +83,35 @@ export const useFloatingEdgeLayout = (edgeId: string, enabled = true): FloatingE
   return useDiagramStore((state) =>
     enabled ? layoutFor(storeApi, state.nodes, state.edges, er).get(edgeId) : undefined
   )
+}
+
+/** The toolbar of a class: three buttons at their touch size (`app.css`), the larger one. */
+const TOOLBAR = { width: 120, height: 44, offset: 10 }
+
+/**
+ * Distance in screen pixels between a selected class and the toolbar above it:
+ * the usual one, or just above the roles and multiplicities it would cover.
+ */
+export const useClassToolbarOffset = (nodeId: string): number => {
+  const storeApi = useDiagramStoreApi()
+  const er = useClassNotation() === "ER"
+  const selected = useIsOnlyThisElementSelected(nodeId)
+  const zoom = useStore((state) => (selected ? state.transform[2] : 1))
+  return useDiagramStore((state) => {
+    const node = selected && nodeRects(state.nodes).get(nodeId)
+    if (!node) return TOOLBAR.offset
+    const right = node.x + node.width
+    const labels = [...layoutFor(storeApi, state.nodes, state.edges, er).values()]
+      .flatMap((layout) => layout.labels.boxes ?? [])
+      .filter((label) => label.x0 < right && label.x1 > right - TOOLBAR.width / zoom)
+      .sort((a, b) => b.y1 - a.y1)
+    let offset = TOOLBAR.offset
+    for (const label of labels) {
+      const bottom = node.y - offset / zoom
+      if (label.y0 < bottom && label.y1 > bottom - TOOLBAR.height / zoom) {
+        offset = (node.y - label.y0) * zoom + TOOLBAR.offset
+      }
+    }
+    return offset
+  })
 }

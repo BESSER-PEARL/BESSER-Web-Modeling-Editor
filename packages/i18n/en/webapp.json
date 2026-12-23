@@ -609,10 +609,8 @@
       "validationFailed": "Validation failed",
       "noDiagram": "No diagram to generate code from",
       "localDeploymentInProgress": "Local deployment in progress… This may take a few minutes.",
-      "httpError": "HTTP error! status: {{status}}",
       "localDeploymentCompleted": "Local deployment completed!",
       "accessApplicationAt": "You can now access your application at: ",
-      "unknownDeploymentError": "Unknown error occurred during deployment",
       "noProjectAvailable": "No project available for code generation",
       "codeGenerationCompleted": "Code generation completed successfully",
       "requestTimedOut": "Request timed out. Please try again.",
@@ -620,7 +618,7 @@
       "createOrLoadProject": "Create or load a project before generating code.",
       "couldNotSwitchToGui": "Could not switch to GUI diagram for auto-generation.",
       "guiEditorNotReady": "GUI editor did not become ready in time.",
-      "couldNotAutoGenerateGui": "Could not auto-generate GUI from Class Diagram.",
+      "couldNotAutoGenerateGui": "The screens could not be created from your classes. Open Details to see why, then try again.",
       "guiDiagramEmpty": "Cannot generate web application: GUI diagram is empty.",
       "openQuantumEditor": "Open the Quantum editor before generating Qiskit code.",
       "openNnEditor": "Open the NN Diagram editor before generating neural network code.",
@@ -628,7 +626,7 @@
       "switchToUmlDiagram": "Switch to a UML diagram to use this generator.",
       "noUmlEditor": "No UML editor instance available. Open a UML diagram first.",
       "switchToObjectOrUserDiagram": "Switch to an Object Diagram or User Diagram to use the JSON Object generator.",
-      "generationFailed": "Generation failed: {{error}}",
+      "generationFailed": "The code could not be generated. Try again.",
       "createOrLoadProjectValidate": "Create or load a project before validating.",
       "comingSoon": "coming soon",
       "noDiagramToValidate": "No diagram available to validate",
@@ -665,8 +663,7 @@
       "stepParsing": "Parsing diagram…"
     },
     "dockerCompose": {
-      "invalidGovernanceTitle": "Invalid Governance DSL",
-      "invalidGovernance": "Check the governance policy on gateway “{{gateway}}”. See the browser console for details.",
+      "invalidGovernance": "The governance policy on gateway “{{gateway}}” is not valid. Open Details to see why, then try again.",
       "deploymentDiagramRequired": "No Deployment diagram content found — add at least one element before generating.",
       "noLinkedAgents": "No agent is linked to an artifact yet. Derive the Deployment diagram from BPMN → Component to wire the agent contexts."
     },
@@ -980,7 +977,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Loaded project template \"{{name}}\"",
-        "loadFailed": "Failed to load template: {{error}}"
+        "loadFailed": "Failed to load template: {{error}}",
+        "unknownLink": "That example does not exist."
       }
     },
     "toasts": {
@@ -991,6 +989,13 @@
       "eyebrow": "Welcome to BESSER",
       "heading": "How do you want to <em>start</em>?",
       "subtitle": "Two ways into the same editor. Choose one to begin — you can switch anytime.",
+      "examples": {
+        "label": "Or open an example:",
+        "library": "Library app",
+        "museum": "Museum guide",
+        "bugFixing": "Bug-fixing agents",
+        "seeAll": "See all"
+      },
       "model": {
         "kicker": "Low-code · Visual",
         "illustration": "A UML class diagram",
@@ -4645,8 +4650,6 @@
       "noDiagramToValidate": "No diagram to validate",
       "diagramEmpty": "The diagram is empty. Add elements before running the quality check.",
       "validating": "Validating diagram…",
-      "timedOut": "Validation timed out. The backend may be overloaded.",
-      "validationFailed": "Validation failed",
       "errorsLabel": "Validation Errors:",
       "warningsLabel": "Warnings:",
       "validConstraintsLabel": "Valid Constraints:",
@@ -4977,6 +4980,15 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "The server could not use this model. Open Details to see what to change, then try again.",
+      "tooLarge": "The request is too large for the server. Use a smaller model or file, then try again.",
+      "tooMany": "There are too many requests right now. Wait a minute, then try again.",
+      "refused": "The server refused this request. Open Details to see why.",
+      "server": "Something went wrong on the server. Try again. If it happens again, report it with the text under Details.",
+      "timeout": "The server took too long to answer. Try again in a few minutes.",
+      "details": "Details"
+    },
     "network": {
       "unreachable": "Couldn’t reach the server. Check your connection and try again."
     },

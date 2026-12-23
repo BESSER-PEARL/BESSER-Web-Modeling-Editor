@@ -7,6 +7,8 @@ import { TemplateLibraryDialog } from '../TemplateLibraryDialog';
 import { createDefaultProject } from '../../../shared/types/project';
 
 const mockStore = vi.hoisted(() => ({ project: null as unknown }));
+const openTemplateAsProject = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('../openTemplateAsProject', () => ({ openTemplateAsProject }));
 vi.mock('../../../app/store/hooks', () => ({
   useAppDispatch: () => vi.fn(),
   // selectActiveDiagramType → ClassDiagram; selectProject → mockStore.project (none by default).
@@ -14,10 +16,10 @@ vi.mock('../../../app/store/hooks', () => ({
     selector({ workspace: { activeDiagramType: 'ClassDiagram', project: mockStore.project } }),
 }));
 
-const renderDialog = () =>
+const renderDialog = (onProjectOpened?: () => void) =>
   render(
     <MemoryRouter>
-      <TemplateLibraryDialog open onOpenChange={() => {}} />
+      <TemplateLibraryDialog open onOpenChange={() => {}} onProjectOpened={onProjectOpened} />
     </MemoryRouter>,
   );
 
@@ -76,6 +78,28 @@ describe('TemplateLibraryDialog', () => {
       const replace = screen.getByRole('button', { name: /^replace$/i });
       await waitFor(() => expect(document.activeElement).toBe(newTab));
       expect(replace.className.split(/\s+/)).not.toContain('bg-destructive');
+    } finally {
+      mockStore.project = null;
+    }
+  });
+
+  it('on the first screen starts with the full projects and opens a single diagram as a project of its own', async () => {
+    const project = createDefaultProject('P', '', '');
+    (project.diagrams.ClassDiagram[0].model as any).nodes = [
+      { id: 'c1', type: 'class', position: { x: 0, y: 0 }, width: 100, height: 50, data: { name: 'A' } },
+    ];
+    mockStore.project = project;
+    try {
+      const onProjectOpened = vi.fn();
+      renderDialog(onProjectOpened);
+      expect(screen.getByRole('radio', { checked: true }).textContent).toContain('Library (Full Stack)');
+
+      fireEvent.click(screen.getByRole('button', { name: /^Class Diagram/ }));
+      fireEvent.click(screen.getByRole('radio', { name: /NexaCRM/ }));
+      fireEvent.click(screen.getByRole('button', { name: /load template/i }));
+      await waitFor(() => expect(onProjectOpened).toHaveBeenCalledTimes(1));
+      expect(openTemplateAsProject).toHaveBeenCalledWith('NexaCRM', expect.any(Function));
+      expect(screen.queryByRole('button', { name: /^replace$/i })).toBeNull();
     } finally {
       mockStore.project = null;
     }
