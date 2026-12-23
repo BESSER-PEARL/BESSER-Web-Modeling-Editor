@@ -319,6 +319,107 @@ const useUpdateNode = (elementId: string) => {
 const isPrimitiveType = (t: string | undefined): boolean =>
   !!t && PRIMITIVE_TYPES.some((p) => p.value === t)
 
+interface TypeFieldProps {
+  type: string
+  /** Called with a normalized type that differs from `type`. */
+  onCommit: (type: string) => void
+  classNames: string[]
+  enumerationNames: string[]
+  menuLabel: string
+  fieldLabel: string
+  fieldPlaceholder: string
+  locked?: boolean
+}
+
+/**
+ * The `: type` end of an attribute or method row: the type menu, plus a text
+ * field for a type outside the primitives. The field shows the stored type;
+ * only text typed in it is committed on blur.
+ */
+const TypeField: React.FC<TypeFieldProps> = ({
+  type,
+  onCommit,
+  classNames,
+  enumerationNames,
+  menuLabel,
+  fieldLabel,
+  fieldPlaceholder,
+  locked = false,
+}) => {
+  const { t } = useTranslation()
+  // Text being typed; null shows the stored type.
+  const [draft, setDraft] = useState<string | null>(null)
+  const fieldRef = useRef<HTMLInputElement | null>(null)
+  // "custom…" on a primitive opens the field empty (draft "").
+  const isCustom = !isPrimitiveType(type) || draft !== null
+
+  const commit = (next: string) => {
+    if (next !== type) onCommit(next)
+  }
+
+  return (
+    <span className="bp-field__typebox">
+      <span className="bp-field__sep" aria-hidden="true">
+        :
+      </span>
+      {/* A custom (non-primitive) type is typed inline; the chevron
+          next to it still opens the full type menu. */}
+      {isCustom && (
+        <InputBase
+          className="bp-field__type-input"
+          placeholder={fieldPlaceholder}
+          value={draft ?? type}
+          readOnly={locked}
+          inputRef={fieldRef}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => {
+            if (draft?.trim()) commit(normalizeType(draft))
+            setDraft(null)
+          }}
+          inputProps={{
+            "aria-label": fieldLabel,
+            autoComplete: "off",
+            spellCheck: false,
+          }}
+        />
+      )}
+      <Select
+        value={isCustom ? CUSTOM_TYPE_SENTINEL : type}
+        disabled={locked}
+        onChange={(e) => {
+          const value = String(e.target.value)
+          if (value === CUSTOM_TYPE_SENTINEL) {
+            setDraft("")
+            return
+          }
+          setDraft(null)
+          commit(normalizeType(value))
+        }}
+        input={
+          <InputBase
+            className={`bp-field__type${isCustom ? " bp-field__type--chevron" : ""}`}
+          />
+        }
+        // The trigger shows the bare type (`str`); the menu keeps
+        // the descriptive labels (`str (string)`).
+        renderValue={(v) => (isCustom ? "" : String(v))}
+        MenuProps={{
+          ...FIELD_MENU_PROPS,
+          // The closing menu gives focus back to its trigger first.
+          TransitionProps: {
+            onExited: () => {
+              if (draft === "") fieldRef.current?.focus()
+            },
+          },
+        }}
+        inputProps={{ "aria-label": menuLabel }}
+      >
+        {typeMenuItems(t, classNames, enumerationNames)}
+      </Select>
+    </span>
+  )
+}
+
 type RangeKey = "minValue" | "maxValue"
 const RANGE_KEYS: RangeKey[] = ["minValue", "maxValue"]
 
@@ -379,10 +480,6 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   const { t } = useTranslation()
   const visibility = row.visibility ?? "public"
   const attributeType = row.attributeType ?? "str"
-  const isCustom = !isPrimitiveType(attributeType)
-  const [customTypeDraft, setCustomTypeDraft] = useState(
-    isCustom ? attributeType : ""
-  )
   // Local draft so Apollon shorthand ("+ price: float") can be typed
   // into the name field without the structured per-keystroke commits
   // rewriting the visible text mid-typing. Mirrors the v3 Textfield's
@@ -414,23 +511,9 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   const commitAttributeType = (nextType: string) => {
     onPatch({
       attributeType: nextType,
-      ...(nextType !== attributeType && { defaultValue: undefined }),
-      ...(nextType !== attributeType && rangePatchForTypeChange(row, nextType)),
+      defaultValue: undefined,
+      ...rangePatchForTypeChange(row, nextType),
     })
-  }
-
-  const handleTypeSelect = (value: string) => {
-    if (value === CUSTOM_TYPE_SENTINEL) {
-      commitAttributeType(customTypeDraft || attributeType)
-      return
-    }
-    commitAttributeType(normalizeType(value))
-  }
-
-  const handleCustomTypeBlur = () => {
-    if (customTypeDraft.trim()) {
-      commitAttributeType(normalizeType(customTypeDraft.trim()))
-    }
   }
 
   // Metamodel rule (v3 `style-pane.tsx:264-270`): an attribute marked as
@@ -605,48 +688,18 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
             }}
           />
           {!isEnumerationParent && (
-            <span className="bp-field__typebox">
-              <span className="bp-field__sep" aria-hidden="true">
-                :
-              </span>
-              {/* A custom (non-primitive) type is typed inline; the chevron
-                  next to it still opens the full type menu. */}
-              {isCustom && (
-                <InputBase
-                  className="bp-field__type-input"
-                  placeholder={t(
-                    "popup.attribute.customTypePlaceholder",
-                    "custom type (free-text)"
-                  )}
-                  value={customTypeDraft || attributeType}
-                  onChange={(e) => setCustomTypeDraft(e.target.value)}
-                  onBlur={handleCustomTypeBlur}
-                  inputProps={{
-                    "aria-label": t("popup.attribute.customType", "Custom type"),
-                    autoComplete: "off",
-                    spellCheck: false,
-                  }}
-                />
+            <TypeField
+              type={attributeType}
+              onCommit={commitAttributeType}
+              classNames={classNames}
+              enumerationNames={enumerationNames}
+              menuLabel={t("popup.attribute.type", "Attribute type")}
+              fieldLabel={t("popup.attribute.customType", "Custom type")}
+              fieldPlaceholder={t(
+                "popup.attribute.customTypePlaceholder",
+                "custom type (free-text)"
               )}
-              <Select
-                value={isCustom ? CUSTOM_TYPE_SENTINEL : attributeType}
-                onChange={(e) => handleTypeSelect(String(e.target.value))}
-                input={
-                  <InputBase
-                    className={`bp-field__type${isCustom ? " bp-field__type--chevron" : ""}`}
-                  />
-                }
-                // The trigger shows the bare type (`str`); the menu keeps
-                // the descriptive labels (`str (string)`).
-                renderValue={(v) => (isCustom ? "" : String(v))}
-                MenuProps={FIELD_MENU_PROPS}
-                inputProps={{
-                  "aria-label": t("popup.attribute.type", "Attribute type"),
-                }}
-              >
-                {typeMenuItems(t, classNames, enumerationNames)}
-              </Select>
-            </span>
+            />
           )}
         </div>
         <div className="bp-member__actions">
@@ -1007,10 +1060,6 @@ const MethodRow: React.FC<MethodRowProps> = ({
   // the `: returnType` suffix of the signature field — restored here as
   // a dedicated dropdown (full method-signature authoring parity).
   const returnType = row.returnType || row.attributeType || "any"
-  const isCustomReturn = !isPrimitiveType(returnType)
-  const [customReturnDraft, setCustomReturnDraft] = useState(
-    isCustomReturn ? returnType : ""
-  )
   // Local draft so Apollon shorthand ("name(p: type): ret") can be typed
   // into the name field — see the matching draft on `AttributeRow`.
   const [nameDraft, setNameDraft] = useState<string | null>(null)
@@ -1112,59 +1161,21 @@ const MethodRow: React.FC<MethodRowProps> = ({
             }}
             onBlur={() => setNameDraft(null)}
           />
-          <span className="bp-field__typebox">
-          <span className="bp-field__sep" aria-hidden="true">
-            :
-          </span>
           {/* Return type — the structured `returnType`, mirrored onto
               `attributeType` (v3 carried it as the `: returnType` suffix). */}
-          {isCustomReturn && (
-            <InputBase
-              className="bp-field__type-input"
-              placeholder={t(
-                "popup.method.customReturnTypePlaceholder",
-                "custom return type (free-text)"
-              )}
-              value={customReturnDraft || returnType}
-              readOnly={signatureLocked}
-              onChange={(e) => setCustomReturnDraft(e.target.value)}
-              onBlur={() => {
-                if (!signatureLocked && customReturnDraft.trim()) {
-                  commitReturnType(normalizeType(customReturnDraft.trim()))
-                }
-              }}
-              inputProps={{
-                "aria-label": t("popup.method.customReturnType", "Custom return type"),
-                autoComplete: "off",
-                spellCheck: false,
-              }}
-            />
-          )}
-          <Select
-            value={isCustomReturn ? CUSTOM_TYPE_SENTINEL : returnType}
-            disabled={signatureLocked}
-            onChange={(e) => {
-              const value = String(e.target.value)
-              if (value === CUSTOM_TYPE_SENTINEL) {
-                commitReturnType(customReturnDraft || returnType)
-                return
-              }
-              commitReturnType(normalizeType(value))
-            }}
-            input={
-              <InputBase
-                className={`bp-field__type${isCustomReturn ? " bp-field__type--chevron" : ""}`}
-              />
-            }
-            renderValue={(v) => (isCustomReturn ? "" : String(v))}
-            MenuProps={FIELD_MENU_PROPS}
-            inputProps={{
-              "aria-label": t("popup.method.returnType", "Return type"),
-            }}
-          >
-            {typeMenuItems(t, classNames, enumerationNames)}
-          </Select>
-          </span>
+          <TypeField
+            type={returnType}
+            onCommit={commitReturnType}
+            classNames={classNames}
+            enumerationNames={enumerationNames}
+            menuLabel={t("popup.method.returnType", "Return type")}
+            fieldLabel={t("popup.method.customReturnType", "Custom return type")}
+            fieldPlaceholder={t(
+              "popup.method.customReturnTypePlaceholder",
+              "custom return type (free-text)"
+            )}
+            locked={signatureLocked}
+          />
         </div>
         <div className="bp-member__actions">
           <RowActionButton
