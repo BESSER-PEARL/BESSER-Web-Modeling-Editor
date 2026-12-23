@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import grapesjs, { type Component, type Editor, type Page } from 'grapesjs';
 import { buildNavigationGraph, linksLeftBy } from '../navigationGraph';
-import { addPage, changeRoute, deletePage, duplicatePage, isPageBand, movePage, renamePage, useOnAllPages } from '../pageOperations';
+import { addPage, changeRoute, deletePage, duplicatePage, fillInShell, isPageBand, movePage, renamePage, useOnAllPages } from '../pageOperations';
 import { pageRoute, separateSharedRoutes, setStartPage, startPage } from '../../utils/pageUtils';
+import assistantShop from './assistantShop.json';
 
 const text = (content: string) => [{ type: 'textnode', content }];
 const link = (label: string, href: string, classes: string[] = [], attributes = {}) =>
@@ -122,6 +123,89 @@ describe('adding a page to hand-made menus', () => {
   });
 });
 
+// The list and what holds it both counted as a menu of the page: every new link came twice.
+describe('adding and duplicating in an app with one page', () => {
+  const home = [link('Home', '/home')];
+  it.each([
+    ['the default screens', [{ tagName: 'h2', components: text('Shop') }, { tagName: 'div', classes: ['screen-links'], components: home }]],
+    ['a list', [{ tagName: 'ul', components: [{ tagName: 'li', components: home }] }]],
+    ['the assistant', [{ type: 'text', components: text('Shop') }, { tagName: 'div', components: home }]],
+    ['bare links', home],
+  ])('lists each page once in the menu of %s', (_name, components) => {
+    open([{ id: 'home', name: 'Home', component: [{ tagName: 'nav', components }] }]);
+    addPage(editor, 'News');
+    duplicatePage(editor, page('Home'), 'Copy');
+    for (const p of pages()) {
+      expect(menu(p)).toEqual([['Home', '/home'], ['News', '/news'], ['Copy', '/copy']]);
+      const places = links(p).map((a) => (a.parent()!.get('tagName') === 'li' ? a.parent()! : a).parent());
+      expect(new Set(places).size).toBe(1);
+    }
+  });
+
+  it('keeps the only link of the default menu apart from a link beside it', () => {
+    open([{ id: 'home', name: 'Home', component: [{ tagName: 'nav', components: [{ tagName: 'div', classes: ['screen-links'], components: home }, link('Shop', '/shop')] }] },
+      { id: 'shop', name: 'Shop', component: [] }]);
+    addPage(editor, 'News');
+    expect(menu(page('Home'))).toEqual([['Home', '/home'], ['News', '/news'], ['Shop', '/shop']]);
+  });
+});
+
+// The assistant gives each menu link its look by its id; the open page was then marked wrongly on every new page.
+describe('the menus of the assistant', () => {
+  beforeEach(() => {
+    editor = grapesjs.init({ headless: true, storageManager: false });
+    editor.loadProjectData(structuredClone(assistantShop) as any);
+  });
+  const NAMES = ['Storefront', 'Products', 'Customers', 'Orders'];
+  const linksWith = (p: Page, state: string, property: string, value: string) => links(p).filter((a) =>
+    editor.Css.getRules(`#${a.getId()}`).some((rule) => rule.get('state') === state && rule.getStyle()[property] === value)).map(textOf);
+  const highlighted = (p: Page) => linksWith(p, '', 'font-weight', '600');
+  const nav = (p: Page) => parts(p).find((c) => c.get('tagName') === 'nav')!;
+
+  it('highlight the page that is open after adding and duplicating', () => {
+    editor.Css.setRule(`#${links(page('Storefront'))[0].getId()}:hover`, { color: 'red' });
+    addPage(editor, 'Reports');
+    editor.Pages.select(duplicatePage(editor, page('Storefront'), 'Copy page'));
+    addPage(editor, 'News');
+    for (const p of pages()) expect(highlighted(p)).toEqual([p.getName()]);
+    expect([page('Copy page'), page('News')].map((p) => linksWith(p, 'hover', 'color', 'red'))).toEqual([['Copy page'], ['News']]);
+  });
+
+  it('highlight the page that is open after "Use on all pages", with one undo', () => {
+    editor.UndoManager.clear();
+    useOnAllPages(editor, nav(page('Storefront')));
+    expect(pages().map(highlighted)).toEqual(NAMES.map((name) => [name]));
+    editor.UndoManager.undo();
+    expect(pages().map(highlighted)).toEqual(NAMES.map((name) => [name]));
+    editor.UndoManager.redo();
+    expect(pages().map(highlighted)).toEqual(NAMES.map((name) => [name]));
+  });
+
+  it('do so in an app with two pages too', () => {
+    deletePage(editor, page('Customers'));
+    deletePage(editor, page('Orders'));
+    useOnAllPages(editor, nav(page('Products')));
+    expect(pages().map(highlighted)).toEqual([['Storefront'], ['Products']]);
+  });
+
+  it('keep the list highlighted on a page that shows one of its records', () => {
+    const order = editor.Pages.add({ id: 'order', name: 'Order', record_class: 'c' } as any)!;
+    fillInShell(editor, page('Orders'), order, () => []);
+    useOnAllPages(editor, nav(page('Storefront')));
+    editor.Pages.select(order);
+    addPage(editor, 'News');
+    duplicatePage(editor, order, 'Order 2');
+    expect(['Order', 'Order 2', 'News', 'Orders'].map((name) => highlighted(page(name)))).toEqual([['Orders'], ['Orders'], ['News'], ['Orders']]);
+  });
+
+  it('follow the pages when their texts were translated', () => {
+    for (const p of pages()) links(p).forEach((a, i) => a.components(['Accueil', 'Produits', 'Clients', 'Commandes'][i]));
+    addPage(editor, 'Rapports');
+    movePage(editor, page('Orders'), -1);
+    for (const p of pages()) expect(menu(p).map(([label]) => label)).toEqual(['Accueil', 'Produits', 'Commandes', 'Clients', 'Rapports']);
+  });
+});
+
 describe('duplicating a page', () => {
   beforeEach(defaults);
 
@@ -218,9 +302,13 @@ describe('changing a page', () => {
     for (const change of changes) {
       editor.UndoManager.clear();
       change();
-      expect(state()).not.toEqual(before);
+      const after = state();
+      expect(after).not.toEqual(before);
       editor.UndoManager.undo();
       expect(state()).toEqual(before);
+      editor.UndoManager.redo();
+      expect(state()).toEqual(after);
+      editor.UndoManager.undo();
     }
   });
 
@@ -302,6 +390,22 @@ describe('Use on all pages', () => {
     expect(pages().map((p) => parts(p).filter((c) => c.get('tagName') === 'footer').map((c) => c.parent()!.get('tagName')))).toEqual([['main'], ['main'], ['main']]);
     expect(parts(addPage(editor, 'News')).filter((c) => c.get('tagName') === 'footer').map(textOf)).toEqual(['(c) Shop']);
   });
+});
+
+// The second menu replaced the first one on every page.
+it('"Use on all pages" keeps a menu at the top and one at the side apart', () => {
+  const bar = (tagName: string, name: string) => ({ tagName, classes: [name], components: [{ tagName: 'nav', components: [link('Home', '/home'), link('Shop', '/shop')] }] });
+  open([{ id: 'home', name: 'Home', component: [bar('header', 'top'), { tagName: 'nav', classes: ['side'], components: [link('Home', '/home'), link('Shop', '/shop')] }, { tagName: 'section' }] },
+    { id: 'shop', name: 'Shop', component: [{ tagName: 'section' }] }]);
+  const bands = (name: string) => page(name).getMainComponent().components().map((c: Component) => c.getClasses().join() || c.get('tagName'));
+  const [top, side] = page('Home').getMainComponent().components().models;
+  useOnAllPages(editor, side);
+  expect(bands('Shop')).toEqual(['side', 'section']);
+  useOnAllPages(editor, top);
+  expect(bands('Shop')).toEqual(['top', 'side', 'section']);
+  side.addClass('wide');
+  useOnAllPages(editor, side);
+  expect(bands('Shop')).toEqual(['top', 'side,wide', 'section']);
 });
 
 it('separates pages of a loaded project that share an address; the first keeps it', () => {

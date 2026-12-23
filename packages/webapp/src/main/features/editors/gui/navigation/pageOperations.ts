@@ -116,6 +116,8 @@ export function fillInShell(editor: Editor, source: Page, page: Page, content: (
 /** Lists a page that was just made in all menus; in its own menu it is the open one. */
 export function listNewPage(editor: Editor, page: Page, source: Page): void {
   if (!isRecordPage(page)) editPages(editor, (contents) => addToMenus(contents, editor.Pages.getAll(), page, source));
+  // The copy of a page that shows a record belongs to the same list
+  if (isRecordPage(page) && isRecordPage(source)) return;
   moveCurrentLook(liveContent(page).root, editor.Pages.getAll(), source, page);
 }
 
@@ -221,22 +223,29 @@ const outerBandOf = (node: PageNode): PageNode => {
   return node;
 };
 
+const isSameBand = (a: PageNode, b: PageNode): boolean => a.tag === b.tag && a.classes.join(' ') === b.classes.join(' ');
+
 /** Puts a copy of a menu, header or footer on every other page, in place of the one of its kind that the page has. */
 export function useOnAllPages(editor: Editor, component: Component): void {
   const source = pageOf(editor, component)!;
   const band = outerBandOf(nodeOf(component));
   const inContent = isInContentArea(band.parent);
+  const isOfKind = (other: PageNode) => isFooter(other) === isFooter(band) && isInContentArea(other.parent) === inContent;
+  const otherBands = outerBands(liveContent(source).root).filter((other) => isOfKind(other) && other.raw !== band.raw);
   editor.Pages.getAll().filter((page) => page !== source).forEach((page) => {
     const { root } = liveContent(page);
-    const own = outerBands(root).find((other) => isFooter(other) === isFooter(band) && isInContentArea(other.parent) === inContent);
+    const alike = outerBands(root).filter(isOfKind);
+    // Not the copy of another band of the source page: a menu at the top and one at the side can both be on all pages
+    const own = alike.find((other) => isSameBand(other, band)) ?? alike.find((other) => !otherBands.some((sourceBand) => isSameBand(other, sourceBand)));
     const pages = editor.Pages.getAll();
     const current = (isRecordPage(page) && markedEntry(root, pages)?.page) || page;
-    const copy = band.raw.clone();
-    if (own) own.raw.replaceWith(copy);
-    else {
-      const into = (inContent && descendants(root).find(isContentArea)) || root;
-      into.raw.append(copy, isFooter(band) ? {} : { at: 0 });
-    }
-    moveCurrentLook(liveContent(page).root, pages, source, current);
+    const into = own?.parent ?? ((inContent && descendants(root).find(isContentArea)) || root);
+    // A new footer goes last, a new menu to its place among the menus that come first
+    const others = into.children.findIndex((child) => !isBand(child));
+    const at = own?.raw.index() ?? (isFooter(band) ? undefined : Math.min(band.raw.index(), others < 0 ? into.children.length : others));
+    const [copy] = into.raw.append(band.raw.clone(), { at });
+    // The menu it replaces still shows how a link looks on this page
+    moveCurrentLook(nodeOf(copy), pages, source, current);
+    own?.remove();
   });
 }
