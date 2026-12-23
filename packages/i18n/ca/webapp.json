@@ -2800,6 +2800,7 @@
       "blocks": {
         "recordDetails": "Detalls del registre",
         "cardList": "Llista de targetes",
+        "embed": "Vídeo o pàgina web",
         "table": "Taula",
         "gui-form": "Formulari",
         "action-button": "Botó",
@@ -3024,6 +3025,7 @@
           "cards": "Targetes",
           "list": "Llista"
         },
+        "embedAddress": "Adreça",
         "goesTo": "Porta a",
         "webAddress": "Adreça web",
         "address": "Adreça",
@@ -3429,6 +3431,10 @@
           "timeout": "La generació d'àudio ha superat el temps d'espera. Torna-ho a provar amb un bloc de text més curt.",
           "canceled": "Previsualització cancel·lada"
         }
+      },
+      "embed": {
+        "empty": "Enganxa a la configuració l'adreça d'un vídeo o d'una pàgina web.",
+        "refused": "Aquesta adreça no es pot mostrar. Fes-ne servir una que comenci per https://."
       },
       "conditions": {
         "title": "Mostra només els registres en què",

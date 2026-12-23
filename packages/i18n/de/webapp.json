@@ -2800,6 +2800,7 @@
       "blocks": {
         "recordDetails": "Datensatzdetails",
         "cardList": "Kartenliste",
+        "embed": "Video oder Webseite",
         "table": "Tabelle",
         "gui-form": "Formular",
         "action-button": "Schaltfläche",
@@ -3024,6 +3025,7 @@
           "cards": "Karten",
           "list": "Liste"
         },
+        "embedAddress": "Adresse",
         "goesTo": "Führt zu",
         "webAddress": "Webadresse",
         "address": "Adresse",
@@ -3429,6 +3431,10 @@
           "timeout": "Die Audiogenerierung hat das Zeitlimit überschritten. Versuchen Sie es mit einem kürzeren Textblock erneut.",
           "canceled": "Vorschau abgebrochen"
         }
+      },
+      "embed": {
+        "empty": "Fügen Sie in den Einstellungen die Adresse eines Videos oder einer Webseite ein.",
+        "refused": "Diese Adresse kann nicht angezeigt werden. Verwenden Sie eine, die mit https:// beginnt."
       },
       "conditions": {
         "title": "Nur Datensätze anzeigen, bei denen",

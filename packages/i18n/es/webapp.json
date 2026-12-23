@@ -2800,6 +2800,7 @@
       "blocks": {
         "recordDetails": "Detalles del registro",
         "cardList": "Lista de tarjetas",
+        "embed": "Vídeo o página web",
         "table": "Tabla",
         "gui-form": "Formulario",
         "action-button": "Botón",
@@ -3024,6 +3025,7 @@
           "cards": "Tarjetas",
           "list": "Lista"
         },
+        "embedAddress": "Dirección",
         "goesTo": "Lleva a",
         "webAddress": "Dirección web",
         "address": "Dirección",
@@ -3429,6 +3431,10 @@
           "timeout": "La generación de audio agotó el tiempo de espera. Inténtelo de nuevo con un bloque de texto más corto.",
           "canceled": "Vista previa cancelada"
         }
+      },
+      "embed": {
+        "empty": "Pega en los ajustes la dirección de un vídeo o de una página web.",
+        "refused": "Esta dirección no se puede mostrar. Usa una que empiece por https://."
       },
       "conditions": {
         "title": "Mostrar solo los registros en los que",

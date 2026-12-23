@@ -1,6 +1,30 @@
 import { getPageOptions } from '../utils/pageUtils';
 import { getClassOptions, getMethodOptions, getMethodsByClassId, getTableOptions } from '../diagram-helpers';
 import i18n from '@/main/shared/i18n';
+import { readSettings } from '../utils/componentSettings';
+
+const BUTTON_SETTINGS = {
+  'button-label': 'button-label',
+  'button-style': 'data-button-style',
+  'action-type': 'data-action-type',
+  'target-screen': 'target-screen',
+  'entity-class': 'data-entity-class',
+  'method-class': 'data-method-class',
+  method: 'data-method-name',
+  'instance-source': 'data-instance-source',
+  'confirmation-required': 'data-confirmation',
+  'confirmation-message': 'data-confirmation-message',
+};
+
+/** The attributes only some actions have; another action must not keep them. */
+const ACTION_ATTRIBUTES = [
+  'target-screen', 'data-target-screen', 'target-url', 'data-entity-class', 'data-method-class', 'data-method-name', 'data-method',
+  'data-instance-source', 'instance-method',
+];
+
+/** The method a button runs, saved by id or (older projects) by name. */
+const findMethod = (methodClass: string, method: string) =>
+  getMethodsByClassId(methodClass).find((m) => m.id === method || m.name === method);
 
 /**
  * Background and text of the "Button style" choices, in plain colours: a gradient would lie over the
@@ -59,6 +83,8 @@ export const registerButtonComponent = (editor: any) => {
         'success-message': 'Action completed successfully',
       },
       init(this: any) {
+        readSettings(this, BUTTON_SETTINGS);
+
         // Initialize components array with textnode for label extraction
         const label = this.get('button-label') || 'Button';
         const components = this.get('components');
@@ -74,7 +100,7 @@ export const registerButtonComponent = (editor: any) => {
         const methodClass = this.get('method-class');
         const methodName = this.get('method') || this.get('data-method');
         if (methodClass && methodName) {
-          const methodMetadata = getMethodsByClassId(methodClass).find(m => [m.id, m.name].includes(methodName));
+          const methodMetadata = findMethod(methodClass, methodName);
           if (methodMetadata) {
             const attrs = this.getAttributes();
             attrs['instance-method'] = methodMetadata.isInstanceMethod ? 'true' : 'false';
@@ -140,7 +166,7 @@ export const registerButtonComponent = (editor: any) => {
       instanceClass(this: any): string | undefined {
         if (this.get('action-type') !== 'run-method') return this.get('entity-class') || undefined;
         const methodClass = this.get('method-class');
-        const method = methodClass && getMethodsByClassId(methodClass).find((m) => [m.id, m.name].includes(this.get('method')));
+        const method = methodClass && findMethod(methodClass, this.get('method'));
         return method?.isClassLevel ? undefined : methodClass || undefined;
       },
       updateTraitVisibility(this: any) {
@@ -365,7 +391,6 @@ export const registerButtonComponent = (editor: any) => {
         }
         
         // Update attributes
-        if (!targetUrl) this.removeAttributes(['target-url']);
         const attrs: any = {
           ...(targetUrl && { 'target-url': targetUrl }),
           'data-action-type': actionType,
@@ -391,16 +416,19 @@ export const registerButtonComponent = (editor: any) => {
           }
           
           // Get method metadata to determine if it's an instance method
-          const methodMetadata = getMethodsByClassId(methodClass).find(m => [m.id, m.name].includes(methodName));
+          const methodMetadata = findMethod(methodClass, methodName);
           if (methodMetadata) {
             attrs['instance-method'] = methodMetadata.isInstanceMethod ? 'true' : 'false';
           }
         }
         
-        this.addAttributes(attrs);
+        const kept = this.getAttributes();
+        ACTION_ATTRIBUTES.forEach((name) => delete kept[name]);
+        this.setAttributes({ ...kept, ...attrs });
       },
       // Only when another style is chosen: a colour set by hand outlives a new label or target.
       applyButtonStyle(this: any) {
+        this.addAttributes({ 'data-button-style': this.get('button-style') });
         const { background: _gradient, 'background-image': _image, ...style } = this.getStyle();
         this.setStyle({ ...style, ...(BUTTON_STYLES[this.get('button-style')] ?? BUTTON_STYLES.primary) });
       },

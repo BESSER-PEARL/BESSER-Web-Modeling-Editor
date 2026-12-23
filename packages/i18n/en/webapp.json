@@ -2824,6 +2824,7 @@
       "blocks": {
         "recordDetails": "Record details",
         "cardList": "Card list",
+        "embed": "Video or web page",
         "table": "Table",
         "gui-form": "Form",
         "action-button": "Button",
@@ -3048,6 +3049,7 @@
           "cards": "Cards",
           "list": "List"
         },
+        "embedAddress": "Address",
         "goesTo": "Goes to",
         "webAddress": "Web address",
         "address": "Address",
@@ -3429,6 +3431,10 @@
         "hint": "Click a page to open it",
         "summary": "Pages: {{pages}} · In-page links: {{links}}",
         "canvasLabel": "Navigation map. Pages: {{pages}}. In-page links: {{links}}."
+      },
+      "embed": {
+        "empty": "Paste the address of a video or web page in the settings.",
+        "refused": "This address cannot be shown. Use one that starts with https://."
       },
       "conditions": {
         "title": "Only show records where",

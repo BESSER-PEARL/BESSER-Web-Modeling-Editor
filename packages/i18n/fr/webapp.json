@@ -2800,6 +2800,7 @@
       "blocks": {
         "recordDetails": "Détails de la fiche",
         "cardList": "Liste de cartes",
+        "embed": "Vidéo ou page web",
         "table": "Tableau",
         "gui-form": "Formulaire",
         "action-button": "Bouton",
@@ -3024,6 +3025,7 @@
           "cards": "Cartes",
           "list": "Liste"
         },
+        "embedAddress": "Adresse",
         "goesTo": "Mène à",
         "webAddress": "Adresse web",
         "address": "Adresse",
@@ -3429,6 +3431,10 @@
           "timeout": "La génération audio a expiré. Réessayez avec un bloc de texte plus court.",
           "canceled": "Aperçu annulé"
         }
+      },
+      "embed": {
+        "empty": "Collez l'adresse d'une vidéo ou d'une page web dans les paramètres.",
+        "refused": "Cette adresse ne peut pas être affichée. Utilisez une adresse qui commence par https://."
       },
       "conditions": {
         "title": "N’afficher que les enregistrements où",

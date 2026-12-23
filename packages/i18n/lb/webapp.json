@@ -2800,6 +2800,7 @@
       "blocks": {
         "recordDetails": "Detailer vum Datesaz",
         "cardList": "Kaartelëscht",
+        "embed": "Video oder Websäit",
         "table": "Tabell",
         "gui-form": "Formulaire",
         "action-button": "Knäppchen",
@@ -3024,6 +3025,7 @@
           "cards": "Kaarten",
           "list": "Lëscht"
         },
+        "embedAddress": "Adress",
         "goesTo": "Féiert op",
         "webAddress": "Webadress",
         "address": "Adress",
@@ -3429,6 +3431,10 @@
           "timeout": "D'Audiogeneréierung huet d'Zäitlimit iwwerschratt. Probéiert et mat engem méi kuerzen Textblock nach eng Kéier.",
           "canceled": "Virschau ofgebrach"
         }
+      },
+      "embed": {
+        "empty": "Setzt an den Astellungen d'Adress vun engem Video oder enger Websäit an.",
+        "refused": "Dës Adress kann net ugewise ginn. Huelt eng, déi mat https:// ufänkt."
       },
       "conditions": {
         "title": "Nëmmen Datensätz weisen, bei deenen",
