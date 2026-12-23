@@ -195,7 +195,7 @@ export const TOOLBOX_GROUPS = [
     {
         name: 'Quarter Turns',
         toolbox: 'Toolbox',
-        gates: ['S', 'S_DAG', 'V', 'V_DAG', 'SQRT_Y', 'SQRT_Y_DAG']
+        gates: ['Z^½', 'S_DAG', 'X^½', 'V_DAG', 'SQRT_Y', 'SQRT_Y_DAG']
     },
     {
         name: 'Eighth Turns',

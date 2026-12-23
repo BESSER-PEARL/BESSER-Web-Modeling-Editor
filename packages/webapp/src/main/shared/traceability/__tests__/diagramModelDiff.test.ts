@@ -261,6 +261,22 @@ describe('the quantum circuit snapshot', () => {
     ]);
     expect(snapshotQuantumModel(circuit, 'qc').get('qc:gate:0:0')!.features.wires.key).toBe('q0, q1');
   });
+
+  // The editor stores the height of a gate; two swaps drawn in one column were recorded as one gate of two wires.
+  it('records each gate with a stored height over all its wires', () => {
+    const circuit = {
+      cols: [['Swap', 1, 'Swap', 1, 1], ['⊕', 1, 1, '-1', 'Input < A']],
+      gateMetadata: { '0_0': { type: 'SWAP', height: 2 }, '0_2': { type: 'SWAP', height: 3 }, '1_0': { type: 'XOR', height: 3 } },
+    };
+    const gates = [...snapshotQuantumModel(circuit, 'qc')].filter(([, s]) => s.elementType !== 'Qubit');
+    expect(gates.map(([id, s]) => [id, s.elementType, s.features.wires?.key])).toEqual([
+      ['qc:gate:0:0', 'SwapGate', 'q0, q1'],
+      ['qc:gate:0:2', 'SwapGate', 'q2, q3, q4'],
+      ['qc:gate:1:0', 'ArithmeticGate', 'q0, q1, q2'],
+      ['qc:gate:1:3', 'ScalarGate', undefined],
+      ['qc:gate:1:4', 'ComparisonGate', undefined],
+    ]);
+  });
 });
 
 describe('the knowledge graph snapshot', () => {
