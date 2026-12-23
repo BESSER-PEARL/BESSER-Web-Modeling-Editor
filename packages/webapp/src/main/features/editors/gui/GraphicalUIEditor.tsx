@@ -38,7 +38,9 @@ import { validateDiagram } from '../../../shared/services/validation/validateDia
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
-import { mergeGuiEdit, pageToShow, sameGuiPart } from '../../../shared/utils/guiAssistantEdit';
+import {
+  mergeGuiEdit, pageToShow, sameGuiPage, sameGuiPart, type GuiLoadRequest, type GuiLoadResult,
+} from '../../../shared/utils/guiAssistantEdit';
 import { setGuiFocusReader } from '../../../shared/services/guiFocus';
 import { buildDefaultScreens } from './defaultScreens';
 import { applyAdditions, fillPage, hasContent } from './screenAdditions';
@@ -128,6 +130,97 @@ export function saveToDiagram(editor: Editor, projectId: string, diagramId: stri
   if (openProjectId) ProjectStorageRepository.setLatestProjectId(openProjectId);
 }
 
+/** The GUI last loaded, as it was given or stored and as the editor writes it back, which is not the same JSON. */
+export interface LoadedGui {
+  gui?: { given: GrapesJSProjectData[]; written: GrapesJSProjectData };
+}
+
+const pageOf = (gui: GrapesJSProjectData | undefined, id: unknown) => gui?.pages.find((page: any) => page.id === id);
+
+/** Put a GUI the assistant answered with, or the one before its edit, into the open editor, and save it. */
+export async function loadAssistantGui(
+  editor: Editor,
+  request: GuiLoadRequest,
+  loaded: LoadedGui,
+): Promise<GuiLoadResult> {
+  const { model: reply, base } = request;
+  if (!reply || !isGrapesJSProjectData(reply)) throw new Error('Invalid GrapesJS model data');
+  // A load still under way would replace the model put here.
+  await new Promise<void>((resolve) => editor.onReady(() => resolve()));
+  // Text being typed is in the model only once its editing ends.
+  await (editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined)?.disableEditing?.();
+
+  const isUntouched = (now: any, before: any): boolean =>
+    sameGuiPage(now, before) ||
+    (Boolean(loaded.gui) &&
+      loaded.gui!.given.some((gui) => sameGuiPage(pageOf(gui, now.id), before)) &&
+      sameGuiPage(pageOf(loaded.gui!.written, now.id), now));
+
+  const live = currentGui(editor);
+  const edit = { reply, base, live, changedPages: request.changedPages, isUntouched };
+  let merged = mergeGuiEdit(edit);
+  const clashes = merged.clashes;
+  let keptPages: string[] = [];
+  if (clashes.length > 0) {
+    request.onAsk?.();
+    const pages = clashes.map((page) => page.name).join(', ');
+    const question = request.source === 'user' ? 'undoClash' : 'clash';
+    const replace = await globalConfirm({
+      title: i18n.t(`assistant.guiEdit.${question}Title`, { pages }),
+      description: i18n.t(`assistant.guiEdit.${question}Description`, { pages }),
+      confirmLabel: i18n.t(`assistant.guiEdit.${question}Replace`),
+      cancelLabel: i18n.t(`assistant.guiEdit.${question}Keep`),
+    });
+    if (!replace) {
+      merged = mergeGuiEdit({ ...edit, keep: clashes.map((page) => page.id) });
+      keptPages = clashes.map((page) => page.name);
+    }
+  }
+  // Nothing to load (an older agent also answers a refusal with the model): the undo history stays.
+  if (sameGuiPart(merged.model, live)) return { ok: true, keptPages };
+
+  // A copy: the live pages in it are also the undo.
+  const model = structuredClone(merged.model);
+  const selectedId = String(editor.Pages.getSelected()?.getId() ?? '');
+  const isWorking = Boolean(base) && !isUntouched(pageOf(live, selectedId) ?? {}, pageOf(base, selectedId) ?? {});
+
+  // Only a component with both type 'text' and `editable` opens for typing on a double-click, and
+  // loadProjectData takes the components as they are: mark them in the model, for the editor and the saved copy.
+  markTextEditable(model);
+  nameFormParts(model);
+
+  const pages = editor.Pages;
+  pages.getAll().forEach((page: any) => pages.remove(page));
+  editor.loadProjectData(structuredClone(model));
+  prepareLoadedGui(editor);
+  const written = currentGui(editor);
+  loaded.gui = { given: [merged.model, model], written };
+
+  const added = merged.changed.filter((id) => !pageOf(live, id));
+  const wanted = pageToShow(selectedId, merged.changed, added, isWorking, model.pages.map((page) => page.id));
+  if (wanted) editor.Pages.select(wanted);
+
+  // The undo stack now spans two unrelated documents — Ctrl+Z would
+  // walk back into a mix of the old and new pages. Programmatic loads
+  // are a fresh baseline, not an edit: clear the history.
+  editor.UndoManager?.clear?.();
+
+  // Persist to ProjectStorageRepository (Redux sync happens
+  // automatically via useStorageSync listening to notifyChange)
+  const project = ProjectStorageRepository.getCurrentProject();
+  const diagram = project && getActiveDiagram(project, 'GUINoCodeDiagram');
+  if (project && diagram) {
+    ProjectStorageRepository.updateDiagram(project.id, 'GUINoCodeDiagram', {
+      ...diagram,
+      model: normalizeToGrapesJSProjectData(model),
+      lastUpdate: new Date().toISOString(),
+    });
+    guiTraceRecorderOf(editor).recordLoaded(project, diagram, request.source ?? 'assistant');
+  }
+  // As the editor writes it, so that an undo after another undo still knows the pages the user left alone.
+  return { ok: true, keptPages, undo: { model: live, base: written } };
+}
+
 export const GraphicalUIEditor: React.FC = () => {
   const editorRef = useRef<Editor | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -198,6 +291,7 @@ export const GraphicalUIEditor: React.FC = () => {
 
       editor.Commands.add('auto-generate-gui', { run: () => setScreensDialog('all') });
 
+      const loaded: LoadedGui = {};
       const handleAssistantAutoGenerate = async () => {
         try {
           const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
@@ -223,120 +317,12 @@ export const GraphicalUIEditor: React.FC = () => {
         }
       };
 
-      // The GUI last loaded, as it was stored and as the editor writes it back, which is not the same JSON.
-      let loaded: { stored: GrapesJSProjectData; written: GrapesJSProjectData } | null = null;
-      const isUntouched = (live: any, sent: any): boolean => {
-        if (sameGuiPart(live, sent)) return true;
-        const pageOf = (gui?: GrapesJSProjectData) => gui?.pages.find((page: any) => page.id === live.id);
-        return Boolean(loaded) && sameGuiPart(pageOf(loaded!.stored), sent) && sameGuiPart(pageOf(loaded!.written), live);
-      };
-
       const handleAssistantLoadModel = async (event: Event) => {
-        try {
-          const detail = (event as CustomEvent).detail;
-          const reply = detail?.model;
-          if (!reply || !isGrapesJSProjectData(reply)) {
-            throw new Error('Invalid GrapesJS model data');
-          }
-          // A load still under way would replace the model put here.
-          await new Promise<void>((resolve) => editor.onReady(() => resolve()));
-          // Text being typed is in the model only once its editing ends.
-          await (editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined)?.disableEditing?.();
-
-          const live = currentGui(editor);
-          const edit = { reply, base: detail.base, live, changedPages: detail.changedPages, isUntouched };
-          let merged = mergeGuiEdit(edit);
-          const clashes = merged.clashes;
-          let keptPages: string[] = [];
-          if (clashes.length > 0) {
-            detail.onAsk?.();
-            const pages = clashes.map((page) => page.name).join(', ');
-            const replace = await globalConfirm({
-              title: i18n.t('assistant.guiEdit.clashTitle'),
-              description: i18n.t('assistant.guiEdit.clashDescription', { pages }),
-              confirmLabel: i18n.t('assistant.guiEdit.clashReplace'),
-              cancelLabel: i18n.t('assistant.guiEdit.clashKeep'),
-            });
-            if (!replace) {
-              merged = mergeGuiEdit({ ...edit, keep: clashes.map((page) => page.id) });
-              keptPages = clashes.map((page) => page.name);
-            }
-          }
-          // Nothing to load (an older agent also answers a refusal with the model): the undo history stays.
-          if (sameGuiPart(merged.model, live)) {
-            window.dispatchEvent(
-              new CustomEvent('wme:assistant-load-gui-model-done', { detail: { ok: true, keptPages } }),
-            );
-            return;
-          }
-          // A copy: the live pages in it are also the undo.
-          const model = structuredClone(merged.model);
-          const selectedId = String(editor.Pages.getSelected()?.getId() ?? '');
-
-          // GrapesJS only allows double-click text editing when a component has
-          // BOTH type:'text' AND editable:true. Models loaded via loadProjectData
-          // use their component defs as-is (the preset-webpage plugin's defaults
-          // are NOT applied), so agent-generated text arrives locked. Walk the
-          // model and mark every text component editable (and coerce bare text
-          // tags like <p> to editable text) so generated GUIs can be edited just
-          // like manually-created ones. Mutating `model` here fixes both the live
-          // load (below) and the persisted copy (saved further down). The shared
-          // helper is reused on the assistant's editor-bypass injection paths.
-          markTextEditable(model);
-          nameFormParts(model);
-
-          // Clear existing pages
-          const pages = editor.Pages;
-          if (pages) {
-            const existing = pages.getAll();
-            existing.forEach((page: any) => pages.remove(page));
-          }
-
-          // Load the new project data into the live editor
-          editor.loadProjectData(structuredClone(model));
-          prepareLoadedGui(editor);
-          loaded = { stored: model, written: currentGui(editor) };
-
-          const pageOf = (gui?: GrapesJSProjectData) => gui?.pages.find((page: any) => page.id === selectedId);
-          const isWorking = Boolean(detail.base) && !isUntouched(pageOf(live) ?? {}, pageOf(detail.base) ?? {});
-          const wanted = pageToShow(selectedId, merged.changed, isWorking, model.pages.map((page) => page.id));
-          if (wanted) editor.Pages.select(wanted);
-
-          // The undo stack now spans two unrelated documents — Ctrl+Z would
-          // walk back into a mix of the old and new pages. Programmatic loads
-          // are a fresh baseline, not an edit: clear the history.
-          editor.UndoManager?.clear?.();
-
-          // Persist to ProjectStorageRepository (Redux sync happens
-          // automatically via useStorageSync listening to notifyChange)
-          const project = ProjectStorageRepository.getCurrentProject();
-          if (project) {
-            const normalized = normalizeToGrapesJSProjectData(model);
-            const currentGuiDiagram = getActiveDiagram(project, 'GUINoCodeDiagram');
-            if (currentGuiDiagram) {
-              ProjectStorageRepository.updateDiagram(project.id, 'GUINoCodeDiagram', {
-                ...currentGuiDiagram,
-                model: normalized,
-                lastUpdate: new Date().toISOString(),
-              });
-              guiTraceRecorderOf(editor).recordLoaded(project, currentGuiDiagram, detail.source ?? 'assistant');
-            }
-          }
-
-          window.dispatchEvent(
-            new CustomEvent('wme:assistant-load-gui-model-done', {
-              detail: { ok: true, keptPages, undo: { model: live, base: model } },
-            }),
-          );
-        } catch (error) {
-          const message = error instanceof Error ? error.message : 'Unknown error';
+        const result = await loadAssistantGui(editor, (event as CustomEvent).detail, loaded).catch((error): GuiLoadResult => {
           console.error('[Assistant Load Model] Error:', error);
-          window.dispatchEvent(
-            new CustomEvent('wme:assistant-load-gui-model-done', {
-              detail: { ok: false, error: message },
-            }),
-          );
-        }
+          return { ok: false, error: error instanceof Error ? error.message : 'Unknown error' };
+        });
+        window.dispatchEvent(new CustomEvent('wme:assistant-load-gui-model-done', { detail: result }));
       };
 
       // Pre-generation sync: capture the active page's live canvas into its
@@ -404,7 +390,7 @@ export const GraphicalUIEditor: React.FC = () => {
       editor.on('load', () => {
         prepareLoadedGui(editor);
         const stored = mountDiagram?.model;
-        if (isGrapesJSProjectData(stored)) loaded = { stored, written: currentGui(editor) };
+        if (isGrapesJSProjectData(stored)) loaded.gui = { given: [stored], written: currentGui(editor) };
         setIsEditorLoaded(true);
       });
 

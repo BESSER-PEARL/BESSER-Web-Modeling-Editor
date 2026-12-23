@@ -15,11 +15,17 @@ const base = gui([page('Books', 'Books'), page('Authors', 'Authors')]);
 describe('pageToShow', () => {
   it('stays on the open page unless the change is elsewhere', () => {
     const pages = ['Books', 'Authors'];
-    expect(pageToShow('Authors', ['Authors'], false, pages)).toBe('Authors');
-    expect(pageToShow('Authors', [], false, pages)).toBe('Authors');
-    expect(pageToShow('Authors', ['Books'], false, pages)).toBe('Books');
-    expect(pageToShow('Authors', ['Books'], true, pages)).toBe('Authors');
-    expect(pageToShow('Gone', ['Gone'], false, pages)).toBeUndefined();
+    expect(pageToShow('Authors', ['Authors'], [], false, pages)).toBe('Authors');
+    expect(pageToShow('Authors', [], [], false, pages)).toBe('Authors');
+    expect(pageToShow('Authors', ['Books'], [], false, pages)).toBe('Books');
+    expect(pageToShow('Authors', ['Books'], [], true, pages)).toBe('Authors');
+    expect(pageToShow('Gone', ['Gone'], [], false, pages)).toBeUndefined();
+  });
+
+  it('opens a page the change added, although the menu of the open page changed too', () => {
+    const pages = ['Books', 'Authors', 'Reviews'];
+    expect(pageToShow('Books', pages, ['Reviews'], false, pages)).toBe('Reviews');
+    expect(pageToShow('Books', pages, ['Reviews'], true, pages)).toBe('Books');
   });
 });
 

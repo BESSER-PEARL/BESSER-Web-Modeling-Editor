@@ -3,6 +3,7 @@
  * The merge with what the user did meanwhile is the editor's (`shared/utils/guiAssistantEdit.ts`).
  */
 import type { GrapesJSProjectData } from '../../../shared/types/project';
+import type { GuiLoadRequest, GuiLoadResult } from '../../../shared/utils/guiAssistantEdit';
 
 interface SentGui {
   diagramId: string;
@@ -23,27 +24,43 @@ export function rememberSentGui(turnId: string | null, sent: SentGui): void {
 export const sentGuiOf = (turnId?: string): SentGui | undefined =>
   sentGuis.get(turnId ?? '') ?? [...sentGuis.values()].pop();
 
-/** The last edit of a GUI by the assistant: `model` before it and `base` after it. One turn is one edit. */
-interface GuiUndo {
+/** An edit of a GUI by the assistant: `model` before it and `base` after it. One turn is one edit. */
+export interface GuiUndo {
   diagramId: string;
   turnId?: string;
+  /** The message that reported it. */
+  messageId?: string;
   model: GrapesJSProjectData;
   base: GrapesJSProjectData;
 }
 
-let lastEdit: GuiUndo | null = null;
+/** The last edits, the newest at the end; replaced on every change, so that it is a snapshot for React. */
+let edits: readonly GuiUndo[] = [];
+const MAX_EDITS = 10;
+const editListeners = new Set<() => void>();
+
+function setEdits(next: readonly GuiUndo[]): void {
+  edits = next;
+  editListeners.forEach((listener) => listener());
+}
+
+export function onGuiEdits(listener: () => void): () => void {
+  editListeners.add(listener);
+  return () => void editListeners.delete(listener);
+}
+
+/** The newest edit of a GUI that is not undone. */
+export const lastGuiEdit = (diagramId?: string): GuiUndo | undefined =>
+  edits.filter((edit) => edit.diagramId === diagramId).pop();
 
 export function rememberGuiEdit(edit: GuiUndo): void {
-  const sameTurn = lastEdit && edit.turnId && lastEdit.turnId === edit.turnId && lastEdit.diagramId === edit.diagramId;
-  lastEdit = sameTurn ? { ...edit, model: lastEdit!.model } : edit;
+  const last = lastGuiEdit(edit.diagramId);
+  const isSameTurn = last && edit.turnId && last.turnId === edit.turnId;
+  setEdits([...edits.filter((other) => !isSameTurn || other !== last), isSameTurn ? { ...edit, model: last.model } : edit]
+    .slice(-MAX_EDITS));
 }
 
-/** The edit to undo, once. */
-export function takeGuiEdit(): GuiUndo | null {
-  const edit = lastEdit;
-  lastEdit = null;
-  return edit;
-}
+export const forgetGuiEdit = (edit: GuiUndo): void => setEdits(edits.filter((other) => other !== edit));
 
 export function waitForGuiEditor(ms = 8000): Promise<boolean> {
   const isReady = () => (window as any).__WME_GUI_EDITOR_READY__ === true;
@@ -57,21 +74,6 @@ export function waitForGuiEditor(ms = 8000): Promise<boolean> {
     const timeout = setTimeout(settle, ms);
     window.addEventListener('wme:gui-editor-ready', settle);
   });
-}
-
-export interface GuiLoadRequest {
-  model: unknown;
-  base?: GrapesJSProjectData;
-  changedPages?: string[];
-  source?: 'user';
-}
-
-export interface GuiLoadResult {
-  ok: boolean;
-  error?: string;
-  /** The pages that keep the user's version, by the user's choice. */
-  keptPages?: string[];
-  undo?: { model: GrapesJSProjectData; base: GrapesJSProjectData };
 }
 
 /** Hand a GUI to the open editor. The user may be asked something first, which takes as long as it takes. */
