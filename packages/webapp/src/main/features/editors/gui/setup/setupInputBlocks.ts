@@ -2,7 +2,7 @@ import type { Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
 import { registerFormType, registerPlainInputTypes } from './formTypes';
 import { readSettings } from '../utils/componentSettings';
-import { INPUT_BLOCKS, registerInputType, setupTypedLabels } from './inputTypes';
+import { INPUT_BLOCKS, registerInputType, setText, setupTypedLabels } from './inputTypes';
 
 /**
  * Setup Input blocks for the GUI editor palette.
@@ -19,7 +19,7 @@ export function setupInputBlocks(editor: Editor): void {
   setupTypedLabels(editor);
   registerFormType(editor);
   registerPlainInputTypes(editor);
-  registerAlertType(editor.DomComponents);
+  registerAlertType(editor);
 
   // ─── Palette blocks ─────────────────────────────────────────────────────────
 
@@ -188,21 +188,51 @@ const ALERT_SEVERITY_STYLES: Record<string, { bg: string; border: string; color:
   Error: { bg: '#fef2f2', border: '#fca5a5', color: '#dc2626', icon: '❌' },
 };
 
-function buildAlertHtml(severity: string, title: string, content: string): string {
+function buildAlertHtml(severity: string, title: string): string {
   const s = ALERT_SEVERITY_STYLES[severity] || ALERT_SEVERITY_STYLES['Info'];
   return `
     <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 16px;background:${s.bg};border:1px solid ${s.border};border-radius:8px;">
       <span style="font-size:18px;flex-shrink:0;margin-top:1px;">${s.icon}</span>
       <div>
-        ${title ? `<div style="font-weight:700;font-size:14px;color:${s.color};margin-bottom:2px;">${title}</div>` : ''}
-        <div style="font-size:13px;color:${s.color};">${content}</div>
+        ${title ? `<div style="font-weight:700;font-size:14px;color:${s.color};margin-bottom:2px;"></div>` : ''}
+        <div style="font-size:13px;color:${s.color};"></div>
       </div>
     </div>
   `;
 }
 
-function registerAlertType(domc: any): void {
-  domc.addType('gui-alert', {
+/** The elements of an alert that hold its texts: the message, and the title above it if it has one. */
+function alertTexts(alert: any): any[] {
+  return alert.components().at(0)?.components().at(1)?.components().models ?? [];
+}
+
+function drawAlert(alert: any): void {
+  const title = alert.get('alert-title') || '';
+  alert.components(buildAlertHtml(alert.get('alert-severity') || 'Info', title));
+  const texts = alertTexts(alert);
+  if (title) setText(texts[0], title);
+  setText(texts.at(-1), alert.get('alert-content') || '');
+}
+
+function typedText(part: any): string {
+  if (part.get('tagName') === 'br') return ' ';
+  return part.components().map(typedText).join('') || part.get('content') || '';
+}
+
+/** The title and message shown on the canvas, where both can be typed over. */
+function readAlertTexts(alert: any): Record<string, string> {
+  const parts = alertTexts(alert);
+  const texts = (parts.length ? parts : [alert]).map((part) => typedText(part).trim());
+  return { 'alert-title': texts.slice(0, -1).join(' '), 'alert-content': texts.at(-1) ?? '' };
+}
+
+function registerAlertType(editor: any): void {
+  editor.on('rte:disable', ({ model }: { model: any }) => {
+    const alert = model.parents().find((parent: any) => parent.get('type') === 'gui-alert');
+    // After the text editor has written what was typed
+    if (alert) setTimeout(() => alert.set(readAlertTexts(alert), { typed: true }));
+  });
+  editor.Components.addType('gui-alert', {
     model: {
       defaults: {
         tagName: 'div',
@@ -235,24 +265,25 @@ function registerAlertType(domc: any): void {
           { type: 'text', label: t('alertText'), name: 'alert-content', changeProp: 1 },
           { type: 'checkbox', label: t('alertClose'), name: 'alert-dismissible', changeProp: 1 },
         ],
-        components: buildAlertHtml('Info', '', 'This is an informational message.'),
+        components: buildAlertHtml('Info', ''),
       },
       init(this: any) {
-        const rebuild = () => {
-          const severity = this.get('alert-severity') || 'Info';
-          const title = this.get('alert-title') || '';
-          const content = this.get('alert-content') || '';
-          const dismissible = this.get('alert-dismissible') || false;
-          this.components(buildAlertHtml(severity, title, content));
-          const attrs = { ...this.getAttributes() };
-          attrs['data-severity'] = severity;
-          attrs['data-title'] = title;
-          attrs['data-content'] = content;
-          attrs['data-dismissible'] = dismissible ? 'true' : 'false';
-          this.setAttributes(attrs);
-        };
-        if (readSettings(this, ALERT_SETTINGS).size || !('data-content' in this.getAttributes())) rebuild();
-        this.on('change:alert-severity change:alert-title change:alert-content change:alert-dismissible', rebuild);
+        const store = () => this.addAttributes({
+          'data-severity': this.get('alert-severity') || 'Info',
+          'data-title': this.get('alert-title') || '',
+          'data-content': this.get('alert-content') || '',
+          'data-dismissible': this.get('alert-dismissible') ? 'true' : 'false',
+        });
+        readSettings(this, ALERT_SETTINGS);
+        // A text on the canvas is newer than the settings; a new alert, or one imported from Python, has none
+        const shown = readAlertTexts(this);
+        if (shown['alert-content'] || shown['alert-title']) this.set(shown, { silent: true });
+        else drawAlert(this);
+        store();
+        this.on('change:alert-severity change:alert-title change:alert-content change:alert-dismissible', (_alert: unknown, _value: unknown, options: any) => {
+          if (!options?.typed) drawAlert(this);
+          store();
+        });
       },
     },
   });
