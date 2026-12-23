@@ -1,21 +1,35 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getClassMetadata, getDisplayAttribute, getEndsByClassId } from '../diagram-helpers';
-import { defaultTableColumns } from '../utils/tableColumns';
+import { getHeadingAttribute, getShownAttributes } from '../utils/shownAttributes';
+import { defaultTableColumns, recordColumns } from '../utils/tableColumns';
 import { setProjectWithClasses } from './projectWithClasses';
-// The generators' tests have a copy: tests/generators/display_attribute_cases.json
+// The generators' tests have copies: tests/generators/*.json
 import cases from './display_attribute_cases.json';
+import layoutCases from './record_layout_cases.json';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
 
 const labels = (classId: string) => defaultTableColumns(classId).map(({ label }) => label);
 
+const setCase = ({ attributes, inherited = [] }: any) => {
+  const rows = (list: any[]) => list.map(({ name, type, ...extra }) => [name, type, extra] as [string, string, Record<string, unknown>]);
+  setProjectWithClasses({
+    Child: { attributes: rows(attributes), extends: 'Parent' }, Parent: { attributes: rows(inherited) },
+  });
+  return getClassMetadata('Child')!;
+};
+
 describe('the attribute that labels a record', () => {
-  it.each(cases)('$name', ({ attributes, inherited = [], display }: any) => {
-    const rows = (list: any[]) => list.map(({ name, type, ...extra }) => [name, type, extra] as [string, string, Record<string, unknown>]);
-    setProjectWithClasses({
-      Child: { attributes: rows(attributes), extends: 'Parent' }, Parent: { attributes: rows(inherited) },
-    });
-    expect(getDisplayAttribute(getClassMetadata('Child'))?.name).toBe(display);
+  it.each(cases)('$name', (example: any) => {
+    expect(getDisplayAttribute(setCase(example))?.name).toBe(example.display);
+  });
+});
+
+describe('the heading and the attributes of a record', () => {
+  it.each(layoutCases)('$name', (example: any) => {
+    const classMetadata = setCase(example);
+    expect(getHeadingAttribute(classMetadata)?.name).toBe(example.heading);
+    expect(getShownAttributes(classMetadata).map(({ name }) => name)).toEqual(example.shown);
   });
 });
 
@@ -41,6 +55,21 @@ describe('the default columns of a table', () => {
   it('keep the name of a person before the email that labels them in a list of choices', () => {
     setProjectWithClasses({ Customer: { attributes: [['first_name', 'str'], ['last_name', 'str'], ['email', 'str']] } });
     expect(labels('Customer')).toEqual(['First name', 'Last name', 'Email']);
+  });
+
+  it('stop at six attributes, the names first, and leave the rest to the settings', () => {
+    // The table of contacts opened with "Updated at" and had 16 columns: the first name was the eighth
+    setProjectWithClasses({
+      Contact: { attributes: ['updated_at', 'phone', 'email', 'last_name', 'profile_picture_url', 'first_name', 'created_at', 'id', 'notes', 'city', 'job']
+        .map((name) => [name, /_at$/.test(name) ? 'datetime' : 'str']) },
+      Company: { attributes: [['id', 'int'], ['name', 'str']] },
+      Counter: { attributes: [['id', 'int']] },
+    }, [[['Contact', 'contacts', '0..*'], ['Company', 'company', '1']]]);
+    expect(labels('Contact')).toEqual(['First name', 'Last name', 'Email', 'Phone', 'Notes', 'City', 'Company']);
+    expect(recordColumns('Contact')).toHaveLength(12);
+    // The number of a record says nothing beside its name
+    expect(labels('Company')).toEqual(['Name']);
+    expect(labels('Counter')).toEqual(['Id']);
   });
 
   it('of an association class start with the two records it links', () => {

@@ -1,13 +1,15 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import { addStylesheet } from './designSystem';
 import {
-  getEndsByClassId, getEnumAttributes, getFormFields, getLinkedEnds, getMethodsByClassId, getScreenClasses, type MethodMetadata, type ScreenClass,
+  getClassMetadata, getEndsByClassId, getEnumAttributes, getFormFields, getLinkedEnds, getMethodsByClassId, getScreenClasses,
+  type FormField, type MethodMetadata, type ScreenClass,
 } from './diagram-helpers';
 import { inputFor } from './setup/formTypes';
 import type { AttributeMetadata, EndMetadata } from './utils/classBindingHelpers';
 import { labelInSentence, pluralize, readableLabel } from './utils/displayNames';
 import { pageRoute, routeFromName } from './utils/pageUtils';
-import { defaultTableColumns } from './utils/tableColumns';
+import { linkClassOf, relationTitle } from './utils/recordRelations';
+import { defaultTableColumns, recordColumns, type AutoTableColumn } from './utils/tableColumns';
 
 /**
  * The default screens: a start page with the numbers of the app, and for each class a page with the table of its
@@ -27,8 +29,8 @@ export const DEFAULT_SCREENS_CSS = `
 .screen-link-current { background-color: color-mix(in srgb, currentColor 20%, transparent); }
 .screen-link-current:hover { background-color: color-mix(in srgb, currentColor 20%, transparent); }
 .screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: var(--ds-background, #f5f5f5); }
-.screen-title { margin: 0 0 10px 0; color: var(--ds-text, #333333); font-family: var(--ds-font-heading, inherit); font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
-.screen-intro { margin: 0 0 30px 0; color: var(--ds-muted, #666666); }
+.screen-title { margin: 0 0 20px 0; color: var(--ds-text, #333333); font-family: var(--ds-font-heading, inherit); font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
+.screen-intro { margin: -10px 0 30px 0; color: var(--ds-muted, #666666); }
 .screen-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 @media (max-width: 768px) {
   .screen-layout { flex-direction: column; height: auto; min-height: 100vh; }
@@ -47,6 +49,7 @@ export const RECORD_SCREENS_CSS = `
 .screen-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 20px; }
 .screen-card { display: block; color: inherit; text-decoration: none; }
 .screen-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin-top: 24px; }
+.screen-charts > * { box-sizing: border-box; min-width: 0; padding: 16px; border-radius: var(--ds-radius, 8px); background-color: var(--ds-surface, #ffffff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 .screen-back { display: inline-block; margin-bottom: 16px; padding: 4px 0; color: var(--ds-primary, #4b3c82); text-decoration: none; }
 .screen-back:hover { text-decoration: underline; }
 .screen-edit { margin-top: 20px; }
@@ -71,10 +74,6 @@ export interface PageRef {
   name: string;
   route: string;
 }
-export interface MenuLink {
-  name: string;
-  route: string;
-}
 
 const MAX_CARDS = 8;
 const MAX_CHARTS = 2;
@@ -92,18 +91,17 @@ export const box = (className: string, components: object[], tagName = 'div') =>
 /** What the address of a page of this name has behind the "/". */
 export const slugOf = (name: string): string => routeFromName(name).slice(1) || 'page';
 
-/** The page of one record is called as the class is; where the list has that name already ("Diagnosis"), its details. */
-export const recordPageName = ({ label }: ScreenClass): string =>
-  (pluralize(label) === label ? `${readableLabel(label)} details` : readableLabel(label));
+/** The page of one record is called as the class is; where another page has that name ("Diagnosis"), its details. */
+export const recordPageNames = ({ label }: ScreenClass): string[] => [readableLabel(label), `${readableLabel(label)} details`];
 
 export const isRecordPageOf = (page: Page, classId: string): boolean => page.get('record_class' as any) === classId;
 
-/** Hands out page names, routes and ids that no page has yet. */
-export function freePageRefs(taken: Page[]): (name: string) => PageRef {
+/** Hands out page names, routes and ids that no page has yet: the first free one of the names, else the last with a number. */
+export function freePageRefs(taken: Page[]): (...names: string[]) => PageRef {
   const used = new Set(taken.flatMap((page) => [page.getName().toLowerCase(), pageRoute(page), page.getId()]));
-  return (wanted) => {
-    for (let number = 1; ; number++) {
-      const name = number === 1 ? wanted : `${wanted} ${number}`;
+  return (...wanted) => {
+    for (let index = 0; ; index++) {
+      const name = wanted[index] ?? `${wanted[wanted.length - 1]} ${index - wanted.length + 2}`;
       const ref = { id: `page-${slugOf(name)}`, name, route: `/${slugOf(name)}` };
       if ([name.toLowerCase(), ref.route, ref.id].some((value) => used.has(value))) continue;
       [name.toLowerCase(), ref.route, ref.id].forEach((value) => used.add(value));
@@ -127,9 +125,10 @@ export async function buildDefaultScreens(editor: Editor, appName: string, liste
   const overview = freeRef(START_PAGE);
   const classes = getScreenClasses()
     .map((cls): ClassPages => ({ ...cls, list: listed.includes(cls.value) ? freeRef(readableLabel(pluralize(cls.label))) : undefined }))
-    // A part that has records of its own needs a page to show them on
+    // A part that has records of its own needs a page to show them on, and a link that says something one to open
     .map((cls) => (cls.list || (cls.partOf.length > 0 && toManyEnds(cls.value).length > 0)
-      ? { ...cls, record: freeRef(recordPageName(cls)) } : cls));
+      || (cls.isLink && getClassMetadata(cls.value)!.attributes.length > 0)
+      ? { ...cls, record: freeRef(...recordPageNames(cls)) } : cls));
   const menu = [overview, ...classes.flatMap(({ list }) => list ?? [])];
 
   [...editor.Pages.getAll()].forEach((page) => editor.Pages.remove(page));
@@ -177,16 +176,19 @@ export function addClassPages(
   }
 }
 
-function screen(appName: string, menu: MenuLink[], current: MenuLink, content: object[]) {
+/** What makes a link open a page: its address, and the page itself, which can get another address. */
+const linkTo = ({ id, route }: PageRef) => ({ href: route, 'data-navigate-to': `page:${id}` });
+
+function screen(appName: string, menu: PageRef[], current: PageRef, content: object[]) {
   return box('screen-layout', [
     box('screen-nav', [
       text('h2', 'screen-app-name', appName),
-      box('screen-links', menu.map(({ name, route }) => ({
+      box('screen-links', menu.map((page) => ({
         tagName: 'a',
         type: 'link',
-        classes: route === current.route ? ['screen-link', 'screen-link-current'] : ['screen-link'],
-        attributes: { href: route, ...(route === current.route ? { 'aria-current': 'page' } : {}) },
-        components: [{ type: 'textnode', content: name }],
+        classes: page.id === current.id ? ['screen-link', 'screen-link-current'] : ['screen-link'],
+        attributes: { ...linkTo(page), ...(page.id === current.id ? { 'aria-current': 'page' } : {}) },
+        components: [{ type: 'textnode', content: page.name }],
       }))),
     ], 'nav'),
     box('screen-content', content, 'main'),
@@ -203,7 +205,7 @@ function overviewContent(classes: ClassPages[]): object[] {
     box('screen-cards', listed.slice(0, MAX_CARDS).map(({ value, list }) => ({
       ...box('screen-card', [countCard(value, list!.name)], 'a'),
       type: 'link',
-      attributes: { href: list!.route },
+      attributes: linkTo(list!),
     }))),
     ...(charts.length > 0 ? [box('screen-charts', charts.slice(0, MAX_CHARTS))] : []),
   ];
@@ -247,35 +249,42 @@ export const rowScreen = (cls: ClassPages | undefined) => (cls?.record ? { 'row-
 
 function recordContent(cls: ClassPages, classes: ClassPages[]): object[] {
   const slug = slugOf(cls.record!.name);
+  const fields = editFields(cls.value);
   return [
-    ...(cls.list ? [{ ...text('a', 'screen-back', `All ${labelInSentence(cls.list.name)}`), type: 'link', attributes: { href: cls.list.route } }] : []),
+    ...(cls.list ? [{ ...text('a', 'screen-back', `All ${labelInSentence(listName(cls))}`), type: 'link', attributes: linkTo(cls.list) }] : []),
     { type: 'record-details', attributes: { class: 'record-details-component', 'data-source': cls.value } },
     ...methodButtons(getMethodsByClassId(cls.value).filter((method) => method.isInstanceMethod), cls.value),
-    box('screen-edit', [
+    ...(fields.length > 0 ? [box('screen-edit', [
       text('summary', 'screen-edit-title', `Edit ${labelInSentence(readableLabel(cls.label))}`),
-      editForm(cls.value),
-    ], 'details'),
+      editForm(cls.value, fields),
+    ], 'details')] : []),
     ...toManyEnds(cls.value).map((end) => relatedSection(end, slug, classes)),
   ];
 }
 
+/** What the list of a class is called; a page called as one record is ("Book") gets the plural. */
+const listName = ({ label, list }: ClassPages): string =>
+  (list!.name.toLowerCase() === readableLabel(label).toLowerCase() ? readableLabel(pluralize(label)) : list!.name);
+
 export const relatedSection = (end: EndMetadata, slug: string, classes: ClassPages[]) =>
   box('screen-related', [relatedTable(end, `related-${slug}-${slugOf(end.role)}`, classes)], 'section');
 
-/** The records at one end of an association of the open record: the lines of an order. */
+/** The records at one end of an association of the open record: the lines of an order, or the enrollments of a student. */
 function relatedTable(end: EndMetadata, id: string, classes: ClassPages[]) {
-  return recordTable(end.value, {
+  // What describes the link (a grade) is shown beside the other record
+  const shown = linkClassOf(end)?.value ?? end.value;
+  return recordTable(shown, {
     id,
-    'chart-title': readableLabel(end.role),
+    'chart-title': relationTitle(end),
     'context-end': end.role,
-    ...rowScreen(classes.find(({ value }) => value === end.value)),
+    ...rowScreen(classes.find(({ value }) => value === shown)),
     // Which order a line belongs to goes without saying on the page of that order
-    columns: defaultTableColumns(end.value).filter((column) => column.columnType === 'field' || !leadsBack(end, column.field)),
+    columns: defaultTableColumns(shown).filter((column) => column.columnType === 'field' || !leadsBack(end, shown, column)),
   });
 }
 
-const leadsBack = (end: EndMetadata, field: string): boolean =>
-  getEndsByClassId(end.value).some((back) => back.associationId === end.associationId && back.role === field);
+const leadsBack = (end: EndMetadata, shown: string, { field }: AutoTableColumn): boolean =>
+  getEndsByClassId(shown).some((back) => back.associationId === end.associationId && back.role === field && (shown === end.value || field !== end.role));
 
 const recordTable = (classId: string, attributes: Record<string, unknown>) => ({
   type: 'table',
@@ -318,15 +327,22 @@ function methodButton(method: MethodMetadata, classId: string, tableId = '') {
   };
 }
 
-/** A form that changes the open record, with a field for each attribute and each single related record. */
-function editForm(classId: string) {
-  // The two records that a link joins identify it: they cannot be changed
-  const linked = getLinkedEnds(classId).map(({ role }) => role);
-  const fields = getFormFields(classId).filter(({ name }) => !linked.includes(name));
-  return {
-    type: 'gui-form',
-    attributes: { class: 'gui-form ds-card', 'data-gui-type': 'Form', 'data-source': classId, 'data-mode': 'edit', 'data-submit-label': 'Save' },
-    // In the order of the table's columns, which leave out passwords and to-many relations
-    components: defaultTableColumns(classId).flatMap((column) => fields.filter(({ name }) => name === column.field).map(inputFor)),
-  };
+/**
+ * What a form that changes a record asks for: each attribute and each single related record that it stores, in the order
+ * they are shown. Not what identifies it, which an update leaves as it is: its key, or the two records that a link joins.
+ * Nor a password, which the app cannot show.
+ */
+export function editFields(classId: string): FormField[] {
+  const keys = [
+    ...getLinkedEnds(classId).map(({ role }) => role),
+    ...(getClassMetadata(classId)?.attributes ?? []).filter(({ isId }) => isId).map(({ name }) => name),
+  ];
+  const fields = getFormFields(classId).filter(({ name }) => !keys.includes(name));
+  return recordColumns(classId).flatMap((column) => fields.filter(({ name }) => name === column.field));
 }
+
+const editForm = (classId: string, fields: FormField[]) => ({
+  type: 'gui-form',
+  attributes: { class: 'gui-form ds-card', 'data-gui-type': 'Form', 'data-source': classId, 'data-mode': 'edit', 'data-submit-label': 'Save' },
+  components: fields.map(inputFor),
+});

@@ -3285,7 +3285,7 @@
           "none": "No classes to show"
         },
         "intro": {
-          "create": "You get a start page with numbers, and for each class you choose a table and a page for one record. The parts of a class are shown on the page of its record.",
+          "create": "You get a start page with numbers, and for each class you choose a table and a page for one record. The parts of a class are shown on the page of its record. A table starts with up to six fields; you can add others in its settings.",
           "add": "Choose what to add. The pages you have stay as they are.",
           "fill": "Choose the class whose records this page lists. Your other pages stay as they are.",
           "none": "Add a class with attributes in the Class editor first. An abstract class has no records of its own, so its subclasses get the pages."
@@ -3295,7 +3295,7 @@
           "screens": "Classes",
           "record": "A page to open one record",
           "related": "Related records",
-          "columns": "New fields in tables"
+          "columns": "New fields in tables and forms"
         },
         "partOf": "Part of {{names}}: shown on the page of its record",
         "isLink": "Links two classes: shown with their records",
@@ -3325,12 +3325,17 @@
         "field": "Page {{page}}: {{widget}} uses the field \"{{name}}\", which no longer exists.",
         "someField": "Page {{page}}: {{widget}} uses a field that no longer exists.",
         "method": "Page {{page}}: the button {{widget}} runs a method that was deleted.",
-        "notice_one": "1 setting on your pages lost its class or field",
-        "notice_other": "{{count}} settings on your pages lost their class or field",
+        "relation": "Page {{page}}: {{widget}} lists the records of a relation that no longer exists.",
+        "page": "Page {{page}}: {{widget}} opens a page that was deleted.",
+        "notice_one": "1 setting on your pages no longer works",
+        "notice_other": "{{count}} settings on your pages no longer work",
         "review": "Review",
-        "title": "Settings that lost their class or field",
-        "intro": "The class diagram changed after these pages were made. In the generated app these parts stay empty.",
+        "title": "Settings that no longer work",
+        "intro": "A class, a field, a relation or a page they name was deleted or renamed. In the generated app these parts stay empty or do nothing.",
         "chooseClass": "Choose another class",
+        "chooseRelation": "Choose another relation",
+        "choosePage": "Choose another page",
+        "openNoPage": "Open no page",
         "show": "Show it",
         "remove": "Remove it",
         "removePage": "Remove page {{page}}",

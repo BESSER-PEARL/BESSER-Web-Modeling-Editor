@@ -3261,7 +3261,7 @@
           "none": "Keng Klassen ze weisen"
         },
         "intro": {
-          "create": "Dir kritt eng Startsäit mat Zuelen a fir all gewielte Klass eng Tabell an eng Säit fir een Datesaz. D'Deeler vun enger Klass stinn op der Säit vun hirem Datesaz.",
+          "create": "Dir kritt eng Startsäit mat Zuelen a fir all gewielte Klass eng Tabell an eng Säit fir een Datesaz. D'Deeler vun enger Klass stinn op der Säit vun hirem Datesaz. Eng Tabell fänkt mat héchstens sechs Felder un; anerer kënnt Dir an hiren Astellungen derbäisetzen.",
           "add": "Wielt, wat dobäikomme soll. Är Säite bleiwen, wéi se sinn.",
           "fill": "Wielt d'Klass, där hir Datesätz dës Säit oplëscht. Är aner Säite bleiwen, wéi se sinn.",
           "none": "Setzt fir d'éischt am Klasseneditor eng Klass mat Attributer dobäi. Eng abstrakt Klass huet keng eegen Datesätz, dofir kréien hir Ënnerklassen d'Säiten."
@@ -3271,7 +3271,7 @@
           "screens": "Klassen",
           "record": "Eng Säit fir een Datesaz opzemaachen",
           "related": "Zesummenhängend Datesätz",
-          "columns": "Nei Felder an Tabellen"
+          "columns": "Nei Felder an Tabellen a Formulairen"
         },
         "partOf": "Deel vu(n) {{names}}: steet op der Säit vum Datesaz",
         "isLink": "Verbënnt zwou Klassen: steet bei hiren Datesätz",
@@ -3301,12 +3301,17 @@
         "field": "Säit {{page}}: {{widget}} benotzt d'Feld „{{name}}“, dat et net méi gëtt.",
         "someField": "Säit {{page}}: {{widget}} benotzt e Feld, dat et net méi gëtt.",
         "method": "Säit {{page}}: De Knäppchen {{widget}} féiert eng geläscht Method aus.",
-        "notice_one": "1 Astellung op Äre Säiten huet hir Klass oder hiert Feld verluer",
-        "notice_other": "{{count}} Astellungen op Äre Säiten hunn hir Klass oder hiert Feld verluer",
+        "relation": "Säit {{page}}: {{widget}} weist d'Datesätz vun enger Bezéiung, déi et net méi gëtt.",
+        "page": "Säit {{page}}: {{widget}} mécht eng geläschte Säit op.",
+        "notice_one": "1 Astellung op Äre Säite funktionéiert net méi",
+        "notice_other": "{{count}} Astellungen op Äre Säite funktionéieren net méi",
         "review": "Nokucken",
-        "title": "Astellungen ouni Klass oder Feld",
-        "intro": "De Klassendiagramm gouf geännert, nodeems dës Säiten entstane sinn. An der generéierter App bleiwen dës Deeler eidel.",
+        "title": "Astellungen, déi net méi funktionéieren",
+        "intro": "Eng Klass, e Feld, eng Bezéiung oder eng Säit, op déi si sech bezéien, gouf geläscht oder ëmbenannt. An der generéierter App bleiwen dës Deeler eidel oder maachen näischt.",
         "chooseClass": "Eng aner Klass wielen",
+        "chooseRelation": "Eng aner Bezéiung wielen",
+        "choosePage": "Eng aner Säit wielen",
+        "openNoPage": "Keng Säit opmaachen",
         "show": "Weisen",
         "remove": "Ewechhuelen",
         "removePage": "Säit {{page}} ewechhuelen",

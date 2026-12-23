@@ -78,7 +78,7 @@ You can generate a full-stack web application from your GUI and Class diagrams:
 
 If the GUI diagram has no screens yet, the dialog offers **Create screens and generate**: the editor first creates an overview, and for each class a page with its records and a page for one record, and then generates the application from them. See *Default Screens* in :doc:`../../editor/gui_editor` for what these pages contain and how to extend them when the class diagram grows. Each page is headed with the name of your project, and on a phone its navigation moves above the content. Without classes and screens there is nothing to generate, and the dialog links to the class editor instead.
 
-If a page still shows a class or attribute that was deleted from the class diagram, the dialog lists it before you generate.
+If a page still names a class, attribute or relation that is gone from the class diagram, or a page that was deleted, the dialog lists it before you generate.
 
 The generator produces:
 

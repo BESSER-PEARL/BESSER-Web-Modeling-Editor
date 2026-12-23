@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appDisplayName, labelInSentence, NEUTRAL_APP_NAME, readableLabel } from '../utils/displayNames';
+import { appDisplayName, labelInSentence, NEUTRAL_APP_NAME, pluralize, readableLabel } from '../utils/displayNames';
 
 describe('appDisplayName', () => {
   it('is the project name, with the underscores the project form stores shown as spaces', () => {
@@ -46,4 +46,11 @@ describe('labelInSentence', () => {
     expect(labelInSentence('SKU')).toBe('SKU');
     expect(labelInSentence('PC member')).toBe('PC member');
   });
+});
+
+describe('pluralize', () => {
+  it.each([
+    ['Category', 'Categories'], ['Status', 'Statuses'], ['Settings', 'Settings'], ['Equipment', 'Equipment'],
+    ['SportsEquipment', 'SportsEquipment'], ['SalesPerson', 'SalesPeople'], ['Child', 'Children'],
+  ])('%s -> %s', (name, plural) => expect(pluralize(name)).toBe(plural));
 });

@@ -8,7 +8,7 @@ import { getGuiCurrency } from '../setup/setupGuiCurrency';
 import { columnsFit, readColumns, shownAttribute, type TableColumn } from '../utils/columnEdits';
 import { readableLabel } from '../utils/displayNames';
 import { bindTraits, offerRecordChoices } from '../utils/recordSettings';
-import { defaultTableColumns } from '../utils/tableColumns';
+import { defaultTableColumns, recordColumns } from '../utils/tableColumns';
 import { isOn } from '../utils/traitValues';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
@@ -33,7 +33,8 @@ const buildTableProps = (attrs: Record<string, any>, config: TableConfig, curren
   const classId = attrs['data-source'] || '';
   const classMetadata = classId ? getClassMetadata(classId) : undefined;
   const stored = readColumns(attrs['columns']);
-  const columns: TableColumn[] = stored.length > 0 || !classMetadata ? stored : defaultTableColumns(classId);
+  // Without chosen columns the app shows everything a record has
+  const columns: TableColumn[] = stored.length > 0 || !classMetadata ? stored : recordColumns(classId);
   const rowsPerPage = Number(attrs['rows-per-page']);
 
   return {

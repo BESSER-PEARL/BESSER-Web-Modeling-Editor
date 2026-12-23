@@ -38,7 +38,7 @@ describe('the dialog that makes pages from the class diagram', () => {
 
   it('replaces everything only on a separate click that says how many pages go', () => {
     const onRequest = open();
-    click(/replace all 7 pages/i);
+    click(/replace all 8 pages/i);
     expect(onRequest).toHaveBeenCalledWith({ kind: 'create', classIds: ['PurchaseOrder', 'Customer', 'Product'] });
   });
 
@@ -117,6 +117,41 @@ describe('the notice for lost classes', () => {
     const cards = ofType(contentOf(editor, 'Overview'), 'metric-card').filter((card) => card.getAttributes()['data-source'] === 'Product');
     expect(cards.map((card) => [card.getAttributes()['metric-title'], card.parent()!.getAttributes().href]))
       .toEqual([['Products', '/products'], ['Products', '/products']]);
+  }, 20000);
+
+  it('lets a table follow a renamed relation, and its rows open another page or none', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    setProjectWithClasses(SHOP_CLASSES, [
+      SHOP_ASSOCIATIONS[0], [['Customer', 'customer', '1'], ['PurchaseOrder', 'purchases', '0..*']], SHOP_ASSOCIATIONS[2]], SHOP_ENUMS);
+    editor.Pages.remove('page-product');
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    const row = screen.getByText(/a relation that no longer exists/).closest('li')!;
+    fireEvent.keyDown(within(row).getByRole('combobox', { name: 'Choose another relation' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Purchases' }));
+    await vi.waitFor(() => expect(screen.queryByText(/a relation that no longer exists/)).toBeNull());
+    expect(ofType(contentOf(editor, 'Customer'), 'table')[0].getAttributes()['context-end']).toBe('purchases');
+
+    fireEvent.click(screen.getByText('Open no page'));
+    await vi.waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(ofType(contentOf(editor, 'Products'), 'table')[0].getAttributes()).not.toHaveProperty('row-screen');
+  }, 20000);
+
+  it.each([
+    ['a link', { type: 'link', attributes: { 'data-navigate-to': 'page:gone' }, components: 'Go' }, { 'data-navigate-to': 'page:page-customers', href: '/customers' }],
+    ['a button', { type: 'action-button', 'action-type': 'navigate', 'target-screen': 'page:gone', 'button-label': 'Go',
+      attributes: { 'data-action-type': 'navigate', 'target-screen': 'page:gone', 'data-target-screen': 'gone' } }, { 'data-target-screen': 'page-customers' }],
+    ['a form', { type: 'gui-form', attributes: { 'data-source': 'Customer', 'data-success-screen': 'page:gone' } }, { 'data-success-screen': 'page:page-customers' }],
+  ])('lets %s open another page than the deleted one', async (_, component, repaired) => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const [added] = pageNamed(editor, 'Overview').getMainComponent().append(component as any);
+    render(<GuiProblems editor={editor} />);
+    click(/review/i);
+    const row = screen.getByText(/opens a page that was deleted/).closest('li')!;
+    fireEvent.keyDown(within(row).getByRole('combobox', { name: 'Choose another page' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: 'Customers' }));
+    await vi.waitFor(() => expect(screen.queryByText(/opens a page that was deleted/)).toBeNull());
+    expect(added.getAttributes()).toMatchObject(repaired);
   }, 20000);
 
   it('removes the lost parts of a page that shows more than the deleted class', async () => {

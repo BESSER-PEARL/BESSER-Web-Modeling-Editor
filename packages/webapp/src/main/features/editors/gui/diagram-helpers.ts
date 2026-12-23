@@ -381,6 +381,18 @@ export interface FormField {
   isUsual: boolean;
 }
 
+/** Whether a one-to-one relation is stored with the records at this end: only their form can set it (`get_foreign_keys`). */
+function isStoredAtOtherEnd(edge: any, end: EndMetadata): boolean {
+  if (!edge || edge.source === edge.target) return false;
+  const [first, second] = [[edge.source, edge.data?.sourceMultiplicity], [edge.target, edge.data?.targetMultiplicity]]
+    .map(([id, multiplicity]) => ({ id, name: getElementNameById(id) ?? '', ...parseMultiplicity(multiplicity?.trim() || '1') }))
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
+  if (![first, second].every(({ max }) => Number(max) === 1)) return false;
+  // The record that needs the other one stores it, else the first class by name
+  const storing = Number(first.min) > 0 && Number(second.min) === 0 ? second : first;
+  return storing.id === end.value;
+}
+
 /** The fields the backend takes for a new record of a class (BESSER's `is_server_owned_attribute` and `form_ends`). */
 export function getFormFields(classId: string): FormField[] {
   const model = getClassDiagramModel() as { nodes?: any[]; edges?: any[] } | undefined;
@@ -397,7 +409,8 @@ export function getFormFields(classId: string): FormField[] {
       id, name, type, isEnd: false, isMany: false, isUsual: true, defaultValue,
       isRequired: !isOptional && defaultValue === undefined && !/^bool(ean)?$/i.test(type),
     })),
-    ...getEndsByClassId(classId).filter((end) => !(end.isMany && hasLinkClass(end.associationId))).map((end) => {
+    ...getEndsByClassId(classId).filter((end) => (hasLinkClass(end.associationId)
+      ? !end.isMany : !isStoredAtOtherEnd(edges.find(({ id }) => id === end.associationId), end))).map((end) => {
       const edge = edges.find(({ id }) => id === end.associationId);
       const near = edge?.data?.[edge.target === end.value ? 'sourceMultiplicity' : 'targetMultiplicity'];
       const nearMax = parseMultiplicity(near?.trim() || '1')?.max;

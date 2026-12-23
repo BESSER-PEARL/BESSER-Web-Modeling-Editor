@@ -78,8 +78,8 @@ export const inputFor = (field: FormField) => ({
   required: field.isRequired,
 });
 
-/** Add an input for everything a new record of the form's class can hold and the form does not show yet. */
-export function addMissingFields(form: Component): Component[] {
+/** Add an input for everything (or each of `wanted`) a record of the form's class can hold and the form does not show yet. */
+export function addMissingFields(form: Component, wanted?: FormField[]): Component[] {
   const classId = form.getAttributes()['data-source'];
   if (!classId) return [];
   const shown = new Set<string>();
@@ -87,8 +87,8 @@ export function addMissingFields(form: Component): Component[] {
     const attributes = part.getAttributes();
     if (part !== form) shown.add(attributes['data-field-name'] || attributes.name);
   });
-  const fields = getFormFields(classId)
-    .filter(({ name, isUsual }) => isUsual && !shown.has(name))
+  const fields = (wanted ?? getFormFields(classId).filter(({ isUsual }) => isUsual))
+    .filter(({ name }) => !shown.has(name))
     .map(inputFor);
   const row = submitRow(form);
   return form.append(fields, row ? { at: row.index() } : {});

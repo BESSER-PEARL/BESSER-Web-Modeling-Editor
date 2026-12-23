@@ -3261,7 +3261,7 @@
           "none": "No hi ha classes per mostrar"
         },
         "intro": {
-          "create": "Obtindràs una pàgina d'inici amb xifres i, per a cada classe que triïs, una taula i una pàgina per a un registre. Les parts d'una classe es mostren a la pàgina del seu registre.",
+          "create": "Obtindràs una pàgina d'inici amb xifres i, per a cada classe que triïs, una taula i una pàgina per a un registre. Les parts d'una classe es mostren a la pàgina del seu registre. Una taula comença amb sis camps com a màxim; pots afegir-ne d'altres als seus paràmetres.",
           "add": "Tria què vols afegir. Les pàgines que ja tens no canvien.",
           "fill": "Tria la classe de la qual aquesta pàgina mostra els registres. Les altres pàgines no canvien.",
           "none": "Afegeix primer una classe amb atributs a l'editor de classes. Una classe abstracta no té registres propis, per això les pàgines són per a les seves subclasses."
@@ -3271,7 +3271,7 @@
           "screens": "Classes",
           "record": "Una pàgina per obrir un registre",
           "related": "Registres relacionats",
-          "columns": "Camps nous a les taules"
+          "columns": "Camps nous a les taules i els formularis"
         },
         "partOf": "Part de {{names}}: es mostra a la pàgina del seu registre",
         "isLink": "Uneix dues classes: es mostra amb els seus registres",
@@ -3301,12 +3301,17 @@
         "field": "Pàgina {{page}}: {{widget}} fa servir el camp «{{name}}», que ja no existeix.",
         "someField": "Pàgina {{page}}: {{widget}} fa servir un camp que ja no existeix.",
         "method": "Pàgina {{page}}: el botó {{widget}} executa un mètode eliminat.",
-        "notice_one": "1 paràmetre de les teves pàgines ha perdut la classe o el camp",
-        "notice_other": "{{count}} paràmetres de les teves pàgines han perdut la classe o el camp",
+        "relation": "Pàgina {{page}}: {{widget}} mostra els registres d'una relació que ja no existeix.",
+        "page": "Pàgina {{page}}: {{widget}} obre una pàgina eliminada.",
+        "notice_one": "1 paràmetre de les teves pàgines ja no funciona",
+        "notice_other": "{{count}} paràmetres de les teves pàgines ja no funcionen",
         "review": "Revisa",
-        "title": "Paràmetres sense classe o sense camp",
-        "intro": "El diagrama de classes va canviar després de crear aquestes pàgines. A l'aplicació generada aquestes parts queden buides.",
+        "title": "Paràmetres que ja no funcionen",
+        "intro": "S'ha eliminat o s'ha canviat el nom d'una classe, un camp, una relació o una pàgina que esmenten. A l'aplicació generada aquestes parts queden buides o no fan res.",
         "chooseClass": "Tria una altra classe",
+        "chooseRelation": "Tria una altra relació",
+        "choosePage": "Tria una altra pàgina",
+        "openNoPage": "No obris cap pàgina",
         "show": "Mostra",
         "remove": "Treu-lo",
         "removePage": "Elimina la pàgina {{page}}",

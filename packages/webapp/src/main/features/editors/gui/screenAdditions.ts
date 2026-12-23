@@ -1,21 +1,23 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import {
-  addClassPages, addMissingRules, box, descendants, freePageRefs, isRecordPageOf, listContent, recordPageName, refOf, relatedSection, rowScreen, slugOf,
+  addClassPages, addMissingRules, box, descendants, editFields, freePageRefs, isRecordPageOf, listContent, recordPageNames, refOf, relatedSection, rowScreen, slugOf,
   standaloneClassIds, toManyEnds, type ClassPages, type PageRef,
 } from './defaultScreens';
 import { getScreenClasses, type ScreenClass } from './diagram-helpers';
 import { liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks';
 import { deletePage, fillInShell, hasShell, listNewPage } from './navigation/pageOperations';
+import { addMissingFields } from './setup/formTypes';
 import { pluralize, readableLabel } from './utils/displayNames';
 import { isRecordPage } from './utils/pageUtils';
+import { relationTitle } from './utils/recordRelations';
 import { defaultTableColumns } from './utils/tableColumns';
 
 /** Something the pages do not show yet, that a click adds. */
 export interface Addition {
   id: string;
-  /** A class without a page, a class whose records cannot be opened, or a table without a class's newer fields. */
+  /** A class without a page, a class whose records cannot be opened, or a table or edit form without a class's newer fields. */
   kind: 'screens' | 'record' | 'columns' | 'related';
-  /** The class, or the page and title of the table. */
+  /** The class, or the page of the form, or that of the table with its title. */
   label: string;
   /** Names of what is added: the fields, or the classes this one is a part of. */
   names: string[];
@@ -70,14 +72,29 @@ export function findAdditions(editor: Editor): Addition[] {
     });
   }));
 
+  pages.forEach((page) => contentOf(page).filter((component) => component.getAttributes()['data-mode'] === 'edit').forEach((form) => {
+    const shown = descendants(form).flatMap((part) => {
+      const { 'data-field-id': id, 'data-field-name': name } = part.getAttributes();
+      return [id, name];
+    });
+    const missing = editFields(String(form.getAttributes()['data-source'] ?? ''))
+      .filter(({ id, name, isEnd }) => !isEnd && !shown.includes(id) && !shown.includes(name));
+    if (missing.length === 0) return;
+    additions.push({
+      id: `fields:${form.getId()}`, kind: 'columns', suggested: false, label: page.getName(), names: missing.map(({ name }) => readableLabel(name)),
+      apply: () => addMissingFields(form, missing),
+    });
+  }));
+
   classes.forEach((cls) => {
     const page = recordPageOf(pages, cls);
     const ends = page ? toManyEnds(cls.value).filter((end) =>
       !contentOf(page).some((component) => component.getAttributes()['context-end'] === end.role)) : [];
     ends.forEach((end) => additions.push({
-      id: `related:${cls.value}:${end.role}`, kind: 'related', label: page!.getName(), names: [readableLabel(end.role)], suggested: false,
+      id: `related:${cls.value}:${end.role}`, kind: 'related', label: page!.getName(), names: [relationTitle(end)], suggested: false,
       apply: () => {
-        const content = contentOf(page!).find((component) => component.getClasses().includes('screen-content')) ?? page!.getMainComponent();
+        const content = contentOf(page!).find((component) => component.getClasses().includes('screen-content'))
+          ?? contentOf(page!).find((component) => component.get('tagName') === 'main') ?? page!.getMainComponent();
         content.append(relatedSection(end, slugOf(page!.getName()), classes.map((other) => ({ ...other, record: refOf(recordPageOf(pages, other)) }))));
       },
     }));
@@ -98,8 +115,8 @@ export async function applyAdditions(editor: Editor, chosen: Addition[]): Promis
   const freeRef = freePageRefs(before);
   const isChosen = (kind: Addition['kind'], classId: string) => chosen.some(({ id }) => id === `${kind}:${classId}`);
   const isNew = new Set<PageRef>();
-  const newRef = (name: string): PageRef => {
-    const ref = freeRef(name);
+  const newRef = (...names: string[]): PageRef => {
+    const ref = freeRef(...names);
     isNew.add(ref);
     return ref;
   };
@@ -107,7 +124,7 @@ export async function applyAdditions(editor: Editor, chosen: Addition[]): Promis
     const withList = isChosen('screens', cls.value);
     const list = withList ? newRef(readableLabel(pluralize(cls.label))) : refOf(listPageOf(before, cls.value));
     const record = refOf(recordPageOf(before, cls))
-      ?? (withList || isChosen('record', cls.value) ? newRef(recordPageName(cls)) : undefined);
+      ?? (withList || isChosen('record', cls.value) ? newRef(...recordPageNames(cls)) : undefined);
     return { ...cls, list, record };
   });
   const isListed = classes.some(({ list }) => list && isNew.has(list));
@@ -137,6 +154,11 @@ export async function removePage(editor: Editor, page: Page): Promise<void> {
   await editor.store();
 }
 
+/** Whether the rules of an element keep its content off its edges. */
+const hasPadding = (editor: Editor, component: Component): boolean =>
+  [`#${component.getId()}`, ...component.getClasses().map((name: string) => `.${name}`)]
+    .some((selector) => Object.keys(editor.Css.getRule(selector)?.getStyle() ?? {}).some((property) => property.startsWith('padding')));
+
 /** Puts content in an empty page, with the menu and footer of `source`. */
 function fillLike(editor: Editor, source: Page | undefined, page: Page, content: object[]): void {
   if (!source) {
@@ -144,8 +166,9 @@ function fillLike(editor: Editor, source: Page | undefined, page: Page, content:
     return;
   }
   fillInShell(editor, source, page, (area) => {
-    if (area.getClasses().includes('screen-content')) return content;
-    return box('screen-content', content, area.get('tagName') === 'main' ? 'div' : 'main');
+    const isMain = area.get('tagName') === 'main';
+    if (area.getClasses().includes('screen-content') || (isMain && hasPadding(editor, area))) return content;
+    return box('screen-content', content, isMain ? 'div' : 'main');
   });
 }
 
