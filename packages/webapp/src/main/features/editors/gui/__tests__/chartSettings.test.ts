@@ -323,6 +323,12 @@ describe('a map', () => {
     expect(renderToStaticMarkup(createElement(MapComponent))).toContain('<style>');
   });
 
+  it('takes the colours of the theme for its title and its layers', () => {
+    const layers = [{ name: 'Shops', type: 'points' }] as any;
+    const html = renderToStaticMarkup(createElement(MapComponent, { title: 'Shops', layers })).replace(/<style>.*?<\/style>/s, '');
+    expect([...html.matchAll(/(?:color|background|border(?:-bottom)?):[^;"]*#/g)].filter(([rule]) => !rule.includes('var(--ds-'))).toEqual([]);
+  });
+
   it('zooms to its data until a centre is chosen, and stores only a choice', () => {
     const map = add('map');
     expect(map.get('fit-to-data')).toBe(true);

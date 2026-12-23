@@ -126,7 +126,7 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
                 layout={legendPosition === 'left' || legendPosition === 'right' ? 'vertical' : 'horizontal'}
                 verticalAlign={legendPosition === 'top' || legendPosition === 'bottom' ? legendPosition : 'middle'}
                 align={legendPosition === 'left' || legendPosition === 'right' ? legendPosition : 'center'}
-                formatter={(name: string) => <span style={{ color: '#374151' }}>{name}</span>}
+                formatter={(name: string) => <span style={{ color: 'var(--ds-text, #374151)' }}>{name}</span>}
               />
             )}
           </PieChart>
