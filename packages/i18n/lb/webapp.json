@@ -1444,6 +1444,7 @@
     }
   },
   "assistant": {
+    "appliedTo": "Iwwerholl an: {{diagram}}",
     "partial": {
       "count": "Ech hunn {{applied}} vun den {{total}} Ännerunge gemaach.",
       "done": "Gemaach:",

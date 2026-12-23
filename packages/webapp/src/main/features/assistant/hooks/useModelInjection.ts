@@ -958,12 +958,12 @@ export function useModelInjection({
         injectionType: command.action,
       });
       setMessages((prev) => [...prev, injMsg]);
-      const diagramLabel = command.diagramType || currentDiagramTypeRef.current || 'Diagram';
+      const diagramType = command.diagramType || currentDiagramTypeRef.current;
       attachMetaFromPayload(
         injMsg.id,
         command as unknown as Record<string, unknown>,
         'injection',
-        `Applied to ${diagramLabel}`,
+        i18n.t('assistant.appliedTo', { diagram: i18n.t(`diagramTypes.${diagramType}`) }),
       );
       if (guiEdit) rememberGuiEdit({ ...guiEdit, messageId: injMsg.id });
 

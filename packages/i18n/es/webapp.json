@@ -1444,6 +1444,7 @@
     }
   },
   "assistant": {
+    "appliedTo": "Aplicado a: {{diagram}}",
     "partial": {
       "count": "He hecho {{applied}} de los {{total}} cambios.",
       "done": "Hecho:",

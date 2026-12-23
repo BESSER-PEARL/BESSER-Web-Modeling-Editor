@@ -1444,6 +1444,7 @@
     }
   },
   "assistant": {
+    "appliedTo": "Übernommen in: {{diagram}}",
     "partial": {
       "count": "Ich habe {{applied}} von {{total}} Änderungen gemacht.",
       "done": "Erledigt:",
