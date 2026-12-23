@@ -16,16 +16,9 @@ import {
   applyOclContextAutofill,
   findClosestHandle,
   generateUUID,
-  getDefaultEdgeType,
   getInitialEdgeData,
   orientEdgeEndpoints,
-  resolveAgentEdgeType,
-  resolveBpmnEdgeType,
-  resolveCommentEdgeType,
-  resolveInterfaceEdgeType,
-  resolveNNEdgeType,
 } from "@/utils"
-import { canConnectEndpoints } from "@/utils/bpmnConstraints"
 import { DiagramEdgeType } from "@/typings"
 import { DiagramNodeTypeRecord } from "@/nodes"
 import { useDiagramStore, useMetadataStore } from "@/store/context"
@@ -35,12 +28,13 @@ import { facingHandleIds } from "@/utils/edgePorts"
 import { NO_PORT_NODE_TYPES } from "@/utils/nodeShapes"
 import { setConnectStart } from "@/edges/FloatingConnectionLine"
 import {
+  isConnectionAllowed,
   isInteriorPoint,
-  isRefusedCrossPoolFlow,
-  isRefusedSamePoolMessageFlow,
+  LINK_EDGE_TYPES,
   pickBodyDropHandle,
   preselectLinkAssociation,
   refusalReason,
+  resolveConnectionType,
   resolveCrossPoolFlowType,
   REFUSAL_MESSAGES,
 } from "@/edges/connectRules"
@@ -50,54 +44,6 @@ import {
   showConnectionNotice,
 } from "@/edges/connectionNotice"
 import { useTranslation } from "@/i18n"
-
-/**
- * Edge-type predicate. When the user drops a connection
- * between an OCL constraint node and any other node, auto-pick
- * `ClassOCLLink` (only meaningful for that endpoint pair). Otherwise
- * fall back to the diagram default. Mirrors v3's
- * `ClassOCLConstraint.supportedRelationships = [ClassOCLLink]`.
- */
-const resolveClassEdgeType = (
-  sourceType: string | undefined,
-  targetType: string | undefined,
-  defaultType: DiagramEdgeType
-): DiagramEdgeType => {
-  const isOcl = (t?: string) => t === "ClassOCLConstraint"
-  const isClassEnd = (t?: string) =>
-    t === "class" || t === "Enumeration" || t === "AbstractClass"
-  const sourceIsOcl = isOcl(sourceType)
-  const targetIsOcl = isOcl(targetType)
-  // Only flip to ClassOCLLink when exactly one endpoint is OCL and the
-  // other endpoint is a class. OCL→OCL and OCL→non-class connections
-  // would otherwise silently flip and produce semantically meaningless
-  // links (finding #3).
-  if (sourceIsOcl !== targetIsOcl) {
-    const otherType = sourceIsOcl ? targetType : sourceType
-    if (isClassEnd(otherType)) return "ClassOCLLink"
-  }
-  return defaultType
-}
-
-/**
- * Thin React Flow adapter over the pure
- * `canConnectEndpoints` predicate (in `@/utils/bpmnConstraints`).
- * Keeping the rule in a zero-dependency file lets the regression test
- * import it without dragging React Flow / zustand into the test
- * graph. `edges` feeds the topology-aware rules (NN Configuration
- * singleton in `services/connectionRules/nnDiagramRules`).
- */
-const isConnectionAllowed = (
-  nodes: Node[],
-  edges: Edge[],
-  source: string | null | undefined,
-  target: string | null | undefined
-): boolean =>
-  canConnectEndpoints(nodes, source, target, (n) => n.id, edges) &&
-  !isRefusedCrossPoolFlow(nodes, source, target) &&
-  !isRefusedSamePoolMessageFlow(nodes, source, target)
-
-const LINK_EDGE_TYPES = new Set(["ObjectLink", "UserModelLink"])
 
 /**
  * Last adjustments to a new edge: BPMN sequence flows across pools become
@@ -192,7 +138,6 @@ export const useConnect = () => {
     [nodes, t]
   )
 
-  const defaultEdgeType = getDefaultEdgeType(diagramType)
   const floatingPorts = FLOATING_PORT_DIAGRAMS.has(diagramType)
   const componentEdits = useComponentEdits()
 
@@ -349,46 +294,11 @@ export const useConnect = () => {
       }
       const sourceType = nodes.find((n) => n.id === connection.source)?.type
       const targetType = nodes.find((n) => n.id === connection.target)?.type
-      const commentEdgeType = resolveCommentEdgeType(sourceType, targetType)
-      let resolvedType: typeof defaultEdgeType
-      if (commentEdgeType) {
-        resolvedType = commentEdgeType
-      } else if (diagramType === "ClassDiagram") {
-        resolvedType = resolveClassEdgeType(
-          sourceType,
-          targetType,
-          defaultEdgeType
-        )
-      } else if (diagramType === "NNDiagram") {
-        resolvedType = resolveNNEdgeType(
-          sourceType,
-          targetType,
-          defaultEdgeType
-        )
-      } else if (diagramType === "AgentDiagram") {
-        resolvedType = resolveAgentEdgeType(
-          sourceType,
-          targetType,
-          defaultEdgeType
-        )
-      } else if (diagramType === "BPMNDiagram") {
-        resolvedType = resolveBpmnEdgeType(
-          sourceType,
-          targetType,
-          defaultEdgeType
-        )
-      } else if (
-        diagramType === "ComponentDiagram" ||
-        diagramType === "DeploymentDiagram"
-      ) {
-        resolvedType = resolveInterfaceEdgeType(
-          sourceType,
-          targetType,
-          defaultEdgeType
-        )
-      } else {
-        resolvedType = defaultEdgeType
-      }
+      let resolvedType = resolveConnectionType(
+        diagramType,
+        sourceType,
+        targetType
+      )
       const finalized = finalizeNewEdge(
         nodes,
         resolvedType,
@@ -446,7 +356,6 @@ export const useConnect = () => {
     [
       addEdge,
       componentEdits,
-      defaultEdgeType,
       diagramType,
       nodes,
       setNodes,
@@ -566,49 +475,11 @@ export const useConnect = () => {
           // per-diagram switch.
           const sourceTypeOnEnd = nodes.find((n) => n.id === sourceNodeId)?.type
           const targetTypeOnEnd = nodeOnTop.type
-          const commentEdgeTypeOnEnd = resolveCommentEdgeType(
+          let resolvedTypeOnEnd = resolveConnectionType(
+            diagramType,
             sourceTypeOnEnd,
             targetTypeOnEnd
           )
-          let resolvedTypeOnEnd: typeof defaultEdgeType
-          if (commentEdgeTypeOnEnd) {
-            resolvedTypeOnEnd = commentEdgeTypeOnEnd
-          } else if (diagramType === "ClassDiagram") {
-            resolvedTypeOnEnd = resolveClassEdgeType(
-              sourceTypeOnEnd,
-              targetTypeOnEnd,
-              defaultEdgeType
-            )
-          } else if (diagramType === "NNDiagram") {
-            resolvedTypeOnEnd = resolveNNEdgeType(
-              sourceTypeOnEnd,
-              targetTypeOnEnd,
-              defaultEdgeType
-            )
-          } else if (diagramType === "AgentDiagram") {
-            resolvedTypeOnEnd = resolveAgentEdgeType(
-              sourceTypeOnEnd,
-              targetTypeOnEnd,
-              defaultEdgeType
-            )
-          } else if (diagramType === "BPMNDiagram") {
-            resolvedTypeOnEnd = resolveBpmnEdgeType(
-              sourceTypeOnEnd,
-              targetTypeOnEnd,
-              defaultEdgeType
-            )
-          } else if (
-            diagramType === "ComponentDiagram" ||
-            diagramType === "DeploymentDiagram"
-          ) {
-            resolvedTypeOnEnd = resolveInterfaceEdgeType(
-              sourceTypeOnEnd,
-              targetTypeOnEnd,
-              defaultEdgeType
-            )
-          } else {
-            resolvedTypeOnEnd = defaultEdgeType
-          }
           const finalizedOnEnd = finalizeNewEdge(
             nodes,
             resolvedTypeOnEnd,
@@ -661,7 +532,6 @@ export const useConnect = () => {
       connectionStartParams.current = null
     },
     [
-      defaultEdgeType,
       diagramType,
       edges,
       floatingPorts,
