@@ -165,7 +165,7 @@ that opens room for the best design.
    npm install
    ```
 
-   This installs all workspaces (`webapp`, `editor`, `server`) in one go.
+   This installs all workspaces (`webapp`, `library`, `server`) in one go.
 
 ### Run the dev server
 
@@ -263,15 +263,14 @@ each other**. If two features need the same logic, lift it into
 
 ### Path aliases
 
-Configured in both `tsconfig.json` and `vite.config.ts`:
+Configured in `tsconfig.json`, `vite.config.ts` and `vitest.config.ts`:
 
 - `@/` → `src/`
-- `@besser/wme` → `../library/lib/index.tsx` in local dev (npm in
+- `@besser/wme` → `../library/lib/index.tsx` (local source, in development and
   production)
-- `shared` → `../shared/src/index.ts`
 - `webapp/*` → `./*`
 
-If you add a new alias, update **both** files.
+If you add a new alias, update **all three** files.
 
 ### State management
 
