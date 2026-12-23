@@ -23,10 +23,7 @@ import {
 } from "@/utils/edgeUtils"
 import { canConnectEndpoints, isEnumerationClassNode } from "@/utils/bpmnConstraints"
 import { defaultFlagAfterSourceChange } from "@/utils/bpmnDefaultFlow"
-import {
-  hasMultiplicitiesAsDrawn,
-  newRelationMultiplicities,
-} from "@/utils/multiplicity"
+import { multiplicitiesAsDrawn, relationDrawnFrom } from "@/utils/multiplicity"
 import { diagramBridge, type IAssociationInfo } from "@/services/diagramBridge"
 import type { DiagramEdgeType, UMLDiagramType } from "@/typings"
 
@@ -356,8 +353,9 @@ export const planReconnect = (
   }
   // A relation still as drawn starts over between its new ends: moved back
   // onto its own class, the 1 becomes 0..1.
-  if (hasMultiplicitiesAsDrawn(edge)) {
-    Object.assign(data, newRelationMultiplicities({ type: edge.type, source, target }))
+  const drawnFrom = relationDrawnFrom(edge)
+  if (drawnFrom) {
+    Object.assign(data, multiplicitiesAsDrawn({ type: edge.type, source, target }, others, drawnFrom))
   }
   if (LINK_EDGE_TYPES.has(edge.type)) {
     const fitting = linkAssociations(nodeOf(source), nodeOf(target))

@@ -16,8 +16,9 @@
  */
 
 import {
-  hasMultiplicitiesAsDrawn,
-  newRelationMultiplicities,
+  ASSOCIATION_TYPES,
+  multiplicitiesAsDrawn,
+  relationDrawnFrom,
 } from "./multiplicity"
 
 export type AssociationEnd = "source" | "target"
@@ -26,6 +27,7 @@ export type AssociationNavigability = { source: boolean; target: boolean }
 
 /** Any v4 edge-shaped value; the data fields are read loosely. */
 export type NavigableEdgeLike = {
+  id?: string
   type?: string
   source?: string
   target?: string
@@ -56,12 +58,7 @@ const readV3Flag = (end: object | null | undefined): boolean | undefined =>
   readBoolean((end as { navigable?: unknown } | null | undefined)?.navigable)
 
 /** Relationship types whose ends carry a meaningful navigability flag. */
-export const NAVIGABLE_ASSOCIATION_TYPES: ReadonlyArray<string> = [
-  "ClassBidirectional",
-  "ClassUnidirectional",
-  "ClassComposition",
-  "ClassAggregation",
-]
+export const NAVIGABLE_ASSOCIATION_TYPES = ASSOCIATION_TYPES
 
 export const supportsNavigability = (type: string | undefined): boolean =>
   !!type && NAVIGABLE_ASSOCIATION_TYPES.includes(type)
@@ -149,25 +146,31 @@ export const canToggleNavigability = (
  * requires, so the change is a single update (one undo step) and never leaves
  * an invalid association behind. Types without navigability drop the flags.
  *
- * Multiplicities still as drawn (`hasMultiplicitiesAsDrawn`) follow the type:
- * a composition has its `1` at the diamond, a generalization has none, and one
- * turned into an association starts as a new one does. All others, typed,
- * saved or imported, and an association saved without any, stay as they are.
+ * Multiplicities still as drawn (`relationDrawnFrom`) follow the type: a
+ * composition has its `1` at the diamond, a generalization has none, and an
+ * association has them where they were drawn. A generalization without any
+ * becomes an association like a new one. All others, typed, saved or imported,
+ * and an association saved without any, stay as they are. `edges` are the
+ * diagram's relations, see `multiplicitiesAsDrawn`.
  */
 export const applyAssociationTypeChange = <E extends NavigableEdgeLike>(
   edge: E,
-  newType: string
+  newType: string,
+  edges: readonly NavigableEdgeLike[] = []
 ): E => {
   const type = normalizeAssociationType(newType)
   const data = { ...((edge.data ?? {}) as Record<string, unknown>) }
-  const followType = supportsNavigability(edge.type)
-    ? hasMultiplicitiesAsDrawn(edge)
-    : !data.sourceMultiplicity && !data.targetMultiplicity
+  const hasNoNumbers = !data.sourceMultiplicity && !data.targetMultiplicity
+  const drawnFrom =
+    relationDrawnFrom(edge) ??
+    (!supportsNavigability(edge.type) && supportsNavigability(type) && hasNoNumbers
+      ? "source"
+      : undefined)
   delete data.multiplicitiesAsDrawn
-  if (followType) {
+  if (drawnFrom) {
     delete data.sourceMultiplicity
     delete data.targetMultiplicity
-    Object.assign(data, newRelationMultiplicities({ ...edge, type }))
+    Object.assign(data, multiplicitiesAsDrawn({ ...edge, type }, edges, drawnFrom))
   }
   if (!supportsNavigability(type)) {
     delete data.sourceNavigable

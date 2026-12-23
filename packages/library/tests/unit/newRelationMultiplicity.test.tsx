@@ -111,6 +111,37 @@ describe("a relation as drawn", () => {
     expect(ends(edge!)).toEqual(["0..1", "0..*"])
   })
 
+  // With a 1 on every relation of a loop, each class waits for another one and
+  // the generated app accepts no first record of any of them.
+  describe("leaves a class to start with", () => {
+    const three = [...classes, node("Product", "class", 600)]
+    const join = (edges: Edge[], source: string, target: string): Edge[] => [
+      ...edges,
+      { id: `${source}-${target}`, source, target, ...finalizeNewEdge(three, "ClassBidirectional", source, target, edges)! },
+    ]
+
+    it("when a second relation goes the other way", () => {
+      const [first, second] = join(join([], "Customer", "Order"), "Order", "Customer")
+      expect(ends(first)).toEqual(["1", "0..*"])
+      expect(ends(second)).toEqual(["0..1", "0..*"])
+    })
+
+    it("when the last relation of a circle is drawn", () => {
+      const circle = join(join(join([], "Customer", "Order"), "Order", "Product"), "Product", "Customer")
+      expect(circle.map(ends)).toEqual([["1", "0..*"], ["1", "0..*"], ["0..1", "0..*"]])
+    })
+
+    it("and stays 1 to many when the relations around it close no loop", () => {
+      const twice = join(join([], "Customer", "Order"), "Customer", "Order")
+      expect(ends(join(twice, "Customer", "Product")[2])).toEqual(["1", "0..*"])
+      expect(ends(twice[1])).toEqual(["1", "0..*"])
+      const optional = twice.map((edge) => ({ ...edge, data: { ...edge.data, sourceMultiplicity: "0..1" } }))
+      expect(ends(join(optional, "Order", "Customer")[2])).toEqual(["1", "0..*"])
+      const parent: Edge = { id: "p", source: "Order", target: "Customer", type: "ClassInheritance" }
+      expect(ends(join([parent], "Order", "Customer")[1])).toEqual(["1", "0..*"])
+    })
+  })
+
   it.each([
     ["a constraint link", UMLDiagramType.ClassDiagram, node("x", "ClassOCLConstraint", 300), "ClassOCLLink"],
     ["a comment link", UMLDiagramType.ClassDiagram, node("x", "comment", 300), "CommentLink"],
@@ -147,13 +178,14 @@ const given = (type: string, sourceMultiplicity: string, targetMultiplicity: str
   data: { ...flags, sourceMultiplicity, targetMultiplicity, ...data },
 })
 
-const openPanel = (edge: Edge) => {
-  const diagram = mount(UMLDiagramType.ClassDiagram, pair, [edge], "e")
+const openPanel = (edge: Edge, others: Edge[] = []) => {
+  const diagram = mount(UMLDiagramType.ClassDiagram, pair, [edge, ...others], edge.id)
   return () => diagram.getState().edges[0]
 }
 const clickFlip = () => fireEvent.click(document.querySelector(`path[d^="M280-160 80-"]`)!)
-const flip = (edge: Edge) => {
-  const current = openPanel(edge)
+const flip = (edge: Edge, others?: Edge[]) => {
+  cleanup()
+  const current = openPanel(edge, others)
   clickFlip()
   return current()
 }
@@ -162,7 +194,7 @@ describe("multiplicities nobody edited follow the relation's type", () => {
 
   it("leaves none on a generalization and starts over when it becomes an association", () => {
     const generalization = applyAssociationTypeChange(drawn(), "ClassInheritance")
-    expect(generalization.data).toEqual({})
+    expect(ends(generalization)).toEqual([undefined, undefined])
     expect(applyAssociationTypeChange(generalization, "ClassBidirectional")).toEqual(drawn())
   })
 
@@ -185,6 +217,46 @@ describe("multiplicities nobody edited follow the relation's type", () => {
     const flipped = flip(applyAssociationTypeChange(drawn(), "ClassComposition"))
     expect([flipped.source, flipped.target]).toEqual(["b", "a"])
     expect(ends(flipped)).toEqual(["0..*", "1"])
+  })
+
+  /** The number each class shows, whichever end it is at. */
+  const atClass = (edge: Edge) => {
+    const [source, target] = ends(edge)
+    return { [edge.source]: source, [edge.target]: target }
+  }
+  const become = (type: string) => (edge: Edge) => applyAssociationTypeChange(edge, type)
+  const [toComposition, toGeneralization, toAssociation] = [
+    "ClassComposition",
+    "ClassInheritance",
+    "ClassBidirectional",
+  ].map(become)
+
+  it.each([
+    ["composition, flip", [toComposition, flip]],
+    ["composition, two flips", [toComposition, flip, flip]],
+    ["generalization, flip", [toGeneralization, flip]],
+    ["flip, composition", [flip, toComposition]],
+    ["flip, composition, flip", [flip, toComposition, flip]],
+    ["composition, flip, generalization, flip, composition", [toComposition, flip, toGeneralization, flip, toComposition]],
+  ])("an association again after %s: each class has its number back", (_label, steps) => {
+    const again = toAssociation(steps.reduce((edge, step) => step(edge), drawn()))
+    expect(atClass(drawn())).toEqual({ a: "1", b: "0..*" })
+    expect(atClass(again)).toEqual({ a: "1", b: "0..*" })
+  })
+
+  it("a composition has the 1 at the diamond, however it was flipped", () => {
+    for (const edge of [toComposition(drawn()), flip(toComposition(drawn())), flip(toComposition(flip(drawn())))]) {
+      expect(ends(edge)).toEqual(["0..*", "1"])
+    }
+  })
+
+  it("the panel looks at the other relations when it changes the type", () => {
+    const [toOther, back] = [drawn(), { ...drawn(), id: "back", source: "b", target: "a" }]
+    back.data = finalizeNewEdge(pair, "ClassBidirectional", "b", "a", [toOther])!.data
+    const flipped = flip(applyAssociationTypeChange(back, "ClassComposition", [toOther, back]), [toOther])
+    // b, the whole now, already needs an a.
+    expect(flipped).toMatchObject({ source: "a", target: "b" })
+    expect(ends(flipped)).toEqual(["0..*", "0..1"])
   })
 
   it("only looking at a relation in its panel is not editing it", () => {

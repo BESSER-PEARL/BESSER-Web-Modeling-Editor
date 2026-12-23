@@ -15,11 +15,12 @@ export type CustomEdgeProps = {
   targetRole: string | null
   targetMultiplicity: string | null
   /**
-   * Class-diagram associations only: the editor chose the multiplicities when
-   * the relation was drawn and nobody has edited them. Missing means that they
-   * were given, see `hasMultiplicitiesAsDrawn` in `utils/multiplicity`.
+   * Relations between classes only: the editor chose the multiplicities when
+   * the relation was drawn and nobody has edited them. The value is the end the
+   * line was drawn from. Missing means that they were given, see
+   * `relationDrawnFrom` in `utils/multiplicity`.
    */
-  multiplicitiesAsDrawn?: true
+  multiplicitiesAsDrawn?: "source" | "target"
   /**
    * Class-diagram associations only (ClassBidirectional / Composition /
    * Aggregation): whether each end can be navigated to. The editor always

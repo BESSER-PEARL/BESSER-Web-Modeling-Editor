@@ -24,7 +24,7 @@ import { DiagramNodeTypeRecord } from "@/nodes"
 import { useDiagramStore, useMetadataStore } from "@/store/context"
 import { useShallow } from "zustand/shallow"
 import { FLOATING_PORT_DIAGRAMS } from "@/utils/floatingEdges"
-import { newRelationMultiplicities } from "@/utils/multiplicity"
+import { ASSOCIATION_TYPES, multiplicitiesAsDrawn } from "@/utils/multiplicity"
 import { facingHandleIds } from "@/utils/edgePorts"
 import { NO_PORT_NODE_TYPES } from "@/utils/nodeShapes"
 import { setConnectStart } from "@/edges/FloatingConnectionLine"
@@ -99,9 +99,13 @@ export const finalizeNewEdge = (
     )
     if (association) return { type: flowType, data: { ...data, ...association } }
   }
-  if (sourceNode?.type === "class" && targetNode?.type === "class") {
-    const multiplicities = newRelationMultiplicities({ type: flowType, source, target })
-    if (multiplicities) return { type: flowType, data: { ...data, ...multiplicities } }
+  if (
+    sourceNode?.type === "class" &&
+    targetNode?.type === "class" &&
+    ASSOCIATION_TYPES.includes(flowType)
+  ) {
+    const drawn = multiplicitiesAsDrawn({ type: flowType, source, target }, edges)
+    return { type: flowType, data: { ...data, ...drawn } }
   }
   return { type: flowType, ...(data ? { data } : {}) }
 }
