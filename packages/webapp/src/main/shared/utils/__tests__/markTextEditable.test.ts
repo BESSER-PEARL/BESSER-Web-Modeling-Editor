@@ -88,4 +88,32 @@ describe('markTextEditable', () => {
     markTextEditable(umlModel);
     expect(JSON.stringify(umlModel)).toBe(before);
   });
+
+  const text = (content: string) => ({ type: 'textnode', content });
+
+  // Double-click did nothing on these in agent-made pages.
+  it.each(['strong', 'small', 'td', 'th', 'summary', 'dt', 'dd', 'figcaption', 'div'])('makes a <%s> with text editable', (tagName) => {
+    const node: any = markTextEditable({ tagName, components: [text('hi')] });
+    expect(node).toMatchObject({ type: 'text', editable: true });
+  });
+
+  it('edits a heading with a styled word as one text', () => {
+    const node: any = markTextEditable({
+      tagName: 'h1',
+      components: [text('Every '), { tagName: 'span', components: [text('ridge')] }],
+    });
+    expect(node).toMatchObject({ type: 'text', editable: true });
+    // A text component of its own would take the double-click.
+    expect(node.components[1].type).toBeUndefined();
+  });
+
+  it('leaves boxes, links in a sentence and buttons as they are', () => {
+    const box: any = markTextEditable({ tagName: 'div', components: [{ tagName: 'span', components: [text('a')] }] });
+    expect(box.type).toBeUndefined();
+    expect(box.components[0].type).toBe('text');
+    const sentence: any = markTextEditable({ tagName: 'p', components: [text('See '), { tagName: 'a', components: [text('this')] }] });
+    expect(sentence.type).toBeUndefined();
+    const button: any = markTextEditable({ tagName: 'button', components: [text('Go')] });
+    expect(button.type).toBeUndefined();
+  });
 });
