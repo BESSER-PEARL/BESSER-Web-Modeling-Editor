@@ -980,7 +980,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Projet-Template \"{{name}}\" gelueden",
-        "loadFailed": "Template konnt net geluede ginn: {{error}}"
+        "loadFailed": "Template konnt net geluede ginn: {{error}}",
+        "unknownLink": "Dëst Beispill gëtt et net."
       }
     },
     "toasts": {
@@ -991,6 +992,13 @@
       "eyebrow": "Wëllkomm bei BESSER",
       "heading": "Wéi wëllt Dir <em>ufänken</em>?",
       "subtitle": "Zwee Weeër an deeselwechten Editor. Wielt ee fir unzefänken — Dir kënnt ëmmer wiesselen.",
+      "examples": {
+        "label": "Oder maacht e Beispill op:",
+        "library": "Bibliothéiks-App",
+        "museum": "Musée-Guide",
+        "bugFixing": "Agente fir Feelerbehiewung",
+        "seeAll": "Alles weisen"
+      },
       "model": {
         "kicker": "Low-Code · Visuell",
         "illustration": "En UML-Klassendiagramm",

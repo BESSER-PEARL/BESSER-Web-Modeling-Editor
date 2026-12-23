@@ -980,7 +980,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Plantilla de proyecto «{{name}}» cargada",
-        "loadFailed": "No se pudo cargar la plantilla: {{error}}"
+        "loadFailed": "No se pudo cargar la plantilla: {{error}}",
+        "unknownLink": "Ese ejemplo no existe."
       }
     },
     "toasts": {
@@ -991,6 +992,13 @@
       "eyebrow": "Bienvenido a BESSER",
       "heading": "¿Cómo quieres <em>empezar</em>?",
       "subtitle": "Dos caminos hacia el mismo editor. Elige uno para empezar — puedes cambiar cuando quieras.",
+      "examples": {
+        "label": "O abre un ejemplo:",
+        "library": "App de biblioteca",
+        "museum": "Guía de museo",
+        "bugFixing": "Agentes que corrigen errores",
+        "seeAll": "Ver todos"
+      },
       "model": {
         "kicker": "Low-code · Visual",
         "illustration": "Un diagrama de clases UML",

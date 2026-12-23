@@ -1,11 +1,19 @@
 import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { ArrowRight, Check, Github } from 'lucide-react';
+import { ArrowRight, Check, Github, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import type { InterfaceMode } from '../../shared/types/project';
+import { SoftwarePatternType } from './create-diagram-from-template-modal/software-pattern/software-pattern-types';
+
+/** The examples offered by name; the others are behind "See all". */
+const EXAMPLES = [
+  { type: SoftwarePatternType.LIBRARY_FULL_STACK, label: 'project.landing.examples.library' },
+  { type: SoftwarePatternType.MUSEUM_AGENT_GUI, label: 'project.landing.examples.museum' },
+  { type: SoftwarePatternType.MULTI_AGENT_BUG_FIXING, label: 'project.landing.examples.bugFixing' },
+];
 
 export interface FirstRunLandingGithub {
   connected: boolean;
@@ -16,6 +24,13 @@ export interface FirstRunLandingGithub {
   onOpenRepository: () => void;
 }
 
+export interface FirstRunLandingExamples {
+  /** The example being opened, if any. */
+  opening: SoftwarePatternType | null;
+  onOpen: (type: SoftwarePatternType) => void;
+  onSeeAll: () => void;
+}
+
 interface FirstRunLandingProps {
   /** Fires when a portal is chosen — `remember` reflects the checkbox state. */
   onChoose: (mode: InterfaceMode, remember: boolean) => void;
@@ -23,6 +38,8 @@ interface FirstRunLandingProps {
   onMoreOptions: () => void;
   /** Pre-tick "Remember my choice" (e.g. the user set a default before). */
   defaultRemember?: boolean;
+  /** Ready projects, offered above the portals. */
+  examples: FirstRunLandingExamples;
   /** GitHub connection shown under the portals. */
   github: FirstRunLandingGithub;
 }
@@ -41,6 +58,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
   onChoose,
   onMoreOptions,
   defaultRemember = false,
+  examples,
   github,
 }) => {
   const { t } = useTranslation();
@@ -91,7 +109,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
       />
       <div aria-hidden className="grain-overlay pointer-events-none absolute inset-0 opacity-40" />
 
-      <div className="relative z-[1] px-6 py-7 sm:px-9 sm:py-9">
+      <div className="relative z-[1] px-6 py-7 sm:px-9">
         <p className="frl-rise frl-d1 font-mono text-[0.7rem] uppercase tracking-[0.28em] text-brand">
           {t('project.landing.eyebrow')}
         </p>
@@ -101,12 +119,41 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
         >
           <Trans i18nKey="project.landing.heading" components={{ em: <em className="text-primary" /> }} />
         </h1>
-        <p className="frl-rise frl-d3 mt-3 max-w-[46ch] text-muted-foreground">
+        <p className="frl-rise frl-d3 mt-3 text-muted-foreground">
           {t('project.landing.subtitle')}
         </p>
 
+        {/* ---- ready examples ---- */}
+        <div className="frl-rise frl-d3 mt-5 flex flex-wrap items-center gap-2" data-testid="landing-examples">
+          <span className="mr-1 w-full text-sm text-muted-foreground sm:w-auto">{t('project.landing.examples.label')}</span>
+          {EXAMPLES.map(({ type, label }) => (
+            <Button
+              key={type}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-11 rounded-full px-4 font-normal sm:h-9"
+              disabled={examples.opening !== null}
+              onClick={() => examples.onOpen(type)}
+            >
+              {examples.opening === type && <Loader2 aria-hidden className="animate-spin" />}
+              {t(label)}
+            </Button>
+          ))}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-11 rounded-full px-3 font-normal text-muted-foreground sm:h-9"
+            disabled={examples.opening !== null}
+            onClick={examples.onSeeAll}
+          >
+            {t('project.landing.examples.seeAll')}
+          </Button>
+        </div>
+
         {/* ---- the two portals ---- */}
-        <div className="mt-7 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {/* MODEL IT */}
           <button
             type="button"

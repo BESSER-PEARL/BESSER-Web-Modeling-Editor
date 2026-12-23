@@ -4,18 +4,29 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import i18n from '../../../shared/i18n';
-import { FirstRunLanding } from '../FirstRunLanding';
+import { FirstRunLanding, type FirstRunLandingExamples } from '../FirstRunLanding';
+import { SoftwarePatternType } from '../create-diagram-from-template-modal/software-pattern/software-pattern-types';
 
-const renderLanding = (github: {
-  connected: boolean;
-  username: string | null;
-  onConnect: () => void;
-  onOpenRepository?: () => void;
-}) =>
+const noExamples: FirstRunLandingExamples = { opening: null, onOpen: vi.fn(), onSeeAll: vi.fn() };
+
+const renderLanding = (
+  github: {
+    connected: boolean;
+    username: string | null;
+    onConnect: () => void;
+    onOpenRepository?: () => void;
+  },
+  examples = noExamples,
+) =>
   render(
     <Dialog open>
       <DialogContent>
-        <FirstRunLanding onChoose={vi.fn()} onMoreOptions={vi.fn()} github={{ onOpenRepository: vi.fn(), ...github }} />
+        <FirstRunLanding
+          onChoose={vi.fn()}
+          onMoreOptions={vi.fn()}
+          examples={examples}
+          github={{ onOpenRepository: vi.fn(), ...github }}
+        />
       </DialogContent>
     </Dialog>,
   );
@@ -54,6 +65,33 @@ describe('FirstRunLanding: starting from existing code', () => {
   });
 });
 
+describe('FirstRunLanding examples', () => {
+  const signedOut = { connected: false, username: null, onConnect: vi.fn() };
+
+  it('opens an example with one click, and offers the others', () => {
+    const examples = { opening: null, onOpen: vi.fn(), onSeeAll: vi.fn() };
+    renderLanding(signedOut, examples);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Library app' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Museum guide' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bug-fixing agents' }));
+    expect(examples.onOpen.mock.calls.flat()).toEqual([
+      SoftwarePatternType.LIBRARY_FULL_STACK,
+      SoftwarePatternType.MUSEUM_AGENT_GUI,
+      SoftwarePatternType.MULTI_AGENT_BUG_FIXING,
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'See all' }));
+    expect(examples.onSeeAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes no second click while one is opening', () => {
+    renderLanding(signedOut, { ...noExamples, opening: SoftwarePatternType.LIBRARY_FULL_STACK });
+    for (const name of ['Library app', 'Museum guide', 'Bug-fixing agents', 'See all']) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+    }
+  });
+});
+
 describe('FirstRunLanding translations', () => {
   afterEach(async () => {
     await act(() => i18n.changeLanguage('en'));
@@ -81,6 +119,7 @@ describe('FirstRunLanding translations', () => {
     expect(screen.getByText('Comença a modelar')).toBeTruthy();
     expect(screen.getByText('Recorda la meva elecció i omet això la propera vegada')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Més opcions' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Guia de museu' })).toBeTruthy();
     expect(screen.queryByText('Model it')).toBeNull();
     expect(screen.queryByText('More options')).toBeNull();
   });

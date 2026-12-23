@@ -81,6 +81,38 @@ test.describe('Default screens of the GUI editor', () => {
     expect(laptop.content.top).toBe(laptop.nav.top);
   });
 
+  test('take the project\'s new name when it is renamed, except in a header edited by hand', async ({ page }) => {
+    await buildDefaultScreens(page, 'New_Project', [classNode('c1', 'Customer', ['email']), classNode('c2', 'Order', ['reference'])]);
+    const canvas = page.frameLocator('iframe.gjs-frame');
+    const header = canvas.locator('.screen-app-name');
+    const rename = async (name: string) => {
+      const input = page.getByRole('textbox', { name: 'Project name', exact: true });
+      await input.fill(name);
+      await input.press('Enter');
+    };
+    /** The headers a generation would get, after the same save it asks the page editor for. */
+    const savedHeaders = () => page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation'));
+      const project = JSON.parse(localStorage.getItem(`besser_project_${localStorage.getItem('besser_latest_project')}`)!);
+      const headers = (node: any): any[] => (node.classes?.includes('screen-app-name') ? [node] : (node.components ?? []).flatMap(headers));
+      return project.diagrams.GUINoCodeDiagram[0].model.pages.flatMap((p: any) => headers(p.frames[0].component)).map((h: any) => h.components[0].content);
+    });
+
+    await expect(header).toHaveText('Generated app');
+    await rename('Corner Bakery');
+    await expect(header).toHaveText('Corner Bakery');
+    expect(await savedHeaders()).toEqual(['Corner Bakery', 'Corner Bakery']);
+
+    await header.dblclick();
+    await expect(header).toHaveAttribute('contenteditable', 'true');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('My little shop');
+    await canvas.locator('.screen-title').click();
+    await rename('Corner Shop');
+    await expect(header).toHaveText('My little shop');
+    expect(await savedHeaders()).toEqual(['My little shop', 'Corner Shop']);
+  });
+
   test('keep the content in reach on a phone when the app has many classes', async ({ page }) => {
     await buildDefaultScreens(page, 'New_Project', Array.from({ length: 16 }, (_, i) => classNode(`c${i}`, `BusinessEntity${i + 1}`, ['name'])));
     await expect(page.frameLocator('iframe.gjs-frame').locator('.screen-app-name')).toHaveText('Generated app');
