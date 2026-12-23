@@ -9,7 +9,7 @@ import { ToastContainer } from 'react-toastify';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createDefaultProject } from '../../../shared/types/project';
+import { createDefaultProject, type SupportedDiagramType } from '../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GeneratorConfigDialogs } from '../dialogs/GeneratorConfigDialogs';
 import { useGeneratorExecution, type UseGeneratorExecutionReturn } from '../useGeneratorExecution';
@@ -40,9 +40,10 @@ function serve({ check = () => json(VALID), generate }: { check?: () => Promise<
 }
 
 let hook: UseGeneratorExecutionReturn;
-function openEditor({ screens = true } = {}) {
+function openEditor({ screens = true, tab = 'ClassDiagram' as SupportedDiagramType } = {}) {
   const created = createDefaultProject('Shop', '', 'Ada');
   created.settings = { ...created.settings, traceabilityEnabled: false };
+  created.currentDiagramType = tab;
   created.diagrams.ClassDiagram[0].model = classModel as never;
   created.diagrams.GUINoCodeDiagram[0].model = guiModel(screens ? [{ tagName: 'h1' }] : []) as never;
   ProjectStorageRepository.saveProject(created);
@@ -200,5 +201,24 @@ describe('Generate, when it fails', () => {
     fireEvent(details, new Event('toggle'));
     await waitFor(() => expect(errorToasts()[0].querySelector('.Toastify__progress-bar--animated')).toBeNull());
     expect(errorToasts()[0].querySelector('details')).toHaveAttribute('open');
+  });
+
+  it('keeps the dialog whose settings have to be corrected open while the details are read', async () => {
+    serve({ generate: () => json({ detail: 'Unknown backend' }, 400) });
+    openEditor({ tab: 'QuantumCircuitDiagram' });
+    open('qiskit');
+    submit();
+    await waitFor(() => expect(hook.isGenerating).toBe(false));
+    await waitFor(() => expect(errorToasts()).toHaveLength(1));
+    // The dialog starts listening for a press outside it one task after it opened.
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 10); }));
+    const summary = within(errorToasts()[0]).getByText('Details');
+    fireEvent.pointerDown(summary, { button: 0 });
+    fireEvent.click(summary);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(errorToasts()).toHaveLength(1);
+
+    fireEvent.pointerDown(document.body, { button: 0 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

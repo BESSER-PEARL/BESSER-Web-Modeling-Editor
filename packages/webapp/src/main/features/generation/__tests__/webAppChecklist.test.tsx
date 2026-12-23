@@ -47,11 +47,11 @@ function openDialog({ nodes = [] as unknown[], components = [] as unknown[] } = 
   project.current = created;
 
   const Harness = () => {
-    const { configState } = useGeneratorExecution(undefined);
+    const { configState, isGenerating } = useGeneratorExecution(undefined);
     return (
       <>
         <button onClick={() => configState.setConfigDialog('web_app_checklist')}>open</button>
-        <GeneratorConfigDialogs {...configState} isLocalEnvironment={false} />
+        <GeneratorConfigDialogs {...configState} isGenerating={isGenerating} isLocalEnvironment={false} />
       </>
     );
   };

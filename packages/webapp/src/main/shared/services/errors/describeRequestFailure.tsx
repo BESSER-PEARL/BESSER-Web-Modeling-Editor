@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { toast, type ToastProps } from 'react-toastify';
+import { toast, type Id } from 'react-toastify';
 import i18n from '../../i18n';
 import { ApiError } from '../../api/api-client';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
@@ -10,20 +10,30 @@ interface FailureMessageProps {
   /** The technical text (the server's answer, an exception), shown only when the user opens "Details". */
   details: string;
   /** Given by react-toastify to the content of a toast. */
-  toastProps?: ToastProps;
+  toastProps?: { toastId?: Id };
 }
 
 /** The content of an error toast whose technical text stays folded under "Details". */
 export function FailureMessage({ message, details, toastProps }: FailureMessageProps) {
-  /** The toast closes on a click and is dragged with the mouse: neither may happen while reading the details. */
-  const keepFromToast = (event: React.SyntheticEvent) => event.stopPropagation();
-  const stayOpen = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+  /**
+   * The toast closes on a click and is dragged with the mouse, and an open dialog closes on a press outside it:
+   * none of that may happen while reading the details.
+   */
+  const keepOpen = (event: React.SyntheticEvent) => event.stopPropagation();
+  const stopTimer = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
     if (event.currentTarget.open && toastProps?.toastId !== undefined) toast.update(toastProps.toastId, { autoClose: false });
   };
   return (
     <div className="flex flex-col gap-1.5">
       <span>{message}</span>
-      <details className="text-sm" onClick={keepFromToast} onMouseDown={keepFromToast} onTouchStart={keepFromToast} onToggle={stayOpen}>
+      <details
+        className="text-sm"
+        onClick={keepOpen}
+        onPointerDown={keepOpen}
+        onMouseDown={keepOpen}
+        onTouchStart={keepOpen}
+        onToggle={stopTimer}
+      >
         <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">
           {i18n.t('errors.request.details')}
         </summary>

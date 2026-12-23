@@ -25,6 +25,7 @@ const baseProps = (overrides: Partial<React.ComponentProps<typeof GeneratorConfi
   configDialog: 'none' as ConfigDialog,
   setConfigDialog: vi.fn(),
   isLocalEnvironment: false,
+  isGenerating: false,
   djangoProjectName: '',
   djangoAppName: '',
   useDocker: false,
