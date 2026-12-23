@@ -4,13 +4,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import libraryProject from '../../../../templates/pattern/project/library_full_stack.json';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
-import type { BesserProject } from '../../../../shared/types/project';
+import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
 import { registerButtonComponent } from '../component-registrars/registerButtonComponent';
 import { registerTableComponent } from '../component-registrars/registerTableComponent';
 import { getTableConfig } from '../configs/tableConfig';
 import { addScreens, classesWithoutPage } from '../defaultScreens';
+import { autoGenerateGUIFromClassDiagram } from '../GraphicalUIEditor';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
+const validation = vi.hoisted(() => ({ duringIt: () => undefined as void }));
+vi.mock('../../../../shared/services/validation/validateDiagram', () => ({
+  validateDiagram: async () => {
+    validation.duringIt();
+    return { isValid: true, errors: [], warnings: [] };
+  },
+}));
 
 const library = libraryProject.project as unknown as BesserProject;
 const guiOf = (project: BesserProject): any => project.diagrams.GUINoCodeDiagram[0].model;
@@ -45,12 +53,16 @@ let editor: Editor;
 
 beforeEach(() => {
   localStorage.clear();
-  project = structuredClone(library);
+  project = createDefaultProject('Library', '', '');
+  Object.assign(project.diagrams, structuredClone(library.diagrams)); // it has none of the types that came later
   classesOf(project).nodes.push(newClass);
   ProjectStorageRepository.saveProject(project);
   editor = open(guiOf(project));
 });
-afterEach(() => editor.destroy());
+afterEach(() => {
+  validation.duringIt = () => undefined;
+  if (!editor.getModel().destroyed) editor.destroy();
+});
 
 const add = async (gui?: any): Promise<any> => {
   if (gui) editor.loadProjectData(structuredClone(gui));
@@ -141,5 +153,23 @@ describe('adding their pages', () => {
     for (const root of [JSON.parse(base), JSON.parse(variants)[0].snapshot]) {
       expect(menuOf(root).at(-1)).toEqual(['/class1', 'Class1']);
     }
+  });
+});
+
+describe('the page editor asked for screens', () => {
+  it('adds only the missing ones when asked for those', async () => {
+    // A headless editor has no canvas that gets ready.
+    vi.spyOn(editor, 'onReady').mockImplementation((ready) => ready(editor));
+    expect(await autoGenerateGUIFromClassDiagram(editor, { onlyMissing: true })).toBe(1);
+    expect(dataOf(editor).pages.map(({ name }: any) => name)).toEqual(['Book', 'Library', 'Author', 'Class1']);
+    expect(await autoGenerateGUIFromClassDiagram(editor, { onlyMissing: true })).toBe(0);
+  });
+
+  it('says so when it is closed while the class diagram is checked, and changes nothing', async () => {
+    validation.duringIt = () => editor.destroy();
+    const stored = () => ProjectStorageRepository.loadProject(project.id)!.diagrams.GUINoCodeDiagram[0];
+    const before = structuredClone(stored());
+    await expect(autoGenerateGUIFromClassDiagram(editor)).rejects.toThrow(/^You left the page editor/);
+    expect(stored()).toEqual(before);
   });
 });

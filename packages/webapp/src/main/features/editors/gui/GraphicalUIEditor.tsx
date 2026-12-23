@@ -1279,6 +1279,7 @@ const generationFailureReason = (error: unknown): string =>
 
 /** Resolves once the editor holds what is stored, which would replace anything built before; or once it is closed. */
 const loaded = (editor: Editor) => new Promise<void>((resolve) => {
+  if (editor.getModel().destroyed) return resolve(); // it says neither any more
   editor.onReady(() => resolve());
   editor.once('destroy', () => resolve());
 });
