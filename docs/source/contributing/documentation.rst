@@ -29,7 +29,7 @@ with ``:doc:``, and give screenshots useful alt text. Preview desktop and
 phone widths, in light and dark mode. Keep paragraphs short.
 
 Use the BESSER editor brand colours in all three documentation sites:
-``hsl(193, 45%, 40%)`` in light mode and ``hsl(195, 52%, 64%)`` in dark mode.
+``hsl(189.7, 61.6%, 29.6%)`` in light mode and ``hsl(188.7, 49.8%, 53.9%)`` in dark mode.
 Check the shared stylesheet in the other projects when changing its rules.
 
 Refresh editor screenshots

@@ -113,7 +113,13 @@ export const inspectorTheme: Theme = createTheme({
     },
     MuiFormHelperText: {
       styleOverrides: {
-        root: { fontSize: "0.7rem", marginTop: 2 },
+        root: {
+          fontSize: "0.7rem",
+          marginTop: 2,
+          color: "var(--besser-gray-variant, #495057)",
+          "&.Mui-disabled": { color: "var(--besser-gray-variant, #495057)" },
+          "&.Mui-error": { color: "var(--besser-danger, #dc2626)" },
+        },
       },
     },
 
@@ -261,6 +267,8 @@ export const inspectorTheme: Theme = createTheme({
         label: {
           fontSize: fontSizeSm,
           color: "var(--besser-primary-contrast, #0f172a)",
+          // MUI's own disabled grey is fixed, and vanishes on a dark surface.
+          "&.Mui-disabled": { color: "var(--besser-gray-variant, #495057)" },
         },
       },
     },

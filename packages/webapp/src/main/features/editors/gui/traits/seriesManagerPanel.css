@@ -46,7 +46,17 @@
 }
 .series-manager-panel .series-row-header .series-row-name {
   font-size: 15px;
+  color: hsl(var(--foreground));
   transition: font-size 0.18s;
+}
+.series-manager-panel .series-row-swatch {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  /* Outlined, so that a colour close to the row's own still shows. */
+  border: 1px solid hsl(var(--muted-foreground));
+  border-radius: 3px;
 }
 .series-manager-panel .series-row.collapsed .series-row-header .series-row-name {
   font-size: 12px;

@@ -158,6 +158,12 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           chevron.style.marginRight = '8px';
           chevron.style.transition = 'transform 0.2s';
 
+          // The series' colour, on a swatch of its own: as the colour of the name, a dark or light one was unreadable
+          const swatch = document.createElement('span');
+          swatch.className = 'series-row-swatch';
+          swatch.setAttribute('aria-hidden', 'true');
+          swatch.style.background = s.color || '#4CAF50';
+
           // Series name (inline editable)
           let editingName = false;
           const nameSpan = document.createElement('span');
@@ -168,7 +174,6 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           nameSpan.style.overflow = 'hidden';
           nameSpan.style.textOverflow = 'ellipsis';
           nameSpan.style.whiteSpace = 'nowrap';
-          nameSpan.style.color = s.color || '#4CAF50';
           nameSpan.style.cursor = 'text';
 
           // Inline editing logic
@@ -180,7 +185,6 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             input.value = s.name || '';
             input.style.fontWeight = '600';
             input.style.fontSize = '15px';
-            input.style.color = s.color || '#4CAF50';
             input.style.flex = '1';
             input.style.overflow = 'hidden';
             input.style.textOverflow = 'ellipsis';
@@ -218,6 +222,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           removeBtn.className = 'remove-btn remove-btn-x';
 
           header.appendChild(chevron);
+          header.appendChild(swatch);
           header.appendChild(nameSpan);
           header.appendChild(removeBtn);
           row.appendChild(header);
