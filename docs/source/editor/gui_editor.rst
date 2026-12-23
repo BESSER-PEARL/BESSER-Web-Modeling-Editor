@@ -53,7 +53,9 @@ Theme
 
 The theme is one ``:root`` rule of the GUI's stylesheet with ``--ds-*`` variables (``--ds-primary``, ``--ds-background``, ``--ds-surface``, ``--ds-text``, ``--ds-border``, ``--ds-radius``, ``--ds-font`` and others). The default screens, the ``.ds-*`` classes of assistant-made pages and new buttons read them, and the generated app receives the same rule. ``features/editors/gui/theme/theme.ts`` holds the presets and the font list.
 
-Pages saved before the theme existed repeat its colours as literal values. The first theme change replaces those values in the rules of classes (such as ``.ds-card``), and in buttons that still have their default look, by the variables. Other colours are left alone.
+Pages saved before the theme existed repeat its colours as literal values. The first theme change replaces those values in the rules of classes (such as ``.ds-card``), in buttons that still have their default look, and in the page and menu bar of assistant-made pages, by the variables. Other colours are left alone: a rule of the page's own design that mixes them with the theme's keeps all of its colours.
+
+The Style panel shows a colour that comes from a variable as the colour it has now. It is replaced only when another one is picked.
 
 The variables and the ``.ds-*`` rules come from ``gui_design_system.py`` of the modeling agent; ``features/editors/gui/designSystem.ts`` is generated from it (the command is in its header).
 
