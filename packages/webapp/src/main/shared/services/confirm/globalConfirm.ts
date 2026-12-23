@@ -20,16 +20,27 @@ export interface GlobalConfirmOptions {
   alert?: boolean;
 }
 
+export interface GlobalPromptOptions {
+  title: string;
+  description?: string;
+  /** Text already in the field, selected so that typing replaces it. */
+  value?: string;
+  confirmLabel?: string;
+}
+
 type ConfirmHandler = (options: GlobalConfirmOptions) => Promise<boolean>;
+type PromptHandler = (options: GlobalPromptOptions) => Promise<string | null>;
 
 let handler: ConfirmHandler | null = null;
+let promptHandler: PromptHandler | null = null;
 
 /**
  * Register the React-side handler that will display the confirm dialog.
  * Called once from the provider component.
  */
-export function setGlobalConfirmHandler(fn: ConfirmHandler | null): void {
+export function setGlobalConfirmHandler(fn: ConfirmHandler | null, promptFn: PromptHandler | null = null): void {
   handler = fn;
+  promptHandler = promptFn;
 }
 
 /**
@@ -55,4 +66,11 @@ export function globalAlert(options: { title: string; description?: string; conf
   // eslint-disable-next-line no-restricted-syntax -- same fallback as globalConfirm
   window.alert(options.description ? `${options.title}\n\n${options.description}` : options.title);
   return Promise.resolve();
+}
+
+/** The dialog replacement for `window.prompt()`: the text, or null when it is cancelled. */
+export function globalPrompt(options: GlobalPromptOptions): Promise<string | null> {
+  if (promptHandler) return promptHandler(options);
+  // eslint-disable-next-line no-restricted-syntax -- same fallback as globalConfirm
+  return Promise.resolve(window.prompt(options.description ?? options.title, options.value));
 }
