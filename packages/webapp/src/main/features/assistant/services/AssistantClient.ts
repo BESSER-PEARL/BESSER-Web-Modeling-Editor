@@ -847,6 +847,9 @@ export class AssistantClient {
     this.turns.clear();
     this.currentTurnId = null;
     this.awaitingResponse = false;
+    this.clearResponseTimer();
+    // Nor may a message still waiting for the connection: it carries the old project's model.
+    this.messageQueue = [];
   }
 
   /** The turnId of the last user_message sent, which the agent echoes on its replies. */
