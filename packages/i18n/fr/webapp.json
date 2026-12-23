@@ -1958,6 +1958,7 @@
       "titleConflict": "Pas encore déployé",
       "descConflict": "Le dépôt contient des modifications que ce déploiement pourrait annuler : rien n'a été écrasé et votre application n'a pas été redéployée.",
       "conflict": "Votre déploiement est sur la branche {{branch}}. Une fois la branche fusionnée, votre application pourra être redéployée.",
+      "missing": "Le dépôt contient aussi {{elements}}, absents de votre projet. Fusionner la pull request les supprime. Pour les conserver, récupérez le projet depuis GitHub avant de redéployer.",
       "merged": "Les autres modifications du dépôt ont été conservées et fusionnées avec les vôtres.",
       "prTitle": "Mise à jour de l'application depuis l'éditeur BESSER",
       "openLiveApp": "Ouvrir l'application en ligne",

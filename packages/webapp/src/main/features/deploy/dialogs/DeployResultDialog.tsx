@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { DeployToRenderResult } from '../hooks/useRenderDeploy';
 
+/** How many of the elements missing from the project are named. */
+const SHOWN_ELEMENTS = 10;
+
 interface DeployResultDialogProps {
   open: boolean;
   deploymentResult: DeployToRenderResult | null;
@@ -48,6 +51,9 @@ export const DeployResultDialog: React.FC<DeployResultDialogProps> = ({
   const primaryLabel = isRedeploy && liveTarget ? liveLabel : t('deploy.result.openRenderDeployment');
 
   if (deploymentResult?.status === 'conflict') {
+    const missing = deploymentResult.missing_elements;
+    const more = missing.length - SHOWN_ELEMENTS;
+    const elements = missing.slice(0, SHOWN_ELEMENTS).join(', ') + (more > 0 ? ` (+${more})` : '');
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-xl">
@@ -61,6 +67,7 @@ export const DeployResultDialog: React.FC<DeployResultDialogProps> = ({
                 {deploymentResult.owner}/{deploymentResult.repo_name}
               </p>
               <p className="mt-1 text-xs">{t('deploy.result.conflict', { branch: deploymentResult.conflict_branch })}</p>
+              {elements && <p className="mt-1 text-xs">{t('deploy.result.missing', { elements })}</p>}
             </div>
             {pullRequestUrl ? (
               <Button asChild className="w-full">

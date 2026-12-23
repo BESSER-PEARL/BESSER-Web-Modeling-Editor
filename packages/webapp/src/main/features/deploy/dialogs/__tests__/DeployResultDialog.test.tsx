@@ -20,6 +20,7 @@ const result = (overrides: Partial<DeployToRenderResult>): DeployToRenderResult 
   conflict_branch: null,
   own_commit_sha: 'abc',
   warnings: [],
+  missing_elements: [],
   repo_url: 'https://github.com/jdoe/hotel',
   repo_name: 'hotel',
   owner: 'jdoe',
@@ -92,6 +93,20 @@ describe('DeployResultDialog when the repository changed since the last deploy',
     expect((await screen.findByRole('link', { name: /pull request/i })).getAttribute('href')).toBe(url);
     expect(open).toHaveBeenCalledWith(url, '_blank', 'noopener,noreferrer');
     open.mockRestore();
+  });
+
+  it('names what merging the pull request would remove from the repository', () => {
+    const { rerender } = render(
+      <DeployResultDialog open deploymentResult={{ ...conflict, missing_elements: ['Member', 'Book.isbn'] }} onOpenChange={() => {}} />,
+    );
+    expect(screen.getByRole('alert').textContent).toContain('The repository also has Member, Book.isbn, which');
+
+    const many = Array.from({ length: 13 }, (_, i) => `C${i}`);
+    rerender(<DeployResultDialog open deploymentResult={{ ...conflict, missing_elements: many }} onOpenChange={() => {}} />);
+    expect(screen.getByRole('alert').textContent).toContain('C8, C9 (+3), which');
+
+    rerender(<DeployResultDialog open deploymentResult={conflict} onOpenChange={() => {}} />);
+    expect(screen.getByRole('alert').textContent).not.toContain('also has');
   });
 
   it('says that other changes were kept after a merge', () => {

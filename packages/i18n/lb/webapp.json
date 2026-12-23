@@ -1958,6 +1958,7 @@
       "titleConflict": "Nach net deployt",
       "descConflict": "Am Repository sinn Ännerungen, déi dësen Deployment réckgängeg maache kéint. Dofir gouf näischt iwwerschriwwen an Är App net nei deployt.",
       "conflict": "Ären Deployment läit am Branch {{branch}}. Soubal en zesummegefouert ass, kann Är App nei deployt ginn.",
+      "missing": "Am Repository ass och {{elements}}; an Ärem Projet feelt dat. Wann Dir de Pull Request zesummeféiert, gëtt et ewechgeholl. Fir et ze behalen, huelt de Projet vu GitHub, ier Dir nach eng Kéier deployt.",
       "merged": "Aner Ännerungen am Repository goufe behalen a mat Ären zesummegefouert.",
       "prTitle": "App-Update aus dem BESSER-Editor",
       "openLiveApp": "Live-App opmaachen",

@@ -1958,6 +1958,7 @@
       "titleConflict": "Encara sense desplegar",
       "descConflict": "El repositori té canvis que aquest desplegament podria desfer, així que no s'ha sobreescrit res i la teva aplicació no s'ha tornat a desplegar.",
       "conflict": "El teu desplegament és a la branca {{branch}}. Quan es combini, la teva aplicació es podrà tornar a desplegar.",
+      "missing": "El repositori també té {{elements}}, que no són al teu projecte. En combinar la pull request s'eliminen. Per conservar-los, obtén el projecte de GitHub abans de tornar a desplegar.",
       "merged": "Els altres canvis del repositori s'han conservat i combinat amb els teus.",
       "prTitle": "Actualització de l'aplicació des de l'editor de BESSER",
       "openLiveApp": "Obre l'aplicació en directe",

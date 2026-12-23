@@ -1958,6 +1958,7 @@
       "titleConflict": "Not Deployed Yet",
       "descConflict": "The repository has changes this deploy could undo, so nothing was overwritten and your app was not redeployed.",
       "conflict": "Your deploy is on the branch {{branch}}. Once it is merged, your app can be redeployed.",
+      "missing": "The repository also has {{elements}}, which your project does not. Merging the pull request removes them. To keep them, get the project from GitHub before you deploy again.",
       "merged": "Other changes in the repository were kept and merged with yours.",
       "prTitle": "App update from the BESSER editor",
       "openLiveApp": "Open Live App",

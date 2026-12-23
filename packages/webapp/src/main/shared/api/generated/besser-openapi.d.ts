@@ -66,7 +66,7 @@ export interface paths {
          * @description Exchange the callback's one-time code for the session, in the browser that started the sign-in.
          *
          *     ``verifier`` must hash to the ``challenge`` sent to ``/auth/login``. The first attempt uses the code up;
-         *     a wrong, used or expired one answers 400.
+         *     a wrong, used or expired one answers 400. A refused attempt ends the session as a logout does.
          */
         post: operations["exchange_sign_in_code_besser_api_github_auth_session_post"];
         delete?: never;
@@ -2413,6 +2413,8 @@ export interface components {
             own_commit_sha: string;
             /** Warnings */
             warnings: string[];
+            /** Missing Elements */
+            missing_elements: string[];
         };
         /**
          * DeploymentUrls

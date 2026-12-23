@@ -125,7 +125,7 @@
           "GitHub OAuth"
         ],
         "summary": "Exchange Sign In Code",
-        "description": "Exchange the callback's one-time code for the session, in the browser that started the sign-in.\n\n``verifier`` must hash to the ``challenge`` sent to ``/auth/login``. The first attempt uses the code up;\na wrong, used or expired one answers 400.",
+        "description": "Exchange the callback's one-time code for the session, in the browser that started the sign-in.\n\n``verifier`` must hash to the ``challenge`` sent to ``/auth/login``. The first attempt uses the code up;\na wrong, used or expired one answers 400. A refused attempt ends the session as a logout does.",
         "operationId": "exchange_sign_in_code_besser_api_github_auth_session_post",
         "requestBody": {
           "content": {
@@ -5334,6 +5334,13 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "missing_elements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Elements"
           }
         },
         "type": "object",
@@ -5352,7 +5359,8 @@
           "conflict_branch",
           "commit_sha",
           "own_commit_sha",
-          "warnings"
+          "warnings",
+          "missing_elements"
         ],
         "title": "DeployToGitHubResponse",
         "description": "Response model for GitHub deployment."

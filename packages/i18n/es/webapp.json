@@ -1958,6 +1958,7 @@
       "titleConflict": "Aún sin desplegar",
       "descConflict": "El repositorio tiene cambios que este despliegue podría deshacer, así que no se sobrescribió nada y tu aplicación no se ha vuelto a desplegar.",
       "conflict": "Tu despliegue está en la rama {{branch}}. Cuando se combine, tu aplicación podrá volver a desplegarse.",
+      "missing": "El repositorio también tiene {{elements}}, que no están en tu proyecto. Al combinar la pull request se eliminan. Para conservarlos, obtén el proyecto de GitHub antes de volver a desplegar.",
       "merged": "Los demás cambios del repositorio se han conservado y combinado con los tuyos.",
       "prTitle": "Actualización de la aplicación desde el editor de BESSER",
       "openLiveApp": "Abrir aplicación en vivo",

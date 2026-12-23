@@ -59,7 +59,7 @@ export interface CreateRepoFailure {
 }
 
 export interface GitHubRepoResult
-  extends Pick<DeployWebappResponse, 'status' | 'branch' | 'conflict_branch' | 'own_commit_sha' | 'warnings'> {
+  extends Pick<DeployWebappResponse, 'status' | 'branch' | 'conflict_branch' | 'own_commit_sha' | 'warnings' | 'missing_elements'> {
   /** False on a `conflict`: the push is on `conflict_branch`, not on `branch`. */
   success: boolean;
   repo_url: string;
@@ -111,6 +111,7 @@ const toGitHubRepoResult = (resp: DeployWebappResponse): GitHubRepoResult => ({
   conflict_branch: resp.conflict_branch,
   own_commit_sha: resp.own_commit_sha,
   warnings: resp.warnings,
+  missing_elements: resp.missing_elements,
 });
 
 /**
