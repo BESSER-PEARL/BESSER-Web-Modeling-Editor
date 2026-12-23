@@ -4609,11 +4609,11 @@
       "unreachable": "Server nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
     },
     "aiRequest": {
-      "signIn": "Diese Funktion nutzt die KI des Servers. Melde dich bei GitHub an, um sie zu verwenden, und versuche es dann erneut.",
-      "sessionExpired": "Deine GitHub-Sitzung ist abgelaufen. Melde dich erneut bei GitHub an und versuche es noch einmal.",
-      "signInNotSetUp": "Diese Funktion nutzt die KI des Servers, aber die Anmeldung mit GitHub ist auf diesem Server nicht eingerichtet. Bitte den Administrator, {{setting}} auf true zu setzen.",
-      "tooLarge": "Die Anfrage ist zu groß. Kürze den Inhalt und versuche es erneut.",
-      "rateLimited": "Du hast das Limit für KI-Anfragen erreicht. Versuche es später erneut."
+      "signIn": "Diese Funktion nutzt die KI des Servers. Melden Sie sich bei GitHub an, um sie zu verwenden, und versuchen Sie es dann erneut.",
+      "sessionExpired": "Ihre GitHub-Sitzung ist abgelaufen. Melden Sie sich erneut bei GitHub an und versuchen Sie es noch einmal.",
+      "signInNotSetUp": "Diese Funktion nutzt die KI des Servers, aber die Anmeldung mit GitHub ist auf diesem Server nicht eingerichtet. Bitten Sie den Administrator, {{setting}} auf true zu setzen.",
+      "tooLarge": "Die Anfrage ist zu groß. Kürzen Sie den Inhalt und versuchen Sie es erneut.",
+      "rateLimited": "Sie haben das Limit für KI-Anfragen erreicht. Versuchen Sie es später erneut."
     }
   },
   "interDiagram": {
