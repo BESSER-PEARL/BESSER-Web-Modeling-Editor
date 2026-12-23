@@ -7,6 +7,7 @@ import { applyAdditions, fillPage, findAdditions, removePage } from '../screenAd
 import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup';
 import { buildDefaultScreens, descendants } from '../defaultScreens';
 import { followRenames } from '../followRenames';
+import { checkGuiModel } from '../utils/checkGuiModel';
 import { addPage, renamePage, useOnAllPages } from '../navigation/pageOperations';
 import libraryProject from '../../../../templates/pattern/project/library_full_stack.json';
 import { setProjectWithClasses } from './projectWithClasses';
@@ -235,6 +236,31 @@ describe('a renamed attribute', () => {
     expect(input.getAttributes()['data-field-id']).toBe('Customer.email');
     followRenames(editor);
     expect(input.getAttributes()['data-field-name']).toBe('email');
+  });
+
+  it('is followed by the conditions and formulas that name it, also of related records', () => {
+    setProjectWithClasses({ Product: { attributes: [['price', 'float'], ['qty', 'int']] }, Sale: { attributes: [['day', 'date']] } },
+      [[['Product', 'product', '1'], ['Sale', 'sales', '0..*']]]);
+    const [table, sales, card, chart] = pageNamed(editor, 'Overview').getMainComponent().append([
+      { type: 'table', attributes: { 'data-source': 'Product', filter: 'price > 10 and qty < 5', 'sort-field': 'price', columns: JSON.stringify([
+        { field: 'price', label: 'Price', columnType: 'field' }, { field: 'qty', fieldId: 'Product.qty', label: 'Qty', columnType: 'field' },
+        { label: 'Total', columnType: 'expression', expression: 'price * qty + pricey' }]) } },
+      { type: 'table', attributes: { 'data-source': 'Sale', filter: 'product.price > 10', columns: [
+        { field: 'product', label: 'Product', columnType: 'lookup', lookupEntity: 'Product', lookupField: 'price' }] } },
+      { type: 'metric-card', attributes: { 'data-source': 'Product', filter: 'qty > 1' } },
+      { type: 'bar-chart', attributes: { series: JSON.stringify([{ name: 'price', 'data-source': 'Product', filter: 'price > 1' }]) } },
+    ] as any);
+    followRenames(editor);
+    // The two names change places: one after the other would make both the same
+    setProjectWithClasses({ Product: { attributes: [['qty', 'float', { id: 'Product.price' }], ['price', 'int', { id: 'Product.qty' }]] }, Sale: { attributes: [['day', 'date']] } },
+      [[['Product', 'product', '1'], ['Sale', 'sales', '0..*']]]);
+    followRenames(editor);
+    expect(table.getAttributes()).toMatchObject({ filter: 'qty > 10 and price < 5', 'sort-field': 'qty' });
+    expect(table.getAttributes().columns).toMatchObject([
+      { field: 'qty', label: 'Qty' }, { field: 'price', label: 'Price' }, { expression: 'qty * price + pricey' }]);
+    expect(sales.getAttributes().filter).toBe('product.qty > 10');
+    expect(card.getAttributes().filter).toBe('price > 1');
+    expect(JSON.parse(chart.getAttributes().series as string)).toMatchObject([{ name: 'price', filter: 'qty > 1' }]);
   });
 
   it('is followed in a project that stored names only, once it was opened before the rename', () => {
