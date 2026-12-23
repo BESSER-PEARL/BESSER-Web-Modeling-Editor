@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AXIS_COLOR, GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
 
 interface SeriesItem {
   name: string;
@@ -106,10 +107,10 @@ export const LineChartComponent: React.FC<LineChartComponentProps> = ({
       ) : (
         <ResponsiveContainer width="100%" height={360}>
           <LineChart data={mergedData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-            {showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />}
-            <XAxis dataKey="name" stroke="#666" />
-            <YAxis stroke="#666" />
-            {showTooltip && <Tooltip />}
+            {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />}
+            <XAxis dataKey="name" stroke={AXIS_COLOR} />
+            <YAxis stroke={AXIS_COLOR} />
+            {showTooltip && <Tooltip {...TOOLTIP_THEME} />}
             {showLegend && <Legend verticalAlign="top" />}
             {chartSeries.map((s, idx) => (
               <Line

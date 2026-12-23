@@ -4,6 +4,8 @@ import { getAggregationOptions } from './aggregation';
 import { conditionTrait } from '../traits/conditionTrait';
 import i18n from '@/main/shared/i18n';
 
+export const DEFAULT_VALUE_COLOR = '#2c3e50';
+
 // Format options for metric display.
 // Factory so labels resolve in the current language each time it is called.
 export const getFormatOptions = () => [
@@ -54,7 +56,7 @@ export const getMetricCardConfig = (): MetricCardConfig => ({
     // Optional: read the records from this backend path or URL instead of the class's CRUD list
     { type: 'text', label: i18n.t('editors.gui.traits.dataEndpoint'), name: 'data-endpoint', value: '', placeholder: i18n.t('editors.gui.traits.dataEndpointPlaceholder'), changeProp: 1 },
     { type: 'select', label: i18n.t('editors.gui.traits.format'), name: 'format', value: 'number', options: getFormatOptions(), changeProp: 1 },
-    { type: 'color', label: i18n.t('editors.gui.traits.valueColor'), name: 'value-color', value: '#2c3e50', changeProp: 1 },
+    { type: 'color', label: i18n.t('editors.gui.traits.valueColor'), name: 'value-color', value: DEFAULT_VALUE_COLOR, changeProp: 1 },
     { type: 'number', label: i18n.t('editors.gui.traits.valueSize'), name: 'value-size', value: 32, changeProp: 1 },
   ],
 });

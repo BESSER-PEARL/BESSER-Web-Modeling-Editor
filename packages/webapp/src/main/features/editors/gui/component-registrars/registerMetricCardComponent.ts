@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import i18n from '@/main/shared/i18n';
-import { MetricCardConfig } from '../configs/metricCardConfigs';
+import { DEFAULT_VALUE_COLOR, MetricCardConfig } from '../configs/metricCardConfigs';
 import { markEndpointTrait } from '../configs/endpoint';
 import { getClassOptions } from '../diagram-helpers';
 import { getGuiCurrency } from '../setup/setupGuiCurrency';
@@ -14,14 +14,15 @@ import { unmountReactRootLater } from './unmountReactRootLater';
 /**
  * Build metric card props from attributes
  */
-const buildMetricCardProps = (attrs: Record<string, any>, config: MetricCardConfig, currency: string): any => {
+export const buildMetricCardProps = (attrs: Record<string, any>, config: MetricCardConfig, currency: string): any => {
   const classId = resolveClassId(attrs['data-source']);
   const data = findField(getFieldOptions(classId), classId, attrs['data-field']);
   const { aggregation, filter } = attrs;
   const binding = describeBinding({ classId, data, aggregation, filter });
   return {
     'metric-title': attrs['metric-title'] || config.defaultTitle,
-    'value-color': attrs['value-color'] || '#2c3e50',
+    // The default, which every card stores, leaves the colour to the theme.
+    'value-color': attrs['value-color'] === DEFAULT_VALUE_COLOR ? undefined : attrs['value-color'] || undefined,
     'value-size': attrs['value-size'] !== undefined ? Number(attrs['value-size']) : 32,
     format: attrs['format'] || 'number',
     currency,

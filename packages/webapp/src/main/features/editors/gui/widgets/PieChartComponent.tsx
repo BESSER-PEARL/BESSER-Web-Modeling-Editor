@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_PALETTE } from '../utils/chartBinding';
+import { TOOLTIP_THEME } from './chartTheme';
 
 interface PieDataItem {
   name: string;
@@ -119,7 +120,7 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
                 <Cell key={`cell-${index}`} fill={entry.color} />
               ))}
             </Pie>
-            <Tooltip />
+            <Tooltip {...TOOLTIP_THEME} />
             {showLegend && (
               <Legend
                 layout={legendPosition === 'left' || legendPosition === 'right' ? 'vertical' : 'horizontal'}

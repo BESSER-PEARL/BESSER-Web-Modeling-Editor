@@ -31,7 +31,7 @@ const formatValue = (value: number, format: string, currency: string): string =>
 
 export const MetricCardComponent: React.FC<MetricCardComponentProps> = ({
   'metric-title': metricTitle = 'Metric Title',
-  'value-color': valueColor = '#2c3e50',
+  'value-color': valueColor = 'var(--ds-text, #2c3e50)',
   'value-size': valueSize = 32,
   format = 'number',
   currency = 'USD',
@@ -43,11 +43,11 @@ export const MetricCardComponent: React.FC<MetricCardComponentProps> = ({
       className="metric-card-container"
       style={{
         position: 'relative',
-        background: 'white',
+        background: 'var(--ds-surface, white)',
         padding: '25px',
-        borderRadius: '10px',
+        borderRadius: 'var(--ds-radius, 10px)',
         boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-        fontFamily: 'Arial, sans-serif',
+        fontFamily: 'var(--ds-font, Arial, sans-serif)',
         minHeight: '140px',
         display: 'flex',
         flexDirection: 'column',
@@ -57,7 +57,7 @@ export const MetricCardComponent: React.FC<MetricCardComponentProps> = ({
       {/* Metric Title */}
       <div
         style={{
-          color: '#666',
+          color: 'var(--ds-muted, #666)',
           fontSize: '14px',
           marginBottom: '8px',
           fontWeight: '500',
