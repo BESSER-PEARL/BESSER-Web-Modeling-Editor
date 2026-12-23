@@ -7,6 +7,7 @@ import { reportError } from '../../shared/services/errors/reportError';
 import { validateDiagram } from '../../shared/services/validation/validateDiagram';
 import { exportBuml } from '../../shared/api/conversion';
 import { ApiError } from '../../shared/api/api-client';
+import { bumlFileBaseName } from '../../shared/utils/bumlFileName';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { ExportOutcome } from './exportOutcome';
 
@@ -22,8 +23,7 @@ export const bumlExportFilename = (
 ): string => {
   const backendName = contentDisposition?.match(/filename="?([^";]+)"?/)?.[1]?.trim();
   const extension = backendName?.match(/\.[a-z0-9]+$/i)?.[0] ?? '.py';
-  const base = diagramTitle.trim().toLowerCase().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_') || 'exported_buml';
-  return `${base}${modelType === 'ObjectDiagram' ? '_object' : ''}${extension}`;
+  return `${bumlFileBaseName(diagramTitle)}${modelType === 'ObjectDiagram' ? '_object' : ''}${extension}`;
 };
 
 export const useExportBUML = () => {

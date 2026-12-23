@@ -16,7 +16,14 @@ import { displayError } from '../../app/store/errorManagementSlice';
 import { useNavigate } from 'react-router-dom';
 import { MODEL_GENERATORS, recordDiagramCreated } from '../../shared/traceability/traceStore';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { useBumlToDiagram, isBumlFile, isJsonFile, isBpmnXmlFile } from './useBumlToDiagram';
+import {
+  confirmDiagramUpdate,
+  findDiagramToUpdate,
+  findStoredDiagram,
+  replaceDiagramContent,
+  reportLayoutAdoption,
+} from './bumlReimport';
+import { convertBumlFile, useBumlToDiagram, isBumlFile, isJsonFile, isBpmnXmlFile } from './useBumlToDiagram';
 import { useImportBpmnXml } from './useImportBpmnXml';
 import { errorProperties, track } from '../../shared/services/analytics/events';
 
@@ -166,7 +173,7 @@ export const useImportDiagramToProject = () => {
         failureReason = 'exception';
 
         // Get the current project
-        const currentProject = ProjectStorageRepository.getCurrentProject();
+        let currentProject = ProjectStorageRepository.getCurrentProject();
         if (!currentProject) {
           failureReason = 'no_project';
           throw new Error(t('import.errors.noProjectOpen'));
@@ -174,6 +181,34 @@ export const useImportDiagramToProject = () => {
 
         // Convert UMLDiagramType to SupportedDiagramType
         const diagramType = toSupportedDiagramType(diagram.model.type);
+
+        // A B-UML file named after a diagram of the project updates that diagram in place, if the user agrees.
+        const existing = isBumlFile(file) ? findDiagramToUpdate(currentProject, diagramType, diagram.title) : undefined;
+        if (existing) {
+          const projectId = currentProject.id;
+          if (await confirmDiagramUpdate(existing, diagramType, file.name)) {
+            // Converted again, now with the diagram as it is stored after the dialog.
+            failureReason = 'request';
+            const target = findStoredDiagram(projectId, diagramType, existing.id)?.diagram;
+            const converted = await convertBumlFile(file, target);
+            failureReason = 'exception';
+            const { model } = maybeMigrateImportedDiagram(converted.diagram);
+            const updated = isUMLModel(model) && replaceDiagramContent(projectId, diagramType, existing.id, model);
+            if (updated) {
+              reportLayoutAdoption(converted.warnings, updated.title);
+              await dispatch(loadProjectThunk(projectId));
+              track('diagram_imported', { format, diagram_type: diagramType, source: 'update' });
+              return {
+                success: true,
+                diagramType,
+                diagramTitle: updated.title,
+                message: t('import.success.diagramUpdated', { title: updated.title, file: file.name }),
+              };
+            }
+          }
+          // Add it as a new diagram, to the project as it is after the dialog.
+          currentProject = ProjectStorageRepository.loadProject(projectId) ?? currentProject;
+        }
 
         // Generate new ID for the imported diagram to avoid conflicts
         const newId = uuid();
@@ -184,7 +219,7 @@ export const useImportDiagramToProject = () => {
           lastUpdate: new Date().toISOString(),
         };
 
-        // Add the imported diagram as a new entry (never overwrite existing diagrams)
+        // Add the imported diagram as a new entry
         const existingDiagrams = currentProject.diagrams[diagramType] ?? [];
         if (existingDiagrams.length >= MAX_DIAGRAMS_PER_TYPE) {
           failureReason = 'limit_reached';

@@ -3957,13 +3957,25 @@
       "diagram": "Diagramme {{diagramType}} importé avec succès et ajouté au projet « {{projectName}} ». Ce diagramme a été converti du format {{fileType}} vers le nouveau format de projet.",
       "kg": "Diagramme {{diagramType}} importé avec succès depuis Knowledge Graph et ajouté au projet « {{projectName}} ».",
       "image": "Diagramme {{diagramType}} importé avec succès depuis une image et ajouté au projet « {{projectName}} ».",
-      "diagramImported": "Diagramme {{diagramType}} importé dans le projet « {{projectName}} »."
+      "diagramImported": "Diagramme {{diagramType}} importé dans le projet « {{projectName}} ».",
+      "diagramUpdated": "Diagramme « {{title}} » mis à jour depuis {{file}}."
     },
     "descriptions": {
       "imported": "Diagramme {{diagramType}} importé",
       "importedFromKg": "Diagramme {{diagramType}} importé depuis Knowledge Graph",
       "importedFromImage": "Diagramme {{diagramType}} importé depuis une image",
       "importedFromBpmnXml": "Importé depuis BPMN 2.0 XML"
+    },
+    "update": {
+      "confirmTitle": "Mettre à jour « {{title}} » ({{type}}) ?",
+      "confirmDescription": "« {{title}} » porte le même nom que {{file}}. La mise à jour remplace son contenu par celui du fichier et conserve la disposition des éléments qui correspondent. Cette action est irréversible. Vous pouvez aussi ajouter le fichier comme nouveau diagramme et laisser « {{title}} » inchangé.",
+      "confirm": "Mettre à jour le diagramme",
+      "addNew": "Ajouter comme nouveau diagramme",
+      "kept": "Éléments de « {{title}} » restés en place : {{total}}",
+      "renamed": "Renommés ({{total}}) : {{names}}",
+      "added": "Ajoutés ({{total}}) : {{names}}",
+      "newConnections": "Nouvelles connexions : {{total}}",
+      "notInFile": "Absents du fichier, donc supprimés ({{total}}) : {{names}}"
     },
     "errors": {
       "title": "Échec de l'import",

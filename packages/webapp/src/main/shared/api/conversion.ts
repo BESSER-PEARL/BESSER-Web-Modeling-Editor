@@ -3,6 +3,7 @@
  * `routers/conversion_router.py`; `/get-json-model-from-kg` is in
  * `routers/kg_router.py`). A failure rejects with an `ApiError`.
  */
+import type { UMLModel } from '@besser/wme';
 import { apiClient } from './api-client';
 import type { components } from './generated/besser-openapi';
 import type { DiagramInput } from './generation';
@@ -38,9 +39,20 @@ export const exportBuml = (body: DiagramInput) =>
 export const exportProjectAsBuml = (project: unknown) =>
   apiClient.downloadBlob('/export-project-as-buml', project, { timeout: CONVERSION_TIMEOUT_MS });
 
-/** `POST /get-json-model`: a B-UML file to a diagram (or a project) JSON model. */
-export const getJsonModel = (bumlFile: File) =>
-  apiClient.upload<DiagramExportResponse>('/get-json-model', formData([['buml_file', bumlFile]]), { timeout: CONVERSION_TIMEOUT_MS });
+/**
+ * `POST /get-json-model`: a B-UML file to a diagram (or a project) JSON model.
+ * `existingModel` (the v4 model of the diagram the file updates; Class, Agent and State Machine only) makes the
+ * answer keep its layout and element ids; `warnings` then says what was kept, added and not in the file.
+ */
+export const getJsonModel = (bumlFile: File, existingModel?: UMLModel) =>
+  apiClient.upload<DiagramExportResponse>(
+    '/get-json-model',
+    formData([
+      ['buml_file', bumlFile],
+      ...(existingModel ? [['existing_model', JSON.stringify(existingModel)] as [string, string]] : []),
+    ]),
+    { timeout: CONVERSION_TIMEOUT_MS },
+  );
 
 /** `POST /get-project-json-model`: a B-UML project file to a project JSON model. */
 export const getProjectJsonModel = (bumlFile: File) =>
