@@ -14,6 +14,7 @@ import {
 import { LAYOUT } from "@/constants"
 import { PopoverManager } from "@/components/popovers/PopoverManager"
 import { useDiagramModifiable } from "@/hooks/useDiagramModifiable"
+import { useClassToolbarOffset } from "@/hooks/useFloatingEdges"
 import { NodeToolbar } from "@/components/toolbars/NodeToolbar"
 import { formatDisplayName } from "@/utils/classifierMemberDisplay"
 import { useClassNotation } from "@/store/settingsStore"
@@ -101,6 +102,7 @@ export function Class({
   )
 
   const isDiagramModifiable = useDiagramModifiable()
+  const toolbarOffset = useClassToolbarOffset(id)
 
   const [classSvgWrapperEl, classSvgWrapperRef] = usePopoverAnchor<HTMLDivElement>()
 
@@ -212,7 +214,7 @@ export function Class({
       height={height}
       elementId={id}
     >
-      <NodeToolbar elementId={id} />
+      <NodeToolbar elementId={id} offset={toolbarOffset} />
 
       <NodeResizer
         nodeId={id}

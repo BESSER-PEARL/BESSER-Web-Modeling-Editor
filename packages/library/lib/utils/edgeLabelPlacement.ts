@@ -23,9 +23,18 @@ export interface EndLabelLayout {
   multiplicity?: LabelPos
 }
 
+interface Box {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
 export interface EdgeLabelLayout {
   source: EndLabelLayout
   target: EndLabelLayout
+  /** The areas the placed labels take. */
+  boxes?: Box[]
 }
 
 export interface EdgeLabelInput {
@@ -45,13 +54,6 @@ const ASCENT = 13
 const DESCENT = 4
 /** Gap between a label and the line it labels. */
 const LINE_GAP = 5
-
-interface Box {
-  x0: number
-  y0: number
-  x1: number
-  y1: number
-}
 
 const boxOf = (pos: LabelPos, width: number): Box => {
   const x0 = pos.anchor === "start" ? pos.x : pos.anchor === "end" ? pos.x - width : pos.x - width / 2
@@ -242,6 +244,7 @@ export const placeEdgeLabels = (
       }
       if (best) {
         best.boxes.forEach(place)
+        layout.boxes = [...(layout.boxes ?? []), ...best.boxes]
         const target = atSource ? layout.source : layout.target
         if (best.role) target.role = best.role
         if (best.mult) target.multiplicity = best.mult
