@@ -4,7 +4,7 @@
  * other class before the first one could be saved.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as Y from "yjs"
 import { ReactFlowProvider, type Connection, type Edge, type Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
@@ -244,6 +244,28 @@ describe("multiplicities nobody edited follow the relation's type", () => {
     expect(atClass(again)).toEqual({ a: "1", b: "0..*" })
   })
 
+  it("flipping an association keeps each number at its class, and so does every type after it", () => {
+    const flipped = flip(drawn())
+    expect(ends(flipped)).toEqual(["0..*", "1"])
+    const composition = applyAssociationTypeChange(flipped, "ClassComposition")
+    expect(ends(composition)).toEqual(["0..*", "1"])
+    expect(ends(applyAssociationTypeChange(composition, "ClassBidirectional"))).toEqual(["0..*", "1"])
+  })
+
+  it("the same, clicked in the panel: Composition, Flip, Association", () => {
+    const current = openPanel(drawn())
+    const choose = (type: string) => {
+      fireEvent.mouseDown(screen.getByRole("combobox"))
+      fireEvent.click(screen.getByRole("option", { name: type }))
+    }
+    choose("Composition")
+    clickFlip()
+    expect(current()).toMatchObject({ type: "ClassComposition", source: "b", target: "a" })
+    choose("Association")
+    expect(current().type).toBe("ClassBidirectional")
+    expect(atClass(current())).toEqual({ a: "1", b: "0..*" })
+  })
+
   it("a composition has the 1 at the diamond, however it was flipped", () => {
     for (const edge of [toComposition(drawn()), flip(toComposition(drawn())), flip(toComposition(flip(drawn())))]) {
       expect(ends(edge)).toEqual(["0..*", "1"])
@@ -351,14 +373,6 @@ describe("multiplicities somebody gave stay at their class", () => {
     const composition = applyAssociationTypeChange(named, "ClassComposition")
     expect(ends(composition)).toEqual(["1", "0..*"])
     expect(ends(flip(composition))).toEqual(["0..*", "1"])
-  })
-
-  it("flipping an association keeps each number at its class, and so does every type after it", () => {
-    const flipped = flip(drawn())
-    expect(ends(flipped)).toEqual(["0..*", "1"])
-    const composition = applyAssociationTypeChange(flipped, "ClassComposition")
-    expect(ends(composition)).toEqual(["0..*", "1"])
-    expect(ends(applyAssociationTypeChange(composition, "ClassBidirectional"))).toEqual(["0..*", "1"])
   })
 })
 
