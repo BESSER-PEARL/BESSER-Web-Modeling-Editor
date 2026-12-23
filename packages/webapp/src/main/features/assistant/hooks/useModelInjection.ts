@@ -26,18 +26,13 @@ import {
   updateDiagramReferencesThunk,
 } from '../../../app/store/workspaceSlice';
 import { popUndo, canUndo, pushUndoSnapshot } from '../services/undoStack';
+import { partialReply, type ChangeResult } from '../services/modifiers/partialReply';
 import { applyModelToEditor } from '../services/UMLModelingService';
 import {
   forgetGuiEdit, lastGuiEdit, loadIntoGuiEditor, rememberGuiEdit, rememberSentGui, sentGuiOf, waitForGuiEditor,
   type GuiUndo,
 } from '../services/guiEditor';
 import { freeCanvasSize, fitEditorAroundAssistantPanel, isAssistantPanelOpen } from './panelAwareViewport';
-
-/** User-facing notice for a modification batch that only partly applied. */
-export function describeSkippedChanges(appliedCount: number, skipped: string[]): string {
-  return `Applied ${appliedCount} of ${appliedCount + skipped.length} requested changes; ` +
-    `skipped: ${skipped.join(', ')}.`;
-}
 
 /** User-facing notice for classes a modification removed without being asked to. */
 export function describeCollateralRemoval(classNames: string[]): string {
@@ -493,6 +488,10 @@ export function useModelInjection({
       const sentGui = targetDiagramType === 'GUINoCodeDiagram' ? sentGuiOf(command.turnId) : undefined;
       const targetId = command.diagramId ?? sentGui?.diagramId;
       let guiEditNote = '';
+      let infoMessage =
+        typeof command.message === 'string' && command.message.trim()
+          ? command.message
+          : 'Applied assistant model update.';
       let guiEdit: GuiUndo | undefined;
 
       // New tab: create it, convert systemSpec -> model, write to Redux directly.
@@ -727,31 +726,30 @@ export function useModelInjection({
               const modifier = ModifierFactory.getModifier(targetDiagramType as any);
               const modelBefore = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
               let modifiedModel = modelBefore;
-              const appliedActions: string[] = [];
-              const failedActions: string[] = [];
+              const results: ChangeResult[] = [];
               // Apply each modification independently: a single bad sub-op
               // (e.g. an unsupported action or a failed transition) must NOT
               // discard the valid ones in the same batch. Commit what applies,
               // skip + log what doesn't, and only fail if nothing applied.
               for (const mod of command.modifications) {
                 if (!mod || !mod.action) {
-                  failedActions.push('(missing action)');
+                  results.push({ action: '(missing action)', applied: false });
                   continue;
                 }
                 if (!modifier.canHandle(mod.action)) {
-                  failedActions.push(mod.action);
+                  results.push({ action: mod.action, applied: false });
                   console.warn(`[modify_model] unsupported action '${mod.action}' for ${targetDiagramType} — skipping`);
                   continue;
                 }
                 const outcome = applyChange(modifier, modelBefore, modifiedModel, mod as ModelModification);
                 modifiedModel = outcome.model;
-                if (outcome.applied) appliedActions.push(mod.action);
-                if (!outcome.applied || outcome.skipped) {
-                  // With the reason: which element was not found, or what is not supported.
-                  failedActions.push(outcome.skipped ? `${mod.action} (${outcome.skipped})` : mod.action);
-                }
+                results.push({ action: mod.action, applied: outcome.applied, skipped: outcome.skipped });
               }
-              if (appliedActions.length === 0) {
+              // With the reason: which element was not found, or what is not supported.
+              const failedActions = results
+                .filter((one) => !one.applied || one.skipped)
+                .map((one) => (one.skipped ? `${one.action} (${one.skipped})` : one.action));
+              if (!results.some((one) => one.applied)) {
                 throw new Error(
                   failedActions.length
                     ? `Could not apply any of the requested changes (${failedActions.join(', ')}).`
@@ -759,11 +757,9 @@ export function useModelInjection({
                 );
               }
               if (failedActions.length > 0) {
-                console.warn(
-                  `[modify_model] applied ${appliedActions.length}, skipped ${failedActions.length}: ${failedActions.join(', ')}`,
-                );
+                console.warn(`[modify_model] skipped: ${failedActions.join(', ')}`);
                 // The agent's summary describes intent, so a partial apply must be visible.
-                toast.warning(describeSkippedChanges(appliedActions.length, failedActions));
+                infoMessage = partialReply(infoMessage, results);
               }
 
               // What the batch ACTUALLY did, independent of what it claimed.
@@ -807,9 +803,7 @@ export function useModelInjection({
               const modifiedModel = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
               const outcome = applyChange(modifier, modifiedModel, modifiedModel, command.modification as ModelModification);
               if (!outcome.applied) throw new Error(outcome.skipped || 'modify_model did not apply the modification');
-              if (outcome.skipped) {
-                toast.warning(describeSkippedChanges(1, [`${command.modification.action} (${outcome.skipped})`]));
-              }
+              infoMessage = partialReply(infoMessage, [{ action: command.modification.action, ...outcome }]);
               newModel = outcome.model;
             } else if (command.modification) {
               throw new Error('modify_model payload is missing required action or target fields');
@@ -960,20 +954,16 @@ export function useModelInjection({
       const injectionTiming = stopTimer('injection');
       const totalTiming = stopTimer('total');
 
-      const infoMessage =
-        typeof command.message === 'string' && command.message.trim()
-          ? command.message
-          : 'Applied assistant model update.';
       const injMsg = toKitMessage('assistant', infoMessage + guiEditNote, {
         injectionType: command.action,
       });
       setMessages((prev) => [...prev, injMsg]);
-      const diagramLabel = command.diagramType || currentDiagramTypeRef.current || 'Diagram';
+      const diagramType = command.diagramType || currentDiagramTypeRef.current;
       attachMetaFromPayload(
         injMsg.id,
         command as unknown as Record<string, unknown>,
         'injection',
-        `Applied to ${diagramLabel}`,
+        i18n.t('assistant.appliedTo', { diagram: i18n.t(`diagramTypes.${diagramType}`) }),
       );
       if (guiEdit) rememberGuiEdit({ ...guiEdit, messageId: injMsg.id });
 

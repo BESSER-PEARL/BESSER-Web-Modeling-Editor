@@ -1444,6 +1444,13 @@
     }
   },
   "assistant": {
+    "appliedTo": "Übernommen in: {{diagram}}",
+    "partial": {
+      "count": "Ich habe {{applied}} von {{total}} Änderungen gemacht.",
+      "done": "Erledigt:",
+      "partly": "Nur teilweise erledigt:",
+      "left": "Nicht erledigt:"
+    },
     "guiEdit": {
       "undo": "Diese Änderung rückgängig machen",
       "undoLast": "Letzte Änderung des Assistenten rückgängig machen",

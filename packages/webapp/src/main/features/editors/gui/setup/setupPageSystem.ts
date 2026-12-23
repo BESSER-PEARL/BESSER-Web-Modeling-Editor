@@ -1009,7 +1009,9 @@ function updatePagesList(editor: Editor) {
   // Defer DOM-heavy operations using requestAnimationFrame
   pagesListRaf = requestAnimationFrame(() => {
     pagesListRaf = null;
-    
+    // The editor may have been closed since
+    if (!editor.Pages) return;
+
     const selected = editor.Pages.getSelected();
     list.innerHTML = '';
     

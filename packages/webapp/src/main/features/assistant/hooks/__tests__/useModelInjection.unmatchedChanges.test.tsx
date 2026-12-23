@@ -128,15 +128,15 @@ describe('removing what is not in the diagram', () => {
   it('is reported next to the changes that were applied', async () => {
     const result = await apply(objects(), { modifications: [renameObject, unlink('order1', 'ghost')] });
     expect(result.model.nodes[1].data.name).toBe('customer1');
-    expect(result.warnings).toEqual([
-      "Applied 1 of 2 requested changes; skipped: remove_element (nothing in the diagram matches 'order1', 'ghost').",
-    ]);
+    expect(result.message).toContain(
+      "I made 1 of the 2 changes.\n\nNot done:\n- remove element: nothing in the diagram matches 'order1', 'ghost'.",
+    );
   });
 
   it('is reported when an earlier change only renamed it', async () => {
     const result = await apply(objects(), { modifications: [renameObject, unlink('order1', 'user1')] });
     expect(result.model.edges).toHaveLength(1);
-    expect(result.warnings).toHaveLength(1);
+    expect(result.message).toContain('I made 1 of the 2 changes.');
   });
 
   it.each([
@@ -186,11 +186,10 @@ describe('an edit that also names a container', () => {
       vi.clearAllMocks();
       const result = await apply(model, command);
       expect(result.model.nodes[3]).toMatchObject({ parentId: 'l1', data: { name: 'Verify' } });
-      expect(result.message).toBe('Done.');
-      expect(result.warnings).toEqual([
-        `Applied 1 of 2 requested changes; skipped: ${modification.action} ` +
-          "('Check' cannot be moved into 'Stock' from the chat; drag it there on the canvas).",
-      ]);
+      expect(result.message).toBe(
+        `Done.\n\nOnly partly done:\n- ${modification.action.replace(/_/g, ' ')}: ` +
+          "'Check' cannot be moved into 'Stock' from the chat; drag it there on the canvas.",
+      );
     }
   });
 

@@ -107,6 +107,16 @@ function selectVariant(variantId: string | null) {
 }
 
 describe('GUI page personalization panel', () => {
+  it('draws no page list for an editor that was closed meanwhile', async () => {
+    createEditor();
+    await vi.advanceTimersByTimeAsync(20);
+    selectVariant(null);
+    const editor = createdEditors.pop();
+    editor.__destroyHandlers.forEach((fn: () => void) => fn());
+    delete editor.Pages;
+    await expect(vi.advanceTimersByTimeAsync(20)).resolves.not.toThrow();
+  });
+
   it('hides audio on Base and on variants without an applied read-aloud request', async () => {
     createEditor();
     await vi.advanceTimersByTimeAsync(20);

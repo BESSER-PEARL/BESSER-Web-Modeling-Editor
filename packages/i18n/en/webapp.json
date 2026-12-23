@@ -1444,6 +1444,13 @@
     }
   },
   "assistant": {
+    "appliedTo": "Applied to: {{diagram}}",
+    "partial": {
+      "count": "I made {{applied}} of the {{total}} changes.",
+      "done": "Done:",
+      "partly": "Only partly done:",
+      "left": "Not done:"
+    },
     "guiEdit": {
       "undo": "Undo this change",
       "undoLast": "Undo the assistant's last change",
