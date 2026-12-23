@@ -150,6 +150,7 @@ export const pageOf = (editor: Editor, component: Component): Page | undefined =
 export interface PageContent {
   page: Page;
   root: PageNode;
+  isStored?: boolean;
 }
 
 export const liveContent = (page: Page): PageContent => ({ page, root: new LiveNode(page.getMainComponent()) });
@@ -165,7 +166,7 @@ export function editPages(editor: Editor, edit: (contents: PageContent[]) => voi
         const value = JSON.parse(page.get(field) || 'null');
         if (!value) return;
         snapshotsOf(value).forEach((snapshot) =>
-          contents.push({ page, root: new StoredNode(snapshot, (snapshot.css ??= [])) }));
+          contents.push({ page, root: new StoredNode(snapshot, (snapshot.css ??= [])), isStored: true }));
         const before = JSON.stringify(value);
         saves.push(() => {
           const after = JSON.stringify(value);

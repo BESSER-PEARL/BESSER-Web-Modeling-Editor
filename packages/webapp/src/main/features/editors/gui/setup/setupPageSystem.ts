@@ -5,6 +5,7 @@ import { ProjectStorageRepository } from '../../../../shared/services/storage/Pr
 import { ApiError } from '../../../../shared/api/api-client';
 import { personalizeGuiPage } from '../../../../shared/api/generation';
 import { describeAiRefusal } from '../../../../shared/services/errors/describeAiRefusal';
+import type { GrapesJSProjectData } from '../../../../shared/types/project';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../../shared/services/analytics/events';
 import { GUI_PERSONALIZE_EVENT, GUI_VARIANTS_REQUEST_EVENT, GUI_VARIANTS_STATE_EVENT, GUI_VARIANT_SELECT_EVENT } from '../../../../shared/constants/gui-personalize-event';
@@ -20,9 +21,7 @@ import { addPage, changeRoute, deletePage, duplicatePage, movePage, renamePage }
 // Track initialization per editor instance
 let pagesListRaf: number | null = null;
 
-import { BASE_SNAPSHOT_FIELD, VARIANT_FIELD, type PageSnapshot, type PageVariant } from '../../../../shared/utils/buildWebAppVersions';
-
-const ACTIVE_VARIANT_FIELD = 'besserActiveVariantId';
+import { ACTIVE_VARIANT_FIELD, BASE_SNAPSHOT_FIELD, VARIANT_FIELD, openVariantId, type PageSnapshot, type PageVariant } from '../../../../shared/utils/buildWebAppVersions';
 
 // Escape strings from the project (names, routes, ids, model text) before innerHTML interpolation.
 export const escapeHtml = (value: unknown): string =>
@@ -52,9 +51,11 @@ const getActiveVariantId = (page: any): string | null => {
   return page?.get?.(ACTIVE_VARIANT_FIELD) || null;
 };
 
-const setActiveVariantId = (page: any, variantId: string | null) => {
+/** Says which version is on the canvas now. The undo history goes: its steps would put the former version in this one. */
+const setActiveVariantId = (editor: Editor, page: any, variantId: string | null) => {
   if (!page?.set) return;
   page.set(ACTIVE_VARIANT_FIELD, variantId);
+  editor.UndoManager?.clear?.();
 };
 
 const getBaseSnapshot = (page: any): PageSnapshot | null => {
@@ -202,11 +203,14 @@ const applySnapshot = (editor: Editor, page: any, snapshot: PageSnapshot) => {
 const saveActiveLive = (editor: Editor, page: any) => {
   const snapshot = captureSnapshot(editor, page);
   const activeId = getActiveVariantId(page);
+  const variants = getPageVariants(page);
+  // Only the page on the canvas can be measured: any other keeps its measured sizes.
+  const former = activeId == null ? getBaseSnapshot(page) : variants.find((v) => v.id === activeId)?.snapshot;
+  if (!snapshot.fontSizes && former?.fontSizes) snapshot.fontSizes = former.fontSizes;
   if (activeId == null) {
     setBaseSnapshot(page, snapshot);
     return;
   }
-  const variants = getPageVariants(page);
   const idx = variants.findIndex((v) => v.id === activeId);
   if (idx >= 0) {
     variants[idx] = { ...variants[idx], snapshot };
@@ -218,7 +222,7 @@ const saveActiveLive = (editor: Editor, page: any) => {
 };
 
 // Switch the page to a different variant (null = Base): save outgoing, load incoming.
-const switchVariant = (editor: Editor, page: any, targetId: string | null) => {
+export const switchVariant = (editor: Editor, page: any, targetId: string | null) => {
   const activeId = getActiveVariantId(page);
   if (targetId === activeId) return;
   saveActiveLive(editor, page);
@@ -229,8 +233,31 @@ const switchVariant = (editor: Editor, page: any, targetId: string | null) => {
   if (nextSnapshot) {
     applySnapshot(editor, page, nextSnapshot);
   }
-  setActiveVariantId(page, targetId);
+  setActiveVariantId(editor, page, targetId);
 };
+
+/**
+ * Open the version of the pages `ids` that `gui` shows of them, to edit it there. Returns the pages where another one was
+ * open, and what opens it again.
+ */
+export function openVersionsOf(editor: Editor, gui: GrapesJSProjectData, ids: string[]): { pages: string[]; reopen: () => void } {
+  const former = new Map<string, string | null>();
+  gui.pages.filter((page) => ids.includes(page.id)).forEach((stored) => {
+    const page = editor.Pages.get(stored.id);
+    if (!page) return;
+    const [open, wanted] = [openVariantId(page), openVariantId(stored)];
+    if (open === wanted) return;
+    former.set(stored.id, open);
+    switchVariant(editor, page, wanted);
+  });
+  return {
+    pages: [...former.keys()],
+    reopen: () => former.forEach((variantId, id) => {
+      const page = editor.Pages.get(id);
+      if (page) switchVariant(editor, page, variantId);
+    }),
+  };
+}
 
 type ProfileOption = GuiProfileOption;
 
@@ -642,7 +669,7 @@ const createVariantForPage = async (
     const idx = variants.findIndex((v) => v.id === existing.id);
     variants[idx] = { ...existing, profileId: profile.id, snapshot, readAloudEnabled: applyRules && guiReadAloudEnabled(profile.model) };
     setPageVariants(page, variants);
-    setActiveVariantId(page, existing.id);
+    setActiveVariantId(editor, page, existing.id);
     updatePagesList(editor);
     track('editor_action', { editor: 'gui', action: 'personalize_variant', ...eventProperties, visual_fallback: usedVisualFallback });
 
@@ -667,7 +694,7 @@ const createVariantForPage = async (
   };
 
   setPageVariants(page, [...variants, newVariant]);
-  setActiveVariantId(page, newVariant.id);
+  setActiveVariantId(editor, page, newVariant.id);
   updatePagesList(editor);
   track('editor_action', { editor: 'gui', action: 'personalize_variant', ...eventProperties, visual_fallback: usedVisualFallback });
 
@@ -1106,7 +1133,6 @@ function updatePagesList(editor: Editor) {
             setPageVariants(page, all);
           }
         }
-        saveActiveLive(editor, page);
         updatePagesList(editor);
       });
 
@@ -1159,7 +1185,7 @@ function updatePagesList(editor: Editor) {
             if (getActiveVariantId(page) === variantId) {
               const base = getBaseSnapshot(page);
               if (base) applySnapshot(editor, page, base);
-              setActiveVariantId(page, null);
+              setActiveVariantId(editor, page, null);
             }
             updatePagesList(editor);
 
@@ -1220,28 +1246,12 @@ function setupPageCommands(editor: Editor) {
     }
   });
 
-  // Flush the live canvas of the currently-selected page into its active
-  // base/variant snapshot. Used before web-app generation so the just-edited
-  // page is captured into besserBaseSnapshot/besserPageVariants (which are what
-  // per-version generation reads) — the live canvas holds edits that haven't
-  // been written back to the active snapshot until a variant switch.
   // Start the "create personalized variant" flow for the selected page. Used by
   // the Personalize button in the top bar, which lives outside the editor.
   editor.Commands.add('personalization:add-variant', {
     run() {
       const pages = editor.Pages?.getAll() ?? [];
       if (pages.length) void openAddVariantModal(editor, pages, { choosePages: true });
-    },
-  });
-
-  editor.Commands.add('personalization:flush-active', {
-    run() {
-      try {
-        const page = editor.Pages?.getSelected();
-        if (page) saveActiveLive(editor, page);
-      } catch (err) {
-        console.warn('[Personalization] flush-active failed:', err);
-      }
     },
   });
 }

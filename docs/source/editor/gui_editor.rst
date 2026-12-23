@@ -84,6 +84,10 @@ Every page has its own copy of the menu, and the editor keeps the copies in step
 
 To give all pages the same menu or footer, select it on one page and click **Use on all pages** in its settings. Personalized variants keep the one they have.
 
+The page itself holds the version that is open: the base, or the variant of a user profile. The other versions are stored beside it (``besserBaseSnapshot``, ``besserPageVariants``), and opening one of them stores the former and starts a new undo history. A generated app takes the open version from the page and the others from their copies (``shared/utils/buildWebAppVersions.ts``).
+
+An edit of the assistant, and its undo, changes the version that was open when it was asked for, also when another one was opened since; the reply says so. The menus of all versions follow the pages it adds, renames or removes.
+
 Links
 -----
 

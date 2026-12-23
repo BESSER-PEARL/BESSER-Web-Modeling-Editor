@@ -405,8 +405,7 @@ function triggerAssistantGuiAutoGenerate(timeoutMs = 25000): Promise<{ ok: boole
 }
 
 /**
- * Ask the live GUI editor to capture the active page's canvas into its snapshot
- * and persist the full model (incl. variant fields) to storage, then resolve.
+ * Ask the live GUI editor to save the full model (incl. variant fields) to storage, then resolve.
  * Best-effort: if the editor never answers within the timeout, we resolve ok
  * anyway and proceed with whatever is already stored.
  */

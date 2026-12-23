@@ -85,6 +85,8 @@ function isCoercibleTextTag(node: Record<string, unknown>): boolean {
   if (node.type && node.type !== 'text') return false;
 
   const children = node.components;
+  // An empty box is still to be filled, and nothing can be dropped into a text.
+  if (node.tagName.toLowerCase() === 'div' && !node.content && !(children as unknown[] | undefined)?.length) return false;
   if (children == null) return true; // empty tag — safe to treat as text
   if (!Array.isArray(children)) return false;
   const styledWords = children.filter((child) => !childIsTextOnly(child));

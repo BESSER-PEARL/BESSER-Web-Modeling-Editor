@@ -14,7 +14,9 @@
  * The variant data is persisted on each serialized page by the GUI editor
  * (see features/editors/gui/setup/setupPageSystem.ts): `besserPageVariants`
  * (JSON string of PageVariant[]) and `besserBaseSnapshot` (JSON string of a
- * PageSnapshot). The shapes below are the shared source of truth (setupPageSystem imports them).
+ * PageSnapshot). The version open in the editor (`besserActiveVariantId`, else
+ * Base) is the page's own content; its snapshot is only as new as the last
+ * switch to another version. The shapes below are the shared source of truth (setupPageSystem imports them).
  */
 
 import type { GrapesJSProjectData } from '../types/project';
@@ -41,6 +43,8 @@ export type PageVariant = {
 
 export const VARIANT_FIELD = 'besserPageVariants';
 export const BASE_SNAPSHOT_FIELD = 'besserBaseSnapshot';
+export const ACTIVE_VARIANT_FIELD = 'besserActiveVariantId';
+export const VERSION_FIELDS = [VARIANT_FIELD, BASE_SNAPSHOT_FIELD, ACTIVE_VARIANT_FIELD] as const;
 
 /** Selection mode chosen in the Web App generation dialog. */
 export type WebAppVersionMode = 'base' | 'profile' | 'all';
@@ -82,7 +86,7 @@ function readPageField(page: any, field: string): unknown {
   return page?.[field] ?? page?.attributes?.[field];
 }
 
-function getPageVariants(page: any): PageVariant[] {
+export function getPageVariants(page: any): PageVariant[] {
   const parsed = parseJsonField<PageVariant[]>(readPageField(page, VARIANT_FIELD));
   return Array.isArray(parsed) ? parsed : [];
 }
@@ -90,6 +94,16 @@ function getPageVariants(page: any): PageVariant[] {
 function getBaseSnapshot(page: any): PageSnapshot | null {
   return parseJsonField<PageSnapshot>(readPageField(page, BASE_SNAPSHOT_FIELD));
 }
+
+/** The id of the variant a page shows, or null for Base. */
+export function openVariantId(page: any): string | null {
+  const id = readPageField(page, ACTIVE_VARIANT_FIELD);
+  return getPageVariants(page).find((variant) => variant.id === id)?.id ?? null;
+}
+
+/** The ids of a component and everything in it. */
+const idsIn = (node: any): string[] =>
+  [node?.attributes?.id, ...(Array.isArray(node?.components) ? node.components : []).flatMap(idsIn)].filter(Boolean);
 
 /** Slugify a display name into a safe folder segment. Never returns empty. */
 export const slugify = (value: string): string =>
@@ -127,7 +141,8 @@ export const collectVariantProfiles = (
  * @param profileId  null ⇒ Base version; otherwise the target profile's id
  *
  * Per page:
- *  - No variants at all ⇒ leave the page's existing content + styles untouched.
+ *  - No variants at all, or the version is the one open in the editor ⇒ leave
+ *    the page's existing content + styles untouched.
  *  - Base version ⇒ use the page's besserBaseSnapshot.
  *  - Profile version ⇒ use the matching variant snapshot, else the base snapshot.
  *
@@ -143,6 +158,8 @@ export const buildVersionGuiModel = (
   const clone: GrapesJSProjectData = structuredClone(model);
   const pages = Array.isArray(clone.pages) ? clone.pages : [];
   const resolvedPageIds = new Set<string>();
+  /** The elements of the versions that were open: the snapshots have rules of their own for the same ids. */
+  const replacedIds = new Set<string>();
   const appendedCss: any[] = [];
 
   for (const page of pages) {
@@ -152,11 +169,9 @@ export const buildVersionGuiModel = (
       continue;
     }
 
-    const baseSnapshot = getBaseSnapshot(page);
-    const snapshot: PageSnapshot | null =
-      profileId === null
-        ? baseSnapshot
-        : (variants.find((v) => v.profileId === profileId)?.snapshot ?? baseSnapshot);
+    const variant = profileId === null ? undefined : variants.find((v) => v.profileId === profileId);
+    if ((variant?.id ?? null) === openVariantId(page)) continue;
+    const snapshot = variant?.snapshot ?? getBaseSnapshot(page);
 
     if (!snapshot) {
       // Variants exist but no base snapshot recorded — safest is to leave the
@@ -169,6 +184,7 @@ export const buildVersionGuiModel = (
     // (b) Swap the wrapper's children for the chosen snapshot's components.
     const wrapper = page?.frames?.[0]?.component;
     if (wrapper) {
+      idsIn(wrapper).forEach((id) => replacedIds.add(`#${id}`));
       wrapper.components = structuredClone(snapshot.components ?? []);
     }
 
@@ -183,11 +199,11 @@ export const buildVersionGuiModel = (
   }
 
   // Rebuild the flat styles array: keep globals (no pageId) and rules for pages
-  // we did NOT resolve; drop the resolved pages' old rules; append the chosen
-  // snapshots' CSS.
+  // we did NOT resolve; drop the resolved pages' old rules and those of their
+  // elements; append the chosen snapshots' CSS.
   const baseStyles = Array.isArray(clone.styles) ? clone.styles : [];
   const keptStyles = baseStyles.filter(
-    (rule: any) => !rule?.pageId || !resolvedPageIds.has(rule.pageId),
+    (rule: any) => !resolvedPageIds.has(rule?.pageId) && !(rule?.selectors?.length === 1 && replacedIds.has(rule.selectors[0])),
   );
   clone.styles = [...keptStyles, ...appendedCss];
 
@@ -197,11 +213,11 @@ export const buildVersionGuiModel = (
   for (const page of pages) {
     delete page[VARIANT_FIELD];
     delete page[BASE_SNAPSHOT_FIELD];
-    delete page.besserActiveVariantId;
+    delete page[ACTIVE_VARIANT_FIELD];
     if (page.attributes) {
       delete page.attributes[VARIANT_FIELD];
       delete page.attributes[BASE_SNAPSHOT_FIELD];
-      delete page.attributes.besserActiveVariantId;
+      delete page.attributes[ACTIVE_VARIANT_FIELD];
     }
   }
 
