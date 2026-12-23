@@ -398,7 +398,7 @@
 }
 
 /* Preview: the way back, in place of GrapesJS's small eye icon */
-.gjs-off-prv {
+.gjs-editor:has(.gui-exit-preview) .gjs-off-prv {
   display: none !important;
 }
 
