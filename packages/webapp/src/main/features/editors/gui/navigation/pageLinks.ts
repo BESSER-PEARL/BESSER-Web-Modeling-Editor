@@ -12,6 +12,13 @@ import { isRecordPage, pageRoute, startPage } from '../utils/pageUtils';
 
 type Attributes = Record<string, any>;
 
+/** A style rule as a project stores it. */
+type StoredRule = Record<string, any>;
+
+/** Whether two rules are for the same case: always, on hover, on phones... */
+const isSameCase = (a: StoredRule, b: StoredRule): boolean =>
+  (a.state ?? '') === (b.state ?? '') && (a.mediaText ?? '') === (b.mediaText ?? '');
+
 /** A component of a page: live in the editor (`raw` is the component), or stored in a snapshot (`raw` is its JSON). */
 export interface PageNode {
   readonly raw: any;
@@ -22,6 +29,8 @@ export interface PageNode {
   readonly text: string;
   classes: string[];
   attributes: Attributes;
+  /** The style rules of its own id, those for phones and hover too. */
+  rules: StoredRule[];
   setText(text: string): void;
   remove(): void;
   /** Adds a copy of this component right after `sibling`, and returns the copy. */
@@ -52,6 +61,19 @@ class LiveNode implements PageNode {
   set classes(classes: string[]) { this.raw.setClass(classes); }
   get attributes() { return this.raw.getAttributes({ noClass: true, noStyle: true }); }
   set attributes(attributes: Attributes) { this.raw.setAttributes(attributes); }
+  get rules() { return this.raw.em.Css.getRules(`#${this.raw.getId()}`).map((rule) => rule.toJSON()); }
+  set rules(rules: StoredRule[]) {
+    const { Css } = this.raw.em;
+    const selector = `#${this.raw.getId()}`;
+    // Changes the rules in place: GrapesJS keeps answering with a rule that was removed
+    const own = Css.getRules(selector);
+    own.filter((rule) => !rules.some((other) => isSameCase(rule.toJSON(), other))).forEach((rule) => rule.setStyle({}));
+    rules.forEach((rule) => {
+      const same = own.find((other) => isSameCase(other.toJSON(), rule));
+      if (same) same.setStyle(rule.style);
+      else Css.getAll().add({ ...rule, selectors: [selector] } as any);
+    });
+  }
   setText(text: string) {
     const node: Component = (firstText(this) ?? this).raw;
     // The canvas does not follow the content of a text node: a new one does show.
@@ -79,6 +101,14 @@ class StoredNode implements PageNode {
   set classes(classes: string[]) { this.raw.classes = classes; }
   get attributes() { return this.raw.attributes ?? {}; }
   set attributes(attributes: Attributes) { this.raw.attributes = attributes; }
+  get rules() {
+    const own = `#${this.raw.attributes?.id}`;
+    return this.css.filter((rule) => rule?.selectors?.length === 1 && rule.selectors[0] === own);
+  }
+  set rules(rules: StoredRule[]) {
+    this.rules.forEach((rule) => this.css.splice(this.css.indexOf(rule), 1));
+    this.css.push(...rules.map((rule) => ({ ...structuredClone(rule), selectors: [`#${this.raw.attributes.id}`] })));
+  }
   setText(text: string) { (firstText(this)?.raw ?? this.raw).content = text; }
   private get siblings(): any[] { return this.parent!.raw.components; }
   remove() { this.siblings.splice(this.siblings.indexOf(this.raw), 1); }
@@ -96,10 +126,9 @@ class StoredNode implements PageNode {
   private takeOwnIds() {
     const id = this.raw.attributes?.id;
     if (id) {
-      const ownId = `${id}-${crypto.randomUUID().slice(0, 8)}`;
-      this.raw.attributes.id = ownId;
-      const rules = this.css.filter((rule) => rule?.selectors?.length === 1 && rule.selectors[0] === `#${id}`);
-      this.css.push(...rules.map((rule) => ({ ...structuredClone(rule), selectors: [`#${ownId}`] })));
+      const { rules } = this;
+      this.raw.attributes.id = `${id}-${crypto.randomUUID().slice(0, 8)}`;
+      this.rules = rules;
     }
     this.children.forEach((child) => (child as StoredNode).takeOwnIds());
   }
@@ -215,8 +244,13 @@ export interface MenuEntry {
   page: Page;
 }
 
+/** The lists of pages in the menus that the default screens and the assistant make. */
+const LIST_CLASSES = ['screen-links', 'assistant-nav-links'];
+const isPageList = (node: PageNode): boolean => node.classes.some((name) => LIST_CLASSES.includes(name));
+
 const onlyLinkIn = (node: PageNode): PageNode | undefined => {
   if (isLink(node)) return node;
+  if (isPageList(node)) return undefined;
   const children = node.children.filter((child) => child.type !== 'textnode');
   return children.length === 1 ? onlyLinkIn(children[0]) : undefined;
 };
@@ -229,31 +263,44 @@ export const isPageName = (text: string, name: string): boolean =>
   [name, readableLabel(name)].some((label) => label.trim().toLowerCase() === text.toLowerCase());
 
 /**
- * The lists of pages in the menus of a page. The links of the default screens always are one; another menu lists the
- * pages when it names two of them, as the assistant decides it: a menu of task links that open pages does not.
+ * The lists of pages in the menus of a page. The lists that the editor or the assistant made always are one; another menu
+ * lists the pages when it names two of them or, its texts may be translated, links to all of them. The assistant decides
+ * it the same way (`_page_list_entries`): a menu of task links that open pages is no such list.
  */
 export function pageLists(root: PageNode, pages: Page[]): MenuEntry[][] {
   const pageOfLink = linkResolver(pages);
-  const enough = Math.min(2, pages.filter((page) => !isRecordPage(page)).length);
+  const ordinary = pages.filter((page) => !isRecordPage(page));
+  const enough = Math.min(2, ordinary.length);
   const lists: MenuEntry[][] = [];
   const walk = (node: PageNode, inMenu: boolean) => {
+    let { children } = node;
     if (inMenu) {
-      const entries = node.children.flatMap((item) => {
+      const entries = children.flatMap((item) => {
         const link = onlyLinkIn(item);
         const page = link && pageOfLink(link.attributes);
         return link && page ? [{ item, link, page }] : [];
       });
       const named = new Set(entries.filter((entry) => isPageName(entry.link.text, entry.page.getName())).map((entry) => entry.page));
-      if (entries.length && (node.classes.includes('screen-links') || named.size >= enough)) lists.push(entries);
+      const linksToAll = ordinary.length > 1 && ordinary.every((page) => entries.some((entry) => entry.page === page));
+      // Around a single link, only a list item belongs to the link: anything else is the list, or holds it.
+      const isAround = entries.length === 1 && entries[0].item !== entries[0].link && entries[0].item.tag !== 'li';
+      if (entries.length && (isPageList(node) || (!isAround && (named.size >= enough || linksToAll)))) {
+        lists.push(entries);
+        children = children.filter((child) => !entries.some(({ item }) => item === child));
+      }
     }
-    node.children.forEach((child) => walk(child, inMenu || isMenu(child)));
+    children.forEach((child) => walk(child, inMenu || isMenu(child)));
   };
   walk(root, isMenu(root));
   return lists;
 }
 
-/** The link of the page that is open, in menus made with an own look for it. */
+/** The link of the page that is open, in the menus of the default screens. */
 export const CURRENT_LINK_CLASS = 'screen-link-current';
+
+/** The same in the menus of the default screens and of the assistant. */
+const CURRENT_LINK_CLASSES = [CURRENT_LINK_CLASS, 'assistant-nav-link-active'];
+const withoutMark = (classes: string[]) => classes.filter((name) => !CURRENT_LINK_CLASSES.includes(name));
 
 /** Adds the page `added`, whose own menu is a copy of the one of `source`, to the menus of all pages. */
 export function addToMenus(contents: PageContent[], pages: Page[], added: Page, source: Page): void {
@@ -262,48 +309,73 @@ export function addToMenus(contents: PageContent[], pages: Page[], added: Page, 
     pageLists(root, known).forEach((entries) => {
       if (entries.some((entry) => entry.page === added)) return;
       // Not the link of the open page, which may look different.
-      const open = shownOn === added ? source : shownOn;
+      const open = openInMenu(shownOn === added ? source : shownOn, root, known);
       const model = entries.find((entry) => entry.page !== open) ?? entries[0];
       const item = model.item.copyAfter(entries[entries.length - 1].item);
       const link = onlyLinkIn(item)!;
       const { title: _title, 'aria-current': _current, ...attributes } = link.attributes;
       link.attributes = attributes;
-      link.classes = link.classes.filter((name) => name !== CURRENT_LINK_CLASS);
+      link.classes = withoutMark(link.classes);
       link.setText(added.getName());
       pointLinkAt(link, added);
     });
   });
 }
 
-/** The link a menu marks as open. On a page that shows a record it is the list of these records. */
-export const markedEntry = (root: PageNode, pages: Page[]): MenuEntry | undefined => pageLists(root, pages).flat()
-  .find(({ link }) => link.classes.includes(CURRENT_LINK_CLASS) || link.attributes['aria-current']);
+/** The link to `entry.page` in the menu of another page, where it has no look of its own. */
+const sameLinkElsewhere = ({ link, page }: MenuEntry, pages: Page[]): PageNode | undefined => pages
+  .filter((other) => other !== page && !isRecordPage(other))
+  .flatMap((other) => pageLists(liveContent(other).root, pages).flat())
+  .find((entry) => entry.page === page && entry.link.raw !== link.raw)?.link;
+
+const looksOf = (link: PageNode): string[] => [
+  link.classes.join(' '),
+  link.rules.filter(({ style }) => Object.keys(style).length)
+    .map(({ state = '', mediaText = '', style }) => [state, mediaText, ...Object.entries(style).map(String).sort()].join()).sort().join(';'),
+];
+
+/** What makes the link of the open page look different: its classes, or the style rules of its id. */
+function currentLook(entry: MenuEntry, pages: Page[]): { classes: boolean; rules: boolean; plain?: PageNode } {
+  const plain = sameLinkElsewhere(entry, pages);
+  if (withoutMark(entry.link.classes).length < entry.link.classes.length) return { classes: true, rules: false, plain };
+  const [own, other] = [entry.link, plain ?? entry.link].map(looksOf);
+  return { classes: own[0] !== other[0], rules: own[1] !== other[1], plain };
+}
+
+/** The link a menu shows as open. On a page that shows a record it is the list of these records. */
+export const markedEntry = (root: PageNode, pages: Page[]): MenuEntry | undefined => {
+  const entries = pageLists(root, pages).flat();
+  return entries.find(({ link }) => withoutMark(link.classes).length < link.classes.length || link.attributes['aria-current'])
+    ?? entries.find((entry) => { const { classes, rules } = currentLook(entry, pages); return classes || rules; });
+};
+
+/** The page whose link has the look of the open page in the menu `root` of `page`. */
+const openInMenu = (page: Page, root: PageNode, pages: Page[]): Page | undefined =>
+  (isRecordPage(page) ? markedEntry(root, pages)?.page : page);
 
 /**
  * In a menu copied from the page `from` to the page `to`, gives the look of the open page to the link of `to`.
  * A link that looks the same in the menus of other pages, such as a "Contact" button, keeps its look.
  */
 export function moveCurrentLook(root: PageNode, pages: Page[], from: Page, to: Page): void {
-  const linkTo = (menu: PageNode, page: Page) => pageLists(menu, pages).flat().find((entry) => entry.page === page)?.link;
-  const target = linkTo(root, to);
-  const source = linkTo(root, from) ?? markedEntry(root, pages)?.link;
-  if (!source) return;
-  const { 'aria-current': current, ...sourceAttributes } = source.attributes;
-  if (current) source.attributes = sourceAttributes;
-  if (!target) {
-    source.classes = source.classes.filter((name) => name !== CURRENT_LINK_CLASS);
-    return;
-  }
+  const entries = pageLists(root, pages).flat();
+  const target = entries.find((entry) => entry.page === to)?.link;
+  const source = entries.find((entry) => entry.page === from) ?? markedEntry(root, pages);
+  if (!source || source.link === target) return;
+  const { link } = source;
+  const look = currentLook(source, pages);
+  const { 'aria-current': current, ...attributes } = link.attributes;
   if (current) {
-    target.attributes = { ...target.attributes, 'aria-current': current };
+    link.attributes = attributes;
+    if (target) target.attributes = { ...target.attributes, 'aria-current': current };
   }
-  const elsewhere = pages
-    .filter((page) => page !== from && page !== to)
-    .map((page) => linkTo(liveContent(page).root, from))
-    .find(Boolean);
-  const isCurrentLook = source.classes.includes(CURRENT_LINK_CLASS)
-    || (elsewhere && elsewhere.classes.join(' ') !== source.classes.join(' '));
-  if (isCurrentLook) [source.classes, target.classes] = [target.classes, source.classes];
+  if (target) {
+    if (look.classes) [link.classes, target.classes] = [target.classes, link.classes];
+    if (look.rules) [link.rules, target.rules] = [target.rules, link.rules];
+  } else {
+    link.classes = withoutMark(look.classes && look.plain ? look.plain.classes : link.classes);
+    if (look.rules) link.rules = look.plain!.rules;
+  }
 }
 
 /** Puts two pages in the order `first`, `second` in every menu that lists both. */

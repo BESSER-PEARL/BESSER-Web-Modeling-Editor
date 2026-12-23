@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import grapesjs, { type Component, type Editor } from 'grapesjs';
 import { setupPageSystem } from '../../setup/setupPageSystem';
 import { markCurrentLinks, webAddress } from '../linkSettings';
+import { addPage } from '../pageOperations';
 
 vi.mock('../../../../../shared/services/confirm/globalConfirm', () => ({ globalAlert: vi.fn(), globalConfirm: vi.fn(async () => true), globalPrompt: vi.fn(async () => 'Our shop!') }));
 import { globalConfirm } from '../../../../../shared/services/confirm/globalConfirm';
@@ -56,6 +57,32 @@ describe('the settings of a link', () => {
     editor.UndoManager.undo();
     expect(chosen.getAttributes().href).toBe('/shop');
     expect(setting(chosen, 'goes-to')).toBe('page:shop');
+  });
+
+  // The settings are made anew after each undo. That counted as a change, and redo had nothing left to bring back.
+  it.each(['Shop', 'Home', 'menu'])('leave redo working with %s selected', (selected) => {
+    const texts = () => find('Home').parent()!.components().map((c: Component) => [c.components().at(0).get('content'), c.getAttributes().href]);
+    const changes = [
+      () => find('Shop').getTrait('goes-to').setValue('page:home'),
+      () => { find('Shop').remove(); },
+      () => { addPage(editor, 'News'); },
+    ];
+    const before = texts();
+    for (const change of changes) {
+      select('Shop');
+      if (selected !== 'Shop') editor.select(selected === 'menu' ? find('Home').parent()! : find(selected));
+      editor.UndoManager.clear();
+      change();
+      const after = texts();
+      expect(after).not.toEqual(before);
+      for (let round = 0; round < 2; round++) {
+        editor.runCommand('core:undo');
+        expect(texts()).toEqual(before);
+        editor.runCommand('core:redo');
+        expect(texts()).toEqual(after);
+      }
+      editor.runCommand('core:undo');
+    }
   });
 
   it('open it in the same or in a new tab', () => {
