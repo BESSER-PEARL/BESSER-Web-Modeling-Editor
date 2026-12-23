@@ -52,6 +52,8 @@ let project: BesserProject;
 let editor: Editor;
 
 beforeEach(() => {
+  // Each component that is loaded sets timers for the button's settings: thousands in this file, dropped unrun.
+  vi.useFakeTimers();
   localStorage.clear();
   project = createDefaultProject('Library', '', '');
   Object.assign(project.diagrams, structuredClone(library.diagrams)); // it has none of the types that came later
@@ -62,6 +64,7 @@ beforeEach(() => {
 afterEach(() => {
   validation.duringIt = () => undefined;
   if (!editor.getModel().destroyed) editor.destroy();
+  vi.useRealTimers();
 });
 
 const add = async (gui?: any): Promise<any> => {
