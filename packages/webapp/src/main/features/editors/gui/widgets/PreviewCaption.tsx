@@ -6,7 +6,7 @@ export const PreviewCaption: React.FC<{ text: string }> = ({ text }) => (
     className="preview-caption"
     title={text}
     style={{
-      position: 'absolute', left: 8, right: 8, bottom: 2, fontFamily: 'Arial, sans-serif', fontSize: 11, color: 'var(--ds-muted, #64748b)',
+      position: 'absolute', left: 8, right: 8, bottom: 2, fontFamily: 'var(--ds-font, Arial, sans-serif)', fontSize: 11, color: 'var(--ds-muted, #64748b)',
       textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
     }}
   >
