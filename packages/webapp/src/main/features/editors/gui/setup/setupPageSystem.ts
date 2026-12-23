@@ -28,8 +28,8 @@ const slugify = (value: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'page';
 
-// Escape user-controlled strings (page/profile names) before innerHTML interpolation.
-const escapeHtml = (value: unknown): string =>
+// Escape strings from the project (names, routes, ids, model text) before innerHTML interpolation.
+export const escapeHtml = (value: unknown): string =>
   String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -283,7 +283,7 @@ const openLoadingModal = (editor: Editor, title: string, message: string): (() =
   modal.setTitle(title);
   modal.setContent(`
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 340px; padding: 4px 0 8px;">
-      <p style="margin: 0 0 14px; color: hsl(var(--foreground)); line-height: 1.5;">${message}</p>
+      <p style="margin: 0 0 14px; color: hsl(var(--foreground)); line-height: 1.5;">${escapeHtml(message)}</p>
       <div style="position: relative; height: 8px; border-radius: 999px; background: hsl(var(--muted)); overflow: hidden;">
         <div style="position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; border-radius: 999px; background: hsl(var(--brand)); animation: gjsPersonalizeIndet 1.2s ease-in-out infinite;"></div>
       </div>
@@ -387,7 +387,7 @@ const openProfilePickerModal = async (
     : '';
   const content = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 320px;">
-      <p style="margin: 0 0 12px; color: hsl(var(--foreground)); line-height: 1.5;">${options.description}</p>
+      <p style="margin: 0 0 12px; color: hsl(var(--foreground)); line-height: 1.5;">${escapeHtml(options.description)}</p>
       <label for="${selectId}" style="display:block; margin-bottom:8px; font-size:12px; font-weight:600; color:hsl(var(--foreground)); text-transform:uppercase; letter-spacing:0.04em;">${escapeHtml(i18n.t('editors.gui.pages.userProfile'))}</label>
       <select id="${selectId}" style="width:100%; padding:8px 10px; border:1px solid hsl(var(--input)); border-radius:6px; font-size:14px; background:hsl(var(--background)); color:hsl(var(--foreground));">
         ${profiles.map((profile) => `<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.name)}</option>`).join('')}
@@ -481,14 +481,14 @@ const openPageDeleteModal = (
       (v) => `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid hsl(var(--border)); border-radius:6px; margin-bottom:6px;">
         <span style="font-size:14px; color:hsl(var(--foreground));">${escapeHtml(v.profileName)}${activeId === v.id ? ` <span style="color:hsl(var(--brand)); font-size:11px; font-weight:600;">(${i18n.t('editors.gui.pages.active')})</span>` : ''}</span>
-        <button type="button" class="gjs-del-variant-btn" data-variant-id="${v.id}" style="padding:6px 10px; border:1px solid hsl(var(--destructive)); color:hsl(var(--destructive)); background:transparent; border-radius:6px; cursor:pointer; font-size:12px;">${i18n.t('editors.gui.pages.delete')}</button>
+        <button type="button" class="gjs-del-variant-btn" data-variant-id="${escapeHtml(v.id)}" style="padding:6px 10px; border:1px solid hsl(var(--destructive)); color:hsl(var(--destructive)); background:transparent; border-radius:6px; cursor:pointer; font-size:12px;">${i18n.t('editors.gui.pages.delete')}</button>
       </div>`,
     )
     .join('');
 
   const content = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 360px;">
-      <p style="margin:0 0 12px; color:hsl(var(--foreground)); line-height:1.5;">${i18n.t('editors.gui.pages.deleteVariantDescription', { name: page.getName() })}</p>
+      <p style="margin:0 0 12px; color:hsl(var(--foreground)); line-height:1.5;">${escapeHtml(i18n.t('editors.gui.pages.deleteVariantDescription', { name: page.getName() }))}</p>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid hsl(var(--border)); border-radius:6px; margin-bottom:6px; background:hsl(var(--muted));">
         <span style="font-size:14px; color:hsl(var(--foreground));">${i18n.t('editors.gui.pages.basePage')} <span style="color:hsl(var(--muted-foreground)); font-size:11px;">— ${i18n.t('editors.gui.pages.basePageDescription')}</span></span>
         <button type="button" id="gjs-del-base-btn" style="padding:6px 10px; border:none; color:hsl(var(--destructive-foreground)); background:hsl(var(--destructive)); border-radius:6px; cursor:pointer; font-size:12px;">${i18n.t('editors.gui.pages.deleteAll')}</button>
@@ -1032,7 +1032,7 @@ function updatePagesList(editor: Editor) {
       item.innerHTML = `
         <div class="gjs-page-info">
           <span class="gjs-page-name">${escapeHtml(page.getName())}</span>
-          <span class="gjs-page-route">${pageRoute}</span>
+          <span class="gjs-page-route">${escapeHtml(pageRoute)}</span>
         </div>
         <div class="gjs-page-actions">
           <button class="gjs-page-btn route-page-btn" title="${i18n.t('editors.gui.pages.editRoute')}" aria-label="${i18n.t('editors.gui.pages.editRoute')}">
@@ -1212,7 +1212,7 @@ function updatePagesList(editor: Editor) {
              return i18n.t('editors.gui.pages.untitledPage');
            }
          })();
-         fallback.innerHTML = `<div class="gjs-page-info"><span class="gjs-page-name">${label}</span></div>`;
+         fallback.innerHTML = `<div class="gjs-page-info"><span class="gjs-page-name">${escapeHtml(label)}</span></div>`;
          fallback.addEventListener('click', () => {
            try {
              editor.Pages.select(page);
