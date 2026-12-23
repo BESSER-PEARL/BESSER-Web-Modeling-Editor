@@ -166,7 +166,7 @@ export class UserDiagramModifier implements DiagramModifier {
     const newValue = modification.changes?.value;
     const newOperator = modification.changes?.operator;
 
-    if (!attributeName || (newValue === undefined && newOperator === undefined)) {
+    if (!attributeName || (newValue == null && newOperator == null)) {
       throw new Error(
         'modify_attribute_value requires target.attributeName and changes.value and/or changes.operator',
       );
@@ -188,7 +188,7 @@ export class UserDiagramModifier implements DiagramModifier {
     // Normalise legacy fused names ("age >= 18") to the structured shape.
     row.name = rowAttributeName(row) || attributeName;
     row.attributeOperator = normalizeUserModelOperator(newOperator ?? row.attributeOperator);
-    if (newValue !== undefined) row.value = newValue;
+    if (newValue != null) row.value = newValue;
     return model;
   }
 

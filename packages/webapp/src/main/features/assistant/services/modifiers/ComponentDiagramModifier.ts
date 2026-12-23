@@ -30,7 +30,7 @@ const CHILD_GAP = 20;
 type ComponentModification = ModelModification & {
   changes: {
     interfaceBinding?: InterfaceBinding | null;
-    collaborationDirection?: CollaborationDirection;
+    collaborationDirection?: CollaborationDirection | null;
   };
 };
 
@@ -222,7 +222,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
           ...(interfaceBinding
             ? { interfaceBinding: { required: interfaceBinding.required, provided: interfaceBinding.provided } }
             : {}),
-          ...(kind === 'collaborates' && collaborationDirection !== undefined && { collaborationDirection }),
+          ...(kind === 'collaborates' && collaborationDirection != null && { collaborationDirection }),
         },
       ),
     );

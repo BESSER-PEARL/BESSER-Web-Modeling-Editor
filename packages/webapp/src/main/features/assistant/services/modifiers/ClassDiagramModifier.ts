@@ -492,7 +492,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (modification.changes.visibility) row.visibility = modification.changes.visibility as any;
     if (modification.changes.type) row.attributeType = normalizeType(modification.changes.type);
     if (typeof (modification.changes as any).isDerived === 'boolean') row.isDerived = (modification.changes as any).isDerived;
-    if ((modification.changes as any).defaultValue !== undefined) row.defaultValue = (modification.changes as any).defaultValue;
+    // The agent sends an unset field as null; an empty string clears the default.
+    if ((modification.changes as any).defaultValue != null) row.defaultValue = (modification.changes as any).defaultValue;
     if (typeof (modification.changes as any).isOptional === 'boolean') row.isOptional = (modification.changes as any).isOptional;
     // Patched like the class inspector's ID / External ID checkboxes: this row
     // only (the agent clears a class's previous primary key with its own op).
@@ -665,10 +666,11 @@ export class ClassDiagramModifier implements DiagramModifier {
       applyAssistantRelationshipType(matchedEdge, changes.relationshipType || (changes as any).type);
     }
     const data = matchedEdge.data as any;
-    if (changes.sourceMultiplicity !== undefined) data.sourceMultiplicity = changes.sourceMultiplicity;
-    if (changes.targetMultiplicity !== undefined) data.targetMultiplicity = changes.targetMultiplicity;
-    if (changes.name !== undefined) data.name = changes.name;
-    if (changes.roleName !== undefined) data.targetRole = changes.roleName;
+    // The agent sends an unset field as null; an empty string clears the field.
+    if (changes.sourceMultiplicity != null) data.sourceMultiplicity = changes.sourceMultiplicity;
+    if (changes.targetMultiplicity != null) data.targetMultiplicity = changes.targetMultiplicity;
+    if (changes.name != null) data.name = changes.name;
+    if (changes.roleName != null) data.targetRole = changes.roleName;
 
     return model;
   }

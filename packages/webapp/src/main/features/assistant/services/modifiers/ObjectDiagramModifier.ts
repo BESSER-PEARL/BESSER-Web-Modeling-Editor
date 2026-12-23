@@ -157,7 +157,7 @@ export class ObjectDiagramModifier implements DiagramModifier {
         attributeType: attr.type || 'str',
       };
       if (attr.attributeId) row.attributeId = attr.attributeId;
-      if (attr.value !== undefined) row.value = attr.value;
+      if (attr.value != null) row.value = attr.value;
       return row;
     });
 
@@ -207,7 +207,7 @@ export class ObjectDiagramModifier implements DiagramModifier {
     const { objectName, attributeName } = modification.target;
     const newValue = modification.changes.value;
 
-    if (!objectName || !attributeName || newValue === undefined) {
+    if (!objectName || !attributeName || newValue == null) {
       throw new Error('modify_attribute_value requires target.objectName, target.attributeName, and changes.value');
     }
 
