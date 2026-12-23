@@ -74,7 +74,7 @@ function blockOf({ name, type, isEnd, isMany }: FormField): string {
 export const inputFor = (field: FormField) => ({
   type: `gui-input-${blockOf(field)}`,
   'field-name': field.name,
-  'input-label': readableLabel(field.name),
+  'input-label': readableLabel(field.label ?? field.name),
   required: field.isRequired,
 });
 

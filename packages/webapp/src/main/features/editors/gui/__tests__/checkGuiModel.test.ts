@@ -52,6 +52,12 @@ describe('the check for lost classes and fields', () => {
     )).toEqual([['All', 'field', 'Age'], ['All', 'field', 'Spouse'], ['Ages', 'field', ''], ['Age', 'field', 'Age'], ['Ship', 'method', '']]);
   });
 
+  it('accepts the mandatory end of a form that is not navigable', () => {
+    setProjectWithClasses({ Review: {}, Book: {} }, [[['Review', 'reviews', '0..*'], ['Book', 'book', '1'], { hidden: 'book' }]]);
+    expect(check({ type: 'gui-form', tagName: 'form', attributes: { 'data-gui-type': 'Form', 'data-source': 'Review' }, components: [
+      { attributes: { 'data-field-name': 'book', 'data-label': 'Book' } }] })).toEqual([]);
+  });
+
   it('accepts names instead of ids, association ends, fields of related records and settings that are still empty', () => {
     setShop();
     expect(check(

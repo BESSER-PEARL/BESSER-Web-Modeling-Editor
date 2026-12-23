@@ -5,7 +5,7 @@ import { resolveClassId } from './chartBinding';
 import { parseConditions } from './conditions';
 import { labelInSentence, readableLabel } from './displayNames';
 import { getFieldOptions } from './fieldOptions';
-import { relationsTo } from './recordRelations';
+import { isRelation, relationsTo } from './recordRelations';
 import { traitValue } from './traitValues';
 
 const t = (key: string, values?: Record<string, unknown>) => i18n.t(`editors.gui.traits.${key}`, values);
@@ -42,12 +42,24 @@ function recordPages(editor: Editor, classId: string): Reference[] {
     .map((page) => ({ id: `page:${page.getId()}`, name: page.getName(), label: page.getName() || page.getId() }));
 }
 
-/** The relations from the record a page shows to the class of the component on it. */
-function relationsToRecord(component: Component, editor: Editor, classId: string): Reference[] {
+/** The class whose record the page of a component shows. */
+function recordClassAround(component: Component, editor: Editor) {
   const root = component.closestType('wrapper') ?? component;
   const page = editor.Pages.getAll().find((candidate) => candidate.getMainComponent() === root);
   const stored = page?.get('record_class' as never) as string | undefined;
-  const recordClass = stored && getClassOptions().find(({ value, label }) => value === stored || label === stored);
+  return stored ? getClassOptions().find(({ value, label }) => value === stored || label === stored) : undefined;
+}
+
+/** Whether a component shows the one record that the record of its page is related to: the library of a book. */
+export function showsOneRecord(component: Component, editor: Editor): boolean {
+  const { 'data-source': classId, 'context-end': stored } = component.getAttributes();
+  const recordClass = stored && recordClassAround(component, editor);
+  return Boolean(recordClass) && relationsTo(recordClass.value, classId).find((end) => isRelation(stored, end))?.isMany === false;
+}
+
+/** The relations from the record a page shows to the class of the component on it. */
+function relationsToRecord(component: Component, editor: Editor, classId: string): Reference[] {
+  const recordClass = recordClassAround(component, editor);
   if (!recordClass || !classId) return [];
   return relationsTo(recordClass.value, classId)
     .map(({ role }) => ({

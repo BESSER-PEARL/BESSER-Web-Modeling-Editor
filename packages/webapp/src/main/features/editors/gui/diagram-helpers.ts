@@ -373,6 +373,8 @@ export interface FormField {
   /** The type of the attribute; for an end the name of the class it leads to. */
   type: string;
   isEnd: boolean;
+  /** What it is called instead of its name: the class a link joins, whose role names several records. */
+  label?: string;
   isMany: boolean;
   isRequired: boolean;
   /** What the class gives a new record without a value. */
@@ -393,6 +395,19 @@ function isStoredAtOtherEnd(edge: any, end: EndMetadata): boolean {
   return storing.id === end.value;
 }
 
+/** The ends that are not navigable, but that a new record has to name: it stores them (BESSER's `required_hidden_ends`). */
+function getRequiredHiddenEnds(classId: string, nodes: any[], edges: any[]): EndMetadata[] {
+  const classIds = nodes.map(({ id }) => id).filter((id) => isKindOf(classId, id));
+  return edges.flatMap((edge) => {
+    if (!edge || !supportsNavigability(edge.type)) return [];
+    const { source, target } = resolveAssociationNavigability(edge);
+    if (source && target) return [];
+    const hidden = { ...edge, data: { ...edge.data, sourceNavigable: !source, targetNavigable: !target } };
+    return getNavigableEndsForClassIds(hidden, classIds, nodes)
+      .filter((end) => !end.isMany && Number(parseMultiplicity(end.multiplicity)?.min) > 0);
+  });
+}
+
 /** The fields the backend takes for a new record of a class (BESSER's `is_server_owned_attribute` and `form_ends`). */
 export function getFormFields(classId: string): FormField[] {
   const model = getClassDiagramModel() as { nodes?: any[]; edges?: any[] } | undefined;
@@ -404,23 +419,37 @@ export function getFormFields(classId: string): FormField[] {
   // The links of an association class have values of their own: they are not a choice in a list
   const hasLinkClass = (id: string) =>
     edges.some((edge) => edge?.type === 'ClassLinkRel' && [edge.source, edge.target].includes(id));
+  const linked = getLinkedEnds(classId);
+  const joinsOneClass = new Set(linked.map(({ value }) => value)).size < linked.length;
   return [
     ...attributes.filter((attribute) => !isServerOwned(attribute)).map(({ id, name, type, isOptional, defaultValue }) => ({
       id, name, type, isEnd: false, isMany: false, isUsual: true, defaultValue,
       isRequired: !isOptional && defaultValue === undefined && !/^bool(ean)?$/i.test(type),
     })),
-    ...getEndsByClassId(classId).filter((end) => (hasLinkClass(end.associationId)
+    ...[
+      ...getEndsByClassId(classId), ...getRequiredHiddenEnds(classId, model?.nodes ?? [], edges),
+    ].filter((end) => (hasLinkClass(end.associationId)
       ? !end.isMany : !isStoredAtOtherEnd(edges.find(({ id }) => id === end.associationId), end))).map((end) => {
       const edge = edges.find(({ id }) => id === end.associationId);
       const near = edge?.data?.[edge.target === end.value ? 'sourceMultiplicity' : 'targetMultiplicity'];
       const nearMax = parseMultiplicity(near?.trim() || '1')?.max;
       const isRequired = Number(parseMultiplicity(end.multiplicity)?.min) > 0;
       return {
-        name: end.role, type: getElementNameById(end.value) ?? '', isEnd: true, isMany: end.isMany, isRequired,
+        name: end.role, type: getElementNameById(end.value) ?? '', isEnd: true,
+        ...(!joinsOneClass && linked.some(({ associationId }) => associationId === end.associationId)
+          && { label: getElementNameById(end.value) ?? undefined }),
+        isMany: end.isMany, isRequired,
         isUsual: isRequired || nearMax === '*' || Number(nearMax) > 1,
       };
     }),
   ];
+}
+
+/** Whether a class has no records of its own. */
+export function isAbstractClass(classId: string): boolean {
+  const { nodes = [] } = (getClassDiagramModel() ?? {}) as { nodes?: any[] };
+  const node = nodes.find(({ id }) => id === classId);
+  return node?.type === 'AbstractClass' || String(node?.data?.stereotype).toLowerCase() === 'abstract';
 }
 
 /** Whether a class is the given one or inherits from it. */

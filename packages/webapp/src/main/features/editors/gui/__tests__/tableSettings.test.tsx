@@ -16,6 +16,7 @@ import { getTableConfig } from '../configs/tableConfig';
 import { getMethodsByClassId } from '../diagram-helpers';
 import registerColumnsManagerTrait from '../traits/registerColumnsManagerTrait';
 import { formatsFor, formulaProblem, type TableColumn } from '../utils/columnEdits';
+import { showsOneRecord } from '../utils/recordSettings';
 import { CardListPreview } from '../widgets/CardListPreview';
 import { TableComponent } from '../widgets/TableComponent';
 // The generators' tests have a copy: tests/generators/react/formula_cases.json
@@ -310,6 +311,14 @@ describe('the settings of a table', () => {
     rooms.getTrait('context-end').setValue('backup_room');
     expect(rooms.getAttributes()['context-end']).toBe('backup_room');
   });
+
+  it('know that a relation of a record page leads to one record', () => {
+    const visit = editor.Pages.add({ id: 'visit', name: 'Visit', record_class: 'Visit' } as never)!;
+    const rooms = visit.getMainComponent().append({ type: 'table', attributes: { 'data-source': 'c-room' } } as never)[0];
+    expect(showsOneRecord(rooms, editor)).toBe(false);
+    rooms.addAttributes({ 'context-end': 'main_room' });
+    expect(showsOneRecord(rooms, editor)).toBe(true);
+  });
 });
 
 describe('a class that is stored by its name, as in imported code', () => {
@@ -401,8 +410,6 @@ describe('the previews', () => {
     expect(cells).toEqual(['€12.50', 'Planned', 'Yes', 'Note 1']);
     expect(screen.getByText(/The app shows your records: Visit/)).toBeTruthy();
     expect(screen.getByText('Search')).toBeTruthy();
-    // The app breaks no word inside a cell either: a wide table scrolls
-    screen.getAllByRole('cell').forEach((cell) => expect(cell.style.overflowWrap).toBe(''));
   });
 
   it('ask for a class only while none is chosen', () => {
@@ -429,11 +436,23 @@ describe('the previews', () => {
     expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(5);
   });
 
-  it('keep each row on one line and the row buttons in view, as the app does', () => {
-    const { container } = render(<TableComponent columns={COLUMNS} actionButtons color="rgba(246,243,229,0.5)" />);
+  it('keep numbers on one line and the row buttons in view, and name each value for the cards on a phone', () => {
+    const { container } = render(<TableComponent columns={COLUMNS} actionButtons />);
     const cells = [...container.querySelectorAll<HTMLElement>('tbody tr:first-child td')];
-    expect(cells[0].style.whiteSpace).toBe('nowrap');
-    expect(cells[cells.length - 1].style.position).toBe('sticky');
+    expect(getComputedStyle(cells[0]).whiteSpace).toBe('nowrap');
+    expect(getComputedStyle(cells[cells.length - 1]).position).toBe('sticky');
+    expect(cells.slice(0, 4).map((cell) => cell.dataset.label)).toEqual(['Cost', 'State', 'Paid', 'Note']);
+  });
+
+  it('offer Add only where the app does', () => {
+    const { container, rerender } = render(<TableComponent entity="Library" columns={COLUMNS} />);
+    expect(screen.getByRole('button', { name: '+ Add Library' })).toBeTruthy();
+    rerender(<TableComponent entity="Library" columns={COLUMNS} canCreate={false} />);
+    expect(screen.queryByRole('button', { name: /Add Library/ })).toBeNull();
+    // A book has one library
+    rerender(<TableComponent entity="Library" columns={COLUMNS} single />);
+    expect(screen.queryByRole('button', { name: /Add Library/ })).toBeNull();
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
   });
 
   it('show a card list with the chosen attributes', () => {
