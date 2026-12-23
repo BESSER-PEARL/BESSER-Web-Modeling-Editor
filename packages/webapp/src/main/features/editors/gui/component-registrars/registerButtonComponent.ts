@@ -2,6 +2,7 @@ import { getPageOptions } from '../utils/pageUtils';
 import { getClassOptions, getMethodOptions, getMethodsByClassId, getTableOptions } from '../diagram-helpers';
 import i18n from '@/main/shared/i18n';
 import { readSettings } from '../utils/componentSettings';
+import { webAddress } from '../navigation/linkSettings';
 
 const BUTTON_SETTINGS = {
   'button-label': 'button-label',
@@ -348,7 +349,8 @@ export const registerButtonComponent = (editor: any) => {
         const label = this.get('button-label') || 'Button';
         const actionType = this.get('action-type') || 'navigate';
         const targetScreen = this.get('target-screen') || '';
-        const targetUrl = targetScreen === 'custom' ? (this.get('target-url') || '').trim() : '';
+        const targetUrl = targetScreen === 'custom' ? webAddress(this.get('target-url') || '') : '';
+        if (targetUrl) this.set('target-url', targetUrl);
         const entityClass = this.get('entity-class') || '';
         const methodClass = this.get('method-class') || '';
         const methodName = this.get('method') || '';
