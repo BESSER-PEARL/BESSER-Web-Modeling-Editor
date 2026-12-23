@@ -4,7 +4,7 @@ import i18n from '@/main/shared/i18n';
 import { cn } from '@/lib/utils';
 import { inputBaseClass } from '@/components/ui/input';
 import {
-  THEME_FONTS, THEME_PRESETS, THEME_RADII, applyTheme, previewTheme, shownTheme, tokensForBackground, tokensForPrimary,
+  THEME_FONTS, THEME_PRESETS, THEME_RADII, applyTheme, isDark, previewTheme, shownTheme, tokensForBackground, tokensForPrimary,
   type ThemeTokens,
 } from './theme';
 
@@ -55,7 +55,7 @@ const PresetPicture: React.FC<{ tokens: ThemeTokens }> = ({ tokens }) => (
     className="flex h-12 w-full overflow-hidden rounded-md border"
     style={{ backgroundColor: tokens['--ds-background'], borderColor: tokens['--ds-border'] }}
   >
-    <span className="w-1/4" style={{ backgroundColor: tokens['--ds-primary'] }} />
+    <span className="w-1/4" style={{ backgroundColor: tokens[isDark(tokens) ? '--ds-surface' : '--ds-primary'] }} />
     <span className="flex flex-1 flex-col justify-center gap-1.5 px-2">
       <span
         className="text-left text-[13px] font-semibold leading-none"

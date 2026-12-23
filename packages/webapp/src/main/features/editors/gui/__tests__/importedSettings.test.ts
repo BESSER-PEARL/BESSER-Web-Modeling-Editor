@@ -33,7 +33,9 @@ beforeEach(() => {
       version: '4.0.0', type: 'ClassDiagram', edges: [],
       nodes: [{
         id: 'cls-Book', type: 'class',
-        data: { name: 'Book', attributes: [], methods: [{ id: 'm-sell', name: 'sell', parameters: [{ name: 'self' }] }] },
+        data: { name: 'Book', attributes: [], methods: [
+          { id: 'm-sell', name: 'sell', parameters: [{ name: 'self' }] }, { id: 'm-stock', name: 'decrease_stock', parameters: [{ name: 'self' }] },
+        ] },
       }],
     } as never,
   }];
@@ -76,6 +78,17 @@ describe('an imported button', () => {
     });
   });
 
+  it('is named after its method in words, unless it was given a label', () => {
+    const stock = (label: string) => ({ type: 'action-button', 'button-label': label, 'action-type': 'run-method', 'method-class': 'cls-Book', method: 'm-stock' });
+    const buttons = open(stock('+ decrease_stock'), stock('decrease_stock'), stock('+ Restock'), { ...stock('Button'), method: '' });
+    expect(buttons.slice(0, 3).map((button) => button.get('button-label'))).toEqual(['Decrease stock', 'Decrease stock', '+ Restock']);
+    expect(buttons[0].getAttributes()['button-label']).toBe('Decrease stock');
+
+    buttons.forEach((button) => button.set('method', 'm-sell'));
+    buttons[3].set('method', 'm-stock');
+    expect(buttons.map((button) => button.get('button-label'))).toEqual(['Sell', 'Sell', '+ Restock', 'Decrease stock']);
+  });
+
   it('opens its page, and none once the page is cleared', () => {
     const [button] = open({ type: 'action-button', attributes: { 'button-label': 'Books', 'data-target-screen': 'books', 'target-screen': 'page:books' } });
     expect(button.get('target-screen')).toBe('page:books');
@@ -115,9 +128,13 @@ describe('imported form fields', () => {
     }
   });
 
-  it('a field placed from the palette keeps the default text', () => {
-    const [field] = open({ type: 'gui-input-slider' });
-    expect(canvasText(field)).toContain('Slider');
+  it('a field without a label is called what the generated app calls it', () => {
+    const [field, stored] = open({ type: 'gui-input-slider' }, {
+      type: 'gui-input-radio', components: [{ tagName: 'label', components: 'Radio Group' }, { tagName: 'div' }],
+    });
+    expect(canvasText(field)).toContain('Number');
+    expect(canvasText(stored)).toContain('Choice');
+    expect(stored.getAttributes()['data-label']).toBe('');
     expect(field.getAttributes()).toMatchObject({ 'data-label': '', 'data-max': '100', 'data-step': '1' });
   });
 

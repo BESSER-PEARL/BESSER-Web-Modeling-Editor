@@ -3178,7 +3178,6 @@
         "linkOnPage": "„{{link}}“ auf {{page}}",
         "deleteLeavesLinks_one": "{{count}} Link oder Button im Inhalt einer anderen Seite öffnet sie und führt dann ins Leere: {{links}}.",
         "deleteLeavesLinks_other": "{{count}} Links oder Buttons im Inhalt anderer Seiten öffnen sie und führen dann ins Leere: {{links}}.",
-        "starterText": "Beginne mit dem Aufbau dieser Seite.",
         "useOnAllPages": "Auf allen Seiten verwenden",
         "usedOnAllPages": "Jetzt auf allen Seiten. Rückgängig nimmt es zurück."
       },

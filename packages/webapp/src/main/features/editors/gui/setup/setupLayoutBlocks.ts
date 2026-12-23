@@ -196,7 +196,7 @@ export function setupLayoutBlocks(editor: Editor) {
     content: `
       <section class="ds-hero" style="text-align: center;">
         <div class="ds-container">
-          <h2 class="ds-heading">Ready to get started?</h2>
+          <h2 class="ds-heading" style="margin-left: auto; margin-right: auto;">Ready to get started?</h2>
           <p>Join today — it only takes a minute.</p>
           <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
             <a class="ds-btn ds-btn-primary" href="#">Get started</a>

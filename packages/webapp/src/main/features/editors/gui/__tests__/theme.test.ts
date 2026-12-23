@@ -8,7 +8,7 @@ import { registerLayoutComponents } from '../component-registrars/registerLayout
 import libraryTemplate from '@/main/templates/pattern/project/library_full_stack.json';
 import formerStyles from './former_project_styles.json';
 import {
-  DEFAULT_TOKENS, THEME_PRESETS, applyTheme, contrast, readTheme, shownTheme, tokensForBackground, tokensForPrimary,
+  DEFAULT_TOKENS, THEME_PRESETS, applyTheme, contrast, matchDarkTheme, readTheme, resolveTheme, shownTheme, tokensForBackground, tokensForPrimary,
 } from '../theme/theme';
 
 let editor: Editor | null = null;
@@ -30,6 +30,10 @@ const editorWith = (css: string): Editor => {
 const styleOf = (ed: Editor, selector: string): Record<string, unknown> =>
   ed.Css.getAll().find((rule: any) => rule.selectorsToString() === selector && !rule.get('mediaText'))!.getStyle();
 
+const NAV = {
+  'background-color': 'var(--ds-nav, var(--ds-primary, #4b3c82))', color: 'var(--ds-on-nav, var(--ds-on-primary, #ffffff))',
+};
+
 describe('theme', () => {
   it('starts from the same values as the generated stylesheet', () => {
     expect(readTheme(editorWith(DS_BASELINE_CSS))).toEqual(DEFAULT_TOKENS);
@@ -43,7 +47,7 @@ describe('theme', () => {
 
   it('the default screens read the theme', () => {
     const ed = editorWith(DEFAULT_SCREENS_CSS);
-    expect(styleOf(ed, '.screen-nav')['background-color']).toMatch(/^var\(--ds-primary,/);
+    expect(styleOf(ed, '.screen-nav')['background-color']).toMatch(/^var\(--ds-nav, var\(--ds-primary,/);
     expect(styleOf(ed, '.screen-content')['background-color']).toMatch(/^var\(--ds-background,/);
     expect(DEFAULT_SCREENS_CSS).not.toContain('gradient');
   });
@@ -86,6 +90,59 @@ it('reaches such a page again after an undo', async () => {
   expect(ed.getCss({ keepUnusedStyles: true })).toContain('body{');
 });
 
+// The Night theme painted the whole side menu bright blue, and table heads nearly white.
+describe('a dark theme', () => {
+  const [blue, , , , night] = THEME_PRESETS.map(({ tokens }) => tokens);
+  const look = (ed: Editor, selector: string, property: string) => resolveTheme(ed, String(styleOf(ed, selector)[property]));
+  const head = (ed: Editor) => resolveTheme(ed, 'var(--ds-table-head, var(--ds-text, #1e293b))');
+
+  it('has a dark menu with the main colour as accent, and dark table heads', () => {
+    const ed = editorWith(DS_BASELINE_CSS + DEFAULT_SCREENS_CSS);
+    applyTheme(ed, night);
+    expect(look(ed, '.screen-nav', 'background-color')).toBe(night['--ds-surface']);
+    expect([look(ed, '.screen-nav', 'color'), look(ed, '.screen-link', 'color')]).toEqual([night['--ds-text'], night['--ds-text']]);
+    expect(look(ed, '.screen-link-current', 'color')).toBe(night['--ds-primary']);
+    expect(head(ed)).toBe(`color-mix(in srgb, ${night['--ds-text']} 10%, ${night['--ds-surface']})`);
+  });
+
+  it('leaves nothing behind when a light one follows', () => {
+    const ed = editorWith(DS_BASELINE_CSS + DEFAULT_SCREENS_CSS);
+    const before = styleOf(ed, ':root');
+    applyTheme(ed, night);
+    applyTheme(ed, blue);
+    expect(styleOf(ed, ':root')).toEqual(before);
+    expect(look(ed, '.screen-nav', 'background-color')).toBe(blue['--ds-primary']);
+    expect(look(ed, '.screen-link-current', 'color')).toBe('#ffffff');
+    expect(head(ed)).toBe(blue['--ds-text']);
+  });
+
+  it('reaches a project saved with it, once: opening it again changes nothing', () => {
+    const ed = editorWith(`:root { ${Object.entries(night).map(([name, value]) => `${name}: ${value};`).join(' ')} }
+      .screen-nav { background-color: var(--ds-primary, #4b3c82); color: var(--ds-on-primary, #ffffff); }
+      .screen-link { color: var(--ds-on-primary, #ffffff); }
+      .screen-link-current { background-color: color-mix(in srgb, currentColor 20%, transparent); }`);
+    matchDarkTheme(ed);
+    expect(look(ed, '.screen-nav', 'background-color')).toBe(night['--ds-surface']);
+    expect(look(ed, '.screen-link-current', 'color')).toBe(night['--ds-primary']);
+    const saved = JSON.stringify(ed.Css.getAll());
+    matchDarkTheme(ed);
+    expect(JSON.stringify(ed.Css.getAll())).toBe(saved);
+  });
+
+  it('keeps the menu colour someone chose', () => {
+    const ed = editorWith(DS_BASELINE_CSS + '.screen-nav { background-color: #14532d; color: #ffffff; }');
+    applyTheme(ed, night);
+    expect(styleOf(ed, '.screen-nav')['background-color']).toBe('#14532d');
+    expect(contrast('#14532d', look(ed, '.screen-nav', 'color'))).toBeGreaterThan(4.5);
+  });
+
+  it('marks the open page with the text colour when the main colour is too dark for the menu', () => {
+    const ed = editorWith(DS_BASELINE_CSS + DEFAULT_SCREENS_CSS);
+    applyTheme(ed, { ...night, ...tokensForPrimary('#1e3a8a') });
+    expect(look(ed, '.screen-link-current', 'color')).toBe(night['--ds-text']);
+  });
+});
+
 describe('projects saved with literal colours', () => {
   const OLD = `
     :root { --ds-primary: #2563eb; --ds-text: #0f172a; --ds-surface: #ffffff; --ds-background: #f8fafc; --ds-border: #e2e8f0; }
@@ -103,7 +160,7 @@ describe('projects saved with literal colours', () => {
     expect(styleOf(ed, '.ds-card')).toMatchObject({ 'background-color': 'var(--ds-surface)', color: 'var(--ds-text)' });
     expect(JSON.stringify(styleOf(ed, '.ds-card'))).toContain('var(--ds-border)');
     expect(styleOf(ed, '.ds-btn-primary')).toMatchObject({ background: 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
-    expect(styleOf(ed, '.screen-nav')).toEqual({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
+    expect(styleOf(ed, '.screen-nav')).toEqual(NAV);
     expect(styleOf(ed, '#btn')).toEqual({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
   });
 
@@ -133,9 +190,9 @@ describe('a project that the former editor saved', () => {
   it('follows the theme with its menu, pages, titles, cards and buttons', () => {
     const ed = former();
     applyTheme(ed, THEME_PRESETS[4].tokens);
-    expect(styleOf(ed, '.screen-nav')).toMatchObject({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
+    expect(styleOf(ed, '.screen-nav')).toMatchObject(NAV);
     expect(JSON.stringify(styleOf(ed, '.screen-nav'))).not.toContain('gradient');
-    expect(styleOf(ed, '.screen-link').color).toBe('var(--ds-on-primary)');
+    expect(styleOf(ed, '.screen-link').color).toBe(NAV.color);
     expect(styleOf(ed, '.screen-layout')['font-family']).toBe('var(--ds-font)');
     expect(styleOf(ed, '.screen-content')['background-color']).toBe('var(--ds-background)');
     expect(styleOf(ed, '.screen-title').color).toBe('var(--ds-text)');
@@ -164,8 +221,8 @@ describe('a project that the former editor saved', () => {
     const [shell] = ed.Pages.getAll()[1].getMainComponent().components().models;
     const [nav, main] = shell.components().models;
     expect(shell.getStyle()['font-family']).toBe('var(--ds-font)');
-    expect(nav.getStyle()).toMatchObject({ 'background-color': 'var(--ds-primary)', color: 'var(--ds-on-primary)' });
-    expect(nav.findType('link')[0].getStyle().color).toBe('var(--ds-on-primary)');
+    expect(nav.getStyle()).toMatchObject(NAV);
+    expect(nav.findType('link')[0].getStyle().color).toBe(NAV.color);
     expect(main.getStyle()['background-color']).toBe('var(--ds-background)');
     expect(main.components().models.slice(0, 2).map((part) => part.getStyle().color)).toEqual(['var(--ds-text)', 'var(--ds-muted)']);
     expect(shownTheme(ed)).toEqual(THEME_PRESETS[4].tokens);

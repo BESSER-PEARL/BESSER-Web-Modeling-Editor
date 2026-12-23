@@ -103,4 +103,30 @@ describe('design system baseline', () => {
     // Ctrl+Z must not strip the design system as if it were a user edit.
     expect(ed.UndoManager.hasUndo()).toBe(false);
   });
+
+  // Live: the main button of a hero had nearly the colour of the hero.
+  describe('the buttons of a hero', () => {
+    const [HERO, BUTTON] = ['.ds-hero .ds-btn-primary', '.ds-hero .ds-btn'];
+    const load = (css: string): Editor => {
+      const ed = makeEditor();
+      if (css) ed.Css.addRules(`:root { --ds-primary: #2563eb; } .ds-card { padding: 1rem; } ${css}`);
+      ed.UndoManager.clear();
+      ensureDesignSystemStyles(ed);
+      return ed;
+    };
+
+    it('stand out from it in new projects, and in those that have the former rules', () => {
+      expect(load('').Css.getRule(HERO)?.getStyle()).toMatchObject({ background: 'var(--ds-on-primary)', color: 'var(--ds-primary)' });
+      const former = load(`.ds-hero { background-image: linear-gradient(135deg, rgb(37, 99, 235) 0%, rgb(14, 165, 233) 100%); }
+        .ds-btn-primary { background-color: rgb(37, 99, 235); color: #ffffff; }`);
+      expect(former.Css.getRule(HERO)?.getStyle()).toMatchObject({ background: 'var(--ds-on-primary, #ffffff)', color: 'var(--ds-primary)' });
+      expect(former.Css.getRule(BUTTON)?.getStyle()).toMatchObject({ 'background-color': 'transparent' });
+      expect(former.UndoManager.hasUndo()).toBe(false);
+    });
+
+    it('keep the colour someone chose for them or for the hero', () => {
+      expect(load('.ds-hero { background: #2563eb; } .ds-btn-primary { background: #f59e0b; }').Css.getRule(HERO)).toBeFalsy();
+      expect(load('.ds-hero { background: #e8f7f6; } .ds-btn-primary { background: #2563eb; }').Css.getRule(HERO)).toBeFalsy();
+    });
+  });
 });

@@ -1532,14 +1532,14 @@
                                   "components": [
                                     {
                                       "type": "action-button",
-                                      "content": "+ decrease_stock",
+                                      "content": "Decrease stock",
                                       "style": "",
                                       "classes": [
                                         "action-button-component"
                                       ],
                                       "attributes": {
                                         "type": "button",
-                                        "data-button-label": "+ decrease_stock",
+                                        "data-button-label": "Decrease stock",
                                         "data-action-type": "run-method",
                                         "data-method-class": "class_oho5ergc3_mjikkmod",
                                         "data-method": "method_rb01uirsh_mjikkmod",
@@ -1547,10 +1547,10 @@
                                         "id": "idgyv",
                                         "data-confirmation": "false",
                                         "data-confirmation-message": "Are you sure?",
-                                        "button-label": "+ decrease_stock",
+                                        "button-label": "Decrease stock",
                                         "data-method-name": "method_rb01uirsh_mjikkmod"
                                       },
-                                      "button-label": "+ decrease_stock",
+                                      "button-label": "Decrease stock",
                                       "action-type": "run-method",
                                       "method-class": "class_oho5ergc3_mjikkmod",
                                       "method": "method_rb01uirsh_mjikkmod",
@@ -1558,7 +1558,7 @@
                                       "components": [
                                         {
                                           "type": "textnode",
-                                          "content": "+ decrease_stock"
+                                          "content": "Decrease stock"
                                         }
                                       ]
                                     },
@@ -1885,14 +1885,14 @@
                                       ],
                                       "attributes": {
                                         "type": "button",
-                                        "data-button-label": "+ cheapest_book_by",
+                                        "data-button-label": "Cheapest book by",
                                         "data-action-type": "run-method",
                                         "data-method-class": "class_06blhjj3h_mjikkmod",
                                         "data-method": "35ef5329-889b-40f0-89ce-9836936fd8a9",
                                         "data-instance-source": "table-library-1",
                                         "id": "ir5xw"
                                       },
-                                      "button-label": "+ cheapest_book_by",
+                                      "button-label": "Cheapest book by",
                                       "action-type": "run-method",
                                       "method-class": "class_06blhjj3h_mjikkmod",
                                       "method": "35ef5329-889b-40f0-89ce-9836936fd8a9",
@@ -1900,7 +1900,7 @@
                                       "components": [
                                         {
                                           "type": "textnode",
-                                          "content": "+ cheapest_book_by"
+                                          "content": "Cheapest book by"
                                         }
                                       ]
                                     }

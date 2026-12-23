@@ -18,6 +18,7 @@
  * fights an agent theme.
  */
 import type { CssRule, CssRuleJSON, Editor } from 'grapesjs';
+import { holdsMainColor } from './theme/theme';
 
 export const DS_BASELINE_CSS = `
 * { box-sizing: border-box; }
@@ -26,6 +27,8 @@ export const DS_BASELINE_CSS = `
 .ds-container { max-width: 1200px; margin: 0 auto; padding-left: 1rem; padding-right: 1rem; width: 100%; }
 .ds-section { padding-top: 4rem; padding-bottom: 4rem; padding-left: 1rem; padding-right: 1rem; }
 .assistant-main > .ds-section { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+.screen-content > .ds-section { padding: 0.5rem 0; }
+.screen-content > .ds-section > .ds-container { padding: 0; }
 .ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem; padding-left: 1rem; padding-right: 1rem; background-color: var(--ds-surface); border-bottom: 1px solid var(--ds-border); }
 .ds-nav a:not([class]) { color: inherit; }
 .ds-nav a:not(.ds-btn)[aria-current="page"] { color: var(--ds-primary); font-weight: 600; }
@@ -52,6 +55,8 @@ export const DS_BASELINE_CSS = `
 .ds-btn:hover { border-color: var(--ds-muted); background-color: var(--ds-background); }
 .ds-btn-primary { background: var(--ds-primary); border-color: var(--ds-primary); color: var(--ds-on-primary); }
 .ds-btn-primary:hover { filter: brightness(1.08); background: var(--ds-primary); border-color: var(--ds-primary); transform: translateY(-1px); }
+.ds-hero .ds-btn { background-color: transparent; border-color: currentColor; color: var(--ds-on-primary); }
+.ds-hero .ds-btn-primary { background: var(--ds-on-primary); border-color: var(--ds-on-primary); color: var(--ds-primary); }
 .ds-notice { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background-color: color-mix(in srgb, var(--ds-accent) 12%, transparent); border-left: 4px solid var(--ds-accent); border-radius: var(--ds-radius); color: var(--ds-text); font-size: 1rem; }
 .ds-badge { display: inline-block; padding: 0.125rem 0.5rem; background-color: color-mix(in srgb, var(--ds-accent) 12%, transparent); border-radius: 999px; color: var(--ds-accent); font-size: 0.875rem; font-weight: 600; }
 .ds-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 1rem; }
@@ -105,6 +110,20 @@ function repairButtonHover(editor: Editor): void {
 }
 
 /**
+ * Projects keep the design system as it was when they got it: add the rules it has got since. The buttons of a hero only
+ * where hero and main button are both in the main colour, so that a colour someone chose for either stays.
+ */
+function addLaterRules(editor: Editor): void {
+  const inMainColor = (selector: string) => Object.entries(editor.Css.getRule(selector)?.getStyle() ?? {})
+    .some(([name, value]) => name.startsWith('background') && holdsMainColor(editor, String(value)));
+  const lines = DS_BASELINE_CSS.split('\n').filter((line) => line.startsWith('.screen-content > .ds-section')
+    || (line.startsWith('.ds-hero .ds-btn') && inMainColor('.ds-hero') && inMainColor('.ds-btn-primary')));
+  const present = new Set(editor.Css.getAll().map((rule: CssRule) => rule.selectorsToString()));
+  const missing = lines.filter((line) => !present.has(line.split(' {')[0])).join('\n');
+  addStylesheet(editor, missing.replaceAll('var(--ds-on-primary)', 'var(--ds-on-primary, #ffffff)')); // younger than some projects
+}
+
+/**
  * Inject the baseline ds-* stylesheet into projects that lack one, so palette
  * blocks render designed instead of unstyled. Rules land in the CssComposer
  * and persist through the normal storage path like any user-authored style.
@@ -112,7 +131,11 @@ function repairButtonHover(editor: Editor): void {
 export function ensureDesignSystemStyles(editor: Editor): void {
   try {
     // Setup, not a user edit: keep it off the undo stack.
-    editor.UndoManager.skip(() => (hasDesignSystemStyles(editor) ? repairButtonHover(editor) : addStylesheet(editor, DS_BASELINE_CSS)));
+    editor.UndoManager.skip(() => {
+      if (!hasDesignSystemStyles(editor)) return addStylesheet(editor, DS_BASELINE_CSS);
+      repairButtonHover(editor);
+      addLaterRules(editor);
+    });
   } catch (error) {
     console.warn('[DesignSystem] Could not inject baseline stylesheet:', error);
   }

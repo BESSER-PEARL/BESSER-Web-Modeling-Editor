@@ -3202,7 +3202,6 @@
         "linkOnPage": "“{{link}}” on {{page}}",
         "deleteLeavesLinks_one": "{{count}} link or button in the content of another page opens it, and will lead nowhere: {{links}}.",
         "deleteLeavesLinks_other": "{{count}} links or buttons in the content of other pages open it, and will lead nowhere: {{links}}.",
-        "starterText": "Start building this page.",
         "useOnAllPages": "Use on all pages",
         "usedOnAllPages": "Now on every page. Undo takes it back."
       },
