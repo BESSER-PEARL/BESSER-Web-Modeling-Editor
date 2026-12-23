@@ -100,7 +100,7 @@ You can import existing projects to continue your work or use templates.
   :alt: Import Project Dialog
   :align: center
 
-1.  Click **File > Import Project**.
+1.  Click **File > Import > Project file**.
 2.  Select the file to import. Supported formats are:
     *   **B-UML (.py)**: The standard Python-based format for BESSER models.
     *   **JSON (.json)**: The internal format used by the web editor.
@@ -108,15 +108,14 @@ You can import existing projects to continue your work or use templates.
 Importing always creates a **new** project — it never overwrites the one you
 have open.
 
-Individual diagrams can also be imported into the current project from the
-**File** menu; those accept ``.json``, ``.py``, ``.bpmn`` and ``.xml``, and are
-added as a new tab rather than replacing an existing diagram. Two AI-assisted
-importers convert external material into a class diagram:
+Individual diagrams can also be imported into the current project with
+**File > Import > Diagram file**. It accepts ``.json``, ``.py``, ``.bpmn`` and
+``.xml``, and adds a new tab rather than replacing an existing diagram. Two AI-assisted
+importers under **File > Import > Class Diagram from** convert external material
+into a class diagram:
 
-*   **Import Class Diagram from Image** (``.png``, ``.jpg``) — reads a picture
-    of a class diagram.
-*   **Import Class Diagram from KG** (``.json``, ``.ttl``, ``.rdf``) — reads a
-    knowledge graph.
+*   **Image** (``.png``, ``.jpg``) — reads a picture of a class diagram.
+*   **Knowledge Graph** (``.json``, ``.ttl``, ``.rdf``) — reads a knowledge graph.
 
 Both of these write into the **active** class diagram.
 
