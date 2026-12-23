@@ -3957,13 +3957,25 @@
       "diagram": "Diagrama {{diagramType}} importat correctament i afegit al projecte «{{projectName}}». Aquest diagrama s'ha convertit del format {{fileType}} al nou format de projecte.",
       "kg": "Diagrama {{diagramType}} importat correctament des de graf de coneixement i afegit al projecte «{{projectName}}».",
       "image": "Diagrama {{diagramType}} importat correctament des d'una imatge i afegit al projecte «{{projectName}}».",
-      "diagramImported": "Diagrama {{diagramType}} importat al projecte \"{{projectName}}\"."
+      "diagramImported": "Diagrama {{diagramType}} importat al projecte \"{{projectName}}\".",
+      "diagramUpdated": "Diagrama «{{title}}» actualitzat des de {{file}}."
     },
     "descriptions": {
       "imported": "Diagrama {{diagramType}} importat",
       "importedFromKg": "Diagrama {{diagramType}} importat des de graf de coneixement",
       "importedFromImage": "Diagrama {{diagramType}} importat des d'una imatge",
       "importedFromBpmnXml": "Importat des de BPMN 2.0 XML"
+    },
+    "update": {
+      "confirmTitle": "Voleu actualitzar «{{title}}»?",
+      "confirmDescription": "«{{title}}» té el mateix nom que {{file}}. En actualitzar-lo, el contingut se substitueix pel del fitxer i es conserva la disposició dels elements que coincideixen. Aquesta acció no es pot desfer. També podeu afegir el fitxer com a diagrama nou i deixar «{{title}}» sense canvis.",
+      "confirm": "Actualitza el diagrama",
+      "addNew": "Afegeix com a diagrama nou",
+      "kept": "Elements de «{{title}}» que es mantenen al seu lloc: {{total}}",
+      "renamed": "Canviats de nom ({{total}}): {{names}}",
+      "added": "Afegits ({{total}}): {{names}}",
+      "newConnections": "Connexions noves: {{total}}",
+      "notInFile": "No són al fitxer i, per tant, s'han eliminat ({{total}}): {{names}}"
     },
     "errors": {
       "title": "Ha fallat la importació",

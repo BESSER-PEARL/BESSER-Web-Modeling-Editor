@@ -3957,13 +3957,25 @@
       "diagram": "Diagrama {{diagramType}} importado correctamente y añadido al proyecto «{{projectName}}». Este diagrama se ha convertido del formato {{fileType}} al nuevo formato de proyecto.",
       "kg": "Diagrama {{diagramType}} importado correctamente desde Knowledge Graph y añadido al proyecto «{{projectName}}».",
       "image": "Diagrama {{diagramType}} importado correctamente desde una imagen y añadido al proyecto «{{projectName}}».",
-      "diagramImported": "Diagrama {{diagramType}} importado en el proyecto \"{{projectName}}\"."
+      "diagramImported": "Diagrama {{diagramType}} importado en el proyecto \"{{projectName}}\".",
+      "diagramUpdated": "Diagrama «{{title}}» actualizado desde {{file}}."
     },
     "descriptions": {
       "imported": "Diagrama {{diagramType}} importado",
       "importedFromKg": "Diagrama {{diagramType}} importado desde Knowledge Graph",
       "importedFromImage": "Diagrama {{diagramType}} importado desde una imagen",
       "importedFromBpmnXml": "Importado desde BPMN 2.0 XML"
+    },
+    "update": {
+      "confirmTitle": "¿Actualizar «{{title}}»?",
+      "confirmDescription": "«{{title}}» tiene el mismo nombre que {{file}}. Al actualizarlo, su contenido se sustituye por el del archivo y se conserva la disposición de los elementos que coinciden. Esta acción no se puede deshacer. También puede añadir el archivo como un diagrama nuevo y dejar «{{title}}» sin cambios.",
+      "confirm": "Actualizar diagrama",
+      "addNew": "Añadir como diagrama nuevo",
+      "kept": "Elementos de «{{title}}» que siguen en su sitio: {{total}}",
+      "renamed": "Renombrados ({{total}}): {{names}}",
+      "added": "Añadidos ({{total}}): {{names}}",
+      "newConnections": "Conexiones nuevas: {{total}}",
+      "notInFile": "No están en el archivo, por lo que se han eliminado ({{total}}): {{names}}"
     },
     "errors": {
       "title": "Error en la importación",

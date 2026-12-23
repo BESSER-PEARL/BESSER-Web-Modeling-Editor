@@ -3957,7 +3957,8 @@
       "diagram": "{{diagramType}} diagram imported successfully and added to project \"{{projectName}}\". This diagram has been converted from {{fileType}} format to the new project format.",
       "kg": "{{diagramType}} diagram imported successfully from Knowledge Graph and added to project \"{{projectName}}\".",
       "image": "{{diagramType}} diagram imported successfully from image and added to project \"{{projectName}}\".",
-      "diagramImported": "{{diagramType}} diagram imported into project \"{{projectName}}\"."
+      "diagramImported": "{{diagramType}} diagram imported into project \"{{projectName}}\".",
+      "diagramUpdated": "Diagram \"{{title}}\" updated from {{file}}."
     },
     "descriptions": {
       "imported": "Imported {{diagramType}} diagram",
@@ -3973,6 +3974,17 @@
       "defaultTitle": "Imported BPMN",
       "warningsSummary": "BPMN imported with {{count}} validation warning(s):",
       "moreWarnings": "…and {{count}} more"
+    },
+    "update": {
+      "confirmTitle": "Update \"{{title}}\"?",
+      "confirmDescription": "\"{{title}}\" has the same name as {{file}}. Updating it replaces its content with the file and keeps the layout of the elements that match. This cannot be undone. You can also add the file as a new diagram and leave \"{{title}}\" unchanged.",
+      "confirm": "Update diagram",
+      "addNew": "Add as new diagram",
+      "kept": "Elements of \"{{title}}\" kept in place: {{total}}",
+      "renamed": "Renamed ({{total}}): {{names}}",
+      "added": "Added ({{total}}): {{names}}",
+      "newConnections": "New connections: {{total}}",
+      "notInFile": "Not in the file, so removed ({{total}}): {{names}}"
     },
     "errors": {
       "title": "Import failed",

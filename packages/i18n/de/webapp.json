@@ -3957,13 +3957,25 @@
       "diagram": "{{diagramType}}-Diagramm erfolgreich importiert und zum Projekt \"{{projectName}}\" hinzugefügt. Dieses Diagramm wurde vom Format {{fileType}} in das neue Projektformat konvertiert.",
       "kg": "{{diagramType}}-Diagramm erfolgreich aus Knowledge Graph importiert und zum Projekt \"{{projectName}}\" hinzugefügt.",
       "image": "{{diagramType}}-Diagramm erfolgreich aus Bild importiert und zum Projekt \"{{projectName}}\" hinzugefügt.",
-      "diagramImported": "{{diagramType}}-Diagramm in das Projekt \"{{projectName}}\" importiert."
+      "diagramImported": "{{diagramType}}-Diagramm in das Projekt \"{{projectName}}\" importiert.",
+      "diagramUpdated": "Diagramm \"{{title}}\" aus {{file}} aktualisiert."
     },
     "descriptions": {
       "imported": "Importiertes {{diagramType}}-Diagramm",
       "importedFromKg": "Importiertes {{diagramType}}-Diagramm aus Knowledge Graph",
       "importedFromImage": "Importiertes {{diagramType}}-Diagramm aus Bild",
       "importedFromBpmnXml": "Aus BPMN 2.0 XML importiert"
+    },
+    "update": {
+      "confirmTitle": "\"{{title}}\" aktualisieren?",
+      "confirmDescription": "\"{{title}}\" hat denselben Namen wie {{file}}. Beim Aktualisieren wird der Inhalt durch die Datei ersetzt; das Layout der übereinstimmenden Elemente bleibt erhalten. Das kann nicht rückgängig gemacht werden. Sie können die Datei auch als neues Diagramm hinzufügen und \"{{title}}\" unverändert lassen.",
+      "confirm": "Diagramm aktualisieren",
+      "addNew": "Als neues Diagramm hinzufügen",
+      "kept": "Elemente von \"{{title}}\", die an ihrem Platz bleiben: {{total}}",
+      "renamed": "Umbenannt ({{total}}): {{names}}",
+      "added": "Hinzugefügt ({{total}}): {{names}}",
+      "newConnections": "Neue Verbindungen: {{total}}",
+      "notInFile": "Nicht in der Datei, daher entfernt ({{total}}): {{names}}"
     },
     "errors": {
       "title": "Import fehlgeschlagen",

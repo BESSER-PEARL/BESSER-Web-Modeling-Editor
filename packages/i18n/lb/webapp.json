@@ -3957,13 +3957,25 @@
       "diagram": "{{diagramType}}-Diagramm erfollegräich importéiert an zum Projet \"{{projectName}}\" derbäigesat. Dësen Diagramm gouf vum {{fileType}}-Format an dat neit Projetformat ëmgewandelt.",
       "kg": "{{diagramType}}-Diagramm erfollegräich vum Knowledge Graph importéiert an zum Projet \"{{projectName}}\" derbäigesat.",
       "image": "{{diagramType}}-Diagramm erfollegräich vun engem Bild importéiert an zum Projet \"{{projectName}}\" derbäigesat.",
-      "diagramImported": "{{diagramType}}-Diagramm an de Projet \"{{projectName}}\" importéiert."
+      "diagramImported": "{{diagramType}}-Diagramm an de Projet \"{{projectName}}\" importéiert.",
+      "diagramUpdated": "Diagramm \"{{title}}\" aus {{file}} aktualiséiert."
     },
     "descriptions": {
       "imported": "Importéiert {{diagramType}}-Diagramm",
       "importedFromKg": "Importéiert {{diagramType}}-Diagramm vum Knowledge Graph",
       "importedFromImage": "Importéiert {{diagramType}}-Diagramm vun engem Bild",
       "importedFromBpmnXml": "Aus BPMN 2.0 XML importéiert"
+    },
+    "update": {
+      "confirmTitle": "\"{{title}}\" aktualiséieren?",
+      "confirmDescription": "\"{{title}}\" huet deeselwechte Numm wéi {{file}}. Beim Aktualiséiere gëtt den Inhalt duerch de Fichier ersat; de Layout vun den Elementer, déi iwwereneestëmmen, bleift erhalen. Dat kann net réckgängeg gemaach ginn. Dir kënnt de Fichier och als neien Diagramm derbäisetzen an \"{{title}}\" onverännert loossen.",
+      "confirm": "Diagramm aktualiséieren",
+      "addNew": "Als neien Diagramm derbäisetzen",
+      "kept": "Elementer vun \"{{title}}\", déi op hirer Plaz bleiwen: {{total}}",
+      "renamed": "Ëmbenannt ({{total}}): {{names}}",
+      "added": "Derbäigesat ({{total}}): {{names}}",
+      "newConnections": "Nei Verbindungen: {{total}}",
+      "notInFile": "Net am Fichier, dofir ewechgeholl ({{total}}): {{names}}"
     },
     "errors": {
       "title": "Import feelgeschloen",
