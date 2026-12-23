@@ -7,6 +7,7 @@ import {
 import { inputFor } from './setup/formTypes';
 import type { AttributeMetadata, EndMetadata } from './utils/classBindingHelpers';
 import { labelInSentence, pluralize, readableLabel } from './utils/displayNames';
+import { CURRENT_LINK_CSS } from './theme/theme';
 import { pageRoute, routeFromName } from './utils/pageUtils';
 import { linkClassOf, relationTitle } from './utils/recordRelations';
 import { defaultTableColumns, recordColumns, type AutoTableColumn } from './utils/tableColumns';
@@ -21,13 +22,13 @@ import { defaultTableColumns, recordColumns, type AutoTableColumn } from './util
  */
 export const DEFAULT_SCREENS_CSS = `
 .screen-layout { display: flex; height: 100vh; font-family: var(--ds-font, Arial, sans-serif); }
-.screen-nav { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; width: 250px; padding: 20px; overflow-y: auto; background-color: var(--ds-primary, #4b3c82); color: var(--ds-on-primary, #ffffff); }
+.screen-nav { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; width: 250px; padding: 20px; overflow-y: auto; background-color: var(--ds-nav, var(--ds-primary, #4b3c82)); color: var(--ds-on-nav, var(--ds-on-primary, #ffffff)); }
 .screen-app-name { margin: 0 0 30px 0; font-family: var(--ds-font-heading, inherit); font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
 .screen-links { display: flex; flex-direction: column; gap: 5px; }
-.screen-link { display: block; padding: 10px 15px; border-radius: var(--ds-radius, 4px); color: var(--ds-on-primary, #ffffff); line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
+.screen-link { display: block; padding: 10px 15px; border-radius: var(--ds-radius, 4px); color: var(--ds-on-nav, var(--ds-on-primary, #ffffff)); line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
 .screen-link:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
-.screen-link-current { background-color: color-mix(in srgb, currentColor 20%, transparent); }
-.screen-link-current:hover { background-color: color-mix(in srgb, currentColor 20%, transparent); }
+${CURRENT_LINK_CSS}
+.screen-link-current:hover { background-color: color-mix(in srgb, var(--ds-nav-accent, currentColor) 20%, transparent); }
 .screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: var(--ds-background, #f5f5f5); }
 .screen-title { margin: 0 0 20px 0; color: var(--ds-text, #333333); font-family: var(--ds-font-heading, inherit); font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
 .screen-intro { margin: -10px 0 30px 0; color: var(--ds-muted, #666666); }

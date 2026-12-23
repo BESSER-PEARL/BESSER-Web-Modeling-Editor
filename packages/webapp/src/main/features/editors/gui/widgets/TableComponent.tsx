@@ -139,8 +139,8 @@ export const TableComponent: React.FC<TableComponentProps> = ({
             <thead>
               <tr
                 style={{
-                  background: color ? `linear-gradient(${color}, ${color}) #ffffff` : 'var(--ds-text, #1e293b)',
-                  color: color ? textColorOn(color) : 'var(--ds-surface, #ffffff)',
+                  background: color ? `linear-gradient(${color}, ${color}) #ffffff` : 'var(--ds-table-head, var(--ds-text, #1e293b))',
+                  color: color ? textColorOn(color) : 'var(--ds-on-table-head, var(--ds-surface, #ffffff))',
                 }}
               >
                 {selectRows && <th style={{ width: '1%' }} />}

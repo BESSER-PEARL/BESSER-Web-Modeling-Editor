@@ -167,7 +167,64 @@ export function applyTheme(editor: Editor, changes: Partial<ThemeTokens>): void 
     addRules(editor, `body { background-color: var(--ds-background); color: var(--ds-text); font-family: var(--ds-font); }
       h1, h2, h3 { font-family: var(--ds-font-heading); }`);
   }
+  matchDarkTheme(editor);
 }
+
+// ---------------------------------------------------------------------------
+// Dark themes
+// ---------------------------------------------------------------------------
+
+/** What a dark theme adds to `:root`: its menu and table heads are dark surfaces, not the bright main colour and text. */
+const DARK_TOKENS = {
+  '--ds-nav': 'var(--ds-surface)',
+  '--ds-on-nav': 'var(--ds-text)',
+  '--ds-nav-accent': 'var(--ds-primary)',
+  '--ds-table-head': 'color-mix(in srgb, var(--ds-text) 10%, var(--ds-surface))',
+  '--ds-on-table-head': 'var(--ds-text)',
+};
+
+/** The default menu in both kinds of theme; the rules of older projects read the main colour alone. */
+const NAV_STYLES: [part: string, property: string, before: RegExp, value: string][] = [
+  ['.screen-nav', 'background-color', /^var\(--ds-primary\b/, 'var(--ds-nav, var(--ds-primary, #4b3c82))'],
+  ['.screen-nav', 'color', /^var\(--ds-on-primary\b/, 'var(--ds-on-nav, var(--ds-on-primary, #ffffff))'],
+  ['.screen-link', 'color', /^var\(--ds-on-primary\b/, 'var(--ds-on-nav, var(--ds-on-primary, #ffffff))'],
+];
+
+/** Whether the text of a theme is lighter than its cards. */
+export function isDark(theme: ThemeTokens): boolean {
+  const [text, surface] = [theme['--ds-text'], theme['--ds-surface']].map((color) => plain(color));
+  return isHex(text) && isHex(surface) && contrast(text, '#000000') > contrast(surface, '#000000');
+}
+
+/** Gives `:root` the tokens of a dark theme, or takes them away. Also after loading: the assistant changes themes too. */
+export function matchDarkTheme(editor: Editor): void {
+  const root = rootRule(editor);
+  if (!root) return;
+  const theme = readTheme(editor);
+  const [accent, surface] = [plain(theme['--ds-primary']), plain(theme['--ds-surface'])];
+  const readable = isHex(accent) && isHex(surface) && contrast(accent, surface) >= 4.5;
+  const wanted: Record<string, string> = isDark(theme)
+    ? { ...DARK_TOKENS, '--ds-nav-accent': readable ? 'var(--ds-primary)' : 'var(--ds-text)' } : {};
+  const { ...style } = root.getStyle() as Record<string, string>;
+  const names = Object.keys(DARK_TOKENS);
+  if (names.some((name) => style[name] !== wanted[name])) {
+    names.forEach((name) => delete style[name]);
+    root.setStyle({ ...style, ...wanted });
+  }
+  if (!isDark(theme)) return;
+  const parts = formerParts(editor);
+  eachStyle(editor, (rule, selector, property, value) => {
+    const part = parts.get(selector) ?? selector;
+    const next = NAV_STYLES.find(([name, prop, before]) => name === part && prop === property && before.test(value))?.[3];
+    if (next) rule.addStyle({ [property]: next });
+  });
+  const current = editor.Css.getRule('.screen-link-current') as CssRule | null;
+  if (current && !current.getStyle().color) addRules(editor, CURRENT_LINK_CSS);
+}
+
+/** The open page in the default menu: a tint of the menu's text, in a dark theme of the accent. */
+export const CURRENT_LINK_CSS =
+  '.screen-link-current { background-color: color-mix(in srgb, var(--ds-nav-accent, currentColor) 20%, transparent); color: var(--ds-nav-accent, var(--ds-on-primary, #ffffff)); }';
 
 // ---------------------------------------------------------------------------
 // Projects saved before the rules read the variables
