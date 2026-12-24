@@ -58,6 +58,20 @@ describe('design system baseline', () => {
     expect(ed.Css.getRule('.ds-nav')?.getStyle()).toMatchObject({ color: 'var(--ds-text)', 'background-color': 'var(--ds-surface)' });
   });
 
+  it('gives the menu of a project that has the former rule its text colour too, and keeps a chosen one', () => {
+    const load = (nav: string): Editor => {
+      const ed = makeEditor();
+      ed.Css.addRules(`.ds-card { padding: 1rem; } .ds-hero { color: var(--ds-on-primary); } .ds-nav { ${nav} }`);
+      ed.UndoManager.clear();
+      ensureDesignSystemStyles(ed);
+      return ed;
+    };
+    const former = load('background-color: var(--ds-surface);');
+    expect(former.Css.getRule('.ds-nav')?.getStyle()).toEqual({ color: 'var(--ds-text)', 'background-color': 'var(--ds-surface)' });
+    expect(former.UndoManager.hasUndo()).toBe(false);
+    expect(load('color: #ff0000;').Css.getRule('.ds-nav')?.getStyle()).toEqual({ color: '#ff0000' });
+  });
+
   it('keeps the values a browser cannot read from the text: shorthands that hold a variable', () => {
     const ed = makeEditor();
     // jsdom keeps them, a browser gives no value

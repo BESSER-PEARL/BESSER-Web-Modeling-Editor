@@ -121,6 +121,9 @@ function addLaterRules(editor: Editor): void {
   const present = new Set(editor.Css.getAll().map((rule: CssRule) => rule.selectorsToString()));
   const missing = lines.filter((line) => !present.has(line.split(' {')[0])).join('\n');
   addStylesheet(editor, missing.replaceAll('var(--ds-on-primary)', 'var(--ds-on-primary, #ffffff)')); // younger than some projects
+  // A menu without a colour of its own took the white text of a hero around it
+  const menu = editor.Css.getRule('.ds-nav');
+  if (menu && !menu.getStyle().color) menu.addStyle({ color: 'var(--ds-text)' });
 }
 
 /**
