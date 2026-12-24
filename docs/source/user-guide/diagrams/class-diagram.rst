@@ -104,9 +104,13 @@ Associations and Generalizations
 
 To create relationships between classes:
 
-1.  Click the source class.
-2.  Drag from a blue connection point to the target class.
-3.  Double-click the relationship line to edit its properties.
+1.  Drag from the edge of the source class to the target class.
+2.  Double-click the relationship line to edit its properties.
+
+With a mouse, a class you point at or select also shows a **+** on its sides,
+except where another class or a relationship is in the way. Drag from a **+** to
+connect. To add a class that is connected from the start, click a **+**, or drop
+the line on an empty spot of the canvas, and type the name of the new class.
 
 .. image:: ../../images/wme/class_diagram/relationship_prop.png
   :width: 650

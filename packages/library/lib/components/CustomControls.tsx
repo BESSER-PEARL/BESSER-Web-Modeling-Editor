@@ -24,6 +24,7 @@ import {
   type AutoLayoutStrategy,
 } from "@/utils/autoLayout"
 import { useTranslation } from "@/i18n"
+import { useFitView } from "@/hooks/useFitView"
 import {
   useDiagramModifiable,
   useModellingView,
@@ -43,7 +44,8 @@ export const CustomControls = () => {
   const { t } = useTranslation()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [minimapOpen, setMinimapOpen] = useState(false)
-  const { zoomIn, zoomOut, zoomTo, fitView } = useReactFlow()
+  const { zoomIn, zoomOut, zoomTo } = useReactFlow()
+  const fitView = useFitView()
   const zoomLevel = useStore((state) => state.transform[2])
   const minZoomReached = useStore((state) => state.transform[2] <= state.minZoom)
   const maxZoomReached = useStore((state) => state.transform[2] >= state.maxZoom)
@@ -102,7 +104,7 @@ export const CustomControls = () => {
       // one store write → one undo step.
       const merged = mergeLayoutResult(before, layouted, diagramStoreApi.getState())
       setNodesAndEdges(merged.nodes, merged.edges)
-      window.requestAnimationFrame(() => fitView({ duration: 300, padding: 0.1 }))
+      window.requestAnimationFrame(() => void fitView(300))
     } finally {
       setIsLayouting(false)
     }
@@ -149,7 +151,7 @@ export const CustomControls = () => {
             type="button"
             className="control-button"
             aria-label={t("zoomPane.fitView", "Fit view")}
-            onClick={() => void fitView({ padding: 0.1, duration: 200 })}
+            onClick={() => void fitView(200)}
           >
             <FitViewIcon />
           </button>
