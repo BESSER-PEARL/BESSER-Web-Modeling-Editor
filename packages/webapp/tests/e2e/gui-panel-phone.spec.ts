@@ -173,6 +173,13 @@ test('at 768px the tabs, the heading and the settings stay as they are', async (
   expect(field.x).toBeGreaterThan(label.x + label.width);
 });
 
+test('at 768px a long Luxembourgish label stays on one line', async ({ page }) => {
+  await openEditor(page, { width: 768, language: 'lb' });
+  await select(page, 'pie-chart');
+  const label = panelOf(page).locator('.gjs-label', { hasText: /^\s*Legende\u00adpositioun/ });
+  expect((await label.boundingBox())!.height).toBeLessThan(25);
+});
+
 const savedNote = (page: Page, text = 'Saved') => page.locator('[aria-live="polite"]', { hasText: text });
 
 /** The buttons, cards and texts that lie under the "Saved" note, and the user's own page if it does. */
