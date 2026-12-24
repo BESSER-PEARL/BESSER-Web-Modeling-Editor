@@ -304,7 +304,7 @@ test.describe('with a finger', () => {
   test('a shadow and a background can be removed in Styles at 390px', async ({ page }) => {
     await openEditor(page, { type: 'action-button' });
     await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
-    await panelOf(page).getByText('Decorations').tap();
+    await openGroup(page, 'background');
     // A button has both from the start.
     for (const name of ['box-shadow', 'background']) {
       const row = rowsOf(page, name);

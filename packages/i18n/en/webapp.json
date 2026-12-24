@@ -3306,8 +3306,8 @@
         "position": "Position",
         "dimension": "Size and spacing",
         "typography": "Text",
-        "decorations": "Background and border",
-        "layout": "Arrangement"
+        "decorations": "Back\u00adground and border",
+        "layout": "Arrange\u00adment"
       },
       "guiGeneratedFromClass": "GUI generated successfully from Class Diagram.",
       "unknownError": "Unknown error",
