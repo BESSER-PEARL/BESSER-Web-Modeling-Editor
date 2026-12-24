@@ -277,8 +277,37 @@
                 "name": "recv_Migration_analyst_Propose_migration",
                 "type": "AgentIntent",
                 "owner": null,
-                "bodies": [],
-                "intent_description": "Incoming message from Migration analyst (auto-scaffolded; add training phrases)."
+                "bodies": [
+                  "de8a91de-e764-5100-b80b-207e39707e9b",
+                  "ecd0ea39-1e1d-5acf-bd82-e98a6ae6b2b4",
+                  "47f35ea9-6efe-524f-8254-da61fa9e5b5e",
+                  "42d60a08-98df-5fad-8cbc-9c6e8b00b2c4"
+                ],
+                "intent_description": "The Migration analyst assigns this Coder a migration proposal."
+              },
+              "de8a91de-e764-5100-b80b-207e39707e9b": {
+                "id": "de8a91de-e764-5100-b80b-207e39707e9b",
+                "name": "prepare your migration proposal",
+                "type": "AgentIntentBody",
+                "owner": "9be2246b-d651-4276-b723-898d410d5ccd"
+              },
+              "ecd0ea39-1e1d-5acf-bd82-e98a6ae6b2b4": {
+                "id": "ecd0ea39-1e1d-5acf-bd82-e98a6ae6b2b4",
+                "name": "here is your assignment",
+                "type": "AgentIntentBody",
+                "owner": "9be2246b-d651-4276-b723-898d410d5ccd"
+              },
+              "47f35ea9-6efe-524f-8254-da61fa9e5b5e": {
+                "id": "47f35ea9-6efe-524f-8254-da61fa9e5b5e",
+                "name": "replace the old library with the new one",
+                "type": "AgentIntentBody",
+                "owner": "9be2246b-d651-4276-b723-898d410d5ccd"
+              },
+              "42d60a08-98df-5fad-8cbc-9c6e8b00b2c4": {
+                "id": "42d60a08-98df-5fad-8cbc-9c6e8b00b2c4",
+                "name": "write an adapter for the new library",
+                "type": "AgentIntentBody",
+                "owner": "9be2246b-d651-4276-b723-898d410d5ccd"
               },
               "980e0183-f66f-5a43-b057-a07c45691e0a": {
                 "id": "980e0183-f66f-5a43-b057-a07c45691e0a",
@@ -311,8 +340,37 @@
                 "name": "recv_Migration_analyst_Cast_candidate_ballot",
                 "type": "AgentIntent",
                 "owner": null,
-                "bodies": [],
-                "intent_description": "Receive the complete candidate slate from the Migration analyst."
+                "bodies": [
+                  "6bacee7b-c2d8-5dd9-819e-2f3d19368eec",
+                  "aa69d3ab-19f5-5a42-b555-0661c9d75cd5",
+                  "12688ee2-9ae4-570d-bbff-d8960c738faa",
+                  "5ed7193e-622b-59a9-99a2-59a80d37ff8f"
+                ],
+                "intent_description": "The Migration analyst sends both proposals and asks for a ballot."
+              },
+              "6bacee7b-c2d8-5dd9-819e-2f3d19368eec": {
+                "id": "6bacee7b-c2d8-5dd9-819e-2f3d19368eec",
+                "name": "cast your ballot",
+                "type": "AgentIntentBody",
+                "owner": "46e8abba-d492-5f6c-b269-1e1fccf79937"
+              },
+              "aa69d3ab-19f5-5a42-b555-0661c9d75cd5": {
+                "id": "aa69d3ab-19f5-5a42-b555-0661c9d75cd5",
+                "name": "vote for one of the two proposals",
+                "type": "AgentIntentBody",
+                "owner": "46e8abba-d492-5f6c-b269-1e1fccf79937"
+              },
+              "12688ee2-9ae4-570d-bbff-d8960c738faa": {
+                "id": "12688ee2-9ae4-570d-bbff-d8960c738faa",
+                "name": "compare both candidates and vote",
+                "type": "AgentIntentBody",
+                "owner": "46e8abba-d492-5f6c-b269-1e1fccf79937"
+              },
+              "5ed7193e-622b-59a9-99a2-59a80d37ff8f": {
+                "id": "5ed7193e-622b-59a9-99a2-59a80d37ff8f",
+                "name": "which proposal do you prefer?",
+                "type": "AgentIntentBody",
+                "owner": "46e8abba-d492-5f6c-b269-1e1fccf79937"
               }
             }
           },
@@ -1004,8 +1062,37 @@
                 "name": "recv_Coder_agent_Address_merge_decision",
                 "type": "AgentIntent",
                 "owner": null,
-                "bodies": [],
-                "intent_description": "Incoming message from Coder agent (auto-scaffolded; add training phrases)."
+                "bodies": [
+                  "b98e3b64-70e4-5006-9de0-99f819b17496",
+                  "5510d87a-3b0a-5312-8216-edc5bd3e3f45",
+                  "34c0dfee-6259-53e4-a604-9f284e1ca68d",
+                  "97569c22-ac75-5431-a1a5-5a08b2969320"
+                ],
+                "intent_description": "The result of the candidate selection arrives."
+              },
+              "b98e3b64-70e4-5006-9de0-99f819b17496": {
+                "id": "b98e3b64-70e4-5006-9de0-99f819b17496",
+                "name": "the ballots are counted",
+                "type": "AgentIntentBody",
+                "owner": "8cd96eb4-e51c-42d7-973c-afda318bb8fa"
+              },
+              "5510d87a-3b0a-5312-8216-edc5bd3e3f45": {
+                "id": "5510d87a-3b0a-5312-8216-edc5bd3e3f45",
+                "name": "a proposal was selected",
+                "type": "AgentIntentBody",
+                "owner": "8cd96eb4-e51c-42d7-973c-afda318bb8fa"
+              },
+              "34c0dfee-6259-53e4-a604-9f284e1ca68d": {
+                "id": "34c0dfee-6259-53e4-a604-9f284e1ca68d",
+                "name": "no proposal reached a majority",
+                "type": "AgentIntentBody",
+                "owner": "8cd96eb4-e51c-42d7-973c-afda318bb8fa"
+              },
+              "97569c22-ac75-5431-a1a5-5a08b2969320": {
+                "id": "97569c22-ac75-5431-a1a5-5a08b2969320",
+                "name": "report the result of the selection",
+                "type": "AgentIntentBody",
+                "owner": "8cd96eb4-e51c-42d7-973c-afda318bb8fa"
               },
               "081a80e0-3e7c-546f-9525-db8eea2ca0ca": {
                 "id": "081a80e0-3e7c-546f-9525-db8eea2ca0ca",
@@ -1498,16 +1585,74 @@
                 "name": "recv_Project_owner_Address_merge_decision",
                 "type": "AgentIntent",
                 "owner": null,
-                "bodies": [],
-                "intent_description": "Incoming message from Project owner (auto-scaffolded; add training phrases)."
+                "bodies": [
+                  "abb9d407-dfd6-5aa6-aa8e-f5aecb64b929",
+                  "271875da-1d3d-5952-a508-b3c69d217d0b",
+                  "bcd9ccc8-9594-5bb3-9aed-0740054b8148",
+                  "f1ab28aa-ec70-57cc-ba00-80774965ff03"
+                ],
+                "intent_description": "The project owner sends a decision on the pull request."
+              },
+              "abb9d407-dfd6-5aa6-aa8e-f5aecb64b929": {
+                "id": "abb9d407-dfd6-5aa6-aa8e-f5aecb64b929",
+                "name": "the project owner approves the pull request",
+                "type": "AgentIntentBody",
+                "owner": "8c9756fa-44e7-4117-9175-74142b9c06fa"
+              },
+              "271875da-1d3d-5952-a508-b3c69d217d0b": {
+                "id": "271875da-1d3d-5952-a508-b3c69d217d0b",
+                "name": "the project owner rejects the pull request",
+                "type": "AgentIntentBody",
+                "owner": "8c9756fa-44e7-4117-9175-74142b9c06fa"
+              },
+              "bcd9ccc8-9594-5bb3-9aed-0740054b8148": {
+                "id": "bcd9ccc8-9594-5bb3-9aed-0740054b8148",
+                "name": "you can merge it",
+                "type": "AgentIntentBody",
+                "owner": "8c9756fa-44e7-4117-9175-74142b9c06fa"
+              },
+              "f1ab28aa-ec70-57cc-ba00-80774965ff03": {
+                "id": "f1ab28aa-ec70-57cc-ba00-80774965ff03",
+                "name": "do not merge it yet",
+                "type": "AgentIntentBody",
+                "owner": "8c9756fa-44e7-4117-9175-74142b9c06fa"
               },
               "a6eee954-4e11-48fc-973d-9d690a482eff": {
                 "id": "a6eee954-4e11-48fc-973d-9d690a482eff",
                 "name": "recv_Security_reviewer_Address_merge_decision",
                 "type": "AgentIntent",
                 "owner": null,
-                "bodies": [],
-                "intent_description": "Incoming message from Security reviewer (auto-scaffolded; add training phrases)."
+                "bodies": [
+                  "15e57be2-5bc3-5188-82eb-a218b9017ea2",
+                  "ebb07d22-250e-51f8-ae8a-1806a9ea1645",
+                  "6d5d6263-a7f8-5580-992e-8fc249c0a6b6",
+                  "c0882eca-c44b-5a61-8958-cf31b0846a78"
+                ],
+                "intent_description": "The security reviewer sends a decision on the pull request."
+              },
+              "15e57be2-5bc3-5188-82eb-a218b9017ea2": {
+                "id": "15e57be2-5bc3-5188-82eb-a218b9017ea2",
+                "name": "the security review found no problem",
+                "type": "AgentIntentBody",
+                "owner": "a6eee954-4e11-48fc-973d-9d690a482eff"
+              },
+              "ebb07d22-250e-51f8-ae8a-1806a9ea1645": {
+                "id": "ebb07d22-250e-51f8-ae8a-1806a9ea1645",
+                "name": "the security review found a vulnerability",
+                "type": "AgentIntentBody",
+                "owner": "a6eee954-4e11-48fc-973d-9d690a482eff"
+              },
+              "6d5d6263-a7f8-5580-992e-8fc249c0a6b6": {
+                "id": "6d5d6263-a7f8-5580-992e-8fc249c0a6b6",
+                "name": "this change is safe",
+                "type": "AgentIntentBody",
+                "owner": "a6eee954-4e11-48fc-973d-9d690a482eff"
+              },
+              "c0882eca-c44b-5a61-8958-cf31b0846a78": {
+                "id": "c0882eca-c44b-5a61-8958-cf31b0846a78",
+                "name": "this change is not secure",
+                "type": "AgentIntentBody",
+                "owner": "a6eee954-4e11-48fc-973d-9d690a482eff"
               },
               "68aa3eb1-6523-594a-9839-5133f25e3b80": {
                 "id": "68aa3eb1-6523-594a-9839-5133f25e3b80",
@@ -1540,8 +1685,37 @@
                 "name": "recv_Migration_analyst_Cast_candidate_ballot",
                 "type": "AgentIntent",
                 "owner": null,
-                "bodies": [],
-                "intent_description": "Receive the complete candidate slate from the Migration analyst."
+                "bodies": [
+                  "6a25af33-b9fc-5d2c-ba99-716ef96d89b3",
+                  "ef433c4d-29dc-5bfa-805a-243070a66b10",
+                  "ca169d22-e6b8-5198-acd9-b463918835f1",
+                  "27da1bc6-234f-54a4-81d9-3e8da9424184"
+                ],
+                "intent_description": "The Migration analyst sends both proposals and asks for a ballot."
+              },
+              "6a25af33-b9fc-5d2c-ba99-716ef96d89b3": {
+                "id": "6a25af33-b9fc-5d2c-ba99-716ef96d89b3",
+                "name": "cast your ballot",
+                "type": "AgentIntentBody",
+                "owner": "f7431162-cc37-51e6-b1c4-e90e821b12ac"
+              },
+              "ef433c4d-29dc-5bfa-805a-243070a66b10": {
+                "id": "ef433c4d-29dc-5bfa-805a-243070a66b10",
+                "name": "vote for one of the two proposals",
+                "type": "AgentIntentBody",
+                "owner": "f7431162-cc37-51e6-b1c4-e90e821b12ac"
+              },
+              "ca169d22-e6b8-5198-acd9-b463918835f1": {
+                "id": "ca169d22-e6b8-5198-acd9-b463918835f1",
+                "name": "compare both candidates and vote",
+                "type": "AgentIntentBody",
+                "owner": "f7431162-cc37-51e6-b1c4-e90e821b12ac"
+              },
+              "27da1bc6-234f-54a4-81d9-3e8da9424184": {
+                "id": "27da1bc6-234f-54a4-81d9-3e8da9424184",
+                "name": "which proposal do you prefer?",
+                "type": "AgentIntentBody",
+                "owner": "f7431162-cc37-51e6-b1c4-e90e821b12ac"
               }
             }
           },

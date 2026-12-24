@@ -107,7 +107,8 @@ describe('getEndsByClassId / getInheritedEndsByClassId', () => {
           : { name: e.name, constraint: e.constraint },
       })),
       edges: Object.values(relationships).map((r: any) => {
-        const data: Record<string, unknown> = { points: [] };
+        // Optional at both ends: a required link is one the class can follow, whatever the flags say.
+        const data: Record<string, unknown> = { points: [], sourceMultiplicity: '0..1', targetMultiplicity: '0..1' };
         if (r.source?.role !== undefined) data.sourceRole = r.source.role;
         if (r.target?.role !== undefined) data.targetRole = r.target.role;
         if (typeof r.source?.navigable === 'boolean') data.sourceNavigable = r.source.navigable;

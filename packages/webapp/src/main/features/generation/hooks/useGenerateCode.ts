@@ -15,6 +15,7 @@ import { ProjectStorageRepository } from '../../../shared/services/storage/Proje
 import { normalizeProjectName } from '../../../shared/utils/projectName';
 import { promptForGitHubStarOnce } from '../../../shared/services/githubStarPrompt';
 import { buildProjectPayloadForBackend, prepareAgentModelForBackend } from '../../../shared/utils/projectExportUtils';
+import { withRequiredLinksInForms } from '../../../shared/utils/requiredLinks';
 import { flattenUserDiagramForBackend } from '../../../shared/utils/user-profile-graph';
 import {
   restoreBaseAgentModels,
@@ -333,7 +334,7 @@ export const useGenerateCode = () => {
       // system-only config so this matches "None" in the standalone agent
       // generator.
       const projectForBackend = generatorType === 'web_app'
-        ? stripAgentConfigToSystem(restoreBaseAgentModels(currentProject))
+        ? withRequiredLinksInForms(stripAgentConfigToSystem(restoreBaseAgentModels(currentProject)))
         : currentProject;
 
       // Send full project with diagram arrays — backend uses currentDiagramIndices

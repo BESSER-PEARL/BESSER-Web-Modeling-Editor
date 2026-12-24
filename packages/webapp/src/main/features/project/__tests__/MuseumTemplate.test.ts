@@ -8,8 +8,31 @@ import {
 import { importProjectFromJson } from '../../../shared/services/project-import/projectImport';
 import bundle from '../../../templates/pattern/project/museum_agent_gui.json';
 
+/** The state the museum agent answers `message` from, when `message` is a training phrase word for word. */
+const answeringState = (message: string) => {
+  const { nodes, edges, components } = bundle.project.diagrams.AgentDiagram[0].model as any;
+  const intent: any = Object.values(components).find(
+    (entry: any) => entry.type === 'AgentIntent' && entry.bodies.some((id: string) => components[id].name === message),
+  );
+  const { target } = edges.find((edge: any) => intent && edge.data.predefined?.intentName === intent.name) ?? {};
+  return nodes.find((node: any) => node.id === target)?.data.name;
+};
+
 describe('Museum Agent and GUI template', () => {
   beforeEach(() => localStorage.clear());
+
+  // The classifier is trained anew at every start: only a training phrase gets the same answer each time. Its stemmer
+  // tells "Opening" from "opening", so the capital counts.
+  it('has a chat that answers the words its page offers', () => {
+    const offered = ['Exhibits', 'Opening hours', 'Tickets', 'Directions'];
+    expect(JSON.stringify(bundle.project.diagrams.GUINoCodeDiagram)).toContain(offered.join(' · '));
+    expect(offered.map((word) => answeringState(word) ?? answeringState(word.toLowerCase()))).toEqual([
+      'Exhibits', 'OpeningHours', 'Pricing', 'Navigation',
+    ]);
+    expect(answeringState('Opening hours')).toBe('OpeningHours');
+    expect(answeringState('Admission')).toBe('Pricing');
+    expect(['is there an elevator?', 'is there a lift?'].map(answeringState)).toEqual(['Navigation', 'Navigation']);
+  });
 
   it('registers and imports a project containing its agent, GUI, and class diagram', async () => {
     const template = TemplateFactory.createSoftwarePattern(SoftwarePatternType.MUSEUM_AGENT_GUI);

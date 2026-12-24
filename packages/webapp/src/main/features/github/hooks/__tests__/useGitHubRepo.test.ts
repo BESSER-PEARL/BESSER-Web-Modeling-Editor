@@ -12,7 +12,7 @@ vi.mock('../../../../shared/services/errors/reportError', () => ({ reportError }
 import { createDefaultProject } from '../../../../shared/types/project';
 import { useGitHubRepo } from '../useGitHubRepo';
 
-const deploy = async (answer: Record<string, unknown>, options = {}) => {
+const deploy = async (answer: Record<string, unknown>, options = {}, project = createDefaultProject('P', '', '')) => {
   deployToGitHub.mockResolvedValue({
     success: true, status: 'pushed', branch: 'main', conflict_branch: null, commit_sha: 'c1', own_commit_sha: 'c1',
     warnings: [], repo_url: '', repo_name: 'r', owner: 'o', files_uploaded: 1, message: '', deployment_urls: {},
@@ -21,7 +21,7 @@ const deploy = async (answer: Record<string, unknown>, options = {}) => {
   const { result } = renderHook(() => useGitHubRepo());
   let outcome: unknown;
   await act(async () => {
-    outcome = await result.current.createRepo(createDefaultProject('P', '', ''), {
+    outcome = await result.current.createRepo(project, {
       repoName: 'r', description: '', isPrivate: true, githubSession: 'session', useExisting: true, ...options,
     });
   });
@@ -36,6 +36,23 @@ describe('useGitHubRepo', () => {
     expect(deployToGitHub.mock.calls[0][1].deploy_config).toMatchObject({
       base_commit_sha: 'saved', deploy_commit_shas: ['pending', 'landed'],
     });
+  });
+
+  it('deploys a web app whose forms ask for every link its API requires, and keeps the diagram as drawn in the project file', async () => {
+    const project = createDefaultProject('P', '', '');
+    const node = (id: string) => ({ id, type: 'class', position: { x: 0, y: 0 }, data: { name: id, attributes: [], methods: [] } });
+    project.diagrams.ClassDiagram[0].model = {
+      version: '4.0.0', id: 'cd', title: '', type: 'ClassDiagram', nodes: [node('Use'), node('Reparation')], assessments: {},
+      edges: [{ id: 'e', type: 'ClassBidirectional', source: 'Use', target: 'Reparation',
+        data: { sourceMultiplicity: '1', targetMultiplicity: '0..*', sourceNavigable: false, targetNavigable: true } }],
+    } as any;
+    const sent = async (deploymentTarget: string) => {
+      await deploy({}, { deploymentTarget }, project);
+      const body = deployToGitHub.mock.lastCall![1];
+      return [body, body.projectExport.project].map((p: any) => p.diagrams.ClassDiagram[0].model.edges[0].data.sourceNavigable);
+    };
+    expect(await sent('webapp')).toEqual([true, false]);
+    expect(await sent('agent')).toEqual([false, false]);
   });
 
   it('shows neither a success nor an error for a deploy left on its own branch', async () => {

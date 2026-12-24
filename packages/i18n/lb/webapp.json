@@ -624,6 +624,7 @@
       "guiEditorNotReady": "GUI-Editor war net rechtzäiteg prett.",
       "couldNotAutoGenerateGui": "D'Schiermer konnten net aus Äre Klassen erstallt ginn. Maacht „Detailer“ op, fir de Grond ze gesinn, a probéiert nach eng Kéier.",
       "guiDiagramEmpty": "Web-Applikatioun kann net generéiert ginn: GUI-Diagramm ass eidel.",
+      "circuitEmpty": "De Circuit ass eidel. Füügt e Gate derbäi a generéiert nach eng Kéier.",
       "openQuantumEditor": "Maacht de Quantum-Editor op ier Dir Qiskit-Code generéiert.",
       "openNnEditor": "Maacht den NN-Diagramm-Editor op ier Dir neuronalen Netzwierk-Code generéiert.",
       "switchToUmlDiagram": "Wiesselt op en UML-Diagramm fir dëse Generator ze benotzen.",
