@@ -1,8 +1,14 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { getAgentOptions } from '../diagram-helpers';
+import { findAgent, getAgentOptions } from '../diagram-helpers';
 import i18n from '@/main/shared/i18n';
 import { unmountReactRootLater } from './unmountReactRootLater';
+
+/** The agents to choose from; a project without agents says so. */
+const agentChoices = () => {
+  const agents = getAgentOptions();
+  return agents.length ? agents : [{ value: '', label: i18n.t('editors.gui.agentPreview.noAgent') }];
+};
 
 /**
  * Build agent component props from attributes
@@ -28,18 +34,19 @@ const AgentComponentPreview: React.FC<{
 }) => {
   const containerStyle: React.CSSProperties = {
     minHeight: '400px',
-    border: '1px solid #ddd',
+    border: '1px solid var(--ds-border, #ddd)',
     borderRadius: '8px',
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: '#fff',
+    backgroundColor: 'var(--ds-surface, #fff)',
+    color: 'var(--ds-text, inherit)',
     overflow: 'hidden',
   };
 
   const headerStyle: React.CSSProperties = {
     padding: '15px',
-    borderBottom: '1px solid #ddd',
-    backgroundColor: '#f5f5f5',
+    borderBottom: '1px solid var(--ds-border, #ddd)',
+    backgroundColor: 'var(--ds-background, #f5f5f5)',
     borderRadius: '8px 8px 0 0',
     display: 'flex',
     alignItems: 'center',
@@ -51,7 +58,7 @@ const AgentComponentPreview: React.FC<{
     alignItems: 'center',
     gap: '8px',
     fontSize: '12px',
-    color: '#999',
+    color: 'var(--ds-muted, #999)',
   };
 
   const messagesStyle: React.CSSProperties = {
@@ -61,30 +68,32 @@ const AgentComponentPreview: React.FC<{
     display: 'flex',
     flexDirection: 'column',
     gap: '10px',
-    backgroundColor: '#fafafa',
+    backgroundColor: 'var(--ds-surface, #fafafa)',
     minHeight: '200px',
   };
 
   const inputContainerStyle: React.CSSProperties = {
     padding: '15px',
-    borderTop: '1px solid #ddd',
+    borderTop: '1px solid var(--ds-border, #ddd)',
     display: 'flex',
     gap: '10px',
-    backgroundColor: '#fff',
+    backgroundColor: 'var(--ds-surface, #fff)',
   };
 
   const inputStyle: React.CSSProperties = {
     flex: 1,
     padding: '10px',
-    border: '1px solid #ddd',
+    border: '1px solid var(--ds-border, #ddd)',
     borderRadius: '6px',
     fontSize: '14px',
+    backgroundColor: 'var(--ds-surface, #fff)',
+    color: 'inherit',
   };
 
   const buttonStyle: React.CSSProperties = {
     padding: '10px 20px',
-    backgroundColor: '#007bff',
-    color: '#fff',
+    backgroundColor: 'var(--ds-primary, #007bff)',
+    color: 'var(--ds-on-primary, #fff)',
     border: 'none',
     borderRadius: '6px',
     cursor: 'pointer',
@@ -123,8 +132,8 @@ const AgentComponentPreview: React.FC<{
               borderRadius: '12px',
               maxWidth: '70%',
               alignSelf: 'flex-start',
-              backgroundColor: '#e9ecef',
-              color: '#333',
+              backgroundColor: 'var(--ds-background, #e9ecef)',
+              color: 'var(--ds-text, #333)',
             }}>
               {i18n.t('editors.gui.agentPreview.greeting', { agentName })}
             </div>
@@ -133,8 +142,8 @@ const AgentComponentPreview: React.FC<{
               borderRadius: '12px',
               maxWidth: '70%',
               alignSelf: 'flex-end',
-              backgroundColor: '#007bff',
-              color: '#fff',
+              backgroundColor: 'var(--ds-primary, #007bff)',
+              color: 'var(--ds-on-primary, #fff)',
             }}>
               {i18n.t('editors.gui.agentPreview.previewMessage')}
             </div>
@@ -142,14 +151,14 @@ const AgentComponentPreview: React.FC<{
         ) : (
           <div style={{ 
             textAlign: 'center', 
-            color: '#999', 
+            color: 'var(--ds-muted, #999)', 
             padding: '20px',
             flex: 1,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-            {i18n.t('editors.gui.agentPreview.selectAgent')}
+            {i18n.t(getAgentOptions().length ? 'editors.gui.agentPreview.selectAgent' : 'editors.gui.agentPreview.noAgent')}
           </div>
         )}
       </div>
@@ -209,17 +218,14 @@ export const registerAgentComponent = (editor: any) => {
         // Define traits for the agent component
         const agentOptions = getAgentOptions();
 
-        // Preserve any previously-bound agent name (e.g. when reloading a saved
-        // project that contains multiple agents). If the existing value is no
-        // longer in the list — the agent was deleted or renamed — fall back to
-        // the first available option so the dropdown never shows a phantom
-        // selection.
+        // A new widget gets the first agent of the project. The bound agent of a saved one stays, also when it
+        // was deleted or renamed (GuiProblems reports it), unless there is only one agent it can mean.
         const existingAttrs = this.get('attributes') || {};
         const existingAgentName = existingAttrs['agent-name'];
-        const defaultAgentValue =
-          existingAgentName && agentOptions.some((o) => o.value === existingAgentName)
-            ? existingAgentName
-            : agentOptions[0]?.value ?? '';
+        const defaultAgentValue = findAgent(existingAgentName, agentOptions)
+          ?? ((agentOptions.length > 1 && existingAgentName) || agentOptions[0]?.value || existingAgentName || '');
+
+        this.set('attributes', { ...existingAttrs, 'agent-name': defaultAgentValue });
 
         traits.reset([
           {
@@ -228,7 +234,7 @@ export const registerAgentComponent = (editor: any) => {
             name: 'agent-name',
             value: defaultAgentValue,
             changeProp: 1,
-            options: agentOptions,
+            options: agentChoices(),
           },
           {
             type: 'text',
@@ -276,16 +282,14 @@ export const registerAgentComponent = (editor: any) => {
         // Update agent-name trait with fresh agent options
         const agentNameTrait = traits.where({ name: 'agent-name' })[0];
         if (agentNameTrait) {
-          const updatedOptions = getAgentOptions();
-          agentNameTrait.set('options', updatedOptions);
+          agentNameTrait.set('options', agentChoices());
         }
 
         // Refresh options when project changes
         this.__onComponentChange = () => {
           setTimeout(() => {
-            const updatedOptions = getAgentOptions();
             if (agentNameTrait) {
-              agentNameTrait.set('options', updatedOptions);
+              agentNameTrait.set('options', agentChoices());
             }
           }, 100);
         };

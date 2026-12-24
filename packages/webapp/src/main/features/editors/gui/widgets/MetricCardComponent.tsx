@@ -1,73 +1,55 @@
 import React from 'react';
+import { PreviewCaption } from './PreviewCaption';
 
 interface MetricCardComponentProps {
   'metric-title'?: string;
   'value-color'?: string;
   'value-size'?: number;
-  'show-trend'?: boolean;
-  'positive-color'?: string;
-  'negative-color'?: string;
   format?: 'number' | 'currency' | 'percentage' | 'time';
-  value?: number;
-  trend?: number; // Percentage change (e.g., 12 for +12%)
-  data_binding?: {
-    entity?: string;
-    endpoint?: string;
-    data_field?: string;
-    aggregation?: string;
-  };
+  currency?: string;
+  // Null: not connected to data
+  value?: number | null;
+  caption?: string;
 }
 
-// Format value based on format type
-const formatValue = (value: number, format: string): string => {
+// The same text as the generated app writes
+const formatValue = (value: number, format: string, currency: string): string => {
   switch (format) {
     case 'currency':
-      return `$${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value);
     case 'percentage':
       return `${value.toFixed(2)}%`;
     case 'time':
       const hours = Math.floor(value / 60);
-      const minutes = value % 60;
+      const minutes = Math.round(value % 60);
       return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
     case 'number':
     default:
-      return value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+      return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
   }
-};
-
-// Format trend display
-const formatTrend = (trend: number): string => {
-  const sign = trend >= 0 ? '↑' : '↓';
-  return `${sign} ${Math.abs(trend)}% from last month`;
 };
 
 export const MetricCardComponent: React.FC<MetricCardComponentProps> = ({
   'metric-title': metricTitle = 'Metric Title',
-  'value-color': valueColor = '#2c3e50',
+  'value-color': valueColor = 'var(--ds-text, #2c3e50)',
   'value-size': valueSize = 32,
-  'show-trend': showTrend = true,
-  'positive-color': positiveColor = '#27ae60',
-  'negative-color': negativeColor = '#e74c3c',
   format = 'number',
-  value = 0,
-  trend = 0,
-  data_binding,
+  currency = 'USD',
+  value = null,
+  caption = '',
 }) => {
-  // Display data binding info if available - just show placeholder value in editor
-  const hasDataBinding = data_binding && data_binding.entity;
-  const displayValue = formatValue(value, format);
-
-  const trendColor = trend >= 0 ? positiveColor : negativeColor;
+  const text = value === null ? '–' : formatValue(value, format, currency);
 
   return (
     <div
       className="metric-card-container"
       style={{
-        background: 'white',
+        position: 'relative',
+        background: 'var(--ds-surface, white)',
         padding: '25px',
-        borderRadius: '10px',
+        borderRadius: 'var(--ds-radius, 10px)',
         boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-        fontFamily: 'Arial, sans-serif',
+        fontFamily: 'var(--ds-font, Arial, sans-serif)',
         minHeight: '140px',
         display: 'flex',
         flexDirection: 'column',
@@ -77,7 +59,7 @@ export const MetricCardComponent: React.FC<MetricCardComponentProps> = ({
       {/* Metric Title */}
       <div
         style={{
-          color: '#666',
+          color: 'var(--ds-muted, #666)',
           fontSize: '14px',
           marginBottom: '8px',
           fontWeight: '500',
@@ -86,32 +68,21 @@ export const MetricCardComponent: React.FC<MetricCardComponentProps> = ({
         {metricTitle}
       </div>
 
-      {/* Metric Value */}
-      <div
-        style={{
-          fontSize: `${valueSize}px`,
-          fontWeight: 'bold',
-          color: valueColor,
-          marginBottom: '8px',
-          wordBreak: 'break-word',
-        }}
-      >
-        {displayValue}
-      </div>
-
-      {/* Trend Indicator (optional) */}
-      {showTrend && (
+      {/* Metric Value, on one line: a long number gets smaller where the card is narrow */}
+      <div style={{ containerType: 'inline-size', marginBottom: '8px' }}>
         <div
           style={{
-            color: trendColor,
-            fontSize: '12px',
-            marginTop: '8px',
-            fontWeight: '500',
+            fontSize: `min(${valueSize}px, ${(100 / (text.length * 0.62)).toFixed(1)}cqi)`,
+            fontWeight: 'bold',
+            color: valueColor,
+            whiteSpace: 'nowrap',
           }}
         >
-          {/* {formatTrend(trend)} */}
+          {text}
         </div>
-      )}
+      </div>
+
+      <PreviewCaption text={caption} />
     </div>
   );
 };

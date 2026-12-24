@@ -50,6 +50,8 @@
 
   #gjs .gjs-pn-views-container {
     --gjs-font-size: 10.5px;
+    /* The narrow type of GrapesJS: the app's own is too wide for 58px. */
+    font-family: var(--gjs-main-font);
     top: var(--gjs-canvas-top);
     height: calc(100% - var(--gjs-canvas-top));
     padding: 0;
@@ -116,7 +118,7 @@
   #gjs .color-picker-container [role='combobox'] {
     padding: 0 3px;
   }
-  #gjs .color-picker-container [role='combobox'] > svg {
+  #gjs .color-picker-container [role='combobox'] :is(svg, .palette-name) {
     display: none;
   }
   #gjs .columns-manager-panel {
@@ -127,29 +129,41 @@
     flex-wrap: wrap;
     padding: 4px 2px;
   }
-  #gjs .column-row-header :is(.column-row-name, input) {
-    order: 1;
-    flex: 0 0 100% !important;
-    min-width: 0 !important;
-    padding: 2px 0 !important;
-    font-size: 11px !important;
-    white-space: normal !important;
+  #gjs .column-row-header {
+    justify-content: space-between;
   }
-  #gjs .column-row-header :is(.drag-handle, .chevron-indicator, .column-row-name, .remove-btn) {
-    margin: 0 !important;
+  #gjs .column-row-header .column-row-toggle {
+    order: 1;
+    flex: 0 0 100%;
+    gap: 2px;
+    padding: 2px 0;
+  }
+  #gjs .column-row-header .column-row-name {
+    font-size: 11px;
+    white-space: normal;
   }
   #gjs .column-row-header .drag-handle {
-    transform: none;
+    padding: 4px 0;
     white-space: nowrap;
   }
   #gjs .column-row-header .remove-btn {
     width: 24px;
     padding: 4px 0;
   }
+  #gjs .column-row-details {
+    gap: 6px;
+    padding-inline: 0;
+  }
   #gjs .column-row-details :is(label, select, input) {
     padding-inline: 2px;
-    letter-spacing: normal;
-    text-transform: none;
+    font-size: 10.5px;
+  }
+  #gjs .column-moves {
+    flex-direction: column;
+  }
+  #gjs .columns-manager-panel :is(.move-btn, .add-btn, .column-formula-name) {
+    padding-inline: 0;
+    font-size: 10.5px;
   }
 
   /* Styles: one property to a line, the unit of a number below it. */
@@ -268,8 +282,27 @@
     font-size: 10px;
     white-space: normal;
   }
-  #gjs .gjs-page-btn {
+  /* A page: its name, its address and the button of its actions below one another. */
+  #gjs .gjs-page-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  #gjs .gjs-page-start {
+    align-self: stretch;
+    padding: 1px 0;
+    border: none;
+    font-size: 10px;
+  }
+  #gjs .gjs-page-menu-btn {
     width: 100%;
     height: 32px;
+  }
+  #gjs .gjs-page-btn {
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 0;
+    font-size: 10.5px;
+    hyphens: auto;
   }
 }

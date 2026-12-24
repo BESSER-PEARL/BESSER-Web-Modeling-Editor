@@ -8,7 +8,7 @@ import type { ElementChange, Snapshot } from './modelDiff';
  * `modelDiff.ts`), and which class-diagram elements each GUI element is bound to.
  *
  * Only the meaningful elements are traced: pages (B-UML `Screen`) and the components that show or edit data,
- * or act on it (tables, charts, metric cards, maps, agent components, forms, inputs, buttons, menus), and the
+ * or act on it (tables, record details, card lists, charts, metric cards, maps, agent components, forms, inputs, buttons, menus), and the
  * columns of a table; text, images and layout containers are not. A component is traced only when it has a persistent id
  * (`attributes.id`): without one the same component cannot be recognised from one save to the next (the GUI
  * editor gives one to every traced component); a column is known by its table and what it shows (its field, or
@@ -44,6 +44,8 @@ const COMPONENT_METACLASSES: Record<string, string> = {
   'radar-chart': 'RadarChart',
   'radial-bar-chart': 'RadialBarChart',
   'metric-card': 'MetricCard',
+  'record-details': 'RecordDetails',
+  'card-list': 'DataList',
   map: 'Map',
   'agent-component': 'AgentComponent',
   form: 'Form',

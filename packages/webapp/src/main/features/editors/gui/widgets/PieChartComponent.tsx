@@ -1,25 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-
-
-
-interface PieDataItem {
-  name: string;
-  value: number;
-  color?: string;
-}
-
-interface SeriesItem {
-  name: string;
-  color?: string;
-  data: PieDataItem[];
-}
-
+import React from 'react';
+import type { DrawnSeries } from '../utils/chartBinding';
+import { chartColors, inkOn } from './chartColors';
+import { useChartBox } from './ChartFrame';
+import { Label, labelsOutside } from './chartLabels';
+import { ChartPreview } from './ChartPreview';
+import { SURFACE_COLOR, TEXT_COLOR, TOOLTIP_THEME } from './chartTheme';
+import { useRecharts } from './useRecharts';
 
 interface PieChartComponentProps {
+  // A pie shows one series, the first
+  series: DrawnSeries[];
   title?: string;
-  data?: PieDataItem[];
-  series?: SeriesItem[];
   showLegend?: boolean;
   legendPosition?: 'top' | 'right' | 'bottom' | 'left';
   showLabels?: boolean;
@@ -27,100 +18,74 @@ interface PieChartComponentProps {
   paddingAngle?: number;
 }
 
-const defaultData = [
-  { name: 'Desktop', value: 45 },
-  { name: 'Mobile', value: 35 },
-  { name: 'Tablet', value: 15 },
-  { name: 'Other', value: 5 },
-];
+const HEIGHT = 280;
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
+const percent = (share: number): string => `${(share * 100).toFixed(0)}%`;
 
-
+/** Draws as PieChartComponent of the generated app. */
 export const PieChartComponent: React.FC<PieChartComponentProps> = ({
-  title = 'Pie Chart Title',
-  data = defaultData,
   series,
+  title,
   showLegend = true,
-  legendPosition = 'right',
+  legendPosition = 'bottom',
   showLabels = true,
   labelPosition = 'inside',
   paddingAngle = 0,
 }) => {
-  const { t } = useTranslation();
-  const [Recharts, setRecharts] = useState<typeof import('recharts') | null>(null);
+  const Recharts = useRecharts();
+  const { ref, width, theme } = useChartBox();
+  const data = series[0]?.data ?? [];
+  const colors = chartColors(data.length, series[0]?.palette ?? [], theme);
 
-  useEffect(() => {
-    let cancelled = false;
-    import('recharts').then((mod) => {
-      if (!cancelled) setRecharts(mod);
-    });
-    return () => { cancelled = true; };
-  }, []);
+  const outsideLabels = showLabels && labelPosition === 'outside';
+  const outside = labelsOutside(data.map(({ name }) => name), width, HEIGHT, showLegend);
+  const radius = outsideLabels ? outside.radius : Math.min(HEIGHT, width) / 2 - 8;
 
-  // Memoize chart data derivation and color assignment to avoid recomputation on every render
-  const chartData = useMemo(() => {
-    let items: PieDataItem[] = data as PieDataItem[];
-    if (Array.isArray(series)) {
-      items = series.length > 0 ? (series[0].data as PieDataItem[]) : [];
-    }
-    // Ensure every data item has a color property (for palette changes)
-    return items.map((item, idx) => ({
-      ...item,
-      color: item.color || COLORS[idx % COLORS.length],
-    }));
-  }, [data, series]);
-
-  const isEmpty = !chartData || chartData.length === 0;
-
-  if (!Recharts) {
+  const renderInsideLabel = ({ cx, cy, midAngle, outerRadius, percent: share, index }: any) => {
+    if (share < 0.04) return null;
+    const angle = (-midAngle * Math.PI) / 180;
     return (
-      <div style={{ width: '100%', height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#888' }}>
-        {t('editors.charts.loadingChart')}
-      </div>
+      <Label
+        x={cx + outerRadius * 0.68 * Math.cos(angle)}
+        y={cy + outerRadius * 0.68 * Math.sin(angle)}
+        color={inkOn(colors[index])}
+        lines={[percent(share)]}
+      />
     );
-  }
+  };
+  const renderOutsideLabel = ({ x, y, textAnchor, name, percent: share }: any) => (
+    <Label x={x} y={y} anchor={textAnchor} color={TEXT_COLOR} lines={outside.linesOf(name, percent(share))} />
+  );
 
-  const { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } = Recharts;
+  const draw = ({ PieChart, Pie, Cell, Tooltip }: typeof import('recharts')) => (
+    <PieChart width={width} height={HEIGHT}>
+      <Pie
+        data={data}
+        dataKey="value"
+        nameKey="name"
+        outerRadius={radius}
+        paddingAngle={paddingAngle}
+        stroke={SURFACE_COLOR}
+        strokeWidth={2}
+        label={outsideLabels ? renderOutsideLabel : showLabels && renderInsideLabel}
+        labelLine={outsideLabels && { stroke: 'var(--ds-muted, #666666)' }}
+      >
+        {data.map(({ name }, index) => <Cell key={name} fill={colors[index]} />)}
+      </Pie>
+      <Tooltip {...TOOLTIP_THEME} />
+    </PieChart>
+  );
 
   return (
-    <div style={{ width: '100%', height: 400, marginBottom: 20 }}>
-      {title && <h3 style={{ textAlign: 'center', marginBottom: 10 }}>{title}</h3>}
-      {isEmpty ? (
-        <div style={{ textAlign: 'center', paddingTop: 160, color: '#888' }}>{t('editors.charts.noDataAvailable')}</div>
-      ) : (
-        <ResponsiveContainer width="100%" height={350}>
-          <PieChart>
-            <Pie
-              data={chartData as any}
-              cx="50%"
-              cy="50%"
-              labelLine={showLabels ? labelPosition === 'outside' : false}
-              label={showLabels ? (entry: any) => {
-                const percent = entry.percent;
-                return labelPosition === 'inside' ?
-                  `${(percent * 100).toFixed(0)}%` :
-                  `${entry.name}: ${(percent * 100).toFixed(0)}%`;
-              } : undefined}
-              outerRadius={100}
-              fill="#8884d8"
-              dataKey="value"
-              paddingAngle={paddingAngle}
-            >
-              {(chartData as PieDataItem[]).map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color || COLORS[index % COLORS.length]} />
-              ))}
-            </Pie>
-            <Tooltip />
-            {showLegend && (
-              <Legend
-                verticalAlign={legendPosition === 'top' || legendPosition === 'bottom' ? legendPosition : 'middle'}
-                align={legendPosition === 'left' || legendPosition === 'right' ? legendPosition : 'center'}
-              />
-            )}
-          </PieChart>
-        </ResponsiveContainer>
-      )}
-    </div>
+    <ChartPreview
+      title={title}
+      legend={showLegend ? data.map(({ name }, index) => ({ key: name, text: name, color: colors[index] })) : []}
+      legendPosition={legendPosition}
+      plotRef={ref}
+      height={HEIGHT}
+      loading={!Recharts}
+      isEmpty={data.length === 0}
+      plot={Recharts && width > 0 && draw(Recharts)}
+    />
   );
 };

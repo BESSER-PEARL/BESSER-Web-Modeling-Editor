@@ -1,0 +1,195 @@
+import type { Component, Editor, Page } from 'grapesjs';
+import {
+  addClassPages, addMissingRules, box, classesWithoutPage, descendants, editFields, freePageRefs, isRecordPageOf, listContent, recordPageNames, refOf, relatedSection, rowScreen, slugOf,
+  standaloneClassIds, toManyEnds, type ClassPages, type PageRef,
+} from './defaultScreens';
+import { getScreenClasses, type ScreenClass } from './diagram-helpers';
+import { liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks';
+import { deletePage, fillInShell, hasShell, listNewPage } from './navigation/pageOperations';
+import { addMissingFields } from './setup/formTypes';
+import { storeSetting } from './utils/componentSettings';
+import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
+import { isRecordPage } from './utils/pageUtils';
+import { relationTitle } from './utils/recordRelations';
+import { defaultTableColumns } from './utils/tableColumns';
+
+/** Something the pages do not show yet, that a click adds. */
+export interface Addition {
+  id: string;
+  /** A class without a page, a class whose records cannot be opened, or a table or edit form without a class's newer fields. */
+  kind: 'screens' | 'record' | 'columns' | 'related';
+  /** The class, or the page of the form, or that of the table with its title. */
+  label: string;
+  /** Names of what is added: the fields, or the classes this one is a part of. */
+  names: string[];
+  isLink?: boolean;
+  /** Whether it is worth adding without asking further. */
+  suggested: boolean;
+  apply?: () => void;
+}
+
+const contentOf = (page: Page): Component[] => descendants(page.getMainComponent());
+
+const showsClass = (component: Component, classId: string, types = ['table', 'card-list']): boolean =>
+  types.includes(String(component.get('type'))) && component.getAttributes()['data-source'] === classId;
+
+export const listPageOf = (pages: Page[], classId: string): Page | undefined =>
+  pages.find((page) => !page.get('record_class' as any) && contentOf(page).some((component) => showsClass(component, classId)));
+
+const recordPageOf = (pages: Page[], cls: ScreenClass): Page | undefined =>
+  pages.find((page) => isRecordPageOf(page, cls.value) || isRecordPageOf(page, cls.label));
+
+/** An element, or a personalized version. */
+export const hasContent = (page: Page): boolean =>
+  page.getMainComponent().components().length > 0 || Boolean(page.get('besserPageVariants' as any));
+
+const columnsOf = (table: Component): any[] | undefined => {
+  const columns = table.getAttributes().columns;
+  return Array.isArray(columns) ? columns : undefined;
+};
+
+/** What the class diagram has and the pages do not show: new classes, record pages, new fields and relations. */
+export function findAdditions(editor: Editor): Addition[] {
+  const pages = editor.Pages.getAll();
+  const standalone = standaloneClassIds();
+  const classes = getScreenClasses();
+  const additions = classes.flatMap((cls): Addition[] => {
+    const addition = { label: readableLabel(cls.label), names: cls.partOf.map(readableLabel), isLink: cls.isLink };
+    if (!listPageOf(pages, cls.value)) {
+      return [{ ...addition, id: `screens:${cls.value}`, kind: 'screens', suggested: standalone.includes(cls.value) }];
+    }
+    return recordPageOf(pages, cls) ? [] : [{ ...addition, id: `record:${cls.value}`, kind: 'record', names: [], suggested: false }];
+  });
+
+  pages.forEach((page) => contentOf(page).filter((component) => component.get('type') === 'table').forEach((table) => {
+    const columns = columnsOf(table);
+    const missing = columns && defaultTableColumns(String(table.getAttributes()['data-source'] ?? ''))
+      .filter((column) => column.columnType === 'field' && !columns.some(({ field, fieldId }) => field === column.field || fieldId === column.fieldId));
+    if (!missing?.length) return;
+    additions.push({
+      id: `columns:${table.getId()}`, kind: 'columns', suggested: false,
+      label: [page.getName(), table.getAttributes()['chart-title']].filter(Boolean).join(' - '), names: missing.map(({ label }) => label),
+      apply: () => storeSetting(table, 'columns', [...columns!, ...missing]),
+    });
+  }));
+
+  pages.forEach((page) => contentOf(page).filter((component) => component.getAttributes()['data-mode'] === 'edit').forEach((form) => {
+    const shown = descendants(form).flatMap((part) => {
+      const { 'data-field-id': id, 'data-field-name': name } = part.getAttributes();
+      return [id, name];
+    });
+    const missing = editFields(String(form.getAttributes()['data-source'] ?? ''))
+      .filter(({ id, name, isEnd }) => !isEnd && !shown.includes(id) && !shown.includes(name));
+    if (missing.length === 0) return;
+    additions.push({
+      id: `fields:${form.getId()}`, kind: 'columns', suggested: false, label: page.getName(), names: missing.map(({ name }) => readableLabel(name)),
+      apply: () => addMissingFields(form, missing),
+    });
+  }));
+
+  classes.forEach((cls) => {
+    const page = recordPageOf(pages, cls);
+    const ends = page ? toManyEnds(cls.value).filter((end) =>
+      !contentOf(page).some((component) => component.getAttributes()['context-end'] === end.role)) : [];
+    ends.forEach((end) => additions.push({
+      id: `related:${cls.value}:${end.role}`, kind: 'related', label: page!.getName(), names: [relationTitle(end)], suggested: false,
+      apply: () => {
+        const content = contentOf(page!).find((component) => component.getClasses().includes('screen-content'))
+          ?? contentOf(page!).find((component) => component.get('tagName') === 'main') ?? page!.getMainComponent();
+        content.append(relatedSection(end, slugOf(page!.getName()), classes.map((other) => ({ ...other, record: refOf(recordPageOf(pages, other)) }))));
+      },
+    }));
+  });
+  return additions;
+}
+
+/** Add what was chosen of `findAdditions`; what the pages show stays. Resolves once saved. */
+export async function applyAdditions(editor: Editor, chosen: Addition[]): Promise<{ added: string[]; pagesWithoutMenu: string[] }> {
+  addMissingRules(editor);
+  const before = [...editor.Pages.getAll()];
+  const freeRef = freePageRefs(before);
+  const isChosen = (kind: Addition['kind'], classId: string) => chosen.some(({ id }) => id === `${kind}:${classId}`);
+  const isNew = new Set<PageRef>();
+  const newRef = (...names: string[]): PageRef => {
+    const ref = freeRef(...names);
+    isNew.add(ref);
+    return ref;
+  };
+  const classes = getScreenClasses().map((cls): ClassPages => {
+    const withList = isChosen('screens', cls.value);
+    const list = withList ? newRef(readableLabel(pluralize(cls.label))) : refOf(listPageOf(before, cls.value));
+    const record = refOf(recordPageOf(before, cls))
+      ?? (withList || isChosen('record', cls.value) ? newRef(...recordPageNames(cls)) : undefined);
+    return { ...cls, list, record };
+  });
+  const isListed = classes.some(({ list }) => list && isNew.has(list));
+  const pagesWithoutMenu = before
+    .filter((page) => isListed && hasContent(page) && pageLists(liveContent(page).root, before).length === 0)
+    .map((page) => page.getName());
+  const source = before.find(hasShell);
+  const fill = (page: Page, current: PageRef, content: object[]) => {
+    fillLike(editor, source, page, content);
+    if (source && isRecordPage(page)) moveCurrentLook(liveContent(page).root, editor.Pages.getAll(), source, editor.Pages.get(current.id)!);
+    else if (source) listNewPage(editor, page, source);
+  };
+  classes.forEach((cls) => addClassPages(editor, cls, classes, fill, (ref) => isNew.has(ref)));
+
+  // The rows of the tables that were there open the new record pages
+  classes.filter(({ record }) => record && isNew.has(record)).forEach((cls) => before.flatMap(contentOf)
+    .filter((component) => showsClass(component, cls.value) && !component.getAttributes()['row-screen'])
+    .forEach((component) => component.addAttributes(rowScreen(cls))));
+  chosen.forEach(({ apply }) => apply?.());
+  await editor.store();
+  return { added: [...isNew].map(({ name }) => name), pagesWithoutMenu };
+}
+
+/** Add the pages of each class that has none (`classesWithoutPage`). Resolves to the number of pages, once saved. */
+export async function addMissingPages(editor: Editor): Promise<number> {
+  const missing = classesWithoutPage(editor.getProjectData());
+  // An earlier version could leave the page of a class empty
+  const emptyPages = new Map(missing.flatMap(({ value, label }) => {
+    const page = editor.Pages.getAll().find((candidate) => candidate.getName() === label && !hasContent(candidate));
+    return page ? [[value, page] as const] : [];
+  }));
+  for (const [classId, page] of emptyPages) await fillPage(editor, page, classId);
+  const chosen = missing.filter(({ value }) => !emptyPages.has(value)).map(({ value }) => `screens:${value}`);
+  const { added } = await applyAdditions(editor, findAdditions(editor).filter(({ id }) => chosen.includes(id)));
+  return emptyPages.size + added.length;
+}
+
+/** Delete a page and the links that the menus of the other pages have to it. Resolves once saved. */
+export async function removePage(editor: Editor, page: Page): Promise<void> {
+  deletePage(editor, page);
+  await editor.store();
+}
+
+/** Whether the rules of an element keep its content off its edges. */
+const hasPadding = (editor: Editor, component: Component): boolean =>
+  [`#${component.getId()}`, ...component.getClasses().map((name: string) => `.${name}`)]
+    .some((selector) => Object.keys(editor.Css.getRule(selector)?.getStyle() ?? {}).some((property) => property.startsWith('padding')));
+
+/** Puts content in an empty page, with the menu and footer of `source`. */
+function fillLike(editor: Editor, source: Page | undefined, page: Page, content: object[]): void {
+  if (!source) {
+    page.getMainComponent().components(box('screen-content', content, 'main') as any);
+    return;
+  }
+  fillInShell(editor, source, page, (area) => {
+    const isMain = area.get('tagName') === 'main';
+    if (area.getClasses().includes('screen-content') || (isMain && hasPadding(editor, area))) return content;
+    return box('screen-content', content, isMain ? 'div' : 'main');
+  });
+}
+
+/** Fill an empty page with the table of a class and the menu of the other pages. Resolves once saved. */
+export async function fillPage(editor: Editor, page: Page, classId: string): Promise<void> {
+  addMissingRules(editor);
+  const pages = editor.Pages.getAll().filter((other) => other !== page);
+  const cls = getScreenClasses().find(({ value }) => value === classId)!;
+  const ref = refOf(page)!;
+  const pagesOfClass: ClassPages = { ...cls, list: ref, record: refOf(recordPageOf(pages, cls)) };
+  const source = pages.find(hasShell);
+  fillLike(editor, source, page, listContent(pagesOfClass));
+  if (source) moveCurrentLook(liveContent(page).root, editor.Pages.getAll(), source, page);
+  await editor.store();
+}

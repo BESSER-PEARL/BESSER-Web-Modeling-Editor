@@ -1,41 +1,44 @@
-import type { Component, Editor } from 'grapesjs';
+import type { Component, Editor, Page } from 'grapesjs';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { recordDiagramUpdate } from '../../../shared/traceability/traceStore';
-import { isUMLModel, type BesserProject } from '../../../shared/types/project';
+import type { BesserProject } from '../../../shared/types/project';
 import {
-  APP_NAME_CLASS,
-  appRenames,
-  isAppHeader,
-  isWritten,
-  onlyText,
-  PAGE_VERSION_FIELDS,
-  renameHeaders,
-  renameVersions,
-  type AppRename,
+  APP_NAME_CLASS, appRenames, isAppHeader, isWritten, onlyText, PAGE_VERSION_FIELDS, renameHeaders, renameVersions, type AppRename,
 } from '../../../shared/utils/appNameInScreens';
-import { labelInSentence, readableLabel } from '../../../shared/utils/displayNames';
-import { getMethodsByClassId, isPlainOrAbstractClassNode, type MethodMetadata } from './diagram-helpers';
-import { defaultTableColumns } from './utils/tableColumns';
+import { labelInSentence, pluralize, readableLabel } from '../../../shared/utils/displayNames';
+import { addStylesheet } from './designSystem';
+import {
+  getClassMetadata, getEndsByClassId, getEnumAttributes, getFormFields, getLinkedEnds, getMethodsByClassId, getScreenClasses,
+  type FormField, type MethodMetadata, type ScreenClass,
+} from './diagram-helpers';
+import { inputFor } from './setup/formTypes';
+import type { AttributeMetadata, EndMetadata } from './utils/classBindingHelpers';
+import { CURRENT_LINK_CSS } from './theme/theme';
+import { pageRoute, routeFromName } from './utils/pageUtils';
+import { linkClassOf, relationTitle } from './utils/recordRelations';
+import { defaultTableColumns, recordColumns, type AutoTableColumn } from './utils/tableColumns';
 
 /**
- * The default screens: one page per class, with a navigation panel, a table of its records and its method buttons.
+ * The default screens: a start page with the numbers of the app, and for each class a page with the table of its
+ * records and a page that shows one of them, with what is related to it. The pages share a navigation panel.
  *
- * Their look is in class rules, not in each component's own `style`: the code generator turns the rule of a single
- * element into an inline style, which no media query can override, and copies class and `@media` rules as they are.
- * On a phone the panel is a header above the content; its links wrap, and past three and a half rows they scroll.
+ * Their look is in class rules, not in each component's own `style`, so that every screen shares one copy of it.
+ * Colours, fonts and the corner radius come from the theme (`--ds-*`, set in the Theme panel).
+ * On a small tablet the panel is a header above the content; its links wrap, and past three and a half rows they scroll.
+ * On a phone they are behind a button (navigation/menuButton.ts).
  */
 export const DEFAULT_SCREENS_CSS = `
-.screen-layout { display: flex; height: 100vh; font-family: Arial, sans-serif; }
-.screen-nav { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; width: 250px; padding: 20px; overflow-y: auto; background: linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%); color: white; }
-.screen-heading { margin: 0 0 30px 0; font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
+.screen-layout { display: flex; height: 100vh; font-family: var(--ds-font, Arial, sans-serif); }
+.screen-nav { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; width: 250px; padding: 20px; overflow-y: auto; background-color: var(--ds-nav, var(--ds-primary, #4b3c82)); color: var(--ds-on-nav, var(--ds-on-primary, #ffffff)); }
+.screen-heading { margin: 0 0 30px 0; font-family: var(--ds-font-heading, inherit); font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
 .screen-links { display: flex; flex-direction: column; gap: 5px; }
-.screen-link { display: block; padding: 10px 15px; border-radius: 4px; color: white; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
-.screen-link:hover { background-color: rgba(255, 255, 255, 0.1); }
-.screen-link-current { background-color: rgba(255, 255, 255, 0.2); }
-.screen-link-current:hover { background-color: rgba(255, 255, 255, 0.2); }
-.screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: #f5f5f5; }
-.screen-title { margin: 0 0 10px 0; color: #333; font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
-.screen-intro { margin: 0 0 30px 0; color: #666; }
+.screen-link { display: block; padding: 10px 15px; border-radius: var(--ds-radius, 4px); color: var(--ds-on-nav, var(--ds-on-primary, #ffffff)); line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
+.screen-link:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+${CURRENT_LINK_CSS}
+.screen-link-current:hover { background-color: color-mix(in srgb, var(--ds-nav-accent, currentColor) 20%, transparent); }
+.screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: var(--ds-background, #f5f5f5); }
+.screen-title { margin: 0 0 20px 0; color: var(--ds-text, #333333); font-family: var(--ds-font-heading, inherit); font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
+.screen-intro { margin: -10px 0 30px 0; color: var(--ds-muted, #666666); }
 .screen-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 @media (max-width: 768px) {
   .screen-layout { flex-direction: column; height: auto; min-height: 100vh; }
@@ -49,261 +52,284 @@ export const DEFAULT_SCREENS_CSS = `
 }
 `;
 
-interface ClassOption {
-  /** Id of the class node. */
-  value: string;
-  /** Name of the class. */
-  label: string;
+/** The rules of the start page and the record pages: a project with older default screens gets them when pages are added. */
+export const RECORD_SCREENS_CSS = `
+.screen-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 20px; }
+.screen-card { display: block; color: inherit; text-decoration: none; }
+.screen-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin-top: 24px; }
+.screen-charts > * { box-sizing: border-box; min-width: 0; padding: 16px; border-radius: var(--ds-radius, 8px); background-color: var(--ds-surface, #ffffff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.screen-back { display: inline-block; margin-bottom: 16px; padding: 4px 0; color: var(--ds-primary, #4b3c82); text-decoration: none; }
+.screen-back:hover { text-decoration: underline; }
+.screen-edit { margin-top: 20px; }
+.screen-edit-title { width: fit-content; padding: 10px 0; color: var(--ds-primary, #4b3c82); font-weight: 600; cursor: pointer; }
+.screen-related { margin-top: 32px; }
+@media (max-width: 768px) {
+  .screen-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+`;
+
+export const addMissingRules = (editor: Editor): void => [['.screen-layout', DEFAULT_SCREENS_CSS], ['.screen-cards', RECORD_SCREENS_CSS]]
+  .filter(([selector]) => !editor.Css.getRule(selector))
+  .forEach(([, css]) => addStylesheet(editor, css));
+
+/** What the pages of one class are called, their addresses and ids. A class has a list page, a record page or both. */
+export interface ClassPages extends ScreenClass {
+  list?: PageRef;
+  record?: PageRef;
+}
+export interface PageRef {
+  id: string;
+  name: string;
+  route: string;
 }
 
-const CURRENT_LINK_CLASS = 'screen-link-current';
+const MAX_CARDS = 8;
+const MAX_CHARTS = 2;
+const START_PAGE = 'Overview';
 
-/** A page of the GUI, as links show it. */
-interface PageLink {
-  href: string;
-  label: string;
-}
-
-const pageSlug = (className: string): string => className.toLowerCase().replace(/\s+/g, '-');
-
-const routeOf = (page: any): string => page.route_path || `/${pageSlug(page.name ?? '')}`;
-
-const linkTo = (page: any): PageLink => ({ href: routeOf(page), label: readableLabel(page.name ?? '') });
-
-const rootOf = (page: any): any => page.frames?.[0]?.component;
-
-/** `component`, of stored GUI data, and everything in it. */
-const withDescendants = (component: any): any[] =>
-  component ? [component, ...(Array.isArray(component.components) ? component.components.flatMap(withDescendants) : [])] : [];
-
-const text = (tagName: string, classes: string[], content: string) => ({
+const text = (tagName: string, className: string, content: string) => ({
   tagName,
   type: 'text',
-  classes,
+  classes: [className],
   components: [{ type: 'textnode', content }],
 });
 
-/** The components in which the app's users add and edit the records of the class they are bound to. */
-const RECORD_COMPONENTS = ['table', 'form', 'gui-form'];
+export const box = (className: string, components: object[], tagName = 'div') => ({ tagName, classes: [className], components });
 
-/**
- * The classes of `classModel` whose records no page of `guiModel` lets the app's users edit. An abstract class has no
- * records of its own.
- */
-export function classesWithoutPage(classModel: unknown, guiModel: unknown): ClassOption[] {
-  if (!isUMLModel(classModel)) return [];
-  const shown = new Set(
-    ((guiModel as any)?.pages ?? [])
-      .flatMap((page: any) => withDescendants(rootOf(page)))
-      .filter((component: any) => RECORD_COMPONENTS.includes(component.type))
-      .map((component: any) => component.attributes?.['data-source'] ?? component['data-source']),
-  );
-  return (classModel.nodes ?? [])
-    .filter((node: any) => isPlainOrAbstractClassNode(node) && !node.data?.stereotype)
-    .map((node: any) => ({ value: node.id, label: node.data?.name ?? '' }))
-    // A GUI read from a B-UML file can name the class instead of its id.
-    .filter(({ value, label }) => !shown.has(value) && !shown.has(label));
-}
+/** What the address of a page of this name has behind the "/". */
+export const slugOf = (name: string): string => routeFromName(name).slice(1) || 'page';
 
-/** Replace the GUI's pages with the default screens of `classes`. Resolves to their number, once they are saved. */
-export function buildDefaultScreens(editor: Editor, classes: ClassOption[], appName: string): Promise<number> {
-  [...editor.Pages.getAll()].forEach((page) => editor.Pages.remove(page));
-  editor.Css.addRules(DEFAULT_SCREENS_CSS);
-  return addScreens(editor, classes, appName);
-}
+/** The page of one record is called as the class is; where another page has that name ("Diagnosis"), its details. */
+export const recordPageNames = ({ label }: ScreenClass): string[] => [readableLabel(label), `${readableLabel(label)} details`];
 
-/**
- * Add a default screen for each of `classes` to the GUI, and a link to it in the menus of the pages it has; nothing
- * else on those changes. Resolves to the number of screens, once the result is saved.
- *
- * It is one step, without a pause: whatever saves or closes the editor finds all of the screens or none.
- */
-export async function addScreens(editor: Editor, classes: ClassOption[], appName: string): Promise<number> {
-  const data: any = editor.getProjectData();
-  const earlier: any[] = data.pages ?? [];
-  const pages = [...earlier];
-  const screens = classes.map((classOption) => {
-    // An earlier version could leave the pages it had not come to empty: such a page is filled.
-    const page = pages.find((p) => p.name === classOption.label && !rootOf(p)?.components?.length) ?? newPage(classOption.label, pages);
-    if (!pages.includes(page)) pages.push(page);
-    return { ...classOption, page };
-  });
+export const isRecordPageOf = (page: Page, classId: string): boolean => page.get('record_class' as any) === classId;
 
-  const links = screens.map(({ page }) => linkTo(page));
-  const filled = new Set(screens.map(({ page }) => page));
-  earlier.filter((page) => !filled.has(page)).forEach((page) => addToMenus(page, data.styles ?? [], links, pages.map(routeOf)));
-  screens.forEach(({ page, value, label }) => {
-    const tableId = `table-${pageSlug(label)}-${pages.indexOf(page)}`;
-    page.frames = [{ component: { type: 'wrapper', components: [screenComponents(value, label, linkTo(page).href, pages.map(linkTo), appName, tableId)] } }];
-  });
-
-  editor.loadProjectData({ ...data, pages });
-  // The screens the GUI has may have been restyled: their rules are the new ones' too.
-  if (!editor.Css.getRule('.screen-layout')) editor.Css.addRules(DEFAULT_SCREENS_CSS);
-  if (screens.length > 0) editor.Pages.select(screens[0].page.id);
-  // The undo history mixes the old and new documents, and Ctrl+Z would corrupt the result.
-  editor.UndoManager?.clear?.();
-  await editor.store();
-  return screens.length;
-}
-
-/** An empty page for the class `className`, with an id, a name and a route that no page of `pages` has. */
-function newPage(className: string, pages: any[]) {
-  const free = (wanted: (suffix: string) => string, taken: string[]) => {
-    let n = 1;
-    while (taken.includes(wanted(n === 1 ? '' : `${n}`))) n += 1;
-    return wanted(n === 1 ? '' : `${n}`);
-  };
-  const slug = pageSlug(className);
-  return {
-    id: free((suffix) => `page-${slug}-${pages.length}${suffix && `-${suffix}`}`, pages.map(({ id }) => id)),
-    // The page keeps the class name: the generated app's page component is named after it.
-    name: free((suffix) => `${className}${suffix}`, pages.map(({ name }) => name)),
-    route_path: free((suffix) => `/${slug}${suffix && `-${suffix}`}`, pages.map(routeOf)),
-  };
-}
-
-/** Add `links` to the menus of a stored page, in each of its versions. `routes` are those of the GUI's pages. */
-function addToMenus(page: any, styles: any[], links: PageLink[], routes: string[]): void {
-  const addTo = (root: any, rules: any[]) => menusIn(root).forEach((menu) => extendMenu(menu, rules, links, routes, routeOf(page)));
-  addTo(rootOf(page), styles);
-  for (const field of PAGE_VERSION_FIELDS) {
-    if (!page[field] || typeof page[field] !== 'string') continue;
-    const versions = JSON.parse(page[field]);
-    // The base is one snapshot, the personalized versions are a list of them.
-    for (const snapshot of Array.isArray(versions) ? versions.map((version) => version.snapshot) : [versions]) {
-      if (snapshot) addTo(snapshot, (snapshot.css ??= []));
+/** Hands out page names, routes and ids that no page has yet: the first free one of the names, else the last with a number. */
+export function freePageRefs(taken: Page[]): (...names: string[]) => PageRef {
+  const used = new Set(taken.flatMap((page) => [page.getName().toLowerCase(), pageRoute(page), page.getId()]));
+  return (...wanted) => {
+    for (let index = 0; ; index++) {
+      const name = wanted[index] ?? `${wanted[wanted.length - 1]} ${index - wanted.length + 2}`;
+      const ref = { id: `page-${slugOf(name)}`, name, route: `/${slugOf(name)}` };
+      if ([name.toLowerCase(), ref.route, ref.id].some((value) => used.has(value))) continue;
+      [name.toLowerCase(), ref.route, ref.id].forEach((value) => used.add(value));
+      return ref;
     }
-    page[field] = JSON.stringify(versions);
-  }
-}
-
-const classNamesOf = (component: any): string[] => (component.classes ?? []).map((name: any) => name?.name ?? name);
-
-/** The navigation bars and panels in `root`, by their tag or the class the assistant gives them. */
-function menusIn(root: any): any[] {
-  if (!root) return [];
-  if (root.tagName === 'nav' || classNamesOf(root).some((name) => name === 'ds-nav' || name === 'assistant-nav-header')) return [root];
-  return Array.isArray(root.components) ? root.components.flatMap(menusIn) : [];
-}
-
-/** Add `links` where `menu` lists the pages, each as a copy of an entry it has. */
-function extendMenu(menu: any, styles: any[], links: PageLink[], routes: string[], ownRoute: string): void {
-  const linksIn = (component: any) => withDescendants(component).filter(({ attributes }) => routes.includes(attributes?.href));
-  const entriesOf = (component: any): any[] => (component.components ?? []).filter((child: any) => linksIn(child).length === 1);
-  // The list is what holds most entries, and the innermost of these: a logo can link to a page too.
-  const list = withDescendants(menu).reduce((best, component) => (entriesOf(component).length >= entriesOf(best).length ? component : best));
-  const entries = entriesOf(list);
-  // Not the entry of the page itself: that one is highlighted.
-  const model = entries.find((entry) => linksIn(entry)[0].attributes.href !== ownRoute) ?? entries[0];
-  if (!model) return;
-  const missing = links.filter(({ href }) => !entries.some((entry) => linksIn(entry)[0].attributes.href === href));
-  for (const { href, label } of missing) {
-    const entry = copyWithStyles(model, styles);
-    const [link] = linksIn(entry);
-    const { 'aria-current': _current, ...attributes } = link.attributes;
-    link.attributes = { ...attributes, href };
-    link.classes = (link.classes ?? []).filter((name: any) => (name?.name ?? name) !== CURRENT_LINK_CLASS);
-    const node = onlyText([entry]);
-    if (node) node.content = label;
-    else link.components = [{ type: 'textnode', content: label }];
-    list.components.push(entry);
-  }
-}
-
-/** A copy of a stored component with ids of its own, and with the rules in `styles` that style the original by its id. */
-function copyWithStyles(component: any, styles: any[]): any {
-  const copy = structuredClone(component);
-  for (const { attributes } of withDescendants(copy)) {
-    if (!attributes?.id) continue;
-    const original = `#${attributes.id}`;
-    attributes.id = `i${Math.random().toString(36).slice(2, 10)}`;
-    styles
-      .filter((rule) => rule.selectors?.includes(original))
-      .forEach((rule) => styles.push({ ...structuredClone(rule), selectors: rule.selectors.map((selector: any) => (selector === original ? `#${attributes.id}` : selector)) }));
-  }
-  return copy;
-}
-
-function screenComponents(classId: string, className: string, route: string, links: PageLink[], appName: string, tableId: string) {
-  const label = readableLabel(className);
-  const methods = getMethodsByClassId(classId);
-
-  return {
-    tagName: 'div',
-    classes: ['screen-layout'],
-    components: [
-      {
-        tagName: 'nav',
-        classes: ['screen-nav'],
-        components: [
-          // Its look is in a class of its own: pages of another look can have a header of `APP_NAME_CLASS` too.
-          { ...text('h2', [APP_NAME_CLASS, 'screen-heading'], appName), appName },
-          {
-            tagName: 'div',
-            classes: ['screen-links'],
-            components: links.map(({ href, label: page }) => ({
-              tagName: 'a',
-              type: 'link',
-              classes: href === route ? ['screen-link', CURRENT_LINK_CLASS] : ['screen-link'],
-              attributes: { href, ...(href === route ? { 'aria-current': 'page' } : {}) },
-              components: [{ type: 'textnode', content: page }],
-            })),
-          },
-        ],
-      },
-      {
-        tagName: 'main',
-        classes: ['screen-content'],
-        components: [
-          text('h1', ['screen-title'], label),
-          text('p', ['screen-intro'], `Manage ${labelInSentence(label)} data`),
-          tableComponent(classId, `${label} list`, tableId),
-          ...(methods.length > 0
-            ? [{
-                tagName: 'div',
-                classes: ['screen-actions'],
-                components: methods.map((method) => methodButton(method, classId, tableId)),
-              }]
-            : []),
-        ],
-      },
-    ],
   };
 }
 
-function tableComponent(classId: string, title: string, tableId: string) {
-  const columns = defaultTableColumns(classId);
+export const refOf = (page: Page | undefined): PageRef | undefined =>
+  page && { id: page.getId(), name: page.getName(), route: pageRoute(page) };
+
+export const toManyEnds = (classId: string): EndMetadata[] => getEndsByClassId(classId).filter((end) => end.isMany);
+
+/**
+ * Replace the GUI's pages with the default screens. `listed` are the ids of the classes that get a page in the menu;
+ * without it, the classes that stand alone: the parts of others and links between them are on the pages of those.
+ * `appName` is the app's name as its users read it. Resolves to the number of pages, once the result is saved.
+ */
+export async function buildDefaultScreens(editor: Editor, appName: string, listed = standaloneClassIds()): Promise<number> {
+  const freeRef = freePageRefs([]);
+  const overview = freeRef(START_PAGE);
+  const classes = getScreenClasses()
+    .map((cls): ClassPages => ({ ...cls, list: listed.includes(cls.value) ? freeRef(readableLabel(pluralize(cls.label))) : undefined }))
+    // A part that has records of its own needs a page to show them on, and a link that says something one to open
+    .map((cls) => (cls.list || (cls.partOf.length > 0 && toManyEnds(cls.value).length > 0)
+      || (cls.isLink && getClassMetadata(cls.value)!.attributes.length > 0)
+      ? { ...cls, record: freeRef(...recordPageNames(cls)) } : cls));
+  const menu = [overview, ...classes.flatMap(({ list }) => list ?? [])];
+
+  [...editor.Pages.getAll()].forEach((page) => editor.Pages.remove(page));
+  addStylesheet(editor, DEFAULT_SCREENS_CSS);
+  addStylesheet(editor, RECORD_SCREENS_CSS);
+
+  const fill = (page: Page, current: PageRef, content: object[]) => {
+    page.getMainComponent().components(screen(appName, menu, current, content) as any);
+  };
+  const start = addPage(editor, overview, { is_main_page: true });
+  fill(start, overview, overviewContent(classes));
+  classes.forEach((cls) => addClassPages(editor, cls, classes, fill));
+
+  editor.Pages.select(start);
+  await editor.store();
+  // Every page was replaced: the undo history mixes the old and new documents, and Ctrl+Z would corrupt the result.
+  editor.UndoManager?.clear?.();
+  return editor.Pages.getAll().length;
+}
+
+/** The classes that get a page of their own: neither a part of another nor a link between two. */
+export function standaloneClassIds(): string[] {
+  const classes = getScreenClasses();
+  const standalone = classes.filter((cls) => cls.partOf.length === 0 && !cls.isLink);
+  return (standalone.length > 0 ? standalone : classes).map(({ value }) => value);
+}
+
+const storedDescendants = (component: any): any[] =>
+  component ? [component, ...(Array.isArray(component.components) ? component.components.flatMap(storedDescendants) : [])] : [];
+
+/** The components that show or ask for the records of the class they are bound to. */
+const RECORD_COMPONENTS = ['table', 'card-list', 'form', 'gui-form'];
+
+/** The classes that get a page of their own and have none in the stored GUI `gui`. */
+export function classesWithoutPage(gui: unknown): ScreenClass[] {
+  const shown = ((gui as any)?.pages ?? [])
+    .flatMap((page: any) => storedDescendants(page?.frames?.[0]?.component))
+    // The assistant writes a form with its tag alone; the editor gives it the type
+    .filter(({ type, tagName }: any) => RECORD_COMPONENTS.includes(type) || tagName === 'form')
+    .map((component: any) => component.attributes?.['data-source'] ?? component['data-source']);
+  const standalone = standaloneClassIds();
+  // A GUI read from a B-UML file can name the class instead of its id
+  return getScreenClasses().filter(({ value, label }) => standalone.includes(value) && !shown.includes(value) && !shown.includes(label));
+}
+
+/** `root` and everything in it. `Component.find` needs a page that was shown, which a new one was not. */
+export const descendants = (root: Component): Component[] => [root, ...root.components().models.flatMap(descendants)];
+
+function addPage(editor: Editor, { id, name, route }: PageRef, settings: object = {}): Page {
+  const page = editor.Pages.add({ id, name })!;
+  page.set({ route_path: route, ...settings } as any);
+  return page;
+}
+
+/** Add the pages of one class. `fill` puts the content of a page in it, with the menu around it; `current` is what the menu marks. */
+export function addClassPages(
+  editor: Editor, cls: ClassPages, classes: ClassPages[],
+  fill: (page: Page, current: PageRef, content: object[]) => void, isNew = (_: PageRef) => true,
+): void {
+  if (cls.list && isNew(cls.list)) fill(addPage(editor, cls.list), cls.list, listContent(cls));
+  if (cls.record && isNew(cls.record)) {
+    fill(addPage(editor, cls.record, { record_class: cls.value }), cls.list ?? cls.record, recordContent(cls, classes));
+  }
+}
+
+/** What makes a link open a page: its address, and the page itself, which can get another address. */
+const linkTo = ({ id, route }: PageRef) => ({ href: route, 'data-navigate-to': `page:${id}` });
+
+function screen(appName: string, menu: PageRef[], current: PageRef, content: object[]) {
+  return box('screen-layout', [
+    box('screen-nav', [
+      // Its look is in a class of its own: the pages of an example have a header of `APP_NAME_CLASS` too
+      { ...text('h2', APP_NAME_CLASS, appName), classes: [APP_NAME_CLASS, 'screen-heading'], appName },
+      box('screen-links', menu.map((page) => ({
+        tagName: 'a',
+        type: 'link',
+        classes: page.id === current.id ? ['screen-link', 'screen-link-current'] : ['screen-link'],
+        attributes: { ...linkTo(page), ...(page.id === current.id ? { 'aria-current': 'page' } : {}) },
+        components: [{ type: 'textnode', content: page.name }],
+      }))),
+    ], 'nav'),
+    box('screen-content', content, 'main'),
+  ]);
+}
+
+function overviewContent(classes: ClassPages[]): object[] {
+  const listed = classes.filter((cls) => cls.list);
+  // What a part records (the severity of a diagnosis) is worth a chart too, after the classes in the menu
+  const charts = [...listed, ...classes.filter((cls) => !cls.list && !cls.isLink)]
+    .flatMap((cls) => getEnumAttributes(cls.value).map((attribute) => countChart(cls, attribute)));
+  return [
+    text('h1', 'screen-title', START_PAGE),
+    box('screen-cards', listed.slice(0, MAX_CARDS).map(({ value, list }) => ({
+      ...box('screen-card', [countCard(value, list!.name)], 'a'),
+      type: 'link',
+      attributes: linkTo(list!),
+    }))),
+    ...(charts.length > 0 ? [box('screen-charts', charts.slice(0, MAX_CHARTS))] : []),
+  ];
+}
+
+/** A card with the number of records of a class. */
+export const countCard = (classId: string, title: string) => ({
+  type: 'metric-card',
+  attributes: {
+    class: 'metric-card-component', 'metric-title': title, 'data-source': classId, aggregation: 'count',
+  },
+});
+
+/** A chart with the number of records of a class for each value of `attribute`. */
+export const countChart = (cls: ScreenClass, attribute: AttributeMetadata) => {
+  const records = readableLabel(pluralize(cls.label));
   return {
-    type: 'table',
+    type: 'bar-chart',
     attributes: {
-      class: 'table-component',
-      id: tableId,
-      'chart-title': title,
-      'data-source': classId,
-      'show-header': 'true',
-      'striped-rows': 'false',
-      'show-pagination': 'true',
-      'action-buttons': 'true',
-      'rows-per-page': '5',
-      filter: '',
-      columns,
+      class: 'bar-chart-component',
+      'chart-title': `${records} by ${labelInSentence(readableLabel(attribute.name))}`,
+      aggregation: 'count',
+      'show-legend': false,
+      series: JSON.stringify([{ name: records, 'data-source': cls.value, 'label-field': attribute.id, data: [] }]),
     },
-    // The same values as top-level properties, for the traits panel
-    'chart-title': title,
-    'data-source': classId,
-    'show-header': true,
-    'striped-rows': false,
-    'show-pagination': true,
-    'action-buttons': true,
-    'rows-per-page': 5,
-    filter: '',
-    columns,
   };
+};
+
+export function listContent(cls: ClassPages): object[] {
+  const tableId = `table-${slugOf(cls.list!.name)}`;
+  // Without a record page a method runs on the row that is selected; a method of the class itself needs none
+  const methods = getMethodsByClassId(cls.value).filter((method) => !cls.record || !method.isInstanceMethod);
+  return [
+    text('h1', 'screen-title', cls.list!.name),
+    recordTable(cls.value, { id: tableId, ...rowScreen(cls) }),
+    ...methodButtons(methods, cls.value, tableId),
+  ];
 }
 
-function methodButton(method: MethodMetadata, classId: string, tableId: string) {
+export const rowScreen = (cls: ClassPages | undefined) => (cls?.record ? { 'row-screen': `page:${cls.record.id}` } : {});
+
+function recordContent(cls: ClassPages, classes: ClassPages[]): object[] {
+  const slug = slugOf(cls.record!.name);
+  const fields = editFields(cls.value);
+  return [
+    ...(cls.list ? [{ ...text('a', 'screen-back', `All ${labelInSentence(listName(cls))}`), type: 'link', attributes: linkTo(cls.list) }] : []),
+    { type: 'record-details', attributes: { class: 'record-details-component', 'data-source': cls.value } },
+    ...methodButtons(getMethodsByClassId(cls.value).filter((method) => method.isInstanceMethod), cls.value),
+    ...(fields.length > 0 ? [box('screen-edit', [
+      text('summary', 'screen-edit-title', `Edit ${labelInSentence(readableLabel(cls.label))}`),
+      editForm(cls.value, fields),
+    ], 'details')] : []),
+    ...toManyEnds(cls.value).map((end) => relatedSection(end, slug, classes)),
+  ];
+}
+
+/** What the list of a class is called; a page called as one record is ("Book") gets the plural. */
+const listName = ({ label, list }: ClassPages): string =>
+  (list!.name.toLowerCase() === readableLabel(label).toLowerCase() ? readableLabel(pluralize(label)) : list!.name);
+
+export const relatedSection = (end: EndMetadata, slug: string, classes: ClassPages[]) =>
+  box('screen-related', [relatedTable(end, `related-${slug}-${slugOf(end.role)}`, classes)], 'section');
+
+/** The records at one end of an association of the open record: the lines of an order, or the enrollments of a student. */
+function relatedTable(end: EndMetadata, id: string, classes: ClassPages[]) {
+  // What describes the link (a grade) is shown beside the other record
+  const shown = linkClassOf(end)?.value ?? end.value;
+  return recordTable(shown, {
+    id,
+    'chart-title': relationTitle(end),
+    'context-end': end.role,
+    ...rowScreen(classes.find(({ value }) => value === shown)),
+    // Which order a line belongs to goes without saying on the page of that order
+    columns: defaultTableColumns(shown).filter((column) => column.columnType === 'field' || !leadsBack(end, shown, column)),
+  });
+}
+
+const leadsBack = (end: EndMetadata, shown: string, { field }: AutoTableColumn): boolean =>
+  getEndsByClassId(shown).some((back) => back.associationId === end.associationId && back.role === field && (shown === end.value || field !== end.role));
+
+const recordTable = (classId: string, attributes: Record<string, unknown>) => ({
+  type: 'table',
+  style: { width: '100%' },
+  attributes: {
+    class: 'table-component', 'chart-title': '', 'data-source': classId, 'rows-per-page': '10', columns: defaultTableColumns(classId), ...attributes,
+  },
+});
+
+const methodButtons = (methods: MethodMetadata[], classId: string, tableId?: string): object[] =>
+  (methods.length > 0 ? [box('screen-actions', methods.map((method) => methodButton(method, classId, tableId)))] : []);
+
+function methodButton(method: MethodMetadata, classId: string, tableId = '') {
   const label = readableLabel(method.name);
+  // A method that gives nothing back is run for what it changes: ask first, and name the action
+  const asksFirst = !method.returnsValue;
+  const question = `${label}: continue?`;
+  const source = method.isInstanceMethod ? tableId : '';
   return {
     type: 'action-button',
     attributes: {
@@ -313,18 +339,40 @@ function methodButton(method: MethodMetadata, classId: string, tableId: string) 
       'data-action-type': 'run-method',
       'data-method-class': classId,
       'data-method': method.id,
-      'data-instance-source': tableId,
+      'data-instance-source': source,
+      ...(asksFirst && { 'data-confirmation': 'true', 'data-confirmation-message': question }),
     },
-    // Set the traits as top-level properties (these will be read by the component's init)
+    // The same values as top-level properties, for the traits panel
     'button-label': label,
     'action-type': 'run-method',
     'method-class': classId,
     method: method.id,
-    'instance-source': tableId,
-    'confirmation-required': false,
+    'instance-source': source,
+    'confirmation-required': asksFirst,
+    ...(asksFirst && { 'confirmation-message': question }),
     components: [{ type: 'textnode', content: label }],
   };
 }
+
+/**
+ * What a form that changes a record asks for: each attribute and each single related record that it stores, in the order
+ * they are shown. Not what identifies it, which an update leaves as it is: its key, or the two records that a link joins.
+ * Nor a password, which the app cannot show.
+ */
+export function editFields(classId: string): FormField[] {
+  const keys = [
+    ...getLinkedEnds(classId).map(({ role }) => role),
+    ...(getClassMetadata(classId)?.attributes ?? []).filter(({ isId }) => isId).map(({ name }) => name),
+  ];
+  const fields = getFormFields(classId).filter(({ name }) => !keys.includes(name));
+  return recordColumns(classId).flatMap((column) => fields.filter(({ name }) => name === column.field));
+}
+
+const editForm = (classId: string, fields: FormField[]) => ({
+  type: 'gui-form',
+  attributes: { class: 'gui-form ds-card', 'data-gui-type': 'Form', 'data-source': classId, 'data-mode': 'edit', 'data-submit-label': 'Save' },
+  components: fields.map(inputFor),
+});
 
 const APP_RENAMED_EVENT = 'wme:app-renamed';
 

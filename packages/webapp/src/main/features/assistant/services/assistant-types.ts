@@ -1,4 +1,5 @@
 import type { TraceDigest } from '../../../shared/traceability/traceDigest';
+import type { GuiFocus } from '../../../shared/services/guiFocus';
 import type { GenerationKey, LastGeneration } from '../../spec-driven';
 
 export type AssistantClientMode = 'widget' | 'workspace';
@@ -52,6 +53,8 @@ export interface AssistantWorkspaceContext {
   traceabilityEnabled?: boolean;
   /** What the next Spec-Driven run would use; never the key. */
   generationKey?: GenerationKey;
+  /** The page and element open in the GUI editor, while it is the open editor. */
+  guiFocus?: GuiFocus;
   /** The project's last Spec-Driven run known to this browser. */
   lastGeneration?: LastGeneration;
   /** Where the next change goes, the generated app or the model; only while the project has a generated app. */
@@ -144,6 +147,8 @@ export interface InjectionCommand {
   modifications?: any[];
   model?: any;
   message: string;
+  /** An edit of the GUI: the ids of the pages it changed. `model` carries the whole GUI. */
+  changedPages?: string[];
   diagramType?: string;
   diagramId?: string;
   replaceExisting?: boolean;

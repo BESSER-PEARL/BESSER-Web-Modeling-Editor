@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
+// As text: the canvas is an iframe, which the stylesheets of the editor do not reach.
+import leafletCss from 'leaflet/dist/leaflet.css?inline';
 import { LayerItem } from '../traits/registerLayerManagerTrait';
 
 // Leaflet resolves its default marker icons relative to the stylesheet, which a
@@ -103,23 +105,24 @@ export const MapComponent: React.FC<MapComponentProps> = ({
       className="map-container"
       style={{
         padding: '0',
-        background: 'white',
+        background: 'var(--ds-surface, white)',
         borderRadius: '8px',
         boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
         overflow: 'hidden',
       }}
     >
+      <style>{leafletCss}</style>
       {title && (
         <h3
           style={{
             margin: '0',
             padding: '10px 12px',
-            color: '#333',
-            fontFamily: 'Arial, sans-serif',
+            color: 'var(--ds-text, #333)',
+            fontFamily: 'var(--ds-font, Arial, sans-serif)',
             fontSize: '14px',
             fontWeight: 600,
-            background: '#f8f9fa',
-            borderBottom: '1px solid #e9ecef',
+            background: 'var(--ds-surface, #f8f9fa)',
+            borderBottom: '1px solid var(--ds-border, #e9ecef)',
           }}
         >
           {title}
@@ -133,10 +136,10 @@ export const MapComponent: React.FC<MapComponentProps> = ({
         <div
           style={{
             padding: '6px 12px',
-            background: '#e8f4f8',
+            background: 'var(--ds-surface, #e8f4f8)',
             fontSize: '12px',
-            color: '#2980b9',
-            fontFamily: 'Arial, sans-serif',
+            color: 'var(--ds-muted, #2980b9)',
+            fontFamily: 'var(--ds-font, Arial, sans-serif)',
             display: 'flex',
             gap: '6px',
             flexWrap: 'wrap',
@@ -151,8 +154,8 @@ export const MapComponent: React.FC<MapComponentProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
-                background: '#d6eaf8',
-                border: '1px solid #aed6f1',
+                background: 'var(--ds-surface, #d6eaf8)',
+                border: '1px solid var(--ds-border, #aed6f1)',
                 borderRadius: '4px',
                 padding: '2px 8px',
                 fontSize: '11px',

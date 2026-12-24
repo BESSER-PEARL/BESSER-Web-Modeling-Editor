@@ -30,7 +30,8 @@ import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus, type MessageMeta } from '../hooks/useAssistantLogic';
 import { isAssistantApplicableTo } from '../services/assistantSupport';
 import { useOpenTraceability } from '../../traceability';
-import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, UNDO_GUI_CHIP_ACTION, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { useUndoGuiChip } from '../hooks/useUndoGuiChip';
 import { AssistantByokDialog } from './AssistantByokDialog';
 import { GenerationKeyChip } from './GenerationKeyChip';
 import { ChangeTargetChip } from './ChangeTargetChip';
@@ -160,6 +161,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     stopGenerating,
     reportIssue,
     assistantClient,
+    handleUndoGui,
   } = useAssistantLogic({
     isActive: isVisible,
     switchDiagram,
@@ -185,6 +187,10 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // visible — it's a UI-only action, never relayed to the agent.
     if (isReviewSpecAction(action)) {
       setIsVisible(false);
+      return;
+    }
+    if (action.action === UNDO_GUI_CHIP_ACTION) {
+      void handleUndoGui();
       return;
     }
     if (shouldOpenGuiTab(action)) {
@@ -269,6 +275,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     ? [...messages].reverse().find((m) => m.role === 'assistant')
     : undefined;
   const lastMeta = lastAssistantMsg ? messageMeta[lastAssistantMsg.id] : undefined;
+  const undoGuiChip = useUndoGuiChip(isGenerating ? undefined : lastAssistantMsg?.id);
+  const quickActions = [...(lastMeta?.suggestedActions ?? []), ...undoGuiChip];
 
   /* ---- Hide when not on an editor page or on a non-applicable diagram ---- */
 
@@ -314,8 +322,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
       {/* ── Floating widget container ── */}
       {/* Bottom-right of the canvas, centred on the same line as the controls bar
           (phones: above it); in the GUI editor, left of the GrapesJS side panel
-          (15% of the editor width). */}
-      <div ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--besser-properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
+          (15% of the editor width; from 768px on at least 240px). */}
+      <div data-floats-over-canvas ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)] md:right-[calc(max(15vw,240px)+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--besser-properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
         {/* ── Chat card ── */}
         <Card
           id="assistant-widget-panel"
@@ -441,8 +449,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 visibly show motion. Clears automatically on completion. */}
 
             {/* Quick actions after last assistant message */}
-            {lastMeta?.suggestedActions && lastMeta.suggestedActions.length > 0 && (
-              <QuickActions actions={lastMeta.suggestedActions} onAction={handleSuggestedAction} />
+            {quickActions.length > 0 && (
+              <QuickActions actions={quickActions} onAction={handleSuggestedAction} />
             )}
 
             {/* Limit reached / auth error → offer the user their own key */}

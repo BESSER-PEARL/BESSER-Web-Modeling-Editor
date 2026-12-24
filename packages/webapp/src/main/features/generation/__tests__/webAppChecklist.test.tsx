@@ -4,13 +4,14 @@
  */
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'react-toastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createDefaultProject, getActiveDiagram, type BesserProject } from '../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { generateFromProject } from '../../../shared/api/generation';
+import { setOpenGuiPagesReader } from '../../../shared/services/openGuiPages';
 import { GeneratorConfigDialogs } from '../dialogs/GeneratorConfigDialogs';
 import { useGeneratorExecution } from '../useGeneratorExecution';
 
@@ -34,7 +35,9 @@ vi.mock('../../../shared/api/generation', async (importOriginal) => ({
 }));
 
 const node = (id: string, name: string, stereotype: string | null = null) => ({
-  id, type: 'class', position: { x: 0, y: 0 }, width: 160, height: 100, data: { name, stereotype, attributes: [], methods: [] },
+  id, type: 'class', position: { x: 0, y: 0 }, width: 160, height: 100, data: {
+    name, stereotype, attributes: [{ id: `${id}.name`, name: 'name', attributeType: 'str' }], methods: [],
+  },
 });
 const classModel = (nodes: unknown[]) => ({ version: '4.0.0', id: 'cd', title: 'Class Diagram', type: 'ClassDiagram', nodes, edges: [], assessments: {} });
 const guiModel = (components: unknown[]) => ({ pages: [{ id: 'p', name: 'Home', frames: [{ component: { type: 'wrapper', components } }] }], styles: [] });
@@ -96,7 +99,7 @@ describe('Web Application checklist', () => {
     openDialog({ nodes: [node('c1', 'Cake')] });
     const dialog = screen.getByRole('dialog');
     expect(dialog).not.toHaveTextContent('will be skipped');
-    expect(dialog).toHaveTextContent('One page per class will be created');
+    expect(dialog).toHaveTextContent('An overview and pages for your classes will be created');
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create screens and generate' }));
 
@@ -104,6 +107,37 @@ describe('Web Application checklist', () => {
     expect(autoGenerate).toHaveBeenCalledTimes(1);
     expect(switchDiagramType).toHaveBeenCalledWith({ diagramType: 'GUINoCodeDiagram' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('checks the pages as the open page editor has them, and stores nothing', async () => {
+    // The page editor follows a renamed attribute; what is stored has the former name until the next edit. Storing
+    // here put the pages of a tab that was behind, or of an editor that held none, over the stored ones.
+    const table = (field: string) => ({ type: 'table', attributes: { 'chart-title': 'Cakes', 'data-source': 'c1', columns: [{ field, label: field }] } });
+    const created = createDefaultProject('Shop', '', 'Ada');
+    created.diagrams.ClassDiagram[0].model = classModel([node('c1', 'Cake')]) as never;
+    created.diagrams.GUINoCodeDiagram[0].model = guiModel([table('name')]) as never;
+    ProjectStorageRepository.saveProject(created);
+    project.current = created;
+    const open = { diagramId: created.diagrams.GUINoCodeDiagram[0].id, pages: guiModel([table('price')]).pages };
+    setOpenGuiPagesReader(() => open);
+    const saved = vi.fn();
+    window.addEventListener('wme:flush-gui-for-generation', saved);
+    const { result } = renderHook(() => useGeneratorExecution(undefined), { wrapper: MemoryRouter });
+    const problems = () => result.current.configState.webAppChecklist!.guiDiagram.problems;
+
+    await act(() => result.current.handleGenerateRequest('web_app'));
+    expect(result.current.configState.configDialog).toBe('web_app_checklist');
+    expect(problems()).toEqual(['Page Home: "Cakes" uses the field "price", which no longer exists.']);
+
+    // The editor of another diagram says nothing about this one
+    open.diagramId = 'another';
+    act(() => result.current.configState.setConfigDialog('none'));
+    await act(() => result.current.handleGenerateRequest('web_app'));
+    expect(problems()).toEqual([]);
+
+    window.removeEventListener('wme:flush-gui-for-generation', saved);
+    setOpenGuiPagesReader(null);
+    expect(saved).not.toHaveBeenCalled();
   });
 
   it('waits for the screens of a large model, which take longer than half a minute', async () => {

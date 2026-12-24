@@ -90,9 +90,9 @@ for (const theme of ['light', 'dark']) {
       await openEditor(page, { theme });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const tabs = page.locator('.gjs-pn-views .gjs-pn-btn');
-      await expect(tabs).toHaveCount(5);
-      const contents = ['.gjs-sm-sectors', '.gjs-trt-trait', '.gjs-layers', '.gjs-blocks-c', '.gjs-pages-list'];
-      for (const [index, name] of ['Styles', 'Settings', 'Layers', 'Blocks', 'Pages'].entries()) {
+      await expect(tabs).toHaveCount(6);
+      const contents = ['.gjs-sm-sectors', '.gjs-trt-trait', '.gjs-layers', '.gjs-blocks-c', '.gjs-pages-list', '#gjs-theme-panel'];
+      for (const [index, name] of ['Style', 'Settings', 'Layers', 'Blocks', 'Pages', 'Theme'].entries()) {
         const tab = tabs.nth(index);
         await expect(tab).toBeInViewport({ ratio: 1 });
         const box = (await tab.boundingBox())!;
@@ -139,9 +139,9 @@ for (const language of LANGUAGES) {
     }
     await select(page, 'table');
     await panelOf(page).locator('.column-row .chevron-indicator').first().click();
-    await panelOf(page).locator('[data-columntype-idx]').first().selectOption('expression');
-    await expect(panelOf(page).locator('[data-expression-idx]').first()).toBeVisible();
-    expect(await brokenWords(panelOf(page)), 'the column type Expression').toEqual([]);
+    await panelOf(page).locator('.column-row-details select').first().selectOption('expression');
+    await expect(panelOf(page).locator('.column-formula-names')).toBeVisible();
+    expect(await brokenWords(panelOf(page)), 'a column that shows a calculation').toEqual([]);
 
     // Once a style is set, there is an × to its label.
     await select(page, 'text');
@@ -170,7 +170,7 @@ for (const language of LANGUAGES) {
   });
 }
 
-/** The rows of a shadow, a background or a transition in Styles. */
+/** The rows of a shadow or a background in Styles. */
 const rowsOf = (page: Page, name: string) => panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} .gjs-sm-layer`);
 
 /** Open a group of Styles, found by a property in it: its name differs per language. */
@@ -202,7 +202,9 @@ test.describe('with a finger', () => {
         const parts = canvas.locator(`[data-gjs-type="${type}"]`);
         const count = await parts.count();
         await scroll(0);
-        await parts.last().tap({ position: { x: 60, y: 150 } });
+        // Near its end: a table is a list of cards on a phone, taller than the screen
+        const { height } = (await parts.last().boundingBox())!;
+        await parts.last().tap({ position: { x: 60, y: Math.max(height - 150, height / 2) } });
         expect(await editor.evaluate((gui) => gui.getSelected()?.get('type'))).toBe(type);
 
         const buttons = page.locator('.gjs-toolbar-item');
@@ -253,8 +255,6 @@ test.describe('with a finger', () => {
     await openEditor(page, { type: 'action-button' });
     await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
     await openGroup(page, 'background');
-    await openGroup(page, 'transition');
-    await panelOf(page).locator('.gjs-sm-stack.gjs-sm-property__transition [data-add-layer]').tap();
     const editor = await pageEditor(page);
     const touch = await page.context().newCDPSession(page);
     /** Tap an element at a part of its width and height. The browser also looks for a target around a finger, up to 16px. */
@@ -265,8 +265,7 @@ test.describe('with a finger', () => {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
-    // A transition has no square: its row shows the start of its value instead.
-    for (const [name, target] of [['box-shadow', '.gjs-sm-layer-preview'], ['background', '.gjs-sm-layer-preview'], ['transition', '[data-label]']]) {
+    for (const [name, target] of [['box-shadow', '.gjs-sm-layer-preview'], ['background', '.gjs-sm-layer-preview']]) {
       const rows = rowsOf(page, name);
       const count = await rows.count();
       const row = rows.first();
@@ -305,7 +304,7 @@ test.describe('with a finger', () => {
   test('a shadow and a background can be removed in Styles at 390px', async ({ page }) => {
     await openEditor(page, { type: 'action-button' });
     await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
-    await panelOf(page).getByText('Decorations').tap();
+    await openGroup(page, 'background');
     // A button has both from the start.
     for (const name of ['box-shadow', 'background']) {
       const row = rowsOf(page, name);

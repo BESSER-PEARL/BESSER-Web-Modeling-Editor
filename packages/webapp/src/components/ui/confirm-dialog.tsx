@@ -15,6 +15,8 @@ export interface ConfirmDialogProps {
   variant?: 'danger' | 'default';
   /** Only the confirm button, for a notice. */
   hideCancel?: boolean;
+  /** Between the text and the buttons, for example an input. */
+  children?: React.ReactNode;
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -27,6 +29,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   cancelLabel = 'Cancel',
   variant = 'default',
   hideCancel = false,
+  children,
 }) => {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onCancel(); }}>
@@ -40,10 +43,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             <DialogPrimitive.Title className="text-lg font-semibold leading-none tracking-tight">
               {title}
             </DialogPrimitive.Title>
-            <DialogPrimitive.Description className="text-sm text-muted-foreground">
+            <DialogPrimitive.Description className="whitespace-pre-line text-sm text-muted-foreground">
               {description}
             </DialogPrimitive.Description>
           </div>
+          {children}
 
           <DialogFooter className="mt-6">
             {!hideCancel && (

@@ -1,0 +1,42 @@
+.condition-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 4px 0 8px;
+}
+.condition-editor .condition-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+.condition-editor .condition-row > :not(.condition-remove) {
+  grid-column: 1;
+}
+.condition-editor .condition-remove {
+  grid-column: 2;
+  grid-row: 1;
+}
+.condition-editor select,
+.condition-editor input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 6px;
+  font-size: 12px;
+}
+.condition-editor button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  color: hsl(var(--muted-foreground));
+}
+.condition-editor .condition-add {
+  align-self: flex-start;
+  color: hsl(var(--primary));
+  font-size: 12px;
+}
+.condition-editor .condition-hint {
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+}

@@ -5,7 +5,10 @@ import { ChartConfig } from '../configs/chartConfigs';
 import { markEndpointTrait } from '../configs/endpoint';
 import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions, getClassMetadata, getInheritedAttributeOptionsByClassId, getInheritedEndsByClassId } from '../diagram-helpers';
 
-import registerSeriesManagerTrait from '../traits/registerSeriesManagerTrait';
+import registerSeriesManagerTrait, { parseSeries } from '../traits/registerSeriesManagerTrait';
+import { previewSeries } from '../utils/chartBinding';
+import { traitValue } from '../utils/traitValues';
+import { PreviewCaption } from '../widgets/PreviewCaption';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
@@ -15,7 +18,6 @@ const buildChartProps = (attrs: Record<string, any>, config: ChartConfig): any =
   // Common props for all charts
   const props: any = {
     title: attrs['chart-title'] || config.defaultTitle,
-    color: attrs['chart-color'] || config.defaultColor,
     showGrid: attrs['show-grid'] !== undefined ? attrs['show-grid'] === true || attrs['show-grid'] === 'true' : true,
     showLegend: attrs['show-legend'] !== undefined ? attrs['show-legend'] === true || attrs['show-legend'] === 'true' : true,
   };
@@ -50,12 +52,24 @@ const buildChartProps = (attrs: Record<string, any>, config: ChartConfig): any =
   return props;
 };
 
+/** Charts work out their colours from the values of the theme: draw those of the open page again when its styles change. */
+const redrawWithTheme = (editor: any, type: string) =>
+  editor.on('canvas:frame:load:body', ({ window: { document: page } }: { window: Window }) => {
+    const observer = new MutationObserver(() =>
+      editor.getWrapper()?.findType(type).forEach((chart: any) => chart.renderReactChart()));
+    observer.observe(page.documentElement, { attributeFilter: ['style'] }); // while a colour is dragged
+    const rules = page.querySelector('.gjs-css-rules');
+    if (rules) observer.observe(rules, { childList: true, characterData: true, subtree: true });
+    editor.on('destroy', () => observer.disconnect());
+  });
+
 /**
  * Register a chart component in the GrapesJS editor
  * @param editor - GrapesJS editor instance
  * @param config - Chart configuration
  */
 export const registerChartComponent = (editor: any, config: ChartConfig) => {
+  redrawWithTheme(editor, config.id);
   // Register the custom series-manager trait type (safe to call multiple times)
   registerSeriesManagerTrait(editor);
   // Build trait values inside the attributes object
@@ -101,7 +115,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
   };
   editor.Components.addType(config.id, {
     model: {
-      defaults: baseDefaults,
+      defaults: { ...baseDefaults, name: i18n.t(`editors.gui.blocks.${config.id}`) },
       init(this: any) {
         const traits = this.get('traits');
         traits.reset(traitsList);
@@ -119,7 +133,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         // On init, copy all values from attributes to top-level for traits (so sidebar shows correct values)
         traitsList.forEach(trait => {
           if (attrs[trait.name] !== undefined) {
-            this.set(trait.name, attrs[trait.name]);
+            this.set(trait.name, traitValue(trait, attrs[trait.name]));
           }
         });
 
@@ -177,19 +191,17 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
             container.innerHTML = '';
             view.__reactRoot = ReactDOM.createRoot(container);
           }
-          const props = getChartProps(attrs, config);
-          view.__reactRoot.render(React.createElement(config.component, props));
+          view.__reactRoot.render(renderChart(attrs, config));
         }
       },
     },
     view: {
       onRender({ el, model }: any) {
         const attrs = model.get('attributes') || {};
-        const props = getChartProps(attrs, config);
         if (!(this as any).__reactRoot) {
           (this as any).__reactRoot = ReactDOM.createRoot(el);
         }
-        (this as any).__reactRoot.render(React.createElement(config.component, props));
+        (this as any).__reactRoot.render(renderChart(attrs, config));
       },
       removed() {
         unmountReactRootLater(this as any);
@@ -202,18 +214,15 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
     },
   });
 
-  // Patch: Wrap buildChartProps to never inject fake/default series/data. Pass empty series/data if none exist.
-  const getChartProps = (attrs: Record<string, any>, config: ChartConfig) => {
+  // The chart with sample values under the real labels, and what it is connected to.
+  const renderChart = (attrs: Record<string, any>, config: ChartConfig) => {
+    const { series, caption, unnamed } = previewSeries(parseSeries(attrs['series'] || '[]'), attrs['aggregation']);
     const props = buildChartProps(attrs, config);
-    // For all charts with series-manager, always use the real series, or empty array
-    if (config.traits && config.traits.some(t => t.name === 'series')) {
-      let series: any[] = [];
-      try {
-        series = JSON.parse(attrs['series'] || '[]');
-      } catch {}
-      props.series = Array.isArray(series) ? series : [];
-    }
-    return props;
+    // The legend of a pie or radial chart names its labels.
+    if (unnamed && ['line-chart', 'bar-chart', 'radar-chart'].includes(config.id)) props.showLegend = false;
+    return React.createElement('div', { style: { position: 'relative' } },
+      React.createElement(config.component, { ...props, series }),
+      React.createElement(PreviewCaption, { text: caption }));
   };
 
   // For charts with series-manager, ensure a default series is created on block creation
@@ -224,7 +233,6 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         defaultSeries = [
           {
             name: 'Series 1',
-            color: '#4CAF50',
             data: [
               { name: 'Category A', value: 40 },
               { name: 'Category B', value: 65 },
@@ -238,7 +246,6 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         defaultSeries = [
           {
             name: 'Series 1',
-            color: '#3498db',
             data: [
               { name: 'Category A', value: 40 },
               { name: 'Category B', value: 65 },
@@ -252,7 +259,6 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         defaultSeries = [
           {
             name: 'Series 1',
-            color: '#8884d8',
             data: [
               { subject: 'Category A', value: 85, fullMark: 100 },
               { subject: 'Category B', value: 75, fullMark: 100 },
@@ -264,7 +270,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         ];
       } else {
         defaultSeries = [
-          { name: 'Series 1', color: '#4CAF50', data: [] }
+          { name: 'Series 1', data: [] }
         ];
       }
       traitAttributes['series'] = JSON.stringify(defaultSeries);

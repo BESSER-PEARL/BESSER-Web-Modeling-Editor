@@ -12,6 +12,7 @@
   text-align: center;
 }
 
+.gjs-trt-trait.gjs-trt-trait--layer-manager,
 .gjs-trt-trait.gjs-trt-trait--series-manager {
   padding: 0 !important;
 }
@@ -110,6 +111,7 @@
 }
 .series-manager-panel .color-picker-container {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
@@ -119,12 +121,22 @@
   height: 30px;
   border: 1.5px solid hsl(var(--border));
   border-radius: 6px;
-  background: #4CAF50;
   cursor: pointer;
   transition: border 0.2s;
 }
 .series-manager-panel .color-box:hover {
   border: 1.5px solid hsl(var(--ring));
+}
+.series-manager-panel .series-theme-color {
+  flex-basis: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: hsl(var(--brand));
+  font-size: 12px;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .series-manager-panel .remove-btn {
   background: none;

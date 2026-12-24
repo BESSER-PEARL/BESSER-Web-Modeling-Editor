@@ -34,6 +34,11 @@ async function buildDefaultScreens(page: Page, projectName: string, nodes: objec
   expect(result).toEqual({ ok: true });
 }
 
+const openScreen = (page: Page, name: string) => page.evaluate((wanted) => {
+  const { Pages } = (window as any).editor;
+  Pages.select(Pages.getAll().find((screen: any) => screen.getName() === wanted));
+}, name);
+
 /** Show the open screen `width` px wide and measure it. */
 async function layoutAt(page: Page, width: number) {
   await page.locator('iframe.gjs-frame').evaluate((frame: HTMLIFrameElement, w) => { frame.style.width = `${w}px`; }, width);
@@ -63,15 +68,20 @@ test.describe('Default screens of the GUI editor', () => {
     ]);
     const canvas = page.frameLocator('iframe.gjs-frame');
     await expect(canvas.locator('.screen-app-name')).toHaveText('Online Shop');
-    await expect(canvas.locator('.screen-link')).toHaveText(['Purchase order', 'Order item', 'Product category']);
+    await expect(canvas.locator('.screen-link')).toHaveText(['Overview', 'Purchase orders', 'Order items', 'Product categories']);
+    await expect(canvas.locator('.screen-card')).toHaveCount(3);
     await expect(canvas.locator('body')).not.toContainText(/BESSER/i);
 
+    await openScreen(page, 'Purchase orders');
+    await expect(canvas.locator('.screen-title')).toHaveText('Purchase orders');
     const phone = await layoutAt(page, 390);
     expect(phone.pageOverflow).toBe(0);
     expect(phone.content.top).toBeGreaterThanOrEqual(phone.nav.bottom);
     expect(phone.content.width).toBe(390);
     expect(phone.table.right).toBeLessThanOrEqual(390);
-    expect(phone.lowestLink).toBeGreaterThanOrEqual(44);
+    expect(phone.lowestLink).toBe(0); // behind the menu button
+    await canvas.getByRole('button', { name: 'Menu' }).click();
+    expect((await layoutAt(page, 390)).lowestLink).toBeGreaterThanOrEqual(44);
 
     const laptop = await layoutAt(page, 1366);
     expect(laptop.pageOverflow).toBe(0);
@@ -101,7 +111,8 @@ test.describe('Default screens of the GUI editor', () => {
     await expect(header).toHaveText('Generated app');
     await rename('Corner Bakery');
     await expect(header).toHaveText('Corner Bakery');
-    expect(await savedHeaders()).toEqual(['Corner Bakery', 'Corner Bakery']);
+    // The start page, and a list and a record page per class
+    expect(await savedHeaders()).toEqual(Array(5).fill('Corner Bakery'));
 
     await header.dblclick();
     await expect(header).toHaveAttribute('contenteditable', 'true');
@@ -110,7 +121,7 @@ test.describe('Default screens of the GUI editor', () => {
     await canvas.locator('.screen-title').click();
     await rename('Corner Shop');
     await expect(header).toHaveText('My little shop');
-    expect(await savedHeaders()).toEqual(['My little shop', 'Corner Shop']);
+    expect(await savedHeaders()).toEqual(['My little shop', ...Array(4).fill('Corner Shop')]);
   });
 
   test('keep the new name when a text typed before the rename is undone', async ({ page }) => {
@@ -158,16 +169,28 @@ test.describe('Default screens of the GUI editor', () => {
       return { name, headers: diagrams.GUINoCodeDiagram[0].model.pages.flatMap((p: any) => headers(p.frames[0].component)).map((h: any) => h.components[0].content) };
     });
 
-    // Build again, and rename at once.
+    // Build again, and rename while the class diagram is still being checked.
+    let answer = () => undefined as void;
+    const renamed = new Promise<void>((resolve) => { answer = resolve; });
+    let asked = () => undefined as void;
+    const checking = new Promise<void>((resolve) => { asked = resolve; });
+    await page.route('**/besser_api/validate-diagram', async (route) => {
+      asked();
+      await renamed;
+      await route.fallback();
+    });
     const name = page.getByRole('textbox', { name: 'Project name', exact: true });
     await name.fill('Corner Bakery');
     await page.evaluate(() => {
       (window as any).built = new Promise((resolve) => window.addEventListener('wme:assistant-auto-generate-gui-done', resolve, { once: true }));
       window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui'));
     });
+    await checking;
     await name.press('Enter');
+    await expect.poll(async () => (await project()).name).toBe('Corner_Bakery');
+    answer();
     await page.evaluate(() => (window as any).built);
-    expect(await project()).toEqual({ name: 'Corner_Bakery', headers: ['Corner Bakery', 'Corner Bakery', 'Corner Bakery'] });
+    expect(await project()).toEqual({ name: 'Corner_Bakery', headers: Array(7).fill('Corner Bakery') });
 
     // As after a B-UML import: nothing says who wrote the headers, and the first one is the user's.
     await (await pageEditor(page)).evaluate((editor) => {
@@ -178,19 +201,19 @@ test.describe('Default screens of the GUI editor', () => {
       }));
     });
     await expect(header).toHaveText('Shop');
-    await project(); // saves it: the editor does so by itself only from two seconds after it opened
     await workspaceSidebar(page).getByRole('button', { name: /settings/i }).click();
     const setting = page.locator('#settings-name');
     await setting.fill('');
     await setting.pressSequentially('Shoply', { delay: 40 });
     await workspaceSidebar(page).getByRole('button', { name: 'GUI', exact: true }).click();
     await expect(header).toHaveText('Shop', { timeout: 30_000 });
-    expect(await project()).toEqual({ name: 'Shoply', headers: ['Shop', 'Shoply', 'Shoply'] });
+    expect(await project()).toEqual({ name: 'Shoply', headers: ['Shop', ...Array(6).fill('Shoply')] });
   });
 
   test('keep the content in reach on a phone when the app has many classes', async ({ page }) => {
     await buildDefaultScreens(page, 'New_Project', Array.from({ length: 16 }, (_, i) => classNode(`c${i}`, `BusinessEntity${i + 1}`, ['name'])));
     await expect(page.frameLocator('iframe.gjs-frame').locator('.screen-app-name')).toHaveText('Generated app');
+    await openScreen(page, 'Business entity1s');
 
     const phone = await layoutAt(page, 390);
     expect(phone.pageOverflow).toBe(0);

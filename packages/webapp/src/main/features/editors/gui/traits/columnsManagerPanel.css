@@ -1,19 +1,4 @@
-/* Columns Manager Panel Styles */
-
-.columns-title-separator {
-  border: none;
-  border-top: 2px solid hsl(var(--border));
-  margin: 2px 0 0 0;
-}
-
-.columns-manager-panel .columns-title {
-  font-weight: 400;
-  font-size: 13px;
-  margin-bottom: 0 !important;
-  color: hsl(var(--foreground));
-  letter-spacing: 0.01em;
-  text-align: center;
-}
+/* Columns of a table, in the Settings panel */
 
 .gjs-trt-trait.gjs-trt-trait--columns-manager {
   padding: 0 !important;
@@ -22,214 +7,171 @@
 .columns-manager-panel {
   width: 100%;
   box-sizing: border-box;
-  font-family: inherit;
-  background: hsl(var(--card));
-  border-radius: 0;
-  padding: 12px 10px 8px 10px;
-  max-height: 400px;
-  overflow-y: auto;
+  padding: 12px 10px 8px;
+  text-align: left;
+  color: hsl(var(--foreground));
+}
+
+.columns-manager-panel .columns-title {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid hsl(var(--border));
+  font-size: 13px;
+}
+
+.columns-manager-panel button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.columns-manager-panel button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+.columns-manager-panel button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .column-row {
-  background: hsl(var(--card));
+  margin-bottom: 4px;
   border: 1px solid hsl(var(--border));
   border-radius: 4px;
-  margin-bottom: 4px;
-  padding: 0;
-  transition: all 0.2s ease;
-  overflow: hidden;
+  background: hsl(var(--card));
 }
 
-.column-row.collapsed {
-  background: hsl(var(--card));
-  border-color: hsl(var(--border));
+.column-row.dragging {
+  opacity: 0.5;
 }
 
 .column-row-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-  user-select: none;
-  padding: 6px 8px;
-  background: transparent;
-  transition: all 0.15s ease;
 }
 
 .column-row-header:hover {
   background: hsl(var(--muted));
 }
 
-.column-row-name {
-  font-weight: 500;
-  font-size: 12px;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: hsl(var(--foreground));
-  cursor: text;
-  padding: 2px 6px;
-  border-radius: 3px;
-  transition: all 0.15s ease;
-  margin-left: 2px;
-}
-
-.column-row-name:hover {
-  background: hsl(var(--brand) / 0.1);
-  color: hsl(var(--brand));
-}
-
-.column-row-details {
-  display: block;
-  padding: 8px;
-  background: transparent;
-  border-top: 1px solid hsl(var(--border));
-}
-
-.column-row-details label {
-  display: block;
-  font-size: 10px;
-  font-weight: 600;
-  color: hsl(var(--muted-foreground));
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  margin: 0 0 3px 0;
-}
-
-.column-row-details input[type="text"],
-.column-row-details select {
-  width: 100%;
-  padding: 5px 8px;
-  font-size: 12px;
-  border: 1px solid hsl(var(--input));
-  border-radius: 3px;
-  box-sizing: border-box;
-  margin-bottom: 6px;
-  transition: all 0.2s ease;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-}
-
-.column-row-details input[type="text"]:focus,
-.column-row-details select:focus {
-  outline: none;
-  border-color: hsl(var(--ring));
-  box-shadow: 0 0 0 2px hsl(var(--ring) / 0.2);
-}
-
-.column-row-details input[type="text"]:hover,
-.column-row-details select:hover {
-  border-color: hsl(var(--muted-foreground));
-}
-
-.remove-btn {
-  background: none;
-  color: hsl(var(--destructive));
-  border: none;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  flex-shrink: 0;
-  margin-left: 6px;
-  padding: 2px 4px;
-}
-
-.remove-btn:hover {
-  color: hsl(var(--destructive));
-  transform: scale(1.2);
-}
-
-.remove-btn:active {
-  transform: scale(1.1);
-}
-
-.remove-btn-x {
-  font-weight: 700;
-  padding: 0;
-}
-
 .drag-handle {
+  flex: none;
+  padding: 6px 2px 6px 6px;
   color: hsl(var(--muted-foreground));
+  font-size: 12px;
   cursor: grab;
   user-select: none;
-  display: inline-flex;
+}
+
+.column-row-toggle {
+  display: flex;
+  flex: 1;
   align-items: center;
-  font-size: 14px;
-  line-height: 1;
-  transition: color 0.2s;
-  flex-shrink: 0;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 4px;
 }
 
-.drag-handle:hover {
-  color: hsl(var(--muted-foreground));
-}
-
-.drag-handle:active {
-  cursor: grabbing;
-  color: hsl(var(--foreground));
+.columns-manager-panel .column-row-name {
+  flex: 1;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chevron-indicator {
-  font-size: 10px;
   color: hsl(var(--muted-foreground));
-  transition: transform 0.2s;
-  display: inline-block;
-  margin-left: 6px;
+  font-size: 11px;
 }
 
 .column-row.collapsed .chevron-indicator {
   transform: rotate(-90deg);
-  color: hsl(var(--muted-foreground));
 }
 
-.add-btn {
-  background: none;
-  color: hsl(var(--success));
-  border: none;
-  cursor: pointer;
-  font-size: 24px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 4px auto 0 auto;
-  transition: all 0.2s;
-  padding: 2px;
-}
-
-.add-btn:hover {
-  color: hsl(var(--success));
-  transform: scale(1.2);
-}
-
-.add-btn:active {
-  transform: scale(1.1);
-}
-
-.add-btn-plus {
-  font-weight: 700;
+.columns-manager-panel .remove-btn {
+  flex: none;
+  padding: 4px 8px;
+  color: hsl(var(--destructive));
+  font-size: 16px;
   line-height: 1;
-  font-size: 24px;
 }
 
-/* Chevron icon */
-.column-row-header span:first-child {
-  font-size: 10px;
-  margin-right: 4px;
-  transition: transform 0.2s;
-  color: hsl(var(--muted-foreground));
-  display: inline-block;
-  width: 10px;
-  text-align: center;
+.column-row-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid hsl(var(--border));
 }
 
-.column-row.collapsed .column-row-header span:first-child {
-  transform: rotate(-90deg);
+.column-row-details .column-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+
+.column-row-details input,
+.column-row-details select {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.column-hint {
+  color: hsl(var(--destructive));
+  font-size: 11px;
+}
+
+.column-hint:empty {
+  display: none;
+}
+
+.column-formula-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.columns-manager-panel .column-formula-name {
+  padding: 2px 8px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.column-moves {
+  display: flex;
+  justify-content: space-between;
+}
+
+.columns-manager-panel .move-btn {
+  padding: 4px;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+
+.columns-manager-panel .add-btn {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px;
+  border: 1px dashed hsl(var(--border));
+  border-radius: 4px;
+  color: hsl(var(--brand));
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.columns-manager-panel .add-btn:hover {
+  background: hsl(var(--muted));
 }

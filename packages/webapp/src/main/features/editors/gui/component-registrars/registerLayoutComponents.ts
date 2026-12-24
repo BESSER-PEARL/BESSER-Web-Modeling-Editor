@@ -25,7 +25,7 @@ export const registerLayoutComponents = (editor: any) => {
           gap: '16px',
           padding: '16px',
           'min-height': '100px',
-          border: '2px dashed #ddd',
+          border: '2px dashed var(--ds-border, #ddd)',
         },
         content: '',
         'flex-direction': 'row',
@@ -122,7 +122,7 @@ export const registerLayoutComponents = (editor: any) => {
         const gap = this.get('gap') || '16px';
         const padding = this.get('padding') || '16px';
         
-        this.setStyle({
+        this.addStyle({
           display: 'flex',
           'flex-direction': flexDirection,
           'justify-content': justifyContent,
@@ -156,7 +156,7 @@ export const registerLayoutComponents = (editor: any) => {
           'flex-basis': 'auto',
           'align-self': 'auto',
           padding: '8px',
-          border: '1px solid #ddd',
+          border: '1px solid var(--ds-border, #ddd)',
         },
         content: 'Flex Item',
         'flex-grow': '0',
@@ -218,7 +218,7 @@ export const registerLayoutComponents = (editor: any) => {
         const flexBasis = this.get('flex-basis') || 'auto';
         const alignSelf = this.get('align-self') || 'auto';
         
-        this.setStyle({
+        this.addStyle({
           'flex-grow': flexGrow,
           'flex-shrink': flexShrink,
           'flex-basis': flexBasis,
@@ -250,7 +250,7 @@ export const registerLayoutComponents = (editor: any) => {
           'grid-gap': '16px',
           padding: '16px',
           'min-height': '100px',
-          border: '2px dashed #ddd',
+          border: '2px dashed var(--ds-border, #ddd)',
         },
         content: '',
         'grid-template-columns': 'repeat(3, 1fr)',
@@ -335,7 +335,7 @@ export const registerLayoutComponents = (editor: any) => {
         const justifyItems = this.get('justify-items') || 'stretch';
         const alignItems = this.get('align-items') || 'stretch';
         
-        this.setStyle({
+        this.addStyle({
           display: 'grid',
           'grid-template-columns': columns,
           'grid-template-rows': rows,
@@ -369,7 +369,7 @@ export const registerLayoutComponents = (editor: any) => {
           'border-radius': '8px',
           'box-shadow': '0 2px 8px rgba(0,0,0,0.1)',
           overflow: 'hidden',
-          background: '#ffffff',
+          'background-color': 'var(--ds-surface, #ffffff)',
           'min-height': '200px',
         },
         components: [
@@ -378,7 +378,7 @@ export const registerLayoutComponents = (editor: any) => {
             attributes: { class: 'card-header' },
             style: {
               padding: '16px',
-              'border-bottom': '1px solid #e0e0e0',
+              'border-bottom': '1px solid var(--ds-border, #e0e0e0)',
               'font-weight': 'bold',
               'font-size': '18px',
             },
@@ -398,8 +398,8 @@ export const registerLayoutComponents = (editor: any) => {
             attributes: { class: 'card-footer' },
             style: {
               padding: '16px',
-              'border-top': '1px solid #e0e0e0',
-              'background-color': '#f5f5f5',
+              'border-top': '1px solid var(--ds-border, #e0e0e0)',
+              'background-color': 'var(--ds-background, #f5f5f5)',
             },
             content: 'Card Footer',
           },
@@ -447,17 +447,14 @@ export const registerLayoutComponents = (editor: any) => {
           high: '0 4px 16px rgba(0,0,0,0.2)',
         };
         
-        this.setStyle({
+        this.addStyle({
           'box-shadow': shadows[elevation] || shadows.medium,
         });
         
-        // Update padding for child elements
-        const components = this.components();
-        components.forEach((comp: any, index: number) => {
-          if (index === 0 || index === 1 || index === 2) {
-            comp.setStyle({ padding });
-          }
-        });
+        // Header, body and footer keep the padding they have unless this setting changed.
+        if (this.hasChanged('card-padding')) {
+          this.components().slice(0, 3).forEach((part: any) => part.addStyle({ padding }));
+        }
       },
     },
     isComponent: (el: any) => {
@@ -465,12 +462,5 @@ export const registerLayoutComponents = (editor: any) => {
         return { type: 'card-component' };
       }
     },
-  });
-
-  editor.BlockManager.add('card-component', {
-    label: `Card`,
-    category: `Layout`,
-    content: { type: 'card-component' },
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="2"/></svg>',
   });
 };

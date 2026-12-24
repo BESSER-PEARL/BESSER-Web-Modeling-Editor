@@ -26,14 +26,13 @@ import {
   updateDiagramReferencesThunk,
 } from '../../../app/store/workspaceSlice';
 import { popUndo, canUndo, pushUndoSnapshot } from '../services/undoStack';
+import { partialReply, type ChangeResult } from '../services/modifiers/partialReply';
 import { applyModelToEditor } from '../services/UMLModelingService';
+import {
+  forgetGuiEdit, lastGuiTurn, loadIntoGuiEditor, rememberGuiEdit, rememberSentGui, sentGuiOf, waitForGuiEditor,
+  type GuiUndo,
+} from '../services/guiEditor';
 import { freeCanvasSize, fitEditorAroundAssistantPanel, isAssistantPanelOpen } from './panelAwareViewport';
-
-/** User-facing notice for a modification batch that only partly applied. */
-export function describeSkippedChanges(appliedCount: number, skipped: string[]): string {
-  return `Applied ${appliedCount} of ${appliedCount + skipped.length} requested changes; ` +
-    `skipped: ${skipped.join(', ')}.`;
-}
 
 /** User-facing notice for classes a modification removed without being asked to. */
 export function describeCollateralRemoval(classNames: string[]): string {
@@ -309,6 +308,7 @@ export interface UseModelInjectionReturn {
   handleInjection: (command: InjectionCommand) => Promise<void>;
   ensureTargetDiagramReady: (targetType?: string, targetDiagramId?: string) => Promise<boolean>;
   handleUndo: () => void;
+  handleUndoGui: () => Promise<void>;
   undoAvailable: boolean;
   refreshUndoState: () => void;
 }
@@ -484,6 +484,16 @@ export function useModelInjection({
       let createdTab: { index: number; diagram: ProjectDiagram } | null = null;
       // Read before any tab switch: the class tab the agent's snapshot had active.
       const sourceClassDiagramId = activeClassDiagramId(currentProjectRef.current);
+      const sentGui = targetDiagramType === 'GUINoCodeDiagram'
+        ? sentGuiOf(command.turnId, (id) => findDiagramIndexById('GUINoCodeDiagram', id) >= 0)
+        : undefined;
+      const targetId = command.diagramId ?? sentGui?.diagramId;
+      let guiEditNote = '';
+      let infoMessage =
+        typeof command.message === 'string' && command.message.trim()
+          ? command.message
+          : 'Applied assistant model update.';
+      let guiEdit: GuiUndo | undefined;
 
       // New tab: create it, convert systemSpec -> model, write to Redux directly.
       //
@@ -547,14 +557,14 @@ export function useModelInjection({
 
       if (!applied) {
         // The tab was closed, or another project opened, while the answer was on its way.
-        if (command.diagramId && findDiagramIndexById(targetDiagramType, command.diagramId) < 0) {
+        if (targetId && findDiagramIndexById(targetDiagramType, targetId) < 0) {
           throw new TargetDiagramLeftError(
             i18n.t('assistant.errors.targetDiagramGone', {
               defaultValue: 'the diagram this change was for is no longer open, so nothing was changed',
             }),
           );
         }
-        const diagramReady = await ensureTargetDiagramReady(command.diagramType, command.diagramId);
+        const diagramReady = await ensureTargetDiagramReady(command.diagramType, targetId);
         if (!diagramReady) {
           throw new Error(`Could not switch to ${command.diagramType || 'the target diagram'}`);
         }
@@ -717,31 +727,30 @@ export function useModelInjection({
               const modifier = ModifierFactory.getModifier(targetDiagramType as any);
               const modelBefore = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
               let modifiedModel = modelBefore;
-              const appliedActions: string[] = [];
-              const failedActions: string[] = [];
+              const results: ChangeResult[] = [];
               // Apply each modification independently: a single bad sub-op
               // (e.g. an unsupported action or a failed transition) must NOT
               // discard the valid ones in the same batch. Commit what applies,
               // skip + log what doesn't, and only fail if nothing applied.
               for (const mod of command.modifications) {
                 if (!mod || !mod.action) {
-                  failedActions.push('(missing action)');
+                  results.push({ action: '(missing action)', applied: false });
                   continue;
                 }
                 if (!modifier.canHandle(mod.action)) {
-                  failedActions.push(mod.action);
+                  results.push({ action: mod.action, applied: false });
                   console.warn(`[modify_model] unsupported action '${mod.action}' for ${targetDiagramType} — skipping`);
                   continue;
                 }
                 const outcome = applyChange(modifier, modelBefore, modifiedModel, mod as ModelModification);
                 modifiedModel = outcome.model;
-                if (outcome.applied) appliedActions.push(mod.action);
-                if (!outcome.applied || outcome.skipped) {
-                  // With the reason: which element was not found, or what is not supported.
-                  failedActions.push(outcome.skipped ? `${mod.action} (${outcome.skipped})` : mod.action);
-                }
+                results.push({ action: mod.action, applied: outcome.applied, skipped: outcome.skipped });
               }
-              if (appliedActions.length === 0) {
+              // With the reason: which element was not found, or what is not supported.
+              const failedActions = results
+                .filter((one) => !one.applied || one.skipped)
+                .map((one) => (one.skipped ? `${one.action} (${one.skipped})` : one.action));
+              if (!results.some((one) => one.applied)) {
                 throw new Error(
                   failedActions.length
                     ? `Could not apply any of the requested changes (${failedActions.join(', ')}).`
@@ -749,11 +758,9 @@ export function useModelInjection({
                 );
               }
               if (failedActions.length > 0) {
-                console.warn(
-                  `[modify_model] applied ${appliedActions.length}, skipped ${failedActions.length}: ${failedActions.join(', ')}`,
-                );
+                console.warn(`[modify_model] skipped: ${failedActions.join(', ')}`);
                 // The agent's summary describes intent, so a partial apply must be visible.
-                toast.warning(describeSkippedChanges(appliedActions.length, failedActions));
+                infoMessage = partialReply(infoMessage, results);
               }
 
               // What the batch ACTUALLY did, independent of what it claimed.
@@ -797,9 +804,7 @@ export function useModelInjection({
               const modifiedModel = currentModel ? JSON.parse(JSON.stringify(currentModel)) : {};
               const outcome = applyChange(modifier, modifiedModel, modifiedModel, command.modification as ModelModification);
               if (!outcome.applied) throw new Error(outcome.skipped || 'modify_model did not apply the modification');
-              if (outcome.skipped) {
-                toast.warning(describeSkippedChanges(1, [`${command.modification.action} (${outcome.skipped})`]));
-              }
+              infoMessage = partialReply(infoMessage, [{ action: command.modification.action, ...outcome }]);
               newModel = outcome.model;
             } else if (command.modification) {
               throw new Error('modify_model payload is missing required action or target fields');
@@ -882,26 +887,24 @@ export function useModelInjection({
       if (!applied && command.model) {
         const targetDiagramIsGui = targetDiagramType === 'GUINoCodeDiagram';
 
-        if (targetDiagramIsGui && (window as any).__WME_GUI_EDITOR_READY__) {
-          const loadResult = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
-            const timeout = setTimeout(() => {
-              window.removeEventListener('wme:assistant-load-gui-model-done', onDone);
-              resolve({ ok: false, error: 'Timed out waiting for GUI editor' });
-            }, 10_000);
-            const onDone = (event: Event) => {
-              clearTimeout(timeout);
-              window.removeEventListener('wme:assistant-load-gui-model-done', onDone);
-              resolve((event as CustomEvent).detail ?? { ok: false, error: 'No response' });
-            };
-            window.addEventListener('wme:assistant-load-gui-model-done', onDone);
-            window.dispatchEvent(
-              new CustomEvent('wme:assistant-load-gui-model', {
-                detail: { model: command.model },
-              }),
-            );
+        // The tab may just have been opened: an editor still loading would not show a model written to storage.
+        if (targetDiagramIsGui && (await waitForGuiEditor())) {
+          const loadResult = await loadIntoGuiEditor({
+            model: command.model,
+            base: sentGui?.model,
+            changedPages: Array.isArray(command.changedPages) ? command.changedPages : undefined,
           });
           if (!loadResult.ok) {
             throw new Error(loadResult.error || 'Failed to load GUI model into editor');
+          }
+          const diagramId = shownDiagramId('GUINoCodeDiagram');
+          if (diagramId && loadResult.undo) {
+            guiEdit = { diagramId, turnId: command.turnId, ...loadResult.undo };
+            // A second edit of this turn starts from this answer.
+            if (command.turnId) rememberSentGui(command.turnId, { diagramId, model: command.model });
+          }
+          for (const [note, pages] of [['kept', loadResult.keptPages], ['otherVersions', loadResult.otherVersions]] as const) {
+            if (pages?.length) guiEditNote += `\n\n${i18n.t(`assistant.guiEdit.${note}`, { pages: pages.join(', ') })}`;
           }
           applied = true;
         } else {
@@ -952,21 +955,18 @@ export function useModelInjection({
       const injectionTiming = stopTimer('injection');
       const totalTiming = stopTimer('total');
 
-      const infoMessage =
-        typeof command.message === 'string' && command.message.trim()
-          ? command.message
-          : 'Applied assistant model update.';
-      const injMsg = toKitMessage('assistant', infoMessage, {
+      const injMsg = toKitMessage('assistant', infoMessage + guiEditNote, {
         injectionType: command.action,
       });
       setMessages((prev) => [...prev, injMsg]);
-      const diagramLabel = command.diagramType || currentDiagramTypeRef.current || 'Diagram';
+      const diagramType = command.diagramType || currentDiagramTypeRef.current;
       attachMetaFromPayload(
         injMsg.id,
         command as unknown as Record<string, unknown>,
         'injection',
-        `Applied to ${diagramLabel}`,
+        i18n.t('assistant.appliedTo', { diagram: i18n.t(`diagramTypes.${diagramType}`) }),
       );
+      if (guiEdit) rememberGuiEdit({ ...guiEdit, messageId: injMsg.id });
 
       // Show timing summary after injection
       if (injectionTiming || totalTiming) {
@@ -1028,8 +1028,32 @@ export function useModelInjection({
     refreshUndoState();
   }, [editor, dispatch, setMessages]);
 
+  /** Undo what the assistant's last turn did to the GUI, edit by edit; what the user did since stays, or is asked about. */
+  const handleUndoGui = async () => {
+    const project = currentProjectRef.current;
+    const turn = lastGuiTurn(project ? getActiveDiagram(project, 'GUINoCodeDiagram')?.id : undefined);
+    if (!turn.length) return;
+    let isDone =
+      (await ensureTargetDiagramReady('GUINoCodeDiagram', turn[0].diagramId)) && (await waitForGuiEditor());
+    let isChanged = false;
+    const kept = new Set<string>();
+    for (const edit of turn) {
+      if (!isDone) break;
+      const result = await loadIntoGuiEditor({ model: edit.model, base: edit.base, source: 'user' });
+      isDone = result.ok;
+      isChanged ||= Boolean(result.undo);
+      result.keptPages?.forEach((page) => kept.add(page));
+      // A page left as it is can still be undone later.
+      if (result.ok && !result.keptPages?.length) forgetGuiEdit(edit);
+    }
+    const pages = [...kept].join(', ');
+    const outcome = !isDone ? 'undoFailed' : pages ? (isChanged ? 'undonePart' : 'undoKept') : isChanged ? 'undone' : 'undoGone';
+    setMessages((prev) => [...prev, toKitMessage('assistant', i18n.t(`assistant.guiEdit.${outcome}`, { pages }))]);
+  };
+
   return {
     handleInjection,
+    handleUndoGui,
     ensureTargetDiagramReady,
     handleUndo,
     undoAvailable,

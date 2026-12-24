@@ -107,6 +107,16 @@ function selectVariant(variantId: string | null) {
 }
 
 describe('GUI page personalization panel', () => {
+  it('draws no page list for an editor that was closed meanwhile', async () => {
+    createEditor();
+    await vi.advanceTimersByTimeAsync(20);
+    selectVariant(null);
+    const editor = createdEditors.pop();
+    editor.__destroyHandlers.forEach((fn: () => void) => fn());
+    delete editor.Pages;
+    await expect(vi.advanceTimersByTimeAsync(20)).resolves.not.toThrow();
+  });
+
   it('hides audio on Base and on variants without an applied read-aloud request', async () => {
     createEditor();
     await vi.advanceTimersByTimeAsync(20);
@@ -146,11 +156,10 @@ describe('GUI page personalization panel', () => {
       await openPicker();
       await confirmChoices();
       const button = document.querySelector('.read-aloud-btn')!;
-      expect(button.getAttribute('title')).toBe(i18n.t('editors.gui.pages.disableReadAloud'));
-      expect(button.getAttribute('aria-label')).toBe(i18n.t('editors.gui.pages.toggleReadAloud'));
+      expect(button.getAttribute('aria-pressed')).toBe('true');
       expect(document.querySelector('.gjs-page-audio-hint')!.textContent).toBe(i18n.t('editors.gui.pages.readAloudEnabledHint'));
       // Real French strings, not the English source or a missing-key fallback.
-      expect(button.getAttribute('title')).toBe('Désactiver la lecture à voix haute');
+      expect(button.textContent).toBe('Désactiver la lecture à voix haute');
     } finally {
       await i18n.changeLanguage('en');
     }

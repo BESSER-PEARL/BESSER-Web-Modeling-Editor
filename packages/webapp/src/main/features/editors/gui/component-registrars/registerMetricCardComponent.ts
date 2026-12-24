@@ -1,42 +1,35 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import i18n from '@/main/shared/i18n';
-import { MetricCardConfig } from '../configs/metricCardConfigs';
+import { DEFAULT_VALUE_COLOR, MetricCardConfig } from '../configs/metricCardConfigs';
 import { markEndpointTrait } from '../configs/endpoint';
-import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions } from '../diagram-helpers';
+import { getClassOptions } from '../diagram-helpers';
+import { CURRENCY_CHANGED, getGuiCurrency } from '../setup/setupGuiCurrency';
+import { currencyTrait, registerCurrencyTrait } from '../traits/currencyTrait';
+import { describeBinding, findField, resolveClassId } from '../utils/chartBinding';
+import { getFieldOptions } from '../utils/fieldOptions';
+import { traitValue } from '../utils/traitValues';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
  * Build metric card props from attributes
  */
-const buildMetricCardProps = (attrs: Record<string, any>, config: MetricCardConfig): any => {
-  const props: any = {
+export const buildMetricCardProps = (attrs: Record<string, any>, config: MetricCardConfig, currency: string): any => {
+  const classId = resolveClassId(attrs['data-source']);
+  const data = findField(getFieldOptions(classId), classId, attrs['data-field']);
+  const { aggregation, filter } = attrs;
+  const binding = describeBinding({ classId, data, aggregation, filter });
+  return {
     'metric-title': attrs['metric-title'] || config.defaultTitle,
-    'value-color': attrs['value-color'] || '#2c3e50',
+    // The default, which every card stores, leaves the colour to the theme.
+    'value-color': attrs['value-color'] === DEFAULT_VALUE_COLOR ? undefined : attrs['value-color'] || undefined,
     'value-size': attrs['value-size'] !== undefined ? Number(attrs['value-size']) : 32,
-    'show-trend': attrs['show-trend'] !== undefined ? attrs['show-trend'] === true || attrs['show-trend'] === 'true' : true,
-    'positive-color': attrs['positive-color'] || '#27ae60',
-    'negative-color': attrs['negative-color'] || '#e74c3c',
     format: attrs['format'] || 'number',
-    value: 0, // Default placeholder value
-    trend: 12, // Default placeholder trend
+    currency,
+    // A sample, as the canvas has no records
+    value: classId ? (data && aggregation !== 'count' ? 1234.5 : 128) : null,
+    caption: classId ? `${i18n.t('editors.gui.preview.sample')} · ${binding}` : binding,
   };
-
-  // Add data binding info if available
-  const dataSource = attrs['data-source'];
-  const dataField = attrs['data-field'];
-  const aggregation = attrs['aggregation'];
-
-  if (dataSource || dataField || aggregation) {
-    props.data_binding = {
-      entity: dataSource || undefined,
-      endpoint: dataSource ? `/${dataSource.toLowerCase()}/` : undefined,
-      data_field: dataField || undefined,
-      aggregation: aggregation || undefined,
-    };
-  }
-
-  return props;
 };
 
 /**
@@ -45,6 +38,11 @@ const buildMetricCardProps = (attrs: Record<string, any>, config: MetricCardConf
  * @param config - Metric card configuration
  */
 export const registerMetricCardComponent = (editor: any, config: MetricCardConfig) => {
+  registerCurrencyTrait(editor);
+  editor.on(CURRENCY_CHANGED, () =>
+    editor.Pages.getAll().forEach((page: any) =>
+      page.getMainComponent().findType(config.id).forEach((card: any) => card.renderMetricCard())));
+
   // Build trait values inside the attributes object
   const traitAttributes: Record<string, any> = { class: `${config.id}-component` };
   if (Array.isArray(config.traits)) {
@@ -66,7 +64,7 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
 
   editor.Components.addType(config.id, {
     model: {
-      defaults: baseDefaults,
+      defaults: { ...baseDefaults, name: i18n.t(`editors.gui.blocks.${config.id}`) },
       init(this: any) {
         const traits = this.get('traits');
         traits.reset(config.traits);
@@ -91,7 +89,7 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
           const attrs = this.get('attributes') || {};
           config.traits.forEach(trait => {
             if (attrs[trait.name] !== undefined) {
-              this.set(trait.name, attrs[trait.name]);
+              this.set(trait.name, traitValue(trait, attrs[trait.name]));
             }
           });
         }
@@ -102,6 +100,8 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
             this.on(`change:${trait.name}`, () => {
               const attrs = { ...(this.get('attributes') || {}) };
               attrs[trait.name] = this.get(trait.name);
+              // The path of a project that went through B-UML names the former field, and the app reads it first
+              if (trait.name === 'data-field') delete attrs['data-field-path'];
               this.set('attributes', attrs);
               if (trait.name === 'data-endpoint') markEndpointTrait(this, attrs[trait.name]);
               // Re-render metric card for any trait change
@@ -119,15 +119,33 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
         }
 
         // Helper to update data-field options
-        const updateFieldOptions = (classId: string) => {
-          const attrOptions = getAttributeOptionsByClassId(classId);
-          const relOptions = getEndsByClassId(classId);
-          const allOptions = [...attrOptions, ...relOptions];
-          const dataFieldTrait = traits.where({ name: 'data-field' })[0];
-          if (dataFieldTrait) {
-            dataFieldTrait.set('options', allOptions);
-          }
+        const updateFieldOptions = (stored: string) => {
+          const classId = resolveClassId(stored);
+          const options = getFieldOptions(classId);
+          const current = this.get('attributes')?.['data-field'];
+          const chosen = findField(options, classId, current);
+          const offered = getFieldOptions(classId, { related: false })
+            .filter((field) => field.isNumeric && field.value !== chosen?.value);
+          traits.where({ name: 'data-field' })[0]?.set('options', [
+            { value: '', label: i18n.t('editors.gui.numberOfRecords') },
+            // A field that would no longer be offered stays, under the value the card stores.
+            ...(chosen ? [{ value: current, label: chosen.label }] : []),
+            ...offered.map(({ value, label }) => ({ value, label })),
+          ]);
         };
+
+        // The currency belongs to the whole app; it is offered where it can be seen.
+        const updateCurrencyTrait = () => {
+          const shown = traits.where({ name: 'currency' })[0];
+          if (this.get('format') === 'currency' && !shown) {
+            traits.add(currencyTrait(), { at: traits.indexOf(traits.where({ name: 'format' })[0]) + 1 });
+          } else if (this.get('format') !== 'currency' && shown) traits.remove(shown);
+        };
+        updateCurrencyTrait();
+        this.on('change:format', () => {
+          updateCurrencyTrait();
+          this.em.trigger('component:toggled'); // redraws the settings
+        });
 
         // On init, if a class is already selected, set the options
         const selectedClass = this.get('attributes')?.['data-source'];
@@ -153,8 +171,7 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
             container.innerHTML = '';
             view.__reactRoot = ReactDOM.createRoot(container);
           }
-          const props = buildMetricCardProps(attrs, config);
-          view.__reactRoot.render(React.createElement(config.component, props));
+          view.__reactRoot.render(React.createElement(config.component, buildMetricCardProps(attrs, config, getGuiCurrency(editor))));
         }
       },
     },
@@ -164,8 +181,7 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
         if (!(this as any).__reactRoot) {
           (this as any).__reactRoot = ReactDOM.createRoot(el);
         }
-        const props = buildMetricCardProps(attrs, config);
-        (this as any).__reactRoot.render(React.createElement(config.component, props));
+        (this as any).__reactRoot.render(React.createElement(config.component, buildMetricCardProps(attrs, config, getGuiCurrency(editor))));
       },
       removed() {
         unmountReactRootLater(this as any);

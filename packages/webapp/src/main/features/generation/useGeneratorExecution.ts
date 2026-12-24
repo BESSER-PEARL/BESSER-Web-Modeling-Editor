@@ -81,7 +81,8 @@ import {
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
-import { classesWithoutPage, isPlainOrAbstractClassNode } from '../editors';
+import { checkGuiModel, classesWithoutPage, isPlainOrAbstractClassNode, problemText } from '../editors';
+import { readOpenGuiPages } from '../../shared/services/openGuiPages';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
@@ -322,9 +323,9 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
   const hasClasses = isUMLModel(classModel) && (classModel.nodes ?? []).some(isPlainOrAbstractClassNode);
   const createsScreens = guiDiagramExists && !guiDiagramHasContent && hasClasses && variantProfiles.length === 0;
   const needsClasses = !guiDiagramHasContent && !hasClasses;
-  const classesWithoutPages = guiDiagramHasContent ? classesWithoutPage(classModel, guiModel).map(({ label }) => label) : [];
+  const classesWithoutPages = guiDiagramHasContent ? classesWithoutPage(guiModel).map(({ label }) => label) : [];
   // No class has one in a GUI that is not about records, such as a presentation page: pages are then not expected.
-  const expectsPages = classesWithoutPages.length < classesWithoutPage(classModel, undefined).length;
+  const expectsPages = classesWithoutPages.length < classesWithoutPage(undefined).length;
 
   // Truncate long titles for display
   const truncate = (title: string | undefined, max: number = 40): string | null => {
@@ -350,11 +351,13 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     hasContent: guiDiagramHasContent,
     required: true,
     emptyHint: createsScreens
-      ? i18n.t('generation.webApp.createsScreensHint', 'No screens yet. One page per class will be created from your class diagram.')
+      ? i18n.t('generation.webApp.createsScreensHint', 'No screens yet. An overview and pages for your classes will be created from your class diagram.')
       : i18n.t('generation.webApp.noScreensHint', 'No screens yet. The web app needs at least one page with content.'),
     referencedFrom: classDiagramExists
       ? truncate(classDiagram?.title)
       : null,
+    // The open page editor follows a renamed attribute at once and stores it later: check what it holds
+    problems: guiDiagramHasContent ? checkGuiModel(readOpenGuiPages(guiDiagram?.id) ?? guiModel).map(problemText) : [],
   };
 
   // Agent info is now informational -- agents are configured per-component in the GUI
@@ -449,8 +452,7 @@ function triggerAssistantGuiAutoGenerate(onlyMissing: boolean, timeoutMs = CREAT
 }
 
 /**
- * Ask the live GUI editor to capture the active page's canvas into its snapshot
- * and persist the full model (incl. variant fields) to storage, then resolve.
+ * Ask the live GUI editor to save the full model (incl. variant fields) to storage, then resolve.
  * Best-effort: if the editor never answers within the timeout, we resolve ok
  * anyway and proceed with whatever is already stored.
  */
@@ -516,6 +518,8 @@ export interface WebAppChecklistDiagramInfo {
   emptyHint?: string;
   /** Name of the referenced parent diagram, if any (e.g. ClassDiagram referenced by a GUI diagram). */
   referencedFrom?: string | null;
+  /** What the screens show of classes and fields that do not exist any more. */
+  problems?: string[];
 }
 
 /** Complete checklist information for the Web App generator dialog. */
@@ -803,7 +807,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   // ── Web App checklist (computed from current project) ─────────────────────
   const webAppChecklist = useMemo(
     () => buildWebAppChecklist(currentProject ?? undefined),
-    [currentProject],
+    // Also when the dialog opens: the pages of the open page editor are no state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentProject, configDialog],
   );
   const webAppAddPages = Boolean(webAppChecklist?.classesWithoutPages.length) && (webAppAddPagesAnswer ?? webAppChecklist?.expectsPages ?? false);
 

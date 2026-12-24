@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Blocks, MessageSquare, SquarePlus, WandSparkles } from 'lucide-react';
+import { pluralize } from '../../../shared/utils/displayNames';
 
 export interface GuiEmptyStateClass {
   name: string;
@@ -17,13 +18,6 @@ interface GuiEmptyStateProps {
 }
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
-
-/** English-only plural for the illustrated page title ("Book" -> "Books"). */
-export function pluralize(name: string): string {
-  if (/[^aeiou]y$/i.test(name)) return `${name.slice(0, -1)}ies`;
-  if (/(s|x|z|ch|sh)$/i.test(name)) return `${name}es`;
-  return `${name}s`;
-}
 
 /**
  * Empty-page state for the GUI editor. Signature: the user's own classes turn

@@ -14,12 +14,8 @@ const BACKEND_AGGREGATIONS = ['', 'sum', 'avg', 'count', 'min', 'max', 'median',
 const aggregationTrait = (traits: { name: string }[]) => traits.find((t) => t.name === 'aggregation') as any;
 
 describe('aggregation traits', () => {
-  it('lets a line chart aggregate its series, with none by default', () => {
-    const line = getChartConfigs().find((c) => c.id === 'line-chart')!;
-    const trait = aggregationTrait(line.traits);
-    expect(trait).toBeDefined();
-    expect(trait.value).toBe('');
-    expect(trait.options.map((o: { value: string }) => o.value)).toEqual(BACKEND_AGGREGATIONS);
+  it('leaves the aggregation of a chart to its series', () => {
+    getChartConfigs().forEach(({ id, traits }) => expect(aggregationTrait(traits), id).toBeUndefined());
   });
 
   it('lets a metric card aggregate, defaulting to none so a card without a field counts records', () => {

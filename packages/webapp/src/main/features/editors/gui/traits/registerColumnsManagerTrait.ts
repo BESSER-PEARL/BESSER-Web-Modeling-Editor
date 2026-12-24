@@ -1,509 +1,309 @@
 import './columnsManagerPanel.css';
-import { getClassMetadata, getEndsByClassId, getElementNameById } from '../diagram-helpers';
+import type { Component, Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
+import { getClassMetadata, getEndsByClassId, getElementNameById } from '../diagram-helpers';
+import {
+  columnAttribute, columnEnd, formatsFor, formulaProblem, newColumnLabel, readColumns, shownAttribute, type TableColumn,
+  withField, withLookupField, withPath, withType,
+} from '../utils/columnEdits';
+import { readableLabel } from '../../../../shared/utils/displayNames';
+import { currencyChoice } from './currencyTrait';
 
-// Types for GrapesJS editor and component (minimal, for this file)
-type GrapesJSEditor = any;
-type GrapesJSComponent = {
-  getAttributes: () => Record<string, any>;
-  addAttributes: (attrs: Record<string, any>) => void;
-  set?: (key: string, value: any) => void;
-  trigger?: (event: string) => void;
-};
+const t = (key: string, values?: Record<string, unknown>) => i18n.t(`editors.gui.columnsManager.${key}`, values);
 
-interface ColumnItem {
-  field: string;
+interface Choice {
+  value: string;
   label: string;
-  columnType: 'field' | 'lookup' | 'expression';
-  lookupEntity?: string; // For lookup columns
-  lookupField?: string; // For lookup columns
-  expression?: string; // For expression columns
-  _expanded?: boolean;
 }
 
-export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+function button(className: string, text: string, title: string, onClick: () => void): HTMLButtonElement {
+  const el = element('button', className, text);
+  el.type = 'button';
+  el.title = title;
+  el.setAttribute('aria-label', title);
+  el.addEventListener('click', onClick);
+  return el;
+}
+
+function labelled(label: string, input: HTMLElement): HTMLLabelElement {
+  const el = element('label', 'column-setting', label);
+  el.append(input);
+  return el;
+}
+
+function select(choices: Choice[], value: string, onChange: (value: string) => void): HTMLSelectElement {
+  const el = document.createElement('select');
+  choices.forEach((choice) => el.add(new Option(choice.label, choice.value, false, choice.value === value)));
+  el.addEventListener('change', () => onChange(el.value));
+  return el;
+}
+
+/** The settings of the columns of a table: a row for each, one of them open. */
+class ColumnsPanel {
+  readonly el = element('div', 'columns-manager-panel');
+  private open: number | null = null;
+  private typing = false;
+
+  constructor(private editor: Editor, private component: Component) {
+    this.render();
+  }
+
+  private get classId(): string {
+    return this.component.get('data-source') || '';
+  }
+
+  private get columns(): TableColumn[] {
+    return readColumns(this.component.get('columns') ?? this.component.getAttributes().columns);
+  }
+
+  /** Store a new list, and never a changed one: the undo history keeps the list that was there before. */
+  private store(columns: TableColumn[]): void {
+    this.component.set('columns', columns);
+  }
+
+  private edited(index: number, edit: (column: TableColumn) => TableColumn): TableColumn[] {
+    return this.columns.map((column, i) => (i === index ? edit(column) : column));
+  }
+
+  private change(index: number, edit: (column: TableColumn) => TableColumn): void {
+    this.store(this.edited(index, edit));
+  }
+
+  /**
+   * Text is stored with every letter, without drawing the panel again (the box would lose its focus), and becomes one
+   * undo step when the box is left. `__p` is how GrapesJS itself marks a value that is still being typed.
+   */
+  private textInput(index: number, value: string, edit: (column: TableColumn, text: string) => TableColumn, onInput: () => void) {
+    const input = element('input', '');
+    input.type = 'text';
+    input.value = value;
+    const store = (final: boolean) => {
+      const columns = this.edited(index, (column) => edit(column, input.value));
+      this.typing = true;
+      this.component.set({ columns, __p: final ? undefined : null }, final ? {} : { avoidStore: true });
+      this.typing = false;
+      onInput();
+    };
+    input.addEventListener('input', () => store(false));
+    input.addEventListener('change', () => store(true));
+    return input;
+  }
+
+  private move(from: number, to: number): void {
+    const columns = [...this.columns];
+    columns.splice(to, 0, ...columns.splice(from, 1));
+    if (this.open === from) this.open = to;
+    else this.open = null;
+    this.store(columns);
+  }
+
+  private name(column: TableColumn, index: number): string {
+    return column.label || readableLabel(column.field ?? '') || newColumnLabel(index);
+  }
+
+  /** Draw the panel, unless the change is the text that is being typed in it. */
+  render = (): void => {
+    if (this.typing) return;
+    const columns = this.columns;
+    const list = columns.map((column, index) => this.row(column, index, columns.length));
+    this.el.replaceChildren(
+      element('div', 'columns-title', t('title')),
+      ...list,
+      button('add-btn', `+ ${t('addColumn')}`, t('addColumn'), () => {
+        this.open = this.columns.length;
+        this.store([...this.columns, { field: '', label: newColumnLabel(this.open), columnType: 'field' }]);
+      }),
+    );
+  };
+
+  private row(column: TableColumn, index: number, count: number): HTMLElement {
+    const expanded = this.open === index;
+    const row = element('div', expanded ? 'column-row' : 'column-row collapsed');
+    const name = element('span', 'column-row-name', this.name(column, index));
+
+    const handle = element('span', 'drag-handle', '⋮⋮');
+    handle.draggable = true;
+    handle.setAttribute('aria-hidden', 'true');
+    handle.addEventListener('dragstart', (event) => {
+      event.dataTransfer?.setData('text/plain', String(index));
+      row.classList.add('dragging');
+    });
+    handle.addEventListener('dragend', () => row.classList.remove('dragging'));
+    row.addEventListener('dragover', (event) => event.preventDefault());
+    row.addEventListener('drop', (event) => {
+      event.preventDefault();
+      const from = Number.parseInt(event.dataTransfer?.getData('text/plain') ?? '', 10);
+      if (Number.isInteger(from) && from !== index) this.move(from, index);
+    });
+
+    const toggle = element('button', 'column-row-toggle');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', String(expanded));
+    const chevron = element('span', 'chevron-indicator', '▾');
+    chevron.setAttribute('aria-hidden', 'true');
+    toggle.append(name, chevron);
+    toggle.addEventListener('click', () => {
+      this.open = expanded ? null : index;
+      this.render();
+    });
+
+    const header = element('div', 'column-row-header');
+    header.append(handle, toggle, button('remove-btn', '×', t('removeColumn', { name: this.name(column, index) }), () => {
+      this.open = null;
+      this.store(this.columns.filter((_, i) => i !== index));
+    }));
+    row.append(header);
+    if (expanded) row.append(this.details(column, index, count, name));
+    return row;
+  }
+
+  private details(column: TableColumn, index: number, count: number, name: HTMLElement): HTMLElement {
+    const type = column.columnType ?? 'field';
+    const details = element('div', 'column-row-details');
+    const heading = this.textInput(index, column.label, (old, label) => ({ ...old, label }), () => {
+      name.textContent = heading.value || newColumnLabel(index);
+    });
+    const types = (['field', 'lookup', 'expression'] as const).map((value) => ({ value, label: t(`columnTypeOptions.${value}`) }));
+
+    details.append(
+      labelled(t('columnType'), select(types, type, (value) => {
+        this.change(index, (old) => withType(old, value as TableColumn['columnType'], this.classId, index));
+        // Nothing gives a formula a name: let the user type one
+        if (value === 'expression') this.el.querySelector<HTMLInputElement>('.column-heading input')?.select();
+      })),
+      ...(type === 'field' ? this.fieldSettings(column, index)
+        : type === 'lookup' ? this.lookupSettings(column, index) : this.formulaSettings(column, index)),
+    );
+    const label = labelled(t('heading'), heading);
+    label.classList.add('column-heading');
+    details.append(label);
+
+    const formats = formatsFor(column, this.classId);
+    if (formats.length > 1) {
+      details.append(labelled(t('format'), select(
+        formats.map((value) => ({ value, label: t(`formatOptions.${value}`) })),
+        column.format ?? 'auto',
+        (value) => this.change(index, ({ format: _old, ...rest }) =>
+          (value === 'auto' ? rest : { ...rest, format: value as TableColumn['format'] })),
+      )));
+      if (column.format === 'currency') {
+        details.append(labelled(i18n.t('editors.gui.traits.currency'), currencyChoice(this.editor)));
+      }
+    }
+
+    const moves = element('div', 'column-moves');
+    const up = button('move-btn', `↑ ${t('moveUp')}`, t('moveUp'), () => this.move(index, index - 1));
+    const down = button('move-btn', `↓ ${t('moveDown')}`, t('moveDown'), () => this.move(index, index + 1));
+    up.disabled = index === 0;
+    down.disabled = index === count - 1;
+    moves.append(up, down);
+    details.append(moves);
+    return details;
+  }
+
+  private attributeSelect(classId: string, chosen: string, none: string, onChange: (id: string) => void): HTMLSelectElement {
+    const attributes = getClassMetadata(classId)?.attributes ?? [];
+    return select(
+      [{ value: '', label: none }, ...attributes.map(({ id, name }) => ({ value: id, label: readableLabel(name) }))],
+      chosen,
+      onChange,
+    );
+  }
+
+  /** Said while a column has nothing to show: the app leaves it out. */
+  private incomplete(column: TableColumn): HTMLElement[] {
+    return shownAttribute(column, this.classId) ? [] : [element('div', 'column-hint', t('incomplete'))];
+  }
+
+  private fieldSettings(column: TableColumn, index: number): HTMLElement[] {
+    const { classId } = this;
+    const attributes = getClassMetadata(classId)?.attributes ?? [];
+    const chosen = columnAttribute(column, classId);
+    return [
+      labelled(t('field'), this.attributeSelect(classId, chosen?.id ?? '', t(classId ? 'selectField' : 'noDataSource'), (id) =>
+        this.change(index, (old) => withField(old, attributes.find((attribute) => attribute.id === id), classId)))),
+      ...this.incomplete(column),
+    ];
+  }
+
+  private lookupSettings(column: TableColumn, index: number): HTMLElement[] {
+    const { classId } = this;
+    const ends = getEndsByClassId(classId);
+    const end = columnEnd(column, classId);
+    const paths = ends.map(({ role, value }) => {
+      const className = getElementNameById(value) ?? '';
+      const label = readableLabel(role);
+      return { value: role, label: label === readableLabel(className) ? label : `${label} (${readableLabel(className)})` };
+    });
+    const settings: HTMLElement[] = [
+      labelled(t('lookupPath'), select(
+        [{ value: '', label: t(ends.length > 0 ? 'selectPath' : 'noRelationships') }, ...paths],
+        end?.role ?? '',
+        (role) => this.change(index, (old) => withPath(old, ends.find((candidate) => candidate.role === role), classId)),
+      )),
+    ];
+    if (end) {
+      const attributes = getClassMetadata(end.value)?.attributes ?? [];
+      settings.push(labelled(t('lookupField'), this.attributeSelect(
+        end.value,
+        shownAttribute(column, classId)?.id ?? '',
+        t(attributes.length > 0 ? 'selectField' : 'noAttributes'),
+        (id) => this.change(index, (old) => withLookupField(old, attributes.find((attribute) => attribute.id === id), classId)),
+      )));
+    }
+    return [...settings, ...this.incomplete(column)];
+  }
+
+  private formulaSettings(column: TableColumn, index: number): HTMLElement[] {
+    const { classId } = this;
+    const problem = element('div', 'column-hint');
+    problem.setAttribute('role', 'status');
+    const check = () => {
+      const found = formulaProblem(input.value, classId);
+      problem.textContent = !found ? '' : found === 'syntax' ? t('formulaSyntax') : t('formulaUnknown', { name: found.unknown });
+    };
+    const input = this.textInput(index, column.expression ?? '', (old, expression) => ({ ...old, expression }), check);
+    input.placeholder = t('formulaExample');
+    check();
+
+    const names = element('div', 'column-formula-names');
+    getClassMetadata(classId)?.attributes.filter(({ isNumeric }) => isNumeric).forEach(({ name }) => {
+      names.append(button('column-formula-name', name, t('insertName', { name }), () => {
+        const before = input.value.slice(0, input.selectionStart ?? input.value.length);
+        const after = input.value.slice(input.selectionEnd ?? input.value.length);
+        input.value = `${before}${name}${after}`;
+        input.focus();
+        input.setSelectionRange(before.length + name.length, before.length + name.length);
+        input.dispatchEvent(new Event('input'));
+      }));
+    });
+    return [labelled(t('expression'), input), names, problem];
+  }
+}
+
+export default function registerColumnsManagerTrait(editor: Editor): void {
+  // GrapesJS keeps the element of a trait, not its view, when the component is selected again
+  const panels = new WeakMap<HTMLElement, ColumnsPanel>();
   editor.TraitManager.addType('columns-manager', {
     noLabel: true,
-    createInput({ trait, component }: { trait: any; component: GrapesJSComponent }) {
-      const el = document.createElement('div');
-      el.className = 'columns-manager-panel';
-
-      // Parse current columns from attributes or default
-      let columns: ColumnItem[] = [];
-      const attrVal = component.getAttributes()['columns'];
-      if (Array.isArray(attrVal)) {
-        // Already an array (new format)
-        columns = attrVal;
-      } else if (typeof attrVal === 'string' && attrVal.trim().startsWith('[')) {
-        // String format (legacy - for backward compatibility)
-        try {
-          columns = JSON.parse(attrVal);
-        } catch (e) {
-          columns = [];
-        }
-      } else {
-        columns = [];
-      }
-
-      // Render the UI
-      const render = () => {
-        el.innerHTML = '';
-        
-        // Add a title for the section
-        const title = document.createElement('div');
-        title.textContent = i18n.t('editors.gui.columnsManager.title');
-        title.className = 'columns-title';
-        el.appendChild(title);
-        
-        // Add a horizontal line after the title
-        const hr = document.createElement('hr');
-        hr.className = 'columns-title-separator';
-        el.appendChild(hr);
-
-        columns.forEach((col: ColumnItem, idx: number) => {
-          const row = document.createElement('div');
-          
-          // Collapsible state - default to false (collapsed)
-          let expanded = false;
-          if (typeof col._expanded === 'boolean') expanded = col._expanded;
-          row.className = 'column-row' + (expanded ? '' : ' collapsed');
-
-          // Header bar
-          const header = document.createElement('div');
-          header.className = 'column-row-header';
-
-          // Drag handle icon (replaces chevron for dual purpose)
-          const dragHandle = document.createElement('span');
-          dragHandle.innerHTML = '&#8942;&#8942;'; // Double vertical dots
-          dragHandle.className = 'drag-handle';
-          dragHandle.style.fontSize = '14px';
-          dragHandle.style.marginRight = '8px';
-          dragHandle.style.cursor = 'grab';
-          dragHandle.style.color = 'hsl(var(--muted-foreground))';
-          dragHandle.style.userSelect = 'none';
-          dragHandle.draggable = true;
-          
-          // Drag and drop functionality
-          dragHandle.addEventListener('dragstart', (e: DragEvent) => {
-            if (e.dataTransfer) {
-              e.dataTransfer.effectAllowed = 'move';
-              e.dataTransfer.setData('text/plain', idx.toString());
-              dragHandle.style.cursor = 'grabbing';
-            }
-            row.style.opacity = '0.5';
-          });
-          
-          dragHandle.addEventListener('dragend', () => {
-            dragHandle.style.cursor = 'grab';
-            row.style.opacity = '1';
-          });
-          
-          row.addEventListener('dragover', (e: DragEvent) => {
-            e.preventDefault();
-            if (e.dataTransfer) {
-              e.dataTransfer.dropEffect = 'move';
-            }
-          });
-          
-          row.addEventListener('drop', (e: DragEvent) => {
-            e.preventDefault();
-            if (e.dataTransfer) {
-              const fromIdx = parseInt(e.dataTransfer.getData('text/plain'));
-              const toIdx = idx;
-              
-              if (fromIdx !== toIdx) {
-                // Reorder array
-                const [movedItem] = columns.splice(fromIdx, 1);
-                columns.splice(toIdx, 0, movedItem);
-                update();
-              }
-            }
-          });
-
-          // Column label (inline editable)
-          let editingLabel = false;
-          const labelSpan = document.createElement('span');
-          labelSpan.className = 'column-row-name';
-          labelSpan.textContent = col.label || col.field || `Column ${idx + 1}`;
-          labelSpan.style.fontWeight = '600';
-          labelSpan.style.flex = '1';
-          labelSpan.style.overflow = 'hidden';
-          labelSpan.style.textOverflow = 'ellipsis';
-          labelSpan.style.whiteSpace = 'nowrap';
-          labelSpan.style.color = 'hsl(var(--brand))';
-          labelSpan.style.cursor = 'text';
-
-          // Inline editing logic
-          labelSpan.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (editingLabel) return;
-            editingLabel = true;
-            const input = document.createElement('input');
-            input.type = 'text';
-            input.value = col.label || '';
-            input.style.fontWeight = '600';
-            input.style.fontSize = '14px';
-            input.style.color = 'hsl(var(--brand))';
-            input.style.flex = '1';
-            input.style.border = '1.5px solid hsl(var(--ring))';
-            input.style.borderRadius = '4px';
-            input.style.padding = '2px 6px';
-            input.style.background = 'hsl(var(--background))';
-            input.style.margin = '0';
-            input.style.minWidth = '60px';
-            input.addEventListener('input', (e: any) => {
-              col.label = e.target.value;
-            });
-            input.addEventListener('blur', () => {
-              editingLabel = false;
-              update();
-            });
-            input.addEventListener('keydown', (e: KeyboardEvent) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                input.blur();
-              }
-            });
-            header.replaceChild(input, labelSpan);
-            input.focus();
-            input.select();
-          });
-
-          // Expand/collapse indicator (small chevron after label)
-          const chevronIndicator = document.createElement('span');
-          chevronIndicator.innerHTML = expanded ? '&#9660;' : '&#9654;';
-          chevronIndicator.className = 'chevron-indicator';
-          chevronIndicator.style.fontSize = '10px';
-          chevronIndicator.style.marginLeft = '6px';
-          chevronIndicator.style.color = 'hsl(var(--muted-foreground))';
-          chevronIndicator.style.transition = 'transform 0.2s';
-
-          // Move up button
-          const moveUpBtn = document.createElement('button');
-          moveUpBtn.innerHTML = '&#9650;'; // Up triangle
-          moveUpBtn.setAttribute('data-move-up', idx.toString());
-          moveUpBtn.type = 'button';
-          moveUpBtn.className = 'move-btn move-btn-up';
-          moveUpBtn.title = i18n.t('editors.gui.columnsManager.moveUp');
-          moveUpBtn.disabled = idx === 0; // Disable if first item
-          
-          // Move down button
-          const moveDownBtn = document.createElement('button');
-          moveDownBtn.innerHTML = '&#9660;'; // Down triangle
-          moveDownBtn.setAttribute('data-move-down', idx.toString());
-          moveDownBtn.type = 'button';
-          moveDownBtn.className = 'move-btn move-btn-down';
-          moveDownBtn.title = i18n.t('editors.gui.columnsManager.moveDown');
-          moveDownBtn.disabled = idx === columns.length - 1; // Disable if last item
-
-          // Remove button (in header)
-          const removeBtn = document.createElement('button');
-          removeBtn.innerHTML = '&times;';
-          removeBtn.setAttribute('data-remove', idx.toString());
-          removeBtn.type = 'button';
-          removeBtn.className = 'remove-btn remove-btn-x';
-
-          header.appendChild(dragHandle);
-          header.appendChild(labelSpan);
-          header.appendChild(chevronIndicator);
-          header.appendChild(removeBtn);
-          row.appendChild(header);
-
-          // Details section (collapsible)
-          const details = document.createElement('div');
-          details.className = 'column-row-details';
-          details.style.display = expanded ? 'block' : 'none';
-
-          // Column Type (Field, Lookup, or Formula)
-          const columnTypeLabel = document.createElement('label');
-          columnTypeLabel.textContent = i18n.t('editors.gui.columnsManager.columnType');
-          const columnTypeSelect = document.createElement('select');
-          columnTypeSelect.setAttribute('data-columntype-idx', idx.toString());
-          const columnTypeOptions = [
-            { value: 'field', label: i18n.t('editors.gui.columnsManager.columnTypeOptions.field') },
-            { value: 'lookup', label: i18n.t('editors.gui.columnsManager.columnTypeOptions.lookup') },
-            { value: 'expression', label: i18n.t('editors.gui.columnsManager.columnTypeOptions.expression') },
-          ];
-          columnTypeOptions.forEach(opt => {
-            const option = document.createElement('option');
-            option.value = opt.value;
-            option.textContent = opt.label;
-            if (opt.value === (col.columnType || 'field')) option.selected = true;
-            columnTypeSelect.appendChild(option);
-          });
-
-          // Append base fields
-          details.appendChild(columnTypeLabel);
-          details.appendChild(columnTypeSelect);
-
-          // Conditional fields based on column type
-          const currentColumnType = col.columnType || 'field';
-
-          if (currentColumnType === 'field') {
-            // Field Name (select/combobox populated from data source)
-            const fieldLabel = document.createElement('label');
-            fieldLabel.textContent = i18n.t('editors.gui.columnsManager.field');
-            const fieldSelect = document.createElement('select');
-            fieldSelect.setAttribute('data-field-idx', idx.toString());
-            
-            // Get data source to populate field options
-            const dataSource = component.getAttributes()['data-source'];
-            const classMetadata = dataSource ? getClassMetadata(dataSource) : undefined;
-            
-            // Add empty option
-            const emptyOption = document.createElement('option');
-            emptyOption.value = '';
-            emptyOption.textContent = i18n.t('editors.gui.columnsManager.selectField');
-            fieldSelect.appendChild(emptyOption);
-            
-            // Populate with class attributes if available
-            if (classMetadata?.attributes?.length) {
-              classMetadata.attributes.forEach(attr => {
-                const option = document.createElement('option');
-                option.value = attr.name;
-                option.textContent = `${attr.name} (${attr.type || 'unknown'})`;
-                if (attr.name === col.field) option.selected = true;
-                fieldSelect.appendChild(option);
-              });
-            } else {
-              // No data source or no attributes - show message
-              const noDataOption = document.createElement('option');
-              noDataOption.value = '';
-              noDataOption.textContent = i18n.t('editors.gui.columnsManager.noDataSource');
-              noDataOption.disabled = true;
-              fieldSelect.appendChild(noDataOption);
-            }
-            
-            details.appendChild(fieldLabel);
-            details.appendChild(fieldSelect);
-          } else if (currentColumnType === 'lookup') {
-            // Lookup Path (select/combobox populated from class ends)
-            const lookupPathLabel = document.createElement('label');
-            lookupPathLabel.textContent = i18n.t('editors.gui.columnsManager.lookupPath');
-            const lookupPathSelect = document.createElement('select');
-            lookupPathSelect.setAttribute('data-lookupentity-idx', idx.toString());
-            
-            // Get data source to populate lookup path options
-            const dataSource = component.getAttributes()['data-source'];
-            const classEnds = dataSource ? getEndsByClassId(dataSource) : [];
-            
-            // Add empty option
-            const emptyPathOption = document.createElement('option');
-            emptyPathOption.value = '';
-            emptyPathOption.textContent = i18n.t('editors.gui.columnsManager.selectPath');
-            lookupPathSelect.appendChild(emptyPathOption);
-            
-            // Populate with class ends if available
-            if (classEnds.length > 0) {
-              classEnds.forEach(end => {
-                const option = document.createElement('option');
-                option.value = end.value;
-                option.textContent = end.label || end.value;
-                if (end.value === col.lookupEntity) option.selected = true;
-                lookupPathSelect.appendChild(option);
-              });
-            } else {
-              // No ends available - show message
-              const noEndsOption = document.createElement('option');
-              noEndsOption.value = '';
-              noEndsOption.textContent = i18n.t('editors.gui.columnsManager.noRelationships');
-              noEndsOption.disabled = true;
-              lookupPathSelect.appendChild(noEndsOption);
-            }
-
-            // Lookup Field (select/combobox populated from target class attributes)
-            const lookupFieldLabel = document.createElement('label');
-            lookupFieldLabel.textContent = i18n.t('editors.gui.columnsManager.lookupField');
-            const lookupFieldSelect = document.createElement('select');
-            lookupFieldSelect.setAttribute('data-lookupfield-idx', idx.toString());
-            
-            // Add empty option
-            const emptyFieldOption = document.createElement('option');
-            emptyFieldOption.value = '';
-            emptyFieldOption.textContent = i18n.t('editors.gui.columnsManager.selectField');
-            lookupFieldSelect.appendChild(emptyFieldOption);
-            
-            // If a lookup entity is selected, populate with its attributes
-            if (col.lookupEntity) {
-              const targetClassMetadata = getClassMetadata(col.lookupEntity);
-              if (targetClassMetadata?.attributes?.length) {
-                targetClassMetadata.attributes.forEach(attr => {
-                  const option = document.createElement('option');
-                  option.value = attr.name;
-                  option.textContent = `${attr.name} (${attr.type || 'unknown'})`;
-                  if (attr.name === col.lookupField) option.selected = true;
-                  lookupFieldSelect.appendChild(option);
-                });
-              } else {
-                const noAttrsOption = document.createElement('option');
-                noAttrsOption.value = '';
-                noAttrsOption.textContent = i18n.t('editors.gui.columnsManager.noAttributes');
-                noAttrsOption.disabled = true;
-                lookupFieldSelect.appendChild(noAttrsOption);
-              }
-            } else {
-              // No lookup entity selected yet
-              const selectPathFirstOption = document.createElement('option');
-              selectPathFirstOption.value = '';
-              selectPathFirstOption.textContent = i18n.t('editors.gui.columnsManager.selectPathFirst');
-              selectPathFirstOption.disabled = true;
-              lookupFieldSelect.appendChild(selectPathFirstOption);
-            }
-
-            details.appendChild(lookupPathLabel);
-            details.appendChild(lookupPathSelect);
-            details.appendChild(lookupFieldLabel);
-            details.appendChild(lookupFieldSelect);
-          } else if (currentColumnType === 'expression') {
-            // Expression
-            const expressionLabel = document.createElement('label');
-            expressionLabel.textContent = i18n.t('editors.gui.columnsManager.expression');
-            const expressionInput = document.createElement('input');
-            expressionInput.type = 'text';
-            expressionInput.value = col.expression || '';
-            expressionInput.placeholder = 'e.g., price * quantity';
-            expressionInput.setAttribute('data-expression-idx', idx.toString());
-
-            details.appendChild(expressionLabel);
-            details.appendChild(expressionInput);
-          }
-
-          row.appendChild(details);
-
-          // Toggle expand/collapse
-          header.addEventListener('click', (e) => {
-            const target = e.target as HTMLElement;
-            // Only toggle if not clicking the remove button, label span/input, or drag handle
-            if (target.classList.contains('remove-btn') || 
-                target.classList.contains('drag-handle') ||
-                target === labelSpan || 
-                target.tagName === 'INPUT') return;
-            expanded = !expanded;
-            col._expanded = expanded;
-            details.style.display = expanded ? 'block' : 'none';
-            chevronIndicator.innerHTML = expanded ? '&#9660;' : '&#9654;';
-            header.style.marginBottom = expanded ? '10px' : '0';
-            if (expanded) {
-              row.classList.remove('collapsed');
-            } else {
-              row.classList.add('collapsed');
-            }
-          });
-
-          el.appendChild(row);
-        });
-
-        // Add button
-        const addBtn = document.createElement('button');
-        addBtn.innerHTML = '<span class="add-btn-plus">+</span>';
-        addBtn.type = 'button';
-        addBtn.className = 'add-btn';
-        addBtn.title = i18n.t('editors.gui.columnsManager.addColumn');
-        addBtn.onclick = () => {
-          const idx = columns.length;
-          columns.push({
-            field: '',
-            label: `Column ${idx + 1}`,
-            columnType: 'field',
-            _expanded: true,
-          });
-          update();
-        };
-        el.appendChild(addBtn);
-      };
-
-      // Update component attribute when changed
-      const update = () => {
-        // Store columns as a real array (not stringified)
-        // Keep the _expanded property for UI state persistence
-        component.addAttributes({ columns: columns });
-        // Also update the trait value directly for GrapesJS persistence
-        if (typeof component.set === 'function') {
-          component.set('columns', columns);
-        }
-        if (typeof component.trigger === 'function') {
-          component.trigger('change:columns');
-          component.trigger('change:attributes'); // Mark component as changed for autosave
-        }
-        
-        // Trigger editor storage to save changes immediately
-        editor.trigger('component:update', component);
-        
-        render();
-      };
-
-      // Listen for remove button clicks
-      el.addEventListener('click', (e: Event) => {
-        const target = e.target as HTMLElement | null;
-        if (target && target instanceof HTMLElement) {
-          // Remove column
-          if (target.dataset.remove !== undefined) {
-            columns.splice(Number(target.dataset.remove), 1);
-            update();
-          }
-        }
-      });
-
-      el.addEventListener('input', (e: Event) => {
-        const target = e.target as HTMLInputElement | HTMLSelectElement | null;
-        if (!target) return;
-
-        // Column Type
-        if (target.tagName === 'SELECT' && target.dataset.columntypeIdx !== undefined) {
-          const idx = Number(target.dataset.columntypeIdx);
-          columns[idx].columnType = target.value as 'field' | 'lookup' | 'expression';
-          // Clear type-specific fields when changing column type
-          if (columns[idx].columnType === 'field') {
-            delete columns[idx].lookupEntity;
-            delete columns[idx].lookupField;
-            delete columns[idx].expression;
-          } else if (columns[idx].columnType === 'lookup') {
-            delete columns[idx].expression;
-          } else if (columns[idx].columnType === 'expression') {
-            delete columns[idx].lookupEntity;
-            delete columns[idx].lookupField;
-          }
-          update();
-        }
-
-        // Field Name (select for 'field' type columns)
-        if (target.tagName === 'SELECT' && target.dataset.fieldIdx !== undefined) {
-          const idx = Number(target.dataset.fieldIdx);
-          columns[idx].field = target.value;
-          // Auto-update label to match field name
-          columns[idx].label = target.value.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-          update();
-        }
-
-        // Lookup Path (select for 'lookup' type columns)
-        if (target.tagName === 'SELECT' && target.dataset.lookupentityIdx !== undefined) {
-          const idx = Number(target.dataset.lookupentityIdx);
-          columns[idx].lookupEntity = target.value;
-          // Clear lookup field when path changes
-          columns[idx].lookupField = '';
-          update();
-        }
-
-        // Lookup Field (select for 'lookup' type columns)
-        if (target.tagName === 'SELECT' && target.dataset.lookupfieldIdx !== undefined) {
-          const idx = Number(target.dataset.lookupfieldIdx);
-          columns[idx].lookupField = target.value;
-          update();
-        }
-
-        // Expression
-        if (target.tagName === 'INPUT' && target.dataset.expressionIdx !== undefined) {
-          const idx = Number(target.dataset.expressionIdx);
-          columns[idx].expression = target.value;
-          update();
-        }
-      });
-
-      render();
-      return el;
+    // The panel stores the columns itself; without this GrapesJS would store the text of the box that changed.
+    eventCapture: [],
+    createInput({ component }: { component: Component }) {
+      const panel = new ColumnsPanel(editor, component);
+      panels.set(panel.el, panel);
+      component.on('change:data-source', panel.render);
+      return panel.el;
     },
-    onEvent({ elInput, component }: { elInput: HTMLElement; component: GrapesJSComponent }) {
-      // No-op: handled in createInput
-    }
-  });
+    // Also when it is selected again, after an undo, and when another class brings other columns
+    onUpdate({ elInput }: { elInput: HTMLElement }) {
+      panels.get(elInput)?.render();
+    },
+  } as never);
 }

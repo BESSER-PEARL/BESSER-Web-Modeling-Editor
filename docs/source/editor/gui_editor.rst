@@ -8,7 +8,8 @@ Features
 
 * **Visual Canvas**: A WYSIWYG (What You See Is What You Get) canvas where you can design your UI.
 * **Component Library**: A set of standard HTML/CSS components (Blocks) that can be dragged onto the canvas.
-* **Style Manager**: A panel to style selected components (typography, dimensions, decorations, etc.) without writing CSS manually.
+* **Style Manager**: A panel to style selected components (typography, dimensions, decorations, etc.) without writing CSS manually. A change applies to the selected component, not to every component of its class.
+* **Theme**: One panel for the colours, the font and the corners of all pages.
 * **Layer Manager**: View and manage the hierarchy of DOM elements on your page.
 * **Code Export**: View and export the generated HTML and CSS code.
 * **Navigation Map**: A read-only graph of the GUI's pages and the links between them.
@@ -17,23 +18,98 @@ Usage
 -----
 
 1.  **Create a Project**: Start a new project and select "GUI" as the diagram type.
-2.  **Drag Components**: Open the Block Manager (usually on the right) and drag elements like "Text", "Image", "Link", or "Grid" onto the canvas.
+2.  **Drag Components**: Open the Blocks tab on the right and drag elements like "Text", "Image", "Link", or "Table" onto the canvas, or click one to add it.
 3.  **Style Elements**: Select an element on the canvas and use the Style Manager to adjust its appearance.
-4.  **Preview**: Switch to preview mode to see how your interface behaves.
+4.  **Preview**: Switch to preview mode to see how your interface behaves. Links and buttons open the pages they lead to.
 
 Default Screens
 ---------------
 
-**Generate GUI** replaces the GUI's pages with one page per class of the class diagram: a navigation panel, a table of the class's records and a button per method. The panel shows the project's name, or the class diagram's title while the project still has its default name. Its header follows when you rename the project later, on every page; a header you wrote yourself stays as it is. Undo does not bring an earlier name back. On a phone the panel becomes a header above the content. The pages share one set of ``.screen-*`` class rules for their layout and colours.
+The wand in the toolbar, and **Generate from class diagram** on an empty page, create screens for the classes of the class diagram. A dialog shows what will be made; every class can be left out or added there.
+
+* **Overview**: the start page, with cards that count the records of the classes (up to eight) and up to two charts of classes with an enumeration attribute.
+* **A list page per class**: a table that starts with what names a record. It shows up to six attributes and the single related records; add others in the table's settings. A click on a row opens its record. When you add a button that works on a row of such a table, the table gets a column to select a row in.
+* **A record page per class**: the fields of one record, the class's methods as buttons, a form to edit it, and a table for each kind of related record. **Add** in such a table already fills in the open record. The form leaves out what the server sets (an id, ``created_at``), passwords, and a one-to-one relation that is stored with the other record. A page whose class has the same name in the singular and plural is called "Equipment details".
+
+Parts of a class (composition) and classes that only link two others get no list page unless you tick them: they are shown on the pages of the records they belong to. A link with attributes (the grade of an enrollment) is a row there beside the other record, and has a record page of its own to open and edit it. An abstract class has no records of its own, so its subclasses get the pages.
+
+The pages share a navigation panel that shows the project's name, or the class diagram's title while the project still has its default name. Its header follows when you rename the project later, on every page; a header you wrote yourself stays as it is. Undo does not bring an earlier name back. On a phone the panel becomes a header above the content, with the links behind a menu button. ``features/editors/gui/navigation/menuButton.ts`` adds the button to every menu of three or more links, also those of templates and of the assistant, in the phone view of the canvas; it is not saved with the page, and the generator adds its own. The pages share one set of ``.screen-*`` class rules for their layout and colours.
+
+What the button does later depends on the pages:
+
+* **The class diagram has new classes, associations or attributes**: the dialog offers the missing pages, related tables, columns and fields of edit forms. The pages you have, and your changes to them, stay.
+* **The open page is empty**: **Fill page** puts the list of one class on it and leaves the other pages alone.
+* **You want to start over**: **Replace all pages by new screens** keeps the pages it replaces until you close the browser tab. **Restore the previous screens**, in the message and in the dialog, brings them back, also after you left the diagram and opened it again. The GUI the pages belong to has to be open; otherwise a message says that nothing was restored.
+
+When the Class Diagram Changes
+------------------------------
+
+A page keeps the ids of the classes and attributes it shows. After a rename the editor updates the pages the next time the GUI is opened, with the conditions and formulas that name the attribute; a label you wrote yourself stays. Conditions and formulas hold names only: they follow when a column or a form field on some page shows the attribute, and are reported as lost otherwise. Association ends have no id: a column, or a table of related records, whose end was renamed is reported as lost.
+
+An association end without a role is called like the class it leads to. When several associations lead there, the ends are called like in the generated app: ``airport`` and ``airport_1`` for the two airports of a flight, shown as "Airport" and "Airport 1". Role names in the class diagram, such as ``origin`` and ``destination``, read better.
+
+When a page shows something that no longer exists, a notice on the canvas counts the settings that no longer work: they name a class, field, method or relation that is gone, or a page or an agent that was deleted or renamed. **Review** lists them by page: choose another class, relation, page or agent, open the component, or remove what is lost. That is the column, the condition or the setting that names a lost field, and the component when nothing is left to show without it. A page of a deleted class can be removed as a whole, unless it is the only one. The same list is shown in the dialog before a web app is generated, where those parts stay empty or do nothing.
+
+Theme
+-----
+
+The theme is one ``:root`` rule of the GUI's stylesheet with ``--ds-*`` variables (``--ds-primary``, ``--ds-background``, ``--ds-surface``, ``--ds-text``, ``--ds-border``, ``--ds-radius``, ``--ds-font`` and others). The default screens, the ``.ds-*`` classes of assistant-made pages and new buttons read them, and the generated app receives the same rule. ``features/editors/gui/theme/theme.ts`` holds the presets and the font list.
+
+Pages saved before the theme existed repeat its colours as literal values. The first theme change replaces those values in the rules of classes (such as ``.ds-card``), in default screens and buttons that still have their former look, and in the page and menu bar of assistant-made pages, by the variables. Other colours are left alone: a rule of the page's own design that mixes them with the theme's keeps all of its colours, and so does the text in a part that keeps its background.
+
+In a theme with a dark background the menu panel and the heads of tables are dark surfaces (``--ds-nav``, ``--ds-table-head``) with the main colour as accent. A menu or table head whose colour was chosen by hand keeps it.
+
+The Style panel shows a colour that comes from a variable as the colour it has now. It is replaced only when another one is picked.
+
+The variables and the ``.ds-*`` rules come from ``gui_design_system.py`` of the modeling agent; ``features/editors/gui/designSystem.ts`` is generated from it (the command is in its header).
+
+Blocks
+------
+
+``features/editors/gui/setup/setupPalette.ts`` lists the blocks by group and order; a block registered elsewhere is shown after them. Block names are translated under ``editors.gui.blocks`` in ``packages/i18n``.
+
+Pages
+-----
+
+The **Pages** panel lists the pages in the order of the menu, with the address of each page. **Add Page** makes a page with the menu and the footer of the open page. The **⋯** button of a page opens its actions:
+
+* **Set as start page**: the app opens on this page. Without a choice it opens on the first page.
+* **Move up**, **Move down**: change the order of the pages. The start page stays the start page.
+* **Rename page**: also renames the page in the menus, where they show its name. The address stays, so that links from outside the app keep working.
+* **Change address**: links to the page follow, and keep the section or query they name (``/about#team``). Two pages never have the same address: the second page called "Author" gets ``/author-2``.
+* **Duplicate page**: copies the content, with styles and element ids of its own. Personalized variants are not copied.
+* **Delete page**: also removes the page's links from the menus, headers and footers. The question before deleting names the links and buttons in the content of other pages that open it: these stay.
+
+Every page has its own copy of the menu, and the editor keeps the copies in step, personalized variants included. It treats a menu as a list of pages when the menu names at least two of them; a menu of other links is left alone. The link to the open page is marked on the canvas and in the generated app.
+
+To give all pages the same menu or footer, select it, or a link in it, on one page and click **Use on all pages** in the settings. Personalized variants keep the one they have.
+
+The page itself holds the version that is open: the base, or the variant of a user profile. The other versions are stored beside it (``besserBaseSnapshot``, ``besserPageVariants``), and opening one of them stores the former and starts a new undo history. A generated app takes the open version from the page and the others from their copies (``shared/utils/buildWebAppVersions.ts``).
+
+An edit of the assistant, and its undo, changes the version that was open when it was asked for, also when another one was opened since; the reply says so. The menus of all versions follow the pages it adds, renames or removes.
+
+Links
+-----
+
+The settings of a link start with **Goes to**: a page of the GUI, chosen from a list, or a web address. ``example.com`` becomes ``https://example.com``, and an e-mail address becomes a ``mailto:`` link. **Opens in** chooses the same or a new tab.
+
+A page that shows one record needs to know which one, so a link or a button is offered such a page only on a page of the same class: "Edit" on the page of an order opens that order. After saving, a form can open the page of the record it saved.
+
+Records and amounts
+-------------------
+
+**Fields shown** in the settings of the record details chooses which fields of the record appear.
+
+Amounts are shown in one currency for the whole app. It is chosen at any table column or metric card with the currency format.
 
 Navigation Map
 --------------
 
 The **Map** button next to **Add Page** in the Pages panel opens a map of the GUI's pages and the links between them. The map is read-only: links are changed on the pages themselves.
 
-* **Links are resolved like the generated app**: a navigate button points at its target page by id (or, failing that, by name), and an ``<a href>`` link points at the page whose route matches. A page's route is ``/`` followed by its lowercased name, with spaces as hyphens, and ``/`` is the first page (the start page). A custom route set with **Edit URL route** is not used by the generated app, so the map does not use it either.
+* **Links are resolved like the generated app**: a navigate button points at its target page by id (or, failing that, by name). A link points at the page it names in ``data-navigate-to``, or else at the page with the address in its ``href``; ``/`` is the start page. A table, a card list or a form points at the page set in its settings.
 * **Navigation bar hub**: links inside a nav bar, header or footer appear on every page, so they are grouped into one *Navigation bar* node instead of being drawn from each page.
-* **Layout**: pages are arranged in columns by the number of clicks from the start page; pages that cannot be reached sit in a last column.
+* **Layout**: pages are arranged in columns by the number of clicks from the start page; pages that cannot be reached sit in a last column. A page that shows one record is opened from a list, so it is not reported as unreachable.
 * **Needs attention**: lists pages that cannot be reached from the start page and links that point to a page that does not exist.
 * **Navigation**: clicking a page opens it in the editor; clicking a broken link opens its page with the link selected.
 

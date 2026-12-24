@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import type { Editor } from 'grapesjs';
 import '../../shared/styles/grapesjs-styles.css';
 // eslint-disable-next-line no-restricted-imports -- not in editors/index.ts: a re-export there moves the GrapesJS registrars into the main chunk
-import { CANVAS_FRAME_CONTENT, registerAllComponents } from '../editors/gui/registerAllComponents';
+import { CANVAS_CSS, CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents } from '../editors/gui/registerAllComponents';
+// eslint-disable-next-line no-restricted-imports -- as above
+import { setupColorFields } from '../editors/gui/setup/setupPanels';
 import {
   GrapesJSProjectData,
   isGrapesJSProjectData,
@@ -143,7 +145,7 @@ async function initAgentGrapesJS(
     // before the 'load' event fires, so custom components are registered first.
     projectData,
     storageManager: false,
-    plugins: [gjsPresetWebpage as any, gjsStyleBg as any, gjsBlocksBasic as any],
+    plugins: [setupColorFields, gjsPresetWebpage as any, gjsStyleBg as any, gjsBlocksBasic as any],
     pluginsOpts: {
       'grapesjs-preset-webpage': {
         modalImportTitle: 'Import Template',
@@ -194,7 +196,8 @@ async function initAgentGrapesJS(
       },
     },
     showOffsets: true,
-    canvas: { styles: [], scripts: [], frameContent: CANVAS_FRAME_CONTENT },
+    canvasCss: CANVAS_CSS,
+    canvas: { styles: CANVAS_STYLES, scripts: [], frameContent: CANVAS_FRAME_CONTENT },
   });
 }
 

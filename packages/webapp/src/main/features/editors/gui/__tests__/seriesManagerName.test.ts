@@ -11,14 +11,17 @@ vi.mock('react-toastify', () => ({
 const css = readFileSync(path.resolve(__dirname, '../traits/seriesManagerPanel.css'), 'utf8');
 
 /** The series panel of a bar chart with one series of this colour. */
-const openPanel = (color: string) => {
+const openPanel = (color?: string) => {
   const attributes: Record<string, any> = {
     class: 'bar-chart-component',
     series: JSON.stringify([{ name: 'Sales', color, data: [] }]),
   };
   let trait: any;
-  registerSeriesManagerTrait({ TraitManager: { addType: (_: string, definition: any) => (trait = definition) } });
-  const component = { getAttributes: () => attributes, addAttributes: (next: any) => Object.assign(attributes, next) };
+  registerSeriesManagerTrait({
+    TraitManager: { addType: (_: string, definition: any) => (trait = definition) },
+    Css: { getAll: () => [] },
+  });
+  const component = { get: () => 'bar-chart', getAttributes: () => attributes, addAttributes: (next: any) => Object.assign(attributes, next) };
   const panel: HTMLElement = trait.createInput({ trait: {}, component });
   document.body.append(panel);
   return { panel, storedColor: () => JSON.parse(attributes.series)[0].color };
@@ -55,6 +58,13 @@ describe('name of a chart series', () => {
     const swatch = openPanel('#22223B').panel.querySelector<HTMLElement>('.series-row-swatch')!;
     expect(swatch.style.backgroundColor).toBe('rgb(34, 34, 59)');
     expect(swatch.parentElement!.className).toBe('series-row-header');
+  });
+
+  it('has the colour of the theme on the swatch, as the chart, when none was chosen', () => {
+    const { panel } = openPanel();
+    const [swatch, box] = ['.series-row-swatch', '.color-box'].map((name) => panel.querySelector<HTMLElement>(name)!);
+    expect(swatch.style.backgroundColor).toBe(box.style.backgroundColor);
+    expect(swatch.style.backgroundColor).toBe('rgb(37, 99, 235)');
   });
 
   it('takes no width from the name: the swatch lies in the padding of the row', () => {
