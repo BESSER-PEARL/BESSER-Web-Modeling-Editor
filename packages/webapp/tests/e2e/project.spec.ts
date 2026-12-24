@@ -45,6 +45,15 @@ test.describe('Project management', () => {
     await expect(header.locator('input').first()).toHaveValue('My_Test_Project');
   });
 
+  for (const { width, height } of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 390, height: 664 }]) {
+    test(`shows the button that creates the project without scrolling at ${width} x ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const dialog = await openCreateProjectForm(page);
+      await dialog.evaluate((element) => Promise.all(element.getAnimations().map((move) => move.finished)));
+      await expect(dialog.getByRole('button', { name: /create project/i })).toBeInViewport({ ratio: 1 });
+    });
+  }
+
   test('created project persists in localStorage and reloads', async ({ page }) => {
     // Create a project.
     await createBlankProject(page, 'Persistent_Project');
