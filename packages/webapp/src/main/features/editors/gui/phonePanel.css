@@ -53,15 +53,24 @@
     overflow-wrap: anywhere;
     hyphens: auto;
   }
+  /* A name the user gave may break anywhere; it gets no hyphens. */
   #gjs :is(.gjs-clm-tags, .gjs-page-item) {
     hyphens: manual;
+  }
+  #gjs .gjs-clm-label-sel {
+    padding: 0;
+    hyphens: auto;
+  }
+  #gjs :is(.gjs-sm-header, .gjs-trt-header) {
+    padding: 10px 2px;
+    font-size: 10.5px;
   }
 
   /* Settings: the label above its field. */
   #gjs .gjs-trt-trait {
     flex-direction: column;
     align-items: stretch;
-    padding: 6px 2px;
+    padding: 6px 1px;
   }
   #gjs :is(.gjs-trt-trait--series-manager, .gjs-trt-trait--columns-manager) {
     padding: 0;
@@ -71,7 +80,7 @@
   }
   #gjs .gjs-trt-trait .gjs-label {
     overflow: visible;
-    font-size: 10.5px;
+    font-size: 10px;
     line-height: 14px;
   }
   #gjs .gjs-field-checkbox {
@@ -91,8 +100,13 @@
     font-size: 10.5px;
     letter-spacing: normal;
   }
+  #gjs .series-manager-panel {
+    padding-inline: 1px;
+  }
   #gjs .series-manager-panel label {
     display: block;
+    padding-inline: 0 !important;
+    font-size: 10.5px !important;
   }
   /* The closed colour palette of a pie chart shows its colours, not its arrow. */
   #gjs .color-picker-container [role='combobox'] {
@@ -145,7 +159,7 @@
     margin: 0;
   }
   #gjs :is(.gjs-sm-properties, .gjs-clm-tags) {
-    padding: 6px 2px;
+    padding: 6px 1px;
   }
   #gjs :is(.gjs-sm-property, .gjs-clm-header-status) {
     width: 100%;
@@ -194,7 +208,11 @@
   #gjs .gjs-block {
     width: 100%;
     margin: 2px;
-    padding: 8px 1px !important;
+    padding: 8px 0 !important;
+  }
+  #gjs :is(.gjs-block-label, .gjs-sm-label) {
+    margin-right: 0;
+    font-size: 10px !important;
   }
   #gjs :is(.gjs-pages-search-container, .gjs-pages-actions, .gjs-pages-list) {
     padding: 4px 1px;
