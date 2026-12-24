@@ -72,6 +72,7 @@ export const GraphicalUIEditor: React.FC = () => {
   const [isPageEmpty, setIsPageEmpty] = useState(false);
   const [isDraggingBlock, setIsDraggingBlock] = useState(false);
   const [canvasEl, setCanvasEl] = useState<HTMLElement | null>(null);
+  const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [isNavigationMapOpen, setIsNavigationMapOpen] = useState(false);
   const dispatch = useAppDispatch();
   const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -385,6 +386,8 @@ export const GraphicalUIEditor: React.FC = () => {
     // GrapesJS registrar/config re-runs in the new language (see the `lang` state above).
   }, [lang]);
 
+  useEffect(() => setStatusSlot(document.getElementById('editor-status')), []);
+
   // Stamp the "Saved · hh:mm" time whenever a save round-trip completes.
   useEffect(() => {
     if (saveStatus === 'saved') {
@@ -415,6 +418,12 @@ export const GraphicalUIEditor: React.FC = () => {
     window.dispatchEvent(new CustomEvent('wme:assistant-prefill', { detail: { prompt } }));
   };
 
+  const statusText = {
+    saving: i18n.t('editors.gui.statusSaving'),
+    saved: i18n.t('editors.gui.statusSaved'),
+    error: i18n.t('editors.gui.statusErrorSaving'),
+  }[saveStatus];
+
   return (
     <div className="relative h-full min-h-0">
       <div ref={containerRef} id="gjs"></div>
@@ -436,41 +445,25 @@ export const GraphicalUIEditor: React.FC = () => {
         open={isNavigationMapOpen}
         onOpenChange={setIsNavigationMapOpen}
       />
-      {/* Save-status badge — the only user-visible confirmation that edits
-          persist. Driven by the storage listeners above; pointer-events-none
-          so it never blocks canvas interaction. On the left, off the side panel;
-          on a narrow screen above the assistant's button. */}
-      <div
-        aria-live="polite"
-        className="pointer-events-none absolute bottom-3 left-3 z-20 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm max-lg:bottom-[60px]"
-      >
-        {saveStatus === 'saving' && (
-          <>
-            <Loader2 className="size-3 animate-spin text-brand" />
-            <span className="text-muted-foreground">{i18n.t('editors.gui.statusSaving')}</span>
-          </>
-        )}
-        {saveStatus === 'saved' && (
-          <>
-            <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
-            <span className="text-muted-foreground">
-              {i18n.t('editors.gui.statusSaved')}
-              {lastSavedAt && (
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {' · '}
-                  {lastSavedAt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
-                </span>
-              )}
-            </span>
-          </>
-        )}
-        {saveStatus === 'error' && (
-          <>
-            <AlertTriangle className="size-3 text-destructive" />
-            <span className="text-destructive">{i18n.t('editors.gui.statusErrorSaving')}</span>
-          </>
-        )}
-      </div>
+      {/* Save status — the only user-visible confirmation that edits persist, driven by the storage listeners above.
+          In the row of diagram tabs: every corner of the canvas can hold a button or a card. When the tabs need
+          the room, the time wraps out of sight. */}
+      {statusSlot && createPortal(
+        <div aria-live="polite" className="flex h-5 gap-1.5 overflow-hidden text-[11px] font-medium leading-5">
+          {saveStatus === 'saving' && <Loader2 className="size-3 shrink-0 animate-spin self-center text-brand" />}
+          {saveStatus === 'saved' && <Check className="size-3 shrink-0 self-center text-emerald-600 dark:text-emerald-400" />}
+          {saveStatus === 'error' && <AlertTriangle className="size-3 shrink-0 self-center text-destructive" />}
+          <span className={saveStatus === 'error' ? 'text-destructive' : 'text-muted-foreground'}>
+            <span className="whitespace-nowrap">{statusText}</span>{' '}
+            {saveStatus === 'saved' && lastSavedAt && (
+              <span className="whitespace-nowrap font-mono text-[10px]">
+                · {lastSavedAt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </span>
+        </div>,
+        statusSlot,
+      )}
     </div>
   );
 };
