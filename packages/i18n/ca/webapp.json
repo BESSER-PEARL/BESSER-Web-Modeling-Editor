@@ -4990,6 +4990,7 @@
       "validateFailed": "No s'ha pogut validar l'agent.",
       "stopFailed": "No s'ha pogut aturar la simulació de l'agent.",
       "restartFailed": "No s'ha pogut reiniciar la simulació de l'agent.",
+      "oldSessionNotStopped": "No s'ha pogut aturar la simulació en curs, així que no se n'ha iniciat cap de nova. Pots continuar fent-la servir o prémer Reinicia per tornar-ho a provar.",
       "restartUnavailable": "No hi ha res per reiniciar: primer inicia la simulació.",
       "limitsFailed": "No s'han pogut carregar els límits de la simulació.",
       "timeout": "El servei de simulació no ha respost a temps.",

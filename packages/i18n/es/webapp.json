@@ -4990,6 +4990,7 @@
       "validateFailed": "No se pudo validar el agente.",
       "stopFailed": "No se pudo detener la simulación del agente.",
       "restartFailed": "No se pudo reiniciar la simulación del agente.",
+      "oldSessionNotStopped": "No se pudo detener la simulación en curso, así que no se ha iniciado otra. Puedes seguir usándola o pulsar Reiniciar para volver a intentarlo.",
       "restartUnavailable": "No hay nada que reiniciar: primero inicia la simulación.",
       "limitsFailed": "No se pudieron cargar los límites de la simulación.",
       "timeout": "El servicio de simulación no respondió a tiempo.",
