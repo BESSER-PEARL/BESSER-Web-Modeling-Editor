@@ -97,6 +97,79 @@ const looksOf = (selectors: string[], { locked = false, theme = "light" as "ligh
   return looks
 }
 
+type Rgba = [number, number, number, number]
+
+/** Surface and ink of the web app's two themes. */
+const APP = {
+  light: { "--bp-surface": "#ffffff", "--bp-fg": "#18181b" },
+  dark: { "--bp-surface": "#111111", "--bp-fg": "#f5f5f5" },
+}
+
+/** A colour in a theme of the app; jsdom leaves `var()` and `color-mix()` as they are written. */
+const rgba = (value: string, theme: "light" | "dark"): Rgba => {
+  const mix = /^color-mix\(in srgb, (.+) (\d+)%, transparent\)$/.exec(value)
+  if (mix) return [...rgba(mix[1], theme).slice(0, 3), Number(mix[2]) / 100] as Rgba
+  const token = /^var\((--[\w-]+)\)$/.exec(value)?.[1]
+  if (token) {
+    const tokens: Record<string, string> = APP[theme]
+    return rgba(tokens[token] ?? new RegExp(`${token}: ([^;]+);`).exec(css)![1], theme)
+  }
+  const hex = /^#(..)(..)(..)$/.exec(value)
+  const [r, g, b, a = 1] = hex ? hex.slice(1).map((v) => parseInt(v, 16)) : value.match(/[\d.]+/g)!.map(Number)
+  return [r, g, b, a]
+}
+const over = ([r, g, b, a]: Rgba, below: Rgba) =>
+  [...[r, g, b].map((v, i) => a * v + (1 - a) * below[i]), 1] as Rgba
+const luminance = (colour: Rgba) => {
+  const [r, g, b] = colour.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (ink: Rgba, fill: Rgba) => {
+  const [hi, lo] = [luminance(over(ink, fill)), luminance(fill)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+const CODE = {
+  python: '@cached\ndef total(self, a: int = 1) -> str:\n    # comment\n    if a is None and True:\n        raise ValueError("no")\n    return f"Hello {self.name}\\n" + "a\\tb"\nclass Book(Item):\n    price = 12.5',
+  bal: 'def total(a: int) -> str {\n  // comment\n  if (true) { return "none"; }\n  return this.price + 12.5;\n}',
+}
+/** One word of each colour the check is about. */
+const WORDS = {
+  python: ["def", "# comment", 'f"Hello ', "\\t", '"no"', "12.5", "None"],
+  bal: ["def", "// comment", "int", '"none"', "12.5", "true"],
+}
+
+/** The words of a code box, and the one with the lowest contrast on its line, with the caret on it or not. */
+const contrastsOfCode = (theme: "light" | "dark", language: "python" | "bal") => {
+  document.documentElement.setAttribute("data-theme", theme)
+  const { container, unmount } = render(
+    <div className="besser-properties-panel" style={{ color: APP[theme]["--bp-fg"] }}>
+      <CodeEditorImpl value={CODE[language]} language={language} theme={theme} />
+    </div>
+  )
+  const style = document.head.appendChild(document.createElement("style"))
+  style.textContent = css
+  const fill = (selector: string) => {
+    const { background, backgroundColor } = getComputedStyle(container.querySelector(selector)!)
+    return rgba(background || backgroundColor, theme)
+  }
+  const measured = [
+    { parts: ".cm-line, .cm-line span", box: ".cm-editor", active: ".cm-line.cm-activeLine" },
+    { parts: ".cm-lineNumbers .cm-gutterElement", box: ".cm-gutters", active: ".cm-activeLineGutter" },
+  ].flatMap(({ parts, box, active }) =>
+    [...container.querySelectorAll(parts)].map((part) => {
+      const ink = rgba(getComputedStyle(part).color, theme)
+      const fills = [fill(box), over(fill(active), fill(box))]
+      return { word: part.textContent!, contrast: Math.min(...fills.map((f) => contrast(ink, f))) }
+    })
+  )
+  unmount()
+  style.remove()
+  document.documentElement.removeAttribute("data-theme")
+  const lowest = measured.reduce((a, b) => (b.contrast < a.contrast ? b : a))
+  return { words: measured.map((m) => m.word), lowest }
+}
+
 describe("the code box and the switch", () => {
   it.each(["light", "dark"] as const)("are muted on the grey fill when locked, in the %s theme", (theme) => {
     const parts = [".cm-editor", ".cm-gutters", ".cm-line", ".MuiSwitch-thumb", ".MuiSwitch-track"]
@@ -111,9 +184,15 @@ describe("the code box and the switch", () => {
     expect(openThumb.fill).not.toBe(thumb.fill)
   })
 
-  it("draws dark code on the panel's surface, where comments and line numbers pass 4.5:1", () => {
-    const [box, gutters] = looksOf([".cm-editor", ".cm-gutters"], { theme: "dark" })
-    expect([box.fill, gutters.fill]).toEqual(["var(--bp-surface)", "var(--bp-surface)"])
+  it.each([
+    ["light", "python"],
+    ["light", "bal"],
+    ["dark", "python"],
+    ["dark", "bal"],
+  ] as const)("give every word and line number 4.5:1, also on the line with the caret, %s %s", (theme, language) => {
+    const { words, lowest } = contrastsOfCode(theme, language)
+    expect(words).toEqual(expect.arrayContaining(WORDS[language]))
+    expect(lowest.contrast, JSON.stringify(lowest)).toBeGreaterThanOrEqual(4.5)
   })
 })
 
