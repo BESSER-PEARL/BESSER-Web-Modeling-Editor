@@ -14,15 +14,15 @@ import { useDiagramStore, usePopoverStore } from "@/store/context"
 import { useIsOnlyThisElementSelected } from "@/hooks/useIsOnlyThisElementSelected"
 import { useFloatingEdgeLayout } from "@/hooks/useFloatingEdges"
 import { nodeRects } from "@/utils/floatingEdges"
-import { CONTROLS_WIDTH } from "@/utils/fitViewport"
+import { clearOfOverlays } from "@/utils/fitViewport"
 
 const NO_NODES: Node[] = []
 
-/** The part of the canvas that can be seen beside its controls, in its own coordinates. */
+/** What can be seen of the canvas, in its own coordinates. */
 const visibleCanvas = ({ transform: [x, y, zoom], width, height }: ReactFlowState) => ({
   x: -x / zoom,
   y: -y / zoom,
-  width: Math.max(0, width - CONTROLS_WIDTH) / zoom,
+  width: width / zoom,
   height: height / zoom,
   zoom,
 })
@@ -251,10 +251,12 @@ export const CommonEdgeElements = ({
       width: x1 - x0,
       height: y1 - y0,
     }))
+    const canvas = { x, y, width, height }
     return {
       points: layout?.points ?? [],
       rects: [...nodeRects(nodes).values(), ...labels],
-      view: { x, y, width, height },
+      canvas,
+      view: clearOfOverlays(canvas, zoom),
       zoom,
     }
   }, [selected, layout, nodes, x, y, width, height, zoom])

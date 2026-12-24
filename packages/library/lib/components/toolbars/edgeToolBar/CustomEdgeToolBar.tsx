@@ -21,7 +21,8 @@ const TOOLBAR_GAP = 16
 export interface EdgeToolbarSurroundings {
   points: readonly IPoint[]
   rects: readonly LayoutRect[]
-  /** The visible part of the canvas, and how large it is drawn. */
+  /** The canvas as far as it can be seen, the part of it that nothing floats over, and how large it is drawn. */
+  canvas: LayoutRect
   view: LayoutRect
   zoom: number
 }
@@ -117,8 +118,8 @@ export const CustomEdgeToolbar: React.FC<CustomEdgeToolbarProps> = ({
       // Keep the anchor where it was (an open popover stays put).
       return lastPlacement.current ?? { x: position.x + TOOLBAR_GAP, y: position.y + TOOLBAR_GAP }
     }
-    const { points, rects, view } = surroundings
-    const placed = placeEdgeToolbar(position, toolbarWidth, toolbarHeight, points, rects, view)
+    const { points, rects, view, canvas } = surroundings
+    const placed = placeEdgeToolbar(position, toolbarWidth, toolbarHeight, points, rects, view, canvas)
     lastPlacement.current = placed
     return placed
   }, [showToolbar, surroundings, position, toolbarWidth, toolbarHeight])

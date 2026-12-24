@@ -1201,6 +1201,13 @@
     "optional": "Pro {{from}}: 0 oder 1 {{to}}",
     "atLeast": "Pro {{from}}: {{min}} oder mehr {{to}}",
     "between": "Pro {{from}}: {{min}} bis {{max}} {{to}}",
+    "belongsTo": {
+      "any": "{{from}} gehört jeweils zu beliebig vielen {{to}}",
+      "exactly": "{{from}} gehört jeweils zu genau {{min}} {{to}}",
+      "optional": "{{from}} gehört jeweils zu 0 oder 1 {{to}}",
+      "atLeast": "{{from}} gehört jeweils zu {{min}} oder mehr {{to}}",
+      "between": "{{from}} gehört jeweils zu {{min}} bis {{max}} {{to}}"
+    },
     "turnRound": "Andersherum"
   },
   "personalizationEditor": {

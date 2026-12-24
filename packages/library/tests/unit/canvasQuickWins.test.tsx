@@ -35,6 +35,7 @@ const zoomSpies = vi.hoisted(() => ({
   zoomOut: vi.fn(),
   zoomTo: vi.fn(),
   fitView: vi.fn(),
+  setViewport: vi.fn(),
 }))
 
 vi.mock("@xyflow/react", async (importOriginal) => {
@@ -255,6 +256,26 @@ describe("palette drag and click insert", () => {
     expect(dropped.selected).toBe(true)
     expect(nodes.find((n) => n.id === "A")!.selected).toBe(false)
     expect(selectedElementIds).toEqual([dropped.id])
+  })
+
+  it("on a full canvas it puts the class beside it and moves the canvas there", () => {
+    const { diagram, item } = mountPalette()
+    // One element from the left edge of the canvas to the right one.
+    const fill = (height: number) =>
+      act(() => diagram.getState().setNodes([{ ...classNode("A", 200, 0), width: 800, height, measured: { width: 800, height } }]))
+    const insert = () => {
+      act(() => void item.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })))
+      return diagram.getState().nodes[1].position
+    }
+    fill(560)
+    expect(insert().y).toBeGreaterThanOrEqual(560)
+    expect(zoomSpies.setViewport).toHaveBeenCalledTimes(1)
+    expect(zoomSpies.setViewport.mock.calls[0][0].y).toBeLessThan(0)
+
+    // Inside one element that fills the view it goes to the centre, as before.
+    fill(600)
+    expect(insert()).toMatchObject({ x: 520 })
+    expect(zoomSpies.setViewport).toHaveBeenCalledTimes(1)
   })
 
   it("the drag ghost is drawn at the canvas zoom, not the palette's 0.8", () => {

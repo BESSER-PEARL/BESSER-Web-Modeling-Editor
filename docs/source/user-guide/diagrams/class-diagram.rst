@@ -120,8 +120,10 @@ says in words what it means, for example *Each Customer has any number of Order*
 and *Each Order has exactly 1 Customer*. **Other way round** turns it round, as
 if you had drawn it from the other class: the multiplicities change places, and
 in a composition the other class becomes the whole. Names of roles and
-**Navigable** stay with their class. The button is not there when both classes
-have the same multiplicity.
+**Navigable** stay with their class. The button is only there when the words
+change with it: not when both classes have the same multiplicity, nor for a class
+that is connected to itself without role names. Such a class reads *Each Person
+has any number of Person* and *Each Person belongs to 0 or 1 Person*.
 
 .. image:: ../../images/wme/class_diagram/relationship_prop.png
   :width: 650

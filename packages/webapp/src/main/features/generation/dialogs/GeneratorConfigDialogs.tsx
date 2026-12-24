@@ -1113,18 +1113,19 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
           )}
           <DialogFooter>
             <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
-            {webAppChecklist?.needsClasses && (
-              <Button type="button" variant="outline" data-goes-on onClick={onWebAppOpenClassEditor}>
+            {webAppChecklist?.needsClasses ? (
+              <Button type="button" data-goes-on onClick={onWebAppOpenClassEditor}>
                 {t('generation.webApp.openClassEditor', 'Open the class editor')}
               </Button>
+            ) : (
+              <GenerateButton
+                isGenerating={isGenerating}
+                disabled={!webAppChecklist?.canGenerate}
+                label={webAppChecklist?.createsScreens
+                  ? t('generation.webApp.createScreensAndGenerate', 'Create screens and generate')
+                  : undefined}
+              />
             )}
-            <GenerateButton
-              isGenerating={isGenerating}
-              disabled={!webAppChecklist?.canGenerate}
-              label={webAppChecklist?.createsScreens
-                ? t('generation.webApp.createScreensAndGenerate', 'Create screens and generate')
-                : undefined}
-            />
           </DialogFooter>
           </form>
         </DialogContent>

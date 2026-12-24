@@ -1201,6 +1201,13 @@
     "optional": "Pour chaque {{from}} : 0 ou 1 {{to}}",
     "atLeast": "Pour chaque {{from}} : au moins {{min}} {{to}}",
     "between": "Pour chaque {{from}} : de {{min}} à {{max}} {{to}}",
+    "belongsTo": {
+      "any": "Chaque {{from}} appartient à 0 ou plusieurs {{to}}",
+      "exactly": "Chaque {{from}} appartient à exactement {{min}} {{to}}",
+      "optional": "Chaque {{from}} appartient à 0 ou 1 {{to}}",
+      "atLeast": "Chaque {{from}} appartient à au moins {{min}} {{to}}",
+      "between": "Chaque {{from}} appartient à un nombre de {{to}} compris entre {{min}} et {{max}}"
+    },
     "turnRound": "Dans l'autre sens"
   },
   "personalizationEditor": {

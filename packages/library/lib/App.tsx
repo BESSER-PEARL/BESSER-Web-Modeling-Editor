@@ -58,7 +58,7 @@ import { BesserMode } from "./typings"
 import { getConnectionLineType } from "./utils/edgeUtils"
 import { isEdgeAnchoredLinkRel } from "./utils/associationClassLink"
 import { applyBpmnCollapseVisibility } from "./utils/bpmnConstraints"
-import { CLASS_PADDING_RIGHT, CONTROLS_WIDTH, fittedViewport } from "./utils/fitViewport"
+import { CLASS_PADDING_RIGHT, CONTROLS_WIDTH, fittedViewport, revealShift } from "./utils/fitViewport"
 import { FLOATING_PORT_DIAGRAMS } from "./utils/floatingEdges"
 import { FloatingConnectionLine } from "./edges/FloatingConnectionLine"
 import { EmptyCanvasHint } from "./components/EmptyCanvasHint"
@@ -208,32 +208,6 @@ export const withReconnectableFlags = (edges: Edge[]): Edge[] => {
     return { ...edge, reconnectable }
   })
   return changed ? out : edges
-}
-
-/** Space kept between an element revealed for editing and the canvas edge. */
-const REVEAL_MARGIN_PX = 24
-
-/**
- * Viewport shift (screen px) that brings `rect` inside a `width` x `height`
- * canvas with `margin` around it; an element larger than the canvas is
- * aligned to its top-left. Zero when already visible. Exported for tests.
- */
-export const revealShift = (
-  rect: { x: number; y: number; width: number; height: number },
-  width: number,
-  height: number,
-  margin = REVEAL_MARGIN_PX
-): { dx: number; dy: number } => {
-  const axis = (start: number, size: number, extent: number) => {
-    let d = 0
-    if (start + size > extent - margin) d = extent - margin - (start + size)
-    if (start + d < margin) d = margin - start
-    return d
-  }
-  return {
-    dx: axis(rect.x, rect.width, width),
-    dy: axis(rect.y, rect.height, height),
-  }
 }
 
 /**

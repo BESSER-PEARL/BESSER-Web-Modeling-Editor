@@ -1392,7 +1392,8 @@ const TOOLBAR_GAP = 16
  * of the route (`points`), of node boxes and of where the middle label sits
  * (above a horizontal line, left of a vertical one). A toolbar too large for
  * the gap between two nodes goes below or above them. It stays inside `view`,
- * the visible part of the canvas, as long as `mid` is.
+ * the part of the canvas that nothing floats over, as long as some of the
+ * route can be seen on the `canvas`.
  */
 export const placeEdgeToolbar = (
   mid: IPoint,
@@ -1400,7 +1401,8 @@ export const placeEdgeToolbar = (
   h: number,
   points: readonly IPoint[],
   rects: readonly ToolbarRect[],
-  view?: ToolbarRect
+  view?: ToolbarRect,
+  canvas = view
 ): IPoint => {
   const g = TOOLBAR_GAP
   const around: IPoint[] = [
@@ -1438,8 +1440,14 @@ export const placeEdgeToolbar = (
       { x, y: r.y + r.height + g / 2 },
       { x, y: r.y - h - g / 2 },
     ])
+  const isInside = (r: ToolbarRect, p: IPoint) =>
+    p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height
+  const isSeen =
+    !!canvas &&
+    (isInside(canvas, mid) ||
+      points.some((from, i) => segmentLengthInside(from, points[i + 1] ?? from, canvas) > 0))
   const keepInView =
-    view && mid.x >= view.x && mid.x <= view.x + view.width && mid.y >= view.y && mid.y <= view.y + view.height
+    view && isSeen
       ? (c: IPoint): IPoint => ({
           x: Math.max(view.x, Math.min(c.x, view.x + view.width - w)),
           y: Math.max(view.y, Math.min(c.y, view.y + view.height - h)),

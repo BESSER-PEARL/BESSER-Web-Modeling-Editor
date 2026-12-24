@@ -139,6 +139,31 @@ describe("the words at a relation", () => {
     expect(sentences()).toEqual(["Each Person has any number of Person (team)", "Each Person has 0 or 1 Person (boss)"])
   })
 
+  // "has any number of Person" and "has 0 or 1 Person" said the opposite of each other.
+  const PERSON = [node("p", "Person", 0)]
+  const toItself = (data: Record<string, unknown>, type = "ClassBidirectional") =>
+    relation(data, { source: "p", target: "p", type })
+
+  it("does not contradict itself in a class linked to itself without roles", () => {
+    const { sentences } = setup(PERSON, [toItself({ sourceMultiplicity: "0..1", targetMultiplicity: "0..*" })], TOOLBAR)
+    expect(sentences()).toEqual(["Each Person has any number of Person", "Each Person belongs to 0 or 1 Person"])
+  })
+
+  it.each([
+    [{ sourceRole: "boss" }, "Person", "Person (boss)"],
+    [{ targetRole: "team" }, "Person (team)", "Person"],
+  ])("nor with only one role, %o", (roles, first, second) => {
+    const { sentences } = setup(PERSON, [toItself({ sourceMultiplicity: "0..1", targetMultiplicity: "0..*", ...roles })], TOOLBAR)
+    expect(sentences()).toEqual([`Each Person has any number of ${first}`, `Each Person belongs to 0 or 1 ${second}`])
+  })
+
+  it("says of a part that it belongs to the whole", () => {
+    // The whole is the target.
+    const data = { sourceMultiplicity: "2..5", targetMultiplicity: "1" }
+    const { sentences } = setup(PERSON, [toItself(data, "ClassComposition")], TOOLBAR)
+    expect(sentences()).toEqual(["Each Person has 2 to 5 Person", "Each Person belongs to exactly 1 Person"])
+  })
+
   it("says nothing about a multiplicity that is none", () => {
     const { sentences } = setup([HIKE, TRAIL], [relation({ sourceMultiplicity: "x", targetMultiplicity: "1" })], TOOLBAR)
     expect(sentences()).toEqual([])
@@ -178,8 +203,33 @@ describe("turning a relation round", () => {
     expect(turned).toMatchObject({ type: "ClassComposition", source: "trail", target: "hike" })
   })
 
+  it("is offered for a class linked to itself only when its roles change places", () => {
+    const people = [node("p", "Person", 0)]
+    const data = { sourceMultiplicity: "0..1", targetMultiplicity: "0..*" }
+    const toItself = (more = {}, type = "ClassBidirectional") =>
+      relation({ ...data, ...more }, { source: "p", target: "p", type })
+    for (const type of ["ClassBidirectional", "ClassUnidirectional", "ClassComposition", "ClassAggregation"]) {
+      expect(canTurnRelationRound(toItself({}, type), people)).toBe(false)
+    }
+    expect(canTurnRelationRound(toItself({ sourceRole: "peer", targetRole: "peer" }), people)).toBe(false)
+    expect(canTurnRelationRound(toItself({ targetRole: "team" }), people)).toBe(true)
+
+    // Two classes that happen to have the same name still change places.
+    const twins = [HIKE, { ...TRAIL, data: HIKE.data }]
+    expect(canTurnRelationRound(relation(data), twins)).toBe(true)
+
+    const { sentences } = setup(people, [toItself({ sourceRole: "boss", targetRole: "team" })], TOOLBAR)
+    fireEvent.click(turnButton()!)
+    expect(sentences()).toEqual(["Each Person has any number of Person (boss)", "Each Person has 0 or 1 Person (team)"])
+  })
+
+  it("is not offered without words, as for 1..n in an older file", () => {
+    setup([HIKE, TRAIL], [relation({ sourceMultiplicity: "1", targetMultiplicity: "1..n" })], TOOLBAR)
+    expect(turnButton()).toBeNull()
+  })
+
   it("is not offered when it says the same", () => {
-    expect(canTurnRelationRound(relation({ sourceMultiplicity: "*", targetMultiplicity: "0..*" }))).toBe(false)
+    expect(canTurnRelationRound(relation({ sourceMultiplicity: "*", targetMultiplicity: "0..*" }), [HIKE, TRAIL])).toBe(false)
     setup([HIKE, TRAIL], [relation({ sourceMultiplicity: "0..*", targetMultiplicity: "0..*" })], TOOLBAR)
     expect(turnButton()).toBeNull()
   })

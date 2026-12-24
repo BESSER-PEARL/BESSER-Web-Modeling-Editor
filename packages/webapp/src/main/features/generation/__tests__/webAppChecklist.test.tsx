@@ -198,7 +198,9 @@ describe('Web Application checklist', () => {
     ['only an enumeration, which gets no page', [node('e1', 'Size', 'Enumeration')]],
   ])('sends the user to the class editor when there are no screens and %s', async (_case, nodes) => {
     openDialog({ nodes });
-    expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled();
+    // The one way on, not an outline beside a filled button that does nothing.
+    expect(screen.queryByRole('button', { name: 'Generate' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the class editor' })).toHaveClass('bg-brand');
 
     fireEvent.click(screen.getByRole('button', { name: 'Open the class editor' }));
 

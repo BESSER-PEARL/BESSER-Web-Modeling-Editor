@@ -1201,6 +1201,13 @@
     "optional": "Pro {{from}}: 0 oder 1 {{to}}",
     "atLeast": "Pro {{from}}: {{min}} oder méi {{to}}",
     "between": "Pro {{from}}: {{min}} bis {{max}} {{to}}",
+    "belongsTo": {
+      "any": "{{from}} gehéiert jeeweils zu beléiweg ville {{to}}",
+      "exactly": "{{from}} gehéiert jeeweils zu genee {{min}} {{to}}",
+      "optional": "{{from}} gehéiert jeeweils zu 0 oder 1 {{to}}",
+      "atLeast": "{{from}} gehéiert jeeweils zu {{min}} oder méi {{to}}",
+      "between": "{{from}} gehéiert jeeweils zu {{min}} bis {{max}} {{to}}"
+    },
     "turnRound": "Ëmgedréint"
   },
   "personalizationEditor": {

@@ -1201,6 +1201,13 @@
     "optional": "Each {{from}} has 0 or 1 {{to}}",
     "atLeast": "Each {{from}} has {{min}} or more {{to}}",
     "between": "Each {{from}} has {{min}} to {{max}} {{to}}",
+    "belongsTo": {
+      "any": "Each {{from}} belongs to any number of {{to}}",
+      "exactly": "Each {{from}} belongs to exactly {{min}} {{to}}",
+      "optional": "Each {{from}} belongs to 0 or 1 {{to}}",
+      "atLeast": "Each {{from}} belongs to {{min}} or more {{to}}",
+      "between": "Each {{from}} belongs to {{min}} to {{max}} {{to}}"
+    },
     "turnRound": "Other way round"
   },
   "personalizationEditor": {
