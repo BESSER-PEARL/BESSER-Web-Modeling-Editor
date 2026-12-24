@@ -142,7 +142,7 @@ export const useAddConnectedClass = () => {
       const { width, height } = palette
       const spot = connectedClassPosition(from, side, { width, height }, neighbourRects(nodes, sourceId), typeof at === "string" ? undefined : at)
       const snap = (v: number) => Math.round(v / CANVAS.SNAP_TO_GRID_PX) * CANVAS.SNAP_TO_GRID_PX
-      const { x, y } = { x: snap(spot.x), y: snap(spot.y) }
+      const [x, y] = [snap(spot.x), snap(spot.y)]
       // A member of the package its source is in, if it lies inside.
       const parentId = nodes.find((n) => n.id === sourceId)?.parentId
       const frame = parentId && rects.get(parentId)
@@ -201,7 +201,7 @@ export const useConnect = () => {
   const connectionStartParams = useRef<OnConnectStartParams | null>(null)
   /** Whether the pointer left the source node during the current drag. */
   const leftSourceRef = useRef(false)
-  /** Where a mouse or pen started the drag, the "+" it started on, and where it is. Null for a finger. */
+  /** Where a mouse or pen started the drag, the "+" it started on, and where it is. Null for a finger and in other diagrams. */
   const pressRef = useRef<{ start: XYPosition; at: XYPosition; button?: Element | null } | null>(null)
   const stopTrackingRef = useRef<(() => void) | null>(null)
   const { screenToFlowPosition, getIntersectingNodes, getInternalNode, getZoom } =
@@ -309,7 +309,8 @@ export const useConnect = () => {
     // A "+" lies outside the class: leaving starts past it.
     const onButton = (event.target as Element | null)?.closest?.(".besser-connect-button")
     const start = clientPoint(event)
-    pressRef.current = useIsFinger.getState() ? null : { start, at: start, button: onButton }
+    pressRef.current =
+      diagramType !== "ClassDiagram" || useIsFinger.getState() ? null : { start, at: start, button: onButton }
     const sourceRect = params.nodeId ? rectOf(params.nodeId) : undefined
     if (!sourceRect) return
     // A self-loop needs the pointer to leave the node and come back, so a
@@ -482,7 +483,7 @@ export const useConnect = () => {
       setConnectStart(null)
       const press = pressRef.current
       if (press) press.at = clientPoint(event)
-      const clicked = floatingPorts && isClick()
+      const clicked = isClick()
       pressRef.current = null
       if (!connectionState.isValid && !clicked) {
         const dropPosition = getDropPosition(event)
@@ -501,7 +502,6 @@ export const useConnect = () => {
         if (
           press &&
           intersectingNodes.length === 0 &&
-          diagramType === "ClassDiagram" &&
           fromNodeId &&
           connectionState.fromNode?.type === "class" &&
           isConnectionAllowed(nodes, edges, fromNodeId, fromNodeId)
@@ -672,6 +672,7 @@ export const useConnect = () => {
       facingHandles,
       getDropPosition,
       getInternalNode,
+      getZoom,
       getIntersectingNodes,
       isFourHandleNode,
       nodes,

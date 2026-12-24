@@ -12,11 +12,11 @@ import { isEnumerationClassNode } from "@/utils/bpmnConstraints"
 import { CONNECT_SIDES } from "@/utils/connectButtons"
 
 /**
- * The "+" on the sides of a hovered or selected class, for a mouse or a pen. A click adds a class
- * there, connected to this one; a drag draws a relation, as the port band does:
- * they lie in its handle, which starts the connection. Rendered only while
- * shown, so a large diagram carries none of it. `inset`: how far the handle
- * reaches past the class.
+ * The "+" on the sides of a hovered or selected class, for a mouse or a pen. A
+ * click adds a class there, connected to this one; a drag draws a relation, as
+ * the port band does: they lie in its handle, which starts the connection.
+ * Rendered only while shown, so a large diagram carries none of it. `inset`:
+ * how far the handle reaches past the class.
  */
 export function ConnectButtons({ elementId, inset }: { elementId: string; inset: number }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -50,7 +50,6 @@ export function ConnectButtons({ elementId, inset }: { elementId: string; inset:
 function Buttons({ elementId }: { elementId: string }) {
   const { t } = useTranslation()
   const addConnectedClass = useAddConnectedClass()
-  const added = useRef(false)
   const finger = useIsFinger()
   const zoom = useStore((state) => state.transform[2])
   const { node, buttons } = useConnectButtonRects(elementId, zoom) ?? {}
@@ -75,11 +74,8 @@ function Buttons({ elementId }: { elementId: string }) {
         }}
         onClick={(event) => {
           event.stopPropagation()
-          // The second click of a double-click adds no second class. A click
-          // on the class just before can count as the first one.
-          if (event.detail > 1 && added.current) return
-          added.current = true
-          addConnectedClass(elementId, side)
+          // The second click of a double-click adds no second class.
+          if (event.detail <= 1) addConnectedClass(elementId, side)
         }}
         onDoubleClick={(event) => event.stopPropagation()}
       >

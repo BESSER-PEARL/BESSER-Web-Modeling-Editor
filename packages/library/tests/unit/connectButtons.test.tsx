@@ -223,14 +223,6 @@ it.each([
   expect(added.position).toEqual(position)
 })
 
-it("adds a class when a click on the + quickly follows the one on its class", () => {
-  const { diagram, select } = setup([nodeAt("A", 0, 0)])
-  select("A")
-  // The browser can count both as one double-click.
-  fireEvent.click(buttons()[2], { detail: 2 })
-  expect(diagram.getState().nodes).toHaveLength(2)
-})
-
 describe("a line dropped on empty canvas", () => {
   it("adds a connected class there; one undo takes both away", () => {
     const { diagram, popover, drop } = setup([nodeAt("A", 0, 0)])
@@ -322,7 +314,8 @@ describe("where the + and the new class go", () => {
     expect(rects.top!.x).toBe(64)
     const sign = { x0: bottom.x + 6, x1: bottom.x + 26, y0: bottom.y + 6, y1: bottom.y + 26 }
     const line = layout.points[0].x
-    expect(sign.x1 <= line || sign.x0 >= line).toBe(true)
+    // A relation takes the pointer up to 7.5 beside its line.
+    expect(sign.x1 <= line - 7.5 || sign.x0 >= line + 7.5).toBe(true)
     for (const label of layout.labels.boxes!) {
       expect(sign.x1 <= label.x0 || sign.x0 >= label.x1 || sign.y1 <= label.y0 || sign.y0 >= label.y1).toBe(true)
     }

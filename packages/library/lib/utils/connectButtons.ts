@@ -2,6 +2,7 @@
  * Geometry of the "+" at the four sides of a class (`ConnectButtons`) and of
  * the class they add. All in flow coordinates.
  */
+import { EDGES } from "@/constants"
 import type { LayoutPoint, LayoutRect } from "./autoLayoutHandles"
 import type { Node } from "@xyflow/react"
 import type { PortSide } from "./edgePorts"
@@ -67,15 +68,14 @@ export const connectButtonRects = (
   others: readonly LayoutRect[]
 ): Partial<Record<PortSide, LayoutRect>> => {
   const near = grow(node, (2 * CONNECT_AREA.max) / zoom)
+  // A relation takes the pointer beside its line as well.
+  const reach = EDGES.EDGE_HIGHLIGHT_STROKE_WIDTH / 2
   const taken = [...layouts]
     .flatMap(({ points, labels }) => [
       ...(labels.boxes ?? []).map((b) => ({ x: b.x0, y: b.y0, width: b.x1 - b.x0, height: b.y1 - b.y0 })),
-      ...points.slice(1).map((p, i) => ({
-        x: Math.min(p.x, points[i].x),
-        y: Math.min(p.y, points[i].y),
-        width: Math.abs(p.x - points[i].x),
-        height: Math.abs(p.y - points[i].y),
-      })),
+      ...points.slice(1).map((p, i) =>
+        grow({ x: Math.min(p.x, points[i].x), y: Math.min(p.y, points[i].y), width: Math.abs(p.x - points[i].x), height: Math.abs(p.y - points[i].y) }, reach)
+      ),
     ])
     .filter((box) => overlaps(box, near))
   const nodesNear = others.map((other) => grow(other, NODE_REACH)).filter((other) => overlaps(other, near))
