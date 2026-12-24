@@ -1,6 +1,9 @@
-/* The side panel holds six tabs and labels in six languages: 15% alone is too narrow below 1600 px. */
-.gjs-editor {
-  --gjs-left-width: max(15%, 240px);
+/* The side panel holds six tabs and labels in six languages: 15% alone is too narrow below 1600 px.
+   A phone keeps 15% and its own layout (phonePanel.css). */
+@media (min-width: 768px) {
+  .gjs-editor {
+    --gjs-left-width: max(15%, 240px);
+  }
 }
 
 /* The type of the rest of the app, in place of GrapesJS's thin Helvetica. */
@@ -24,11 +27,6 @@
 .gjs-trait-category .gjs-title {
   font-weight: 500 !important;
   letter-spacing: 0 !important;
-}
-
-/* The "Saved" note floats over the end of the panel: leave room to scroll past it. */
-.gjs-pn-views-container {
-  padding-bottom: 56px !important;
 }
 
 /* GraphicalUIEditor chrome, themed with the app tokens (styles.css) so light

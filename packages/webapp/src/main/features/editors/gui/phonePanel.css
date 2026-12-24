@@ -1,0 +1,269 @@
+/* The side panel of the page editor on a phone. It stays 15% of the editor (58px of 390px), so that the canvas and
+   the toolbar of a selected part keep their room: its tabs get a row of their own, and in it things stand one
+   below the other. "#gjs" outranks the rules of GrapesJS; "!important" is for styles set on an element itself. */
+/* Wider, a long label ends in "…": the soft hyphens of the texts are for the phone. */
+#gjs .gjs-pn-views-container {
+  hyphens: none;
+}
+@media (max-width: 767.98px) {
+  /* The tabs: a second row, as wide as the editor. They are named there, so the heading below them can go. */
+  #gjs {
+    --gjs-canvas-top: 88px;
+  }
+  #gjs .gjs-pn-views {
+    top: 40px;
+    width: 100%;
+    height: 48px;
+    padding: 0;
+  }
+  #gjs .gjs-pn-views .gjs-pn-buttons {
+    height: 100%;
+  }
+  #gjs .gjs-pn-views .gjs-pn-btn {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+  }
+  #gjs .gjs-pn-views .gjs-pn-btn::after {
+    all: unset;
+    content: attr(data-tab-name);
+    font: 10px/14px var(--gjs-main-font);
+  }
+  #gjs :is(.gjs-traits-label, .gjs-pages-header, .gjs-layer-count, .gjs-field-integer .gjs-field-arrows) {
+    display: none;
+  }
+  /* The first row takes over the corner the tabs left. */
+  #gjs .gjs-pn-commands {
+    width: 100%;
+  }
+  #gjs .gjs-pn-options {
+    right: 0;
+  }
+  #gjs .gjs-pn-options .gjs-pn-btn {
+    margin-right: 2px;
+  }
+
+  #gjs .gjs-pn-views-container {
+    --gjs-font-size: 10.5px;
+    top: var(--gjs-canvas-top);
+    height: calc(100% - var(--gjs-canvas-top));
+    padding: 0;
+    scrollbar-width: none;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  /* A name the user gave may break anywhere; it gets no hyphens. */
+  #gjs :is(.gjs-clm-tags, .gjs-page-item) {
+    hyphens: manual;
+  }
+  #gjs .gjs-clm-label-sel {
+    padding: 0;
+    hyphens: auto;
+  }
+  #gjs :is(.gjs-sm-header, .gjs-trt-header) {
+    padding: 10px 2px;
+    font-size: 10.5px;
+  }
+
+  /* Settings: the label above its field. */
+  #gjs .gjs-trt-trait {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px 1px;
+  }
+  #gjs :is(.gjs-trt-trait--series-manager, .gjs-trt-trait--columns-manager) {
+    padding: 0;
+  }
+  #gjs .gjs-trt-trait .gjs-label-wrp {
+    width: auto;
+  }
+  #gjs .gjs-trt-trait .gjs-label {
+    overflow: visible;
+    font-size: 10px;
+    line-height: 14px;
+  }
+  #gjs .gjs-field-checkbox {
+    width: 28px;
+    height: 28px;
+  }
+  #gjs .gjs-chk-icon {
+    margin: 4px 9px;
+  }
+
+  /* The lists of a chart's series and a table's columns: a name has a line of its own. */
+  #gjs .gjs-field-wrp--columns-manager {
+    min-width: 0;
+  }
+  #gjs :is(.columns-title, .series-title) {
+    padding-inline: 0;
+    font-size: 10.5px;
+    letter-spacing: normal;
+  }
+  #gjs .series-manager-panel {
+    padding-inline: 1px;
+  }
+  #gjs .series-manager-panel label {
+    display: block;
+    padding-inline: 0 !important;
+    font-size: 10.5px !important;
+  }
+  /* The closed colour palette of a pie chart shows its colours, not its arrow. */
+  #gjs .color-picker-container [role='combobox'] {
+    padding: 0 3px;
+  }
+  #gjs .color-picker-container [role='combobox'] > svg {
+    display: none;
+  }
+  #gjs .columns-manager-panel {
+    max-height: none;
+    padding: 6px 1px;
+  }
+  #gjs :is(.column-row-header, .column-row-details) {
+    flex-wrap: wrap;
+    padding: 4px 2px;
+  }
+  #gjs .column-row-header :is(.column-row-name, input) {
+    order: 1;
+    flex: 0 0 100% !important;
+    min-width: 0 !important;
+    padding: 2px 0 !important;
+    font-size: 11px !important;
+    white-space: normal !important;
+  }
+  #gjs .column-row-header :is(.drag-handle, .chevron-indicator, .column-row-name, .remove-btn) {
+    margin: 0 !important;
+  }
+  #gjs .column-row-header .drag-handle {
+    transform: none;
+    white-space: nowrap;
+  }
+  #gjs .column-row-header .remove-btn {
+    width: 24px;
+    padding: 4px 0;
+  }
+  #gjs .column-row-details :is(label, select, input) {
+    padding-inline: 2px;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  /* Styles: one property to a line, the unit of a number below it. */
+  #gjs :is(.gjs-sm-sector-title, .gjs-title) {
+    flex-wrap: wrap;
+    padding: 9px 1px;
+    font-size: 10px;
+    letter-spacing: normal;
+  }
+  #gjs .gjs-sm-sector-label {
+    margin: 0;
+  }
+  #gjs :is(.gjs-sm-properties, .gjs-clm-tags) {
+    padding: 6px 1px;
+  }
+  #gjs :is(.gjs-sm-property, .gjs-clm-header-status) {
+    width: 100%;
+    padding: 0;
+  }
+  #gjs .gjs-radio-items {
+    flex-direction: column;
+  }
+  #gjs .gjs-field-integer input {
+    padding-right: 5px;
+  }
+  #gjs .gjs-field-units {
+    position: static;
+  }
+  /* Once a property is set, the × that clears it goes below a name that needs the whole line. */
+  #gjs .gjs-sm-label {
+    flex-wrap: wrap;
+  }
+  /* The row of a shadow or a background: the square that opens it (or its text, if it has none) below its handle, with
+     room to the × that removes it and to the canvas. */
+  #gjs :is(.gjs-sm-layers, .gjs-sm-layer) {
+    padding: 2px 0;
+  }
+  #gjs .gjs-sm-layer .gjs-sm-label-wrp {
+    display: grid;
+    grid-template-columns: 1fr 24px;
+    justify-items: center;
+  }
+  #gjs .gjs-sm-layer :is(#gjs-sm-label, .gjs-sm-layer-preview) {
+    grid-area: 2 / 1;
+    width: 15px;
+    margin: 0;
+  }
+  /* A finger reaches up to 16px around: without a :hover of its own, a tap on the square would go to the ×. */
+  #gjs .gjs-sm-layer :is(#gjs-sm-label, .gjs-sm-layer-preview):hover {
+    cursor: pointer;
+  }
+  #gjs .gjs-sm-layer #gjs-sm-close-layer {
+    grid-area: 1 / 2 / span 2;
+    min-width: 24px;
+    height: 28px;
+    padding: 7px 5px;
+  }
+  #gjs :is(.gjs-clm-header, .gjs-clm-tag) {
+    flex-wrap: wrap;
+  }
+  #gjs :is(#gjs-clm-tags-field, .gjs-clm-tag) {
+    padding: 2px;
+  }
+
+  /* Layers: a name below the buttons of its row, and a line instead of an indent for each level. */
+  #gjs .gjs-layer-item {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 0 1px 6px;
+  }
+  #gjs :is(.gjs-layer-item-left, .gjs-layer-title-c, .gjs-layer-title, .gjs-layer-title-inn) {
+    display: contents;
+  }
+  #gjs :is(.gjs-layer-vis, .gjs-layer-caret, .gjs-layer-move) {
+    padding: 8px 0;
+  }
+  #gjs :is(.gjs-layer-name, #gjs-clm-tag-label) {
+    order: 1;
+    flex: 0 0 100%;
+    padding: 0;
+    letter-spacing: normal;
+    white-space: normal;
+  }
+  #gjs .gjs-layer-children {
+    border-left: 1px solid hsl(var(--border));
+  }
+
+  /* Blocks and pages */
+  #gjs .gjs-block {
+    width: 100%;
+    margin: 2px;
+    padding: 8px 0 !important;
+  }
+  #gjs :is(.gjs-block-label, .gjs-sm-label) {
+    margin-right: 0;
+    font-size: 10px !important;
+  }
+  #gjs :is(.gjs-pages-search-container, .gjs-pages-actions, .gjs-pages-list) {
+    padding: 4px 1px;
+  }
+  #gjs :is(.gjs-pages-actions, .gjs-pages-add-btn, .gjs-pages-map-btn) {
+    flex-direction: column;
+  }
+  #gjs :is(.gjs-pages-search, .gjs-pages-add-btn, .gjs-pages-map-btn, .gjs-page-item) {
+    height: auto;
+    padding: 6px 1px;
+    font-size: 11px;
+  }
+  #gjs :is(.gjs-page-name, .gjs-page-route) {
+    font-size: 10px;
+    white-space: normal;
+  }
+  #gjs .gjs-page-btn {
+    width: 100%;
+    height: 32px;
+  }
+}

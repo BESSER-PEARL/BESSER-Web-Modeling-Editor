@@ -83,6 +83,8 @@ export function setupPanelButtons(editor: Editor): void {
       button.setAttribute('aria-label', name);
       button.setAttribute('role', 'button');
       button.tabIndex = 0;
+      // The name under a tab's icon on a phone (phonePanel.css).
+      if (button.closest('.gjs-pn-views')) button.dataset.tabName = name;
     });
     // GrapesJS writes `title` again on every change of a button: without this, two tooltips.
     root?.addEventListener('mouseover', (event) => {
