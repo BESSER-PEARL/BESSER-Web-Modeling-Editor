@@ -1,6 +1,10 @@
 /* The side panel of the page editor on a phone. It stays 15% of the editor (58px of 390px), so that the canvas and
    the toolbar of a selected part keep their room: its tabs get a row of their own, and in it things stand one
    below the other. "#gjs" outranks the rules of GrapesJS; "!important" is for styles set on an element itself. */
+/* Wider, a long label ends in "…": the soft hyphens of the texts are for the phone. */
+#gjs .gjs-pn-views-container {
+  hyphens: none;
+}
 @media (max-width: 767.98px) {
   /* The tabs: a second row, as wide as the editor. They are named there, so the heading below them can go. */
   #gjs {
