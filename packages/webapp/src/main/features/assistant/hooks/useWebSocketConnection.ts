@@ -10,7 +10,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
+import { reportError } from '../../../shared/services/errors/reportError';
 import type { AssistantClient } from '../services';
 
 /* ------------------------------------------------------------------ */
@@ -86,11 +86,14 @@ export function useWebSocketConnection({
 
     setConnectionStatus('connecting');
     // connect() is idempotent \u2014 if the other surface already opened the shared
-    // client, this resolves immediately.
-    assistantClient.connect().catch(() => {
+    // client, this resolves immediately and emits no connection event, so read
+    // the client's real state.
+    assistantClient.connect().then(() => {
+      if (assistantClient.connected) setConnectionStatus('connected');
+    }).catch(() => {
       setConnectionStatus('disconnected');
       // Both surfaces (widget + drawer) connect; a fixed toastId shows the error once.
-      toast.error(t('assistant.errors.backendUnreachable'), { toastId: 'assistant-backend-unreachable' });
+      reportError(t('assistant.errors.backendUnreachable'), { toastId: 'assistant-backend-unreachable' });
     });
 
     // The client is SHARED between the widget and the drawer, so a single

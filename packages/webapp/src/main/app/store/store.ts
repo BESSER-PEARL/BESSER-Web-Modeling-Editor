@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { workspaceReducer } from './workspaceSlice';
+import { workspaceReducer, updateDiagramModelThunk } from './workspaceSlice';
+import { setProfileRepairHost } from '../../shared/services/validation/profileRepairHost';
 import { errorReducer } from './errorManagementSlice';
 import { specDrivenReducer } from '../../features/spec-driven/state/specDrivenSlice';
 import { agentSimulationReducer } from '../../features/agent-simulation/agentSimulationSlice';
@@ -17,3 +18,11 @@ export const store = configureStore({
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
+
+setProfileRepairHost({
+  currentDiagramKey: () => {
+    const { project, activeDiagramType, activeDiagramIndex } = store.getState().workspace;
+    return project ? JSON.stringify([project.id, activeDiagramType, activeDiagramIndex]) : null;
+  },
+  saveModel: async (model) => { await store.dispatch(updateDiagramModelThunk({ model })).unwrap(); },
+});

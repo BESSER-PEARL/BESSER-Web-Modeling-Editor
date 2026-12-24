@@ -39,18 +39,21 @@ import {
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { useSpecDrivenTrigger, type SpecDrivenRunResult } from '../useSpecDrivenTrigger';
-import { sanitizeMessageForPersist } from '../../../assistant/hooks/assistantConversationStore';
-import { SseHttpError } from '../../../../shared/services/sse/sseClient';
+import * as plannedArchitecture from '../../plannedArchitecture';
+import { sanitizeMessageForPersist } from '../../../assistant';
+import { SseHttpError } from '../../../../shared/api/sseClient';
+import { readProjectRunRequest } from '../../../../shared/services/storage/specDrivenRunRecords';
 import type { SpecDrivenEvent, TriggerSpecDrivenPayload } from '../../types';
 import {
   cancelSpecDrivenUrl,
   localStorageSpecDrivenActiveRunV1,
-  sessionStorageSpecDrivenApiKey,
+  sessionStorageLlmApiKey,
+  sessionStorageLlmBaseUrl,
   sessionStorageSpecDrivenFreeModel,
   sessionStorageSpecDrivenFreeTier,
   sessionStorageSpecDrivenMaxCostUsd,
   sessionStorageSpecDrivenMaxRuntimeSeconds,
-  sessionStorageSpecDrivenProvider,
+  sessionStorageLlmProvider,
 } from '../../../../shared/constants/constant';
 
 // Mock the toast so we can assert on it without rendering a real container.
@@ -63,6 +66,11 @@ vi.mock('react-toastify', () => ({
 }));
 
 // Mock the download util so the test doesn't attempt a real browser download.
+vi.mock('../../plannedArchitecture', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../plannedArchitecture')>()),
+  addPlannedDiagram: vi.fn(),
+}));
+
 vi.mock('../../../../shared/utils/download', () => ({
   downloadFile: vi.fn(),
 }));
@@ -88,8 +96,8 @@ const _mockController: {
 // resolves synchronously to the fallback (download_ttl_seconds) WITHOUT
 // hitting `fetch` — the "nothing written to disk" assertions below count
 // every fetch call, and the config lookup is unrelated to the download.
-vi.mock('../../services/specDrivenConfig', async (importOriginal) => {
-  const mod = await importOriginal<typeof import('../../services/specDrivenConfig')>();
+vi.mock('../../../../shared/services/specDrivenConfig', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('../../../../shared/services/specDrivenConfig')>();
   return {
     ...mod,
     getSpecDrivenConfig: vi.fn(() => Promise.resolve(mod.FALLBACK_SMART_GEN_CONFIG)),
@@ -150,6 +158,8 @@ interface HarnessAPI {
 function Harness(props: {
   apiRef: { current: HarnessAPI | null };
   hasProject?: boolean;
+  recording?: boolean;
+  planning?: boolean;
   onRunFinished?: (result: SpecDrivenRunResult) => void;
 }) {
   const [messages, setMessages] = React.useState<any[]>([]);
@@ -162,6 +172,8 @@ function Harness(props: {
           name: 'TestProject',
           diagrams: { ClassDiagram: [{ id: 'cd1', title: 'lib', model: {} }] },
           currentDiagramIndices: { ClassDiagram: 0 },
+          ...(props.recording ? { owner: 'Ada', settings: { traceabilityEnabled: true } } : {}),
+          ...(props.planning ? { settings: { planArchitecture: true } } : {}),
         },
   );
   const hook = useSpecDrivenTrigger({
@@ -185,6 +197,8 @@ function Harness(props: {
 function renderHarness(
   opts: {
     hasProject?: boolean;
+    recording?: boolean;
+    planning?: boolean;
     onRunFinished?: (result: SpecDrivenRunResult) => void;
   } = {},
 ) {
@@ -195,6 +209,8 @@ function renderHarness(
       <Harness
         apiRef={apiRef}
         hasProject={opts.hasProject}
+        recording={opts.recording}
+        planning={opts.planning}
         onRunFinished={opts.onRunFinished}
       />
     </Provider>,
@@ -230,13 +246,13 @@ const PAYLOAD: TriggerSpecDrivenPayload = {
 };
 
 function setSessionKey(key = 'sk-ant-test-NEVER-LEAK-0123') {
-  window.sessionStorage.setItem(sessionStorageSpecDrivenApiKey, key);
-  window.sessionStorage.setItem(sessionStorageSpecDrivenProvider, 'anthropic');
+  window.sessionStorage.setItem(sessionStorageLlmApiKey, key);
+  window.sessionStorage.setItem(sessionStorageLlmProvider, 'anthropic');
 }
 
 function clearSessionKeyManual() {
-  window.sessionStorage.removeItem(sessionStorageSpecDrivenApiKey);
-  window.sessionStorage.removeItem(sessionStorageSpecDrivenProvider);
+  window.sessionStorage.removeItem(sessionStorageLlmApiKey);
+  window.sessionStorage.removeItem(sessionStorageLlmProvider);
   // Also clear the optional model key so prior tests don't leak
   // ``llmModel=o1`` into tests that expect the agent hint to win.
   window.sessionStorage.removeItem('besser_llm_model');
@@ -265,7 +281,7 @@ beforeEach(async () => {
   // clearAllMocks wipes call data but NOT implementations, so re-establish
   // the config mock's default (free tier OFF) — a test that overrides it to
   // free-available must not leak that into later tests.
-  const cfg = await import('../../services/specDrivenConfig');
+  const cfg = await import('../../../../shared/services/specDrivenConfig');
   vi.mocked(cfg.getSpecDrivenConfig).mockImplementation(() =>
     Promise.resolve(cfg.FALLBACK_SMART_GEN_CONFIG),
   );
@@ -433,6 +449,33 @@ describe('useSpecDrivenTrigger — run ownership across tabs', () => {
     expect(window.localStorage.getItem(localStorageSpecDrivenActiveRunV1)).not.toBeNull();
   });
 
+  it('does not adopt its own run after a reload when another tab started one on this project meanwhile', async () => {
+    // Before: the reloaded tab adopted its run anyway, so two runs were the project's base.
+    const runId = 'c'.repeat(32);
+    installFakeLocks(['besser_spec_driven_project_test-project']);
+    window.localStorage.setItem(
+      localStorageSpecDrivenActiveRunV1,
+      JSON.stringify({
+        version: 1,
+        runId,
+        projectId: 'test-project',
+        lastSequence: 0,
+        startedAt: Date.now() - 1_000,
+      }),
+    );
+    _mockController.followEvents = [{ event: 'phase', phase: 'generate', message: 'x', sequence: 1 }];
+
+    const { apiRef, store } = renderHarness();
+    await waitFor(() =>
+      expect((apiRef.current!.getMessages() as any[]).some((m) => m.isError && m.content?.includes('in another tab'))).toBe(true),
+    );
+
+    const client = await import('../../services/specDrivenSseClient');
+    expect(vi.mocked(client.followSpecDrivenRun)).not.toHaveBeenCalled();
+    expect((apiRef.current!.getMessages() as any[]).some((m) => m.specDriven)).toBe(false);
+    expect(store.getState().specDriven.runStatus).toBe('idle');
+  });
+
   it('holds ownership of its own run until the run ends', async () => {
     const runId = 'a'.repeat(32);
     const { held, requests } = installFakeLocks();
@@ -452,7 +495,28 @@ describe('useSpecDrivenTrigger — run ownership across tabs', () => {
       name: `besser_spec_driven_run_${runId}`,
       ifAvailable: false,
     });
+    // The project's run lock too: held for the run, released when it ends.
+    expect(requests).toContainEqual({ name: 'besser_spec_driven_project_test-project', ifAvailable: true });
     await waitFor(() => expect(held.size).toBe(0));
+  });
+
+  it('does not start a run while another tab runs one on this project', async () => {
+    // Before: both tabs' runs started from the same base, and whichever ended last became the base.
+    installFakeLocks(['besser_spec_driven_project_test-project']);
+    setSessionKey();
+    _mockController.events = HAPPY_EVENTS;
+    const sseClientModule = await import('../../services/specDrivenSseClient');
+
+    const { apiRef, store } = renderHarness();
+    await act(async () => {
+      await apiRef.current!.handleTrigger(PAYLOAD);
+    });
+
+    expect(vi.mocked(sseClientModule.startSpecDrivenRun)).not.toHaveBeenCalled();
+    const msgs = apiRef.current!.getMessages() as any[];
+    expect(msgs.some((m) => m.isError && m.content?.includes('in another tab'))).toBe(true);
+    // The tab's own run slot is free again.
+    expect(store.getState().specDriven.runStatus).toBe('idle');
   });
 });
 
@@ -486,7 +550,7 @@ describe('useSpecDrivenTrigger — happy path', () => {
 
     const msgs = apiRef.current!.getMessages() as any[];
     // Expected messages: intro, streaming-card-with-events, "✅ complete"
-    expect(msgs.some((m) => m.content?.includes('I will build this for you'))).toBe(true);
+    expect(msgs.some((m) => m.content === 'Generating your application from your specs…')).toBe(true);
     expect(msgs.some((m) => m.content?.includes('✅'))).toBe(true);
     // The card is finished and flagged as awaiting a user-initiated save.
     const card = msgs.find((m) => m.specDriven);
@@ -546,7 +610,7 @@ describe('useSpecDrivenTrigger — BYOK missing flow', () => {
     // "use your own API key" affordance now lives in the pre-run confirmation
     // copy (agent-side), so the run no longer appends a mid-run free-tier note.
     _mockController.events = HAPPY_EVENTS;
-    const configModule = await import('../../services/specDrivenConfig');
+    const configModule = await import('../../../../shared/services/specDrivenConfig');
     vi.mocked(configModule.getSpecDrivenConfig).mockResolvedValue({
       ...configModule.FALLBACK_SMART_GEN_CONFIG,
       free_tier: {
@@ -583,6 +647,113 @@ describe('useSpecDrivenTrigger — BYOK missing flow', () => {
 });
 
 
+describe('useSpecDrivenTrigger — a newest message that states nothing new', () => {
+  const RETRY =
+    "## Assistant's notes (may be inaccurate)\n\nRetry the app.\n\n" +
+    "## The user's original request, verbatim\n\nThis is the authority.\n\nA book catalogue.\n\n" +
+    '## Subsequent user request, verbatim\n\nThis later request takes precedence.\n\ntry again';
+
+  async function start(rememberNewest?: boolean) {
+    setSessionKey();
+    _mockController.events = HAPPY_EVENTS;
+    const { apiRef } = renderHarness();
+    await act(async () => {
+      await apiRef.current!.handleTrigger({ ...PAYLOAD, instructions: RETRY, rememberNewest, planApproved: undefined });
+    });
+    const sseClientModule = await import('../../services/specDrivenSseClient');
+    await waitFor(() => {
+      expect(vi.mocked(sseClientModule.startSpecDrivenRun)).toHaveBeenCalledTimes(1);
+    });
+    return vi.mocked(sseClientModule.startSpecDrivenRun).mock.calls[0][0];
+  }
+
+  it('tells the run, and keeps that message out of the recorded request', async () => {
+    const args = await start(false);
+    expect(args.instructions).toBe(RETRY);
+    expect(args.followupStatesNothingNew).toBe(true);
+    expect(readProjectRunRequest('test-project')).toBe('A book catalogue.');
+  });
+
+  it('without the field, sends and records the request as before', async () => {
+    const args = await start();
+    expect(args.followupStatesNothingNew).not.toBe(true);
+    expect(readProjectRunRequest('test-project')).toContain('try again');
+  });
+});
+
+describe('useSpecDrivenTrigger — whether the run is traced', () => {
+  async function runArgs(recording: boolean) {
+    setSessionKey();
+    _mockController.events = HAPPY_EVENTS;
+    const { apiRef } = renderHarness({ recording });
+    await act(async () => {
+      await apiRef.current!.handleTrigger({ ...PAYLOAD, planApproved: undefined });
+    });
+    const sseClientModule = await import('../../services/specDrivenSseClient');
+    await waitFor(() => {
+      expect(vi.mocked(sseClientModule.startSpecDrivenRun)).toHaveBeenCalledTimes(1);
+    });
+    return vi.mocked(sseClientModule.startSpecDrivenRun).mock.calls[0][0];
+  }
+
+  it('asks for no run trace when the project does not record traces', async () => {
+    const args = await runArgs(false);
+    expect(args.traceabilityEnabled).toBe(false);
+    expect(args.actorName).toBeUndefined();
+  });
+
+  it('asks for the run trace, with its actor, when the project records traces', async () => {
+    const args = await runArgs(true);
+    expect(args.traceabilityEnabled).toBe(true);
+    expect(args.actorName).toBe('Ada');
+  });
+});
+
+describe('useSpecDrivenTrigger — the planned architecture', () => {
+  const RUN = 'a'.repeat(32);
+  const plan = { status: 'planned' as const, components: ['FastAPI backend'], diagramId: 'plan', plannedBy: 'run-1' };
+  const diagram = { id: 'plan', title: 'Planned architecture', model: { nodes: [] }, plannedBy: 'run-1' };
+  const early = { event: 'architecture' as const, plan, diagram };
+  const start = HAPPY_EVENTS[0];
+  const done = HAPPY_EVENTS[HAPPY_EVENTS.length - 1];
+
+  async function run(planning: boolean, events: SpecDrivenEvent[]) {
+    const add = vi.mocked(plannedArchitecture.addPlannedDiagram).mockReset().mockReturnValue(async () => {});
+    setSessionKey();
+    _mockController.events = events;
+    const onRunFinished = vi.fn();
+    const { apiRef } = renderHarness({ planning, onRunFinished });
+    await act(async () => {
+      await apiRef.current!.handleTrigger({ ...PAYLOAD, planApproved: undefined });
+    });
+    await waitFor(() => expect(onRunFinished).toHaveBeenCalledTimes(1));
+    const sseClientModule = await import('../../services/specDrivenSseClient');
+    const card = (apiRef.current!.getMessages() as any[]).find((message) => message.specDriven)!.specDriven;
+    return { args: vi.mocked(sseClientModule.startSpecDrivenRun).mock.calls[0][0], calls: add.mock.calls.map((call) => [...call]), card };
+  }
+
+  it('asks for no plan unless the project does', async () => {
+    const { args, calls, card } = await run(false, HAPPY_EVENTS);
+    expect(args.planArchitecture).toBe(false);
+    expect(calls).toEqual([]);
+    expect('architecture' in card).toBe(false);
+  });
+
+  it('hands the diagram to the project on the early event, and again at the end for an editor that missed it', async () => {
+    const { args, calls, card } = await run(true, [start, early, { ...done, architecture: plan } as SpecDrivenEvent]);
+    expect(args.planArchitecture).toBe(true);
+    expect(calls).toEqual([['test-project', RUN, plan, diagram], ['test-project', RUN, plan]]);
+    expect(card.architecture).toEqual(plan);
+    expect(card.plannedDiagram).toBeUndefined();
+  });
+
+  it('a run that fails after planning keeps the plan and its diagram on the card', async () => {
+    const { calls, card } = await run(true, [start, early, { event: 'error', code: 'UPSTREAM_LLM', message: 'down' }]);
+    expect(calls).toEqual([['test-project', RUN, plan, diagram]]);
+    expect(card).toMatchObject({ status: 'error', architecture: plan, plannedDiagram: diagram });
+  });
+});
+
 describe('useSpecDrivenTrigger — explicit free-model choice', () => {
   const FREE_CONFIG_WITH_FALLBACK = {
     free_tier: {
@@ -596,7 +767,7 @@ describe('useSpecDrivenTrigger — explicit free-model choice', () => {
   };
 
   async function mockConfig() {
-    const configModule = await import('../../services/specDrivenConfig');
+    const configModule = await import('../../../../shared/services/specDrivenConfig');
     vi.mocked(configModule.getSpecDrivenConfig).mockResolvedValue({
       ...configModule.FALLBACK_SMART_GEN_CONFIG,
       ...FREE_CONFIG_WITH_FALLBACK,
@@ -674,7 +845,30 @@ describe('useSpecDrivenTrigger — invalid key error handling', () => {
       expect(store.getState().specDriven.apiKeyInStore).toBe(false);
     });
     // Key was cleared from sessionStorage
-    expect(window.sessionStorage.getItem(sessionStorageSpecDrivenApiKey)).toBeNull();
+    expect(window.sessionStorage.getItem(sessionStorageLlmApiKey)).toBeNull();
+  });
+
+  it('clears the base URL with the key, so no orphan of a rejected local key survives', async () => {
+    window.sessionStorage.setItem(sessionStorageLlmApiKey, 'ollama');
+    window.sessionStorage.setItem(sessionStorageLlmProvider, 'local');
+    window.sessionStorage.setItem(sessionStorageLlmBaseUrl, 'http://localhost:11434/v1');
+    _mockController.events = [
+      { event: 'start', runId: 'a'.repeat(32), provider: 'openai', llmModel: 'qwen2.5-coder:7b', maxCost: 1.0, maxRuntime: 600 },
+      { event: 'error', code: 'INVALID_KEY', message: 'Rejected' },
+    ];
+    globalThis.fetch = vi.fn();
+
+    const { apiRef, store } = renderHarness();
+
+    await act(async () => {
+      await apiRef.current!.handleTrigger(PAYLOAD);
+    });
+
+    await waitFor(() => {
+      expect(store.getState().specDriven.apiKeyInStore).toBe(false);
+    });
+    expect(window.sessionStorage.getItem(sessionStorageLlmApiKey)).toBeNull();
+    expect(window.sessionStorage.getItem(sessionStorageLlmBaseUrl)).toBeNull();
   });
 });
 
@@ -805,8 +999,8 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     // key. The run MUST fire with provider=openai — anything else
     // causes the "OpenAI key hits the Anthropic API, gets 401,
     // orchestrator falls through to Phase 1 FastAPI" bug.
-    window.sessionStorage.setItem(sessionStorageSpecDrivenApiKey, 'sk-proj-openai-TEST');
-    window.sessionStorage.setItem(sessionStorageSpecDrivenProvider, 'openai');
+    window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-proj-openai-TEST');
+    window.sessionStorage.setItem(sessionStorageLlmProvider, 'openai');
 
     _mockController.events = HAPPY_EVENTS;
     globalThis.fetch = vi.fn().mockResolvedValue(
@@ -850,8 +1044,8 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     // return 404 ``model_not_found``. The hook MUST drop the llmModel
     // hint when the provider is overridden so the backend can fall
     // back to ``_DEFAULT_MODELS["openai"] = "gpt-4o"``.
-    window.sessionStorage.setItem(sessionStorageSpecDrivenApiKey, 'sk-proj-openai-TEST');
-    window.sessionStorage.setItem(sessionStorageSpecDrivenProvider, 'openai');
+    window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-proj-openai-TEST');
+    window.sessionStorage.setItem(sessionStorageLlmProvider, 'openai');
 
     _mockController.events = HAPPY_EVENTS;
     globalThis.fetch = vi.fn().mockResolvedValue(
@@ -889,8 +1083,8 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     // Scenario: user saved ``provider=openai, llmModel=o1`` in the
     // dialog. Agent hints ``provider=anthropic, llmModel=claude-sonnet-4-6``.
     // User's choice wins on BOTH fields.
-    window.sessionStorage.setItem(sessionStorageSpecDrivenApiKey, 'sk-proj-openai-TEST');
-    window.sessionStorage.setItem(sessionStorageSpecDrivenProvider, 'openai');
+    window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-proj-openai-TEST');
+    window.sessionStorage.setItem(sessionStorageLlmProvider, 'openai');
     window.sessionStorage.setItem(
       'besser_llm_model',
       'o1',
@@ -933,8 +1127,8 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     // hint is valid — keep it so the user gets the agent's preferred
     // model instead of the backend default (which may be a smaller
     // cheaper model).
-    window.sessionStorage.setItem(sessionStorageSpecDrivenApiKey, 'sk-ant-test-TEST');
-    window.sessionStorage.setItem(sessionStorageSpecDrivenProvider, 'anthropic');
+    window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-ant-test-TEST');
+    window.sessionStorage.setItem(sessionStorageLlmProvider, 'anthropic');
 
     _mockController.events = HAPPY_EVENTS;
     globalThis.fetch = vi.fn().mockResolvedValue(
@@ -1269,6 +1463,9 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     });
     // The AbortError / loop-exit path must not double-report.
     expect(onRunFinished).toHaveBeenCalledTimes(1);
+    const messages = apiRef.current!.getMessages() as any[];
+    expect(messages.filter((m) => m.content.includes('stopped by user'))).toHaveLength(1);
+    expect(messages.find((m) => m.specDriven)?.specDriven).toMatchObject({ status: 'done', stoppedByUser: true });
   });
 
   it('cancels the run SERVER-SIDE (POST /spec-driven/cancel/{runId}) on abort', async () => {
@@ -1715,6 +1912,7 @@ describe('useSpecDrivenTrigger — failsafe honesty', () => {
       // The old copy blamed the cost/runtime cap even when the real cause
       // was a provider outage or crash — that wording must be gone.
       expect(failsafeMsg.content).not.toContain('exceeded the cost/runtime cap');
+      expect(msgs.some((m) => m.content.includes('stopped by user'))).toBe(false);
       // The failsafe aborts the hung run.
       expect(_mockController.abortCalled).toBe(true);
     } finally {

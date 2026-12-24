@@ -2,9 +2,8 @@ Environment Variables
 =====================
 
 The web application has **no runtime configuration**: every variable is baked
-into the JavaScript bundle when the webapp is built. There is therefore no
-committed ``.env`` file in the repository and no configuration endpoint the browser can
-call — changing any of these values requires a rebuild.
+into the JavaScript bundle when the webapp is built. There is no configuration
+endpoint the browser can call — changing any of these values requires a rebuild.
 
 How the values reach the bundle
 -------------------------------
@@ -40,6 +39,10 @@ or in ``packages/webapp/.env`` (git-ignored, not committed):
    DEPLOYMENT_URL=http://localhost:8080
    BACKEND_URL=http://localhost:9000/besser_api
 
+``npm run build:local`` takes these two values from ``packages/webapp/.env.localhost``,
+the only ``.env`` file committed to the repository. A process environment variable
+of the same name wins over it.
+
 Web application (build time)
 ----------------------------
 
@@ -52,7 +55,9 @@ These are exactly the seven names in the ``define`` block.
    GitHub OAuth endpoints — is built from it.
 
    In a **development** build the value is ignored and hardcoded to
-   ``http://localhost:9000/besser_api``. In a production build it must be set
+   ``http://localhost:9000/besser_api``, unless ``VITE_DEV_BACKEND_URL`` is set,
+   in which case a dev build uses that address (the preview of BESSER
+   Bootstrapped sets it). In a production build it must be set
    explicitly; if it is missing the derived endpoint URLs become
    ``undefined/...`` and every backend call fails.
 
@@ -78,6 +83,8 @@ These are exactly the seven names in the ``define`` block.
 
 ``SENTRY_DSN``
    Optional DSN for Sentry browser error reporting. Leave unset to disable.
+   Sentry starts only for users who accept analytics in the cookie banner, and
+   its events carry the error type, HTTP status and stack, never messages.
 
 ``POSTHOG_KEY`` / ``POSTHOG_HOST``
    Optional PostHog product analytics. Leave unset to disable.
@@ -98,9 +105,15 @@ It reads only two variables at runtime:
    ``build/webapp/*.js`` on start-up, and tags the Sentry environment.
 
 ``SENTRY_DSN``
-   Optional DSN for server-side error reporting.
+   Optional DSN for server-side error reporting. Its origin also goes into the
+   Content-Security-Policy, so set the same DSN here as for the webapp build.
 
 The listening port is hardcoded to ``8080`` in ``packages/server/src/main/server.ts``.
+
+The server also sends the security headers (Content-Security-Policy, HSTS, ``X-Frame-Options``), from
+``packages/server/src/main/security-headers.ts``. Its webpack bundle bakes in ``BACKEND_URL``, ``UML_BOT_WS_URL``
+and ``POSTHOG_HOST`` (from the environment, then ``packages/webapp/.env``), so the policy allows what the webapp was
+built with. ``localhost`` ports are allowed only when none of these URLs is known to be remote.
 
 .. note::
    Earlier versions of this page documented ``APOLLON_REDIS_URL``,
@@ -148,9 +161,16 @@ performed by the **BESSER Python backend**:
    backend's ``/github/auth/callback`` route.
 #. The backend exchanges the code for an access token using
    ``GITHUB_CLIENT_SECRET``, stores the token server-side, and redirects the
-   browser back to ``<DEPLOYMENT_URL>?github_session=<id>&username=<login>``.
-#. The webapp keeps only that opaque session id (in ``sessionStorage``); the
-   access token never reaches the browser.
+   browser back to ``<DEPLOYMENT_URL>#github_code=<code>``, a code that works
+   once and for two minutes.
+#. The tab that started the sign-in exchanges the code for a session id at
+   ``<BACKEND_URL>/github/auth/session``; no other tab or browser can.
+   Sign-in uses the browser's Web Crypto, which browsers offer only on pages
+   served over https or on ``localhost``: on any other plain http address the
+   editor says so instead of opening GitHub.
+#. The webapp keeps only that opaque session id (in ``localStorage``, shared by
+   every tab until the backend's 24-hour session ends); the access token never
+   reaches the browser.
 
 The variables below therefore belong to the **backend's** environment, not this
 repository's build:

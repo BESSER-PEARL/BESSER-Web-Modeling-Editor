@@ -60,7 +60,8 @@ fields the generator will put in the source code.
 Connect books to authors
 ------------------------
 
-1. Select ``Book`` and drag from a connection point to ``Author``.
+1. Drag from the edge of ``Book`` to ``Author``. With a mouse, you can also drag
+   from one of the **+** signs that ``Book`` shows.
 2. Double-click the line to open its properties.
 3. Choose **Association** and name it ``written_by``.
 4. Set the end at ``Book`` to ``*`` and the end at ``Author`` to ``1``.
@@ -80,8 +81,9 @@ you how many authors one book has.
 Check the model
 ---------------
 
-Click **Quality Check** in the top bar. Resolve any errors before continuing.
-For example, give two classes different names if the check reports a duplicate.
+Open **Quality Check** in the top bar and choose **Syntactic check**. Resolve
+any errors before continuing. For example, give two classes different names if
+the check reports a duplicate.
 
 Download code
 -------------
@@ -103,8 +105,8 @@ GUI model. :doc:`../user-guide/generate-code` explains the options.
 Save a project copy
 -------------------
 
-Use **File > Export Project**, include the class diagram, and choose
-**Export as JSON**. Keep this file so you can import the project in another
+Use **File > Export Project** and choose **Export as JSON**: every diagram of
+the project is ticked. Keep this file so you can import the project in another
 browser or after clearing site data.
 
 .. figure:: ../images/wme/v8/export-project.png

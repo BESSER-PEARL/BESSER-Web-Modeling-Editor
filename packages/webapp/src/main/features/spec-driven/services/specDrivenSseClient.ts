@@ -8,13 +8,16 @@
 
 import {
   SMART_GEN_ENDPOINT,
-  specDrivenRunEventsJsonUrl,
+  resumeSpecDrivenUrl,
   specDrivenRunEventsUrl,
 } from '../../../shared/constants/constant';
+import { getSpecDrivenRunEventsPage } from '../../../shared/api/specDriven';
+import { runPrincipalHeaders, runPrincipalHeadersMinting } from '../../../shared/api/runPrincipal';
 import {
   SseHttpError,
+  type StreamSseOptions,
   streamSse,
-} from '../../../shared/services/sse/sseClient';
+} from '../../../shared/api/sseClient';
 
 /**
  * Liveness bound for the run stream. The backend's cost emitter puts a
@@ -80,6 +83,8 @@ import {
   getOrCreateAssistantSessionId,
   getPilotParticipant,
 } from '../../../shared/services/telemetry/pilotTelemetry';
+import type { RequirementKind } from '../../../shared/types/traceability';
+import { track } from '../../../shared/services/analytics/events';
 import type {
   SpecDrivenEvent,
   SpecDrivenMode,
@@ -87,14 +92,33 @@ import type {
   SpecDrivenProvider,
 } from '../types';
 
+/**
+ * A requirement the modeling assistant extracted from the user's request, as the run's requirements
+ * ledger judges it. Mirrors `RequirementInput` in the backend's `backend/models/spec_driven.py`; `id` is
+ * the requirement's artifact id in the project trace.
+ */
+export interface RequirementInput {
+  id: string;
+  text: string;
+  kind: RequirementKind;
+}
+
 export interface StartSpecDrivenRunParams {
   /** The full BesserProject payload (same shape as /generate-output-from-project). */
   project: unknown;
   instructions: string;
+  /** The assistant's requirements: the run judges these instead of extracting its own. */
+  requirements?: RequirementInput[];
+  /** Who ran it, for the run's trace (the project owner, as for the traced generation endpoints). Sent only when the project records traces. */
+  actorName?: string;
+  /** Whether the project records traces: the backend builds the run's trace only when it is true. */
+  traceabilityEnabled?: boolean;
+  /** Whether the run plans the architecture first and hands it over as a Component diagram. */
+  planArchitecture?: boolean;
   provider: SpecDrivenProvider;
   apiKey: string;
   llmModel?: string;
-  /** OpenAI-compatible base URL for the 'pia'/'local' providers. */
+  /** The user's OpenAI-compatible base URL for the 'local' provider. */
   baseUrl?: string;
   /**
    * Demo-link secret (`?demo=<token>`), sent only with provider 'sponsored'.
@@ -115,8 +139,16 @@ export interface StartSpecDrivenRunParams {
   targetGeneratorOverride?: string;
   /** Explicit approved-plan choice to bypass the deterministic Phase-1 generator. */
   skipDeterministicGenerator?: boolean;
+  /** The assistant judged that the newest message of `instructions` states nothing new (a retry, a fix). */
+  followupStatesNothingNew?: boolean;
   /** Called as soon as the backend accepts the run, before body event #1. */
   onRunAccepted?: (runId: string) => void;
+  /**
+   * Resume this interrupted run instead of starting one: the same request goes
+   * to `/spec-driven/resume/<id>`, which refuses it unless the instructions and
+   * the model's classes match the run's checkpoint.
+   */
+  resumeRunId?: string;
 }
 
 export interface SpecDrivenRunHandle {
@@ -300,10 +332,7 @@ async function* pollSpecDrivenRun(
       status?: string;
     };
     try {
-      const response = await fetch(
-        specDrivenRunEventsJsonUrl(runId, cursor),
-        { signal: requestController.signal, headers: { Accept: 'application/json' } },
-      );
+      const response = await getSpecDrivenRunEventsPage(runId, cursor, requestController.signal);
       if (!response.ok) {
         let text = '';
         try {
@@ -461,6 +490,11 @@ async function* withDurableReconnect(
 
     const delayMs = RECONNECT_BACKOFF_MS[reconnectAttempts] ?? 60_000;
     reconnectAttempts += 1;
+    track('spec_stream_reconnecting', {
+      attempt: reconnectAttempts,
+      stream_failures: streamFailures,
+      polling: usePolling,
+    });
     // A wake signal means the network just changed under us — retry now and
     // restore the budget rather than counting this against it.
     const wokeEarly = await waitForReconnect(delayMs, signal);
@@ -473,11 +507,29 @@ async function* withDurableReconnect(
           {
             method: 'GET',
             signal,
+            headers: runPrincipalHeaders(),
             stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
             responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
           },
         );
   }
+}
+
+/**
+ * `streamSse` for generate and resume, with the tab's run principal. The
+ * request goes at once when the tab holds one, else after minting it.
+ */
+function streamWithRunPrincipal(
+  url: string,
+  body: unknown,
+  options: StreamSseOptions,
+): AsyncGenerator<SpecDrivenEvent, void, void> {
+  const held = runPrincipalHeaders();
+  if (held) return streamSse<SpecDrivenEvent>(url, body, { ...options, headers: { ...options.headers, ...held } });
+  return (async function* () {
+    const minted = await runPrincipalHeadersMinting();
+    yield* streamSse<SpecDrivenEvent>(url, body, { ...options, headers: { ...options.headers, ...minted } });
+  })();
 }
 
 /** Attach to a run that survived a page reload or component restart. */
@@ -493,6 +545,7 @@ export function followSpecDrivenRun(
     {
       method: 'GET',
       signal: controller.signal,
+      headers: runPrincipalHeaders(),
       stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
       responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
     },
@@ -521,10 +574,10 @@ export function startSpecDrivenRun(
   const controller = new AbortController();
   const acceptedCursor: { runId?: string } = {};
 
-  // 'pia' / 'local' are OpenAI-compatible endpoints: send them to the backend
-  // as provider='openai' + base_url so the server builds an OpenAI client
-  // pointed at the gateway / local server.
-  const usesBaseUrl = params.provider === 'pia' || params.provider === 'local';
+  // 'local' is the user's OpenAI-compatible server: sent as provider='openai'
+  // + base_url. 'pia' travels as itself; the server resolves its endpoint
+  // from its model catalog.
+  const usesBaseUrl = params.provider === 'local';
   const wireProvider = usesBaseUrl ? 'openai' : params.provider;
 
   // Both server-paid tiers ('free' keyless, 'sponsored' demo) MUST NOT carry
@@ -538,6 +591,11 @@ export function startSpecDrivenRun(
     instructions: params.instructions,
     provider: wireProvider,
   };
+  if (params.requirements?.length) body.requirements = params.requirements;
+  // The backend caps the name at 200 characters.
+  if (params.actorName?.trim()) body.actorName = params.actorName.trim().slice(0, 200);
+  body.traceabilityEnabled = params.traceabilityEnabled === true;
+  if (params.planArchitecture === true) body.planArchitecture = true;
   if (!isServerPaid) body.api_key = params.apiKey;
   if (!isServerPaid && usesBaseUrl && params.baseUrl) body.base_url = params.baseUrl;
   // The demo secret travels with the tier it unlocks, and nowhere else.
@@ -566,6 +624,8 @@ export function startSpecDrivenRun(
   if (params.skipDeterministicGenerator === true) {
     body.skip_deterministic_generator = true;
   }
+  // Servers that predate the field ignore it.
+  if (params.followupStatesNothingNew === true) body.followup_states_nothing_new = true;
   // Research telemetry: tag the run with the `?pilot=` label + the per-tab
   // session id so the backend can attach its run summary to the same
   // telemetry session as the chat events. Absent for regular sessions.
@@ -581,7 +641,7 @@ export function startSpecDrivenRun(
   const idempotencyKey = newIdempotencyKey();
 
   const attempt = () =>
-    streamSse<SpecDrivenEvent>(SMART_GEN_ENDPOINT, body, {
+    streamWithRunPrincipal(params.resumeRunId ? resumeSpecDrivenUrl(params.resumeRunId) : SMART_GEN_ENDPOINT, body, {
       signal: controller.signal,
       headers: { 'Idempotency-Key': idempotencyKey },
       onResponse: (response) => {

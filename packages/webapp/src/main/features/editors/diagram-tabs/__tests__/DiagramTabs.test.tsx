@@ -3,12 +3,18 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { UMLDiagramType } from '@besser/wme';
 import { DiagramTabs } from '../DiagramTabs';
+import { BesserEditorContext } from '../../uml/besser-editor-context';
 import { MAX_DIAGRAMS_PER_TYPE, ProjectDiagram, SupportedDiagramType } from '../../../../shared/types/project';
 import { createDefaultProject } from '../../../../shared/types/project';
+import { streamSse } from '../../../../shared/api/sseClient';
+import type { SemanticSearchEvent } from '../../../../shared/api/validation';
 
 // ── Mocks ────────────────────────────────────────────────────────────────
 
-const mockDispatch = vi.fn(() => Promise.resolve());
+/** A dispatched thunk's result: awaitable, with RTK's `unwrap`. */
+const thunkResult = (outcome: Promise<unknown> = Promise.resolve()) =>
+  Object.assign(Promise.resolve(), { unwrap: () => outcome });
+const mockDispatch = vi.fn((_action?: unknown) => thunkResult());
 
 const NO_DIAGRAMS: ProjectDiagram[] = [];
 
@@ -22,6 +28,7 @@ vi.mock('../../../../app/store/workspaceSlice', () => ({
   removeDiagramThunk: vi.fn((payload: any) => ({ type: 'removeDiagram', payload })),
   renameDiagramThunk: vi.fn((payload: any) => ({ type: 'renameDiagram', payload })),
   switchDiagramIndexThunk: vi.fn((payload: any) => ({ type: 'switchDiagramIndex', payload })),
+  updateDiagramModelThunk: vi.fn((payload: any) => ({ type: 'updateDiagramModel', payload })),
   updateDiagramReferencesThunk: vi.fn((payload: any) => ({ type: 'updateRefs', payload })),
   bumpEditorRevision: vi.fn(() => ({ type: 'bumpRevision' })),
   selectActiveDiagramIndex: (state: any) => state.workspace.activeDiagramIndex,
@@ -46,11 +53,21 @@ vi.mock('react-toastify', () => ({
     success: vi.fn(),
     warning: vi.fn(),
     error: vi.fn(),
+    info: vi.fn(),
+    loading: vi.fn(() => 'toast-id'),
+    update: vi.fn(),
+    dismiss: vi.fn(),
   },
 }));
 
+vi.mock('../../../../shared/api/sseClient', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../shared/api/sseClient')>();
+  return { ...actual, streamSse: vi.fn() };
+});
+
+const mockCaptureEvent = vi.hoisted(() => vi.fn());
 vi.mock('../../../../shared/services/analytics/lazy-analytics', () => ({
-  getPostHog: () => null,
+  captureEvent: mockCaptureEvent,
 }));
 
 const mockGlobalConfirm = vi.fn((_options: unknown) => Promise.resolve(true));
@@ -65,14 +82,15 @@ const makeDiagram = (id: string, title: string): ProjectDiagram => ({
   title,
   lastUpdate: new Date().toISOString(),
   model: {
-    version: '3.0.0' as const,
+    version: '4.0.0' as const,
+    id,
+    title,
     type: UMLDiagramType.ClassDiagram,
-    size: { width: 1400, height: 740 },
-    elements: {},
-    relationships: {},
+    nodes: [],
+    edges: [],
     interactive: { elements: {}, relationships: {} },
     assessments: {},
-  },
+  } as any,
 });
 
 let mockState: any;
@@ -215,6 +233,44 @@ describe('DiagramTabs', () => {
     expect(screen.queryByLabelText('Add new diagram')).not.toBeInTheDocument();
   });
 
+  it('tracks diagram_created only once the new diagram exists', async () => {
+    setMockState({ diagrams: [makeDiagram('d1', 'Diagram 1')] });
+    render(<DiagramTabs />);
+    fireEvent.click(screen.getByLabelText('Add a new diagram tab'));
+
+    await waitFor(() =>
+      expect(mockCaptureEvent).toHaveBeenCalledWith('diagram_created', { type: 'ClassDiagram' }),
+    );
+    expect(mockCaptureEvent).not.toHaveBeenCalledWith('diagram_create_failed', expect.anything());
+  });
+
+  it('tracks diagram_create_failed, not diagram_created, when adding fails', async () => {
+    setMockState({ diagrams: [makeDiagram('d1', 'Diagram 1')] });
+    mockDispatch.mockImplementationOnce(() => thunkResult(Promise.reject(new Error('storage full'))));
+    render(<DiagramTabs />);
+    fireEvent.click(screen.getByLabelText('Add a new diagram tab'));
+
+    await waitFor(() =>
+      expect(mockCaptureEvent).toHaveBeenCalledWith(
+        'diagram_create_failed',
+        expect.objectContaining({ type: 'ClassDiagram', reason: 'exception', error_type: 'Error' }),
+      ),
+    );
+    expect(mockCaptureEvent).not.toHaveBeenCalledWith('diagram_created', expect.anything());
+  });
+
+  it('tracks diagram_deleted with the remaining count, never the title', async () => {
+    setMockState({ diagrams: [makeDiagram('d1', 'First'), makeDiagram('d2', 'Secret title')] });
+    mockGlobalConfirm.mockResolvedValueOnce(true);
+    render(<DiagramTabs />);
+    fireEvent.click(screen.getAllByTitle('Delete diagram')[1]);
+
+    await waitFor(() =>
+      expect(mockCaptureEvent).toHaveBeenCalledWith('diagram_deleted', { type: 'ClassDiagram', remaining: 1 }),
+    );
+    expect(JSON.stringify(mockCaptureEvent.mock.calls)).not.toContain('Secret title');
+  });
+
   it('shows close button for diagrams when more than one exists', () => {
     setMockState({
       diagrams: [
@@ -352,14 +408,15 @@ describe('DiagramTabs', () => {
       title: 'Class Diagram 2',
       lastUpdate: new Date().toISOString(),
       model: {
-        version: '3.0.0' as const,
+        version: '4.0.0' as const,
+        id: 'cd2',
+        title: 'Class Diagram 2',
         type: UMLDiagramType.ClassDiagram,
-        size: { width: 1400, height: 740 },
-        elements: {},
-        relationships: {},
+        nodes: [],
+        edges: [],
         interactive: { elements: {}, relationships: {} },
         assessments: {},
-      },
+      } as any,
     });
 
     setMockState({
@@ -493,6 +550,26 @@ describe('DiagramTabs', () => {
     });
   });
 
+  // Live report: with no stored reference the tab bar fell back to
+  // classDiagrams[0], while getReferencedDiagram (validation, generation)
+  // used the active class diagram, so the two disagreed.
+  it('falls back to the active class diagram, like getReferencedDiagram, when no reference is stored', async () => {
+    const { diagramBridge } = await import('@besser/wme');
+    const { getReferencedDiagram } = await import('../../../../shared/types/project');
+    const project = createDefaultProject('Test', '', 'owner');
+    project.diagrams.ClassDiagram = [makeDiagram('cd1', 'Classes A'), makeDiagram('cd2', 'Classes B')];
+    project.currentDiagramIndices.ClassDiagram = 1;
+    const od = makeDiagram('od1', 'Object Diagram');
+    setMockState({ diagrams: [od], activeDiagramType: 'ObjectDiagram', project });
+
+    render(<DiagramTabs />);
+
+    expect(getReferencedDiagram(project, od, 'ClassDiagram')?.id).toBe('cd2');
+    await waitFor(() =>
+      expect(diagramBridge.setClassDiagramData).toHaveBeenLastCalledWith(project.diagrams.ClassDiagram[1].model),
+    );
+  });
+
   it('announces a broken class-diagram reference to assistive technology', () => {
     const project = createDefaultProject('Test', '', 'owner');
     const od = { ...makeDiagram('od1', 'Object Diagram'), references: { ClassDiagram: 'deleted-id' } };
@@ -503,5 +580,229 @@ describe('DiagramTabs', () => {
     expect(
       screen.getByRole('img', { name: 'The referenced diagram was deleted. Please select a new one.' }),
     ).toBeInTheDocument();
+  });
+});
+
+// ── Semantic generation ──────────────────────────────────────────────────
+
+const node = (id: string, type: string, name: string) => ({
+  id,
+  type,
+  position: { x: 0, y: 0 },
+  width: 160,
+  height: 70,
+  measured: { width: 160, height: 70 },
+  data: { name, attributes: [], methods: [] },
+});
+
+const umlModel = (type: UMLDiagramType, nodes: ReturnType<typeof node>[] = []) => ({
+  version: '4.0.0' as const,
+  id: `${type}-model`,
+  title: '',
+  type,
+  nodes,
+  edges: [],
+  assessments: {},
+});
+
+const generatedObjectDiagram = umlModel(UMLDiagramType.ObjectDiagram, [node('o1', 'objectName', 'book_0')]);
+const nodeIds = (model: unknown) => (model as { nodes: { id: string }[] }).nodes.map((n) => n.id);
+
+const instanceFound: SemanticSearchEvent = {
+  done: true,
+  isValid: true,
+  message: 'Instance found within 5 objects per class.',
+  object_model: generatedObjectDiagram,
+};
+
+describe('semantic generation', () => {
+  let releaseSearch: (event: SemanticSearchEvent) => void;
+  let editor: { model: unknown; nextRender: Promise<void>; applyModel: (model: unknown) => void };
+
+  /**
+   * Makes the object diagram `id` active, referencing a class diagram with one class: the project's first,
+   * or `classRef`, a second class diagram of the project (as the picker leaves the store).
+   */
+  const activateObjectDiagram = (id: string, classRef?: string) => {
+    const project = createDefaultProject('Test', '', 'owner');
+    project.diagrams.ClassDiagram[0].model = umlModel(UMLDiagramType.ClassDiagram, [node('c1', 'class', 'Book')]) as any;
+    const objectDiagram = makeDiagram(id, 'Object Diagram');
+    if (classRef) {
+      project.diagrams.ClassDiagram.push(makeDiagram(classRef, 'Class Diagram 2'));
+      objectDiagram.references = { ClassDiagram: classRef };
+    }
+    setMockState({ diagrams: [objectDiagram], activeDiagramType: 'ObjectDiagram', project });
+  };
+
+  const tabs = () => (
+    <BesserEditorContext.Provider value={{ editor: editor as any, setEditor: vi.fn() }}>
+      <DiagramTabs />
+    </BesserEditorContext.Provider>
+  );
+
+  const clickSemanticGeneration = () => fireEvent.click(screen.getByText('Semantic generation'));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    editor = {
+      model: umlModel(UMLDiagramType.ObjectDiagram),
+      nextRender: Promise.resolve(),
+      applyModel(model) {
+        this.model = model;
+      },
+    };
+    // The search runs until the test releases its last event
+    vi.mocked(streamSse).mockImplementation(
+      () =>
+        (async function* () {
+          yield await new Promise<SemanticSearchEvent>((resolve) => {
+            releaseSearch = resolve;
+          });
+        })() as AsyncGenerator<never, void, void>,
+    );
+    activateObjectDiagram('od1');
+  });
+
+  it('asks to confirm before replacing a non-empty object diagram', async () => {
+    const { updateDiagramModelThunk } = await import('../../../../app/store/workspaceSlice');
+    const objects = umlModel(UMLDiagramType.ObjectDiagram, [node('o9', 'objectName', 'mine')]);
+    editor.model = objects;
+    mockGlobalConfirm.mockResolvedValueOnce(false);
+    render(tabs());
+
+    clickSemanticGeneration();
+    await waitFor(() => expect(mockGlobalConfirm).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(streamSse).not.toHaveBeenCalled();
+    expect(updateDiagramModelThunk).not.toHaveBeenCalled();
+    expect(editor.model).toBe(objects);
+  });
+
+  it('replaces the object diagram with the generated one', async () => {
+    const { updateDiagramModelThunk } = await import('../../../../app/store/workspaceSlice');
+    render(tabs());
+
+    clickSemanticGeneration();
+    await waitFor(() => expect(streamSse).toHaveBeenCalled());
+    releaseSearch(instanceFound);
+
+    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
+    expect(updateDiagramModelThunk).toHaveBeenCalledWith({ model: expect.objectContaining({ nodes: [expect.objectContaining({ id: 'o1' })] }) });
+  });
+
+  it('lifts an object model a v3 backend sends', async () => {
+    render(tabs());
+
+    clickSemanticGeneration();
+    await waitFor(() => expect(streamSse).toHaveBeenCalled());
+    releaseSearch({
+      ...instanceFound,
+      object_model: {
+        version: '3.0.0',
+        type: UMLDiagramType.ObjectDiagram,
+        size: { width: 1400, height: 740 },
+        elements: { o1: { id: 'o1', type: 'ObjectName', name: 'book_0', owner: null, bounds: { x: 0, y: 0, width: 160, height: 70 }, attributes: [], methods: [] } },
+        relationships: {},
+        interactive: { elements: {}, relationships: {} },
+        assessments: {},
+      },
+    });
+
+    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
+  });
+
+  it('reports a generation to analytics, with counts only', async () => {
+    render(tabs());
+
+    clickSemanticGeneration();
+    await waitFor(() => expect(streamSse).toHaveBeenCalled());
+    releaseSearch(instanceFound);
+
+    await waitFor(() =>
+      expect(mockCaptureEvent).toHaveBeenCalledWith('object_diagram_generated_from_constraints', {
+        elements: 1,
+        relationships: 0,
+      }),
+    );
+  });
+
+  it('discards the result when the user leaves the diagram during the search', async () => {
+    const { updateDiagramModelThunk } = await import('../../../../app/store/workspaceSlice');
+    const { toast } = await import('react-toastify');
+    const { rerender } = render(tabs());
+
+    clickSemanticGeneration();
+    await waitFor(() => expect(streamSse).toHaveBeenCalled());
+    activateObjectDiagram('od2');
+    rerender(tabs());
+    releaseSearch(instanceFound);
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('Semantic generation stopped: you switched diagrams.'),
+    );
+    expect(updateDiagramModelThunk).not.toHaveBeenCalled();
+    expect(editor.model).toEqual(umlModel(UMLDiagramType.ObjectDiagram));
+  });
+
+  it('discards the result when the user picks another class diagram during the search', async () => {
+    const { updateDiagramModelThunk } = await import('../../../../app/store/workspaceSlice');
+    const { toast } = await import('react-toastify');
+    const { rerender } = render(tabs());
+
+    clickSemanticGeneration();
+    await waitFor(() => expect(streamSse).toHaveBeenCalled());
+    activateObjectDiagram('od1', 'cd2');
+    rerender(tabs());
+    releaseSearch(instanceFound);
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('Semantic generation stopped: you switched diagrams.'),
+    );
+    expect(updateDiagramModelThunk).not.toHaveBeenCalled();
+    expect(editor.model).toEqual(umlModel(UMLDiagramType.ObjectDiagram));
+  });
+
+  it('ignores a second click while a search runs', async () => {
+    const { toast } = await import('react-toastify');
+    render(tabs());
+
+    clickSemanticGeneration();
+    await waitFor(() => expect(streamSse).toHaveBeenCalled());
+    clickSemanticGeneration();
+
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('A semantic check is already running.'));
+    expect(streamSse).toHaveBeenCalledTimes(1);
+    releaseSearch(instanceFound);
+    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
+  });
+});
+
+// develop counted only concrete `Class` elements; v4 keeps every classifier kind on a `class` node.
+describe('generating objects from classes', () => {
+  it('warns instead of generating when the class diagram has no concrete class', async () => {
+    vi.clearAllMocks();
+    const { updateDiagramModelThunk } = await import('../../../../app/store/workspaceSlice');
+    const { toast } = await import('react-toastify');
+    const project = createDefaultProject('Test', '', 'owner');
+    project.diagrams.ClassDiagram[0].model = umlModel(UMLDiagramType.ClassDiagram, [
+      { ...node('e1', 'class', 'Status'), data: { name: 'Status', stereotype: 'Enumeration', attributes: [], methods: [] } as any },
+      { ...node('a1', 'class', 'Shape'), data: { name: 'Shape', stereotype: 'Abstract', attributes: [], methods: [] } as any },
+    ]) as any;
+    setMockState({ diagrams: [makeDiagram('od1', 'Object Diagram')], activeDiagramType: 'ObjectDiagram', project });
+    const editor = { model: umlModel(UMLDiagramType.ObjectDiagram), nextRender: Promise.resolve(), applyModel: vi.fn() };
+    render(
+      <BesserEditorContext.Provider value={{ editor: editor as any, setEditor: vi.fn() }}>
+        <DiagramTabs />
+      </BesserEditorContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByText('Generate'));
+
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith('The referenced Class Diagram has no classes to instantiate.'),
+    );
+    expect(updateDiagramModelThunk).not.toHaveBeenCalled();
+    expect(editor.applyModel).not.toHaveBeenCalled();
   });
 });

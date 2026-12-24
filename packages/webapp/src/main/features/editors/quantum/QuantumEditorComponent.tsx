@@ -44,7 +44,7 @@ export function QuantumEditorComponent(): JSX.Element {
     const { currentProject, currentDiagram } = useProject();
     
     // Persistence
-    const { saveStatus, saveCircuit, loadCircuit } = useCircuitPersistence(currentProject);
+    const { saveStatus, saveCircuit, loadCircuit, loadExternalChange } = useCircuitPersistence(currentProject);
 
     // Load initial circuit - reload when project changes
     const initialCircuit = useMemo(() => {
@@ -55,6 +55,7 @@ export function QuantumEditorComponent(): JSX.Element {
     const {
         state: circuit,
         setState: setCircuit,
+        reset: resetCircuit,
         undo,
         redo,
         canUndo,
@@ -67,11 +68,10 @@ export function QuantumEditorComponent(): JSX.Element {
         // Check if currentDiagram contains quantum circuit data that differs from current state
         const model = currentDiagram?.model;
         if (model && 'cols' in model && Array.isArray((model as any).cols)) {
-            // This is quantum circuit data - reload from storage
-            const newCircuit = loadCircuit();
-            // Only update if it's actually different (avoid infinite loops)
-            if (JSON.stringify(newCircuit) !== JSON.stringify(circuit)) {
-                setCircuit(newCircuit);
+            // The editor's own saves come back here too: they are no change and must not touch the undo history.
+            const externalCircuit = loadExternalChange();
+            if (externalCircuit) {
+                resetCircuit(externalCircuit);
             }
         }
     }, [currentDiagram]); // Only react to currentDiagram changes
@@ -265,6 +265,8 @@ export function QuantumEditorComponent(): JSX.Element {
         setCircuit((prev) => ({
             ...prev,
             qubitCount: prev.qubitCount + 1,
+            // A gate is placed on a cell that is null, so the new wire needs its cells.
+            columns: prev.columns.map((column) => ({ ...column, gates: [...column.gates, null] })),
             initialStates: [...(prev.initialStates || Array(prev.qubitCount).fill('|0⟩')), '|0⟩'],
         }));
     }, [setCircuit]);

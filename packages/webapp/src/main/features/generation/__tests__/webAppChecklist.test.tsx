@@ -1,0 +1,204 @@
+/**
+ * Web Application from the Generate menu with classes but no screens, the obvious order for a new user: the dialog
+ * said the empty GUI "will be skipped" and offered Generate, which then only failed with "GUI diagram is empty".
+ */
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { toast } from 'react-toastify';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createDefaultProject, getActiveDiagram, type BesserProject } from '../../../shared/types/project';
+import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
+import { generateFromProject } from '../../../shared/api/generation';
+import { GeneratorConfigDialogs } from '../dialogs/GeneratorConfigDialogs';
+import { useGeneratorExecution } from '../useGeneratorExecution';
+
+const project = vi.hoisted(() => ({ current: null as unknown }));
+const dispatch = vi.hoisted(() => vi.fn(() => ({ unwrap: () => Promise.resolve() })));
+const switchDiagramType = vi.hoisted(() => vi.fn());
+
+vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn(), warn: vi.fn() } }));
+vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => dispatch, useAppSelector: vi.fn() }));
+vi.mock('../../../app/store/workspaceSlice', () => ({ switchDiagramTypeThunk: switchDiagramType }));
+vi.mock('../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: project.current }) }));
+vi.mock('../hooks/useDeployLocally', () => ({ useDeployLocally: () => vi.fn() }));
+vi.mock('../../../shared/services/file-download/useFileDownload', () => ({ useFileDownload: () => vi.fn() }));
+vi.mock('../../../shared/services/githubStarPrompt', () => ({ promptForGitHubStarOnce: vi.fn() }));
+vi.mock('../../../shared/services/validation/validateDiagram', () => ({
+  validateDiagram: vi.fn().mockResolvedValue({ isValid: true, errors: [], warnings: [] }),
+}));
+vi.mock('../../../shared/api/generation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../shared/api/generation')>()),
+  generateFromProject: vi.fn(),
+}));
+
+const node = (id: string, name: string, stereotype: string | null = null) => ({
+  id, type: 'class', position: { x: 0, y: 0 }, width: 160, height: 100, data: { name, stereotype, attributes: [], methods: [] },
+});
+const classModel = (nodes: unknown[]) => ({ version: '4.0.0', id: 'cd', title: 'Class Diagram', type: 'ClassDiagram', nodes, edges: [], assessments: {} });
+const guiModel = (components: unknown[]) => ({ pages: [{ id: 'p', name: 'Home', frames: [{ component: { type: 'wrapper', components } }] }], styles: [] });
+
+function openDialog({ nodes = [] as unknown[], components = [] as unknown[] } = {}): BesserProject {
+  const created = createDefaultProject('Shop', '', 'Ada');
+  created.settings = { ...created.settings, traceabilityEnabled: false };
+  created.diagrams.ClassDiagram[0].model = classModel(nodes) as never;
+  created.diagrams.GUINoCodeDiagram[0].model = guiModel(components) as never;
+  ProjectStorageRepository.saveProject(created);
+  project.current = created;
+
+  const Harness = () => {
+    const { configState, isGenerating } = useGeneratorExecution(undefined);
+    return (
+      <>
+        <button onClick={() => configState.setConfigDialog('web_app_checklist')}>open</button>
+        <GeneratorConfigDialogs {...configState} isGenerating={isGenerating} isLocalEnvironment={false} />
+      </>
+    );
+  };
+  render(<MemoryRouter><Harness /></MemoryRouter>);
+  fireEvent.click(screen.getByText('open'));
+  return created;
+}
+
+/** Stands in for the mounted GUI editor: stores one page with content, as its auto-generation does. */
+const autoGenerate = vi.fn((stored: BesserProject) => {
+  ProjectStorageRepository.updateDiagram(stored.id, 'GUINoCodeDiagram', {
+    ...getActiveDiagram(stored, 'GUINoCodeDiagram')!, model: guiModel([{ tagName: 'nav' }]) as never,
+  });
+  window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui-done', { detail: { ok: true } }));
+});
+/** What the page editor was asked for. */
+let requested: unknown[] = [];
+const onAutoGenerate = (event: Event) => {
+  requested.push((event as CustomEvent).detail);
+  autoGenerate(project.current as BesserProject);
+};
+const onFlush = () => window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation-done', { detail: { ok: true } }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  requested = [];
+  vi.mocked(generateFromProject).mockResolvedValue({ blob: new Blob(['zip']), headers: new Headers() } as never);
+  (window as any).__WME_GUI_EDITOR_READY__ = true;
+  window.addEventListener('wme:assistant-auto-generate-gui', onAutoGenerate);
+  window.addEventListener('wme:flush-gui-for-generation', onFlush);
+});
+afterEach(() => {
+  cleanup();
+  window.removeEventListener('wme:assistant-auto-generate-gui', onAutoGenerate);
+  window.removeEventListener('wme:flush-gui-for-generation', onFlush);
+  delete (window as any).__WME_GUI_EDITOR_READY__;
+});
+
+describe('Web Application checklist', () => {
+  it('creates the screens from the classes, then generates', async () => {
+    openDialog({ nodes: [node('c1', 'Cake')] });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).not.toHaveTextContent('will be skipped');
+    expect(dialog).toHaveTextContent('One page per class will be created');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create screens and generate' }));
+
+    await waitFor(() => expect(generateFromProject).toHaveBeenCalledTimes(1));
+    expect(autoGenerate).toHaveBeenCalledTimes(1);
+    expect(switchDiagramType).toHaveBeenCalledWith({ diagramType: 'GUINoCodeDiagram' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('waits for the screens of a large model, which take longer than half a minute', async () => {
+    vi.useFakeTimers();
+    try {
+      const created = openDialog({ nodes: [node('c1', 'Cake')] });
+      autoGenerate.mockImplementationOnce(() => { setTimeout(() => autoGenerate(created), 90_000); });
+      fireEvent.click(screen.getByRole('button', { name: 'Create screens and generate' }));
+
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Generating…' })).toBeDisabled();
+
+      await act(() => vi.advanceTimersByTimeAsync(31_000));
+      expect(generateFromProject).toHaveBeenCalledTimes(1);
+      expect(toast.error).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not replace a page that got content after the dialog was opened', async () => {
+    const created = openDialog({ nodes: [node('c1', 'Cake')] });
+    ProjectStorageRepository.updateDiagram(created.id, 'GUINoCodeDiagram', {
+      ...created.diagrams.GUINoCodeDiagram[0], model: guiModel([{ tagName: 'h1' }]) as never,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create screens and generate' }));
+
+    await waitFor(() => expect(generateFromProject).toHaveBeenCalledTimes(1));
+    expect(autoGenerate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no classes', []],
+    ['only an enumeration, which gets no page', [node('e1', 'Size', 'Enumeration')]],
+  ])('sends the user to the class editor when there are no screens and %s', async (_case, nodes) => {
+    openDialog({ nodes });
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the class editor' }));
+
+    await waitFor(() => expect(switchDiagramType).toHaveBeenCalledWith({ diagramType: 'ClassDiagram' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('generates existing screens as before, also without classes', async () => {
+    openDialog({ components: [{ tagName: 'h1' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await waitFor(() => expect(generateFromProject).toHaveBeenCalledTimes(1));
+    expect(autoGenerate).not.toHaveBeenCalled();
+  });
+
+  const table = (classId: string) => ({ type: 'table', attributes: { 'data-source': classId } });
+
+  it('offers a page for a class that has none, and adds it before generating', async () => {
+    openDialog({ nodes: [node('c1', 'Cake'), node('c2', 'Class1')], components: [table('c1')] });
+    expect(screen.getByRole('checkbox', { name: 'Add a page for Class1' })).toBeChecked();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Your other pages only get a menu link to it.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+
+    await waitFor(() => expect(generateFromProject).toHaveBeenCalledTimes(1));
+    expect(requested).toEqual([{ onlyMissing: true }]);
+  });
+
+  it('generates the pages there are when the user does not want more', async () => {
+    openDialog({ nodes: [node('c1', 'Cake'), node('c2', 'Class1')], components: [table('c1')] });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add a page for Class1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await waitFor(() => expect(generateFromProject).toHaveBeenCalledTimes(1));
+    expect(autoGenerate).not.toHaveBeenCalled();
+  });
+
+  it('only offers pages for a GUI that shows no records, and names the first few classes', () => {
+    openDialog({ nodes: ['A', 'B', 'C', 'D', 'E', 'F'].map((name) => node(name, name)), components: [{ tagName: 'h1' }] });
+    expect(screen.getByRole('checkbox', { name: 'Add pages for A, B, C, D +2' })).not.toBeChecked();
+  });
+
+  it('offers no page when each class has one', () => {
+    openDialog({ nodes: [node('c1', 'Cake')], components: [table('c1')] });
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('says so when the user leaves the page editor before its screens are created, and generates nothing', async () => {
+    openDialog({ nodes: [node('c1', 'Cake')] });
+    delete (window as any).__WME_GUI_EDITOR_READY__; // it never opens: the project shows another diagram
+    fireEvent.click(screen.getByRole('button', { name: 'Create screens and generate' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/^You left the page editor before the screens were created/);
+    expect(generateFromProject).not.toHaveBeenCalled();
+  });
+
+  it('does not count the empty agent diagram of a new project as available', () => {
+    openDialog({ nodes: [node('c1', 'Cake')] });
+    expect(screen.getByRole('dialog')).toHaveTextContent('No Agent Diagrams in project');
+  });
+});

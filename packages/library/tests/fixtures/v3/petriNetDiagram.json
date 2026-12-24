@@ -1,0 +1,129 @@
+{
+  "version": "3.0.0",
+  "type": "PetriNet",
+  "size": {
+    "width": 800,
+    "height": 500
+  },
+  "interactive": {
+    "elements": {},
+    "relationships": {}
+  },
+  "elements": {
+    "p1": {
+      "id": "p1",
+      "name": "ready",
+      "type": "PetriNetPlace",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 60,
+        "height": 60
+      },
+      "amountOfTokens": 3,
+      "capacity": "Infinity"
+    },
+    "t1": {
+      "id": "t1",
+      "name": "fire",
+      "type": "PetriNetTransition",
+      "owner": null,
+      "bounds": {
+        "x": 150,
+        "y": 0,
+        "width": 30,
+        "height": 60
+      }
+    },
+    "p2": {
+      "id": "p2",
+      "name": "done",
+      "type": "PetriNetPlace",
+      "owner": null,
+      "bounds": {
+        "x": 300,
+        "y": 0,
+        "width": 60,
+        "height": 60
+      },
+      "amountOfTokens": 0,
+      "capacity": 5
+    }
+  },
+  "relationships": {
+    "r1": {
+      "id": "r1",
+      "name": "2",
+      "type": "PetriNetArc",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "p1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "t1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false,
+      "multiplicity": "2"
+    },
+    "r2": {
+      "id": "r2",
+      "name": "1",
+      "type": "PetriNetArc",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "t1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "p2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false,
+      "multiplicity": "1"
+    }
+  },
+  "assessments": {}
+}

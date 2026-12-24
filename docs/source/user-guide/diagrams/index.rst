@@ -1,7 +1,7 @@
 Diagram Types
 =============
 
-The BESSER Web Modeling Editor supports eleven diagram types, covering different
+The BESSER Web Modeling Editor supports twelve diagram types, covering different
 aspects of system modeling. A project holds up to **five diagrams of each
 type**, each on its own tab.
 
@@ -16,9 +16,11 @@ type**, each on its own tab.
    bpmn-diagram
    component-diagram
    deployment-diagram
-   gui-diagram
-   quantum-circuit-diagram
+   user-diagram
    nn-diagram
+   gui-diagram
+   knowledge-graph
+   quantum-circuit-diagram
 
 Overview
 --------
@@ -33,16 +35,18 @@ Overview
 *   **GUI Diagrams**: Create mockups and designs for graphical user interfaces.
 *   **Quantum Circuit Diagrams**: Design quantum circuits with gates and qubits for Qiskit code generation.
 *   **Neural Network Diagrams**: Design layered neural networks and generate PyTorch or TensorFlow code.
-*   **User Diagrams**: Describe user profiles used to personalise generated
-    agents. They can be edited either on the canvas or through the guided
-    **Edit as Form** panel on the diagram tab bar, and exported as a user
+*   **User Diagrams**: Describe user profiles used to personalize agents and
+    web UIs. They can be edited either on the canvas or through the guided
+    **Edit as form** panel on the diagram tab bar, and exported as a user
     profile JSON.
+*   **Knowledge Graphs**: Draw classes, individuals, properties and constraints,
+    import an OWL file with **File ▸ Import KG**, and export the graph as RDF.
 
 .. note::
    Class, Object, State Machine, Agent, User, Neural Network, BPMN, Component
    and Deployment diagrams all share the same UML canvas. GUI No-Code diagrams open a GrapesJS
-   drag-and-drop page builder, and Quantum Circuit diagrams open a purpose-built
-   circuit editor.
+   drag-and-drop page builder, and Quantum Circuit diagrams and Knowledge Graphs
+   each open an editor of their own.
 
 Showing fewer diagram types
 ---------------------------
@@ -50,7 +54,8 @@ Showing fewer diagram types
 Project Settings ▸ **Modeling Perspectives** controls which diagram types appear
 in the left sidebar. Pick a preset — *Data Modeler* (class + object),
 *Agent Developer* (agent + user), *Multi-Agent* (BPMN + agent + component +
-deployment), *Full Web Application* (class + agent + GUI no-code), *Quantum*,
+deployment), *Full Web Application* (class + agent + GUI no-code),
+*Knowledge Engineer* (class + object + knowledge graph), *Quantum*,
 or *Show All* — or flip the per-type switches directly. At least one type must
 stay enabled.
 

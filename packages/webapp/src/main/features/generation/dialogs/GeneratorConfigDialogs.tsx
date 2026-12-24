@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, Circle, Info, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, Info, Loader2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { FormField } from '@/components/ui/form-field';
 import type { WebAppVersionMode } from '../../../shared/utils/buildWebAppVersions';
-import type { JSONSchemaConfig, QiskitConfig, SQLAlchemyConfig, SQLConfig, SupabaseConfig } from '../hooks/useGenerateCode';
+import type { ForecasterConfig, JSONSchemaConfig, QiskitConfig, QiskitProvider, SQLAlchemyConfig, SQLConfig, SupabaseConfig } from '../hooks/useGenerateCode';
 import {
   SPRING_BOOT_VERSIONS,
   SPRING_JAVA_VERSIONS,
@@ -36,6 +36,7 @@ import {
 import type { AgentGenerationMode, AgentGenerationVariantOption, WebAppChecklistInfo, WebAppChecklistDiagramInfo } from '../useGeneratorExecution';
 import {
   validateProjectName,
+  validateMinimum,
   validateNumberRange,
   validateJavaClassName,
   validateJavaPackageName,
@@ -43,12 +44,13 @@ import {
 import { useFieldValidation } from '../../../shared/hooks/useFieldValidation';
 import { useProject } from '../../../app/hooks/useProject';
 import { getActiveDiagram } from '../../../shared/types/project';
+import { RUNTIME_CONFIG_KEYS } from '../../agent-config';
 
 /**
  * Props for the <GeneratorConfigDialogs /> component.
  *
  * This component renders one <Dialog /> per generator (Django, Spring, SQL,
- * SQLAlchemy, JSON Schema, Agent, Qiskit). Only one dialog is visible at a time, controlled
+ * SQLAlchemy, JSON Schema, Agent, Qiskit, Forecaster). Only one dialog is visible at a time, controlled
  * by `configDialog`.
  *
  * State and callbacks are provided by the `useGeneratorExecution` hook via the
@@ -64,11 +66,15 @@ interface GeneratorConfigDialogsProps {
   setConfigDialog: (dialog: ConfigDialog) => void;
   /** True when running against localhost — enables the Django "Deploy" button. */
   isLocalEnvironment: boolean;
+  /** A generation is running: the dialogs show it and start no second one. */
+  isGenerating: boolean;
 
   // ── Django ───────────────────────────────────────────────────────────────
   djangoProjectName: string;
   djangoAppName: string;
   useDocker: boolean;
+  /** The app is being deployed on this computer: "Deploy" shows it. Code can be generated meanwhile. */
+  isDeploying: boolean;
 
   // ── Spring ───────────────────────────────────────────────────────────────
   /** Name of the generated project folder / zip. */
@@ -93,14 +99,6 @@ interface GeneratorConfigDialogsProps {
   jsonSchemaMode: JSONSchemaConfig['mode'];
 
   // ── Agent ────────────────────────────────────────────────────────────────
-  /** Source language for the agent (e.g. 'english'). 'none' = not set. */
-  sourceLanguage: string;
-  /** Language currently picked in the dropdown but not yet added. */
-  pendingAgentLanguage: string;
-  /** Languages the agent will be translated to. */
-  selectedAgentLanguages: string[];
-  /** Whether at least one saved agent configuration preset exists. */
-  hasSavedAgentConfiguration: boolean;
   /** Advanced mode selector (visible only when SHOW_FULL_AGENT_CONFIGURATION). */
   agentMode: 'original' | 'configuration' | 'personalization';
   /** Stored agent configuration presets. */
@@ -117,8 +115,12 @@ interface GeneratorConfigDialogsProps {
   agentGenerationMode: AgentGenerationMode;
 
   // ── Qiskit ───────────────────────────────────────────────────────────────
+  qiskitProvider: QiskitProvider;
   qiskitBackend: QiskitConfig['backend'];
   qiskitShots: number;
+
+  // ── Forecaster ───────────────────────────────────────────────────────────
+  forecasterConfig: ForecasterConfig;
 
   // ── Field change handlers ────────────────────────────────────────────────
   onDjangoProjectNameChange: (value: string) => void;
@@ -133,11 +135,11 @@ interface GeneratorConfigDialogsProps {
   onSupabaseUserRootChange: (value: string) => void;
   onSqlAlchemyDbmsChange: (value: SQLAlchemyConfig['dbms']) => void;
   onJsonSchemaModeChange: (value: JSONSchemaConfig['mode']) => void;
-  onSourceLanguageChange: (value: string) => void;
-  onPendingAgentLanguageChange: (value: string) => void;
-  onSelectedAgentLanguagesChange: (value: string[]) => void;
+  onQiskitProviderChange: (value: QiskitProvider) => void;
   onQiskitBackendChange: (value: QiskitConfig['backend']) => void;
   onQiskitShotsChange: (value: number) => void;
+  /** Merge a partial update into the forecaster settings. */
+  onForecasterConfigChange: (value: Partial<ForecasterConfig>) => void;
   onAgentModeChange: (value: 'original' | 'configuration' | 'personalization') => void;
   onStoredAgentConfigToggle: (id: string) => void;
   onSelectedAgentVariantIdChange: (value: string) => void;
@@ -152,6 +154,9 @@ interface GeneratorConfigDialogsProps {
   webAppSelectedProfileId: string;
   onWebAppVersionModeChange: (value: WebAppVersionMode) => void;
   onWebAppSelectedProfileIdChange: (value: string) => void;
+  /** Whether to add a page for each class without one before generating. */
+  webAppAddPages: boolean;
+  onWebAppAddPagesChange: (value: boolean) => void;
 
   // ── Execution callbacks (one per generator) ──────────────────────────────
   /** Validate inputs, call the backend, and close the dialog on success. */
@@ -164,8 +169,17 @@ interface GeneratorConfigDialogsProps {
   onJsonSchemaGenerate: () => void;
   onAgentGenerate: () => void;
   onQiskitGenerate: () => void;
+  onForecasterGenerate: () => void;
   onWebAppGenerate: () => void;
+  onWebAppOpenClassEditor: () => void;
 }
+
+/** The forecaster's differencing choices: the Select value and the lag sent to the backend (null: the season). */
+const DIFFERENCE_CHOICES = [
+  { value: 'seasonal', lag: null, label: 'differenceSeasonal' },
+  { value: 'first', lag: 1, label: 'differenceFirst' },
+  { value: 'levels', lag: 0, label: 'differenceLevels' },
+] as const satisfies ReadonlyArray<{ value: string; lag: ForecasterConfig['difference']; label: string }>;
 
 const closeDialog = (setConfigDialog: (dialog: ConfigDialog) => void): void => {
   setConfigDialog('none');
@@ -180,13 +194,36 @@ const submitWith = (action: () => void, enabled = true) => (event: React.FormEve
   if (enabled) action();
 };
 
+/** The primary action of a dialog. While a generation runs it says so and takes no click. */
+const GenerateButton: React.FC<{ isGenerating: boolean; disabled?: boolean; label?: string }> = ({ isGenerating, disabled = false, label }) => {
+  const { t } = useTranslation();
+  return (
+    <Button type="submit" disabled={disabled || isGenerating} aria-busy={isGenerating || undefined}>
+      {isGenerating && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+      {isGenerating ? t('menu.generate.generating') : label ?? t('generation.generate')}
+    </Button>
+  );
+};
+
+/** Closing does not stop what is running, so it is not called "Cancel" then. */
+const CloseButton: React.FC<{ isBusy: boolean; onClick: () => void }> = ({ isBusy, onClick }) => {
+  const { t } = useTranslation();
+  return (
+    <Button type="button" variant="outline" onClick={onClick}>
+      {isBusy ? t('common.close') : t('common.cancel')}
+    </Button>
+  );
+};
+
 export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   configDialog,
   setConfigDialog,
   isLocalEnvironment,
+  isGenerating,
   djangoProjectName,
   djangoAppName,
   useDocker,
+  isDeploying,
   springProjectName,
   springAppName,
   springPackageName,
@@ -196,12 +233,10 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   supabaseUserRoot,
   sqlAlchemyDbms,
   jsonSchemaMode,
-  sourceLanguage,
-  pendingAgentLanguage,
-  selectedAgentLanguages,
+  qiskitProvider,
   qiskitBackend,
   qiskitShots,
-  hasSavedAgentConfiguration,
+  forecasterConfig,
   agentMode,
   storedAgentConfigurations,
   storedAgentMappings,
@@ -221,11 +256,10 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   onSupabaseUserRootChange,
   onSqlAlchemyDbmsChange,
   onJsonSchemaModeChange,
-  onSourceLanguageChange,
-  onPendingAgentLanguageChange,
-  onSelectedAgentLanguagesChange,
+  onQiskitProviderChange,
   onQiskitBackendChange,
   onQiskitShotsChange,
+  onForecasterConfigChange,
   onAgentModeChange,
   onStoredAgentConfigToggle,
   onSelectedAgentVariantIdChange,
@@ -233,6 +267,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   webAppChecklist,
   webAppVersionMode,
   webAppSelectedProfileId,
+  webAppAddPages,
+  onWebAppAddPagesChange,
   onWebAppVersionModeChange,
   onWebAppSelectedProfileIdChange,
   onDjangoGenerate,
@@ -244,10 +280,13 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   onJsonSchemaGenerate,
   onAgentGenerate,
   onQiskitGenerate,
+  onForecasterGenerate,
   onWebAppGenerate,
+  onWebAppOpenClassEditor,
 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const isQuobly = qiskitProvider === 'quobly';
 
   // ── Django inline validation ──────────────────────────────────────────
   const djangoValidators = useMemo(() => ({
@@ -274,14 +313,32 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   }), [qiskitShots, t]);
   const qiskitValidation = useFieldValidation(qiskitValidators);
 
+  // ── Forecaster inline validation ──────────────────────────────────────
+  // The same lower bounds as the backend (ForecastConfig), which also checks
+  // that the network fits them. The seed's lower bound is the UI's only:
+  // the backend takes any integer.
+  const forecasterValidators = useMemo(() => ({
+    window: () => validateMinimum(forecasterConfig.window, 1, t('generation.forecaster.window')),
+    horizon: () => validateMinimum(forecasterConfig.horizon, 1, t('generation.forecaster.horizon')),
+    season: () => validateMinimum(forecasterConfig.season, 1, t('generation.forecaster.season')),
+    seed: () => validateMinimum(forecasterConfig.seed, 0, t('generation.forecaster.seed')),
+  }), [forecasterConfig, t]);
+  const forecasterValidation = useFieldValidation(forecasterValidators);
+
   // ── Agent runtime config preview (read-only snapshot from active agent diagram) ─
   // Single source of truth: AgentDiagram.config. Falls back to hardcoded
   // defaults when the project has no agent diagram (edge case — the agent
   // generator dialog should normally only be reachable when one exists).
   const { currentProject } = useProject();
+  const activeAgentDiagram = currentProject ? getActiveDiagram(currentProject, 'AgentDiagram') : undefined;
+  const agentConfigIsDefault = useMemo(() => {
+    if (!activeAgentDiagram) return false;
+    const config = activeAgentDiagram.config as Record<string, unknown> | undefined;
+    return !RUNTIME_CONFIG_KEYS.some((key) => config?.[key] !== undefined) &&
+      !activeAgentDiagram.agentConfigForm && !activeAgentDiagram.configYaml && !activeAgentDiagram.agentConfigCustomYaml;
+  }, [activeAgentDiagram]);
   const agentSystemConfig = useMemo<AgentRuntimeConfig | null>(() => {
     if (configDialog !== 'agent') return null;
-    const activeAgentDiagram = currentProject ? getActiveDiagram(currentProject, 'AgentDiagram') : undefined;
     const diagramConfig = (activeAgentDiagram?.config ?? null) as Record<string, any> | null;
     if (!diagramConfig) {
       return { ...DEFAULT_AGENT_RUNTIME_CONFIG };
@@ -301,7 +358,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
           ? diagramConfig.agentLlmName
           : (typeof llmBlock?.name === 'string' ? llmBlock.name : undefined),
     });
-  }, [configDialog, currentProject]);
+  }, [configDialog, activeAgentDiagram]);
   const agentPlatformLabel = useMemo(() => {
     switch (agentSystemConfig?.agentPlatform) {
       case 'websocket':
@@ -366,15 +423,20 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
+            <CloseButton isBusy={isGenerating || isDeploying} onClick={() => closeDialog(setConfigDialog)} />
             {isLocalEnvironment && (
-              <Button type="button" variant="outline" onClick={onDjangoDeploy} disabled={!djangoValidation.isValid}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onDjangoDeploy}
+                disabled={isGenerating || isDeploying || !djangoValidation.isValid}
+                aria-busy={isDeploying || undefined}
+              >
+                {isDeploying && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                 {t('generation.deploy')}
               </Button>
             )}
-            <Button type="submit" disabled={!djangoValidation.isValid}>{t('generation.generate')}</Button>
+            <GenerateButton isGenerating={isGenerating} disabled={!djangoValidation.isValid} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -487,12 +549,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={!springValidation.isValid}>
-              {t('generation.generate')}
-            </Button>
+            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} disabled={!springValidation.isValid} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -522,10 +580,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </Select>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -555,10 +611,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </p>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -591,10 +645,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </Select>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -620,10 +672,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </Select>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -637,84 +687,10 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
           </DialogHeader>
           <form onSubmit={submitWith(onAgentGenerate)} className="grid gap-4">
           <div className="flex flex-col gap-4">
-            {!hasSavedAgentConfiguration && (
-              <div className="p-3 border rounded bg-muted/30">
-                <div className="text-sm text-muted-foreground mb-2">
-                  {t('generation.agent.noSavedConfig')}
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    closeDialog(setConfigDialog);
-                    navigate('/agent-config');
-                  }}
-                >
-                  {t('generation.agent.configureTechnologies')}
-                </Button>
-              </div>
-            )}
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="agent-source-language">{t('generation.agent.sourceLanguage')}</Label>
-              <Select value={sourceLanguage} onValueChange={(value) => value && onSourceLanguageChange(value)}>
-                <SelectTrigger id="agent-source-language">
-                  <SelectValue placeholder={t('generation.agent.selectLanguage')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">{t('generation.agent.selectLanguage')}</SelectItem>
-                  <SelectItem value="english">{t('generation.agent.languages.english')}</SelectItem>
-                  <SelectItem value="french">{t('generation.agent.languages.french')}</SelectItem>
-                  <SelectItem value="german">{t('generation.agent.languages.german')}</SelectItem>
-                  <SelectItem value="luxembourgish">{t('generation.agent.languages.luxembourgish')}</SelectItem>
-                  <SelectItem value="portuguese">{t('generation.agent.languages.portuguese')}</SelectItem>
-                  <SelectItem value="spanish">{t('generation.agent.languages.spanish')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="agent-add-language">{t('generation.agent.addSpokenLanguage')}</Label>
-              <div className="flex gap-2">
-                <Select value={pendingAgentLanguage} onValueChange={(value) => value && onPendingAgentLanguageChange(value)}>
-                  <SelectTrigger id="agent-add-language" className="flex-1">
-                    <SelectValue placeholder={t('generation.agent.selectLanguage')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t('generation.agent.selectLanguage')}</SelectItem>
-                    <SelectItem value="english">{t('generation.agent.languages.english')}</SelectItem>
-                    <SelectItem value="french">{t('generation.agent.languages.french')}</SelectItem>
-                    <SelectItem value="german">{t('generation.agent.languages.german')}</SelectItem>
-                    <SelectItem value="luxembourgish">{t('generation.agent.languages.luxembourgish')}</SelectItem>
-                    <SelectItem value="portuguese">{t('generation.agent.languages.portuguese')}</SelectItem>
-                    <SelectItem value="spanish">{t('generation.agent.languages.spanish')}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    if (pendingAgentLanguage === 'none' || selectedAgentLanguages.includes(pendingAgentLanguage)) {
-                      return;
-                    }
-                    onSelectedAgentLanguagesChange([...selectedAgentLanguages, pendingAgentLanguage]);
-                    onPendingAgentLanguageChange('none');
-                  }}
-                >
-                  {t('generation.agent.addLanguage')}
-                </Button>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {t('generation.agent.translatedToAll')}
-              </p>
-              <div className="text-sm text-warning flex items-center gap-1">
-                <AlertTriangle role="img" aria-label={t('generation.agent.warningAriaLabel')} className="size-4 shrink-0" />
-                <span>{t('generation.agent.moreLanguagesWarning')}</span>
-              </div>
-            </div>
-
             <div className="rounded-md border border-border/70 bg-muted/20 p-4">
+              {agentConfigIsDefault && (
+                <p className="mb-3 text-sm text-muted-foreground">{t('generation.agent.usingDefaultConfig')}</p>
+              )}
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-sm font-medium">{t('generation.agent.systemConfiguration')}</p>
                 <Button
@@ -845,37 +821,11 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
               </div>
             )}
 
-            {selectedAgentLanguages.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <Label>{t('generation.agent.selectedLanguages')}</Label>
-                <div className="flex flex-wrap gap-2">
-                  {selectedAgentLanguages.map((language) => {
-                    const languageLabel = t(`generation.agent.languages.${language}`, {
-                      defaultValue: language.charAt(0).toUpperCase() + language.slice(1),
-                    });
-                    return (
-                      <button
-                        key={language}
-                        type="button"
-                        className="rounded-full border border-border/80 bg-muted/30 px-3 py-1 text-xs hover:bg-muted/60"
-                        onClick={() =>
-                          onSelectedAgentLanguagesChange(selectedAgentLanguages.filter((entry) => entry !== language))
-                        }
-                        aria-label={t('generation.agent.removeLanguage', { language: languageLabel })}
-                      >
-                        {languageLabel} ✕
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit">{t('generation.generate')}</Button>
+            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -898,15 +848,48 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
           <form onSubmit={submitWith(onQiskitGenerate, qiskitValidation.isValid)} className="grid gap-4">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
+              <Label htmlFor="qiskit-provider">{t('generation.qiskit.provider')}</Label>
+              <Select
+                value={qiskitProvider}
+                onValueChange={(value) => {
+                  if (value !== 'ibm' && value !== 'quobly') return;
+                  onQiskitProviderChange(value);
+                  // Quobly offers emulators only, so real IBM hardware falls back to the noiseless one.
+                  if (value === 'quobly' && qiskitBackend === 'ibm_quantum') onQiskitBackendChange('aer_simulator');
+                }}
+              >
+                <SelectTrigger id="qiskit-provider">
+                  <SelectValue placeholder={t('generation.qiskit.selectProvider')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ibm">{t('generation.qiskit.providerIbm')}</SelectItem>
+                  <SelectItem value="quobly">{t('generation.qiskit.providerQuobly')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="qiskit-backend">{t('generation.qiskit.executionBackend')}</Label>
               <Select value={qiskitBackend} onValueChange={(value) => value && onQiskitBackendChange(value as QiskitConfig['backend'])}>
                 <SelectTrigger id="qiskit-backend">
                   <SelectValue placeholder={t('generation.qiskit.selectBackend')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="aer_simulator">{t('generation.qiskit.backendAerSimulator')}</SelectItem>
-                  <SelectItem value="fake_backend">{t('generation.qiskit.backendMockSimulation')}</SelectItem>
-                  <SelectItem value="ibm_quantum">{t('generation.qiskit.backendIbmQuantum')}</SelectItem>
+                  <SelectItem value="aer_simulator">
+                    {isQuobly
+                      ? t('generation.qiskit.backendQuoblySimulator')
+                      : t('generation.qiskit.backendAerSimulator')}
+                  </SelectItem>
+                  <SelectItem value="fake_backend">
+                    {isQuobly
+                      ? t('generation.qiskit.backendQuoblyNoisySimulator')
+                      : t('generation.qiskit.backendMockSimulation')}
+                  </SelectItem>
+                  {!isQuobly && (
+                    <SelectItem value="ibm_quantum">
+                      {t('generation.qiskit.backendIbmQuantum')}
+                    </SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -925,10 +908,98 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </FormField>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={!qiskitValidation.isValid}>{t('generation.generate')}</Button>
+            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            <GenerateButton isGenerating={isGenerating} disabled={!qiskitValidation.isValid} />
+          </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={configDialog === 'forecaster'}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeDialog(setConfigDialog);
+            forecasterValidation.resetTouched();
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('generation.forecaster.title')}</DialogTitle>
+            <DialogDescription>{t('generation.forecaster.description')}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitWith(onForecasterGenerate, forecasterValidation.isValid)} className="grid gap-4">
+          <div className="grid grid-cols-2 gap-4">
+            {(['window', 'horizon', 'season', 'seed'] as const).map((key) => (
+              <FormField
+                key={key}
+                label={t(`generation.forecaster.${key}`)}
+                htmlFor={`forecaster-${key}`}
+                required
+                error={forecasterValidation.getError(key)}
+                helperText={t(`generation.forecaster.${key}Hint`)}
+              >
+                <Input
+                  id={`forecaster-${key}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={key === 'seed' ? 0 : 1}
+                  value={Number.isNaN(forecasterConfig[key]) ? '' : forecasterConfig[key]}
+                  onChange={(event) => onForecasterConfigChange({
+                    [key]: event.target.value === '' ? Number.NaN : Math.trunc(Number(event.target.value)),
+                  })}
+                  onBlur={() => forecasterValidation.markTouched(key)}
+                  className={forecasterValidation.getError(key) ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
+                />
+              </FormField>
+            ))}
+          </div>
+          <FormField
+            label={t('generation.forecaster.difference')}
+            htmlFor="forecaster-difference"
+            helperText={t('generation.forecaster.differenceHint')}
+          >
+            <Select
+              value={DIFFERENCE_CHOICES.find((choice) => choice.lag === forecasterConfig.difference)?.value}
+              onValueChange={(value) => {
+                const choice = DIFFERENCE_CHOICES.find((option) => option.value === value);
+                if (choice) onForecasterConfigChange({ difference: choice.lag });
+              }}
+            >
+              <SelectTrigger id="forecaster-difference">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DIFFERENCE_CHOICES.map((choice) => (
+                  <SelectItem key={choice.value} value={choice.value}>{t(`generation.forecaster.${choice.label}`)}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <div className="flex flex-col gap-2">
+            {(['log', 'calendar', 'standardize', 'channel_last'] as const).map((key) => (
+              <div key={key} className="flex items-center gap-2">
+                <Checkbox
+                  id={`forecaster-${key}`}
+                  checked={forecasterConfig[key]}
+                  onCheckedChange={(checked) => onForecasterConfigChange({ [key]: checked === true })}
+                />
+                <Label htmlFor={`forecaster-${key}`} className="font-normal">
+                  {t(`generation.forecaster.${key === 'channel_last' ? 'channelLast' : key}`)}
+                </Label>
+              </div>
+            ))}
+          </div>
+          <DialogFooter>
+            <CloseButton
+              isBusy={isGenerating}
+              onClick={() => {
+                closeDialog(setConfigDialog);
+                forecasterValidation.resetTouched();
+              }}
+            />
+            <GenerateButton isGenerating={isGenerating} disabled={!forecasterValidation.isValid} />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -940,7 +1011,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             <DialogTitle>{t('generation.webApp.title')}</DialogTitle>
             <DialogDescription>{t('generation.webApp.description')}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={submitWith(onWebAppGenerate, !!webAppChecklist?.canGenerate)} className="grid gap-4">
+          <form onSubmit={submitWith(onWebAppGenerate, !!webAppChecklist?.canGenerate)} className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {webAppChecklist ? (
             <div className="flex flex-col gap-4">
               {/* Required diagrams */}
@@ -949,6 +1020,27 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                 <div className="flex flex-col gap-2">
                   <ChecklistRow diagram={webAppChecklist.classDiagram} />
                   <ChecklistRow diagram={webAppChecklist.guiDiagram} />
+                  {webAppChecklist.classesWithoutPages.length > 0 && (
+                    <div className="flex items-start gap-2 px-3 py-1">
+                      <Checkbox
+                        id="web-app-add-pages"
+                        checked={webAppAddPages}
+                        onCheckedChange={(checked) => onWebAppAddPagesChange(checked === true)}
+                        aria-describedby="web-app-add-pages-hint"
+                      />
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <Label htmlFor="web-app-add-pages" className="font-normal leading-4 [overflow-wrap:anywhere]">
+                          {t('generation.webApp.addPages', {
+                            count: webAppChecklist.classesWithoutPages.length,
+                            names: shortList(webAppChecklist.classesWithoutPages),
+                          })}
+                        </Label>
+                        <p id="web-app-add-pages-hint" className="text-xs text-muted-foreground">
+                          {t('generation.webApp.addPagesHint', { count: webAppChecklist.classesWithoutPages.length })}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1015,12 +1107,19 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             </div>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => closeDialog(setConfigDialog)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={!webAppChecklist?.canGenerate}>
-              {t('generation.generate')}
-            </Button>
+            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
+            {webAppChecklist?.needsClasses && (
+              <Button type="button" variant="outline" onClick={onWebAppOpenClassEditor}>
+                {t('generation.webApp.openClassEditor', 'Open the class editor')}
+              </Button>
+            )}
+            <GenerateButton
+              isGenerating={isGenerating}
+              disabled={!webAppChecklist?.canGenerate}
+              label={webAppChecklist?.createsScreens
+                ? t('generation.webApp.createScreensAndGenerate', 'Create screens and generate')
+                : undefined}
+            />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -1031,9 +1130,13 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
 
 // ─── Checklist row for the Web App pre-generation dialog ──────────────────────
 
+/** The first names of `names`, and how many more there are. */
+const shortList = (names: string[], shown = 4): string =>
+  names.slice(0, shown).join(', ') + (names.length > shown ? ` +${names.length - shown}` : '');
+
 const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagram }) => {
   const { t } = useTranslation();
-  const { label, title, exists, hasContent, required, referencedFrom } = diagram;
+  const { label, title, exists, hasContent, required, emptyHint, referencedFrom } = diagram;
 
   let Icon: typeof CheckCircle2;
   let iconClass: string;
@@ -1064,7 +1167,7 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
   }
 
   const displayTitle = title || (exists ? t('generation.webApp.untitled') : t('generation.webApp.missing'));
-  const emptyNote = exists && !hasContent ? t('generation.webApp.emptyWillBeSkipped') : '';
+  const emptyNote = exists && !hasContent ? ` ${t('generation.webApp.emptyNote', '(empty)')}` : '';
 
   return (
     <div className={`flex flex-col gap-0.5 rounded-md border border-border/60 px-3 py-2 text-sm ${textClass}`}>
@@ -1086,7 +1189,7 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
       )}
       {exists && !hasContent && required && (
         <div className="ml-6 text-xs text-warning">
-          {t('generation.webApp.diagramEmpty')}
+          {emptyHint}
         </div>
       )}
     </div>

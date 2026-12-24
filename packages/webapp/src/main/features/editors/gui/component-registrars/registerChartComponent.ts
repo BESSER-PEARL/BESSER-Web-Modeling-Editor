@@ -2,9 +2,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import i18n from '@/main/shared/i18n';
 import { ChartConfig } from '../configs/chartConfigs';
+import { markEndpointTrait } from '../configs/endpoint';
 import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions, getClassMetadata, getInheritedAttributeOptionsByClassId, getInheritedEndsByClassId } from '../diagram-helpers';
 
 import registerSeriesManagerTrait from '../traits/registerSeriesManagerTrait';
+import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
  * Build chart props from attributes - extracted to avoid duplication
@@ -82,7 +84,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
       traitAttributes[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
     });
   }
-  let traitsList = Array.isArray(config.traits) ? [...config.traits] : [];
+  const traitsList = Array.isArray(config.traits) ? [...config.traits] : [];
 
   traitsList.forEach(trait => {
     traitAttributes[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
@@ -127,6 +129,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
             const attrs = { ...(this.get('attributes') || {}) };
             attrs[trait.name] = this.get(trait.name);
             this.set('attributes', attrs);
+            if (trait.name === 'data-endpoint') markEndpointTrait(this, attrs[trait.name]);
             // Re-render chart for any trait change
             this.renderReactChart();
           });
@@ -189,10 +192,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         (this as any).__reactRoot.render(React.createElement(config.component, props));
       },
       removed() {
-        if ((this as any).__reactRoot) {
-          (this as any).__reactRoot.unmount();
-          (this as any).__reactRoot = null;
-        }
+        unmountReactRootLater(this as any);
       },
     },
     isComponent: (el: any) => {

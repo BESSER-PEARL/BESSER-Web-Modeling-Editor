@@ -9,7 +9,7 @@ const templates = import.meta.glob('../pattern/**/*.json', { eager: true, import
 >;
 
 const LLM_ACTION_TYPES = new Set(['LLMReplyAction', 'LLMChatAction', 'WebCrawlLLMAction']);
-const LLM_REPLY_TYPES = new Set(['llm', 'llm_chat', 'web_crawl_llm']);
+const LLM_REPLY_TYPES = new Set(['llm', 'llm_chat', 'web_crawl_llm', 'db_reply']);
 
 interface AgentModelEntry {
   where: string;
@@ -23,7 +23,7 @@ function collectAgentModels(node: unknown, where: string, config: any, out: Agen
   } else if (node && typeof node === 'object') {
     const obj = node as any;
     const scopeConfig = obj.config && typeof obj.config === 'object' ? obj.config : config;
-    if (obj.type === 'AgentDiagram' && obj.elements && typeof obj.elements === 'object') {
+    if (obj.type === 'AgentDiagram' && Array.isArray(obj.nodes)) {
       out.push({ where, model: obj, config: scopeConfig });
     }
     for (const [key, child] of Object.entries(obj)) collectAgentModels(child, `${where}/${key}`, scopeConfig, out);
@@ -31,9 +31,21 @@ function collectAgentModels(node: unknown, where: string, config: any, out: Agen
   return out;
 }
 
+// v4 shape: LLM and RAG definitions live in the off-canvas `model.components` map; states are
+// canvas nodes whose action rows sit inline in `data.bodies` / `data.fallbackBodies`.
+function agentEntries(model: any): any[] {
+  const entries: any[] = Object.values(model.components ?? {});
+  for (const node of model.nodes) {
+    const data = node.data ?? {};
+    entries.push({ ...data, type: node.type });
+    for (const body of data.bodies ?? []) entries.push({ ...body, type: 'AgentStateBody' });
+    for (const body of data.fallbackBodies ?? []) entries.push({ ...body, type: 'AgentStateFallbackBody' });
+  }
+  return entries;
+}
+
 function llmUsers(model: any): { label: string; llmName: string }[] {
-  const entries = Object.values({ ...model.agentComponents, ...model.elements, ...model.components }) as any[];
-  return entries
+  return agentEntries(model)
     .filter(
       (e) =>
         LLM_ACTION_TYPES.has(e.actionType) ||
@@ -45,8 +57,9 @@ function llmUsers(model: any): { label: string; llmName: string }[] {
 }
 
 function definedLlms(model: any): string[] {
-  const entries = Object.values({ ...model.agentComponents, ...model.elements, ...model.components }) as any[];
-  return entries.filter((e) => e.type === 'AgentLLM' && e.name).map((e) => e.name);
+  return agentEntries(model)
+    .filter((e) => e.type === 'AgentLLM' && e.name)
+    .map((e) => e.name);
 }
 
 describe('agent template LLMs', () => {
@@ -65,5 +78,54 @@ describe('agent template LLMs', () => {
       unresolved.push('LLM intent classifier -> <default>');
     }
     expect(unresolved).toEqual([]);
+  });
+});
+
+describe('agent template intents', () => {
+  const models = Object.entries(templates).flatMap(([path, json]) => collectAgentModels(json, path, undefined, []));
+
+  // The default classifier learns an intent from its training phrases; an LLM can do with its description.
+  // `Other` stands for whatever matches no other intent, so it has none.
+  it.each(models.filter(({ config }) => config?.intentRecognitionTechnology !== 'llm-based').map((m) => [m.where, m] as const))(
+    '%s has training phrases for every intent it waits for',
+    (_where, { model }) => {
+      const phrases = (name: string): string[] => {
+        const intent = agentEntries(model).find((e) => e.type === 'AgentIntent' && e.name === name);
+        return (intent?.bodies ?? []).map((id: string) => model.components[id]?.name).filter(Boolean);
+      };
+      const awaited = model.edges.map((e: any) => e.data?.predefined).filter((p: any) => p?.predefinedType === 'when_intent_matched');
+      expect(awaited.map((p: any) => p.intentName).filter((name: string) => name !== 'Other' && phrases(name).length === 0)).toEqual([]);
+    },
+  );
+});
+
+describe('Database Agent', () => {
+  it('says in the chat, before every question, where its key and its database go', () => {
+    const model: any = templates['../pattern/agent/dbagent.json'];
+    const stateAfter = (id: string) => model.nodes.find((n: any) => n.id === model.edges.find((e: any) => e.source === id).target);
+    const first = stateAfter(model.nodes.find((n: any) => n.type === 'StateInitialNode').id);
+    expect(first.data.bodies.map((b: any) => b.name).join()).toMatch(/OpenAI key.*database.*config\.yaml/);
+    expect(stateAfter(stateAfter(first.id).id)).toBe(first);
+  });
+});
+
+describe('Museum guide', () => {
+  const { AgentDiagram, GUINoCodeDiagram } = (templates['../pattern/project/museum_agent_gui.json'] as any).project.diagrams;
+
+  it('has a chat with its agent on its page', () => {
+    const inPage = (component: any): any[] => [component, ...(component.components ?? []).flatMap(inPage)];
+    const chats = inPage(GUINoCodeDiagram[0].model.pages[0].frames[0].component).filter((c) => c.type === 'agent-component');
+    expect(chats.map((c) => c.attributes['agent-name'])).toEqual([AgentDiagram[0].title]);
+  });
+
+  it('starts with a defined LLM and the default settings: no database, and the chat on this computer', () => {
+    expect(definedLlms(AgentDiagram[0].model)).toContain(AgentDiagram[0].config.agentLlmName);
+    expect(AgentDiagram[0]).not.toHaveProperty('configYaml');
+    expect(AgentDiagram[0]).not.toHaveProperty('agentConfigForm');
+  });
+
+  it('trains no two intents with the same phrase', () => {
+    const phrases = agentEntries(AgentDiagram[0].model).filter((e) => e.type === 'AgentIntentBody').map((e) => e.name);
+    expect(phrases.filter((phrase, i) => phrases.indexOf(phrase) !== i)).toEqual([]);
   });
 });

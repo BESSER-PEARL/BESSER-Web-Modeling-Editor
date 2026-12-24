@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { settingsService, ClassNotation } from '@besser/wme';
 import { toast } from 'react-toastify';
+import { reportError } from '../../shared/services/errors/reportError';
+import { track, trackFailure } from '../../shared/services/analytics/events';
 import { useTranslation } from 'react-i18next';
 import { Download, FolderKanban, KeyRound, Layers3, Monitor, Settings, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useProject } from '../../app/hooks/useProject';
@@ -29,7 +31,8 @@ import { useAppDispatch } from '../../app/store/hooks';
 import { applyPerspectivePresetThunk, setPerspectiveEnabledThunk } from '../../app/store/workspaceSlice';
 import { LlmKeyDialog } from '../../shared/components/byok/LlmKeyDialog';
 import { readLlmKey } from '../../shared/services/llmKeyStorage';
-import { setApiKeyPresent } from '../spec-driven/state/specDrivenSlice';
+import { setApiKeyPresent } from '../spec-driven';
+import { GitHubAutosaveSetting } from '../github';
 
 // Same nav.diagram.* labels the workspace sidebar uses (app/shell/workspace-navigation.tsx).
 const DIAGRAM_NAV_LABEL_KEY: Record<SupportedDiagramType, string> = {
@@ -44,6 +47,7 @@ const DIAGRAM_NAV_LABEL_KEY: Record<SupportedDiagramType, string> = {
   NNDiagram: 'nav.diagram.neuralNet',
   GUINoCodeDiagram: 'nav.diagram.gui',
   QuantumCircuitDiagram: 'nav.diagram.quantum',
+  KnowledgeGraphDiagram: 'nav.diagram.kg',
 };
 
 export const ProjectSettingsPanel: React.FC = () => {
@@ -52,6 +56,7 @@ export const ProjectSettingsPanel: React.FC = () => {
     DIAGRAM_NAV_LABEL_KEY[type] ? t(DIAGRAM_NAV_LABEL_KEY[type]) : String(type).replace('Diagram', '');
   const [isExporting, setIsExporting] = useState(false);
   const [showInstancedObjects, setShowInstancedObjects] = useState(false);
+  const [showIconView, setShowIconView] = useState(false);
   const [showAssociationNames, setShowAssociationNames] = useState(false);
   const [usePropertiesPanel, setUsePropertiesPanel] = useState(false);
   const [classNotation, setClassNotation] = useState<ClassNotation>('UML');
@@ -72,8 +77,10 @@ export const ProjectSettingsPanel: React.FC = () => {
     (type: SupportedDiagramType, enabled: boolean) => {
       dispatch(setPerspectiveEnabledThunk({ type, enabled }))
         .unwrap()
+        .then(() => track('settings_changed', { area: 'perspective', setting: type, value: enabled }))
         .catch((err: unknown) => {
-          toast.error(err instanceof Error ? err.message : t('project.settings.toasts.updatePerspectiveFailed'));
+          trackFailure('settings_change_failed', err, { area: 'perspective', setting: type });
+          reportError(err instanceof Error ? err.message : t('project.settings.toasts.updatePerspectiveFailed'), { error: err });
         });
     },
     [dispatch, t],
@@ -83,8 +90,10 @@ export const ProjectSettingsPanel: React.FC = () => {
     (preset: PerspectiveDefinition) => {
       dispatch(applyPerspectivePresetThunk({ diagrams: preset.diagrams }))
         .unwrap()
+        .then(() => track('settings_changed', { area: 'perspective', setting: 'preset', value: preset.key }))
         .catch((err: unknown) => {
-          toast.error(err instanceof Error ? err.message : t('project.settings.toasts.applyPresetFailed'));
+          trackFailure('settings_change_failed', err, { area: 'perspective', setting: 'preset' });
+          reportError(err instanceof Error ? err.message : t('project.settings.toasts.applyPresetFailed'), { error: err });
         });
     },
     [dispatch, t],
@@ -92,6 +101,7 @@ export const ProjectSettingsPanel: React.FC = () => {
 
   useEffect(() => {
     setShowInstancedObjects(settingsService.shouldShowInstancedObjects());
+    setShowIconView(settingsService.shouldShowIconView());
     setShowAssociationNames(settingsService.shouldShowAssociationNames());
     setUsePropertiesPanel(settingsService.shouldUsePropertiesPanel());
     setClassNotation(settingsService.getClassNotation());
@@ -115,10 +125,24 @@ export const ProjectSettingsPanel: React.FC = () => {
   }), [currentProject?.name]);
   const settingsValidation = useFieldValidation(settingsValidators);
 
+  // Fields save on every keystroke: report each field once per visit, never its value.
+  const editedFieldsRef = useRef(new Set<string>());
   const handleProjectField = useCallback((field: 'name' | 'description' | 'owner', value: string) => {
     if (!currentProject) return;
     updateProject({ [field]: value });
+    if (!editedFieldsRef.current.has(field)) {
+      editedFieldsRef.current.add(field);
+      track('settings_changed', { area: 'project', setting: field });
+    }
   }, [currentProject, updateProject]);
+
+  const updateDisplaySetting = <K extends 'showInstancedObjects' | 'showAssociationNames' | 'usePropertiesPanel' | 'classNotation'>(
+    setting: K,
+    value: K extends 'classNotation' ? ClassNotation : boolean,
+  ) => {
+    settingsService.updateSetting(setting, value as never);
+    track('settings_changed', { area: 'display', setting, value });
+  };
 
   const handleExportProject = async () => {
     if (!currentProject) return;
@@ -138,9 +162,11 @@ export const ProjectSettingsPanel: React.FC = () => {
       }
 
       await exportProject(currentProject.id, true);
+      track('diagram_exported', { format: 'project_json', source: 'settings' });
       toast.success(t('project.settings.toasts.exported'));
     } catch (exportError) {
-      toast.error(t('project.settings.toasts.exportFailed', { error: exportError instanceof Error ? exportError.message : t('project.settings.unknownError') }));
+      trackFailure('diagram_export_failed', exportError, { format: 'project_json', reason: 'exception', source: 'settings' });
+      reportError(t('project.settings.toasts.exportFailed', { error: exportError instanceof Error ? exportError.message : t('project.settings.unknownError') }), { error: exportError });
     } finally {
       setIsExporting(false);
     }
@@ -174,9 +200,9 @@ export const ProjectSettingsPanel: React.FC = () => {
     <div className="h-full overflow-auto">
       {/* Page header */}
       <div className="border-b border-border/40 px-6 py-5 sm:px-10">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 basis-40 items-center gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
               <Settings className="size-4" />
             </div>
             <div>
@@ -193,7 +219,7 @@ export const ProjectSettingsPanel: React.FC = () => {
 
       {/* Page body — two-column layout */}
       <div className="px-6 py-8 sm:px-10">
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
           {/* Left column */}
           <div className="flex flex-col gap-6">
@@ -262,7 +288,24 @@ export const ProjectSettingsPanel: React.FC = () => {
                     checked={showInstancedObjects}
                     onCheckedChange={(checked) => {
                       setShowInstancedObjects(checked);
-                      settingsService.updateSetting('showInstancedObjects', checked);
+                      updateDisplaySetting('showInstancedObjects', checked);
+                    }}
+                  />
+                </label>
+                <Separator />
+                <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg px-1 py-3 transition-colors hover:bg-muted/30">
+                  <div>
+                    <p className="text-sm font-medium">{t('project.settings.display.iconView')}</p>
+                    <p className="text-xs text-muted-foreground">{t('project.settings.display.iconViewDesc')}</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-brand"
+                    checked={showIconView}
+                    data-testid="display-toggle-icon-view"
+                    onChange={(event) => {
+                      setShowIconView(event.target.checked);
+                      settingsService.updateSetting('showIconView', event.target.checked);
                     }}
                   />
                 </label>
@@ -276,7 +319,7 @@ export const ProjectSettingsPanel: React.FC = () => {
                     checked={showAssociationNames}
                     onCheckedChange={(checked) => {
                       setShowAssociationNames(checked);
-                      settingsService.updateSetting('showAssociationNames', checked);
+                      updateDisplaySetting('showAssociationNames', checked);
                     }}
                   />
                 </label>
@@ -290,7 +333,7 @@ export const ProjectSettingsPanel: React.FC = () => {
                     checked={usePropertiesPanel}
                     onCheckedChange={(checked) => {
                       setUsePropertiesPanel(checked);
-                      settingsService.updateSetting('usePropertiesPanel', checked);
+                      updateDisplaySetting('usePropertiesPanel', checked);
                     }}
                   />
                 </label>
@@ -303,12 +346,13 @@ export const ProjectSettingsPanel: React.FC = () => {
                     </p>
                   </div>
                   <RadioGroup
+                    className="shrink-0"
                     aria-label={t('project.settings.display.classNotation')}
                     value={classNotation}
                     onValueChange={(value) => {
                       const next = value as ClassNotation;
                       setClassNotation(next);
-                      settingsService.updateSetting('classNotation', next);
+                      updateDisplaySetting('classNotation', next);
                     }}
                   >
                     {(['UML', 'ER'] as const).map((value) => (
@@ -341,8 +385,8 @@ export const ProjectSettingsPanel: React.FC = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-border/50 px-4 py-3">
-                  <div className="min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/50 px-4 py-3">
+                  <div className="min-w-0 flex-1 basis-36">
                     {llmKeyInfo ? (
                       <>
                         <p className="truncate text-sm font-medium">
@@ -373,6 +417,9 @@ export const ProjectSettingsPanel: React.FC = () => {
                 </div>
               </CardContent>
             </Card>
+
+            {/* GitHub autosave — only once the project is linked to a repository. */}
+            <GitHubAutosaveSetting />
           </div>
 
           {/* Right column — Diagrams + Modeling Perspectives */}
@@ -496,6 +543,7 @@ export const ProjectSettingsPanel: React.FC = () => {
       </div>
 
       <LlmKeyDialog
+        surface="project_settings"
         open={llmKeyOpen}
         onOpenChange={setLlmKeyOpen}
         onSaved={(detail) => {

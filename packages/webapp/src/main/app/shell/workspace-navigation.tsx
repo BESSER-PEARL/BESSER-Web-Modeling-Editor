@@ -6,6 +6,7 @@ import {
   Bot,
   Component,
   Brain,
+  GitBranch,
   Layers3,
   Network,
   PackageOpen,
@@ -14,6 +15,7 @@ import {
   PanelLeftOpen,
   Repeat2,
   Settings,
+  Share2,
   SlidersHorizontal,
   User,
   Workflow,
@@ -65,8 +67,13 @@ export const DIAGRAM_GENERATOR_MAP: Record<SupportedDiagramType, { generators: s
     label: 'In development',
   },
   NNDiagram: {
-    generators: ['pytorch', 'tensorflow'],
-    label: '2 generators',
+    generators: ['pytorch', 'tensorflow', 'forecaster'],
+    label: '3 generators',
+  },
+  KnowledgeGraphDiagram: {
+    // Converts to a class diagram; RDF export is in the Export dialog.
+    generators: ['kg_to_class'],
+    label: 'Converts to class diagram',
   },
 };
 
@@ -101,6 +108,7 @@ export const UML_ITEMS: Array<{ type: UMLDiagramType; label: string; labelKey: s
 
 export const NON_UML_EDITOR_ITEMS: Array<{ type: SupportedDiagramType; label: string; labelKey: string; icon: React.ReactNode }> = [
   { type: 'GUINoCodeDiagram', label: 'GUI', labelKey: 'nav.diagram.gui', icon: <PanelsTopLeft className="size-4" /> },
+  { type: 'KnowledgeGraphDiagram', label: 'KG', labelKey: 'nav.diagram.kg', icon: <Share2 className="size-4" /> },
   { type: 'QuantumCircuitDiagram', label: 'Quantum', labelKey: 'nav.diagram.quantum', icon: <Atom className="size-4" /> },
 ];
 
@@ -117,7 +125,30 @@ export const AGENT_ROUTE_ITEMS = [
   ...personalizationRouteItems,
 ] as const;
 
-export const ROUTE_ITEMS = [{ path: '/project-settings', label: 'Settings', labelKey: 'nav.route.settings', icon: <Settings className="size-4" /> }] as const;
+export const KG_ROUTE_ITEMS = [
+  { path: '/kg-settings', label: 'KG Settings', labelKey: 'nav.route.kgSettings', icon: <SlidersHorizontal className="size-4" /> },
+] as const;
+
+export interface NavRouteItem {
+  path: string;
+  label: string;
+  labelKey: string;
+  icon: React.ReactNode;
+}
+
+/** The pages listed under a diagram's sidebar button (shown while its editor
+ *  or one of these pages is open). A diagram type gets sub-items by having an
+ *  entry here. */
+export const DIAGRAM_ROUTE_ITEMS: Partial<Record<SupportedDiagramType, readonly NavRouteItem[]>> = {
+  AgentDiagram: AGENT_ROUTE_ITEMS,
+  KnowledgeGraphDiagram: KG_ROUTE_ITEMS,
+};
+
+/** Project-wide pages, below the diagram editors: they concern every diagram of the project. */
+export const ROUTE_ITEMS = [
+  { path: '/traceability', label: 'Traceability', labelKey: 'nav.route.traceability', icon: <GitBranch className="size-4" /> },
+  { path: '/project-settings', label: 'Settings', labelKey: 'nav.route.settings', icon: <Settings className="size-4" /> },
+] as const;
 
 export function navButtonClass(isActive: boolean, expanded: boolean, isDark: boolean) {
   return [

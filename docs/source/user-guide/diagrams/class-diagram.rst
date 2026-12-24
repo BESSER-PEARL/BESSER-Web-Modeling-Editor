@@ -9,7 +9,7 @@ the relationships between them.
 Palette
 -------
 
-The palette on the left side of the editor contains various shapes and elements you can use to create your class diagram. These include **Classes** (with or without methods), **Abstract Classes**, **Interfaces**, **Enumerations**, and **OCL Constraints**. Other elements like **Associations**, **Generalizations**, and **Association Classes** can be added directly from the canvas.
+The palette on the left side of the editor contains various shapes and elements you can use to create your class diagram. These include **Classes** (with or without methods), **Enumerations**, and **OCL Constraints**. Other elements like **Associations**, **Generalizations**, and **Association Classes** can be added directly from the canvas.
 
 Getting Started
 ---------------
@@ -53,6 +53,39 @@ Attributes can be defined using the following format:
 *   ``address`` (defaults to public string)
 *   ``state: StateList``
 
+**Value range (int and float only):**
+
+An ``int`` or ``float`` attribute can have an optional value range, such as an
+``age`` between 0 and 130. Open the attribute's options (the sliders button on
+its row) and fill in **Min**, **Max** or both. Both fields are optional and an
+empty field means no bound. The fields only appear for ``int`` and ``float``
+attributes. On an ``int`` attribute the bounds must be whole numbers; ``1.5``
+is refused. The minimum cannot be greater than the maximum. Changing the
+attribute's type to a non-numeric one clears the range, and changing it to
+``int`` clears a bound that is not a whole number.
+
+The range is shown on the attribute row, next to the ``{id}`` markers:
+
+*   ``+ age: int {0..130}`` (both bounds)
+*   ``+ age: int {>= 0}`` or ``+ age: int {<= 130}`` (one bound)
+*   ``+ code: int {id, 1..999}`` (an identifier with a range)
+
+The generators enforce the range, as they do a simple OCL invariant.
+
+**Maximum length (str only):**
+
+A ``str`` attribute can have an optional maximum length, such as a ``name`` of at
+most 50 characters. Open the attribute's options and fill in **Maximum length
+(optional)**, the field directly under **default value (optional)**. The field
+only appears for ``str`` attributes. An empty field means no limit (a plain
+``str``); only a whole number of at least 1 is accepted, and anything else is
+refused with a message. Changing the attribute's type to anything but ``str``
+clears the length.
+
+The length is shown in the type on the attribute row: ``+ name: str(50)``. The
+SQL, SQLAlchemy, Django, Pydantic, FastAPI backend, Spring, Supabase and JSON
+Schema generators enforce it (for example ``VARCHAR(50)`` in SQL).
+
 Method Format
 ~~~~~~~~~~~~~
 
@@ -71,9 +104,13 @@ Associations and Generalizations
 
 To create relationships between classes:
 
-1.  Click the source class.
-2.  Drag from a blue connection point to the target class.
-3.  Double-click the relationship line to edit its properties.
+1.  Drag from the edge of the source class to the target class.
+2.  Double-click the relationship line to edit its properties.
+
+With a mouse, a class you point at or select also shows a **+** on its sides,
+except where another class or a relationship is in the way. Drag from a **+** to
+connect. To add a class that is connected from the start, click a **+**, or drop
+the line on an empty spot of the canvas, and type the name of the new class.
 
 .. image:: ../../images/wme/class_diagram/relationship_prop.png
   :width: 650
@@ -83,10 +120,40 @@ To create relationships between classes:
 *   **Name**: Assign a name to the association.
 *   **Type**: Association, Composition, or Generalization.
 *   **Multiplicity**: Define cardinality (e.g., ``1``, ``0..1``, ``*``, ``1..*``).
+    See below for the multiplicities a new relationship starts with.
 *   **Navigable**: Each end of an association or composition has its own
     **Navigable** checkbox. A navigable end can be reached from the class at the
     other end. When both ends are navigable the line has no arrowhead; when only
     one end is navigable, the arrowhead points at that end.
+    The forms of a generated web app ask for a required link whatever way the
+    arrow points, except for a link that has an association class or is part of
+    a circle of classes that need each other: there they follow the arrow.
+
+A new relationship starts as one to many: the class you draw it from gets ``1``
+and the other one ``0..*``. Drawn from ``Customer`` to ``Order``, it says that a
+customer has any number of orders and that an order belongs to one customer. In
+a composition the ``1`` is at the diamond, because a part has one whole. A
+generalization has no multiplicities; changed into an association in its
+properties, it starts like a new relationship. Changed by the AI assistant, it
+gets only the multiplicities the assistant sets.
+
+The ``1`` is ``0..1`` instead:
+
+*   When one of the two classes takes part in a generalization, as parent or as
+    child.
+*   When relationships form a circle in which each class needs an object of the
+    next one, such as one from ``Customer`` to ``Order`` and one back, or a class
+    related to itself. No class of the circle could get a first object.
+
+This depends on the diagram as it is, not on the order in which you drew it. Add
+or delete a generalization and the relationships change with it, until you edit
+their multiplicities. A locked relationship does not change; once unlocked, it
+follows the diagram again.
+
+Multiplicities you typed, those the AI assistant set, and those of an older
+project never change by themselves. An exported project remembers which
+relationships nobody edited, so these still change with the generalizations after
+you import it.
 
 Navigability rules:
 
@@ -108,7 +175,14 @@ You can add Object Constraint Language (OCL) constraints to your model:
 1.  Drag the OCL shape onto the canvas.
 2.  Write constraints in the format ``Context "class_name" ...``.
 3.  Link them to classes with dotted lines.
-4.  Use the **Quality Check** button to validate the syntax.
+4.  Use **Quality Check > Syntactic check** to validate the syntax.
+5.  Use **Quality Check > Semantic check** to verify the satisfiability of the constraints.
+    Note that the semantic check performs a bounded analysis. See the `docs
+    <https://besser.readthedocs.io/en/latest/examples/semantic_check_example.html>`_
+    for details.
+6.  Use **Generate > Constraints** to simplify the invariants (the original text stays in a
+    linked comment) or to list, in the properties of each constraint, the changes to the data
+    that may violate it (*Incremental pre-analysis*).
 
 **Example:**
 
@@ -146,3 +220,4 @@ Class diagrams support generation for:
 *   Pydantic Models
 *   JSON Schema
 *   Smart Data Models
+*   Alloy Specification

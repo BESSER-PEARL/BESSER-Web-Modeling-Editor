@@ -1,16 +1,23 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { diagramBridge } from '@besser/wme';
-import { Plus, X, FileText, Info, Link2, AlertTriangle, ChevronDown, ChevronRight, Wand2, ClipboardList } from 'lucide-react';
+import { Plus, X, FileText, Info, Link2, AlertTriangle, ChevronDown, ChevronRight, Wand2, ClipboardList, Sparkles } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { reportError } from '../../../shared/services/errors/reportError';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getPostHog } from '../../../shared/services/analytics/lazy-analytics';
+import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
+import {
+  generateObjectDiagram,
+  isSemanticSearchRunning,
+  semanticSearchErrorMessage,
+  showSemanticSearchResult,
+} from '../../../shared/services/validation/semanticCheck';
 import { ProjectDiagram, MAX_DIAGRAMS_PER_TYPE, SupportedDiagramType, isUMLModel, isGrapesJSProjectData, isQuantumCircuitData } from '../../../shared/types/project';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import type { QualityCheckState } from '../../generation/types';
+import type { QualityCheckState } from '../../../shared/types/quality-check';
 import {
   addDiagramThunk,
   removeDiagramThunk,
@@ -23,9 +30,11 @@ import {
   selectDiagramsForActiveType,
   selectActiveDiagramType,
   selectClassDiagrams,
+  selectProject,
 } from '../../../app/store/workspaceSlice';
-import { ApollonEditorContext } from '../uml/apollon-editor-context';
-import { scaffoldObjectsFromClasses } from './scaffoldObjectsFromClasses';
+import { BesserEditorContext } from '../uml/besser-editor-context';
+import { normalizeUmlModelSnapshot } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
+import { isConcreteClassNode, scaffoldObjectsFromClasses } from './scaffoldObjectsFromClasses';
 import { UserProfileFormPanel } from '../user-profile-form/UserProfileFormPanel';
 import { DiagramLineageBanner } from './DiagramLineageBanner';
 
@@ -56,9 +65,9 @@ const InfoTooltip: React.FC<{ text: string }> = ({ text }) => (
 const isDiagramEmpty = (diagram: ProjectDiagram | undefined): boolean => {
   if (!diagram?.model) return true;
   if (isUMLModel(diagram.model)) {
-    const elCount = Object.keys(diagram.model.elements ?? {}).length;
-    const relCount = Object.keys(diagram.model.relationships ?? {}).length;
-    return elCount === 0 && relCount === 0;
+    const nodeCount = Array.isArray(diagram.model.nodes) ? diagram.model.nodes.length : 0;
+    const edgeCount = Array.isArray(diagram.model.edges) ? diagram.model.edges.length : 0;
+    return nodeCount === 0 && edgeCount === 0;
   }
   if (isGrapesJSProjectData(diagram.model)) {
     const pages = diagram.model.pages ?? [];
@@ -102,6 +111,9 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
   // not as a single diagram-level reference, so no dropdown is needed here.
 
   const classDiagrams = useAppSelector(selectClassDiagrams);
+  const activeClassIndex = useAppSelector(selectProject)?.currentDiagramIndices?.ClassDiagram ?? 0;
+  // Same fallback as getReferencedDiagram: the stored reference, else the active class diagram.
+  const activeClassDiagramId = classDiagrams[Math.min(activeClassIndex, classDiagrams.length - 1)]?.id ?? '';
 
   // Read the active diagram's persisted references (ID-based)
   // Clamp the index to prevent out-of-bounds access when diagrams array
@@ -109,13 +121,13 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
   const safeIndex = diagrams.length > 0 ? Math.min(currentIndex, diagrams.length - 1) : 0;
   const activeDiagram = diagrams[safeIndex];
   const [classRefId, setClassRefId] = useState<string>(
-    () => activeDiagram?.references?.ClassDiagram ?? classDiagrams[0]?.id ?? '',
+    () => activeDiagram?.references?.ClassDiagram ?? activeClassDiagramId,
   );
 
   // When the active diagram tab changes or its references update, restore persisted references
   useEffect(() => {
-    setClassRefId(activeDiagram?.references?.ClassDiagram ?? classDiagrams[0]?.id ?? '');
-  }, [activeDiagram?.id, activeDiagram?.references?.ClassDiagram, classDiagrams]);
+    setClassRefId(activeDiagram?.references?.ClassDiagram ?? activeClassDiagramId);
+  }, [activeDiagram?.id, activeDiagram?.references?.ClassDiagram, activeClassDiagramId]);
 
   // Sync the bridge when ClassDiagram reference changes (ObjectDiagram needs it)
   const prevClassRefIdRef = React.useRef<string | null>(null);
@@ -145,23 +157,22 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
     }));
   }, [dispatch, currentDiagramType, safeIndex]);
 
-  const { editor: apollonEditor } = useContext(ApollonEditorContext);
+  const { editor: besserEditor } = useContext(BesserEditorContext);
 
   const handleGenerateObjectsFromClasses = useCallback(async () => {
     if (currentDiagramType !== 'ObjectDiagram') return;
-    if (!apollonEditor || !apollonEditor.model) {
-      toast.error(t('editors.diagramTabs.editorNotReady'));
+    if (!besserEditor || !besserEditor.model) {
+      reportError(t('editors.diagramTabs.editorNotReady'));
       return;
     }
     const refDiagram = classDiagrams.find((d) => d.id === classRefId);
     const refModel = refDiagram?.model;
     if (!isUMLModel(refModel)) {
-      toast.error(t('editors.diagramTabs.pickClassRefFirst'));
+      reportError(t('editors.diagramTabs.pickClassRefFirst'));
       return;
     }
-    const classCount = Object.values(refModel.elements ?? {}).filter(
-      (el: any) => el?.type === 'Class',
-    ).length;
+    // Only concrete classes are instantiated (abstract classes, interfaces and enumerations are not).
+    const classCount = (refModel.nodes ?? []).filter(isConcreteClassNode).length;
     if (classCount === 0) {
       toast.warning(t('editors.diagramTabs.noClassesToInstantiate'));
       return;
@@ -169,15 +180,24 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
 
     const { model: nextModel, created, skipped, links } = scaffoldObjectsFromClasses({
       classModel: refModel,
-      objectModel: apollonEditor.model,
+      objectModel: besserEditor.model,
     });
 
     // Push to redux first so a refresh / undo stack snapshot reflects the
-    // generated objects, then propagate to the Apollon editor canvas.
-    await dispatch(updateDiagramModelThunk({ model: nextModel as any })).unwrap();
-    await apollonEditor.nextRender;
-    apollonEditor.model = { ...nextModel } as any;
-    await apollonEditor.nextRender;
+    // generated objects, then propagate to the BESSER WME editor canvas.
+    try {
+      await dispatch(updateDiagramModelThunk({ model: nextModel as any })).unwrap();
+      await besserEditor.nextRender;
+      // One undoable step (the `model` setter is a load that wipes undo history).
+      const generated = { ...nextModel } as any;
+      if (typeof besserEditor.applyModel === 'function') besserEditor.applyModel(generated);
+      else besserEditor.model = generated;
+      await besserEditor.nextRender;
+    } catch (error) {
+      console.error('[DiagramTabs] generating objects from classes failed', error);
+      trackFailure('editor_action_failed', error, { editor: 'uml', action: 'objects_from_classes', reason: 'exception' });
+      return;
+    }
 
     const linksFragment = links > 0 ? t('editors.diagramTabs.linksFragment', { count: links }) : '';
     if (created === 0 && links === 0 && skipped > 0) {
@@ -187,8 +207,91 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
     } else {
       toast.success(t('editors.diagramTabs.generatedFromClassDiagram', { count: created, links: linksFragment }));
     }
-    getPostHog()?.capture('object_diagram_generated_from_class', { created, skipped, links });
-  }, [apollonEditor, classDiagrams, classRefId, currentDiagramType, dispatch]);
+    track('object_diagram_generated_from_class', { created, skipped, links });
+  }, [besserEditor, classDiagrams, classRefId, currentDiagramType, dispatch, t]);
+
+  // The semantic generation in progress, aborted when the user leaves its object diagram or picks
+  // another class diagram for it: its result is an instance of one class diagram, for one object
+  // diagram, and would otherwise replace whichever diagram is active when the search ends.
+  const generationRef = useRef<AbortController | null>(null);
+  useEffect(() => () => generationRef.current?.abort(), [activeDiagram?.id, classRefId]);
+
+  // Replaces the object diagram with an instance of the referenced class diagram that satisfies
+  // its OCL constraints, searched for by the backend's semantic check.
+  const handleGenerateFromConstraints = useCallback(async () => {
+    if (currentDiagramType !== 'ObjectDiagram') return;
+    if (isSemanticSearchRunning()) {
+      toast.info(t('validation.semantic.alreadyRunning'));
+      return;
+    }
+    if (!besserEditor || !besserEditor.model) {
+      reportError(t('editors.diagramTabs.editorNotReady'));
+      return;
+    }
+    const refDiagram = classDiagrams.find((d) => d.id === classRefId);
+    const refModel = refDiagram?.model;
+    if (!refDiagram || !isUMLModel(refModel)) {
+      reportError(t('editors.diagramTabs.pickClassRefFirst'));
+      return;
+    }
+    const currentModel = besserEditor.model;
+    const hasContent = currentModel.nodes.length > 0 || currentModel.edges.length > 0;
+    if (hasContent) {
+      const confirmed = await globalConfirm({
+        title: t('editors.diagramTabs.replaceConfirmTitle'),
+        description: t('editors.diagramTabs.replaceConfirmDescription'),
+        confirmLabel: t('editors.diagramTabs.replaceConfirmAction'),
+        variant: 'danger',
+      });
+      if (!confirmed) return;
+    }
+
+    const generation = new AbortController();
+    generationRef.current = generation;
+    const toastId = toast.loading(t('editors.diagramTabs.searchingInstance'));
+    try {
+      const result = await generateObjectDiagram(refDiagram.title, refModel, (event) => {
+        toast.update(toastId, { render: event.message });
+      }, generation.signal);
+      toast.dismiss(toastId);
+      if (generation.signal.aborted) {
+        toast.info(t('editors.diagramTabs.generationDiscarded'));
+        return;
+      }
+      if (!result.isValid) {
+        showSemanticSearchResult(result);
+        return;
+      }
+      // A backend that still answers in v3 is lifted like a stored model.
+      const nextModel = normalizeUmlModelSnapshot(result.object_model);
+      if (!isUMLModel(nextModel)) {
+        reportError(t('editors.diagramTabs.payloadMissing'));
+        return;
+      }
+
+      await dispatch(updateDiagramModelThunk({ model: nextModel })).unwrap();
+      await besserEditor.nextRender;
+      // One undoable step (the `model` setter is a load that wipes undo history).
+      besserEditor.applyModel({ ...nextModel });
+      await besserEditor.nextRender;
+
+      showSemanticSearchResult(result);
+      track('object_diagram_generated_from_constraints', {
+        elements: nextModel.nodes.length,
+        relationships: nextModel.edges.length,
+      });
+    } catch (error) {
+      // Leaving the diagram aborts the stream, which then ends as an error
+      if (generation.signal.aborted) {
+        toast.dismiss(toastId);
+        toast.info(t('editors.diagramTabs.generationDiscarded'));
+        return;
+      }
+      reportError(semanticSearchErrorMessage(error), { error, updateToast: toastId, isLoading: false, autoClose: 5000 });
+    } finally {
+      if (generationRef.current === generation) generationRef.current = null;
+    }
+  }, [besserEditor, classDiagrams, classRefId, currentDiagramType, dispatch, t]);
 
   const showTabs = diagrams.length > 0;
   const [refsCollapsed, setRefsCollapsed] = useState(false);
@@ -226,13 +329,18 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
     [dispatch, currentDiagramType, safeIndex, onRequestTabSwitch],
   );
 
-  const handleAddDiagram = useCallback(() => {
+  const handleAddDiagram = useCallback(async () => {
     if (diagrams.length >= MAX_DIAGRAMS_PER_TYPE) {
       toast.warning(t('editors.diagramTabs.maxDiagrams', { count: MAX_DIAGRAMS_PER_TYPE }));
+      track('diagram_create_failed', { type: currentDiagramType, reason: 'limit_reached' });
       return;
     }
-    dispatch(addDiagramThunk({ diagramType: currentDiagramType }));
-    getPostHog()?.capture('diagram_created', { type: currentDiagramType });
+    try {
+      await dispatch(addDiagramThunk({ diagramType: currentDiagramType })).unwrap();
+      track('diagram_created', { type: currentDiagramType });
+    } catch (error) {
+      trackFailure('diagram_create_failed', error, { type: currentDiagramType, reason: 'exception' });
+    }
   }, [dispatch, currentDiagramType, diagrams.length]);
 
   // Removing a tab deletes the diagram from the project, so confirm first.
@@ -251,7 +359,12 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
       if (!confirmed) {
         return;
       }
-      dispatch(removeDiagramThunk({ diagramType: currentDiagramType, index }));
+      try {
+        await dispatch(removeDiagramThunk({ diagramType: currentDiagramType, index })).unwrap();
+        track('diagram_deleted', { type: currentDiagramType, remaining: diagrams.length - 1 });
+      } catch (error) {
+        trackFailure('editor_action_failed', error, { editor: 'uml', action: 'diagram_deleted', reason: 'exception' });
+      }
     },
     [dispatch, currentDiagramType, diagrams, t],
   );
@@ -268,7 +381,12 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
     if (renamingIndex === null) return;
     const trimmed = renameValue.trim();
     if (trimmed && trimmed !== diagrams[renamingIndex]?.title) {
-      dispatch(renameDiagramThunk({ diagramType: currentDiagramType, index: renamingIndex, newTitle: trimmed }));
+      dispatch(renameDiagramThunk({ diagramType: currentDiagramType, index: renamingIndex, newTitle: trimmed }))
+        .unwrap()
+        .then(
+          () => track('diagram_renamed', { type: currentDiagramType }),
+          (error: unknown) => trackFailure('diagram_rename_failed', error, { type: currentDiagramType }),
+        );
     }
     setRenamingIndex(null);
   }, [dispatch, currentDiagramType, renamingIndex, renameValue, diagrams]);
@@ -540,15 +658,26 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
                       </span>
                     )}
                     {currentDiagramType === 'ObjectDiagram' && !classRefBroken && !classRefEmpty && (
-                      <button
-                        type="button"
-                        className="ml-1 inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-2 py-0.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:border-brand/30 hover:bg-brand/[0.04] focus:outline-none focus:ring-1 focus:ring-brand/20"
-                        onClick={() => void handleGenerateObjectsFromClasses()}
-                        title={t('editors.diagramTabs.generateObjectsTooltip')}
-                      >
-                        <Wand2 className="size-3" />
-                        {t('editors.diagramTabs.generate')}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="ml-1 inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-2 py-0.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:border-brand/30 hover:bg-brand/[0.04] focus:outline-none focus:ring-1 focus:ring-brand/20"
+                          onClick={() => void handleGenerateObjectsFromClasses()}
+                          title={t('editors.diagramTabs.generateObjectsTooltip')}
+                        >
+                          <Wand2 className="size-3" />
+                          {t('editors.diagramTabs.generate')}
+                        </button>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-2 py-0.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:border-brand/30 hover:bg-brand/[0.04] focus:outline-none focus:ring-1 focus:ring-brand/20"
+                          onClick={() => void handleGenerateFromConstraints()}
+                          title={t('editors.diagramTabs.generateFromConstraintsTooltip')}
+                        >
+                          <Sparkles className="size-3" />
+                          {t('editors.diagramTabs.generateFromConstraints')}
+                        </button>
+                      </>
                     )}
                   </>
                 ) : (
@@ -567,7 +696,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
         <UserProfileFormPanel
           open={profileFormOpen}
           onClose={() => setProfileFormOpen(false)}
-          editor={apollonEditor}
+          editor={besserEditor}
         />
       )}
     </div>

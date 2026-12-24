@@ -1,23 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, ChevronDown, GitBranch, Github, LogOut, Moon, Star, Sun } from 'lucide-react';
+import { Moon, Star, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { inputBaseClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
-import type { QualityCheckResult, QualityCheckState } from '../../../features/generation/types';
-import type { AgentVariantOption } from '../topbar-types';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { GitHubMenu } from '../../../features/github/components/GitHubMenu';
 import { HeaderTooltip } from './HeaderTooltip';
+import { EXTRA_LABEL } from './headerLabels';
 
 interface TopBarUtilitiesProps {
-  showQualityCheck: boolean;
   outlineButtonClass: string;
   isDarkTheme: boolean;
   isAuthenticated: boolean;
@@ -25,21 +14,15 @@ interface TopBarUtilitiesProps {
   githubLoading: boolean;
   hasStarred: boolean;
   starLoading: boolean;
-  qualityCheckState?: QualityCheckState;
-  showAgentVariantSelector?: boolean;
-  agentVariantOptions?: AgentVariantOption[];
-  activeAgentVariantId?: string;
-  onAgentVariantChange?: (variantId: string) => void;
-  onQualityCheck: () => Promise<QualityCheckResult>;
   onToggleTheme: () => void;
   onGitHubLogin: () => void;
   onGitHubLogout: () => void;
-  onOpenGitHubSidebar: () => void;
   onToggleStar: () => void;
+  onRepoOpened?: (summary: string) => void;
 }
 
+/** The top bar's utilities, after the menus: theme, star and GitHub. */
 export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
-  showQualityCheck,
   outlineButtonClass,
   isDarkTheme,
   isAuthenticated,
@@ -47,91 +30,17 @@ export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
   githubLoading,
   hasStarred,
   starLoading,
-  qualityCheckState,
-  showAgentVariantSelector,
-  agentVariantOptions,
-  activeAgentVariantId,
-  onAgentVariantChange,
-  onQualityCheck,
   onToggleTheme,
   onGitHubLogin,
   onGitHubLogout,
-  onOpenGitHubSidebar,
   onToggleStar,
+  onRepoOpened,
 }) => {
   const { t } = useTranslation();
-  const qualityStateLabel = qualityCheckState === 'valid'
-    ? t('topbar.quality.validated')
-    : qualityCheckState === 'errors'
-      ? t('topbar.quality.issues')
-      : qualityCheckState === 'stale'
-        ? t('topbar.quality.needsRecheck')
-        : qualityCheckState === 'not_validated'
-          ? t('topbar.quality.notValidated')
-          : null;
-
-  const qualityLabel = qualityStateLabel
-    ? `${t('topbar.quality.title')}: ${qualityStateLabel}`
-    : t('topbar.quality.title');
   const themeLabel = isDarkTheme ? t('topbar.switchToLight') : t('topbar.switchToDark');
-  const accountLabel = t('topbar.githubAccount', { name: username || 'GitHub' });
-
-  const qualityStateDotClass = qualityCheckState === 'valid'
-    ? 'bg-emerald-500'
-    : qualityCheckState === 'errors'
-      ? 'bg-red-500'
-      : qualityCheckState === 'stale'
-        ? 'bg-amber-500'
-        : 'bg-slate-400';
 
   return (
     <>
-      {showAgentVariantSelector && (
-        <div className="hidden min-w-0 shrink items-center gap-1.5 xl:flex 2xl:gap-2">
-          <span className="ui-kicker hidden 2xl:inline">{t('topbar.variant')}</span>
-          <select
-            className={cn(inputBaseClass, 'h-9 w-[180px] min-w-0 shrink px-2 py-1 2xl:w-[210px] 2xl:px-3')}
-            value={activeAgentVariantId ?? ''}
-            onChange={(event) => onAgentVariantChange?.(event.target.value)}
-            aria-label={t('topbar.selectAgentVariant')}
-            title={t('topbar.selectAgentVariant')}
-          >
-            <option value="">{t('topbar.baseAgentModel')}</option>
-            {(agentVariantOptions ?? []).map((option) => (
-              <option key={option.id} value={option.id} title={option.description}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {showQualityCheck && (
-        <HeaderTooltip label={qualityLabel} hideFrom="2xl">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`gap-2 ${outlineButtonClass}`}
-            onClick={() => {
-              void onQualityCheck();
-            }}
-            aria-label={qualityLabel}
-          >
-            <CheckCircle className="size-4" aria-hidden="true" />
-            <span className="hidden 2xl:inline">{t('topbar.quality.title')}</span>
-            {qualityStateLabel && (
-              <span
-                aria-hidden="true"
-                className="hidden items-center gap-1 rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[10px] font-medium xl:inline-flex"
-              >
-                <span className={`size-1.5 rounded-full ${qualityStateDotClass}`} />
-                <span>{qualityStateLabel}</span>
-              </span>
-            )}
-          </Button>
-        </HeaderTooltip>
-      )}
-
       <HeaderTooltip label={themeLabel}>
         <Button
           variant="ghost"
@@ -155,66 +64,20 @@ export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
             aria-label={t('topbar.starBesser')}
           >
             <Star className="size-4" aria-hidden="true" />
-            <span className="hidden 2xl:inline">{t('topbar.star')}</span>
+            <span className={EXTRA_LABEL}>{t('topbar.star')}</span>
           </Button>
         </HeaderTooltip>
       )}
 
-      {isAuthenticated ? (
-        <>
-          <DropdownMenu>
-            <HeaderTooltip label={accountLabel} hideFrom="2xl">
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`hidden gap-1.5 sm:inline-flex ${outlineButtonClass}`}
-                  aria-label={accountLabel}
-                >
-                  <Github className="size-4" aria-hidden="true" />
-                  <span className="hidden max-w-[120px] truncate 2xl:inline">{username || 'GitHub'}</span>
-                  <ChevronDown className="hidden size-3 opacity-50 2xl:block" aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-            </HeaderTooltip>
-            <DropdownMenuContent align="end" className="min-w-[170px]">
-              <DropdownMenuLabel className="truncate">{username || 'GitHub'}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => onGitHubLogout()}>
-                <LogOut className="mr-2 size-4" />
-                {t('topbar.signOut')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <HeaderTooltip label={t('topbar.githubVersionControl')} hideFrom="2xl">
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`gap-1.5 ${outlineButtonClass}`}
-              onClick={onOpenGitHubSidebar}
-              aria-label={t('topbar.toggleGithubPanel')}
-            >
-              <GitBranch className="size-4" aria-hidden="true" />
-              <span className="hidden 2xl:inline">{t('topbar.sync')}</span>
-            </Button>
-          </HeaderTooltip>
-        </>
-      ) : (
-        <HeaderTooltip label={t('topbar.connectGithub')} hideFrom="2xl">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`gap-2 ${outlineButtonClass}`}
-            onClick={onGitHubLogin}
-            disabled={githubLoading}
-            aria-label={t('topbar.connectGithub')}
-          >
-            <Github className="size-4" aria-hidden="true" />
-            <span className="hidden 2xl:inline">{githubLoading ? t('common.connecting') : 'GitHub'}</span>
-          </Button>
-        </HeaderTooltip>
-      )}
+      <GitHubMenu
+        outlineButtonClass={outlineButtonClass}
+        isAuthenticated={isAuthenticated}
+        username={username}
+        githubLoading={githubLoading}
+        onLogin={onGitHubLogin}
+        onLogout={onGitHubLogout}
+        onRepoOpened={onRepoOpened}
+      />
     </>
   );
 };

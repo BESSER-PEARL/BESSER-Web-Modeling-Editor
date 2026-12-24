@@ -1,12 +1,18 @@
 # BESSER Web Modeling Editor
 
+**[Try it online](https://editor.besser-pearl.org)** | [Documentation](https://besser.readthedocs.io/projects/besser-web-modeling-editor/)
+
+[![The editor with a library class diagram open](docs/source/images/wme/editor/editor-overview.png)](https://editor.besser-pearl.org)
+
+> ⭐ **Part of [BESSER](https://github.com/BESSER-PEARL/BESSER)**, the open-source low-code platform that turns models into working apps. If this project is useful to you, please [star the main repo](https://github.com/BESSER-PEARL/BESSER) too.
+
 BESSER Web Modeling Editor (WME) is the web-based diagram editor for the BESSER low-code platform. It lets you create
 and edit B-UML diagrams, describe what you want in plain language and have an AI assistant build it on the canvas, and
 run BESSER generators to turn a model into working code.
 
-Projects can hold diagrams of nine types: `ClassDiagram`, `ObjectDiagram`, `StateMachineDiagram`, `AgentDiagram`,
-`UserDiagram` (user profiles), `GUINoCodeDiagram`, `QuantumCircuitDiagram`, `NNDiagram` and `BPMN` — up to five tabs
-per type (`packages/webapp/src/main/shared/types/project.ts`).
+Projects can hold diagrams of twelve types: `ClassDiagram`, `ObjectDiagram`, `StateMachineDiagram`, `AgentDiagram`,
+`UserDiagram` (user profiles), `GUINoCodeDiagram`, `QuantumCircuitDiagram`, `NNDiagram`, `BPMN`, `ComponentDiagram`,
+`DeploymentDiagram` and `KnowledgeGraphDiagram` — up to five tabs per type (`packages/webapp/src/main/shared/types/project.ts`).
 
 You can use this editor:
 - As an online web application: now freely available at [BESSER WME Online](https://editor.besser-pearl.org).
@@ -17,7 +23,7 @@ You can use this editor:
 
 This repository is a monorepo:
 
-- `packages/editor`: core diagramming engine, published as the [@besser/wme](https://www.npmjs.com/package/@besser/wme)
+- `packages/library`: core diagramming engine (React Flow + Zustand), published as the [@besser/wme](https://www.npmjs.com/package/@besser/wme)
   npm package. The webapp resolves it through a path alias to local source, in dev and in production builds alike.
 - `packages/webapp`: React web application (deployed at [editor.besser-pearl.org](https://editor.besser-pearl.org)). Uses Vite, Radix UI + Tailwind, and Vitest + Playwright.
 - `packages/server`: Node/Express server that serves the built webapp plus two small endpoints
@@ -25,7 +31,7 @@ This repository is a monorepo:
 - `packages/i18n`: translation bundles (`en`, `lb`, `de`, `fr`, `es`, `ca`), one `webapp.json` and one `editor.json`
   per locale. Not an npm workspace — the packages import it by relative path.
 
-The three npm workspaces are `packages/server`, `packages/webapp` and `packages/editor`.
+The three npm workspaces are `packages/server`, `packages/webapp` and `packages/library`.
 
 ## Main Features
 
@@ -86,7 +92,8 @@ on start.
 - Actions with real side effects are honoured **only** when they arrive as the whole structured reply, never when
   scraped out of prose, so a prompt-injected JSON blob inside an ordinary message cannot mutate your model or start a
   paid run (`SIDE_EFFECT_ACTIONS` in the same file).
-- It can create and edit eight of the nine diagram types — everything except `NNDiagram` (see
+- It can create and edit ten of the twelve diagram types — everything except `NNDiagram` and
+  `KnowledgeGraphDiagram` (see
   `features/assistant/services/converters/index.ts`). Voice input and file attachments (10 MB each) are supported.
 - **Spec-Driven Agent** — turns a project into a whole application. It runs over HTTP + SSE against the BESSER
   backend's `/spec-driven/*` endpoints, not over the assistant socket. See
@@ -111,7 +118,7 @@ networks, quantum circuits, or a complete example project.
 
 ## Under the Hood: Diagram Engine as an npm Package
 
-The core diagramming engine lives in `packages/editor` and is published as [@besser/wme](https://www.npmjs.com/package/@besser/wme).
+The core diagramming engine lives in `packages/library` and is published as [@besser/wme](https://www.npmjs.com/package/@besser/wme).
 The web application (`packages/webapp`) and standalone server (`packages/server`) consume this package.
 
 This separation allows the application to focus on delivering additional capabilities such as:
@@ -202,7 +209,8 @@ The Docker image builds the same way and serves `build/server/bundle.js` with No
 
 ### Configuration
 
-There is no `.env` file in this repository. The webapp's configuration is injected **at build time** by Vite's
+The only `.env` file in this repository is `packages/webapp/.env.localhost`, which holds the localhost URLs for
+`npm run build:local`. The webapp's configuration is injected **at build time** by Vite's
 `define` (see `packages/webapp/vite.config.ts`), from either `process.env.<NAME>` or a `VITE_<NAME>` fallback. The
 Dockerfile exposes the same names as build args.
 
@@ -215,14 +223,16 @@ Dockerfile exposes the same names as build args.
 | `SENTRY_DSN` | Optional error reporting |
 | `POSTHOG_KEY`, `POSTHOG_HOST` | Optional product analytics |
 
-`packages/server` reads only `DEPLOYMENT_URL` and `SENTRY_DSN` at runtime; its port is hardcoded to 8080.
+`packages/server` reads `DEPLOYMENT_URL`, `BACKEND_URL`, `UML_BOT_WS_URL`, `POSTHOG_HOST` and `SENTRY_DSN` at runtime; its port is hardcoded to 8080.
 
 > **`GITHUB_CLIENT_ID` is a dead build arg.** The Dockerfile declares it, but it is not in the Vite `define` block and
 > nothing in `packages/webapp` or `packages/server` reads it, so it never reaches the browser bundle. GitHub sign-in
 > works because the **BESSER Python backend** owns the OAuth app: the webapp redirects to
 > `<BACKEND_URL>/github/auth/login`, the backend does the code-for-token exchange with its own `GITHUB_CLIENT_ID` /
-> `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI`, and redirects back to `<DEPLOYMENT_URL>?github_session=…&username=…`.
-> The access token never reaches the browser — only an opaque session id, kept in `sessionStorage`.
+> `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI`, and redirects back to `<DEPLOYMENT_URL>#github_code=…`, a one-time
+> code that only the tab that started the sign-in can exchange for a session.
+> The access token never reaches the browser — only an opaque session id, kept in `localStorage` and shared
+> by every tab until the backend's 24-hour session ends.
 
 ### Tests, linting and formatting
 

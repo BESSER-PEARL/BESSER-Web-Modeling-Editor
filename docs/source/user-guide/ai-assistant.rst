@@ -19,6 +19,17 @@ for you; for a local deployment you point the editor at your own instance (see
    application is the job of the :doc:`Spec-Driven Agent <spec-driven-agent>`,
    which you also start from the same conversation.
 
+Once the project has a generated application, a small **Changes go to** chip
+beside the message box says whether your next change goes to *the app* (its
+code) or *the model* (the diagrams). It starts on the app after a run, and on
+the model when you have changed the diagrams since the run; click it to switch.
+It is hidden once the run's result has expired and no linked GitHub repository
+holds the app's code, as there is then no app left to change.
+The assistant follows it for a change that could mean either (*"make it
+nicer"*); an explicit request (*"add a Payment class"*) still does what it
+says, and a question about the app (*"how do I run it?"*) is answered in the
+chat.
+
 Opening the assistant
 ---------------------
 
@@ -59,7 +70,10 @@ The assistant understands natural-language modeling requests such as:
   members, where a member can borrow many books."*
 * **Modify the current diagram** — *"Add an* ``email`` *attribute to Member and
   make it the identifier."*, *"Rename Book to Publication."*, *"Delete the Loan
-  class."*
+  class."* When several links join the same two elements, such as the
+  transitions *approve* and *reject* from Review to Done, say which one you
+  mean: *"Delete the approve transition."* If that stays open, the assistant
+  changes nothing and lists the ones that exist.
 * **Add OCL constraints in plain language** — *"Add a constraint that a
   member cannot borrow more than 5 books."* The assistant authors the B-OCL and
   attaches a constraint box to the target class. (OCL is only emitted when you
@@ -72,6 +86,14 @@ The assistant understands natural-language modeling requests such as:
   the :doc:`Spec-Driven Agent <spec-driven-agent>`.
 * **Export, deploy, or import from GitHub** — the same actions available from
   the top-bar menus.
+* **Ask about the trace** — *"Why does Book have an isbn?"*, *"What is out of
+  date?"*, *"Which requirements are not covered?"*, *"What did you change in
+  the last session?"* The answer ends with a button that opens the
+  Traceability page on the matching view (lineage, coverage or timeline).
+  This works only in a project that records traces, once something has been
+  recorded; otherwise the assistant says so. To turn recording on, see
+  :doc:`traceability`. See *Asking the assistant about
+  the trace* in :doc:`../webapp/traceability-recording` for what is sent.
 
 Suggested **quick actions** appear as one-click chips underneath the
 assistant's replies (for example *Generate web app*, *Open the GUI*, *Replace* /
@@ -109,7 +131,7 @@ That check validates the model, not the behaviour of a generated application.
 Supported diagram types
 -----------------------
 
-The assistant can create and edit eight of the editor's nine diagram types:
+The assistant can create and edit ten of the editor's twelve diagram types:
 
 * Class diagrams (including OCL constraints)
 * Object diagrams
@@ -119,9 +141,11 @@ The assistant can create and edit eight of the editor's nine diagram types:
 * GUI (no-code) diagrams
 * Quantum circuit diagrams
 * BPMN diagrams
+* Component diagrams
+* Deployment diagrams
 
 **Neural network diagrams are not supported** — the chat bubble is hidden while
-an NN diagram is active.
+an NN diagram is active. The assistant does not edit Knowledge Graphs either.
 
 Diagrams are laid out by a deterministic layout engine so results are stable and
 readable, not scattered across the canvas.
@@ -175,6 +199,25 @@ modeling-agent service. Projects themselves stay in your browser — the assista
 is sent a snapshot of the current project so it can reason about it, not a copy
 that is stored. The chat header links to a privacy summary.
 
+When the project records traces, each message also carries a bounded summary of
+the trace (recent operations, requirements, out-of-date links and the history of
+the elements your message names), never generated file contents. Nothing of the
+trace is sent when recording is off or nothing has been recorded.
+
+Recording is **off** for a new project: you turn it on with the switch at the
+top of the project's Traceability page. From then on every message carries this
+summary. It includes who made each change, by name (the project owner's name as
+entered in the project settings, or "anonymous"), and the values of the changes
+it lists: names, types, and also longer values such as a method's code or a
+constraint's expression, each cut at 500 characters. Turning recording off again
+keeps this out of your messages; the trace already recorded stays in your
+browser and is no longer sent.
+
+While recording is on, the assistant also lists the requirements a long request
+for a class diagram states and reports which classes realize each one, for the
+trace's Requirements view. This takes one more, small LLM call per such request;
+with recording off the assistant skips it.
+
 Research study mode
 ~~~~~~~~~~~~~~~~~~~
 
@@ -182,7 +225,9 @@ For facilitated research studies the editor has an opt-in study mode. It is
 off unless you open the editor through a study link, one ending in
 ``?study=<label>`` (links of the older form ``?pilot=<label>`` work the same
 way). The label is a short code such as ``P3`` that identifies a study
-session, never your name or email. Links without it record nothing.
+session, never your name or email. Links without it record nothing. The
+editor removes the label from the address bar once it has read it; study mode
+then lasts until you close the tab.
 
 While study mode is on, a notice under the chat says so, and the following
 is recorded against the label and a random per-tab session id:

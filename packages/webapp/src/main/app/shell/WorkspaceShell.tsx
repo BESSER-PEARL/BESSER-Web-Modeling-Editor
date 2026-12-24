@@ -1,18 +1,37 @@
-import React, { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { UMLDiagramType } from '@besser/wme';
 import { toast } from 'react-toastify';
+import { reportError } from '../../shared/services/errors/reportError';
+import { track, trackFailure } from '../../shared/services/analytics/events';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useProject } from '../hooks/useProject';
-import { ALL_DIAGRAM_TYPES, getActiveDiagram, isUMLModel, toUMLDiagramType, type SupportedDiagramType, type ProjectDiagram } from '../../shared/types/project';
+import { useAppNameInScreens } from '../hooks/useAppNameInScreens';
+import { ALL_DIAGRAM_TYPES, getActiveDiagram, hasCustomEditor, isUMLModel, toUMLDiagramType, type SupportedDiagramType, type ProjectDiagram } from '../../shared/types/project';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { bumpEditorRevision, refreshProjectStateThunk, updateDiagramModelThunk, switchDiagramTypeThunk, selectActiveDiagram, selectPerspectives } from '../store/workspaceSlice';
 import { isPerspectiveVisible } from '../../shared/types/project';
-import { useGitHubAuth } from '../../features/github/hooks/useGitHubAuth';
+import { useGitHubAuth } from '../../shared/hooks/useGitHubAuth';
+import { useRepoSync } from '../../features/github/hooks/useRepoSync';
+import { isGoLiveAvailable } from '../../shared/api/github';
+import { ModelAttributionBanner, ModelAttributionLayer } from '../../features/github/components/ModelAttributionLayer';
+import { ModelFocusLayer } from '../../features/assistant/components/ModelFocusLayer';
+import { QualityCheckFindingsPanel } from './QualityCheckFindingsPanel';
+import { AgentChangeBanner, AgentChangeLayer } from '../../features/assistant/components/AgentChangeLayer';
+import { RepoChangePreview } from '../../features/github/components/RepoChangePreview';
+import { useRepoChangePreviewOpen } from '../../features/github/hooks/useRepoChangePreview';
+import { ModelProposalBanner } from '../../features/github/components/ModelProposalBanner';
+import { RepoChatHeader } from '../../features/github/components/RepoChatHeader';
+import { WhatsNewMenu } from '../../features/whats-new/WhatsNewMenu';
+import {
+  OPEN_HELP_GUIDE_EVENT,
+  type HelpGuideSectionId,
+  type OpenHelpGuideDetail,
+} from '../../shared/dialogs/helpGuide';
 import { isDarkThemeEnabled, toggleTheme } from '../../shared/utils/theme-switcher';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import {
@@ -27,23 +46,25 @@ import {
   useGenerateDeploymentDiagram,
 } from '../../features/inter-diagram';
 import { useGenerateDockerCompose } from '../../features/generation/hooks/useGenerateDockerCompose';
-import { ApollonEditorContext } from '../../features/editors/uml/apollon-editor-context';
-import { runConstraintSimplification } from '../../shared/services/validation/constraintSimplification';
-import { runIncrementalPreanalysis } from '../../shared/services/validation/incrementalPreanalysis';
+import { BesserEditorContext } from '../../features/editors/uml/besser-editor-context';
+import { runConstraintSimplification, runIncrementalPreanalysis } from '../../shared/services/validation/constraintActions';
 import { readAgentVariants, getActiveAgentVariantId } from '../../shared/services/agent-variants/agent-variants-service';
 import { useImportDiagramToProjectWorkflow, useImportBpmnDiagramToProjectWorkflow } from '../../features/import/useImportDiagram';
-import { buildProjectExportEnvelope, PROJECT_EXPORT_VERSION, prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
+import { buildProjectExportEnvelope, prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import {
   besserLibraryRepositoryLink,
   besserMainRepositoryLink,
   besserWMERepositoryLink,
 } from '../../shared/constants/application-constants';
-import { sessionStorageOpenAssistantOnLoad, sessionStorageAssistantDrawerOpen } from '../../shared/constants/constant';
+import {
+  consumeAssistantOpenOnLoad,
+  readAssistantDrawerOpen,
+  writeAssistantDrawerOpen,
+} from '../../shared/services/storage/assistantStorage';
 import { normalizeProjectName } from '../../shared/utils/projectName';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
 import { downloadFile, downloadJson } from '../../shared/utils/download';
 import type { GenerationResult } from '../../features/generation/types';
-import { JsonViewerModal } from '../../shared/components/json-viewer-modal/json-viewer-modal';
 // Direct imports: the feature barrel re-exports BafChatWrapper and its heavy deps.
 import { CredentialsDialog } from '../../features/agent-simulation/CredentialsDialog';
 import {
@@ -58,24 +79,34 @@ import { DiagramTabs } from '../../features/editors/diagram-tabs/DiagramTabs';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { AboutDialog } from '../../shared/dialogs/AboutDialog';
 import { AssistantImportDialog } from '../../features/assistant/components/AssistantImportDialog';
+import { OnboardingChecklist } from '../../features/onboarding/OnboardingChecklist';
 import { DeployDialog } from '../../features/deploy/dialogs/DeployDialog';
 import { DeployResultDialog } from '../../features/deploy/dialogs/DeployResultDialog';
-import type { GeneratorMenuMode, GeneratorType } from './workspace-types';
+import type { GeneratorMenuMode, GeneratorType } from '../../shared/types/workspace-types';
 import { useDeployment } from './hooks/useDeployment';
 import { useAssistantImport } from './hooks/useAssistantImport';
-import { useProjectPreview } from './hooks/useProjectPreview';
+import { useImportOwlToKg } from '../../features/import/useImportOwlToKg';
+import { useProjectBumlPreview } from '../../features/export/useProjectBumlPreview';
 import { useGitHubStar } from './hooks/useGitHubStar';
+import { useOpenElement } from './hooks/useOpenElement';
 import { useDialogStates } from './hooks/useDialogStates';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
-import type { QualityCheckResult, QualityCheckState } from '../../features/generation/types';
+import type { QualityCheckResult, QualityCheckState } from '../../shared/types/quality-check';
+import {
+  loadUserModelValidationRecords,
+  saveUserModelValidationRecords,
+  semanticModelFingerprint,
+  shouldPromptBeforeLeaving,
+  userModelValidationStatus,
+  type UserModelValidationRecords,
+} from './userModelValidation';
 import type { AgentVariantOption } from './topbar-types';
 import { useHasOpened } from '../hooks/useHasOpened';
+import { LazyOverlay } from '../../shared/components/loading/LazyOverlay';
 import { useStableCallback } from '../hooks/useStableCallback';
+import { sanitizeRepoName } from '../../shared/utils/validation';
 
 // Lazy-loaded heavy panels and dialogs (only fetched when opened)
-const GitHubSidebar = React.lazy(() =>
-  import('../../features/github/components/GitHubSidebar').then((m) => ({ default: m.GitHubSidebar })),
-);
 const AssistantWorkspaceDrawer = React.lazy(() =>
   import('../../features/assistant/components/AssistantWorkspaceDrawer').then((m) => ({
     default: m.AssistantWorkspaceDrawer,
@@ -87,14 +118,21 @@ const FeedbackDialog = React.lazy(() =>
 const HelpGuideDialog = React.lazy(() =>
   import('../../shared/dialogs/HelpGuideDialog').then((m) => ({ default: m.HelpGuideDialog })),
 );
+const GoLiveDialog = React.lazy(() =>
+  import('../../features/github/dialogs/GoLiveDialog').then((m) => ({ default: m.GoLiveDialog })),
+);
+const KgImportTargetModal = React.lazy(() =>
+  import('../../features/import/KgImportTargetModal').then((m) => ({ default: m.KgImportTargetModal })),
+);
 // The keyboard toggle hook must be imported eagerly (it registers a global listener).
 // KeyboardShortcutsDialog is imported statically alongside the hook to avoid Vite's
 // mixed static/dynamic import warning (the module is already in this chunk).
 import { KeyboardShortcutsDialog, useKeyboardShortcutsToggle } from '../../shared/dialogs/KeyboardShortcutsDialog';
 import { CommandPalette, useCommandPaletteShortcut, buildDefaultActions } from '../../shared/components/command-palette/CommandPalette';
+import { buildElementActions } from '../../shared/components/command-palette/elementActions';
 import { HiddenPerspectivesBanner } from '../../features/editors/HiddenPerspectivesBanner';
 
-export type { GeneratorType, GeneratorMenuMode } from './workspace-types';
+export type { GeneratorType, GeneratorMenuMode } from '../../shared/types/workspace-types';
 
 // addDiagramThunk's message when a project already holds the maximum number
 // of diagrams of a type.
@@ -107,15 +145,6 @@ const thunkErrorMessage = (err: unknown): string => {
     return err.message;
   }
   return String(err);
-};
-
-const sanitizeRepoName = (name: string): string => {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-_]+/g, '-')
-    .replace(/-{2,}/g, '-')
-    .replace(/^-+|-+$/g, '');
 };
 
 interface OnboardingHook {
@@ -144,7 +173,12 @@ interface WorkspaceShellProps {
   onOpenTemplateDialog: () => void;
   onExportProject: () => void;
   onGenerate: (type: GeneratorType, config?: Record<string, any>) => void;
+  onOpenPersonalizeDialog?: () => void;
+  onOpenRecommendPersonalizationDialog?: () => void;
+  onOpenPersonalizationOverview?: () => void;
   onQualityCheck: () => Promise<QualityCheckResult>;
+  /** Semantic check of the class diagram, offered next to the quality check on class diagrams. */
+  onSemanticCheck?: () => Promise<void>;
   showQualityCheck?: boolean;
   generatorMode: GeneratorMenuMode;
   isGenerating?: boolean;
@@ -152,35 +186,22 @@ interface WorkspaceShellProps {
   onboarding?: OnboardingHook;
 }
 
-interface UserModelValidationRecord {
-  validatedAt: string;
-  outcome: 'valid' | 'errors';
-  modelFingerprint: string | null;
-}
-
-const createModelFingerprint = (model: unknown): string | null => {
-  if (model === undefined || model === null) {
-    return null;
-  }
-
-  try {
-    return JSON.stringify(model);
-  } catch {
-    return null;
-  }
-};
-
 const isModelEmpty = (model: unknown): boolean => {
   if (!model || typeof model !== 'object') {
     return true;
   }
-  const { elements, relationships } = model as {
+  // v4 models carry `nodes` / `edges` arrays; legacy v3 models `elements` / `relationships` records.
+  const { nodes, edges, elements, relationships } = model as {
+    nodes?: unknown[];
+    edges?: unknown[];
     elements?: Record<string, unknown>;
     relationships?: Record<string, unknown>;
   };
+  const hasNodes = Array.isArray(nodes) && nodes.length > 0;
+  const hasEdges = Array.isArray(edges) && edges.length > 0;
   const hasElements = !!elements && Object.keys(elements).length > 0;
   const hasRelationships = !!relationships && Object.keys(relationships).length > 0;
-  return !hasElements && !hasRelationships;
+  return !hasNodes && !hasEdges && !hasElements && !hasRelationships;
 };
 
 export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
@@ -189,7 +210,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   onOpenTemplateDialog,
   onExportProject,
   onGenerate,
+  onOpenPersonalizeDialog,
+  onOpenRecommendPersonalizationDialog,
+  onOpenPersonalizationOverview,
   onQualityCheck,
+  onSemanticCheck,
   showQualityCheck = false,
   generatorMode,
   isGenerating = false,
@@ -198,11 +223,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
-  const { editor } = useContext(ApollonEditorContext);
+  const { t, i18n } = useTranslation();
+  const { editor } = useContext(BesserEditorContext);
   const dispatch = useAppDispatch();
   const diagram = useAppSelector(selectActiveDiagram);
   const { currentProject, currentDiagramType, switchDiagramType, updateProject } = useProject();
+  useAppNameInScreens();
   const {
     isAuthenticated,
     username,
@@ -229,24 +255,19 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const [projectNameDraft, setProjectNameDraft] = useState(currentProject?.name ?? '');
   const [diagramTitleDraft, setDiagramTitleDraft] = useState(diagram?.title ?? '');
   const [isDarkTheme, setIsDarkTheme] = useState<boolean>(() => isDarkThemeEnabled());
-  const [isGitHubSidebarOpen, setIsGitHubSidebarOpen] = useState(false);
   // Restore the drawer to wherever the user left it this tab (sessionStorage).
   // Defaults to closed when nothing is stored or storage is unavailable.
-  const [isAssistantWorkspaceOpen, setIsAssistantWorkspaceOpen] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem(sessionStorageAssistantDrawerOpen) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [userModelValidationByDiagramId, setUserModelValidationByDiagramId] = useState<Record<string, UserModelValidationRecord>>({});
+  const [isAssistantWorkspaceOpen, setIsAssistantWorkspaceOpen] = useState<boolean>(readAssistantDrawerOpen);
+  const [userModelValidationByDiagramId, setUserModelValidationByDiagramId] = useState<UserModelValidationRecords>(
+    loadUserModelValidationRecords,
+  );
 
   // Derived values
   const activeUmlType = useMemo(
     () => toUMLDiagramType(currentDiagramType) ?? UMLDiagramType.ClassDiagram,
     [currentDiagramType],
   );
-  const { isDeploymentAvailable } = getWorkspaceContext(location.pathname, currentProject?.currentDiagramType);
+  const { isDeploymentAvailable } = getWorkspaceContext(currentProject?.currentDiagramType);
 
   const simulationDiagramModel = useMemo(
     (): object =>
@@ -283,6 +304,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     handleDeploymentTargetChange,
     handlePublishToRender,
     handleCreateNewInstead,
+    handleOpenDeployPullRequest,
   } = useDeployment({ currentProject, isDeploymentAvailable });
 
   const {
@@ -299,20 +321,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   } = useAssistantImport({ currentProject });
 
   const {
-    isProjectPreviewOpen,
-    projectPreviewJson,
-    projectBumlPreview,
-    projectBumlPreviewError,
-    isProjectBumlPreviewLoading,
-    handleOpenProjectPreview,
-    handleCopyProjectPreview,
-    handleDownloadProjectPreview,
-    handleRequestProjectBumlPreview,
-    handleCloseProjectPreview,
-    handleCopyProjectBumlPreview,
-    handleDownloadProjectBumlPreview,
-    generateProjectBumlPreview,
-  } = useProjectPreview({ currentProject });
+    openPickerAndImport: openImportOwlPicker,
+    importTargetModalProps: kgImportTargetModalProps,
+  } = useImportOwlToKg();
+
+  const generateProjectBumlPreview = useProjectBumlPreview();
 
   const {
     isHelpDialogOpen,
@@ -328,7 +341,10 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   } = useDialogStates();
 
   // Global keyboard shortcut listener: ? or Ctrl+/ opens the shortcuts overlay
-  const openKeyboardShortcuts = useCallback(() => setIsKeyboardShortcutsOpen(true), [setIsKeyboardShortcutsOpen]);
+  const openKeyboardShortcuts = useCallback(() => {
+    track('ui_action', { action: 'shortcuts_opened' });
+    setIsKeyboardShortcutsOpen(true);
+  }, [setIsKeyboardShortcutsOpen]);
   useKeyboardShortcutsToggle(openKeyboardShortcuts);
 
   // Global keyboard shortcut listener: Ctrl+K / Cmd+K opens the command palette
@@ -366,7 +382,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     const prevId = prevProjectIdRef.current;
     prevProjectIdRef.current = currentId;
     if (prevId !== undefined && prevId !== currentId) {
-      void dispatch(stopAgentSimulationThunk());
+      void dispatch(stopAgentSimulationThunk('project_switch'));
     }
   }, [currentProject?.id, dispatch]);
 
@@ -389,7 +405,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       const project = currentProjectRef.current;
 
       if (!project) {
-        toast.error(t('shell.errors.noProject'));
+        track('diagram_export_failed', { format: format === 'buml' ? 'buml' : 'json', reason: 'no_model', source: 'assistant' });
+        reportError(t('shell.errors.noProject'));
         return;
       }
 
@@ -403,14 +420,17 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               .toLowerCase()
               .replace(/[^a-z0-9_]/g, '_') || 'project';
           downloadFile(buml, `${normalizedName}_buml.py`, 'text/x-python');
+          track('diagram_exported', { format: 'buml', source: 'assistant' });
           toast.success(t('shell.export.bumlSuccess'));
         } catch (err) {
-          toast.error(t('shell.export.bumlFailed', { message: err instanceof Error ? err.message : t('shell.errors.unknown') }));
+          trackFailure('diagram_export_failed', err, { format: 'buml', reason: 'request', source: 'assistant' });
+          reportError(t('shell.export.bumlFailed', { message: err instanceof Error ? err.message : t('shell.errors.unknown') }), { error: err });
         }
       } else {
         const exportData = buildProjectExportEnvelope(freshProject);
         const projectName = sanitizeRepoName(project.name || 'project') || 'project';
         downloadJson(exportData, `${projectName}_export.json`);
+        track('diagram_exported', { format: 'json', source: 'assistant' });
         toast.success(t('shell.export.jsonSuccess'));
       }
     };
@@ -428,16 +448,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     if (!currentProject) {
       return;
     }
-    let shouldOpen = false;
-    try {
-      shouldOpen = sessionStorage.getItem(sessionStorageOpenAssistantOnLoad) === '1';
-      if (shouldOpen) {
-        sessionStorage.removeItem(sessionStorageOpenAssistantOnLoad);
-      }
-    } catch {
-      shouldOpen = false;
-    }
-    if (shouldOpen) {
+    if (consumeAssistantOpenOnLoad()) {
       setIsAssistantWorkspaceOpen(true);
     }
   }, [currentProject?.id]);
@@ -448,11 +459,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   // only one assistant surface shows — this also covers a restore-open on mount,
   // when no user toggle fired the event.
   useEffect(() => {
-    try {
-      sessionStorage.setItem(sessionStorageAssistantDrawerOpen, isAssistantWorkspaceOpen ? '1' : '0');
-    } catch {
-      // Ignore storage failures — persistence is a convenience, not a requirement.
-    }
+    writeAssistantDrawerOpen(isAssistantWorkspaceOpen);
     window.dispatchEvent(
       new CustomEvent('besser:assistant-drawer', { detail: { open: isAssistantWorkspaceOpen } }),
     );
@@ -502,51 +509,52 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     if (!targetDiagram?.id) {
       return 'not_validated';
     }
-
-    const record = userModelValidationByDiagramId[targetDiagram.id];
-    if (!record) {
-      return 'not_validated';
-    }
-
-    const currentFingerprint = createModelFingerprint(targetDiagram.model);
-    if (record.modelFingerprint !== currentFingerprint) {
-      return 'stale';
-    }
-
-    // If we have a stable model fingerprint match, consider the validation current.
-    if (record.modelFingerprint !== null || currentFingerprint !== null) {
-      return record.outcome;
-    }
-
-    const diagramUpdatedAt = Date.parse(targetDiagram.lastUpdate || '');
-    const validatedAt = Date.parse(record.validatedAt);
-    if (!Number.isNaN(diagramUpdatedAt) && !Number.isNaN(validatedAt) && diagramUpdatedAt > validatedAt) {
-      return 'stale';
-    }
-
-    return record.outcome;
+    return userModelValidationStatus(userModelValidationByDiagramId[targetDiagram.id], targetDiagram.model);
   }, [userModelValidationByDiagramId]);
+
+  useEffect(() => {
+    saveUserModelValidationRecords(userModelValidationByDiagramId);
+  }, [userModelValidationByDiagramId]);
+
+  // Baseline a User Model the first time it is opened, so leaving it without
+  // edits never asks for validation.
+  const activeUserDiagramId = currentProject?.currentDiagramType === 'UserDiagram' ? diagram?.id : undefined;
+  useEffect(() => {
+    if (!activeUserDiagramId || userModelValidationByDiagramId[activeUserDiagramId]) return;
+    setUserModelValidationByDiagramId((previous) => previous[activeUserDiagramId] ? previous : {
+      ...previous,
+      [activeUserDiagramId]: { validatedAt: null, outcome: 'unvalidated', fingerprint: semanticModelFingerprint(diagram?.model) },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- baseline once per diagram, not on every autosave
+  }, [activeUserDiagramId]);
 
   // Handlers below that the memoized top bar / sidebar receive read the active diagram,
   // which changes on every autosave, so they use stable identities (useStableCallback).
   const handleTrackedQualityCheck = useStableCallback(async (): Promise<QualityCheckResult> => {
     const result = await onQualityCheck();
     if (result.executed && currentProject?.currentDiagramType === 'UserDiagram' && diagram?.id) {
-      const modelFingerprint = createModelFingerprint(diagram.model);
+      const fingerprint = semanticModelFingerprint(diagram.model);
       setUserModelValidationByDiagramId((previous) => ({
         ...previous,
         [diagram.id]: {
           validatedAt: new Date().toISOString(),
           outcome: result.passed ? 'valid' : 'errors',
-          modelFingerprint,
+          fingerprint,
         },
       }));
     }
     return result;
   });
 
+  const handleSemanticCheck = useStableCallback(async (): Promise<void> => {
+    await onSemanticCheck?.();
+  });
+  const semanticCheckAvailable = Boolean(onSemanticCheck) && currentProject?.currentDiagramType === 'ClassDiagram';
+
   const ensureUserModelValidationBeforeNavigation = useCallback(async (): Promise<boolean> => {
-    if (currentProject?.currentDiagramType !== 'UserDiagram' || !diagram) {
+    // Only the User Model editor itself asks (never Settings or other pages,
+    // where there is no editor to validate).
+    if (currentProject?.currentDiagramType !== 'UserDiagram' || !diagram || location.pathname !== '/') {
       return true;
     }
 
@@ -554,8 +562,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       return true;
     }
 
-    const status = getUserModelValidationStatus(diagram);
-    if (status === 'valid') {
+    const record = userModelValidationByDiagramId[diagram.id];
+    if (!shouldPromptBeforeLeaving(record, diagram.model)) {
       return true;
     }
 
@@ -567,15 +575,16 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     });
 
     if (!shouldValidate) {
+      const dismissedFingerprint = semanticModelFingerprint(diagram.model);
+      setUserModelValidationByDiagramId((previous) => previous[diagram.id]
+        ? { ...previous, [diagram.id]: { ...previous[diagram.id], dismissedFingerprint } }
+        : previous);
       return true;
     }
 
     const result = await handleTrackedQualityCheck();
-    if (!result.executed) {
-      return false;
-    }
-
-    if (result.passed) {
+    // Validation could not run (it already said why): never trap the user here.
+    if (!result.executed || result.passed) {
       return true;
     }
 
@@ -588,7 +597,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     });
 
     return confirmLeaveWithIssues;
-  }, [currentProject?.currentDiagramType, diagram, getUserModelValidationStatus, handleTrackedQualityCheck, t]);
+  }, [currentProject?.currentDiagramType, diagram, handleTrackedQualityCheck, location.pathname, t, userModelValidationByDiagramId]);
 
   const handleSwitchDiagramType = useStableCallback(async (type: SupportedDiagramType) => {
     const canProceed = await ensureUserModelValidationBeforeNavigation();
@@ -612,7 +621,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       navigate('/');
     }
     // Don't skip the switch when the active UML type already matches AND we're on /
-    if (location.pathname === '/' && activeUmlType === type && currentDiagramType !== 'GUINoCodeDiagram' && currentDiagramType !== 'QuantumCircuitDiagram') {
+    // (with a GUI / quantum / KG editor open, the UML type is not what is shown)
+    if (location.pathname === '/' && activeUmlType === type && !hasCustomEditor(currentDiagramType)) {
       return;
     }
     switchDiagramType(type);
@@ -629,9 +639,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             : r.reason === 'no-lanes-in-any-pool'
               ? 'interDiagram.derive.component.noLanes'
               : 'interDiagram.derive.component.notBpmn';
-        toast.error(t('interDiagram.derive.component.failed', { reason: t(reasonKey) }));
+        track('inter_diagram_derive_failed', { kind: 'component', reason: r.reason });
+        reportError(t('interDiagram.derive.component.failed', { reason: t(reasonKey) }));
         return;
       }
+      track('inter_diagram_derived', { kind: 'component', warnings_count: r.warnings.length });
       if (r.warnings.length > 0) {
         reportDerivationWarnings(
           '[inter-diagram]',
@@ -647,8 +659,10 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       // rejection is reported with its own message.
       console.error('[inter-diagram] derivation failed:', err);
       const message = thunkErrorMessage(err);
-      const reason = DIAGRAM_LIMIT_REACHED.test(message) ? t('interDiagram.derive.component.limitReached') : message;
-      toast.error(t('interDiagram.derive.component.failed', { reason }));
+      const limitReached = DIAGRAM_LIMIT_REACHED.test(message);
+      trackFailure('inter_diagram_derive_failed', err, { kind: 'component', reason: limitReached ? 'limit_reached' : 'exception' });
+      const reason = limitReached ? t('interDiagram.derive.component.limitReached') : message;
+      reportError(t('interDiagram.derive.component.failed', { reason }), { error: err });
     }
   }, [deriveComponentDiagram, t]);
 
@@ -661,9 +675,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           r.reason === 'no-components'
             ? 'interDiagram.derive.deployment.noComponents'
             : 'interDiagram.derive.deployment.notComponentDiagram';
-        toast.error(t('interDiagram.derive.deployment.failed', { reason: t(reasonKey) }));
+        track('inter_diagram_derive_failed', { kind: 'deployment', reason: r.reason });
+        reportError(t('interDiagram.derive.deployment.failed', { reason: t(reasonKey) }));
         return;
       }
+      track('inter_diagram_derived', { kind: 'deployment', warnings_count: r.warnings.length });
       if (r.warnings.length > 0) {
         reportDerivationWarnings(
           '[inter-diagram]',
@@ -677,8 +693,10 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     } catch (err) {
       console.error('[inter-diagram] deployment derivation failed:', err);
       const message = thunkErrorMessage(err);
-      const reason = DIAGRAM_LIMIT_REACHED.test(message) ? t('interDiagram.derive.deployment.limitReached') : message;
-      toast.error(t('interDiagram.derive.deployment.failed', { reason }));
+      const limitReached = DIAGRAM_LIMIT_REACHED.test(message);
+      trackFailure('inter_diagram_derive_failed', err, { kind: 'deployment', reason: limitReached ? 'limit_reached' : 'exception' });
+      const reason = limitReached ? t('interDiagram.derive.deployment.limitReached') : message;
+      reportError(t('interDiagram.derive.deployment.failed', { reason }), { error: err });
     }
   }, [deriveDeploymentDiagram, t]);
 
@@ -687,32 +705,17 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     await generateDockerCompose();
   }, [generateDockerCompose]);
 
-  const [isPreanalyzing, setIsPreanalyzing] = useState(false);
-  const [isSimplifying, setIsSimplifying] = useState(false);
-  const handleConstraintSimplification = useCallback(async () => {
-    if (currentProject?.currentDiagramType !== 'ClassDiagram') {
-      toast.error(t('menu.generate.simplification.notClassDiagram'));
-      return;
-    }
-    setIsSimplifying(true);
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
+  const [isConstraintActionRunning, setIsConstraintActionRunning] = useState(false);
+  const runConstraintAction = async (action: typeof runIncrementalPreanalysis) => {
+    setIsConstraintActionRunning(true);
     try {
-      await runConstraintSimplification(editor, diagram?.title || t('generation.defaultDiagramTitle'));
+      await action(() => editorRef.current, diagram?.title || t('generation.defaultDiagramTitle'));
     } finally {
-      setIsSimplifying(false);
+      setIsConstraintActionRunning(false);
     }
-  }, [currentProject?.currentDiagramType, diagram?.title, editor, t]);
-  const handleIncrementalPreanalysis = useCallback(async () => {
-    if (currentProject?.currentDiagramType !== 'ClassDiagram') {
-      toast.error(t('menu.generate.preanalysis.notClassDiagram'));
-      return;
-    }
-    setIsPreanalyzing(true);
-    try {
-      await runIncrementalPreanalysis(editor, diagram?.title || t('generation.defaultDiagramTitle'));
-    } finally {
-      setIsPreanalyzing(false);
-    }
-  }, [currentProject?.currentDiagramType, diagram?.title, editor, t]);
+  };
 
   // Wrappers that close mobile drawer after navigating
   const handleMobileSwitchUml = useCallback((type: UMLDiagramType) => {
@@ -737,6 +740,30 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     void handleSafeNavigate(path);
     setIsMobileDrawerOpen(false);
   }, [handleSafeNavigate]);
+
+  // What's new sits at the sidebar's foot; in the phone menu an entry that opens an editor also closes the menu.
+  const renderWhatsNew = useCallback(
+    (item: { isSidebarExpanded: boolean; className: string }) => (
+      <WhatsNewMenu {...item} onSwitchDiagramType={handleSwitchDiagramType} />
+    ),
+    [handleSwitchDiagramType],
+  );
+  const renderMobileWhatsNew = useCallback(
+    (item: { isSidebarExpanded: boolean; className: string }) => (
+      <WhatsNewMenu {...item} side="top" onSwitchDiagramType={handleMobileSwitchDiagramType} />
+    ),
+    [handleMobileSwitchDiagramType],
+  );
+
+  const handleMobileOpenPersonalize = useMemo(
+    () =>
+      onOpenPersonalizeDialog &&
+      (() => {
+        setIsMobileDrawerOpen(false);
+        onOpenPersonalizeDialog();
+      }),
+    [onOpenPersonalizeDialog],
+  );
 
   const userModelValidationStatusById = useMemo(() => {
     const statuses: Record<string, QualityCheckState> = {};
@@ -767,7 +794,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
     return readAgentVariants(diagram).map((variant) => ({
       id: variant.id,
-      label: `${variant.profileName} (${variant.configurationName})`,
+      label: variant.configurationName && variant.configurationName !== variant.profileName
+        ? `${variant.profileName} (${variant.configurationName})`
+        : variant.profileName,
       description: t('shell.agentVariant.createdAt', { date: new Date(variant.createdAt).toLocaleString() }),
     }));
   }, [currentProject?.currentDiagramType, diagram, t]);
@@ -810,7 +839,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       if (!variantId) {
         const baseModel = LocalStorageRepository.getAgentBaseModel(activeAgentDiagram.id);
         if (!baseModel) {
-          toast.error(t('shell.agentVariant.noBaseModel'));
+          track('agent_variant_switch_failed', { reason: 'no_base' });
+          reportError(t('shell.agentVariant.noBaseModel'));
           return;
         }
 
@@ -829,13 +859,15 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
         await dispatch(refreshProjectStateThunk()).unwrap();
         dispatch(bumpEditorRevision());
+        track('agent_variant_switched', { to_base: true, variant_count: readAgentVariants(activeAgentDiagram).length });
         toast.success(t('shell.agentVariant.switchedToBase'));
         return;
       }
 
       const selectedVariant = readAgentVariants(activeAgentDiagram).find((variant) => variant.id === variantId);
       if (!selectedVariant || !isUMLModel(selectedVariant.model) || selectedVariant.model.type !== UMLDiagramType.AgentDiagram) {
-        toast.error(t('shell.agentVariant.notAvailable'));
+        track('agent_variant_switch_failed', { reason: 'missing_variant' });
+        reportError(t('shell.agentVariant.notAvailable'));
         return;
       }
 
@@ -856,17 +888,24 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
       await dispatch(refreshProjectStateThunk()).unwrap();
       dispatch(bumpEditorRevision());
+      track('agent_variant_switched', { to_base: false, variant_count: readAgentVariants(activeAgentDiagram).length });
       toast.success(t('shell.agentVariant.switchedToVariant', { name: selectedVariant.profileName }));
     } catch (error) {
       console.error('Failed to switch agent variant:', error);
+      trackFailure('agent_variant_switch_failed', error, { reason: 'exception' });
       const message = error instanceof Error ? error.message : t('shell.agentVariant.switchFailed');
-      toast.error(message);
+      reportError(message, { error });
     }
   });
 
   const handleRequestTabSwitch = useCallback(async (): Promise<boolean> => {
     return ensureUserModelValidationBeforeNavigation();
   }, [ensureUserModelValidationBeforeNavigation]);
+
+  const previewingRepoChanges = useRepoChangePreviewOpen();
+  useEffect(() => {
+    if (previewingRepoChanges && location.pathname !== '/') navigate('/');
+  }, [previewingRepoChanges, location.pathname, navigate]);
 
   const handleAssistantSwitchDiagram = async (diagramType: string): Promise<boolean> => {
     // Navigate to editor view if on a different page
@@ -878,7 +917,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       const supported = diagramType as SupportedDiagramType;
       await dispatch(switchDiagramTypeThunk({ diagramType: supported })).unwrap();
     } catch {
-      toast.error(t('shell.errors.couldNotSwitchDiagram', { type: diagramType }));
+      reportError(t('shell.errors.couldNotSwitchDiagram', { type: diagramType }));
       return false;
     }
 
@@ -902,6 +941,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       return;
     }
     updateProject({ name: normalized });
+    track('project_renamed', {});
   }, [projectNameDraft, currentProject, updateProject]);
 
   const handleDiagramRename = useCallback(() => {
@@ -989,34 +1029,47 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
     setIsValidatingBeforeTest(false);
 
+    const checked = {
+      agent_platform: freshResolvedAgentPlatform,
+      intent_recognition: freshAgentConfig.intentRecognitionTechnology,
+      llm_provider: freshAgentConfig.agentLlmProvider || undefined,
+    };
     if (validateAgentThunk.rejected.match(result)) {
+      // The check itself could not run (the payload is only a message).
+      track('agent_simulation_start_failed', { reason: 'validation_request' });
       const msg = result.payload ?? t('agentSimulation.launch.validationFailedGeneric');
-      toast.error(t('agentSimulation.launch.validationFailed', { message: msg }));
+      reportError(t('agentSimulation.launch.validationFailed', { message: msg }));
       return;
     }
 
     if (validateAgentThunk.fulfilled.match(result) && !result.payload.valid) {
       const errors = result.payload.errors;
+      track('agent_simulation_checked', { ...checked, passed: false, errors_count: errors.length });
       const msg = errors.length > 0 ? `\n${errors.join('\n')}` : t('agentSimulation.launch.validationFailedGeneric');
-      toast.error(t('agentSimulation.launch.validationFailed', { message: msg }));
+      reportError(t('agentSimulation.launch.validationFailed', { message: msg }));
       return;
     }
 
+    track('agent_simulation_checked', { ...checked, passed: true, errors_count: 0 });
     setIsCredentialsDialogOpen(true);
   });
 
   const handleToggleTheme = useCallback(() => {
     toggleTheme();
-    setIsDarkTheme(isDarkThemeEnabled());
+    const dark = isDarkThemeEnabled();
+    track('theme_changed', { theme: dark ? 'dark' : 'light' });
+    setIsDarkTheme(dark);
   }, []);
 
-  const openExternalUrl = (url: string) => {
+  /** `link` names the destination for analytics; the URL itself is never sent. */
+  const openExternalUrl = (url: string, link: string) => {
+    track('ui_action', { action: 'link_opened', link });
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const handleImportSingleDiagram = useStableCallback(async () => {
     if (!currentProject) {
-      toast.error(t('shell.errors.noProject'));
+      reportError(t('shell.errors.noProject'));
       return;
     }
 
@@ -1028,13 +1081,13 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       if (message.toLowerCase().includes('cancel')) {
         return;
       }
-      toast.error(t('shell.import.failed', { message }));
+      reportError(t('shell.import.failed', { message }), { error });
     }
   });
 
   const handleImportBpmnDiagram = useStableCallback(async () => {
     if (!currentProject) {
-      toast.error('Create or load a project first.');
+      reportError(t('shell.errors.noProject'));
       return;
     }
 
@@ -1042,11 +1095,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       const result = await importBpmnDiagramToProject();
       toast.success(result.message);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
+      const message = error instanceof Error ? error.message : t('shell.errors.unknown');
       if (message.toLowerCase().includes('cancel')) {
         return;
       }
-      toast.error(`Import failed: ${message}`);
+      reportError(t('shell.import.failed', { message }), { error });
     }
   });
 
@@ -1074,6 +1127,19 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     [handleSwitchUml, handleSwitchDiagramType, handleSafeNavigate, onExportProject, handleTrackedQualityCheck, perspectives],
   );
 
+  const openElement = useOpenElement(ensureUserModelValidationBeforeNavigation);
+  const elementActions = useMemo(
+    () =>
+      isCommandPaletteOpen
+        ? buildElementActions(currentProject, { perspectives, language: i18n.language, t, onOpenElement: openElement })
+        : [],
+    [isCommandPaletteOpen, currentProject, perspectives, i18n.language, t, openElement],
+  );
+  const paletteActions = useMemo(
+    () => [...commandPaletteActions, ...elementActions],
+    [commandPaletteActions, elementActions],
+  );
+
   // Primitive key so the memoized sidebar only re-renders when a count changes.
   const diagramCountsKey = ALL_DIAGRAM_TYPES.map((type) => currentProject?.diagrams?.[type]?.length ?? 0).join(',');
   const diagramCounts = useMemo(() => {
@@ -1084,20 +1150,59 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
   const openAssistantImportImage = useCallback(() => openAssistantImportDialog('image'), [openAssistantImportDialog]);
   const openAssistantImportKg = useCallback(() => openAssistantImportDialog('kg'), [openAssistantImportDialog]);
-  const openDeployDialog = useStableCallback(handleOpenDeployDialog);
-  const openProjectPreview = useStableCallback(handleOpenProjectPreview);
-  const toggleGitHubSidebar = useCallback(() => setIsGitHubSidebarOpen((previous) => !previous), []);
-  const closeGitHubSidebar = useCallback(() => setIsGitHubSidebarOpen(false), []);
-  const openHelpDialog = useCallback(() => setIsHelpDialogOpen(true), [setIsHelpDialogOpen]);
-  const openAboutDialog = useCallback(() => setIsAboutDialogOpen(true), [setIsAboutDialogOpen]);
-  const openFeedback = useCallback(() => setIsFeedbackDialogOpen(true), [setIsFeedbackDialogOpen]);
+  const openClassicDeployDialog = useStableCallback(handleOpenDeployDialog);
+  const [isGoLiveOpen, setIsGoLiveOpen] = useState(false);
+  const [goLiveAvailable, setGoLiveAvailable] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void isGoLiveAvailable().then((available) => !cancelled && setGoLiveAvailable(available));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  // The top bar's GitHub menu checks the repo's sync status; the shell needs only the link.
+  const repoSync = useRepoSync({ checkRemote: false });
+  const canGoLive = goLiveAvailable && !!repoSync.link && !!repoSync.githubSession && !!currentProject;
+  // A project linked to a repo deploys that repo (the agent's app); others keep the classic deploy.
+  const openDeployDialog = useStableCallback(() => (canGoLive ? setIsGoLiveOpen(true) : openClassicDeployDialog()));
+  const [helpSection, setHelpSection] = useState<HelpGuideSectionId | undefined>();
+  // A repository opened from the GitHub menu: its summary goes to the chat, and the chat opens.
+  const showOpenedRepoInAssistant = useCallback((summary: string) => {
+    void import('../../features/assistant/hooks/assistantConversationStore').then((m) => m.postAssistantMessage(summary));
+    setIsAssistantWorkspaceOpen(true);
+  }, []);
+  const openHelpDialog = useCallback(() => {
+    track('ui_action', { action: 'help_opened' });
+    setHelpSection(undefined);
+    setIsHelpDialogOpen(true);
+  }, [setIsHelpDialogOpen]);
+  // Other parts of the app open the guide at a section (e.g. the GitHub menu's "How GitHub works").
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const section = (event as CustomEvent<OpenHelpGuideDetail>).detail?.section;
+      track('ui_action', { action: 'help_opened', section });
+      setHelpSection(section);
+      setIsHelpDialogOpen(true);
+    };
+    window.addEventListener(OPEN_HELP_GUIDE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_HELP_GUIDE_EVENT, onOpen);
+  }, [setIsHelpDialogOpen]);
+  const openAboutDialog = useCallback(() => {
+    track('ui_action', { action: 'about_opened' });
+    setIsAboutDialogOpen(true);
+  }, [setIsAboutDialogOpen]);
+  const openFeedback = useCallback(() => {
+    track('ui_action', { action: 'feedback_opened' });
+    setIsFeedbackDialogOpen(true);
+  }, [setIsFeedbackDialogOpen]);
   const toggleSidebarExpanded = useCallback(() => setIsSidebarExpanded((previous) => !previous), []);
   const testAgent = showSimulateAgent ? handleSimulateAgent : undefined;
 
   // Lazy panels mount on first open so their chunks are not fetched at startup.
-  const gitHubSidebarMounted = useHasOpened(isGitHubSidebarOpen);
   const feedbackDialogMounted = useHasOpened(isFeedbackDialogOpen);
   const helpDialogMounted = useHasOpened(isHelpDialogOpen);
+  const goLiveDialogMounted = useHasOpened(isGoLiveOpen);
+  const kgImportTargetMounted = useHasOpened(kgImportTargetModalProps.open);
 
   return (
     <TooltipProvider delayDuration={400}>
@@ -1113,14 +1218,17 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         headerBackgroundClass={headerBackgroundClass}
         outlineButtonClass={outlineButtonClass}
         primaryGenerateClass={primaryGenerateClass}
-        showQualityCheck={showQualityCheck}
+        showQualityCheck={
+          showQualityCheck && currentDiagramType !== 'GUINoCodeDiagram' && currentDiagramType !== 'QuantumCircuitDiagram'
+        }
         generatorMode={generatorMode}
-        isGenerating={isGenerating || isDockerComposing || isPreanalyzing || isSimplifying}
+        isGenerating={isGenerating || isDockerComposing || isConstraintActionRunning}
         isAuthenticated={isAuthenticated}
         username={username || undefined}
         githubLoading={githubLoading}
         hasProject={Boolean(currentProject)}
         isDeploymentAvailable={isDeploymentAvailable}
+        deployGoesLive={canGoLive}
         onOpenProjectHub={onOpenProjectHub}
         onOpenTemplateDialog={onOpenTemplateDialog}
         onExportProject={onExportProject}
@@ -1128,9 +1236,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         onImportBpmnDiagram={handleImportBpmnDiagram}
         onOpenAssistantImportImage={openAssistantImportImage}
         onOpenAssistantImportKg={openAssistantImportKg}
-        onOpenProjectPreview={openProjectPreview}
+        onImportOwl={openImportOwlPicker}
         onGenerate={onGenerate}
+        onOpenRecommendPersonalizationDialog={onOpenRecommendPersonalizationDialog}
+        onOpenPersonalizationOverview={onOpenPersonalizationOverview}
         onQualityCheck={handleTrackedQualityCheck}
+        onSemanticCheck={semanticCheckAvailable ? handleSemanticCheck : undefined}
         qualityCheckState={activeQualityCheckState}
         showAgentVariantSelector={currentProject?.currentDiagramType === 'AgentDiagram'}
         agentVariantOptions={agentVariantOptions}
@@ -1139,7 +1250,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         onToggleTheme={handleToggleTheme}
         onGitHubLogin={githubLogin}
         onGitHubLogout={githubLogout}
-        onOpenGitHubSidebar={toggleGitHubSidebar}
+        onRepoOpened={showOpenedRepoInAssistant}
         hasStarred={hasStarred}
         starLoading={starLoading}
         onToggleStar={handleToggleStar}
@@ -1161,10 +1272,10 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           isPerspectiveVisible(perspectives, 'DeploymentDiagram') ? handleGenerateDockerCompose : undefined
         }
         onIncrementalPreanalysis={
-          currentProject?.currentDiagramType === 'ClassDiagram' ? handleIncrementalPreanalysis : undefined
+          currentProject?.currentDiagramType === 'ClassDiagram' ? () => void runConstraintAction(runIncrementalPreanalysis) : undefined
         }
         onConstraintSimplification={
-          currentProject?.currentDiagramType === 'ClassDiagram' ? handleConstraintSimplification : undefined
+          currentProject?.currentDiagramType === 'ClassDiagram' ? () => void runConstraintAction(runConstraintSimplification) : undefined
         }
         projectNameDraft={projectNameDraft}
         onProjectNameDraftChange={setProjectNameDraft}
@@ -1210,87 +1321,106 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               onSwitchDiagramType={handleMobileSwitchDiagramType}
               onNavigate={handleMobileNavigate}
               onTestAgent={testAgent}
+              onOpenPersonalizeDialog={handleMobileOpenPersonalize}
+              renderFooterItem={renderMobileWhatsNew}
             />
           </DialogPrimitive.Content>
         </DialogPortal>
       </Dialog>
 
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <WorkspaceSidebar
-          isDarkTheme={isDarkTheme}
-          isSidebarExpanded={isSidebarExpanded}
-          sidebarBaseClass={sidebarBaseClass}
-          sidebarTitleClass={sidebarTitleClass}
-          sidebarDividerClass={sidebarDividerClass}
-          sidebarToggleClass={sidebarToggleClass}
-          sidebarToggleTextClass={sidebarToggleTextClass}
-          locationPath={location.pathname}
-          activeUmlType={activeUmlType}
-          activeDiagramType={activeDiagramType}
-          diagramCounts={diagramCounts}
-          perspectives={perspectives}
-          onSwitchUml={handleSwitchUml}
-          onSwitchDiagramType={handleSwitchDiagramType}
-          onNavigate={handleSafeNavigate}
-          onToggleExpanded={toggleSidebarExpanded}
-          onTestAgent={testAgent}
-        />
-
-        <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-hidden focus:outline-none">
-          <HiddenPerspectivesBanner />
-          {location.pathname === '/' && (
-            <DiagramTabs
-              onRequestTabSwitch={handleRequestTabSwitch}
-              userModelValidationStatusById={userModelValidationStatusById}
-            />
-          )}
-          <div className="relative min-h-0 flex-1 overflow-hidden">{children}</div>
-
-          {/* Onboarding checklist - fixed bottom-right */}
-          {onboarding && !onboarding.checklistDismissed && (
-            <div className="absolute bottom-4 right-4 z-30 w-56">
-              <OnboardingChecklist
-                checklist={onboarding.checklist}
-                completed={onboarding.checklistCompleted}
-                total={onboarding.checklistTotal}
-                allDone={onboarding.allChecklistDone}
-                isDarkTheme={isDarkTheme}
-                onDismiss={onboarding.dismissChecklist}
-              />
-            </div>
-          )}
-        </main>
-
-        {gitHubSidebarMounted && (
-          <Suspense fallback={null}>
-            <GitHubSidebar isOpen={isGitHubSidebarOpen} onClose={closeGitHubSidebar} />
-          </Suspense>
-        )}
-
-        {/*
-          Bottom-sheet assistant drawer. Renders a 28-px drag handle at
-          the bottom of the viewport in its closed state; the user drags
-          up to expand into the full-page assistant surface. When the
-          drawer is open, ``AssistantWidget`` (the floating FAB) hides
-          itself automatically via the ``besser:assistant-drawer``
-          custom event so only one assistant surface is visible at a
-          time.
-
-          The drawer internally calls ``useAssistantLogic`` (the same
-          hook the FAB uses), so the ``trigger_smart_generator`` action
-          from the modeling agent is handled there too — a spec-driven
-          run started from the drawer streams its events into the same
-          chat as the modeling-agent conversation.
-        */}
-        <Suspense fallback={null}>
-          <AssistantWorkspaceDrawer
-            open={isAssistantWorkspaceOpen}
-            onOpenChange={setIsAssistantWorkspaceOpen}
-            onTriggerGenerator={onAssistantGenerate}
-            onSwitchDiagram={handleAssistantSwitchDiagram}
-            showTrigger={location.pathname === '/'}
+      {/* overflow-clip, not hidden: the closed assistant drawer is parked below this box by a transform, and a
+          hidden box is still scrollable by that overflow, so focusing anything pushed the page up and left a blank gap. */}
+      <div className="relative flex min-h-0 flex-1 overflow-clip">
+        {/* The assistant drawer is absolutely positioned over this box only. */}
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-clip">
+          <WorkspaceSidebar
+            isDarkTheme={isDarkTheme}
+            isSidebarExpanded={isSidebarExpanded}
+            sidebarBaseClass={sidebarBaseClass}
+            sidebarTitleClass={sidebarTitleClass}
+            sidebarDividerClass={sidebarDividerClass}
+            sidebarToggleClass={sidebarToggleClass}
+            sidebarToggleTextClass={sidebarToggleTextClass}
+            locationPath={location.pathname}
+            activeUmlType={activeUmlType}
+            activeDiagramType={activeDiagramType}
+            diagramCounts={diagramCounts}
+            perspectives={perspectives}
+            onSwitchUml={handleSwitchUml}
+            onSwitchDiagramType={handleSwitchDiagramType}
+            onNavigate={handleSafeNavigate}
+            onToggleExpanded={toggleSidebarExpanded}
+            onTestAgent={testAgent}
+            onOpenPersonalizeDialog={onOpenPersonalizeDialog}
+            renderFooterItem={renderWhatsNew}
           />
-        </Suspense>
+
+          {/* min-w-0: a clip box is no scroll container, so without it <main> grows to its content's width
+              (the KG canvas's pixel width plus its inspector) past the window's right edge. */}
+          <main id="main" tabIndex={-1} className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip focus:outline-none">
+            <HiddenPerspectivesBanner />
+            {location.pathname === '/' && (
+              <DiagramTabs
+                onRequestTabSwitch={handleRequestTabSwitch}
+                userModelValidationStatusById={userModelValidationStatusById}
+              />
+            )}
+            <div className="relative min-h-0 flex-1 overflow-hidden">
+              {children}
+              {location.pathname === '/' && <QualityCheckFindingsPanel diagramKey={diagram?.id} />}
+              {/* Marks and notices on the canvas end where the properties panel starts. */}
+              <div className="pointer-events-none absolute inset-y-0 left-0 right-[var(--besser-properties-panel-width,0px)] overflow-hidden">
+                {location.pathname === '/' && <ModelAttributionLayer />}
+                {location.pathname === '/' && <AgentChangeLayer />}
+                {location.pathname === '/' && <ModelFocusLayer />}
+                {location.pathname === '/' && <RepoChangePreview />}
+                {/* Between the palette and the open assistant popup, whose buttons and theirs stay within reach;
+                    over the palette only where the window is too narrow for both. */}
+                <div
+                  data-canvas-notices
+                  className="pointer-events-none absolute top-3 z-20 flex min-w-80 flex-col items-center gap-2 px-4"
+                  style={{
+                    left: 'clamp(0px, 100% - var(--besser-assistant-panel-width, 0px) - 20rem, var(--besser-palette-width, 0px))',
+                    right: 'var(--besser-assistant-panel-width, 0px)',
+                  }}
+                >
+                  {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
+                  <ModelProposalBanner />
+                  {location.pathname === '/' && <ModelAttributionBanner />}
+                  {location.pathname === '/' && <AgentChangeBanner />}
+                </div>
+              </div>
+            </div>
+
+          </main>
+
+          {/*
+            Bottom-sheet assistant drawer. Renders a 28-px drag handle at
+            the bottom of the viewport in its closed state; the user drags
+            up to expand into the full-page assistant surface. When the
+            drawer is open, ``AssistantWidget`` (the floating FAB) hides
+            itself automatically via the ``besser:assistant-drawer``
+            custom event so only one assistant surface is visible at a
+            time.
+
+            The drawer internally calls ``useAssistantLogic`` (the same
+            hook the FAB uses), so the ``trigger_smart_generator`` action
+            from the modeling agent is handled there too — a spec-driven
+            run started from the drawer streams its events into the same
+            chat as the modeling-agent conversation.
+          */}
+          <LazyOverlay>
+            <AssistantWorkspaceDrawer
+              open={isAssistantWorkspaceOpen}
+              onOpenChange={setIsAssistantWorkspaceOpen}
+              onTriggerGenerator={onAssistantGenerate}
+              onSwitchDiagram={handleAssistantSwitchDiagram}
+              showTrigger={location.pathname === '/'}
+              // The repository this conversation works on, when the project is linked.
+              chatHeader={<RepoChatHeader className="mb-4" />}
+            />
+          </LazyOverlay>
+        </div>
       </div>
 
       <AssistantImportDialog
@@ -1312,38 +1442,43 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         }}
       />
 
-      <JsonViewerModal
-        isVisible={isProjectPreviewOpen}
-        jsonData={projectPreviewJson}
-        diagramType={t('shell.preview.projectLabel', { version: PROJECT_EXPORT_VERSION })}
-        onClose={handleCloseProjectPreview}
-        onCopy={handleCopyProjectPreview}
-        onDownload={handleDownloadProjectPreview}
-        enableBumlView
-        bumlData={projectBumlPreview}
-        bumlLabel={currentProject?.name ? t('shell.preview.bumlLabelNamed', { name: currentProject.name }) : t('shell.preview.bumlLabel')}
-        isBumlLoading={isProjectBumlPreviewLoading}
-        bumlError={projectBumlPreviewError}
-        onRequestBuml={() => {
-          handleRequestProjectBumlPreview().catch(console.error);
-        }}
-        onCopyBuml={handleCopyProjectBumlPreview}
-        onDownloadBuml={handleDownloadProjectBumlPreview}
-      />
+      {/* Destination prompt for an OWL/RDF import when the active Knowledge
+          Graph tab already has content: merge alongside, or a new tab. */}
+      {kgImportTargetMounted && (
+        <LazyOverlay>
+          <KgImportTargetModal {...kgImportTargetModalProps} />
+        </LazyOverlay>
+      )}
 
       {feedbackDialogMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <FeedbackDialog open={isFeedbackDialogOpen} onOpenChange={setIsFeedbackDialogOpen} />
-        </Suspense>
+        </LazyOverlay>
       )}
 
       {helpDialogMounted && (
-        <Suspense fallback={null}>
-          <HelpGuideDialog open={isHelpDialogOpen} onOpenChange={setIsHelpDialogOpen} />
-        </Suspense>
+        <LazyOverlay>
+          <HelpGuideDialog open={isHelpDialogOpen} onOpenChange={setIsHelpDialogOpen} initialSection={helpSection} />
+        </LazyOverlay>
       )}
 
       <KeyboardShortcutsDialog open={isKeyboardShortcutsOpen} onOpenChange={setIsKeyboardShortcutsOpen} />
+
+      <LazyOverlay>
+        {goLiveDialogMounted && canGoLive && repoSync.link && repoSync.githubSession && currentProject && (
+          <GoLiveDialog
+            open={isGoLiveOpen}
+            projectId={currentProject.id}
+            link={repoSync.link}
+            githubSession={repoSync.githubSession}
+            onOpenChange={setIsGoLiveOpen}
+            onUseClassicDeploy={() => {
+              setIsGoLiveOpen(false);
+              openClassicDeployDialog();
+            }}
+          />
+        )}
+      </LazyOverlay>
 
       <DeployDialog
         open={isDeployDialogOpen}
@@ -1375,21 +1510,22 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         open={isDeployResultOpen}
         deploymentResult={deploymentResult}
         onOpenChange={setIsDeployResultOpen}
-        onOpenExternal={(url) => openExternalUrl(url)}
+        onOpenPullRequest={handleOpenDeployPullRequest}
+        onOpenExternal={(url) => openExternalUrl(url, 'deployed_app')}
       />
 
       <AboutDialog
         open={isAboutDialogOpen}
         onOpenChange={setIsAboutDialogOpen}
-        onOpenMainRepository={() => openExternalUrl(besserMainRepositoryLink)}
-        onOpenWmeRepository={() => openExternalUrl(besserWMERepositoryLink)}
-        onOpenLibraryRepository={() => openExternalUrl(besserLibraryRepositoryLink)}
+        onOpenMainRepository={() => openExternalUrl(besserMainRepositoryLink, 'main_repository')}
+        onOpenWmeRepository={() => openExternalUrl(besserWMERepositoryLink, 'wme_repository')}
+        onOpenLibraryRepository={() => openExternalUrl(besserLibraryRepositoryLink, 'library_repository')}
       />
 
       <CommandPalette
         open={isCommandPaletteOpen}
         onOpenChange={setIsCommandPaletteOpen}
-        actions={commandPaletteActions}
+        actions={paletteActions}
       />
 
       <CredentialsDialog

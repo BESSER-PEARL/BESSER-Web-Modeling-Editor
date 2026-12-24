@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { UMLDiagramType } from '@besser/wme';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { UMLDiagramType, type BesserEdge, type BesserNode, type UMLModel } from '@besser/wme';
 import { importProjectFromJson } from '../../services/project-import/projectImport';
 import { ProjectStorageRepository } from '../../services/storage/ProjectStorageRepository';
 import {
@@ -8,6 +8,7 @@ import {
   buildProjectExportEnvelope,
   ExportableProjectPayload,
 } from '../projectExportUtils';
+import { LocalStorageRepository } from '../../services/storage/local-storage-repository';
 import {
   createDefaultProject,
   createEmptyDiagram,
@@ -24,22 +25,24 @@ import {
 // Helpers
 // ────────────────────────────────────────────────────────────────────────────
 
-/** Create a UML diagram that has at least one element (i.e. non-empty). */
+/** Create a UML diagram that has at least one node (i.e. non-empty, v4 shape). */
 const createNonEmptyUMLDiagram = (
   title: string,
   type: UMLDiagramType,
 ): ProjectDiagram => {
   const diagram = createEmptyDiagram(title, type);
   const model = diagram.model as any;
-  model.elements = {
-    'element-1': {
+  model.nodes = [
+    {
       id: 'element-1',
-      name: 'TestClass',
-      type: 'Class',
-      owner: null,
-      bounds: { x: 100, y: 100, width: 200, height: 100 },
+      type: 'class',
+      position: { x: 100, y: 100 },
+      width: 200,
+      height: 100,
+      measured: { width: 200, height: 100 },
+      data: { name: 'TestClass' },
     },
-  };
+  ];
   return diagram;
 };
 
@@ -66,22 +69,22 @@ const createNonEmptyQuantumDiagram = (title: string): ProjectDiagram => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('diagramHasContent', () => {
-  it('returns false for empty UML diagram (no elements, no relationships)', () => {
+  it('returns false for empty UML diagram (no nodes, no edges)', () => {
     const diagram = createEmptyDiagram('Class Diagram', UMLDiagramType.ClassDiagram);
     expect(diagramHasContent(diagram)).toBe(false);
   });
 
-  it('returns true for UML diagram with elements', () => {
+  it('returns true for UML diagram with nodes', () => {
     const diagram = createNonEmptyUMLDiagram('Class Diagram', UMLDiagramType.ClassDiagram);
     expect(diagramHasContent(diagram)).toBe(true);
   });
 
-  it('returns true for UML diagram with only relationships', () => {
+  it('returns true for UML diagram with only edges', () => {
     const diagram = createEmptyDiagram('Class Diagram', UMLDiagramType.ClassDiagram);
     const model = diagram.model as any;
-    model.relationships = {
-      'rel-1': { id: 'rel-1', type: 'ClassBidirectional' },
-    };
+    model.edges = [
+      { id: 'rel-1', type: 'ClassBidirectional', source: 'a', target: 'b', sourceHandle: '', targetHandle: '', data: { points: [] } },
+    ];
     expect(diagramHasContent(diagram)).toBe(true);
   });
 
@@ -168,6 +171,15 @@ describe.each([
 });
 
 describe('buildExportableProjectPayload', () => {
+  it('drops the description the create form used to pre-fill, and keeps a real one', () => {
+    const legacy = createDefaultProject('Shop', 'Modern workspace project for UML, GUI and quantum modeling.', 'owner');
+    expect(buildExportableProjectPayload(legacy).description).toBe('');
+    expect(legacy.description).toBe('Modern workspace project for UML, GUI and quantum modeling.');
+
+    const own = createDefaultProject('Shop', 'An online shop', 'owner');
+    expect(buildExportableProjectPayload(own).description).toBe('An online shop');
+  });
+
   it('filters out diagram types where ALL diagrams are empty', () => {
     const project = createDefaultProject('Test Project', 'desc', 'owner');
     // Default project has all empty diagrams
@@ -311,57 +323,17 @@ describe('buildExportableProjectPayload', () => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('round-trip: export filters empty diagrams, import restores them', () => {
-  /**
-   * Simulates what fillMissingDiagrams does in useImportProject.ts:
-   * ensures every SupportedDiagramType exists as an array with at least one diagram.
-   */
-  const fillMissingDiagrams = (project: BesserProject): BesserProject => {
-    const diagramTypeToUMLType: Record<SupportedDiagramType, UMLDiagramType | null> = {
-      ClassDiagram: UMLDiagramType.ClassDiagram,
-      ObjectDiagram: UMLDiagramType.ObjectDiagram,
-      StateMachineDiagram: UMLDiagramType.StateMachineDiagram,
-      AgentDiagram: UMLDiagramType.AgentDiagram,
-      ComponentDiagram: UMLDiagramType.ComponentDiagram,
-      DeploymentDiagram: UMLDiagramType.DeploymentDiagram,
-      UserDiagram: UMLDiagramType.UserDiagram,
-      GUINoCodeDiagram: null,
-      QuantumCircuitDiagram: null,
-      NNDiagram: null,
-      BPMN: null,
-    };
-    const diagramTitles: Record<SupportedDiagramType, string> = {
-      ClassDiagram: 'Class Diagram',
-      ObjectDiagram: 'Object Diagram',
-      StateMachineDiagram: 'State Machine Diagram',
-      AgentDiagram: 'Agent Diagram',
-      ComponentDiagram: 'Component Diagram',
-      DeploymentDiagram: 'Deployment Diagram',
-      UserDiagram: 'User Diagram',
-      GUINoCodeDiagram: 'GUI Diagram',
-      QuantumCircuitDiagram: 'Quantum Circuit',
-      NNDiagram: 'Neural Network Diagram',
-      BPMN: 'BPMN Diagram',
-    };
-    const diagramKinds: Partial<Record<SupportedDiagramType, 'gui' | 'quantum'>> = {
-      GUINoCodeDiagram: 'gui',
-      QuantumCircuitDiagram: 'quantum',
-    };
+  // Goes through the REAL importer. A hand-copied fill function here used to
+  // carry its own list of diagram kinds, which hid that the importer's list
+  // was missing the Knowledge Graph type.
+  const reimport = (project: BesserProject): Promise<BesserProject> =>
+    importProjectFromJson(
+      new File([JSON.stringify(buildProjectExportEnvelope(project, undefined, { includePersonalization: false }))], 'project.json', {
+        type: 'application/json',
+      }),
+    );
 
-    for (const diagramType of ALL_DIAGRAM_TYPES) {
-      const existing = (project.diagrams as any)[diagramType];
-      if (!existing) {
-        const umlType = diagramTypeToUMLType[diagramType];
-        const title = diagramTitles[diagramType];
-        const kind = diagramKinds[diagramType];
-        (project.diagrams as any)[diagramType] = [createEmptyDiagram(title, umlType, kind)];
-      } else if (!Array.isArray(existing)) {
-        (project.diagrams as any)[diagramType] = [existing];
-      }
-    }
-    return project;
-  };
-
-  it('export excludes empty diagrams, fillMissingDiagrams restores all types on import', () => {
+  it('export excludes empty diagrams, import restores all types', async () => {
     // 1. Create a project with only ClassDiagram having content
     const project = createDefaultProject('Round Trip', 'test', 'owner');
     project.diagrams.ClassDiagram = [
@@ -375,15 +347,10 @@ describe('round-trip: export filters empty diagrams, import restores them', () =
     expect(exported.diagrams['ObjectDiagram']).toBeUndefined();
     expect(exported.diagrams['GUINoCodeDiagram']).toBeUndefined();
     expect(exported.diagrams['QuantumCircuitDiagram']).toBeUndefined();
+    expect(exported.diagrams['KnowledgeGraphDiagram']).toBeUndefined();
 
-    // 3. Simulate import: reconstruct BesserProject from exported payload
-    const imported: BesserProject = {
-      ...exported,
-      diagrams: exported.diagrams as any,
-    };
-
-    // 4. fillMissingDiagrams restores all diagram types
-    const restored = fillMissingDiagrams(imported);
+    // 3. Import restores all diagram types
+    const restored = await reimport(project);
 
     for (const type of ALL_DIAGRAM_TYPES) {
       expect(restored.diagrams[type]).toBeDefined();
@@ -391,30 +358,33 @@ describe('round-trip: export filters empty diagrams, import restores them', () =
       expect(restored.diagrams[type].length).toBeGreaterThanOrEqual(1);
     }
 
-    // 5. The original non-empty ClassDiagram content is preserved
+    // 4. The original non-empty ClassDiagram content is preserved
     const classModel = restored.diagrams.ClassDiagram[0].model as any;
-    expect(classModel.elements).toBeDefined();
-    expect(Object.keys(classModel.elements).length).toBeGreaterThan(0);
+    expect(Array.isArray(classModel.nodes)).toBe(true);
+    expect(classModel.nodes.length).toBeGreaterThan(0);
   });
 
-  it('fully empty project round-trips: export has no diagrams, import restores all empty', () => {
+  it('fully empty project round-trips: export has no diagrams, import restores all empty', async () => {
     const project = createDefaultProject('Empty Project', '', 'owner');
 
     // Export: all empty -> no diagram types in payload
     const exported = buildExportableProjectPayload(project);
     expect(Object.keys(exported.diagrams)).toHaveLength(0);
 
-    // Import: fillMissingDiagrams restores all types
-    const imported: BesserProject = {
-      ...exported,
-      diagrams: exported.diagrams as any,
-    };
-    const restored = fillMissingDiagrams(imported);
+    const restored = await reimport(project);
 
     for (const type of ALL_DIAGRAM_TYPES) {
       expect(restored.diagrams[type]).toBeDefined();
       expect(restored.diagrams[type]).toHaveLength(1);
     }
+  });
+
+  it('restores each non-UML type with its own kind of model', async () => {
+    const restored = await reimport(createDefaultProject('Kinds', '', 'owner'));
+
+    expect(restored.diagrams.GUINoCodeDiagram[0].model).toHaveProperty('pages');
+    expect(restored.diagrams.QuantumCircuitDiagram[0].model).toHaveProperty('cols');
+    expect(restored.diagrams.KnowledgeGraphDiagram[0].model).toMatchObject({ type: 'KnowledgeGraphDiagram', nodes: [], edges: [] });
   });
 });
 
@@ -457,6 +427,16 @@ describe('buildProjectPayloadForBackend lineage strip', () => {
     expect(payload.elementLineage).toBeUndefined();
   });
 
+  it('keeps the assistant conversation in the project file but not in the backend payload (BESSER#745)', () => {
+    const project = projectWithLineage();
+    project.assistantConversation = {
+      turns: [{ role: 'user', content: 'A library system' }],
+      updatedAt: '2026-11-08T00:00:00Z',
+    };
+    expect(buildProjectPayloadForBackend(project).assistantConversation).toBeUndefined();
+    expect(buildProjectExportEnvelope(project).project.assistantConversation).toEqual(project.assistantConversation);
+  });
+
   it('does not mutate the source project (clone-only strip)', () => {
     const project = projectWithLineage();
     buildProjectPayloadForBackend(project);
@@ -475,6 +455,58 @@ describe('buildProjectPayloadForBackend lineage strip', () => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('buildProjectExportEnvelope', () => {
+  it('preserves Component binding and relationship IDs through export, import, and reopening', async () => {
+    const project = createDefaultProject('Bound components', '', '');
+    const diagram = createEmptyDiagram('Components', UMLDiagramType.ComponentDiagram);
+    const model = diagram.model as UMLModel;
+    const node = (id: string, type: string, data: Record<string, unknown>, size = 120): BesserNode =>
+      ({
+        id,
+        type,
+        position: { x: 0, y: 0 },
+        width: size,
+        height: size,
+        measured: { width: size, height: size },
+        data,
+      }) as BesserNode;
+    model.nodes = [
+      node('agent', 'component', { name: 'Agent', stereotype: 'solution' }),
+      node('skill', 'component', { name: 'Repository', stereotype: 'skill' }),
+      node('query', 'componentInterface', { name: 'Query' }, 30),
+      node('read', 'componentInterface', { name: 'Read' }, 30),
+      node('write', 'componentInterface', { name: 'Write' }, 30),
+    ];
+    const edge = (id: string, type: string, source: string, target: string, data: Record<string, unknown> = {}): BesserEdge =>
+      ({
+        id,
+        type,
+        source,
+        target,
+        sourceHandle: 'right',
+        targetHandle: 'left',
+        data: { ...data, points: [] },
+      }) as BesserEdge;
+    model.edges = [
+      edge('agent-knows-repository', 'ComponentDependency', 'agent', 'skill', {
+        stereotype: 'knows',
+        interfaceBinding: { required: 'query', provided: 'read' },
+      }),
+      edge('require-query', 'ComponentRequiredInterface', 'agent', 'query'),
+      edge('provide-read', 'ComponentProvidedInterface', 'skill', 'read'),
+      edge('provide-write', 'ComponentProvidedInterface', 'skill', 'write'),
+    ];
+    project.diagrams.ComponentDiagram = [diagram];
+
+    const backend = buildProjectPayloadForBackend(project, ['ComponentDiagram']) as ExportableProjectPayload;
+    expect(backend.diagrams.ComponentDiagram[0].model).toEqual(model);
+
+    const exported = buildProjectExportEnvelope(project, ['ComponentDiagram'], { includePersonalization: false });
+    const imported = await importProjectFromJson(new File([JSON.stringify(exported)], 'project.json'));
+    expect(imported.diagrams.ComponentDiagram[0].model).toEqual(model);
+    const reopened = ProjectStorageRepository.loadProject(imported.id);
+    expect(reopened?.diagrams.ComponentDiagram[0].model).toEqual(model);
+  });
+
   it('round-trips configured Agent resources and derived element lineage through project JSON', async () => {
     const project = createDefaultProject('Configured resources', '', '');
     const agent = createEmptyDiagram('Agent', UMLDiagramType.AgentDiagram);
@@ -486,7 +518,7 @@ describe('buildProjectExportEnvelope', () => {
     project.diagrams.AgentDiagram = [agent];
 
     const bpmn = createNonEmptyUMLDiagram('Process', UMLDiagramType.BPMN);
-    (bpmn.model as any).elements['element-1'].agentDiagramRef = agent.id;
+    (bpmn.model as any).nodes[0].data.agentDiagramRef = agent.id;
     project.diagrams.BPMN = [bpmn];
     const derived = createNonEmptyUMLDiagram('Components', UMLDiagramType.ComponentDiagram);
     derived.derivedFrom = {
@@ -504,7 +536,7 @@ describe('buildProjectExportEnvelope', () => {
     const imported = await importProjectFromJson(file);
     expect((imported.diagrams.AgentDiagram[0].model as any).components).toEqual((agent.model as any).components);
     expect(imported.diagrams.AgentDiagram[0].agentConfigForm).toEqual(agent.agentConfigForm);
-    expect((imported.diagrams.BPMN[0].model as any).elements['element-1'].agentDiagramRef).toBe(agent.id);
+    expect((imported.diagrams.BPMN[0].model as any).nodes[0].data.agentDiagramRef).toBe(agent.id);
     expect(imported.diagrams.ComponentDiagram[0].derivedFrom).toEqual(derived.derivedFrom);
     expect(imported.elementLineage?.[derived.id]).toEqual(project.elementLineage[derived.id]);
     const reloaded = ProjectStorageRepository.loadProject(imported.id);
@@ -557,5 +589,85 @@ describe('buildProjectExportEnvelope', () => {
     // Sanity: filter actually applied
     expect(env.project.diagrams['ClassDiagram']).toBeDefined();
     expect(env.project.diagrams['StateMachineDiagram']).toBeUndefined();
+  });
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// buildProjectExportEnvelope — personalization bundling
+// ────────────────────────────────────────────────────────────────────────────
+
+describe('buildProjectExportEnvelope personalization bundling', () => {
+  const v4AgentModel = (id: string) => ({
+    version: '4.0.0',
+    id,
+    title: 'Agent',
+    type: 'AgentDiagram',
+    nodes: [],
+    edges: [],
+    assessments: {},
+  });
+
+  const seedPersonalization = () => {
+    LocalStorageRepository.saveAgentBaseModel('agent-diagram-1', v4AgentModel('base') as any);
+    LocalStorageRepository.saveUserProfile('Teen', {
+      version: '4.0.0',
+      id: 'profile-model',
+      title: 'Teen',
+      type: 'UserDiagram',
+      nodes: [],
+      edges: [],
+      assessments: {},
+    } as any);
+    const config = LocalStorageRepository.saveAgentConfiguration('Config', {} as any);
+    LocalStorageRepository.setActiveAgentConfigurationId(config.id);
+    const [profile] = LocalStorageRepository.getUserProfiles();
+    LocalStorageRepository.saveAgentProfileConfigurationMapping(profile, config);
+    return config;
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('attaches the five personalization fields when localStorage is populated', () => {
+    const config = seedPersonalization();
+    const project = createDefaultProject('Bundled', 'desc', 'owner');
+
+    const env = buildProjectExportEnvelope(project);
+
+    expect(env.agentConfigurations).toHaveLength(1);
+    expect(env.userProfiles).toHaveLength(1);
+    expect(env.agentProfileMappings).toHaveLength(1);
+    expect(env.activeAgentConfigurationId).toBe(config.id);
+    // agentBaseModels is keyed by AgentDiagram id.
+    expect(Object.keys(env.agentBaseModels!)).toEqual(['agent-diagram-1']);
+  });
+
+  it('omits every personalization field when localStorage is empty', () => {
+    const project = createDefaultProject('Empty', 'desc', 'owner');
+
+    const env = buildProjectExportEnvelope(project);
+
+    expect(env.agentConfigurations).toBeUndefined();
+    expect(env.userProfiles).toBeUndefined();
+    expect(env.agentProfileMappings).toBeUndefined();
+    expect(env.activeAgentConfigurationId).toBeUndefined();
+    expect(env.agentBaseModels).toBeUndefined();
+  });
+
+  it('omits personalization with includePersonalization: false (GitHub deploy privacy opt-out)', () => {
+    seedPersonalization();
+    const project = createDefaultProject('OptOut', 'desc', 'owner');
+
+    const env = buildProjectExportEnvelope(project, undefined, { includePersonalization: false });
+
+    expect(env.agentConfigurations).toBeUndefined();
+    expect(env.userProfiles).toBeUndefined();
+    expect(env.agentProfileMappings).toBeUndefined();
+    expect(env.activeAgentConfigurationId).toBeUndefined();
+    expect(env.agentBaseModels).toBeUndefined();
+    // The project payload itself is unaffected by the opt-out.
+    expect(env.project).toBeDefined();
+    expect(env.version).toBe('2.0.0');
   });
 });

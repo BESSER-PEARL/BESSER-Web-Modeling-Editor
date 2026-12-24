@@ -1,5 +1,5 @@
-import { createSlice, PayloadAction, createAsyncThunk, createSelector } from '@reduxjs/toolkit';
-import { ApollonMode, Locale, Styles, UMLDiagramType, UMLModel } from '@besser/wme';
+import { createSlice, PayloadAction, UnknownAction, createAsyncThunk, createSelector } from '@reduxjs/toolkit';
+import { BesserMode, Locale, Styles, UMLDiagramType, UMLModel, isV3Format } from '@besser/wme';
 import {
   ALL_DIAGRAM_TYPES,
   BesserProject,
@@ -8,6 +8,8 @@ import {
   InterfaceMode,
   MAX_DIAGRAMS_PER_TYPE,
   PerspectiveSettings,
+  ProjectConversation,
+  AssistantTurnUsage,
   ProjectDiagram,
   SupportedDiagramType,
   QuantumCircuitData,
@@ -20,15 +22,26 @@ import {
   getReferencedDiagram,
 } from '../../shared/types/project';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { localStorageLatestProject } from '../../shared/constants/constant';
+import { track, trackFailure } from '../../shared/services/analytics/events';
 import { DeepPartial } from '../../shared/utils/types';
-import userMetaModel from '../../../../../editor/src/main/packages/user-modeling/usermetamodel_buml_short.json';
+import { getUserMetaModelV4 } from '@besser/wme';
+import i18n from '../../shared/i18n';
+import { addTurnUsage } from '../../shared/utils/assistantUsage';
+import {
+  recordDiagramCreated,
+  recordDiagramDeleted,
+  recordDiagramRenamed,
+  recordDiagramUpdate,
+  recordElementLineage,
+} from '../../shared/traceability/traceStore';
+import type { DiagramChangeSource } from '../../shared/traceability/traceStore';
+import { dropLatestAgentIteration, recordAgentIteration } from '../../shared/services/agentChanges/agentChanges';
 
 // ── Types ──────────────────────────────────────────────────────────────
 
 export type EditorOptions = {
   type: UMLDiagramType;
-  mode?: ApollonMode;
+  mode?: BesserMode;
   readonly?: boolean;
   enablePopups?: boolean;
   enableCopyPaste?: boolean;
@@ -39,7 +52,7 @@ export type EditorOptions = {
 
 export const defaultEditorOptions: EditorOptions = {
   type: UMLDiagramType.ClassDiagram,
-  mode: ApollonMode.Modelling,
+  mode: BesserMode.Modelling,
   readonly: false,
   enablePopups: true,
   enableCopyPaste: true,
@@ -79,7 +92,7 @@ function deriveEditorOptions(
 
 function buildInitialState(): WorkspaceState {
   let project: BesserProject | null = null;
-  let editorOptions = { ...defaultEditorOptions };
+  const editorOptions = { ...defaultEditorOptions };
 
   try {
     project = ProjectStorageRepository.getCurrentProject();
@@ -143,7 +156,12 @@ async function setupBridgeForActiveDiagram(
   } else if (diagramType === 'UserDiagram') {
     try {
       const { diagramBridge } = await import('@besser/wme');
-      diagramBridge.setClassDiagramData(userMetaModel as unknown as UMLModel);
+      // Fix #4: feed the v4-shape `{nodes, edges}` view of
+      // the user meta-model. The raw `userMetaModel` JSON is the v3
+      // `{elements, relationships}` shape — passing it directly caused
+      // every bridge reader (`getAvailableClasses`, enum-literal lookups
+      // in `UserModelNameEditPanel`) to silently return `[]`.
+      diagramBridge.setClassDiagramData(getUserMetaModelV4() as unknown as UMLModel);
     } catch {
       /* bridge not available */
     }
@@ -159,13 +177,13 @@ export const loadProjectThunk = createAsyncThunk(
 
     if (!project) throw new Error('Project not found');
 
-    localStorage.setItem(localStorageLatestProject, project.id);
+    ProjectStorageRepository.setLatestProjectId(project.id);
 
     // Mirror the bridge setup that `switchDiagramTypeThunk` would do, so
     // imported / template-loaded projects whose active diagram is a User
     // or Object diagram show the correct palette on first render.
     const activeDiagram = getActiveDiagram(project, project.currentDiagramType);
-    await setupBridgeForActiveDiagram(project, activeDiagram, project.currentDiagramType);
+    await setupBridgeForActiveDiagram(project, activeDiagram ?? null, project.currentDiagramType);
 
     return project;
   },
@@ -200,6 +218,24 @@ export const createProjectThunk = createAsyncThunk(
         initialDiagramType,
       );
     });
+
+    // Content-bleed-on-new-project: explicitly clear the singleton
+    // `diagramBridge` cache (including its localStorage backup) before
+    // priming it for the new project. Without this, the bridge keeps the
+    // *previous* project's ClassDiagram data — which surfaces as stale
+    // class options in ObjectDiagram/UserDiagram palettes and reference
+    // lookups inside the brand-new project. We then mirror
+    // `loadProjectThunk`'s setup call so a brand-new project's first
+    // active diagram has the correct (here: empty) bridge state.
+    try {
+      const { diagramBridge } = await import('@besser/wme');
+      diagramBridge.clearDiagramData();
+    } catch {
+      /* bridge not available */
+    }
+    const activeDiagram = getActiveDiagram(project, project.currentDiagramType);
+    await setupBridgeForActiveDiagram(project, activeDiagram ?? null, project.currentDiagramType);
+
     return project;
   },
 );
@@ -221,13 +257,22 @@ export const switchDiagramTypeThunk = createAsyncThunk(
       : toSupportedDiagramType(diagramType as UMLDiagramType);
 
     let diagram: ProjectDiagram | null = null;
-    ProjectStorageRepository.withoutNotify(() => {
-      diagram = ProjectStorageRepository.switchDiagramType(project.id, supportedType);
-    });
-    if (!diagram) throw new Error('Failed to switch diagram type');
+    try {
+      ProjectStorageRepository.withoutNotify(() => {
+        diagram = ProjectStorageRepository.switchDiagramType(project.id, supportedType);
+      });
+      if (!diagram) throw new Error('Failed to switch diagram type');
 
-    await setupBridgeForActiveDiagram(project, diagram, supportedType);
+      await setupBridgeForActiveDiagram(project, diagram, supportedType);
+    } catch (error) {
+      trackFailure('diagram_type_switch_failed', error, { to_type: supportedType });
+      throw error;
+    }
 
+    // Every switch (sidebar, palette, assistant, perspective auto-switch) passes here.
+    if (project.currentDiagramType !== supportedType) {
+      track('diagram_type_switched', { from_type: project.currentDiagramType, to_type: supportedType });
+    }
     return { diagram, diagramType: supportedType };
   },
 );
@@ -266,23 +311,45 @@ export const openDiagramThunk = createAsyncThunk(
   },
 );
 
+export type DiagramModelUpdate = Partial<Pick<ProjectDiagram, 'model' | 'title' | 'description'>> & {
+  /** Who made the change, for the project trace: the user on the canvas (default), the assistant, or a model
+   *  generator (a template, an import, a derivation from another diagram). */
+  traceSource?: DiagramChangeSource;
+  /** The user undoes the assistant's last edit: its change marks are dropped with it. */
+  undoesAssistantEdit?: boolean;
+  /** The diagram an editor was built for, saved even when another one is active by now (default: the active one). */
+  target?: DiagramTarget;
+};
+
+export type DiagramTarget = { projectId: string; diagramType: SupportedDiagramType; diagramId: string };
+
 export const updateDiagramModelThunk = createAsyncThunk(
   'workspace/updateDiagramModel',
   async (
-    updates: Partial<Pick<ProjectDiagram, 'model' | 'title' | 'description'>>,
+    { traceSource = 'user', undoesAssistantEdit, target, ...updates }: DiagramModelUpdate,
     { getState },
   ) => {
     const state = getState() as { workspace: WorkspaceState };
-    const { project, activeDiagramType, activeDiagramIndex } = state.workspace;
+    const { project, activeDiagramIndex } = state.workspace;
     if (!project) return null;
+    // Saving makes a project the latest one, so an editor of a project that was left does not save.
+    if (target && target.projectId !== project.id) return null;
 
-    const current = getActiveDiagram(project, activeDiagramType);
+    const diagramType = target?.diagramType ?? state.workspace.activeDiagramType;
+    const current = target
+      ? project.diagrams[diagramType].find((d) => d.id === target.diagramId)
+      : getActiveDiagram(project, diagramType);
     if (!current) return null;
+    // A diagram whose v3 model could not be migrated is read-only: never
+    // overwrite the only copy of the user's data.
+    if (updates.model !== undefined && isV3Format(current.model, { projectModel: true })) {
+      throw new Error(i18n.t('editors.legacyDiagram.saveRefused', { title: current.title }));
+    }
     let updatedUpdates = updates;
-    // For AgentDiagram: when Apollon fires a canvas model-change it only carries
+    // For AgentDiagram: when the editor fires a canvas model-change it only carries
     // canvas elements (no components). Preserve the existing model.components so
     // off-canvas components (intents, tools, RAGs …) are never wiped.
-    if (activeDiagramType === 'AgentDiagram' && isUMLModel(updates.model) && isUMLModel(current.model)) {
+    if (diagramType === 'AgentDiagram' && isUMLModel(updates.model) && isUMLModel(current.model)) {
       const existingComponents = current.model.components;
       if (existingComponents && !updates.model.components) {
         updatedUpdates = { ...updates, model: { ...updates.model, components: existingComponents } };
@@ -296,21 +363,62 @@ export const updateDiagramModelThunk = createAsyncThunk(
 
     let success = false;
     ProjectStorageRepository.withoutNotify(() => {
-      success = ProjectStorageRepository.updateDiagram(
-        project.id,
-        activeDiagramType,
-        updated,
-        activeDiagramIndex,
-      );
+      success = target
+        ? ProjectStorageRepository.updateDiagramById(project.id, diagramType, updated)
+        : ProjectStorageRepository.updateDiagram(project.id, diagramType, updated, activeDiagramIndex);
     });
+    // Another browser tab deleted the target.
+    if (!success && target) return null;
     if (!success) throw new Error('Failed to update diagram');
+    // Every diagram type is recorded, except the user's GUI edits, which the GUI editor records from its own saves
+    // (an assistant's or a generator's GUI written here is compared with the same baseline, so none is recorded twice).
+    if (updates.model && !(diagramType === 'GUINoCodeDiagram' && traceSource === 'user')) {
+      recordDiagramUpdate(project, diagramType, updated, current.model, updated.model, traceSource);
+    }
+    if (updates.title !== undefined) recordDiagramRenamed(project, current.id, current.title, updates.title);
+    // What the assistant changed is marked on the canvas until the user clears the marks (view only).
+    if (updates.model && traceSource === 'assistant') recordAgentIteration(project.id, current.id, current.model, updated.model);
+    if (undoesAssistantEdit) dropLatestAgentIteration(project.id, current.id);
     return updated;
+  },
+);
+
+/** Turn trace recording on or off for the open project (view-only, no revision bump). */
+export const setTraceabilityEnabledThunk = createAsyncThunk(
+  'workspace/setTraceabilityEnabled',
+  async (enabled: boolean, { getState }) => {
+    const { project } = (getState() as { workspace: WorkspaceState }).workspace;
+    if (!project) throw new Error('No active project');
+    const updatedProject: BesserProject = {
+      ...project,
+      settings: { ...project.settings, traceabilityEnabled: enabled },
+    };
+    ProjectStorageRepository.withoutNotify(() => {
+      ProjectStorageRepository.saveProject(updatedProject);
+    });
+    return enabled;
+  },
+);
+
+/** Turn architecture planning by Spec-Driven runs on or off for the open project (no revision bump). */
+export const setPlanArchitectureThunk = createAsyncThunk(
+  'workspace/setPlanArchitecture',
+  async (enabled: boolean, { getState }) => {
+    const { project } = (getState() as { workspace: WorkspaceState }).workspace;
+    if (!project) throw new Error('No active project');
+    ProjectStorageRepository.withoutNotify(() => {
+      ProjectStorageRepository.saveProject({ ...project, settings: { ...project.settings, planArchitecture: enabled } });
+    });
+    return enabled;
   },
 );
 
 export const updateQuantumDiagramThunk = createAsyncThunk(
   'workspace/updateQuantumDiagram',
-  async ({ model }: { model: QuantumCircuitData }, { getState }) => {
+  async (
+    { model, traceSource = 'user' }: { model: QuantumCircuitData; traceSource?: DiagramChangeSource },
+    { getState },
+  ) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
@@ -336,6 +444,7 @@ export const updateQuantumDiagramThunk = createAsyncThunk(
       );
     });
     if (!success) throw new Error('Failed to update quantum diagram');
+    recordDiagramUpdate(project, 'QuantumCircuitDiagram', updated, current.model, model, traceSource);
     return updated;
   },
 );
@@ -345,6 +454,32 @@ export const updateQuantumDiagramThunk = createAsyncThunk(
  * WITHOUT bumping editorRevision (no editor reinit).
  * Use after direct ProjectStorageRepository writes from editors
  * (GrapesJS, Quantum, Agent) that bypass Redux thunks.
+ *
+ * ## bumpEditorRevision contract
+ *
+ * This thunk DOES NOT bump `editorRevision`, by design. It exists for
+ * "metadata-only" project refreshes where the active editor's bound
+ * model has not changed (e.g. another diagram was renamed, an agent
+ * config was updated, perspective settings changed). Bumping the
+ * revision would tear down and recreate the BesserEditor, dropping
+ * unsaved edits and clearing undo history — neither of which is the
+ * intended side-effect of a "refresh metadata" call.
+ *
+ * If the caller's mutation DOES alter the body of the currently-
+ * active diagram's model (e.g. retrofitting nodes onto the live tab),
+ * the caller MUST dispatch `bumpEditorRevision()` AFTER this thunk's
+ * fulfilled action resolves. In development a warning is logged when the
+ * active diagram's model content changed and no bump followed by the next
+ * task, so the contract violation is surfaced instead of producing a
+ * silently stale canvas.
+ *
+ * Callers known to correctly pair a bump:
+ *   - AgentConfigurationPanel: bumps after applying agent profiles
+ *   - GraphicalUIEditor template injection: bumps after notifyChange
+ *
+ * Callers that intentionally do NOT bump (active model unchanged):
+ *   - PerspectiveSettingsDialog
+ *   - GitHubSidebar after pulling project metadata
  */
 export const refreshProjectStateThunk = createAsyncThunk(
   'workspace/refreshProjectState',
@@ -352,9 +487,48 @@ export const refreshProjectStateThunk = createAsyncThunk(
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) return null;
-    return ProjectStorageRepository.loadProject(project.id);
+    const activeType = state.workspace.activeDiagramType;
+    const activeIndex = state.workspace.activeDiagramIndex;
+    const loaded = ProjectStorageRepository.loadProject(project.id);
+    if (import.meta.env?.DEV && loaded) {
+      warnOnUnbumpedActiveModelChange(state.workspace, loaded, getState as () => { workspace: WorkspaceState });
+    }
+    return {
+      project: loaded,
+      activeType,
+      activeIndex,
+    };
   },
 );
+
+/**
+ * Development-only check of the bumpEditorRevision contract above: warns when
+ * the refresh rewrote the body of the diagram the editor shows and nothing
+ * bumped the revision by the next task. A freshly loaded project always has
+ * new object identities, so models are compared by content; a refresh that
+ * also changes which diagram is active (the Define-agent flow) is not one.
+ */
+const warnOnUnbumpedActiveModelChange = (
+  before: WorkspaceState,
+  loaded: BesserProject,
+  getState: () => { workspace: WorkspaceState },
+): void => {
+  const previous = before.activeDiagram;
+  const next = getActiveDiagram(loaded, loaded.currentDiagramType ?? before.activeDiagramType);
+  if (!previous || !next || previous.id !== next.id) return;
+  if (JSON.stringify(previous.model) === JSON.stringify(next.model)) return;
+  const revision = before.editorRevision;
+  setTimeout(() => {
+    if (getState().workspace.editorRevision !== revision) return;
+    // eslint-disable-next-line no-console
+    console.warn(
+      '[refreshProjectStateThunk] Active diagram model body changed but editorRevision was not bumped. ' +
+        "Callers that mutate the active diagram's model must dispatch bumpEditorRevision() " +
+        'after the refresh resolves; otherwise the canvas will keep rendering the stale model. ' +
+        'See refreshProjectStateThunk JSDoc.',
+    );
+  }, 0);
+};
 
 /**
  * Toggle a single modeling perspective (e.g. ClassDiagram, GUINoCodeDiagram)
@@ -505,11 +679,14 @@ export const addDiagramThunk = createAsyncThunk(
       diagramType,
       title,
       derivedFrom,
+      traceSource = 'user',
     }: {
       diagramType: SupportedDiagramType;
       title?: string;
       /** Lineage metadata set by inter-diagram derivation hooks. */
       derivedFrom?: DiagramLineage;
+      /** Who added the diagram, for the project trace (the user by default). */
+      traceSource?: DiagramChangeSource;
     },
     { getState },
   ) => {
@@ -535,6 +712,98 @@ export const addDiagramThunk = createAsyncThunk(
     if (!result) throw new Error('Failed to add diagram');
 
     const { index: newIndex, diagram } = result as { index: number; diagram: ProjectDiagram };
+    recordDiagramCreated(project, diagramType, diagram, traceSource);
+    return { diagramType, index: newIndex, diagram };
+  },
+);
+
+/**
+ * Combined add + switch in a single thunk.
+ *
+ * Background: the Assistant's "new tab" flow used to dispatch three
+ * separate actions — `addDiagramThunk` (bumps editorRevision once),
+ * `switchDiagramIndexThunk` (bumps a second time), and a manual
+ * `bumpEditorRevision` after writing the model. Each bump destroys and
+ * recreates the BesserEditor, so the editor was reinitialized three
+ * times for a single user-visible operation. This thunk performs both
+ * the create and the switch in storage, then emits a SINGLE
+ * `editorRevision` bump via its fulfilled reducer.
+ *
+ * Use this whenever a caller wants to create a diagram and immediately
+ * focus it — which is virtually every add-diagram path except the
+ * tabs strip's `+` button (which is fine as-is because it doesn't
+ * follow-up with a model write).
+ */
+export const addAndSwitchDiagramThunk = createAsyncThunk(
+  'workspace/addAndSwitchDiagram',
+  async (
+    { diagramType, title, initialModel, traceSource = 'user' }: {
+      diagramType: SupportedDiagramType;
+      title?: string;
+      /** Who added the diagram and its initial model, for the project trace (the user by default). */
+      traceSource?: DiagramChangeSource;
+      /** Optional initial model to seed the new diagram with. When
+       * provided, the model is written to storage BEFORE the single
+       * editorRevision bump in the fulfilled reducer, so the editor
+       * sets up exactly once with the seeded model. */
+      initialModel?: ProjectDiagram['model'];
+    },
+    { getState },
+  ) => {
+    const state = getState() as { workspace: WorkspaceState };
+    const { project } = state.workspace;
+    if (!project) throw new Error('No active project');
+
+    const existing = project.diagrams[diagramType] ?? [];
+    if (existing.length >= MAX_DIAGRAMS_PER_TYPE) {
+      throw new Error(
+        `Cannot add more ${diagramType}s: project limit of ${MAX_DIAGRAMS_PER_TYPE} reached.`,
+      );
+    }
+
+    let result: { index: number; diagram: ProjectDiagram } | null = null;
+    let created: ProjectDiagram | undefined;
+    ProjectStorageRepository.withoutNotify(() => {
+      result = ProjectStorageRepository.addDiagram(project.id, diagramType, title);
+      if (result) {
+        created = result.diagram;
+        // A tab of another type also switches the active type, or the editor
+        // remounts as the old type and saves into its tab.
+        ProjectStorageRepository.switchDiagramType(project.id, diagramType);
+        ProjectStorageRepository.switchDiagramIndex(project.id, diagramType, result.index);
+        if (initialModel) {
+          // Overwrite the just-created empty model with the caller-
+          // provided one, BEFORE we return so the reducer reads the
+          // seeded diagram out of storage and the editor sees it on
+          // its first (and only) setup pass.
+          const seeded: ProjectDiagram = {
+            ...result.diagram,
+            model: initialModel,
+            lastUpdate: new Date().toISOString(),
+          };
+          ProjectStorageRepository.updateDiagram(
+            project.id,
+            diagramType,
+            seeded,
+            result.index,
+          );
+          result = { index: result.index, diagram: seeded };
+        }
+      }
+    });
+    if (!result) throw new Error('Failed to add diagram');
+
+    const { index: newIndex, diagram } = result as { index: number; diagram: ProjectDiagram };
+    if (created) {
+      recordDiagramCreated(project, diagramType, created, traceSource);
+      if (initialModel) {
+        recordDiagramUpdate(project, diagramType, diagram, created.model, initialModel, traceSource);
+        if (traceSource === 'assistant') recordAgentIteration(project.id, diagram.id, created.model, initialModel);
+      }
+    }
+    if (diagramType !== state.workspace.activeDiagramType) {
+      await setupBridgeForActiveDiagram(project, diagram, diagramType);
+    }
     return { diagramType, index: newIndex, diagram };
   },
 );
@@ -547,19 +816,36 @@ export const addDiagramThunk = createAsyncThunk(
 export const setElementLineageThunk = createAsyncThunk(
   'workspace/setElementLineage',
   async (
-    { derivedDiagramId, mapping }: { derivedDiagramId: string; mapping: ElementLineageMap },
+    {
+      derivedDiagramId,
+      mapping,
+      generator,
+      sourceDiagramId,
+    }: {
+      derivedDiagramId: string;
+      mapping: ElementLineageMap;
+      /** The diagram the mapping's source elements are in, when the derived diagram has no `derivedFrom`. */
+      sourceDiagramId?: string;
+      /** The model generator that derived the diagram (`MODEL_GENERATORS`), recorded in the project trace. */
+      generator?: string;
+    },
     { getState },
   ) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
 
+    let saved: BesserProject | null = null;
     ProjectStorageRepository.withoutNotify(() => {
       const p = ProjectStorageRepository.loadProject(project.id);
       if (!p) return;
       p.elementLineage = { ...(p.elementLineage ?? {}), [derivedDiagramId]: mapping };
       ProjectStorageRepository.saveProject(p);
+      saved = p;
     });
+    // The lineage is also the trace's: each derived element is linked from its source element.
+    const savedProject = saved as BesserProject | null;
+    if (savedProject && generator) recordElementLineage(savedProject, derivedDiagramId, mapping, generator, sourceDiagramId);
 
     return { derivedDiagramId, mapping };
   },
@@ -575,6 +861,7 @@ export const removeDiagramThunk = createAsyncThunk(
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
 
+    const removed = project.diagrams[diagramType]?.[index];
     let success = false;
     let updatedProject: BesserProject | null = null;
     ProjectStorageRepository.withoutNotify(() => {
@@ -585,6 +872,7 @@ export const removeDiagramThunk = createAsyncThunk(
     });
     if (!success) throw new Error('Cannot remove diagram');
     if (!updatedProject) throw new Error('Failed to reload project after removal');
+    if (removed) recordDiagramDeleted(project, removed.id, removed.title);
     return { project: updatedProject as BesserProject, diagramType };
   },
 );
@@ -624,6 +912,7 @@ export const renameDiagramThunk = createAsyncThunk(
     ProjectStorageRepository.withoutNotify(() => {
       ProjectStorageRepository.updateDiagram(project.id, diagramType, updated, index);
     });
+    recordDiagramRenamed(project, updated.id, diagrams[index].title, newTitle);
     return { diagramType, index, diagram: updated };
   },
 );
@@ -636,6 +925,48 @@ const workspaceSlice = createSlice({
   reducers: {
     bumpEditorRevision(state) {
       state.editorRevision += 1;
+    },
+    /** Who added what, after a save: the model and the editor stay as they are. */
+    setProjectAttribution(
+      state,
+      action: PayloadAction<{ projectId: string; attribution: NonNullable<BesserProject['attribution']> }>,
+    ) {
+      if (state.project?.id === action.payload.projectId) state.project.attribution = action.payload.attribution;
+    },
+    /** The assistant conversation kept with the project (BESSER#745). */
+    setProjectConversation(
+      state,
+      action: PayloadAction<{ projectId: string; conversation: ProjectConversation | undefined }>,
+    ) {
+      const { projectId, conversation } = action.payload;
+      if (state.project?.id !== projectId) return;
+      if (conversation) state.project.assistantConversation = conversation;
+      else delete state.project.assistantConversation;
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
+    },
+    /** A usage report of an assistant turn: added to this copy's running total (`previous`: the turn's earlier report). */
+    recordAssistantTurnUsage(
+      state,
+      action: PayloadAction<{ projectId: string; previous?: AssistantTurnUsage; usage: AssistantTurnUsage; at: string }>,
+    ) {
+      const { projectId, previous, usage, at } = action.payload;
+      if (state.project?.id !== projectId) return;
+      const totals = state.project.assistantUsage;
+      state.project.assistantUsage = { ...totals, [projectId]: addTurnUsage(totals?.[projectId], previous, usage, at) };
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
+    },
+    /** Whether the assistant conversation is saved in the project's GitHub repo (`settings.publishAssistantConversation`). */
+    setPublishAssistantConversation(state, action: PayloadAction<{ projectId: string; publish: boolean }>) {
+      const { projectId, publish } = action.payload;
+      if (state.project?.id !== projectId) return;
+      state.project.settings = { ...state.project.settings, publishAssistantConversation: publish };
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
     },
     clearError(state) {
       state.error = null;
@@ -652,7 +983,7 @@ const workspaceSlice = createSlice({
         });
       }
     },
-    changeEditorMode(state, action: PayloadAction<ApollonMode>) {
+    changeEditorMode(state, action: PayloadAction<BesserMode>) {
       state.editorOptions.mode = action.payload;
     },
     changeReadonlyMode(state, action: PayloadAction<boolean>) {
@@ -662,11 +993,13 @@ const workspaceSlice = createSlice({
      * Sync Redux state from an externally-provided project snapshot
      * (e.g. after a direct localStorage write by the GUI/Quantum editor).
      *
-     * This does NOT bump editorRevision (no editor reinit), and does NOT
+     * This bumps editorRevision only when another diagram became the active one
+     * (another browser tab switched to it or deleted the shown one), and does NOT
      * write back to localStorage — avoiding infinite sync loops.
      */
     syncProjectFromStorage(state, action: PayloadAction<BesserProject>) {
       const p = action.payload;
+      const shownId = state.activeDiagram?.id;
       state.project = p;
 
       // Sync activeDiagramType if storage has a different value
@@ -681,8 +1014,8 @@ const workspaceSlice = createSlice({
         state.activeDiagramIndex = storedIndex;
       }
 
-      // Keep active diagram pointer in sync without reinitializing the editor
       state.activeDiagram = getActiveDiagram(p, state.activeDiagramType) ?? state.activeDiagram;
+      if (state.activeDiagram?.id !== shownId) state.editorRevision += 1;
     },
   },
   extraReducers: (builder) => {
@@ -759,12 +1092,19 @@ const workspaceSlice = createSlice({
 
       // ── Update diagram model (no revision bump) ───────────────
       .addCase(updateDiagramModelThunk.fulfilled, (state, action) => {
-        if (action.payload) {
-          state.activeDiagram = action.payload;
-          if (state.project) {
-            state.project.diagrams[state.activeDiagramType][state.activeDiagramIndex] =
-              action.payload;
-          }
+        const updated = action.payload;
+        if (!updated) return;
+        const { target } = action.meta.arg;
+        if (target) {
+          const diagrams = state.project?.id === target.projectId ? state.project.diagrams[target.diagramType] : [];
+          const index = diagrams.findIndex((d) => d.id === target.diagramId);
+          if (index >= 0) diagrams[index] = updated;
+          if (state.activeDiagram?.id === target.diagramId) state.activeDiagram = updated;
+          return;
+        }
+        state.activeDiagram = updated;
+        if (state.project) {
+          state.project.diagrams[state.activeDiagramType][state.activeDiagramIndex] = updated;
         }
       })
       .addCase(updateDiagramModelThunk.rejected, (state, action) => {
@@ -806,6 +1146,36 @@ const workspaceSlice = createSlice({
       })
       .addCase(addDiagramThunk.rejected, (state, action) => {
         console.error('addDiagramThunk failed:', action.error.message);
+        state.error = action.error.message || 'Failed to add diagram';
+      })
+
+      // ── Add + switch diagram (single editor reinit) ──────────
+      .addCase(addAndSwitchDiagramThunk.fulfilled, (state, action) => {
+        const { diagramType, index, diagram } = action.payload;
+        if (state.project) {
+          const freshProject = ProjectStorageRepository.loadProject(state.project.id);
+          if (freshProject) {
+            state.project = freshProject;
+          } else {
+            console.warn('[workspaceSlice] addAndSwitchDiagramThunk: storage reload failed, falling back to manual push');
+            state.project.diagrams[diagramType].push(diagram);
+          }
+          state.project.currentDiagramIndices[diagramType] = index;
+          state.project.currentDiagramType = diagramType;
+        }
+        if (state.activeDiagramType !== diagramType) {
+          state.activeDiagramType = diagramType;
+          state.editorOptions = deriveEditorOptions(state.editorOptions, diagramType);
+        }
+        state.activeDiagram = diagram;
+        state.activeDiagramIndex = index;
+        // SINGLE editorRevision bump for the combined
+        // add + switch (vs. the previous 3 bumps when add, switch, and
+        // a manual bumpEditorRevision were dispatched separately).
+        state.editorRevision += 1;
+      })
+      .addCase(addAndSwitchDiagramThunk.rejected, (state, action) => {
+        console.error('addAndSwitchDiagramThunk failed:', action.error.message);
         state.error = action.error.message || 'Failed to add diagram';
       })
 
@@ -890,14 +1260,30 @@ const workspaceSlice = createSlice({
           };
         }
       })
+      .addCase(setTraceabilityEnabledThunk.fulfilled, (state, action) => {
+        if (state.project) {
+          state.project.settings = { ...state.project.settings, traceabilityEnabled: action.payload };
+        }
+      })
+      .addCase(setTraceabilityEnabledThunk.rejected, (state, action) => {
+        state.error = action.error.message || 'Failed to update traceability';
+      })
+      .addCase(setPlanArchitectureThunk.fulfilled, (state, action) => {
+        if (state.project) {
+          state.project.settings = { ...state.project.settings, planArchitecture: action.payload };
+        }
+      })
+      .addCase(setPlanArchitectureThunk.rejected, (state, action) => {
+        state.error = action.error.message || 'Failed to update architecture planning';
+      })
       .addCase(applyPerspectivePresetThunk.rejected, (state, action) => {
         state.error = action.error.message || 'Failed to apply perspective preset';
       })
 
       // ── Refresh project from storage (no revision bump) ─────
       .addCase(refreshProjectStateThunk.fulfilled, (state, action) => {
-        if (!action.payload) return;
-        const p = action.payload;
+        if (!action.payload || !action.payload.project) return;
+        const { project: p } = action.payload;
         state.project = p;
 
         // Sync activeDiagramType if storage has a different value
@@ -913,7 +1299,8 @@ const workspaceSlice = createSlice({
         }
 
         // Keep active diagram in sync without triggering editor reinit
-        state.activeDiagram = getActiveDiagram(p, state.activeDiagramType) ?? state.activeDiagram;
+        const nextActive = getActiveDiagram(p, state.activeDiagramType);
+        state.activeDiagram = nextActive ?? state.activeDiagram;
       })
       .addCase(refreshProjectStateThunk.rejected, (_state, action) => {
         console.error('refreshProjectStateThunk failed:', action.error.message);
@@ -923,8 +1310,23 @@ const workspaceSlice = createSlice({
 
 // ── Exports ────────────────────────────────────────────────────────────
 
+/** Take the project another browser tab saved, following it to the diagram it opened. */
+export const syncProjectFromOtherTab =
+  (project: BesserProject) =>
+  async (dispatch: (action: UnknownAction) => unknown, getState: () => { workspace: WorkspaceState }): Promise<void> => {
+    const active = getActiveDiagram(project, project.currentDiagramType) ?? null;
+    if (active && active.id !== getState().workspace.activeDiagram?.id) {
+      await setupBridgeForActiveDiagram(project, active, project.currentDiagramType);
+    }
+    dispatch(workspaceSlice.actions.syncProjectFromStorage(project));
+  };
+
 export const {
   bumpEditorRevision,
+  setProjectAttribution,
+  setProjectConversation,
+  recordAssistantTurnUsage,
+  setPublishAssistantConversation,
   clearError,
   updateProjectInfo,
   changeEditorMode,

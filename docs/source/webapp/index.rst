@@ -10,8 +10,9 @@ Highlights
 ----------
 
 * **Project-first experience** – users work on named projects that bundle up to
-  five diagrams of each of the nine supported types (Class, Object, State
-  Machine, Agent, User, GUI No-Code, Quantum Circuit, Neural Network, BPMN),
+  five diagrams of each of the twelve supported types (Class, Object, State
+  Machine, Agent, User, GUI No-Code, Quantum Circuit, Neural Network, BPMN,
+  Component, Deployment, Knowledge Graph),
   stored in the browser via ``ProjectStorageRepository``.
 * **Redux Toolkit architecture** – the store composes ``workspaceSlice``
   (``app/store/``), ``errorManagementSlice`` (``app/store/``) and
@@ -29,7 +30,8 @@ Highlights
   (``BACKEND_URL``) to produce Django, SQL, SQLAlchemy, JSON Schema, agent and
   other artefacts.
 * **Observability and analytics** – optional PostHog and Sentry integration via
-  env-configured keys.
+  env-configured keys, plus Google Analytics; all three start only after the
+  user accepts analytics in the cookie banner.
 
 Directory tour
 --------------
@@ -38,8 +40,8 @@ Directory tour
    Root component that wires routing, modals, the application bar, sidebar
    layout, project settings, and the editor containers.
 
-``features/editors/uml/ApollonEditorComponent.tsx``
-   React wrapper around ``ApollonEditor``. Handles local editing with
+``features/editors/uml/BesserEditorComponent.tsx``
+   React wrapper around ``BesserEditor``. Handles local editing with
    autosave and palette integration.
 
 ``app/store``
@@ -62,8 +64,12 @@ Integration points
 
 * **Editor API** – the webapp treats the editor as a controlled component. All
   meaningful edits flow through Redux slices (see :doc:`../editor/api`).
-* **Server communication** – most HTTP requests go to ``BACKEND_URL`` (the
-  BESSER Python backend) through ``shared/api/api-client.ts``. Only the
+* **Server communication** – every HTTP request is made in ``shared/api/``
+  (ESLint rejects ``fetch``, and importing ``apiClient``, elsewhere); most go to ``BACKEND_URL`` (the BESSER
+  Python backend) through the shared ``apiClient``, with contract types
+  generated from the backend's OpenAPI schema
+  (``npm run api:generate --workspace=webapp``) where the editor's own data
+  fits them; project payloads stay untyped. Only the
   assistant rate limiter and SVG conversion use the Express app's ``/api``
   routes. The assistant's WebSocket URL comes from ``UML_BOT_WS_URL``, falling
   back to a ``WS_PROTOCOL`` derived from ``DEPLOYMENT_URL``.

@@ -28,6 +28,8 @@ import {
   Network,
   ShieldCheck,
   Server,
+  Sigma,
+  TrendingUp,
   Workflow,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -42,9 +44,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { GENERATOR_MENU_CONFIG, GeneratorMenuEntry } from './generator-menu-config';
-import type { GeneratorMenuMode, GeneratorType } from '../workspace-types';
+import type { GeneratorMenuMode, GeneratorType } from '../../../shared/types/workspace-types';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { HeaderTooltip } from './HeaderTooltip';
+import { MENU_LABEL } from './headerLabels';
 import { SUBMENU_OFFSETS } from './FileMenu';
 
 interface GenerateMenuProps {
@@ -69,6 +72,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
   Testing: FlaskConical,
   Schema: FileJson,
   Data: Braces,
+  'Formal Methods': Sigma,
   PyTorch: Brain,
   TensorFlow: Brain,
 };
@@ -94,6 +98,8 @@ const GENERATOR_ICONS: Partial<Record<GeneratorType, LucideIcon>> = {
   bpmn: Workflow,
   pytorch: Layers,
   tensorflow: Layers,
+  forecaster: TrendingUp,
+  alloy: Sigma,
 };
 
 const renderGeneratorMenuEntry = (
@@ -164,7 +170,7 @@ export const GenerateMenu: React.FC<GenerateMenuProps> = ({
 
   return (
     <DropdownMenu>
-      <HeaderTooltip label={label} hideFrom="lg">
+      <HeaderTooltip label={label}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
@@ -179,7 +185,7 @@ export const GenerateMenu: React.FC<GenerateMenuProps> = ({
             ) : (
               <Code2 className="size-4" aria-hidden="true" />
             )}
-            <span className="hidden lg:inline">{label}</span>
+            <span className={MENU_LABEL}>{label}</span>
             <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>

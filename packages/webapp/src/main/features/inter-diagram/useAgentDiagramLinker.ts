@@ -1,8 +1,10 @@
 import type { MutableRefObject } from 'react';
 import { useCallback, useMemo } from 'react';
 import { toast } from 'react-toastify';
+import { reportError } from '../../shared/services/errors/reportError';
+import { track, trackFailure } from '../../shared/services/analytics/events';
 import { useTranslation } from 'react-i18next';
-import type { AgentDiagramLinker, ApollonEditor, UMLModel } from '@besser/wme';
+import type { AgentDiagramLinker, BesserEditor, UMLModel } from '@besser/wme';
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks';
 import {
   addDiagramThunk,
@@ -16,6 +18,7 @@ import {
   updateDiagramModelThunk,
 } from '../../app/store/workspaceSlice';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
+import { MODEL_GENERATORS } from '../../shared/traceability/traceStore';
 import { MAX_DIAGRAMS_PER_TYPE, isUMLModel } from '../../shared/types/project';
 import { hashUmlModel } from '../../shared/utils/lineageHash';
 import { reportDerivationWarnings } from './derivation-warnings';
@@ -47,13 +50,14 @@ function linkAgentDiagramInStorage(
   const bpmnIndex = project.diagrams.BPMN.findIndex((d) => d.id === bpmnDiagramId);
   const bpmn = project.diagrams.BPMN[bpmnIndex];
   if (!bpmn || !isUMLModel(bpmn.model)) return false;
-  const element = bpmn.model.elements[elementId];
-  if (!element || (element.type !== 'BPMNSwimlane' && element.type !== 'BPMNTask')) return false;
+  const element = bpmn.model.nodes.find((n) => n.id === elementId);
+  if (!element || (element.type !== 'bpmnSwimlane' && element.type !== 'bpmnTask')) return false;
 
-  const linkedElement = { ...element, agentDiagramRef: agentDiagramId };
   const linkedModel: UMLModel = {
     ...bpmn.model,
-    elements: { ...bpmn.model.elements, [elementId]: linkedElement },
+    nodes: bpmn.model.nodes.map((n) =>
+      n.id === elementId ? { ...n, data: { ...n.data, agentDiagramRef: agentDiagramId } } : n,
+    ),
   };
   project.diagrams.BPMN[bpmnIndex] = { ...bpmn, model: linkedModel, lastUpdate: new Date().toISOString() };
 
@@ -94,7 +98,11 @@ function linkAgentDiagramInStorage(
  *
  * Open (popup → `openByRef`): switch to the referenced Agent diagram.
  */
-export function useAgentDiagramLinker(editorRef: MutableRefObject<ApollonEditor | null>): AgentDiagramLinker {
+export function useAgentDiagramLinker(
+  editorRef: MutableRefObject<BesserEditor | null>,
+  /** Drops the editor's debounced save. */
+  cancelPendingSave?: () => void,
+): AgentDiagramLinker {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const activeDiagram = useAppSelector(selectActiveDiagram);
@@ -111,17 +119,20 @@ export function useAgentDiagramLinker(editorRef: MutableRefObject<ApollonEditor 
     async (suggestedTitle: string, elementId: string) => {
       const sourceDiagram = activeDiagram;
       if (!sourceDiagram || activeDiagramType !== 'BPMN' || !isUMLModel(sourceDiagram.model)) {
-        toast.error(t('interDiagram.linker.bpmnNotActive'));
+        reportError(t('interDiagram.linker.bpmnNotActive'));
+        track('inter_diagram_derive_failed', { kind: 'lane_agent', reason: 'not_bpmn' });
         return null;
       }
 
       const project = ProjectStorageRepository.getCurrentProject();
       if (!project) {
-        toast.error(t('interDiagram.linker.noProject'));
+        reportError(t('interDiagram.linker.noProject'));
+        track('inter_diagram_derive_failed', { kind: 'lane_agent', reason: 'no_project' });
         return null;
       }
       if (project.diagrams.AgentDiagram.length >= MAX_DIAGRAMS_PER_TYPE) {
         toast.warn(t('interDiagram.linker.limitReached', { max: MAX_DIAGRAMS_PER_TYPE }));
+        track('inter_diagram_derive_failed', { kind: 'lane_agent', reason: 'limit_reached' });
         return null;
       }
 
@@ -131,30 +142,37 @@ export function useAgentDiagramLinker(editorRef: MutableRefObject<ApollonEditor 
       const editor = editorRef.current;
       if (editor) {
         sourceModel = editor.model;
+        // Saved here; a later save of the same edit would overwrite the link step 3 writes to storage.
+        cancelPendingSave?.();
         try {
           await dispatch(updateDiagramModelThunk({ model: sourceModel })).unwrap();
         } catch (err) {
           console.error('[agent-diagram-linker] saving the BPMN diagram failed:', err);
-          toast.error(t('interDiagram.linker.flushFailed'));
+          reportError(t('interDiagram.linker.flushFailed'), { error: err });
+          trackFailure('inter_diagram_derive_failed', err, { kind: 'lane_agent', reason: 'save_source' });
           return null;
         }
       }
 
-      const isLaneSource = sourceModel.elements[elementId]?.type === 'BPMNSwimlane';
+      const isLaneSource = sourceModel.nodes.find((n) => n.id === elementId)?.type === 'bpmnSwimlane';
       const derivation = isLaneSource ? laneToAgentModel(sourceModel, elementId) : null;
       if (derivation && !derivation.ok) {
         toast.warning(t(REFUSAL_MESSAGE_KEYS[derivation.reason]));
+        track('inter_diagram_derive_failed', { kind: 'lane_agent', reason: derivation.reason });
       }
 
       // 2. addDiagramThunk makes the new diagram the active one but leaves the
       //    active type on BPMN; step 3 resyncs before the switch.
       let newDiagramId: string;
       try {
-        const added = await dispatch(addDiagramThunk({ diagramType: 'AgentDiagram', title: suggestedTitle })).unwrap();
+        // Created by the derivation when it derives the agent, else an empty diagram the user asked for.
+        const traceSource = derivation?.ok ? { generator: MODEL_GENERATORS.laneToAgent } : 'user';
+        const added = await dispatch(addDiagramThunk({ diagramType: 'AgentDiagram', title: suggestedTitle, traceSource })).unwrap();
         newDiagramId = added.diagram.id;
       } catch (err) {
         console.error('[agent-diagram-linker] adding the Agent diagram failed:', err);
-        toast.error(t('interDiagram.linker.createFailed'));
+        reportError(t('interDiagram.linker.createFailed'), { error: err });
+        trackFailure('inter_diagram_derive_failed', err, { kind: 'lane_agent', reason: 'create' });
         return null;
       }
 
@@ -168,7 +186,8 @@ export function useAgentDiagramLinker(editorRef: MutableRefObject<ApollonEditor 
         await dispatch(refreshProjectStateThunk()).unwrap();
       } catch (err) {
         console.error('[agent-diagram-linker] reloading the project failed:', err);
-        toast.error(t('interDiagram.linker.openFailed'));
+        reportError(t('interDiagram.linker.openFailed'), { error: err });
+        trackFailure('inter_diagram_derive_failed', err, { kind: 'lane_agent', reason: 'reload' });
         return null;
       }
 
@@ -178,22 +197,31 @@ export function useAgentDiagramLinker(editorRef: MutableRefObject<ApollonEditor 
         await dispatch(switchDiagramTypeThunk({ diagramType: 'AgentDiagram' })).unwrap();
       } catch (err) {
         console.error('[agent-diagram-linker] switching to the Agent diagram failed:', err);
-        toast.error(t('interDiagram.linker.openFailed'));
+        reportError(t('interDiagram.linker.openFailed'), { error: err });
+        trackFailure('inter_diagram_derive_failed', err, { kind: 'lane_agent', reason: 'switch' });
         return null;
       }
 
       if (derivation?.ok) {
         try {
-          await dispatch(updateDiagramModelThunk({ model: derivation.model })).unwrap();
+          const generator = MODEL_GENERATORS.laneToAgent;
+          await dispatch(updateDiagramModelThunk({ model: derivation.model, traceSource: { generator } })).unwrap();
           await dispatch(
-            setElementLineageThunk({ derivedDiagramId: newDiagramId, mapping: derivation.elementMapping }),
+            setElementLineageThunk({
+              derivedDiagramId: newDiagramId,
+              mapping: derivation.elementMapping,
+              generator,
+              sourceDiagramId: sourceDiagram.id,
+            }),
           ).unwrap();
           dispatch(bumpEditorRevision());
         } catch (err) {
           console.error('[agent-diagram-linker] filling the Agent diagram failed:', err);
-          toast.error(t('interDiagram.linker.populateFailed'));
+          reportError(t('interDiagram.linker.populateFailed'), { error: err });
+          trackFailure('inter_diagram_derive_failed', err, { kind: 'lane_agent', reason: 'populate' });
           return newDiagramId;
         }
+        track('inter_diagram_derived', { kind: 'lane_agent', warnings_count: derivation.warnings.length });
         reportDerivationWarnings(
           '[agent-diagram-linker]',
           t('interDiagram.linker.derivedWithWarnings', { count: derivation.warnings.length }),
@@ -204,7 +232,7 @@ export function useAgentDiagramLinker(editorRef: MutableRefObject<ApollonEditor 
 
       return newDiagramId;
     },
-    [activeDiagram, activeDiagramType, dispatch, editorRef, t],
+    [activeDiagram, activeDiagramType, cancelPendingSave, dispatch, editorRef, t],
   );
 
   const openByRef = useCallback(
@@ -216,12 +244,12 @@ export function useAgentDiagramLinker(editorRef: MutableRefObject<ApollonEditor 
         .unwrap()
         .catch((err: unknown) => {
           console.error('[agent-diagram-linker] opening the Agent diagram failed:', err);
-          toast.error(t('interDiagram.linker.openExistingFailed'));
+          reportError(t('interDiagram.linker.openExistingFailed'), { error: err });
         });
     },
     [dispatch, t],
   );
 
-  // ApollonEditorComponent re-registers the linker when this identity changes.
+  // BesserEditorComponent re-registers the linker when this identity changes.
   return useMemo(() => ({ isRefAlive, createForLane, openByRef }), [isRefAlive, createForLane, openByRef]);
 }

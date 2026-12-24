@@ -12,7 +12,7 @@ items it holds) and the selected section on the right. Click **Add ...** (for ex
 **Add LLM**) to create an item, and click an item to expand or collapse its fields.
 
 Runtime settings such as the platform, API keys and the ``config.yaml`` file are edited on the
-**Agent Customization** page instead (see :doc:`agent-runtime`).
+**Agent Configuration** page instead (see :doc:`agent-runtime`).
 
 .. contents:: Sections
    :local:
@@ -46,6 +46,11 @@ Intents represent what the user wants to do. Each intent has:
   **Add sentence** to add one.
 
 The more varied the training sentences, the more robust the classifier.
+
+Removing an intent also removes the *Intent Matched* transitions that wait for it, because they
+could never fire again. A notice names them, and its **Undo** button brings back the intent, its
+training sentences and the transitions in one step. The button is there until the notice closes
+or you leave the page. When another intent has the same name, the transitions stay.
 
 Tools
 -----

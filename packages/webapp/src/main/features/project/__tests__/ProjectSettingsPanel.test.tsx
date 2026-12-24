@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
@@ -25,6 +25,7 @@ vi.mock('@besser/wme', async (importOriginal) => {
     ...actual,
     settingsService: {
       shouldShowInstancedObjects: vi.fn(() => false),
+      shouldShowIconView: vi.fn(() => false),
       shouldShowAssociationNames: vi.fn(() => false),
       shouldUsePropertiesPanel: vi.fn(() => false),
       getClassNotation: vi.fn(() => 'UML'),
@@ -39,6 +40,12 @@ vi.mock('../../../shared/services/storage/ProjectStorageRepository', () => ({
     saveProject: vi.fn(),
     getCurrentProject: vi.fn(() => null),
   },
+}));
+
+const mockCapture = vi.fn();
+vi.mock('../../../shared/services/analytics/lazy-analytics', () => ({
+  captureEvent: (...args: unknown[]) => mockCapture(...args),
+  getSentry: () => null,
 }));
 
 vi.mock('react-toastify', () => ({
@@ -104,14 +111,15 @@ const renderWithStore = (project: BesserProject | null) => {
 const createProjectWithContent = (): BesserProject => {
   const project = createDefaultProject('My Project', 'A test project', 'alice');
   project.diagrams.ClassDiagram[0].model = {
-    version: '3.0.0' as const,
+    version: '4.0.0' as const,
+    id: 'cd-test',
+    title: 'Class Diagram',
     type: UMLDiagramType.ClassDiagram,
-    size: { width: 1400, height: 740 },
-    elements: { 'element-1': { id: 'element-1', type: 'Class', name: 'User' } as any },
-    relationships: {},
+    nodes: [{ id: 'element-1', type: 'class', position: { x: 0, y: 0 }, width: 100, height: 50, measured: { width: 100, height: 50 }, data: { name: 'User' } } as any],
+    edges: [],
     interactive: { elements: {}, relationships: {} },
     assessments: {},
-  };
+  } as any;
   return project;
 };
 
@@ -185,6 +193,7 @@ describe('ProjectSettingsPanel', () => {
       'title', 'Agentic BPMN, agent, component, and deployment diagrams.',
     );
     expect(screen.getByTestId('perspective-preset-fullApp')).toBeInTheDocument();
+    expect(screen.getByTestId('perspective-preset-knowledge')).toBeInTheDocument();
     expect(screen.getByTestId('perspective-preset-quantum')).toBeInTheDocument();
     expect(screen.getByTestId('perspective-preset-all')).toBeInTheDocument();
   });
@@ -201,6 +210,21 @@ describe('ProjectSettingsPanel', () => {
     expect(screen.getByTestId('perspective-toggle-UserDiagram')).toBeInTheDocument();
     expect(screen.getByTestId('perspective-toggle-GUINoCodeDiagram')).toBeInTheDocument();
     expect(screen.getByTestId('perspective-toggle-QuantumCircuitDiagram')).toBeInTheDocument();
+    expect(screen.getByTestId('perspective-toggle-KnowledgeGraphDiagram')).toBeInTheDocument();
+  });
+
+  it('marks the Knowledge Engineer preset active for class + object + KG', () => {
+    const project = createDefaultProject('Test', '', 'owner');
+    project.settings.perspectives = perspectivesFromDiagramList([
+      'ClassDiagram',
+      'ObjectDiagram',
+      'KnowledgeGraphDiagram',
+    ]);
+    setupUseProject({ currentProject: project });
+    renderWithStore(project);
+
+    expect(screen.getByTestId('perspective-preset-knowledge')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('perspective-preset-data')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('marks the "Show All" preset active when every perspective is enabled', () => {
@@ -274,5 +298,63 @@ describe('ProjectSettingsPanel', () => {
     setupUseProject({ currentProject: project });
     renderWithStore(project);
     expect(screen.getByText('Export Project')).toBeInTheDocument();
+  });
+
+  it('renders the Icon View toggle initialized from settingsService', async () => {
+    const project = createDefaultProject('Test', '', 'owner');
+    setupUseProject({ currentProject: project });
+    renderWithStore(project);
+
+    const { settingsService } = await import('@besser/wme');
+    expect(settingsService.shouldShowIconView).toHaveBeenCalled();
+    const toggle = screen.getByTestId('display-toggle-icon-view') as HTMLInputElement;
+    expect(toggle).toBeInTheDocument();
+    expect(toggle.checked).toBe(false);
+  });
+
+  it('persists the Icon View toggle through settingsService.updateSetting', async () => {
+    const project = createDefaultProject('Test', '', 'owner');
+    setupUseProject({ currentProject: project });
+    renderWithStore(project);
+
+    const toggle = screen.getByTestId('display-toggle-icon-view') as HTMLInputElement;
+    fireEvent.click(toggle);
+
+    const { settingsService } = await import('@besser/wme');
+    expect(settingsService.updateSetting).toHaveBeenCalledWith('showIconView', true);
+    expect(toggle.checked).toBe(true);
+  });
+
+  it('describes Show Instanced Objects as the Object Diagram palette toggle', () => {
+    const project = createDefaultProject('Test', '', 'owner');
+    setupUseProject({ currentProject: project });
+    renderWithStore(project);
+
+    expect(screen.getByText('Show Instanced Objects')).toBeInTheDocument();
+    expect(
+      screen.getByText('Show one draggable instance per class in the Object Diagram palette'),
+    ).toBeInTheDocument();
+  });
+
+  describe('analytics', () => {
+    const changes = () => mockCapture.mock.calls.filter(([event]) => event === 'settings_changed').map(([, props]) => props);
+
+    it('reports a field once per visit, by name and never its value', () => {
+      const project = createDefaultProject('Old Name', '', 'owner');
+      setupUseProject({ currentProject: project });
+      renderWithStore(project);
+      const name = screen.getByDisplayValue('Old Name');
+      fireEvent.change(name, { target: { value: 'New' } });
+      fireEvent.change(name, { target: { value: 'New Name' } });
+      expect(changes()).toEqual([{ area: 'project', setting: 'name' }]);
+    });
+
+    it('reports a display toggle with its new value', () => {
+      const project = createDefaultProject('Test', '', 'owner');
+      setupUseProject({ currentProject: project });
+      renderWithStore(project);
+      fireEvent.click(within(screen.getByText('Show Instanced Objects').closest('label')!).getByRole('checkbox'));
+      expect(changes()).toEqual([{ area: 'display', setting: 'showInstancedObjects', value: true }]);
+    });
   });
 });

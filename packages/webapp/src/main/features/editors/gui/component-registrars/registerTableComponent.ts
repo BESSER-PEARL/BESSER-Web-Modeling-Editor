@@ -2,7 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import i18n from '@/main/shared/i18n';
 import { TableConfig } from '../configs/tableConfig';
-import { getAttributeOptionsByClassId, getDisplayAttribute, getEndsByClassId, getClassOptions, getClassMetadata, getInheritedAttributeOptionsByClassId, getInheritedEndsByClassId } from '../diagram-helpers';
+import { getClassOptions, getClassMetadata } from '../diagram-helpers';
+import { defaultTableColumns } from '../utils/tableColumns';
+import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
  * Build table props from attributes
@@ -77,7 +79,7 @@ const buildTableProps = (attrs: Record<string, any>, config: TableConfig): any =
 export const registerTableComponent = (editor: any, config: TableConfig) => {
   // Build trait values inside the attributes object
   const traitAttributes: Record<string, any> = { class: `${config.id}-component` };
-  let traitsList = Array.isArray(config.traits) ? [...config.traits] : [];
+  const traitsList = Array.isArray(config.traits) ? [...config.traits] : [];
   
   // Add the trait for action buttons
   traitsList.push({
@@ -182,41 +184,8 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
           const newClassId = this.get('data-source');
           if (!newClassId) return;
           
-          const classMetadata = getClassMetadata(newClassId);
-          const classEnds = getEndsByClassId(newClassId);
-          
-          const autoColumns: any[] = [];
-          
-          // Add Field columns from class attributes
-          if (classMetadata?.attributes?.length) {
-            classMetadata.attributes.forEach(attr => {
-              autoColumns.push({
-                field: attr.name,
-                label: attr.name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-                columnType: 'field',
-                _expanded: false,
-              });
-            });
-          }
-          
-          // Add Lookup columns from class relationship ends
-          if (classEnds?.length) {
-            classEnds.forEach(end => {
-              // Get the target class metadata to find the first attribute
-              const targetClassMetadata = getClassMetadata(end.value);
-              const firstAttribute = getDisplayAttribute(targetClassMetadata);
-              
-              autoColumns.push({
-                field: end.label || end.value,
-                label: (end.label || end.value).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-                columnType: 'lookup',
-                lookupEntity: end.value,
-                lookupField: firstAttribute?.name || '',
-                _expanded: false,
-              });
-            });
-          }
-          
+          const autoColumns = defaultTableColumns(newClassId);
+
           // Update the columns attribute (store as array, not string)
           this.addAttributes({ columns: autoColumns });
           this.set('columns', autoColumns);
@@ -247,9 +216,6 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
               this.em.trigger('component:toggled');
             }, 0);
           }
-          
-          const totalColumns = (classMetadata?.attributes?.length || 0) + (classEnds?.length || 0);
-          console.log(`[Table] Auto-generated ${totalColumns} columns (${classMetadata?.attributes?.length || 0} fields, ${classEnds?.length || 0} lookups) for class: ${classMetadata?.name || newClassId}`);
         });
       },
       renderReactTable(this: any) {
@@ -282,10 +248,7 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
         (this as any).__reactRoot.render(React.createElement(config.component, props));
       },
       removed() {
-        if ((this as any).__reactRoot) {
-          (this as any).__reactRoot.unmount();
-          (this as any).__reactRoot = null;
-        }
+        unmountReactRootLater(this as any);
       },
     },
     isComponent: (el: any) => {

@@ -1,22 +1,30 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Editor } from 'grapesjs';
+import { toast } from 'react-toastify';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
-import './grapesjs-styles.css';
-import { getClassOptions, getAttributeOptionsByClassId, getDisplayAttribute, getEndsByClassId, getClassMetadata, getMethodsByClassId } from './diagram-helpers';
+import '../../../shared/styles/grapesjs-styles.css';
+import { getClassOptions, getAttributeOptionsByClassId, getClassMetadata } from './diagram-helpers';
 import { GuiEmptyState, pluralize } from './GuiEmptyState';
+import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
-import { registerAllComponents } from './registerAllComponents';
+import { escapeHtml, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
+import { CANVAS_FRAME_CONTENT, registerAllComponents } from './registerAllComponents';
 import { ensureDesignSystemStyles } from './designSystem';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { downloadFile } from '../../../shared/utils/download';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
+import { reportError } from '../../../shared/services/errors/reportError';
+import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
+import { appNameOf } from '../../../shared/utils/appNameInScreens';
+import { addScreens, buildDefaultScreens, classesWithoutPage, followAppName } from './defaultScreens';
+import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
+import { track, trackFailure } from '../../../shared/services/analytics/events';
 import grapesjsLocaleLb from './i18n/grapesjsLocaleLb';
 
 // Personalization variant data lives on live GrapesJS page objects (set via
@@ -63,6 +71,7 @@ export const GraphicalUIEditor: React.FC = () => {
   const [isPageEmpty, setIsPageEmpty] = useState(false);
   const [isDraggingBlock, setIsDraggingBlock] = useState(false);
   const [canvasEl, setCanvasEl] = useState<HTMLElement | null>(null);
+  const [isNavigationMapOpen, setIsNavigationMapOpen] = useState(false);
   const dispatch = useAppDispatch();
   const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -111,14 +120,18 @@ export const GraphicalUIEditor: React.FC = () => {
       // Setup all editor features
       const cleanup = setupEditorFeatures(editor, setSaveStatus, saveIntervalRef, saveTimeoutRef);
 
-      const handleAssistantAutoGenerate = async () => {
+      editor.Commands.add('open-navigation-map', {
+        run() {
+          setIsNavigationMapOpen(true);
+          track('editor_action', { editor: 'gui', action: 'navigation_map_opened', pages_count: editor.Pages.getAll().length });
+        },
+      });
+
+      const handleAssistantAutoGenerate = async (event: Event) => {
         try {
-          await autoGenerateGUIFromClassDiagram(editor);
-          editor.runCommand('notifications:add', {
-            type: 'success',
-            message: `✓ ${i18n.t('editors.gui.guiGeneratedFromClass')}`,
-            group: 'Assistant Auto-Generate',
-          });
+          const onlyMissing = (event as CustomEvent<{ onlyMissing?: boolean } | null>).detail?.onlyMissing;
+          const pagesCount = await autoGenerateGUIFromClassDiagram(editor, { onlyMissing });
+          track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'assistant' });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-auto-generate-gui-done', {
               detail: { ok: true },
@@ -127,10 +140,10 @@ export const GraphicalUIEditor: React.FC = () => {
         } catch (error) {
           const message = error instanceof Error ? error.message : i18n.t('editors.gui.unknownError');
           console.error('[Assistant Auto-Generate] Error:', error);
-          editor.runCommand('notifications:add', {
-            type: 'error',
-            message: `✗ ${i18n.t('editors.gui.errorGeneratingGui', { message })}`,
-            group: 'Assistant Auto-Generate',
+          trackFailure('editor_action_failed', error, {
+            editor: 'gui',
+            action: 'generate_from_classes',
+            reason: generationFailureReason(error),
           });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-auto-generate-gui-done', {
@@ -190,14 +203,10 @@ export const GraphicalUIEditor: React.FC = () => {
                 model: normalized,
                 lastUpdate: new Date().toISOString(),
               });
+              guiTraceRecorderOf(editor).recordLoaded(project, currentGuiDiagram, 'assistant');
             }
           }
 
-          editor.runCommand('notifications:add', {
-            type: 'success',
-            message: `✓ ${i18n.t('editors.gui.guiModelLoaded')}`,
-            group: 'Assistant Load Model',
-          });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-load-gui-model-done', {
               detail: { ok: true },
@@ -257,6 +266,7 @@ export const GraphicalUIEditor: React.FC = () => {
       window.addEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
       window.addEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
       window.addEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
+      const stopFollowingAppName = followAppName(editor, mountDiagramId);
 
       // Empty-page state: re-check after anything that can add/remove components or switch pages.
       const updateEmptyState = () => {
@@ -266,9 +276,11 @@ export const GraphicalUIEditor: React.FC = () => {
       };
       const deferEmptyCheck = () => setTimeout(updateEmptyState, 0);
       const onBlockDragStart = () => setIsDraggingBlock(true);
-      const onBlockDragStop = () => {
+      // GrapesJS passes the dropped component (undefined when the drop was cancelled) and the palette block.
+      const onBlockDragStop = (component?: unknown, block?: { getId?: () => string }) => {
         setIsDraggingBlock(false);
         deferEmptyCheck();
+        if (component) track('editor_action', { editor: 'gui', action: 'block_added', block_id: block?.getId?.() });
       };
       editor.on('load page:select component:add component:remove', deferEmptyCheck);
       editor.on('block:drag:start', onBlockDragStart);
@@ -339,6 +351,7 @@ export const GraphicalUIEditor: React.FC = () => {
         window.removeEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
         window.removeEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
         window.removeEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
+        stopFollowingAppName();
         editor.off('load page:select component:add component:remove', deferEmptyCheck);
         editor.off('block:drag:start', onBlockDragStart);
         editor.off('block:drag:stop', onBlockDragStop);
@@ -363,6 +376,8 @@ export const GraphicalUIEditor: React.FC = () => {
     // Synchronous cleanup returned to React
     return () => {
       cancelled = true;
+      // The map reads this editor instance, which is about to be destroyed.
+      setIsNavigationMapOpen(false);
       if (cleanupFn) cleanupFn();
     };
     // `lang` is a dependency so switching language remounts the editor and every
@@ -415,6 +430,11 @@ export const GraphicalUIEditor: React.FC = () => {
           />,
           canvasEl,
         )}
+      <NavigationMapDialog
+        editor={editorRef.current}
+        open={isNavigationMapOpen}
+        onOpenChange={setIsNavigationMapOpen}
+      />
       {/* Save-status badge — the only user-visible confirmation that edits
           persist. Driven by the storage listeners above; pointer-events-none
           so it never blocks canvas interaction. */}
@@ -434,7 +454,7 @@ export const GraphicalUIEditor: React.FC = () => {
             <span className="text-muted-foreground">
               {i18n.t('editors.gui.statusSaved')}
               {lastSavedAt && (
-                <span className="font-mono text-[10px] text-muted-foreground/70">
+                <span className="font-mono text-[10px] text-muted-foreground">
                   {' · '}
                   {lastSavedAt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                 </span>
@@ -501,6 +521,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     height: '100%',
     width: 'auto',
     fromElement: false,
+    telemetry: false,
     components: '', // Empty initially - pages will load default content
 
     // Load the design typefaces (Inter + Fraunces, shipped same-origin in
@@ -510,6 +531,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     canvas: {
       styles: ['/fonts/design-fonts.css'],
       scripts: [],
+      frameContent: CANVAS_FRAME_CONTENT,
     },
 
     // Translate GrapesJS's built-in UI chrome. `en` is the default; `lb` uses our
@@ -608,29 +630,28 @@ function setupEditorFeatures(
   const cleanupStorage = setupProjectStorageIntegration(editor, setSaveStatus, saveIntervalRef, saveTimeoutRef);
   setupCommands(editor);
   setupKeyboardShortcuts(editor);
-  
+
   // Remove unwanted blocks after editor loads
   editor.on('load', () => {
     removeUnwantedBlocks(editor);
   });
-  
+
   // Page system (consolidated)
   if (editor.Pages) {
     setupPageSystem(editor);
-    setupPageRouting(editor);
     addAutoGenerateGUIButton(editor);
   } else {
     console.warn('[GraphicalUIEditor] Pages API not available');
   }
-  
+
   setupSidebarButtonHoverLabels(editor);
   setupAutoOpenTraitsPanel(editor);
-  
+
   // Additional features
   setupDataBindingTraits(editor);
   // Shared components, blocks and traits (also used by AgentGUIEditor).
   registerAllComponents(editor);
-  
+
   // Return cleanup function
   return cleanupStorage;
 }
@@ -640,7 +661,7 @@ function setupEditorFeatures(
  */
 function removeUnwantedBlocks(editor: Editor) {
   const blockManager = editor.BlockManager;
-  
+
   // Blocks to explicitly remove (unwanted blocks)
   const blocksToRemove = [
     'link-block',      // Link Block
@@ -664,7 +685,7 @@ function removeUnwantedBlocks(editor: Editor) {
     'checkbox',        // Checkbox
     'radio',           // Radio
   ];
-  
+
   // Remove unwanted blocks by ID
   blocksToRemove.forEach(blockId => {
     try {
@@ -674,7 +695,7 @@ function removeUnwantedBlocks(editor: Editor) {
       // Block might not exist, ignore
     }
   });
-  
+
   // console.log('[Block Manager] Unwanted blocks removed, keeping Basic, Layout, and Charts');
 }
 
@@ -712,18 +733,19 @@ export function setupProjectStorageIntegration(
             // console.log('[Storage] Loading GrapesJS data from project storage');
             return model;
           }
-          
+
           // Model exists but has no pages - this is a new/empty diagram (first visit)
-          if (project && Array.isArray(model.pages) && model.pages.length === 0) {
+          const activeDiagram = project ? getActiveDiagram(project, 'GUINoCodeDiagram') : undefined;
+          if (project && activeDiagram && Array.isArray(model.pages) && model.pages.length === 0) {
             console.log('[Storage] First visit to GUI editor - initializing with default template');
             const defaultTemplate = createDefaultGUITemplate();
-            
+
             // Save the template to the project (Redux sync via useStorageSync)
             ProjectStorageRepository.updateDiagram(
               project.id,
               'GUINoCodeDiagram',
               {
-                ...(getActiveDiagram(project, 'GUINoCodeDiagram') ?? {}),
+                ...activeDiagram,
                 model: defaultTemplate,
                 lastUpdate: new Date().toISOString(),
               }
@@ -731,11 +753,11 @@ export function setupProjectStorageIntegration(
 
             return defaultTemplate;
           }
-          
+
           // console.log('[Storage] Stored data has no pages, keeping defaults');
           return {};
         }
-        
+
         // console.log('[Storage] No GrapesJS data found, starting fresh');
         return {};
       } catch (error) {
@@ -744,7 +766,7 @@ export function setupProjectStorageIntegration(
         return {};
       }
     },
-    
+
     async store(data: unknown) {
       try {
         setSaveStatus('saving');
@@ -768,6 +790,7 @@ export function setupProjectStorageIntegration(
         const activeDiagram = project.diagrams?.GUINoCodeDiagram?.[activeIndex];
         if (activeDiagram && initDiagramId && activeDiagram.id !== initDiagramId) {
           console.warn('[Storage] Editor diagram mismatch — skipping save (stale editor)');
+          setSaveStatus('error');
           return;
         }
 
@@ -789,36 +812,44 @@ export function setupProjectStorageIntegration(
         if (updated) {
           // Redux sync happens automatically via useStorageSync
           setSaveStatus('saved');
+          if (targetDiagram) guiTraceRecorderOf(editor).record(project, targetDiagram, grapesData);
         } else {
           console.error('[Storage] Failed to save data');
           setSaveStatus('error');
+          track('editor_action_failed', { editor: 'gui', action: 'save', reason: 'storage' });
         }
       } catch (error) {
         console.error('[Storage] Error saving:', error);
         setSaveStatus('error');
+        trackFailure('editor_action_failed', error, { editor: 'gui', action: 'save', reason: 'exception' });
       }
     },
   });
-  
+
   // Listen to storage events
   editor.on('storage:start', () => {
     setSaveStatus('saving');
   });
-  
-  editor.on('storage:end', () => {
+
+  // Loads only: `storage:end` also follows a failed or skipped save, whose status store() has set.
+  editor.on('storage:end:load', () => {
     setSaveStatus('saved');
   });
-  
+
   editor.on('storage:error', () => {
     setSaveStatus('error');
   });
-  
+
   // Wait for editor to be fully loaded before setting up auto-save
   let isEditorReady = false;
-  
+
   editor.on('load', () => {
     // Add a delay to ensure everything is fully initialized
     setTimeout(() => {
+      // The project trace compares each save with the model as it loaded (ids given to traced components).
+      const traceRecorder = guiTraceRecorderOf(editor, () => ProjectStorageRepository.getCurrentProject());
+      traceRecorder.start();
+      editor.on('component:add', (component: any) => traceRecorder.added(component));
       isEditorReady = true;
       // console.log('[Storage] Editor fully loaded, auto-save enabled');
 
@@ -878,12 +909,12 @@ export function setupProjectStorageIntegration(
         if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
         saveTimeoutRef.current = setTimeout(safeSave, 2000); // Wait 2 seconds after last change
       };
-      
+
       // Auto-save on changes
       editor.on('component:add component:remove component:update', debouncedSave);
       editor.on('page:add page:remove page:update', debouncedSave);
       editor.on('style:update', debouncedSave);
-      
+
       // Periodic backup save every 30 seconds - store in ref so we can clear it.
       // Skipped when nothing changed: each store replaces the whole project
       // and re-renders the shell.
@@ -891,11 +922,11 @@ export function setupProjectStorageIntegration(
         if (editor.getDirtyCount() === 0) return;
         safeSave();
       }, 30000);
-      
+
       // console.log('[Storage] Auto-save listeners initialized');
     }, 2000); // Wait 2 seconds after load event
   });
-  
+
   // Return cleanup function
   return () => {
     // console.log('[Storage] Cleaning up storage integration');
@@ -924,29 +955,6 @@ export function setupProjectStorageIntegration(
  * Setup custom commands for export, JSON, etc.
  */
 function setupCommands(editor: Editor) {
-  // Save project command
-  editor.Commands.add('save-project', {
-    run(editor: Editor) {
-      try {
-        console.log('[Save] Manual save triggered');
-        
-        // Check if editor has storables before trying to save
-        const editorModel = (editor as any).em;
-        if (!editorModel || !editorModel.storables) {
-          console.warn('[Save] Editor not fully initialized yet, please wait a moment');
-          alert(i18n.t('editors.gui.editorStillLoading'));
-          return;
-        }
-        
-        editor.store();
-        console.log('[Save] Manual save completed');
-      } catch (error) {
-        console.error('[Save] Manual save error:', error);
-        alert(i18n.t('editors.gui.errorSavingProject'));
-      }
-    }
-  });
-  
   // Export template command
   editor.Commands.add('export-template', {
     run(editor: Editor) {
@@ -960,7 +968,7 @@ function setupCommands(editor: Editor) {
         .setTitle(i18n.t('editors.gui.exportTemplate'))
         .setContent(createModalContent(downloadBtn, fullCode, 'export-code-textarea'))
         .open();
-        
+
       setTimeout(() => {
         attachDownloadHandler('download-html-btn', fullCode, 'index.html', 'text/html');
       }, 100);
@@ -977,13 +985,13 @@ function setupCommands(editor: Editor) {
         .setTitle(i18n.t('editors.gui.projectJson'))
         .setContent(createModalContent(downloadBtn, projectData, 'json-data-textarea'))
         .open();
-        
+
       setTimeout(() => {
         attachDownloadHandler('download-json-btn', projectData, 'project.json', 'application/json');
       }, 100);
     },
   });
-  
+
   // Clear canvas command
   editor.Commands.add('clear-canvas', {
     async run(editor: Editor) {
@@ -999,7 +1007,7 @@ function setupCommands(editor: Editor) {
       }
     },
   });
-  
+
 }
 
 /**
@@ -1042,7 +1050,7 @@ function createModalContent(downloadBtn: string, content: string, textareaId: st
   return `
     <div style="padding: 20px;">
       ${downloadBtn}
-      <textarea id="${textareaId}" style="width:100%; height: 450px; font-family: 'Courier New', monospace; font-size: 12px; padding: 15px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--muted)); color: hsl(var(--foreground));">${content}</textarea>
+      <textarea id="${textareaId}" style="width:100%; height: 450px; font-family: 'Courier New', monospace; font-size: 12px; padding: 15px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--muted)); color: hsl(var(--foreground));">${escapeHtml(content)}</textarea>
     </div>
   `;
 }
@@ -1069,23 +1077,26 @@ function attachDownloadHandler(buttonId: string, content: string, filename: stri
 /**
  * Setup keyboard shortcuts
  */
-function setupKeyboardShortcuts(editor: Editor) {
+export function setupKeyboardShortcuts(editor: Editor) {
   editor.on('load', () => {
     const keymaps = editor.Keymaps;
+    // Keymaps ignores a handler's return value; only opts.prevent stops the browser's own
+    // Save / Print / Bookmark dialog. Copy and paste keep the default so native text copy works.
+    const prevent = { prevent: true };
     
     const shortcuts = [
-      { id: 'core:save', keys: 'ctrl+s, cmd+s', action: () => { editor.store(); return false; } },
-      { id: 'core:preview-toggle', keys: 'ctrl+p, cmd+p', action: () => { editor.runCommand('preview'); return false; } },
-      { id: 'core:undo', keys: 'ctrl+z, cmd+z', action: () => { editor.runCommand('core:undo'); return false; } },
-      { id: 'core:redo', keys: 'ctrl+shift+z, cmd+shift+z', action: () => { editor.runCommand('core:redo'); return false; } },
-      { id: 'core:copy', keys: 'ctrl+c, cmd+c', action: () => { editor.runCommand('core:copy'); return false; } },
-      { id: 'core:paste', keys: 'ctrl+v, cmd+v', action: () => { editor.runCommand('core:paste'); return false; } },
+      { id: 'core:save', keys: 'ctrl+s, ⌘+s', action: () => { editor.store(); }, opts: prevent },
+      { id: 'core:preview-toggle', keys: 'ctrl+p, ⌘+p', action: () => { editor.runCommand('preview'); }, opts: prevent },
+      { id: 'core:undo', keys: 'ctrl+z, ⌘+z', action: () => { editor.runCommand('core:undo'); }, opts: prevent },
+      { id: 'core:redo', keys: 'ctrl+shift+z, ⌘+shift+z', action: () => { editor.runCommand('core:redo'); }, opts: prevent },
+      { id: 'core:copy', keys: 'ctrl+c, ⌘+c', action: () => { editor.runCommand('core:copy'); return false; } },
+      { id: 'core:paste', keys: 'ctrl+v, ⌘+v', action: () => { editor.runCommand('core:paste'); return false; } },
       { id: 'core:component-delete', keys: 'delete, backspace', action: () => { 
         const selected = editor.getSelected();
         if (selected) selected.remove();
         return false;
       }},
-      { id: 'core:component-duplicate', keys: 'ctrl+d, cmd+d', action: () => {
+      { id: 'core:component-duplicate', keys: 'ctrl+d, ⌘+d', action: () => {
         const selected = editor.getSelected();
         if (selected) {
           const cloned = selected.clone();
@@ -1095,8 +1106,7 @@ function setupKeyboardShortcuts(editor: Editor) {
             editor.select(cloned);
           }
         }
-        return false;
-      }},
+      }, opts: prevent },
       { id: 'core:component-select-parent', keys: 'escape', action: () => {
         const selected = editor.getSelected();
         if (selected) {
@@ -1107,14 +1117,14 @@ function setupKeyboardShortcuts(editor: Editor) {
         }
         return false;
       }},
-      { id: 'core:export', keys: 'ctrl+e, cmd+e', action: () => { editor.runCommand('export-template'); return false; } },
-      { id: 'core:show-json', keys: 'ctrl+j, cmd+j', action: () => { editor.runCommand('show-json'); return false; } },
+      { id: 'core:export', keys: 'ctrl+e, ⌘+e', action: () => { editor.runCommand('export-template'); }, opts: prevent },
+      { id: 'core:show-json', keys: 'ctrl+j, ⌘+j', action: () => { editor.runCommand('show-json'); }, opts: prevent },
     ];
     
-    shortcuts.forEach(({ id, keys, action }) => {
-      keymaps.add(id, keys, action);
+    shortcuts.forEach(({ id, keys, action, opts }) => {
+      keymaps.add(id, keys, action, opts);
     });
-    
+
     // console.log('[Keyboard] Shortcuts registered');
   });
 }
@@ -1129,7 +1139,7 @@ function setupKeyboardShortcuts(editor: Editor) {
 function addAutoGenerateGUIButton(editor: Editor) {
   editor.on('load', () => {
     const panelManager = editor.Panels;
-    
+
     // Remove preview button (eye icon) - moved here from removed addPagesButton
     try {
       const previewBtn = document.querySelector('[title="Preview"]');
@@ -1139,7 +1149,7 @@ function addAutoGenerateGUIButton(editor: Editor) {
     } catch (error) {
       console.warn('[Toolbar] Could not remove preview button:', error);
     }
-    
+
     // Add button to devices panel (where monitor, tablet, cellphone icons are)
     if (!panelManager.getButton('devices-c', 'auto-generate-gui')) {
       panelManager.addButton('devices-c', {
@@ -1149,13 +1159,13 @@ function addAutoGenerateGUIButton(editor: Editor) {
         label: '<svg viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: currentColor;"><path d="M7.5,5.6L5,7L6.4,4.5L5,2L7.5,3.4L10,2L8.6,4.5L10,7L7.5,5.6M19.5,15.4L22,14L20.6,16.5L22,19L19.5,17.6L17,19L18.4,16.5L17,14L19.5,15.4M22,2L20.6,4.5L22,7L19.5,5.6L17,7L18.4,4.5L17,2L19.5,3.4L22,2M13.34,12.78L15.78,10.34L13.66,8.22L11.22,10.66L13.34,12.78M14.37,7.29L16.71,9.63C17.1,10 17.1,10.65 16.71,11.04L5.04,22.71C4.65,23.1 4,23.1 3.63,22.71L1.29,20.37C0.9,20 0.9,19.35 1.29,18.96L12.96,7.29C13.35,6.9 14,6.9 14.37,7.29Z" /></svg>',
       });
     }
-    
+
   });
-  
+
   // Define the command for auto-generating GUI
   editor.Commands.add('auto-generate-gui', {
     run(editor: Editor) {
-      
+
       // Show custom confirmation modal
       const modal = editor.Modal;
       modal.setTitle(i18n.t('editors.gui.autoGenerateTitle'));
@@ -1203,14 +1213,14 @@ function addAutoGenerateGUIButton(editor: Editor) {
           </div>
         </div>
       `;
-      
+
       modal.setContent(modalContent);
       modal.open();
-      
+
       // Add hover effects matching Bootstrap buttons
       const confirmBtn = document.getElementById('modal-confirm-btn');
       const cancelBtn = document.getElementById('modal-cancel-btn');
-      
+
       if (confirmBtn) {
         confirmBtn.onmouseover = () => {
           confirmBtn.style.backgroundColor = 'hsl(var(--brand-dark))';
@@ -1223,24 +1233,24 @@ function addAutoGenerateGUIButton(editor: Editor) {
         confirmBtn.onclick = async () => {
           modal.close();
           try {
-            await autoGenerateGUIFromClassDiagram(editor);
-            // Show success notification using GrapesJS notification system
-            editor.runCommand('notifications:add', {
-              type: 'success',
-              message: `✓ ${i18n.t('editors.gui.guiGeneratedSuccess')}`,
-              group: 'Auto-Generate'
-            });
+            const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
+            track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'manual' });
+            toast.success(i18n.t('editors.gui.guiGeneratedSuccess'));
           } catch (error) {
             console.error('[Auto-Generate] Error:', error);
-            editor.runCommand('notifications:add', {
-              type: 'error',
-              message: `✗ ${i18n.t('editors.gui.errorGeneratingGui', { message: (error as Error).message })}`,
-              group: 'Auto-Generate'
+            trackFailure('editor_action_failed', error, {
+              editor: 'gui',
+              action: 'generate_from_classes',
+              reason: generationFailureReason(error),
             });
+            // An invalid class diagram already shows its errors in a modal.
+            if (!(error instanceof ClassDiagramInvalidError)) {
+              reportError(i18n.t('editors.gui.errorGeneratingGui', { message: (error as Error).message }), { error });
+            }
           }
         };
       }
-      
+
       if (cancelBtn) {
         cancelBtn.onmouseover = () => {
           cancelBtn.style.backgroundColor = 'hsl(var(--muted))';
@@ -1256,10 +1266,30 @@ function addAutoGenerateGUIButton(editor: Editor) {
   });
 }
 
+/** Thrown once the class diagram failed validation; its errors are already shown in a modal. */
+class ClassDiagramInvalidError extends Error {
+  constructor() {
+    super(i18n.t('editors.gui.qualityCheckFailed'));
+    this.name = 'ClassDiagramInvalidError';
+  }
+}
+
+const generationFailureReason = (error: unknown): string =>
+  error instanceof ClassDiagramInvalidError ? 'validation' : 'exception';
+
+/** Resolves once the editor holds what is stored, which would replace anything built before; or once it is closed. */
+const loaded = (editor: Editor) => new Promise<void>((resolve) => {
+  if (editor.getModel().destroyed) return resolve(); // it says neither any more
+  editor.onReady(() => resolve());
+  editor.once('destroy', () => resolve());
+});
+
 /**
- * Auto-generate GUI pages and components from the class diagram
+ * Auto-generate GUI pages and components from the class diagram: all of them anew, or with `onlyMissing` a page for
+ * each class that has none. Resolves to the number of pages created. When the editor is closed before it comes to
+ * that, it rejects and the stored GUI stays as it was.
  */
-async function autoGenerateGUIFromClassDiagram(editor: Editor) {
+export async function autoGenerateGUIFromClassDiagram(editor: Editor, { onlyMissing = false } = {}): Promise<number> {
   // Get class diagram model for validation
   const project = ProjectStorageRepository.getCurrentProject();
   if (!project) {
@@ -1275,11 +1305,15 @@ async function autoGenerateGUIFromClassDiagram(editor: Editor) {
   // Run backend validation before generating GUI
   // Suppress toasts for GUI generation validation
   const result: any = await validateDiagram(null, 'ClassDiagram', { ...classDiagramModel, _suppressToasts: true });
+  if (result.checkFailed) {
+    // The check itself failed (server unreachable, timeout): that says nothing about the diagram.
+    throw new Error(describeNetworkError(result.failure));
+  }
   if (!result.isValid) {
     // Show errors in a custom modal
     const modal = editor.Modal;
     const errorList = (result.errors && result.errors.length > 0)
-      ? result.errors.map((e: string) => `<li style='margin-bottom:8px;'>${e}</li>`).join('')
+      ? result.errors.map((e: string) => `<li style='margin-bottom:8px;'>${escapeHtml(e)}</li>`).join('')
       : `<li>${i18n.t('editors.gui.unknownError')}</li>`;
     const modalContent = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
@@ -1304,457 +1338,32 @@ async function autoGenerateGUIFromClassDiagram(editor: Editor) {
         closeBtn.onclick = () => modal.close();
       }
     }, 100);
-    return; // Abort GUI generation
+    throw new ClassDiagramInvalidError();
   }
 
-  // Get all classes from the class diagram
-  const classes = getClassOptions();
+  await loaded(editor);
+  if (editor.getModel().destroyed) {
+    throw new Error(i18n.t('editors.gui.closedBeforeScreens'));
+  }
+
+  const classes = onlyMissing ? classesWithoutPage(classDiagramModel, editor.getProjectData()) : getClassOptions();
 
   if (classes.length === 0) {
+    if (onlyMissing) return 0;
     throw new Error(i18n.t('editors.gui.noClassesFound'));
   }
-  
-  // Clear all existing pages
-  const pages = editor.Pages;
-  if (pages) {
-    const existingPages = pages.getAll();
-    existingPages.forEach((page: any) => {
-      pages.remove(page);
-    });
+
+  // The save is the GUI generator's in the project trace, not the user's.
+  const traceRecorder = guiTraceRecorderOf(editor);
+  traceRecorder.beginDerivation();
+  try {
+    // The project can have been renamed since.
+    const current = ProjectStorageRepository.loadProject(project.id) ?? project;
+    const appName = appNameOf(current, current.diagrams.GUINoCodeDiagram.find(({ id }) => id === activeGUI?.id));
+    return await (onlyMissing ? addScreens : buildDefaultScreens)(editor, classes, appName);
+  } finally {
+    traceRecorder.endDerivation();
   }
-  
-  // Create all pages and force render each one to ensure proper styling
-  const createdPages: any[] = [];
-  
-  classes.forEach((classOption: any, index: number) => {
-    const className = classOption.label;
-    const classId = classOption.value;
-    const pageName = className.toLowerCase().replace(/\s+/g, '-');
-    const pageRoute = `/${pageName}`;
-    
-    // Get class metadata (attributes and methods)
-    const classMetadata = getClassMetadata(classId);
-    const methods = getMethodsByClassId(classId);
-    
-    // Create the page with route_path
-    const page = pages.add({
-      id: `page-${pageName}-${index}`,
-      name: className,
-    });
-    
-    // Set the route_path on the page
-    if (page) {
-      page.set('route_path', pageRoute);
-    }
-    
-    // Store created page
-    createdPages.push({ page, className, classId, classMetadata, methods, index });
-  });
-  
-  // Process each page sequentially with delays to ensure GrapesJS renders each one
-  // This ensures all pages get proper IDs and normalized styles
-  const processPages = async () => {
-    for (let i = 0; i < createdPages.length; i++) {
-      const { page, className, classId, classMetadata, methods, index } = createdPages[i];
-      
-      // Select the page to force GrapesJS to render it
-      pages.select(page);
-      
-      // Build the page components
-      buildPageComponents(editor, page, className, classId, classMetadata, methods, classes, index);
-      
-      // Wait for GrapesJS to process the page (render and assign IDs)
-      await new Promise(resolve => setTimeout(resolve, 150));
-      
-      // Trigger a canvas refresh to ensure components are processed
-      editor.refresh();
-    }
-    
-    // Return to the first page after all pages are processed
-    if (createdPages.length > 0) {
-      pages.select(createdPages[0].page);
-    }
-    
-    await new Promise(resolve => setTimeout(resolve, 120));
-    editor.store();
-
-    // Auto-generate replaced every page: the undo history behind it mixes
-    // the old and new documents. Reset it so Ctrl+Z can't corrupt the result.
-    editor.UndoManager?.clear?.();
-  };
-
-  // Execute the async page processing
-  return processPages();
-  
-}
-
-/**
- * Build page components programmatically using GrapesJS API
- */
-function buildPageComponents(
-  editor: Editor,
-  page: any,
-  className: string,
-  classId: string,
-  classMetadata: any,
-  methods: any[],
-  allClasses: any[],
-  pageCounter: number
-) {
-  const wrapper = page.getMainComponent();
-  
-  // Generate a unique table ID for this page using counter
-  const tableId = `table-${className.toLowerCase()}-${pageCounter}`;
-  
-  // Build navigation links
-  const navLinksComponents = allClasses.map(c => {
-    const isActive = c.label === className;
-    return {
-      tagName: 'a',
-      type: 'link',
-      attributes: { href: `/${c.label.toLowerCase()}` },
-      components: [{ type: 'textnode', content: c.label }],
-      style: {
-        color: 'white',
-        'text-decoration': 'none',
-        padding: '10px 15px',
-        display: 'block',
-        background: isActive ? 'rgba(255,255,255,0.2)' : 'transparent',
-        'border-radius': '4px',
-        'margin-bottom': '5px',
-      }
-    };
-  });
-  
-  // Create method buttons components
-  const methodButtonsComponents: any[] = [];
-  if (methods && methods.length > 0) {
-    methods.forEach((method, idx) => {
-      
-      // Create action-button component with proper traits
-      const buttonComponent = {
-        type: 'action-button',
-        attributes: {
-          class: 'action-button-component',
-          type: 'button',
-          'data-button-label': method.name,
-          'data-action-type': 'run-method',
-          'data-method-class': classId,
-          'data-method': method.id,
-          'data-instance-source': tableId,
-        },
-        // Set the traits as top-level properties (these will be read by the component's init)
-        'button-label': method.name,
-        'action-type': 'run-method',
-        'method-class': classId,
-        'method': method.id,
-        'instance-source': tableId,
-        'confirmation-required': false,
-        components: [{ type: 'textnode', content: method.name }],
-      };
-      
-      methodButtonsComponents.push(buttonComponent);
-    });
-  }
-  
-  // Build the page structure
-  const pageStructure = {
-    tagName: 'div',
-    style: {
-      display: 'flex',
-      height: '100vh',
-      'font-family': 'Arial, sans-serif',
-    },
-    components: [
-      // Left Navigation Panel
-      {
-        tagName: 'nav',
-        style: {
-          width: '250px',
-          background: 'linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%)',
-          color: 'white',
-          padding: '20px',
-          'overflow-y': 'auto',
-          display: 'flex',
-          'flex-direction': 'column',
-        },
-        components: [
-          // BESSER Title
-          {
-            tagName: 'h2',
-            type: 'text',
-            components: [{ type: 'textnode', content: 'BESSER' }],
-            style: {
-              'margin-top': '0',
-              'font-size': '24px',
-              'margin-bottom': '30px',
-              'font-weight': 'bold',
-            }
-          },
-          // Navigation links container
-          {
-            tagName: 'div',
-            style: {
-              display: 'flex',
-              'flex-direction': 'column',
-              flex: '1',
-            },
-            components: navLinksComponents,
-          },
-          // Copyright footer
-          {
-            tagName: 'div',
-            type: 'text',
-            components: [{ type: 'textnode', content: '© 2026 BESSER. All rights reserved.' }],
-            style: {
-              'margin-top': 'auto',
-              'padding-top': '20px',
-              'border-top': '1px solid rgba(255,255,255,0.2)',
-              'font-size': '11px',
-              opacity: '0.8',
-              'text-align': 'center',
-            }
-          }
-        ]
-      },
-      // Main Content Area
-      {
-        tagName: 'main',
-        style: {
-          flex: '1',
-          padding: '40px',
-          'overflow-y': 'auto',
-          background: '#f5f5f5',
-        },
-        components: [
-          // Page title
-          {
-            tagName: 'h1',
-            type: 'text',
-            components: [{ type: 'textnode', content: className }],
-            style: {
-              'margin-top': '0',
-              color: '#333',
-              'font-size': '32px',
-              'margin-bottom': '10px',
-            }
-          },
-          // Page description
-          {
-            tagName: 'p',
-            type: 'text',
-            components: [{ type: 'textnode', content: `Manage ${className} data` }],
-            style: {
-              color: '#666',
-              'margin-bottom': '30px',
-            }
-          },
-          // Table component with proper traits and PRE-GENERATED columns
-          (() => {
-            // Pre-generate columns from class metadata (same logic as in registerTableComponent)
-            const autoColumns: any[] = [];
-            
-            // Add Field columns from class attributes
-            if (classMetadata?.attributes?.length) {
-              classMetadata.attributes.forEach((attr: any) => {
-                autoColumns.push({
-                  field: attr.name,
-                  label: attr.name.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()),
-                  columnType: 'field',
-                  _expanded: false,
-                });
-              });
-            }
-            
-            // Add Lookup columns from class relationship ends
-            const classEnds = getEndsByClassId(classId);
-            if (classEnds?.length) {
-              classEnds.forEach((end: any) => {
-                const targetClassMetadata = getClassMetadata(end.value);
-                const firstAttribute = getDisplayAttribute(targetClassMetadata);
-                autoColumns.push({
-                  field: end.label || end.value,
-                  label: (end.label || end.value).replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()),
-                  columnType: 'lookup',
-                  lookupEntity: end.value,
-                  lookupField: firstAttribute?.name || '',
-                  _expanded: false,
-                });
-              });
-            }
-            
-            const tableComponent = {
-              type: 'table',
-              attributes: {
-                class: 'table-component',
-                id: tableId,
-                'chart-title': `${className} List`,
-                'data-source': classId,
-                'show-header': 'true',
-                'striped-rows': 'false',
-                'show-pagination': 'true',
-                'action-buttons': 'true',
-                'rows-per-page': '5',
-                'filter': '',
-                'columns': autoColumns,  // Pre-generated columns!
-              },
-              // Set table traits as top-level properties (for the traits panel)
-              'chart-title': `${className} List`,
-              'data-source': classId,
-              'show-header': true,
-              'striped-rows': false,
-              'show-pagination': true,
-              'action-buttons': true,
-              'rows-per-page': 5,
-              'filter': '',
-              'columns': autoColumns,  // Pre-generated columns!
-            };
-            return tableComponent;
-          })(),
-          // Method buttons container
-          ...(methodButtonsComponents.length > 0 ? [{
-            tagName: 'div',
-            style: {
-              'margin-top': '20px',
-              display: 'flex',
-              gap: '10px',
-              'flex-wrap': 'wrap',
-            },
-            components: methodButtonsComponents,
-          }] : [])
-        ]
-      }
-    ]
-  };
-  
-  // Clear existing components and add the new structure
-  wrapper.components().reset();
-  wrapper.append(pageStructure);
-  
-  // Force the page to be selected to ensure components are properly initialized
-  editor.Pages?.select(page);
-  
-  // Initialize components after they are added and page is selected
-  setTimeout(() => {
-    try {
-      // Re-select the page to ensure we're working with the right context
-      editor.Pages?.select(page);
-      const pageWrapper = page.getMainComponent();
-      
-      // Find the table component by ID within this page
-      const tables = pageWrapper?.find(`#${tableId}`) || [];
-      const tableComp = tables[0];
-      
-      if (tableComp) {
-        
-        // Get the current data-source value
-        const currentDataSource = tableComp.get('data-source') || classId;
-        
-        // Force re-initialization by clearing and setting again
-        tableComp.set('data-source', '');
-        
-        setTimeout(() => {
-          tableComp.set('data-source', currentDataSource);
-          
-          // After table is initialized, initialize buttons
-          setTimeout(() => {
-            const buttons = pageWrapper?.find('.action-button-component') || [];
-            
-            buttons.forEach((buttonComp: any, btnIdx: number) => {
-              const methodClass = buttonComp.get('method-class');
-              const methodId = buttonComp.get('method');
-              const instanceSource = buttonComp.get('instance-source');
-              
-              // console.log(`[Auto-Generate] Initializing button ${btnIdx + 1}:`, {
-              //   methodClass,
-              //   methodId,
-              //   instanceSource,
-              //   expectedTableId: tableId
-              // });
-              
-              // Force the button to re-initialize its traits
-              buttonComp.set('method-class', '');
-              
-              setTimeout(() => {
-                buttonComp.set('method-class', methodClass);
-                
-                setTimeout(() => {
-                  if (methodId) {
-                    buttonComp.set('method', methodId);
-                  }
-                  
-                  setTimeout(() => {
-                    if (instanceSource) {
-                      buttonComp.set('instance-source', instanceSource);
-                      console.log(`[Auto-Generate] Button ${btnIdx + 1} instance-source set to: ${instanceSource}`);
-                    }
-                  }, 50);
-                }, 50);
-              }, 50);
-            });
-          }, 100);
-        }, 100);
-      } else {
-        console.warn(`[Auto-Generate] Table not found with id: ${tableId}`);
-      }
-    } catch (e) {
-      console.warn('[Auto-Generate] Could not trigger component initialization:', e);
-    }
-  }, 300);
-  
-}
-
-/**
- * Setup page routing system
- */
-/**
- * Setup page routing system
- */
-function setupPageRouting(editor: Editor) {
-  if (!editor.Pages) return;
-  
-  editor.on('page:select', (page: any) => {
-    if (!page) return;
-    // Use route_path as primary, fallback to attributes.route or auto-generated
-    const currentRoute = page.get('route_path') || 
-      page.get('attributes')?.route || 
-      `/${page.getName().toLowerCase().replace(/\s+/g, '-')}`;
-    // console.log(`[Page Routing] Selected: ${page.getName()}, route: ${currentRoute}`);
-  });
-  
-  // Add command to edit page route (legacy - now handled in Pages panel)
-  editor.Commands.add('edit-page-route', {
-    run(editor: Editor) {
-      const currentPage = editor.Pages.getSelected();
-      if (!currentPage) {
-        alert(i18n.t('editors.gui.noPageSelected'));
-        return;
-      }
-      
-      const pageName = currentPage.getName();
-      const storedRoute = currentPage.get('route_path');
-      const currentRoute: string = (typeof storedRoute === 'string' && storedRoute) 
-        ? storedRoute 
-        : `/${pageName.toLowerCase().replace(/\s+/g, '-')}`;
-      
-      const newRoute = prompt(
-        i18n.t('editors.gui.editRoutePrompt', { pageName }),
-        currentRoute
-      );
-      
-      if (newRoute !== null && newRoute.trim()) {
-        let route = newRoute.trim();
-        if (!route.startsWith('/')) route = '/' + route;
-        // Clean the route
-        route = route.replace(/[^a-zA-Z0-9\-_\/:]/g, '');
-        
-        currentPage.set('route_path', route);
-        
-        // console.log(`[Page Routing] Updated route for "${pageName}" to: ${route}`);
-        alert(i18n.t('editors.gui.routeUpdated', { route }));
-      }
-    }
-  });
 }
 
 // ============================================
@@ -1773,10 +1382,10 @@ function setupSidebarButtonHoverLabels(editor: Editor) {
       'open-layers': i18n.t('editors.gui.sidebarLayers'),
       'open-pages-tab': i18n.t('editors.gui.sidebarPages'),
     };
-    
+
     const selector = '.gjs-pn-views .gjs-pn-btn, .gjs-pn-commands .gjs-pn-btn';
     const measurementEl = createTooltipMeasurementElement();
-    
+
     const updatePlacement = (button: HTMLElement, label: string) => {
       measurementEl.textContent = label;
       const tooltipWidth = measurementEl.getBoundingClientRect().width;
@@ -1788,23 +1397,23 @@ function setupSidebarButtonHoverLabels(editor: Editor) {
       const placement = prefersRight ? 'right' : prefersLeft ? 'left' : 'right';
       button.setAttribute('data-tooltip-placement', placement);
     };
-    
+
     document.querySelectorAll<HTMLElement>(selector).forEach((button) => {
       const label = resolveSidebarButtonLabel(button, labelOverrides);
       if (!label) return;
-      
+
       button.setAttribute('data-tooltip', label);
       button.setAttribute('aria-label', label);
       updatePlacement(button, label);
-      
+
       button.addEventListener('mouseenter', () => updatePlacement(button, label));
       button.addEventListener('focus', () => updatePlacement(button, label));
-      
+
       if (button.getAttribute('title')) {
         button.removeAttribute('title');
       }
     });
-    
+
     const handleResize = () => {
       document.querySelectorAll<HTMLElement>(selector).forEach((button) => {
         const label = button.getAttribute('data-tooltip');
@@ -1812,7 +1421,7 @@ function setupSidebarButtonHoverLabels(editor: Editor) {
         updatePlacement(button, label);
       });
     };
-    
+
     window.addEventListener('resize', handleResize);
     editor.on('destroy', () => {
       window.removeEventListener('resize', handleResize);
@@ -1856,7 +1465,7 @@ function setupAutoOpenTraitsPanel(editor: Editor) {
 function createTooltipMeasurementElement(): HTMLDivElement {
   let measurementEl = document.getElementById('gjs-tooltip-measure') as HTMLDivElement | null;
   if (measurementEl) return measurementEl;
-  
+
   measurementEl = document.createElement('div');
   measurementEl.id = 'gjs-tooltip-measure';
   measurementEl.style.position = 'fixed';
@@ -1881,14 +1490,14 @@ function resolveSidebarButtonLabel(
     || button.getAttribute('aria-label')
     || button.getAttribute('title');
   if (existingLabel) return existingLabel;
-  
+
   const id = button.getAttribute('id');
   if (!id) return null;
   if (labelOverrides[id]) return labelOverrides[id];
-  
+
   const cleaned = id.replace(/^open-/, '').replace(/-/g, ' ').trim();
   if (!cleaned) return null;
-  
+
   return cleaned.replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
@@ -1973,7 +1582,7 @@ function setupDataBindingTraits(editor: Editor) {
       component.on('change:data-source', () => rebuildBindingTraits(component));
     }
   });
-  
+
   // Visual indicator for components with data binding
   editor.on('component:update', (component: any) => {
     const attrs = component.getAttributes();
@@ -1983,6 +1592,6 @@ function setupDataBindingTraits(editor: Editor) {
       component.removeClass('has-data-binding');
     }
   });
-  
+
   console.log('[Data Binding] System initialized');
 }

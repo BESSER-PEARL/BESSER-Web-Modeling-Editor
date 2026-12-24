@@ -16,12 +16,16 @@ const _env = (viteValue: string | undefined, metaValue: string | undefined): str
 
 export const APPLICATION_SERVER_VERSION = _env(process.env.APPLICATION_SERVER_VERSION, import.meta.env.VITE_APPLICATION_SERVER_VERSION);
 export const DEPLOYMENT_URL = _env(process.env.DEPLOYMENT_URL, import.meta.env.VITE_DEPLOYMENT_URL);
+// A dev build talks to the local backend unless `VITE_DEV_BACKEND_URL` names another one: the preview of
+// BESSER Bootstrapped serves the editor's dev server behind its own backend.
 export const BACKEND_URL = import.meta.env.DEV
-  ? 'http://localhost:9000/besser_api'
+  ? _env(undefined, import.meta.env.VITE_DEV_BACKEND_URL) ?? 'http://localhost:9000/besser_api'
   : _env(process.env.BACKEND_URL, import.meta.env.VITE_BACKEND_URL);
 export const SENTRY_DSN = _env(process.env.SENTRY_DSN, import.meta.env.VITE_SENTRY_DSN);
 export const POSTHOG_HOST = _env(process.env.POSTHOG_HOST, import.meta.env.VITE_POSTHOG_HOST);
 export const POSTHOG_KEY = _env(process.env.POSTHOG_KEY, import.meta.env.VITE_POSTHOG_KEY);
+/** Google Analytics 4 property; gtag.js loads only after analytics consent (`lazy-analytics.ts`). */
+export const GA_MEASUREMENT_ID = 'G-WEF3W8Y17C';
 /** The webapp `package.json` version, injected at build time by `vite.config.ts`. */
 export const EDITOR_VERSION = _env(process.env.EDITOR_VERSION, undefined);
 export const BASE_URL = `${DEPLOYMENT_URL}/api`;
@@ -60,6 +64,18 @@ export const localStorageAgentBaseModels = localStoragePrefix + 'agentBaseModels
  */
 export const localStoragePreferredInterface = localStoragePrefix + 'preferred_interface';
 /**
+ * Set once the "star us on GitHub" prompt has been shown, or once the app
+ * learns the user already starred the repo. Keeps the prompt to one per browser.
+ */
+export const localStorageGitHubStarPrompted = localStoragePrefix + 'github_star_prompted';
+/** '0' when the user turned off following new assistant messages (BESSER#854). */
+export const localStorageAssistantAutoScroll = localStoragePrefix + 'assistant_autoscroll';
+/**
+ * BESSER version of the newest "What's new" entry the user has opened the
+ * panel on; entries from later versions show as new.
+ */
+export const localStorageWhatsNewSeen = localStoragePrefix + 'whats_new_seen';
+/**
  * @deprecated since v7.3.0 — kept for the cleanup migration only. Agent
  * runtime config (platform, intent-recognition technology, LLM
  * provider/model) now lives on the agent diagram itself
@@ -70,6 +86,12 @@ export const localStorageSystemConfig = localStoragePrefix + 'systemConfig';
 
 // per-project deploy linkage (suffix: `<projectId>_<target>`)
 export const localStorageDeployLinkedRepoPrefix = localStoragePrefix + 'deploy_linked_';
+// the GitHub repo a project is linked to (suffix: `<projectId>`); see projectGitHubLink.ts
+export const localStorageGitHubLinkPrefix = localStoragePrefix + 'github_link_';
+// the last project file built for a GitHub push and its exportedAt (suffix: `<projectId>`); see githubStorage.ts
+export const localStorageGitHubPushedExportPrefix = localStoragePrefix + 'github_pushed_export_';
+// what the assistant changed, marked on the canvas (suffix: `<projectId>`); see agentChangeMarks.ts
+export const localStorageAgentChangesPrefix = localStoragePrefix + 'agent_changes_';
 
 // external service URLs
 export const RENDER_DEPLOY_URL_BASE = 'https://render.com/deploy';
@@ -83,8 +105,11 @@ export const SHOW_AGENT_PERSONALIZATION_BUTTON = false;
 export const localStorageProjectPrefix = localStoragePrefix + 'project_';
 export const localStorageLatestProject = localStoragePrefix + 'latest_project';
 export const localStorageProjectsList = localStoragePrefix + 'projects';
+// Per-diagram User Model validation records (app/shell/userModelValidation.ts).
+export const localStorageUserModelValidation = localStoragePrefix + 'user_model_validation';
 
-// Unified LLM BYOK session-storage keys — ONE key for the whole app.
+// Unified LLM BYOK session-storage keys — ONE key for the whole app, read and
+// written only through shared/services/llmKeyStorage.
 // The user's Anthropic / OpenAI / Mistral / Nebius key is stored ONLY in sessionStorage
 // (tab-lifetime, cleared on tab close), never in localStorage or Redux. A
 // single shared key means the user enters it in ONE place (the shared BYOK
@@ -95,21 +120,11 @@ export const sessionStorageLlmApiKey = localStoragePrefix + 'llm_api_key';
 export const sessionStorageLlmProvider = localStoragePrefix + 'llm_provider';
 export const sessionStorageLlmModel = localStoragePrefix + 'llm_model';
 // OpenAI-compatible base URL for the 'local' provider (user-supplied, e.g.
-// http://localhost:11434/v1 for Ollama) and the 'pia' provider (the fixed PIA
-// gateway, see PIA_GATEWAY_BASE_URL). Empty/missing = use the backend's own
-// default (its OPENAI_BASE_URL env, or the SDK default).
+// http://localhost:11434/v1 for Ollama). Empty/missing = use the backend's own
+// default (its OPENAI_BASE_URL env, or the SDK default). A gateway provider
+// ('pia') has none: the server resolves it from its model catalog.
 export const sessionStorageLlmBaseUrl = localStoragePrefix + 'llm_base_url';
 
-// PIA is LIST's OpenAI-compatible gateway, sent as the base URL for the 'pia'
-// provider regardless of the backend's OPENAI_BASE_URL env. Reachable only from
-// the LIST VPN, so it works when the WME backend runs locally on the VPN.
-export const PIA_GATEWAY_BASE_URL = 'https://gateway.pia.private.list.lu/v1';
-
-// Spec-Driven Agent — BYOK keys alias the unified keys above (kept as named
-// exports so existing imports keep working).
-export const sessionStorageSpecDrivenApiKey = sessionStorageLlmApiKey;
-export const sessionStorageSpecDrivenProvider = sessionStorageLlmProvider;
-export const sessionStorageSpecDrivenLlmModel = sessionStorageLlmModel;
 // User-chosen run budget (NOT secret — still session-scoped so it sits
 // next to the key/model it applies to). Values are plain numbers
 // serialised as strings: USD for cost, whole seconds for runtime.
@@ -127,12 +142,6 @@ export const sessionStorageSpecDrivenFreeTier = localStoragePrefix + 'smart_gen_
 // default. Kept apart from the unified LLM model key above for the same reason
 // as the free flag — that store is shared with the assistant's BYOK settings.
 export const sessionStorageSpecDrivenFreeModel = localStoragePrefix + 'smart_gen_free_model';
-
-// AI Assistant — BYOK keys also alias the unified keys above, so entering the
-// key via the assistant fills the same store the Spec-Driven Agent reads.
-export const sessionStorageAssistantApiKey = sessionStorageLlmApiKey;
-export const sessionStorageAssistantProvider = sessionStorageLlmProvider;
-export const sessionStorageAssistantModel = sessionStorageLlmModel;
 
 // Opt-in research telemetry label, set on app load from a `?pilot=<label>`
 // URL and scoped to the tab. Every telemetry event this tab produces carries
@@ -166,6 +175,11 @@ export const sessionStorageAssistantDrawerOpen = localStoragePrefix + 'assistant
 // never replays on a re-render or navigation. Value: '1' when already hinted.
 export const sessionStorageAssistantHandleHinted = localStoragePrefix + 'assistant_handle_hinted';
 
+// Where the user said the assistant's next change goes ("Changes go to: the
+// app / the model"), for the project's last Spec-Driven run, scoped to the tab.
+// Value: JSON `{ runId, target }`. Suffix: `<projectId>`.
+export const sessionStorageAssistantChangeTargetPrefix = localStoragePrefix + 'assistant_change_target_';
+
 // Spec-Driven Agent — per-project last successful run id (incremental modify).
 // When a spec-driven run finishes, its run_id is stashed here keyed by
 // project so a follow-up "add feature X" can send `mode:'modify'` +
@@ -173,6 +187,10 @@ export const sessionStorageAssistantHandleHinted = localStoragePrefix + 'assista
 // as long as the run is still within the backend's download TTL. Stored in
 // localStorage (not sessionStorage) so it survives a reload. Suffix: `<projectId>`.
 export const localStorageSpecDrivenLastRunPrefix = localStoragePrefix + 'smartgen_lastrun_';
+// The request (the user's own words) the project's latest run was started
+// with, so a later request that says only "try again" still has the
+// application's description. Content, never sent to analytics. Suffix: `<projectId>`.
+export const localStorageSpecDrivenRunRequestPrefix = localStoragePrefix + 'smartgen_request_';
 // Minimal pointer to a currently-running durable generation. Versioned so a
 // future schema change never misreads old recovery data. Contains no API key,
 // prompt, model payload, or generated content.
@@ -181,6 +199,8 @@ export const localStorageSpecDrivenActiveRunV1 = localStoragePrefix + 'smartgen_
 // runs in different tabs/projects from overwriting a single global record.
 export const localStorageSpecDrivenActiveRunV2Prefix =
   localStoragePrefix + 'smartgen_active:v2:';
+// '1' when the user asked for a browser notification when a run finishes.
+export const localStorageSpecDrivenNotifyOnFinish = localStoragePrefix + 'smartgen_notify_on_finish';
 
 // Spec-Driven Agent "Push to GitHub" connect-first intent.
 // When the user clicks "Push to GitHub" on a finished spec-driven run card but
@@ -196,14 +216,81 @@ export const sessionStorageSpecDrivenPushIntent = localStoragePrefix + 'smart_ge
 // straight to the GitHub repo picker (consuming-and-clearing this flag once).
 export const sessionStorageContinueFromGithubIntent = localStoragePrefix + 'continue_from_github_intent';
 
+// `?buml=` import connect-first intent.
+// When a `?buml=` link points to a file only the user's GitHub sign-in can
+// read and this tab has none, we stash the link here and kick off the GitHub
+// OAuth redirect. After the redirect back, the project bootstrap consumes it
+// (clearing it first, so the import cannot loop) and imports the file.
+export const sessionStorageBumlImportIntent = localStoragePrefix + 'buml_import_intent';
+// The secret that ties a GitHub sign-in to the tab that started it; used up by the OAuth callback.
+export const sessionStorageGitHubSignInVerifier = localStoragePrefix + 'github_sign_in_verifier';
+
+// Every other Web Storage key. Read and written only through the modules in
+// shared/services/storage/ (ESLint forbids storage access anywhere else). Some
+// predate the `besser_` prefix; the spellings are kept so users keep their data.
+export const localStorageStorageVersion = localStoragePrefix + 'storage_version';
+export const localStorageLanguage = localStoragePrefix + 'language'; // written by the i18next detector
+export const localStorageAnalyticsConsent = localStoragePrefix + 'analytics_consent';
+// BAF keys the assistant's backend session on this per-browser id.
+export const localStorageAssistantUserId = localStoragePrefix + 'assistant_user_id';
+export const localStorageAssistantRateLimiterState = 'umlAgentRateLimiterState';
+export const localStorageAssistantRateLimiterProbe = '__umlAgentRateLimiter__';
+export const localStorageGitHubUsername = 'github_username';
+// GitHub sign-in, shared by the browser's tabs; until 8.11 it was tab-scoped (sessionStorage 'github_session').
+export const localStorageGitHubSession = localStoragePrefix + 'github_session';
+export const localStorageGitHubSessionTimestamp = localStoragePrefix + 'github_session_timestamp';
+export const localStorageGitHubSessionExpired = localStoragePrefix + 'github_session_expired';
+export const localStorageSpecDrivenRunSeedModels = localStoragePrefix + 'smartgen_run_seed_models';
+export const localStorageSpecDrivenRunModelOutcomes = localStoragePrefix + 'smartgen_run_model_outcomes';
+// Pre-unified GitHub metadata; read for migration and removed with the project.
+export const localStorageLegacyGitHubLinkedRepos = localStoragePrefix + 'github_linked_repos';
+export const localStorageLegacyGitHubAutoCommit = localStoragePrefix + 'github_auto_commit';
+// Pre-projects agent config; migrated once into per-project storage.
+export const localStorageLegacyAgentConfig = 'agentConfig';
+// Project traces before IndexedDB, one per project id; moved over when first read, removed with the project.
+export const localStorageLegacyTracePrefix = localStoragePrefix + 'traces_';
+// What the crash screen's reset removed, kept outside `besser_` so the reset itself does not clear it.
+export const localStorageResetRecoveryCopy = 'besser-reset-recovery-copy';
+// Unprefixed keys of the pre-v7 webapp, removed by the v2 storage migration and by "Reset and reload".
+// Literals on purpose: the keys of a past version must not follow a rename of a live constant.
+// 'github_username' and 'umlAgentRateLimiterState' are still live: clearing them is intended (Reset
+// wipes all app state, and both are rebuilt on use; the server enforces its own rate limit).
+export const legacyUnprefixedLocalStorageKeys: readonly string[] = [
+  'latestDiagram',
+  'agentConfig',
+  'agentPersonalization',
+  'github_session',
+  'github_username',
+  'last_published_token',
+  'last_published_type',
+  'umlAgentRateLimiterState',
+];
+
+// Per-tab conversation copy used before v8.9.3; read once to move it to the project's key below.
+export const sessionStorageAssistantConversation = localStoragePrefix + 'assistant_conversation_v1';
+// The assistant conversation of one project, `<prefix><projectId>`, shared by every tab.
+export const localStorageAssistantConversationPrefix = localStoragePrefix + 'assistant_conversation_v2_';
+// Per-tab assistant session id, shared by the WebSocket payloads and telemetry.
+export const sessionStorageAssistantSessionId = 'besser-assistant-session-id';
+// Per-tab `?demo=` token; never localStorage, a demo must not outlive the tab.
+export const sessionStorageDemoToken = 'besser-demo-token';
+// The build whose stale lazy chunk last reloaded this tab (no reload loop).
+export const sessionStorageChunkReloaded = localStoragePrefix + 'chunkReloaded';
+// The tab's run principal (`X-BESSER-Principal`): it owns the Spec-Driven runs the tab starts or imports.
+export const sessionStorageRunPrincipal = localStoragePrefix + 'run_principal';
+
+// Semantic check backend endpoints (derived from BACKEND_URL), streamed as SSE.
+export const SEMANTIC_CHECK_ENDPOINT = `${BACKEND_URL}/semantic-consistency-check`;
+export const GENERATE_OBJECT_DIAGRAM_ENDPOINT = `${BACKEND_URL}/generate-object-diagram`;
+
 // Spec-Driven Agent backend endpoints (derived from BACKEND_URL).
 export const SMART_GEN_ENDPOINT = `${BACKEND_URL}/spec-driven/generate`;
-export const SMART_GEN_PREVIEW_ENDPOINT = `${BACKEND_URL}/spec-driven/preview`;
-export const SMART_GEN_CONFIG_ENDPOINT = `${BACKEND_URL}/spec-driven/config`;
-export const specDrivenDownloadUrl = (runId: string): string =>
-  `${BACKEND_URL}/spec-driven/download/${runId}`;
 export const cancelSpecDrivenUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/cancel/${runId}`;
+export const finishSpecDrivenUrl = (runId: string): string =>
+  `${BACKEND_URL}/spec-driven/finish/${runId}`;
+export const resumeSpecDrivenUrl = (runId: string): string =>
+  `${BACKEND_URL}/spec-driven/resume/${encodeURIComponent(runId)}`;
 export const specDrivenRunStatusUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/runs/${encodeURIComponent(runId)}`;
 export const specDrivenRunEventsUrl = (runId: string, afterSequence = 0): string =>

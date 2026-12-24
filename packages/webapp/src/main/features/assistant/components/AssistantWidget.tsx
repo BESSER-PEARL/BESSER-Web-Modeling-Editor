@@ -7,7 +7,7 @@
  * diagram switching via route navigation.
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowDown, Check, CircleHelp, Code, Flag, KeyRound, X } from 'lucide-react';
@@ -22,17 +22,21 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven/state/specDrivenSlice';
+import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { readLlmKey } from '../../../shared/services/llmKeyStorage';
-import type { GeneratorType } from '../../../app/shell/workspace-types';
-import type { GenerationResult } from '../../generation/types';
+import type { GeneratorType } from '../../../shared/types/workspace-types';
+import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus, type MessageMeta } from '../hooks/useAssistantLogic';
-import { shouldOpenGuiTab, isReviewSpecAction, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { isAssistantApplicableTo } from '../services/assistantSupport';
+import { useOpenTraceability } from '../../traceability';
+import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
 import { AssistantByokDialog } from './AssistantByokDialog';
+import { GenerationKeyChip } from './GenerationKeyChip';
+import { ChangeTargetChip } from './ChangeTargetChip';
 import { QuickActions } from './QuickActions';
 import { Z_INDEX } from '../../../shared/constants/z-index';
-import { sessionStorageAssistantDrawerOpen } from '../../../shared/constants/constant';
+import { readAssistantDrawerOpen } from '../../../shared/services/storage/assistantStorage';
 import { PilotSessionNotice } from '../../../shared/components/pilot/PilotSessionNotice';
 
 /* ------------------------------------------------------------------ */
@@ -69,6 +73,19 @@ const getConnectionLabelKey = (status: ConnectionStatus): string => {
   }
 };
 
+/** The chips of the empty bubble: modeling requests only, since the bubble is the
+ * in-editor modeling assistant (BESSER-PEARL/BESSER#747). */
+export const WELCOME_SUGGESTION_KEYS = [
+  'assistant.welcome.suggestions.library',
+  'assistant.welcome.suggestions.payment',
+  'assistant.welcome.suggestions.stateMachine',
+] as const;
+
+/** Width the open popup takes from the canvas's right edge, read by the notices in `WorkspaceShell`. */
+const ASSISTANT_PANEL_WIDTH_VAR = '--besser-assistant-panel-width';
+/** The popup's distance from that edge (`right-[15px]`). */
+const PANEL_EDGE_GAP = 15;
+
 /* ------------------------------------------------------------------ */
 /*  Props                                                              */
 /* ------------------------------------------------------------------ */
@@ -101,10 +118,10 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
   const hasLiveSpecDrivenRun = useAppSelector(selectHasLiveSpecDrivenRun);
 
   const isOnEditorPage = location.pathname === '/';
-  // The modeling assistant is UML-oriented and has no reasoning over NN
-  // architectures; hide it entirely on the NN diagram so users aren't tempted
-  // to ask it about layers / hyperparameters / training.
-  const isAssistantApplicable = activeDiagramType !== 'NNDiagram';
+  // The modeling assistant is UML-oriented: it has no reasoning over NN
+  // architectures and cannot edit a Knowledge Graph, so hide it entirely on
+  // those diagrams (see services/assistantSupport.ts).
+  const isAssistantApplicable = isAssistantApplicableTo(activeDiagramType);
 
   /* ---- Widget-specific diagram switching ---- */
 
@@ -129,7 +146,6 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     setInputValue,
     isGenerating,
     connectionStatus,
-    rateLimitStatus,
     messageMeta,
     progressSteps,
     lastSentMessage,
@@ -137,6 +153,9 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     showScrollToBottom,
     scrollMessagesToBottom,
     handleSubmit,
+    generateAgain,
+    latestRunId,
+    resumeRun,
     sendVoiceMessage,
     stopGenerating,
     reportIssue,
@@ -145,6 +164,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     isActive: isVisible,
     switchDiagram,
     onGenerate: onAssistantGenerate,
+    surface: 'widget',
   });
 
   /* ---- Quick action handler: submit a prompt directly ---- */
@@ -153,7 +173,14 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
   }, [handleSubmit]);
 
   /* ---- Suggested-action chip handler: route "modify the GUI" to the GUI tab ---- */
+  const openTraceability = useOpenTraceability();
   const handleSuggestedAction = useCallback((action: GuiActionRouteInput) => {
+    // The agent's answer about the trace: open the Traceability page on that view (the user clicked it).
+    const traceTarget = traceTargetOf(action);
+    if (traceTarget) {
+      openTraceability(traceTarget);
+      return;
+    }
     // "Review the spec" hides the widget so the diagram on the canvas is
     // visible — it's a UI-only action, never relayed to the agent.
     if (isReviewSpecAction(action)) {
@@ -165,7 +192,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
       return;
     }
     handleSubmit(undefined, { overrideText: action.prompt ?? '' });
-  }, [handleSubmit]);
+  }, [handleSubmit, openTraceability]);
 
   /* ---- Keyboard shortcuts on input ---- */
   // Escape is handled by the composer (blur, keeping the draft) and the
@@ -191,6 +218,22 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isVisible]);
 
+  /* ---- The notices on the canvas end where the open popup starts ---- */
+  useLayoutEffect(() => {
+    if (!isVisible) return;
+    const publish = () => {
+      const panel = containerRef.current?.querySelector<HTMLElement>('#assistant-widget-panel');
+      const width = panel ? panel.offsetWidth + PANEL_EDGE_GAP : 0;
+      document.documentElement.style.setProperty(ASSISTANT_PANEL_WIDTH_VAR, `${width}px`);
+    };
+    publish();
+    window.addEventListener('resize', publish);
+    return () => {
+      window.removeEventListener('resize', publish);
+      document.documentElement.style.setProperty(ASSISTANT_PANEL_WIDTH_VAR, '0px');
+    };
+  }, [isVisible]);
+
   /* ---- Opening moves focus into the composer ---- */
   useEffect(() => {
     if (!isVisible) return;
@@ -210,12 +253,16 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // the status badge is added only when the message has one.
     // Opening the push dialog is a pure dispatch — it's mounted
     // app-level (SpecDrivenPushDialogHost) and Redux-driven.
-    if (!meta?.badge) return { onPushToGithub: handlePushToGithub };
+    const onGenerateAgain = message.specDriven?.runId === latestRunId ? generateAgain : undefined;
+    const onResume = canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined;
+    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain, onResume };
     return {
       onPushToGithub: handlePushToGithub,
+      onGenerateAgain,
+      onResume,
       status: <MessageBadge badge={meta.badge} label={meta.badgeLabel} />,
     };
-  }, [messageMeta, handlePushToGithub]);
+  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId, resumeRun]);
 
   /* ---- Compute last assistant message for QuickActions ---- */
   const lastAssistantMsg = messages.length > 0
@@ -246,13 +293,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
   // Initialize from the persisted drawer state so a restored-open drawer hides
   // the FAB on first paint (no reliance on the sync event racing our mount).
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem(sessionStorageAssistantDrawerOpen) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(readAssistantDrawerOpen);
 
   useEffect(() => {
     const onDrawer = (e: Event) => {
@@ -268,24 +309,18 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
   if (!isOnEditorPage || !isAssistantApplicable || drawerOpen) return null;
 
-  const rateLimitColor =
-    rateLimitStatus.cooldownRemaining > 0 || rateLimitStatus.requestsLastMinute >= 8
-      ? 'text-red-500'
-      : rateLimitStatus.requestsLastMinute >= 6
-        ? 'text-amber-500'
-        : 'text-muted-foreground';
-
   return (
     <>
       {/* ── Floating widget container ── */}
-      {/* Clear of the canvas zoom controls (right edge); in the GUI editor, left of the
-          GrapesJS side panel (15% of the editor width) and its save-status badge. */}
-      <div ref={containerRef} className={cn('fixed bottom-5', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-16')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
+      {/* Bottom-right of the canvas, centred on the same line as the controls bar
+          (phones: above it); in the GUI editor, left of the GrapesJS side panel
+          (15% of the editor width) and its save-status badge. */}
+      <div ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--besser-properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
         {/* ── Chat card ── */}
         <Card
           id="assistant-widget-panel"
           className={cn(
-            'absolute bottom-[74px] right-0 flex h-[min(78vh,700px)] w-[min(96vw,520px)] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-border/40 bg-background shadow-elevation-3 transition-[transform,opacity] duration-200 ease-out sm:w-[480px] lg:w-[520px]',
+            'absolute bottom-[56px] right-0 flex h-[min(78vh,700px)] w-[min(96vw,520px)] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-border/40 bg-background shadow-elevation-3 transition-[transform,opacity] duration-200 ease-out sm:w-[480px] lg:w-[520px]',
             isVisible ? 'translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-4 scale-95 opacity-0',
           )}
           aria-hidden={!isVisible}
@@ -302,7 +337,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 <p className="mt-1 text-[11px] font-medium text-muted-foreground">{t('assistant.byBesser')}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <GenerationKeyChip onClick={() => setByokOpen(true)} className="max-w-[10rem]" />
               <Button
                 type="button"
                 variant="ghost"
@@ -312,12 +348,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                   savedApiKey ? 'text-brand' : 'text-muted-foreground',
                 )}
                 onClick={() => setByokOpen(true)}
-                title={
-                  savedApiKey
-                    ? `Your ${savedApiKey.provider} API key is set — click to change or remove`
-                    : 'Use your own API key (assistant + generator)'
-                }
-                aria-label={savedApiKey ? 'API key set — click to change' : 'Use your own API key'}
+                title={savedApiKey ? t('assistant.chat.apiKeySet') : t('assistant.chat.useOwnApiKey')}
+                aria-label={savedApiKey ? t('assistant.chat.apiKeySet') : t('assistant.chat.useOwnApiKey')}
               >
                 <KeyRound className="size-3.5" />
                 {savedApiKey ? (
@@ -330,8 +362,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 size="icon"
                 className="size-7 rounded-lg text-muted-foreground transition-colors hover:bg-brand/5 hover:text-foreground"
                 onClick={() => reportIssue()}
-                title="Report an issue — opens a pre-filled GitHub issue with this conversation's context"
-                aria-label="Report an issue"
+                title={t('assistant.chat.reportIssue')}
+                aria-label={t('assistant.chat.reportIssue')}
               >
                 <Flag className="size-3.5" />
               </Button>
@@ -351,7 +383,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
           {/* Message list */}
           <div className="relative min-h-0 flex-1">
-          <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 p-4">
+          {/* relative: the screen-reader announcer is absolute and must stay inside this scroll box */}
+          <div ref={messageListContainerRef} className="relative h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 p-4">
             {messages.length === 0 && !isGenerating ? (
               <div className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
                 <div className="flex size-14 items-center justify-center rounded-2xl bg-brand/8 ring-1 ring-brand/10">
@@ -365,11 +398,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 </div>
                 {/* Same chip style as the drawer's starter prompts. */}
                 <div className="flex max-w-sm flex-wrap justify-center gap-2">
-                  {[
-                    t('assistant.welcome.suggestions.library'),
-                    t('assistant.welcome.suggestions.payment'),
-                    t('assistant.welcome.suggestions.django'),
-                  ].map((suggestion) => (
+                  {WELCOME_SUGGESTION_KEYS.map((key) => t(key)).map((suggestion) => (
                     <button
                       key={suggestion}
                       type="button"
@@ -426,7 +455,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                   onClick={() => setByokOpen(true)}
                 >
                   <KeyRound className="size-3.5" />
-                  Add your API key
+                  {t('assistant.chat.addApiKey')}
                 </Button>
               </div>
             )}
@@ -436,7 +465,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
           {showScrollToBottom && (
             <button
               type="button"
-              aria-label="Scroll to bottom"
+              aria-label={t('assistant.chat.scrollToBottom', 'Scroll to bottom')}
               onClick={scrollMessagesToBottom}
               className="absolute bottom-3 right-4 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
             >
@@ -452,12 +481,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 <span className={cn('size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
                 <span className="font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
               </div>
-              <span
-                className={cn('font-mono text-[11px] tracking-wide', rateLimitColor)}
-                title={t('assistant.rateLimitTooltip', { limit: 8 })}
-              >
-                {rateLimitStatus.requestsLastMinute}/8
-              </span>
+              <ChangeTargetChip />
             </div>
             <ChatForm className="w-full" isPending={isGenerating} handleSubmit={handleSubmit}>
               {({ files, setFiles }) => (
@@ -486,21 +510,23 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
           aria-expanded={isVisible}
           aria-controls="assistant-widget-panel"
           className={cn(
-            'group relative size-14 rounded-2xl border bg-card/70 text-foreground shadow-elevation-2 backdrop-blur-sm transition-[color,background-color,border-color,box-shadow,transform] duration-200 hover:shadow-elevation-3 active:scale-95',
+            // Same surface as the "Describe your app" pill: one family of AI entry points.
+            'group relative size-11 rounded-full border text-foreground shadow-elevation-2 backdrop-blur-md transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none',
+            'focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
             isVisible
-              ? 'border-brand/20 ring-1 ring-brand/15'
-              // Phones: the drawer's "Describe your app" pill is the entry point; the FAB would sit on top of it.
-              : 'border-border/40 hover:border-brand/25 hover:bg-brand/5 max-sm:hidden',
+              ? 'border-brand/40 bg-background hover:bg-background'
+              : 'border-border/70 bg-background/85 hover:border-brand/40 hover:bg-background',
           )}
           onClick={() => setIsVisible((p) => !p)}
           title={isVisible ? t('assistant.fab.close') : t('assistant.fab.open')}
           aria-label={isVisible ? t('assistant.fab.close') : t('assistant.fab.open')}
         >
           {isVisible ? (
-            <X className="size-5 transition-transform duration-200 [@media(hover:hover)]:group-hover:rotate-90" />
+            <X className="size-4 transition-transform duration-150 ease-out [@media(hover:hover)]:group-hover:rotate-90" />
           ) : (
             <>
-              <img src={AGENT_AVATAR_SRC} alt={t('assistant.agentAvatarAlt')} className="size-10 rounded-xl transition-transform duration-200 dark:invert [@media(hover:hover)]:group-hover:scale-110" />
+              {/* Line-art on transparent: inverted in dark so it reads on the dark surface. */}
+              <img src={AGENT_AVATAR_SRC} alt={t('assistant.agentAvatarAlt')} className="size-7 transition-transform duration-150 ease-out dark:invert [@media(hover:hover)]:group-hover:scale-105" />
               {connectionStatus === 'connected' && (
                 <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-background bg-emerald-500" />
               )}

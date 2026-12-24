@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ChevronDown,
   Download,
-  Eye,
   FileInput,
   FileJson,
   FilePlus,
@@ -13,6 +12,7 @@ import {
   Github,
   Image,
   LayoutTemplate,
+  Network,
   Share2,
   Upload,
 } from 'lucide-react';
@@ -30,7 +30,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { SupportedDiagramType } from '../../../shared/types/project';
+import { getWorkspaceContext } from '../../../shared/utils/workspaceContext';
 import { HeaderTooltip } from './HeaderTooltip';
+import { MENU_LABEL } from './headerLabels';
 
 interface FileMenuProps {
   outlineButtonClass: string;
@@ -44,7 +46,7 @@ interface FileMenuProps {
   onImportBpmnDiagram: () => void;
   onOpenAssistantImportImage: () => void;
   onOpenAssistantImportKg: () => void;
-  onOpenProjectPreview: () => void;
+  onImportOwl: () => void;
 }
 
 /** Section header inside top-bar menus (File > Import, Help > Community). */
@@ -64,17 +66,20 @@ export const FileMenu: React.FC<FileMenuProps> = ({
   onImportBpmnDiagram,
   onOpenAssistantImportImage,
   onOpenAssistantImportKg,
-  onOpenProjectPreview,
+  onImportOwl,
 }) => {
   const { t } = useTranslation();
+  const { isKgContext } = getWorkspaceContext(activeDiagramType);
+  // The diagram-specific imports below get a separator; without one the menu ends on Export.
+  const hasDiagramImport = activeDiagramType === 'BPMN' || isKgContext;
   const title = t('menu.file.title');
   return (
     <DropdownMenu>
-      <HeaderTooltip label={title} hideFrom="lg">
+      <HeaderTooltip label={title}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} aria-label={title}>
             <FileText className="size-4" aria-hidden="true" />
-            <span className="hidden lg:inline">{title}</span>
+            <span className={MENU_LABEL}>{title}</span>
             <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
@@ -112,6 +117,11 @@ export const FileMenu: React.FC<FileMenuProps> = ({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onImportSingleDiagram} disabled={!hasProject}>
+              <FileInput className="mr-2 size-4" />
+              {t('menu.file.importDiagram', { defaultValue: 'Diagram file (.json / .py / .bpmn)…' })}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuLabel className={menuGroupLabelClass}>
                 {t('menu.file.importGroupClassDiagram', { defaultValue: 'Class Diagram from' })}
@@ -136,20 +146,19 @@ export const FileMenu: React.FC<FileMenuProps> = ({
           <Download className="mr-2 size-4" />
           {t('menu.file.exportProject')}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        {/* <DropdownMenuItem onClick={onImportSingleDiagram} disabled={!hasProject}>
-          Import Single Diagram to Project
-        </DropdownMenuItem> */}
+        {hasDiagramImport && <DropdownMenuSeparator />}
         {activeDiagramType === 'BPMN' && (
           <DropdownMenuItem onClick={onImportBpmnDiagram} disabled={!hasProject}>
             <FileInput className="mr-2 size-4" />
             {t('menu.file.importBpmnDiagram')}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={onOpenProjectPreview} disabled={!hasProject}>
-          <Eye className="mr-2 size-4" />
-          {t('menu.file.previewProject')}
-        </DropdownMenuItem>
+        {isKgContext && (
+          <DropdownMenuItem onClick={onImportOwl} disabled={!hasProject}>
+            <Network className="mr-2 size-4" />
+            {t('menu.file.importKgOwl')}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

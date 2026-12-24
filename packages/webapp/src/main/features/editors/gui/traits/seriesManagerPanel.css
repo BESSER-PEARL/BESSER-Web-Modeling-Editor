@@ -1,13 +1,13 @@
 .series-title-separator {
   border: none;
-  border-top: 2px solid #cbd5e1;
+  border-top: 2px solid hsl(var(--border));
   margin: 2px 0 0 0;
 }
 .series-manager-panel .series-title {
   font-weight: 400;
   font-size: 13px;
   margin-bottom: 0 !important;
-  color: #2d3748;
+  color: hsl(var(--foreground));
   letter-spacing: 0.01em;
   text-align: center;
 }
@@ -15,9 +15,17 @@
 .gjs-trt-trait.gjs-trt-trait--series-manager {
   padding: 0 !important;
 }
+/* As wide as the side panel, however long a name is: its row ends in "…" and the field scrolls. */
+.gjs-field-wrp--series-manager {
+  min-width: 0;
+  container-type: inline-size;
+}
+.gjs-traits-label {
+  overflow-wrap: anywhere;
+}
 .series-manager-panel {
-  font-family: 'Segoe UI', Arial, sans-serif;
-  background: #fff;
+  font-family: inherit;
+  background: hsl(var(--card));
   border-radius: 0;
   padding: 12px 10px 8px 10px;
   /* box-shadow removed for integration */
@@ -26,7 +34,7 @@
 .series-manager-panel .series-row {
   padding: 10px 8px 10px 8px;
   margin-bottom: 8px;
-  background: #f9fafb;
+  background: hsl(var(--muted));
   border-radius: 6px;
   transition: box-shadow 0.18s, background 0.18s;
 }
@@ -46,7 +54,19 @@
 }
 .series-manager-panel .series-row-header .series-row-name {
   font-size: 15px;
+  color: hsl(var(--foreground));
   transition: font-size 0.18s;
+}
+.series-manager-panel .series-row-swatch {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 8px;
+  height: 18px;
+  /* In the row's padding: the margins take back its width, so the name keeps all of its own. */
+  margin: 0 2px 0 -10px;
+  /* Outlined, so that a colour close to the row's own still shows. */
+  border: 1px solid hsl(var(--muted-foreground));
+  border-radius: 3px;
 }
 .series-manager-panel .series-row.collapsed .series-row-header .series-row-name {
   font-size: 12px;
@@ -57,18 +77,18 @@
   font-size: 24px;
 }
 .series-manager-panel .series-title {
-  box-shadow: 0 1px 4px rgba(60,72,88,0.04);
+  box-shadow: 0 1px 4px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.04));
   padding: 14px 14px 10px 14px;
   margin-bottom: 14px;
   transition: box-shadow 0.2s;
 }
 .series-manager-panel .series-row:hover {
-  box-shadow: 0 4px 16px rgba(60,72,88,0.10);
+  box-shadow: 0 4px 16px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.10));
 }
 .series-manager-panel label {
   font-size: 13px;
   font-weight: 500;
-  color: #4a5568;
+  color: hsl(var(--muted-foreground));
   margin-bottom: 3px;
   margin-top: 2px;
 }
@@ -76,17 +96,17 @@
 .series-manager-panel select {
   margin-bottom: 8px;
   padding: 6px 8px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid hsl(var(--border));
   border-radius: 5px;
   font-size: 14px;
-  background: #f8fafc;
+  background: hsl(var(--background));
   transition: border 0.2s;
 }
 .series-manager-panel input[type="text"]:focus,
 .series-manager-panel select:focus {
-  border: 1.5px solid #3182ce;
+  border: 1.5px solid hsl(var(--ring));
   outline: none;
-  background: #fff;
+  background: hsl(var(--card));
 }
 .series-manager-panel .color-picker-container {
   display: flex;
@@ -97,18 +117,18 @@
 .series-manager-panel .color-box {
   width: 30px;
   height: 30px;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid hsl(var(--border));
   border-radius: 6px;
   background: #4CAF50;
   cursor: pointer;
   transition: border 0.2s;
 }
 .series-manager-panel .color-box:hover {
-  border: 1.5px solid #3182ce;
+  border: 1.5px solid hsl(var(--ring));
 }
 .series-manager-panel .remove-btn {
   background: none;
-  color: #a0aec0;
+  color: hsl(var(--muted-foreground));
   border: none;
   border-radius: 50%;
   width: 28px;
@@ -125,12 +145,12 @@
   transition: background 0.18s, color 0.18s;
 }
 .series-manager-panel .remove-btn:hover {
-  background: #e2e8f0;
-  color: #e53e3e;
+  background: hsl(var(--accent));
+  color: hsl(var(--destructive));
 }
 .series-manager-panel .remove-btn-x {
   background: none;
-  color: #dc3545;
+  color: hsl(var(--destructive));
   border: none;
   cursor: pointer;
   font-size: 16px;
@@ -145,7 +165,7 @@
   padding: 2px 4px;
 }
 .series-manager-panel .remove-btn-x:hover {
-  color: #c82333;
+  color: hsl(var(--destructive));
   transform: scale(1.2);
 }
 .series-manager-panel .remove-btn-x:active {
@@ -153,7 +173,7 @@
 }
 .series-manager-panel .add-btn {
   background: none;
-  color: #28a745;
+  color: hsl(var(--success));
   border: none;
   cursor: pointer;
   font-size: 24px;
@@ -166,7 +186,7 @@
   padding: 2px;
 }
 .series-manager-panel .add-btn:hover {
-  color: #218838;
+  color: hsl(var(--success));
   transform: scale(1.2);
 }
 .series-manager-panel .add-btn:active {
@@ -176,4 +196,43 @@
   padding: 0;
   min-width: 0;
   min-height: 0;
+}
+/* The side panel is 15% of the editor, 58px on a phone: there the fields take its whole width, and a
+   name has a line of its own. The "!important" ones are set on the elements themselves. */
+@container (max-width: 165px) {
+  .series-manager-panel,
+  .series-manager-panel .series-title,
+  .series-manager-panel .series-row {
+    padding-inline: clamp(1px, 10cqw - 5px, 6px);
+  }
+  .series-manager-panel .series-row-header {
+    flex-wrap: wrap;
+    padding-inline: 0;
+  }
+  .series-manager-panel .series-row-swatch,
+  .series-manager-panel .series-row-swatch + span {
+    margin: 0 !important;
+  }
+  .series-manager-panel .remove-btn-x {
+    width: 24px;
+    margin-left: auto;
+  }
+  .series-manager-panel :is(.series-row-name, label, select, input[type="text"]) {
+    padding-inline: 2px !important;
+    font-size: clamp(11px, 20cqw, 14px) !important;
+    overflow-wrap: anywhere;
+  }
+  .series-manager-panel .series-row-header :is(.series-row-name, input[type="text"]) {
+    order: 1;
+    flex: 0 0 100% !important;
+    min-width: 0 !important;
+  }
+  .series-manager-panel .color-picker-container {
+    flex-wrap: wrap;
+  }
+  .series-manager-panel .color-picker-container > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+  }
 }

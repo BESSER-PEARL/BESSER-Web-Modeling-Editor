@@ -13,6 +13,7 @@ export const DEFAULT_DIAGRAM_TITLES: Record<SupportedDiagramType, string> = {
   BPMN: 'BPMN Diagram',
   ComponentDiagram: 'Component Diagram',
   DeploymentDiagram: 'Deployment Diagram',
+  KnowledgeGraphDiagram: 'Knowledge Graph',
 };
 
 /**
@@ -26,4 +27,10 @@ export function nextDiagramTitle(diagramType: SupportedDiagramType, existingTitl
   let n = existingTitles.length + 1;
   while (taken.has(`${base} ${n}`.toLowerCase())) n += 1;
   return `${base} ${n}`;
+}
+
+/** Whether `title` is one the editor gave a diagram of this type ("Class Diagram", "Class Diagram 3"). */
+export function isDefaultDiagramTitle(diagramType: SupportedDiagramType, title: string): boolean {
+  const base = DEFAULT_DIAGRAM_TITLES[diagramType].toLowerCase();
+  return new RegExp(`^${base}( \\d+)?$`).test(title.trim().toLowerCase());
 }

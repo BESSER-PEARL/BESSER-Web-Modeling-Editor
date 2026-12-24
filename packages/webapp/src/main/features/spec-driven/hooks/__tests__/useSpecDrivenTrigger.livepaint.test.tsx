@@ -22,13 +22,13 @@ import { act, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { store } from '@/main/app/store/store';
-import { conversationStore } from '@/main/features/assistant/hooks/assistantConversationStore';
+import { conversationStore } from '@/main/features/assistant';
 import { useSpecDrivenTrigger } from '@/main/features/spec-driven/hooks/useSpecDrivenTrigger';
 import { MessageList } from '@/components/chatbot-kit/ui/message-list';
 import type { SpecDrivenEvent, TriggerSpecDrivenPayload } from '@/main/features/spec-driven/types';
 import {
-  sessionStorageSpecDrivenApiKey,
-  sessionStorageSpecDrivenProvider,
+  sessionStorageLlmApiKey,
+  sessionStorageLlmProvider,
 } from '@/main/shared/constants/constant';
 
 vi.mock('react-toastify', () => ({
@@ -73,7 +73,7 @@ vi.mock('@/main/features/spec-driven/services/specDrivenSseClient', () => ({
   }),
 }));
 
-vi.mock('@/main/features/spec-driven/services/specDrivenConfig', async (importOriginal) => {
+vi.mock('@/main/shared/services/specDrivenConfig', async (importOriginal) => {
   const mod = await importOriginal<any>();
   return {
     ...mod,
@@ -118,8 +118,8 @@ beforeEach(() => {
   conversationStore.clear();
   window.sessionStorage.clear();
   window.localStorage?.clear();
-  window.sessionStorage.setItem(sessionStorageSpecDrivenApiKey, 'sk-test');
-  window.sessionStorage.setItem(sessionStorageSpecDrivenProvider, 'anthropic');
+  window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-test');
+  window.sessionStorage.setItem(sessionStorageLlmProvider, 'anthropic');
 });
 
 afterEach(() => {
@@ -198,5 +198,44 @@ describe('live-paint repro (production wiring)', () => {
     });
 
     expect(screen.getAllByText('Application ready').length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('step events (production wiring)', () => {
+  it('paint the current step and are not reported as unknown events', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const api: { current: SurfaceApi | null } = { current: null };
+    render(
+      <Provider store={store}>
+        <Surface apiRef={api} />
+      </Provider>,
+    );
+    let run: Promise<void> = Promise.resolve();
+    await act(async () => {
+      run = api.current!.handleTrigger(PAYLOAD);
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    await act(async () => {
+      pushEvent({
+        event: 'start', runId: '7c2a0000aaaaaaaaaaaaaaaaaaaaaaaa', provider: 'free',
+        llmModel: 'qwen3-coder:30b', maxCost: 1.0, maxRuntime: 900,
+      } as SpecDrivenEvent);
+      pushEvent({ event: 'phase', phase: 'validate', message: 'Validating', elapsedSeconds: 300 });
+      pushEvent({
+        event: 'step', phase: 'validate',
+        message: 'First check: checking 12 requirements against the code', elapsedSeconds: 310,
+      });
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    expect(screen.getByText('First check: checking 12 requirements against the code')).toBeTruthy();
+    expect(warn.mock.calls.some((args) => String(args[0]).includes('unknown SSE event'))).toBe(false);
+
+    await act(async () => {
+      pushEvent({ event: 'error', code: 'CANCELLED', message: 'Cancelled' });
+      closeStream();
+      await run;
+    });
+    warn.mockRestore();
   });
 });

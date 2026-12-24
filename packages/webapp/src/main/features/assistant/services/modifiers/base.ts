@@ -1,8 +1,13 @@
 /**
  * Base Modifier Interface
- * Defines the contract for all diagram-specific modification handlers
+ * Defines the contract for all diagram-specific modification handlers.
+ *
+ * Webapp internals are v4-native. Modifiers walk `model.nodes[]` /
+ * `model.edges[]` directly — no v3 elements/relationships records anywhere.
  */
 
+import type { BesserEdge, BesserNode } from '@besser/wme';
+import i18n from '../../../../shared/i18n';
 import { BESSERModel } from '../UMLModelingService';
 import { DiagramType, generateUniqueId } from '../shared-types';
 
@@ -10,6 +15,7 @@ export type { DiagramType };
 
 export interface ModificationTarget {
   classId?: string;
+  displayLabel?: string;
   className?: string;
   attributeId?: string;
   attributeName?: string;
@@ -17,18 +23,31 @@ export interface ModificationTarget {
   methodName?: string;
   relationshipId?: string;
   relationshipName?: string;
+  /** remove_element of an OCL constraint: a ClassOCLConstraint box id, or the label of one block in it. */
+  constraintId?: string;
+  constraintName?: string;
   sourceClass?: string;
   targetClass?: string;
   stateId?: string;
   stateName?: string;
-  intentId?: string;
-  intentName?: string;
-  // AgentDiagram add_transition / remove_transition endpoints
+  // add_transition (agent): the backend's AgentModificationTarget emits these
+  // instead of the generic sourceClass/targetClass/stateName above.
   sourceStateName?: string;
   targetStateName?: string;
+  // StateMachineDiagram add/modify/remove transition endpoints.
+  sourceState?: string;
+  targetState?: string;
+  intentId?: string;
+  intentName?: string;
+  // An existing transition by id, else by its name: the event of a state machine
+  // transition, the intent or condition of an agent transition.
   transitionId?: string;
+  transitionName?: string;
   objectId?: string;
   objectName?: string;
+  // ObjectDiagram add_link endpoints.
+  sourceObject?: string;
+  targetObject?: string;
   // User-profile (UserDiagram) targets
   profileName?: string;
   sourceProfile?: string;
@@ -68,6 +87,22 @@ export interface ModificationChanges {
   // add_class / add_object fields
   className?: string;
   classId?: string;
+  displayLabel?: string;
+  // Class flags (add_class / modify_class)
+  isAbstract?: boolean;
+  isEnumeration?: boolean;
+  isInterface?: boolean;
+  // Attribute flags (add_attribute / modify_attribute)
+  isDerived?: boolean;
+  defaultValue?: string | null;
+  isOptional?: boolean;
+  isId?: boolean;
+  isExternalId?: boolean;
+  // Optional value range of an int / float attribute (`null`: not given, as for the flags)
+  minValue?: number | null;
+  maxValue?: number | null;
+  // Optional maximum length of a str attribute (`null`: not given, 0 in modify_attribute: remove it)
+  maxLength?: number | null;
   // User-profile: metamodel class icon SVG for add_object (renders a UserModelIcon child)
   icon?: string;
   // User-profile criterion operator ('<' | '<=' | '==' | '>=' | '>')
@@ -80,6 +115,14 @@ export interface ModificationChanges {
     value?: string;
     attributeId?: string;
     operator?: string;
+    isDerived?: boolean;
+    defaultValue?: string | null;
+    isOptional?: boolean;
+    isExternalId?: boolean;
+    isId?: boolean;
+    minValue?: number | null;
+    maxValue?: number | null;
+    maxLength?: number | null;
   }>;
   methods?: Array<{
     name: string;
@@ -92,6 +135,10 @@ export interface ModificationChanges {
   entryAction?: string;
   exitAction?: string;
   doActivity?: string;
+  // StateMachineDiagram transition fields
+  trigger?: string;
+  guard?: string;
+  effect?: string;
   // BPMN add_task / add_gateway / add_event / modify_node fields
   // (source / target / label / name reused from above for add_flow)
   taskType?: string;
@@ -118,6 +165,8 @@ export interface ModificationChanges {
   // add_state (agent) / add_intent fields
   replies?: Array<{ text: string; replyType?: string; ragDatabaseName?: string }>;
   trainingPhrases?: string[];
+  // add_intent_training_phrase: a single phrase to append (vs. the array above).
+  trainingPhrase?: string;
   intentName?: string;
   objectName?: string;
   ragDatabaseName?: string;
@@ -142,6 +191,7 @@ export interface ModelModification {
     | 'modify_state'
     | 'modify_intent'
     | 'add_transition'
+    | 'modify_transition'
     | 'remove_transition'
     | 'add_state_body'
     | 'modify_object'
@@ -193,7 +243,12 @@ export interface ModelModification {
   newClasses?: Array<{
     name: string;
     attributes: Array<{ name: string; type: string; visibility?: string }>;
-    methods?: Array<{ name: string; returnType: string; parameters?: Array<{ name: string; type: string }> }>;
+    methods?: Array<{
+      name: string;
+      returnType: string;
+      visibility?: string;
+      parameters?: Array<{ name: string; type: string }>;
+    }>;
   }>;
   inheritFrom?: string;
   classes?: string[];
@@ -226,7 +281,7 @@ export interface DiagramModifier {
 }
 
 /**
- * Helper functions shared across modifiers
+ * Helper functions shared across modifiers (v4-native).
  */
 export class ModifierHelpers {
   /**
@@ -243,89 +298,226 @@ export class ModifierHelpers {
     return structuredClone(model);
   }
 
-  /**
-   * Find element by name and type
-   */
-  static findElementByName(model: BESSERModel, name: string, type: string): string | null {
-    const normalizedName = (name || '').trim().toLowerCase();
-    // First pass: exact match
-    for (const [id, element] of Object.entries(model.elements)) {
-      if (element.type === type && element.name === name) {
-        return id;
-      }
-    }
-    // Second pass: case-insensitive match
-    for (const [id, element] of Object.entries(model.elements)) {
-      if (element.type === type && (element.name || '').trim().toLowerCase() === normalizedName) {
-        return id;
-      }
-    }
-    return null;
+  /** Read-only convenience accessor for `model.nodes`. */
+  static nodes(model: BESSERModel): BesserNode[] {
+    return ((model as any).nodes ?? []) as BesserNode[];
+  }
+
+  /** Read-only convenience accessor for `model.edges`. */
+  static edges(model: BESSERModel): BesserEdge[] {
+    return ((model as any).edges ?? []) as BesserEdge[];
+  }
+
+  /** Find a node by id. */
+  static findNodeById(model: BESSERModel, id: string): BesserNode | undefined {
+    return ModifierHelpers.nodes(model).find((n) => n.id === id);
+  }
+
+  /** Find an edge by id. */
+  static findEdgeById(model: BESSERModel, id: string): BesserEdge | undefined {
+    return ModifierHelpers.edges(model).find((e) => e.id === id);
   }
 
   /**
-   * Resolve an element reference that may be an element id or a name, among
-   * elements of the given types. Returns null when nothing matches.
+   * Push a new node onto the model.
    */
-  static resolveElementRef(model: BESSERModel, ref: string | undefined, types: string[]): string | null {
-    if (!ref) return null;
-    if (types.includes(model.elements[ref]?.type)) return ref;
-    for (const type of types) {
-      const id = ModifierHelpers.findElementByName(model, ref, type);
-      if (id) return id;
-    }
-    return null;
+  static addNode(model: BESSERModel, node: BesserNode): void {
+    const m = model as any;
+    if (!Array.isArray(m.nodes)) m.nodes = [];
+    m.nodes.push(node);
   }
 
   /**
-   * Find elements by type
+   * Push a new edge onto the model.
    */
-  static findElementsByType(model: BESSERModel, type: string): Array<{ id: string; element: any }> {
-    const results: Array<{ id: string; element: any }> = [];
-    for (const [id, element] of Object.entries(model.elements)) {
-      if (element.type === type) {
-        results.push({ id, element });
-      }
-    }
-    return results;
+  static addEdge(model: BESSERModel, edge: BesserEdge): void {
+    const m = model as any;
+    if (!Array.isArray(m.edges)) m.edges = [];
+    m.edges.push(edge);
   }
 
-  /**
-   * Remove element and its children
-   */
-  static removeElementWithChildren(model: BESSERModel, elementId: string): BESSERModel {
-    if (!model.elements[elementId]) return model;
+  /** Remove a node by id (and any of its children by parentId), plus incident edges. */
+  static removeNodeWithChildren(model: BESSERModel, nodeId: string): BESSERModel {
+    const m = model as any;
+    const target = ModifierHelpers.findNodeById(model, nodeId);
+    if (!target) return model;
 
-    // Collect the element, its listed children (attributes, methods, bodies,
-    // ...) and, recursively, every element it owns (lanes of a pool, tasks of
-    // a lane, components of a subsystem, ...).
-    const removed = new Set<string>();
-    const collect = (id: string) => {
-      if (removed.has(id) || !model.elements[id]) return;
-      removed.add(id);
-      const element = model.elements[id];
-      ['attributes', 'methods', 'bodies', 'fallbackBodies'].forEach((childProp) => {
-        const children = element[childProp];
-        if (Array.isArray(children)) children.forEach(collect);
-      });
-      for (const [childId, child] of Object.entries(model.elements)) {
-        if (child.owner === id) collect(childId);
-      }
-    };
-    collect(elementId);
-    removed.forEach((id) => delete model.elements[id]);
-
-    // Remove relationships that touch any removed element
-    if (model.relationships) {
-      Object.keys(model.relationships).forEach((relId) => {
-        const rel = model.relationships[relId];
-        if (removed.has(rel.source?.element) || removed.has(rel.target?.element)) {
-          delete model.relationships[relId];
+    // Collect ids of nodes to remove: the target plus any descendants via parentId.
+    const toRemove = new Set<string>([nodeId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const n of ModifierHelpers.nodes(model)) {
+        if (n.parentId && toRemove.has(n.parentId) && !toRemove.has(n.id)) {
+          toRemove.add(n.id);
+          changed = true;
         }
-      });
+      }
     }
 
+    m.nodes = (m.nodes ?? []).filter((n: BesserNode) => !toRemove.has(n.id));
+    m.edges = (m.edges ?? []).filter((e: BesserEdge) => !toRemove.has(e.source) && !toRemove.has(e.target));
     return model;
+  }
+
+  /**
+   * Find a node by `data.name` matching the given name; optionally filtered by `node.type`.
+   * In v4, attributes/methods/bodies are inline rows on the parent node and are NOT
+   * separate nodes — so this only matches top-level UML element node types.
+   */
+  static findNodeByName(
+    model: BESSERModel,
+    name: string,
+    type?: string,
+  ): BesserNode | undefined {
+    const normalizedName = (name || '').trim().toLowerCase();
+    const candidates = ModifierHelpers.nodes(model).filter((n) =>
+      type ? n.type === type : true,
+    );
+    // Exact match first
+    for (const n of candidates) {
+      const data: any = n.data || {};
+      if (data.name === name) return n;
+    }
+    // Case-insensitive fallback
+    for (const n of candidates) {
+      const data: any = n.data || {};
+      if (typeof data.name === 'string' && data.name.trim().toLowerCase() === normalizedName) return n;
+    }
+    return undefined;
+  }
+
+  /**
+   * Resolve a node reference that may be a node id or a display name, among
+   * nodes of the given types. An id hit wins over a name match.
+   */
+  static resolveNodeRef(model: BESSERModel, ref: string | undefined, types: string[]): BesserNode | undefined {
+    if (!ref) return undefined;
+    const byId = ModifierHelpers.findNodeById(model, ref);
+    if (byId && types.includes(byId.type)) return byId;
+    for (const type of types) {
+      const hit = ModifierHelpers.findNodeByName(model, ref, type);
+      if (hit) return hit;
+    }
+    return undefined;
+  }
+
+  /** What a link is called: its name. */
+  static linkNames(link: BesserEdge): string[] {
+    const name = String(link.data?.name || link.data?.label || '').trim();
+    return [name || i18n.t('assistant.edit.unnamedLink', { defaultValue: '(no name)' })];
+  }
+
+  /** The link a change gives by its id. One that is gone is never replaced by another between the same elements. */
+  static linkById(model: BESSERModel, id: string): BesserEdge {
+    const link = ModifierHelpers.findEdgeById(model, id);
+    if (!link) throw new Error(i18n.t('assistant.edit.linkGone', { defaultValue: 'That connection is no longer in the diagram.' }));
+    return link;
+  }
+
+  /**
+   * The one of `links` (not empty) that a change means: the one named `wanted`, or the only
+   * one there is. Otherwise it throws a message that lists them.
+   * `namesOf` gives the names a link goes by; the first one is shown. The closest spelling wins:
+   * the shown name, then the same in another case, then the other names.
+   */
+  static pickLink(
+    links: BesserEdge[],
+    ends: { source?: unknown; target?: unknown },
+    wanted?: string | null,
+    namesOf: (link: BesserEdge) => string[] = ModifierHelpers.linkNames,
+  ): BesserEdge {
+    const key = (name = '') => name.trim().toLowerCase();
+    let matches = links;
+    if (wanted) {
+      const spellings = [
+        (names: string[]) => names[0] === wanted.trim(),
+        (names: string[]) => key(names[0]) === key(wanted),
+        (names: string[]) => names.some((name) => key(name) === key(wanted)),
+      ];
+      matches = spellings.map((fits) => links.filter((link) => fits(namesOf(link)))).find((found) => found.length > 0) ?? [];
+    }
+    if (matches.length === 1) return matches[0];
+    const shown = (matches.length ? matches : links).map((link) => namesOf(link)[0]);
+    const values = {
+      source: String(ends.source ?? ''),
+      target: String(ends.target ?? ''),
+      wanted,
+      name: shown[0],
+      names: shown.join(', '),
+      interpolation: { escapeValue: false },
+    };
+    if (matches.length === 0) {
+      throw new Error(i18n.t('assistant.edit.linkNotFound', {
+        defaultValue: "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}.",
+        ...values,
+      }));
+    }
+    if (new Set(shown).size === 1) {
+      throw new Error(i18n.t('assistant.edit.sameNameLinks', {
+        defaultValue: 'Several connections fit and look the same: {{name}}. Change the one you mean on the canvas.',
+        ...values,
+      }));
+    }
+    throw new Error(i18n.t('assistant.edit.severalLinks', {
+      defaultValue: 'More than one connection fits: {{names}}. Say which one you mean.',
+      ...values,
+    }));
+  }
+
+  /** `pickLink` by a label. For the only link, a word like "association" is no label, and none counts when it has no name. */
+  static pickLabelled(links: BesserEdge[], source: BesserNode, target: BesserNode, label?: string | null): BesserEdge {
+    const ends = { source: source.data.name, target: target.data.name };
+    const only = links.length === 1 ? links[0].data : undefined;
+    const anyLink = /^(link|association|relationship|connection)$/i.test(label?.trim() ?? '');
+    return ModifierHelpers.pickLink(links, ends, only && (anyLink || !(only.name || only.label)) ? null : label);
+  }
+
+  /**
+   * Remove the link between two boxes, whichever way it was drawn; `label` picks one of several.
+   * Without both boxes nothing changes; `applyChange` tells whether an earlier change removed the link.
+   */
+  static removeLinkBetween(
+    model: BESSERModel,
+    source: BesserNode | undefined,
+    target: BesserNode | undefined,
+    label?: string | null,
+  ): BESSERModel {
+    if (!source || !target) return model;
+    const nameOf = (item: { data?: unknown }) => String((item.data as any)?.name ?? '');
+    const links = ModifierHelpers.edges(model).filter(
+      (e) => (e.source === source.id && e.target === target.id) || (e.source === target.id && e.target === source.id),
+    );
+    if (links.length === 0) throw new Error(`No link between '${nameOf(source)}' and '${nameOf(target)}'.`);
+    const link = ModifierHelpers.pickLabelled(links, source, target, label);
+    model.edges = ModifierHelpers.edges(model).filter((e) => e !== link);
+    return model;
+  }
+
+  /** Moving an element into another container is not supported; naming the one it is in is fine. */
+  static refuseMove(model: BESSERModel, node: BesserNode, owner: string | null | undefined): void {
+    if (!owner) return;
+    const wanted = owner.trim().toLowerCase();
+    let parent = node.parentId ? ModifierHelpers.findNodeById(model, node.parentId) : undefined;
+    for (let depth = 0; parent && depth < 64; depth++) {
+      if (parent.id === owner || String(parent.data?.name ?? '').trim().toLowerCase() === wanted) return;
+      parent = parent.parentId ? ModifierHelpers.findNodeById(model, parent.parentId) : undefined;
+    }
+    throw new Error(`'${node.data?.name}' cannot be moved into '${owner}' from the chat; drag it there on the canvas.`);
+  }
+
+  /** Grow a child's parent node so the child, plus `padding`, stays inside it. */
+  static growParentToFit(model: BESSERModel, child: BesserNode, padding: number): void {
+    const parent = child.parentId ? ModifierHelpers.findNodeById(model, child.parentId) : undefined;
+    if (!parent) return;
+    parent.width = Math.max(parent.width || 0, child.position.x + (child.width || 0) + padding);
+    parent.height = Math.max(parent.height || 0, child.position.y + (child.height || 0) + padding);
+    parent.measured = { width: parent.width, height: parent.height };
+  }
+
+  /** Find all nodes whose `type` matches. */
+  static findNodesByType(model: BESSERModel, type: string): BesserNode[] {
+    return ModifierHelpers.nodes(model).filter((n) => n.type === type);
   }
 }
 
@@ -337,8 +529,6 @@ export interface ModelDiff {
   addedRelationships: number;
 }
 
-const CLASS_LIKE = ['Class', 'AbstractClass', 'Interface', 'Enumeration'];
-
 /**
  * Compare two models structurally.
  *
@@ -349,26 +539,28 @@ const CLASS_LIKE = ['Class', 'AbstractClass', 'Interface', 'Enumeration'];
  * real before/after is the only description that cannot lie.
  */
 export function summarizeModelDiff(before: any, after: any): ModelDiff {
+  // Every classifier is a `class` node, relationships are edges. A v3 model
+  // never gets here: the assistant refuses to modify an unmigrated diagram.
   const classNames = (model: any): Map<string, string> => {
     const out = new Map<string, string>();
-    for (const [id, el] of Object.entries((model?.elements ?? {}) as Record<string, any>)) {
-      if (el && CLASS_LIKE.includes(el.type)) out.set(id, el.name ?? id);
+    for (const node of Array.isArray(model?.nodes) ? model.nodes : []) {
+      if (node?.type === 'class') out.set(node.id, node.data?.name ?? node.id);
     }
     return out;
   };
+  const relationshipIds = (model: any): Set<string> =>
+    new Set((Array.isArray(model?.edges) ? model.edges : []).map((e: any) => e?.id).filter(Boolean));
 
   const b = classNames(before);
   const a = classNames(after);
+  const br = relationshipIds(before);
+  const ar = relationshipIds(after);
 
   return {
     removedClasses: [...b.entries()].filter(([id]) => !a.has(id)).map(([, name]) => name),
     addedClasses: [...a.entries()].filter(([id]) => !b.has(id)).map(([, name]) => name),
-    removedRelationships: Object.keys(before?.relationships ?? {}).filter(
-      (id) => !(id in (after?.relationships ?? {})),
-    ).length,
-    addedRelationships: Object.keys(after?.relationships ?? {}).filter(
-      (id) => !(id in (before?.relationships ?? {})),
-    ).length,
+    removedRelationships: [...br].filter((id) => !ar.has(id)).length,
+    addedRelationships: [...ar].filter((id) => !br.has(id)).length,
   };
 }
 
@@ -387,6 +579,8 @@ export function classesNamedForRemoval(modifications: any[]): Set<string> {
     if (target.sourceClass || target.targetClass) continue;
     if (target.attributeName || target.attributeId) continue;
     if (target.methodName || target.methodId) continue;
+    // A constraint removal's className is the constraint's context.
+    if (target.constraintName || target.constraintId) continue;
     if (typeof target.className === 'string' && target.className.trim()) {
       named.add(target.className.trim());
     }

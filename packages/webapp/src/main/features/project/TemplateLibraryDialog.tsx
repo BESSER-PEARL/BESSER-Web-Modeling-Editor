@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { UMLDiagramType } from '@besser/wme';
+import { UMLDiagramType, UMLModel } from '@besser/wme';
 import { toast } from 'react-toastify';
+import { track, trackFailure } from '../../shared/services/analytics/events';
 import { useTranslation, Trans } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Check, Layers, Sparkles, AlertTriangle, FolderTree } from 'lucide-react';
@@ -21,6 +22,7 @@ import {
   selectActiveDiagramType,
   bumpEditorRevision,
 } from '../../app/store/workspaceSlice';
+import { MODEL_GENERATORS, recordDiagramUpdate } from '../../shared/traceability/traceStore';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import {
   toSupportedDiagramType,
@@ -29,7 +31,9 @@ import {
   SupportedDiagramType,
 } from '../../shared/types/project';
 import { QuantumCircuitData } from '../../shared/types/project';
-import { importProjectFromJson } from '../../shared/services/project-import/projectImport';
+import { centerModelOnOrigin } from './centerModelOnOrigin';
+import { openTemplateAsProject } from './openTemplateAsProject';
+import { reportTemplateError } from './reportTemplateError';
 import { TemplateFactory } from './create-diagram-from-template-modal/template-factory';
 import {
   FULL_PROJECT_DIAGRAM_TYPE,
@@ -38,49 +42,17 @@ import {
   SoftwarePatternType,
 } from './create-diagram-from-template-modal/software-pattern/software-pattern-types';
 
-/**
- * Shifts all element and relationship bounds so their combined bounding box is
- * centered at canvas origin (0, 0).  Mirrors the same transform in
- * bpmn-xml-importer.ts::centerOnOrigin so templates load centered in the
- * viewport — the same way imported .bpmn files do.
- */
-function centerModelOnOrigin(model: any): any {
-  const nodes = Object.values(model.elements ?? {}) as Array<{
-    bounds: { x: number; y: number; width: number; height: number };
-  }>;
-  if (nodes.length === 0) return model;
-  let minX = Infinity,
-    minY = Infinity,
-    maxX = -Infinity,
-    maxY = -Infinity;
-  for (const n of nodes) {
-    minX = Math.min(minX, n.bounds.x);
-    minY = Math.min(minY, n.bounds.y);
-    maxX = Math.max(maxX, n.bounds.x + n.bounds.width);
-    maxY = Math.max(maxY, n.bounds.y + n.bounds.height);
-  }
-  const dx = -Math.round((minX + maxX) / 2);
-  const dy = -Math.round((minY + maxY) / 2);
-  if (dx === 0 && dy === 0) return model;
-  const shiftBounds = (b: { x: number; y: number; width: number; height: number }) => ({
-    ...b,
-    x: b.x + dx,
-    y: b.y + dy,
-  });
-  const shiftedElements: Record<string, any> = {};
-  for (const [id, el] of Object.entries(model.elements ?? {})) {
-    shiftedElements[id] = { ...(el as any), bounds: shiftBounds((el as any).bounds) };
-  }
-  const shiftedRelationships: Record<string, any> = {};
-  for (const [id, rel] of Object.entries(model.relationships ?? {})) {
-    shiftedRelationships[id] = { ...(rel as any), bounds: shiftBounds((rel as any).bounds) };
-  }
-  return { ...model, elements: shiftedElements, relationships: shiftedRelationships };
-}
+/** A template's diagram is written by the template library: a model generator, in the project trace. */
+const TEMPLATE_SOURCE = { generator: MODEL_GENERATORS.template };
 
 interface TemplateLibraryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * Set on the first screen, where a new project is started: every template then opens as a project of its own,
+   * never as a diagram of the open one. Called once it has.
+   */
+  onProjectOpened?: () => void;
 }
 
 const categoryOrder: SoftwarePatternCategory[] = [
@@ -109,10 +81,7 @@ const diagramTypeToCategory: Partial<Record<SupportedDiagramType, SoftwarePatter
  * For full-project templates, summarize which diagrams are populated so users
  * can tell apart e.g. "class only" from "class + agent + GUI" at a glance.
  */
-const summarizeFullProjectDiagrams = (
-  template: SoftwarePatternTemplate,
-  multiDiagramLabel: string,
-): string => {
+const summarizeFullProjectDiagrams = (template: SoftwarePatternTemplate, multiDiagramLabel: string): string => {
   const project = (template.diagram as { project?: { diagrams?: Record<string, unknown[]> } })?.project;
   const diagrams = project?.diagrams;
   if (!diagrams) return multiDiagramLabel;
@@ -137,7 +106,7 @@ const summarizeFullProjectDiagrams = (
   return labels.length ? labels.join(' · ') : multiDiagramLabel;
 };
 
-export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ open, onOpenChange }) => {
+export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ open, onOpenChange, onProjectOpened }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -157,16 +126,15 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
 
   const [selectedCategory, setSelectedCategory] = useState<SoftwarePatternCategory>(categories[0]);
   const categoryListRef = useRef<HTMLDivElement>(null);
+  const newTabButtonRef = useRef<HTMLButtonElement>(null);
 
   // When dialog opens, jump to the category matching the active diagram type
+  // (on the first screen no diagram is being worked on: it starts with the full projects)
+  const matching = onProjectOpened ? undefined : diagramTypeToCategory[activeDiagramType];
+  const activeCategory = matching && categories.includes(matching) ? matching : undefined;
   React.useEffect(() => {
-    if (open) {
-      const match = diagramTypeToCategory[activeDiagramType];
-      if (match && categories.includes(match)) {
-        setSelectedCategory(match);
-      }
-    }
-  }, [open, activeDiagramType, categories]);
+    if (open && activeCategory) setSelectedCategory(activeCategory);
+  }, [open, activeCategory]);
   const templatesInCategory = useMemo(
     () => templates.filter((template) => template.softwarePatternCategory === selectedCategory),
     [templates, selectedCategory],
@@ -189,18 +157,16 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
 
   const currentProject = useAppSelector(selectProject);
 
-  const isFullProjectTemplate = selectedTemplate?.diagramType === FULL_PROJECT_DIAGRAM_TYPE;
+  // Always a brand-new project alongside existing ones, so the per-diagram
+  // "replace vs new tab" prompt never applies.
+  const opensAsProject = Boolean(onProjectOpened) || selectedTemplate?.diagramType === FULL_PROJECT_DIAGRAM_TYPE;
 
   const hasExistingModel = useMemo(() => {
-    if (!currentProject || !selectedTemplate) return false;
-    // Full-project templates always materialize a brand-new project alongside
-    // existing ones, so the per-diagram "replace vs new tab" prompt doesn't
-    // apply — never trigger it for them.
-    if (selectedTemplate.diagramType === FULL_PROJECT_DIAGRAM_TYPE) return false;
+    if (!currentProject || !selectedTemplate || opensAsProject) return false;
     const supportedType = selectedTemplate.diagramType as SupportedDiagramType;
     const existing = getActiveDiagram(currentProject, supportedType);
     return existing ? diagramHasContent(existing) : false;
-  }, [currentProject, selectedTemplate]);
+  }, [currentProject, selectedTemplate, opensAsProject]);
 
   const handleLoadClick = () => {
     if (!selectedTemplate) return;
@@ -218,18 +184,12 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
     try {
       setIsLoading(true);
 
-      // Full-project templates: materialize a brand-new project from the
-      // bundled V2 export envelope, then switch to it. Reuses the same JSON
-      // import path the user-facing ``Import Project`` flow uses, so any
-      // future schema migrations carry over for free.
-      if (selectedTemplate.diagramType === FULL_PROJECT_DIAGRAM_TYPE) {
-        const jsonStr = JSON.stringify(selectedTemplate.diagram);
-        const file = new File([jsonStr], `${selectedTemplate.type}.json`, { type: 'application/json' });
-        const importedProject = await importProjectFromJson(file);
-        await dispatch(loadProjectThunk(importedProject.id)).unwrap();
+      if (opensAsProject) {
+        await openTemplateAsProject(selectedTemplate.type, (id) => dispatch(loadProjectThunk(id)).unwrap());
         navigate('/');
         toast.success(t('project.templates.toasts.loadedProjectTemplate', { name: selectedTemplate.type }));
         onOpenChange(false);
+        onProjectOpened?.();
         return;
       }
 
@@ -241,6 +201,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
             addDiagramThunk({
               diagramType: qType,
               title: selectedTemplate.type,
+              traceSource: TEMPLATE_SOURCE,
             }),
           ).unwrap();
 
@@ -248,9 +209,9 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
           // memory and storage stay in sync (writing storage directly left the tab blank).
           await dispatch(switchDiagramTypeThunk({ diagramType: 'QuantumCircuitDiagram' }));
           await dispatch(switchDiagramIndexThunk({ diagramType: qType, index: addResult.index }));
-          await dispatch(updateQuantumDiagramThunk({ model: selectedTemplate.diagram as QuantumCircuitData }));
+          await dispatch(updateQuantumDiagramThunk({ model: selectedTemplate.diagram as QuantumCircuitData, traceSource: TEMPLATE_SOURCE }));
         } else {
-          await dispatch(updateQuantumDiagramThunk({ model: selectedTemplate.diagram as QuantumCircuitData }));
+          await dispatch(updateQuantumDiagramThunk({ model: selectedTemplate.diagram as QuantumCircuitData, traceSource: TEMPLATE_SOURCE }));
           await dispatch(switchDiagramTypeThunk({ diagramType: 'QuantumCircuitDiagram' }));
         }
 
@@ -258,14 +219,17 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
       } else {
         const umlType = selectedTemplate.diagramType as UMLDiagramType;
         const supportedType = toSupportedDiagramType(umlType);
-        const centeredModel = centerModelOnOrigin(selectedTemplate.diagram as any);
+        const centeredModel = centerModelOnOrigin(selectedTemplate.diagram as UMLModel);
+        const existingDiagram = currentProject ? getActiveDiagram(currentProject, supportedType) : undefined;
 
-        if (mode === 'new_tab' && currentProject) {
-          // Create a new tab (addDiagram auto-suffixes a taken title).
+        if (currentProject && (mode === 'new_tab' || !existingDiagram)) {
+          // Create a new tab (addDiagram auto-suffixes a taken title). Also the path taken
+          // when the project has no diagram of this type yet, so there is nothing to replace.
           const addResult = await dispatch(
             addDiagramThunk({
               diagramType: supportedType,
               title: selectedTemplate.type,
+              traceSource: TEMPLATE_SOURCE,
             }),
           ).unwrap();
 
@@ -273,16 +237,19 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
           // memory and storage stay in sync (writing storage directly left the tab blank).
           await dispatch(switchDiagramTypeThunk({ diagramType: umlType }));
           await dispatch(switchDiagramIndexThunk({ diagramType: supportedType, index: addResult.index }));
-          await dispatch(updateDiagramModelThunk({ model: centeredModel }));
-        } else if (currentProject) {
+          await dispatch(updateDiagramModelThunk({ model: centeredModel, traceSource: TEMPLATE_SOURCE }));
+        } else if (currentProject && existingDiagram) {
           // Replace the active diagram
-          const existingDiagram = getActiveDiagram(currentProject, supportedType);
-          ProjectStorageRepository.updateDiagram(currentProject.id, supportedType, {
+          const replaced = {
             ...existingDiagram,
             title: selectedTemplate.type,
             model: centeredModel,
             lastUpdate: new Date().toISOString(),
-          });
+          };
+          if (ProjectStorageRepository.updateDiagram(currentProject.id, supportedType, replaced)) {
+            // The template library wrote the diagram, not the user.
+            recordDiagramUpdate(currentProject, supportedType, { ...existingDiagram, ...replaced }, existingDiagram.model, centeredModel, TEMPLATE_SOURCE);
+          }
           await dispatch(switchDiagramTypeThunk({ diagramType: umlType }));
         }
 
@@ -291,10 +258,14 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
         navigate('/');
       }
 
+      track('template_used', { diagram_type: selectedTemplate.diagramType, mode, had_model: hasExistingModel });
       // toast.success(`Loaded template: ${selectedTemplate.type}`);
       onOpenChange(false);
     } catch (error) {
-      toast.error(t('project.templates.toasts.loadFailed', { error: error instanceof Error ? error.message : t('project.templates.unknownError') }));
+      if (!opensAsProject) {
+        trackFailure('template_failed', error, { diagram_type: selectedTemplate.diagramType });
+      }
+      reportTemplateError(error);
     } finally {
       setIsLoading(false);
     }
@@ -307,8 +278,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
         onOpenAutoFocus={(event) => {
           // Land focus on the category that will be selected (the one matching the
           // active diagram), not the first in the list, so focus and selection agree.
-          const match = diagramTypeToCategory[activeDiagramType];
-          const target = match && categories.includes(match) ? match : selectedCategory;
+          const target = activeCategory ?? selectedCategory;
           const button = categoryListRef.current?.querySelector<HTMLButtonElement>(`[data-category="${target}"]`);
           if (button) {
             event.preventDefault();
@@ -321,9 +291,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
             <Sparkles className="size-5 text-brand" />
             {t('project.templates.title')}
           </DialogTitle>
-          <DialogDescription>
-            {t('project.templates.description')}
-          </DialogDescription>
+          <DialogDescription>{t('project.templates.description')}</DialogDescription>
         </DialogHeader>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:grid md:grid-cols-[220px_1fr] md:grid-rows-[minmax(0,1fr)]">
@@ -443,7 +411,13 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
       </DialogContent>
 
       <Dialog open={showConfirm} onOpenChange={setShowConfirm}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent
+          className="sm:max-w-md"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            newTabButtonRef.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="size-5 text-amber-500" />
@@ -464,13 +438,18 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="destructive" onClick={() => doLoadTemplate('replace')} className="sm:mr-auto">
+            {/* The safe choice (a new tab) is primary and focused; replacing stays a quiet secondary action. */}
+            <Button
+              variant="ghost"
+              onClick={() => doLoadTemplate('replace')}
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive sm:mr-auto"
+            >
               {t('project.templates.confirm.replace')}
             </Button>
             <Button variant="outline" onClick={() => setShowConfirm(false)}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={() => doLoadTemplate('new_tab')}>
+            <Button ref={newTabButtonRef} onClick={() => doLoadTemplate('new_tab')}>
               <Layers className="size-4" />
               {t('project.templates.confirm.newTab')}
             </Button>

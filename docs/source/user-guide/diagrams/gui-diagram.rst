@@ -31,6 +31,8 @@ Provides quick access to actions like Undo/Redo, Full Screen, and **Manage Pages
   :alt: Manage Pages
   :align: center
 
+The **Map** button next to **Add Page** opens a read-only map of the pages and the links between them, and lists pages that cannot be reached from the start page and links to pages that do not exist (see :doc:`../../editor/gui_editor`).
+
 4. Editing Panels
 ~~~~~~~~~~~~~~~~~
 
@@ -47,6 +49,10 @@ You can generate a full-stack web application from your GUI and Class diagrams:
 1.  Ensure your GUI elements are correctly bound to Class Diagram entities.
 2.  Click **Generate Code**.
 3.  Select **Web App**.
+
+If the GUI diagram has no screens yet, the dialog offers **Create screens and generate**: the editor first creates one page per class, with a table and a button for each method, and then generates the application from them. Each page is headed with the name of your project, and on a phone its navigation moves above the content. Without classes and screens there is nothing to generate, and the dialog links to the class editor instead.
+
+If the GUI diagram has screens and a class has none, for example one you added to an example project, the dialog offers **Add a page for** that class. Your other pages stay as they are and only get a link to it in their menu. Untick it to generate the screens you have.
 
 The generator produces:
 

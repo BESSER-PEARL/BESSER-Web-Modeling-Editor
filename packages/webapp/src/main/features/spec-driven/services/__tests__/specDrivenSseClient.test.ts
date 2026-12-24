@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   SMART_GEN_ENDPOINT,
+  sessionStorageRunPrincipal,
   specDrivenRunEventsUrl,
 } from '../../../../shared/constants/constant';
 import {
   SseHttpError,
   streamSse,
-} from '../../../../shared/services/sse/sseClient';
+} from '../../../../shared/api/sseClient';
 import {
   getOrCreateAssistantSessionId,
   getPilotParticipant,
@@ -19,9 +20,9 @@ import {
   startSpecDrivenRun,
 } from '../specDrivenSseClient';
 
-vi.mock('../../../../shared/services/sse/sseClient', async (importOriginal) => {
+vi.mock('../../../../shared/api/sseClient', async (importOriginal) => {
   const actual = await importOriginal<
-    typeof import('../../../../shared/services/sse/sseClient')
+    typeof import('../../../../shared/api/sseClient')
   >();
   return {
     ...actual,
@@ -34,7 +35,11 @@ vi.mock('../../../../shared/services/telemetry/pilotTelemetry', () => ({
   getOrCreateAssistantSessionId: vi.fn(() => 'session-abc'),
 }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  // The tab already holds its run principal, so the run starts at once.
+  sessionStorage.setItem(sessionStorageRunPrincipal, 'p'.repeat(43));
+});
 
 describe('startSpecDrivenRun request serialization', () => {
   it('serializes the approved from-scratch choice in snake_case', () => {
@@ -85,6 +90,17 @@ describe('startSpecDrivenRun request serialization', () => {
 
     const body = vi.mocked(streamSse).mock.calls[0][1] as Record<string, unknown>;
     expect(body.skip_deterministic_generator).toBeUndefined();
+  });
+
+  it('says when the newest message states nothing new, and only then', () => {
+    const start = (followupStatesNothingNew?: boolean) =>
+      startSpecDrivenRun({ project: {}, instructions: 'x', provider: 'openai', apiKey: 'sk-test', followupStatesNothingNew });
+    start(true);
+    start(false);
+    start();
+
+    const bodies = vi.mocked(streamSse).mock.calls.map((call) => call[1] as Record<string, unknown>);
+    expect(bodies.map((body) => body.followup_states_nothing_new)).toEqual([true, undefined, undefined]);
   });
 
   it('tags the request with the telemetry session + participant in pilot mode', () => {
@@ -156,6 +172,7 @@ describe('startSpecDrivenRun request serialization', () => {
       {
         method: 'GET',
         signal: handle.controller.signal,
+        headers: { 'X-BESSER-Principal': 'p'.repeat(43) },
         stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
         responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
       },
@@ -207,6 +224,7 @@ describe('startSpecDrivenRun request serialization', () => {
       {
         method: 'GET',
         signal: handle.controller.signal,
+        headers: { 'X-BESSER-Principal': 'p'.repeat(43) },
         stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
         responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
       },
@@ -223,6 +241,7 @@ describe('startSpecDrivenRun request serialization', () => {
       {
         method: 'GET',
         signal: handle.controller.signal,
+        headers: { 'X-BESSER-Principal': 'p'.repeat(43) },
         stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
         responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
       },

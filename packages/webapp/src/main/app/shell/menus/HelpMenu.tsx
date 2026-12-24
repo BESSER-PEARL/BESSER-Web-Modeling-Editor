@@ -25,6 +25,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { HeaderTooltip } from './HeaderTooltip';
+import { MENU_LABEL } from './headerLabels';
+import { track } from '../../../shared/services/analytics/events';
 import { menuGroupLabelClass } from './FileMenu';
 
 const COMMUNITY_URLS = {
@@ -32,13 +34,15 @@ const COMMUNITY_URLS = {
   repository: 'https://github.com/BESSER-PEARL/BESSER',
 };
 
-const ExternalLinkItem: React.FC<{ href: string; icon: React.ReactNode; children: React.ReactNode }> = ({
+/** `link` names the destination for analytics; the URL itself is never sent. */
+const ExternalLinkItem: React.FC<{ href: string; link: string; icon: React.ReactNode; children: React.ReactNode }> = ({
   href,
+  link,
   icon,
   children,
 }) => (
   <DropdownMenuItem asChild>
-    <a href={href} target="_blank" rel="noopener noreferrer">
+    <a href={href} target="_blank" rel="noopener noreferrer" onClick={() => track('ui_action', { action: 'link_opened', link })}>
       {icon}
       {children}
       <ExternalLink className="ml-auto size-3.5 opacity-60" aria-hidden="true" />
@@ -54,6 +58,58 @@ interface HelpMenuProps {
   onShowWelcomeGuide?: () => void;
   onOpenFeedback: () => void;
 }
+
+type HelpMenuItemsProps = Omit<HelpMenuProps, 'outlineButtonClass'>;
+
+/** Help's items, shared by the desktop Help menu and the phone More menu so the two cannot drift. */
+export const HelpMenuItems: React.FC<HelpMenuItemsProps> = ({
+  onOpenHelpDialog,
+  onOpenAboutDialog,
+  onOpenKeyboardShortcuts,
+  onShowWelcomeGuide,
+  onOpenFeedback,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      <DropdownMenuItem onClick={onOpenHelpDialog}>
+        <BookOpen className="mr-2 size-4" />
+        {t('menu.help.howItWorks')}
+      </DropdownMenuItem>
+      {onShowWelcomeGuide && (
+        <DropdownMenuItem onClick={onShowWelcomeGuide}>
+          <PlayCircle className="mr-2 size-4" />
+          {t('menu.help.startTutorial')}
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem onClick={onOpenKeyboardShortcuts}>
+        <Keyboard className="mr-2 size-4" />
+        {t('menu.help.keyboardShortcuts')}
+        <DropdownMenuShortcut>?</DropdownMenuShortcut>
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={onOpenAboutDialog}>
+        <Info className="mr-2 size-4" />
+        {t('menu.help.aboutBesser')}
+      </DropdownMenuItem>
+
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className={menuGroupLabelClass}>{t('menu.community.title')}</DropdownMenuLabel>
+      <ExternalLinkItem href={COMMUNITY_URLS.contribute} link="contribute" icon={<GitPullRequest className="mr-2 size-4" />}>
+        {t('menu.community.contribute')}
+      </ExternalLinkItem>
+      <ExternalLinkItem href={COMMUNITY_URLS.repository} link="repository" icon={<FolderGit2 className="mr-2 size-4" />}>
+        {t('menu.community.githubRepository')}
+      </ExternalLinkItem>
+      <DropdownMenuItem onClick={onOpenFeedback}>
+        <MessageSquare className="mr-2 size-4" />
+        {t('menu.community.sendFeedback')}
+      </DropdownMenuItem>
+      <ExternalLinkItem href={bugReportURL} link="report_problem" icon={<Bug className="mr-2 size-4" />}>
+        {t('menu.community.reportProblem')}
+      </ExternalLinkItem>
+    </>
+  );
+};
 
 /**
  * "Help" menu — also hosts the (lower-frequency) Community links as a labeled
@@ -72,51 +128,23 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({
 
   return (
     <DropdownMenu>
-      <HeaderTooltip label={title} hideFrom="lg">
+      <HeaderTooltip label={title}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} aria-label={title}>
             <HelpCircle className="size-4" aria-hidden="true" />
-            <span className="hidden lg:inline">{title}</span>
+            <span className={MENU_LABEL}>{title}</span>
             <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
       </HeaderTooltip>
       <DropdownMenuContent className="w-64" align="end">
-        <DropdownMenuItem onClick={onOpenHelpDialog}>
-          <BookOpen className="mr-2 size-4" />
-          {t('menu.help.howItWorks')}
-        </DropdownMenuItem>
-        {onShowWelcomeGuide && (
-          <DropdownMenuItem onClick={onShowWelcomeGuide}>
-            <PlayCircle className="mr-2 size-4" />
-            {t('menu.help.startTutorial')}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem onClick={onOpenKeyboardShortcuts}>
-          <Keyboard className="mr-2 size-4" />
-          {t('menu.help.keyboardShortcuts')}
-          <DropdownMenuShortcut>?</DropdownMenuShortcut>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onOpenAboutDialog}>
-          <Info className="mr-2 size-4" />
-          {t('menu.help.aboutBesser')}
-        </DropdownMenuItem>
-
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className={menuGroupLabelClass}>{t('menu.community.title')}</DropdownMenuLabel>
-        <ExternalLinkItem href={COMMUNITY_URLS.contribute} icon={<GitPullRequest className="mr-2 size-4" />}>
-          {t('menu.community.contribute')}
-        </ExternalLinkItem>
-        <ExternalLinkItem href={COMMUNITY_URLS.repository} icon={<FolderGit2 className="mr-2 size-4" />}>
-          {t('menu.community.githubRepository')}
-        </ExternalLinkItem>
-        <DropdownMenuItem onClick={onOpenFeedback}>
-          <MessageSquare className="mr-2 size-4" />
-          {t('menu.community.sendFeedback')}
-        </DropdownMenuItem>
-        <ExternalLinkItem href={bugReportURL} icon={<Bug className="mr-2 size-4" />}>
-          {t('menu.community.reportProblem')}
-        </ExternalLinkItem>
+        <HelpMenuItems
+          onOpenHelpDialog={onOpenHelpDialog}
+          onOpenAboutDialog={onOpenAboutDialog}
+          onOpenKeyboardShortcuts={onOpenKeyboardShortcuts}
+          onShowWelcomeGuide={onShowWelcomeGuide}
+          onOpenFeedback={onOpenFeedback}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   );

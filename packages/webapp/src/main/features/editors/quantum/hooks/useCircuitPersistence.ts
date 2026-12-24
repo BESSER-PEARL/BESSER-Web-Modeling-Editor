@@ -2,7 +2,9 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Circuit } from '../types';
 import { serializeCircuit, deserializeCircuit } from '../utils';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
+import { track, trackFailure } from '../../../../shared/services/analytics/events';
 import { QuantumCircuitData, isQuantumCircuitData, BesserProject, getActiveDiagram } from '../../../../shared/types/project';
+import { recordDiagramUpdate } from '../../../../shared/traceability/traceStore';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
@@ -15,7 +17,16 @@ interface UseCircuitPersistenceReturn {
     saveStatus: SaveStatus;
     saveCircuit: (circuit: Circuit) => void;
     loadCircuit: () => Circuit;
+    /** The stored circuit when something else than this editor changed it (a template, the assistant, another tab). */
+    loadExternalChange: () => Circuit | null;
 }
+
+/**
+ * Two circuits with the same snapshot are the same circuit; gate ids differ on every load. Taken in the form
+ * storage gives back: loading fills in the initial states that a wire added by a gate does not have yet.
+ */
+const snapshot = (circuit: Circuit): string =>
+    JSON.stringify(serializeCircuit(deserializeCircuit(serializeCircuit(circuit))));
 
 /**
  * Custom hook to handle circuit persistence (load/save to project storage)
@@ -30,9 +41,15 @@ export function useCircuitPersistence(
     } = options;
 
     const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
+    // The diagram this editor shows and the snapshot storage holds of it, as of the last load or save.
+    const diagramIdRef = useRef<string | undefined>(undefined);
+    const storedSnapshotRef = useRef<string | null>(null);
 
     const saveCircuit = useCallback((circuitData: Circuit) => {
         try {
+            const circuitSnapshot = snapshot(circuitData);
+            if (circuitSnapshot === storedSnapshotRef.current) return;
+
             setSaveStatus('saving');
             const project = currentProject?.id
                 ? ProjectStorageRepository.loadProject(currentProject.id)
@@ -41,69 +58,110 @@ export function useCircuitPersistence(
             if (!project) {
                 console.error('[saveCircuit] No project found');
                 setSaveStatus('error');
+                track('editor_action_failed', { editor: 'quantum', action: 'save', reason: 'no_project' });
                 return;
             }
-            
+
+            // The editor's own diagram, not the active one: the user may be on another tab already.
+            const diagrams = project.diagrams.QuantumCircuitDiagram;
+            const diagramId = diagramIdRef.current;
+            const diagramIndex = diagramId
+                ? diagrams.findIndex((diagram) => diagram.id === diagramId)
+                : project.currentDiagramIndices.QuantumCircuitDiagram;
+            if (diagramIndex === -1) {
+                setSaveStatus('saved'); // the diagram was deleted or replaced: nothing to save to
+                return;
+            }
+
+            const activeDiagram = diagrams[diagramIndex];
+            if (!activeDiagram) {
+                console.error('[saveCircuit] No active QuantumCircuitDiagram slot found');
+                setSaveStatus('error');
+                track('editor_action_failed', { editor: 'quantum', action: 'save', reason: 'storage' });
+                return;
+            }
+
             // Serialize to Quirk format for compact storage
             const quirkData = serializeCircuit(circuitData);
-            
+
             // console.log('[saveCircuit] Saving circuit with', circuitData.columns.length, 'columns');
             // console.log('[saveCircuit] gateMetadata keys:', Object.keys(quirkData.gateMetadata || {}));
-            
+
             const quantumData: QuantumCircuitData = {
                 ...quirkData,
                 version: '1.0.0'
             };
 
+            const previous = activeDiagram;
+            const saved = {
+                ...previous,
+                model: quantumData,
+                lastUpdate: new Date().toISOString(),
+            };
             const updated = ProjectStorageRepository.updateDiagram(
                 project.id,
                 'QuantumCircuitDiagram',
-                {
-                    ...(getActiveDiagram(project, 'QuantumCircuitDiagram') ?? {}),
-                    model: quantumData,
-                    lastUpdate: new Date().toISOString(),
-                }
+                saved,
+                diagramIndex,
             );
 
             if (updated) {
+                storedSnapshotRef.current = circuitSnapshot;
+                // The circuit editor saves straight to storage: its edits are recorded here.
+                recordDiagramUpdate(project, 'QuantumCircuitDiagram', { ...previous, ...saved }, previous.model, quantumData, 'user');
                 // Redux sync happens automatically via useStorageSync
                 setSaveStatus('saved');
             } else {
                 console.error('[saveCircuit] updateDiagram returned false');
                 setSaveStatus('error');
+                track('editor_action_failed', { editor: 'quantum', action: 'save', reason: 'storage' });
             }
         } catch (error) {
             console.error('[useCircuitPersistence] Error saving circuit:', error);
             setSaveStatus('error');
+            trackFailure('editor_action_failed', error, { editor: 'quantum', action: 'save', reason: 'exception' });
         }
     }, [currentProject?.id]);
 
-    const loadCircuit = useCallback((): Circuit => {
+    const readCircuit = useCallback((): { circuit: Circuit; diagramId?: string } => {
+        let diagramId: string | undefined;
         try {
             const project = currentProject?.id
                 ? ProjectStorageRepository.loadProject(currentProject.id)
                 : ProjectStorageRepository.getCurrentProject();
             const quantumDiagram = project ? getActiveDiagram(project, 'QuantumCircuitDiagram') : undefined;
             const model = quantumDiagram?.model;
+            diagramId = quantumDiagram?.id;
 
-            if (isQuantumCircuitData(model) && model.cols.length > 0) {
-                return deserializeCircuit(model);
+            if (isQuantumCircuitData(model) && (model.cols.length > 0 || model.qubitCount)) {
+                return { circuit: deserializeCircuit(model), diagramId };
             }
         } catch (error) {
             console.error('[useCircuitPersistence] Error loading circuit:', error);
         }
 
         // Return default empty circuit
-        return {
-            columns: [],
-            qubitCount: 5,
-        };
+        return { circuit: { columns: [], qubitCount: 5 }, diagramId };
     }, [currentProject?.id]);
+
+    const loadCircuit = useCallback((): Circuit => {
+        const { circuit, diagramId } = readCircuit();
+        diagramIdRef.current = diagramId;
+        storedSnapshotRef.current = snapshot(circuit);
+        return circuit;
+    }, [readCircuit]);
+
+    const loadExternalChange = useCallback((): Circuit | null => {
+        const { circuit, diagramId } = readCircuit();
+        if (diagramId === diagramIdRef.current && snapshot(circuit) === storedSnapshotRef.current) return null;
+        return loadCircuit();
+    }, [readCircuit, loadCircuit]);
 
     return {
         saveStatus,
         saveCircuit,
         loadCircuit,
+        loadExternalChange,
     };
 }
 
@@ -224,6 +282,18 @@ export function useAutoSave(
             window.removeEventListener('beforeunload', handleBeforeUnload);
         };
     }, [isInitialized]);
+
+    // Leaving the editor cancels the debounced save: save now, unless the project changed (saving a project
+    // makes it the latest one again).
+    const projectIdRef = useRef(projectId);
+    projectIdRef.current = projectId;
+    useEffect(() => () => {
+        const sameProject = !projectIdRef.current
+            || projectIdRef.current === ProjectStorageRepository.getLatestProjectId();
+        if (sameProject && !isProjectSwitchingRef.current) {
+            saveCircuitRef.current(circuitRef.current);
+        }
+    }, []);
 
     return { isInitialized };
 }

@@ -1,10 +1,14 @@
 import { useCallback } from 'react';
-import { ApollonEditor } from '@besser/wme';
-import { toast, Id } from 'react-toastify'; // Import Id type
+import { BesserEditor } from '@besser/wme';
+import { toast } from 'react-toastify';
+import { describeRequestFailure } from '../../../shared/services/errors/describeRequestFailure';
+import { reportError } from '../../../shared/services/errors/reportError';
 import { useTranslation } from 'react-i18next';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
-import { BACKEND_URL } from '../../../shared/constants/constant';
+import { confirmValidationWarnings } from '../../../shared/services/validation/confirmValidationWarnings';
+import { deployApp } from '../../../shared/api/generation';
 import { prepareAgentModelForBackend } from '../../../shared/utils/projectExportUtils';
+import { elapsedMs, errorProperties, track } from '../../../shared/services/analytics/events';
 import React from 'react';
 
 // Add type definitions
@@ -22,18 +26,26 @@ export type GeneratorConfig = {
 export const useDeployLocally = () => {
   const { t } = useTranslation();
   const deployLocally = useCallback(
-    async (editor: ApollonEditor, generatorType: string, diagramTitle: string, config?: GeneratorConfig[keyof GeneratorConfig]): Promise<void> => {
+    async (editor: BesserEditor, generatorType: string, diagramTitle: string, config?: GeneratorConfig[keyof GeneratorConfig]): Promise<void> => {
       
       // Validate diagram before generation
-      const validationResult = await validateDiagram(editor, diagramTitle);
+      const validationResult = await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true });
       if (!validationResult.isValid) {
-        toast.error(validationResult.message || t('generation.toasts.validationFailed'));
+        // The check has told the user what is wrong.
+        // `failure` is set when the validation request itself failed, not the model.
+        const reason = validationResult.failure !== undefined ? 'request' : 'validation';
+        track('local_deploy_blocked', { generator_type: generatorType, reason });
+        return;
+      }
+      if (!(await confirmValidationWarnings(validationResult.warnings))) {
+        track('local_deploy_blocked', { generator_type: generatorType, reason: 'warnings_declined' });
         return;
       }
 
       if (!editor || !editor.model) {
         console.error('No editor or model available');
-        toast.error(t('generation.toasts.noDiagram'));
+        reportError(t('generation.toasts.noDiagram'));
+        track('local_deploy_blocked', { generator_type: generatorType, reason: 'no_diagram' });
         return;
       }
 
@@ -48,55 +60,14 @@ export const useDeployLocally = () => {
         progress: undefined,
       });
 
+      const startedAt = performance.now();
       try {
-        const response = await fetch(`${BACKEND_URL}/deploy-app`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json, text/plain, */*',
-          },
-          body: JSON.stringify({
-            title: diagramTitle,
-            model: generatorType === 'agent' ? prepareAgentModelForBackend(editor.model) : editor.model,
-            generator: generatorType,
-            config: config,
-          }),
+        await deployApp({
+          title: diagramTitle,
+          model: generatorType === 'agent' ? prepareAgentModelForBackend(editor.model) : editor.model,
+          generator: generatorType,
+          config: config,
         });
-
-        // Update the toast based on the response
-        if (!response.ok) {
-          const errorData = await response.json().catch(e => ({ detail: 'Could not parse error response' }));
-          console.error('Response not OK:', response.status, errorData);
-          
-          // Update the toast to an error state
-          if (response.status === 400 && errorData.detail) {
-            toast.update(toastId, { 
-              render: `${errorData.detail}`, 
-              type: "error", 
-              isLoading: false,
-              autoClose: 5000
-            });
-            return;
-          }
-          
-          if (response.status === 500 && errorData.detail) {
-            toast.update(toastId, { 
-              render: `${errorData.detail}`, 
-              type: "error", 
-              isLoading: false,
-              autoClose: 5000
-            });
-            return;
-          }
-
-          toast.update(toastId, {
-            render: t('generation.toasts.httpError', { status: response.status }),
-            type: "error",
-            isLoading: false,
-            autoClose: 5000
-          });
-          return;
-        }
 
         toast.update(toastId, {
           render: React.createElement('div', null,
@@ -121,19 +92,11 @@ export const useDeployLocally = () => {
           isLoading: false,
           autoClose: 5000,
         });
+        track('local_deploy_succeeded', { duration_ms: elapsedMs(startedAt) });
       } catch (error) {
-        let errorMessage = t('generation.toasts.unknownDeploymentError');
-        if (error instanceof Error) {
-          errorMessage = error.message;
-        }
-
-        // Update the toast to error
-        toast.update(toastId, {
-          render: errorMessage,
-          type: "error",
-          isLoading: false,
-          autoClose: 5000
-        });
+        track('local_deploy_failed', { duration_ms: elapsedMs(startedAt), ...errorProperties(error) });
+        console.error('Local deployment failed:', error);
+        reportError(describeRequestFailure(error), { updateToast: toastId, isLoading: false, autoClose: 12000, error });
       }
     },
     [t]

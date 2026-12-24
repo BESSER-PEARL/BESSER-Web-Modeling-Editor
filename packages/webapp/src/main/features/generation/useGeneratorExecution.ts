@@ -1,3 +1,7 @@
+import { aggregateProfilePersonalization, mergeProfileModels, usesProfileAuthoredPersonalization } from '../../shared/utils/personalization-aggregation';
+import { splitUserDiagramIntoProfiles, uniquifyNames, mergeSingletonBoxes, reinjectHiddenContainers } from '../../shared/utils/user-profile-graph';
+// Stored profiles, bases and variants may predate the v4 migration.
+import { normalizeUmlModelSnapshot as asV4 } from '../../shared/services/storage/migrate-uml-v3-to-v4';
 /**
  * useGeneratorExecution
  *
@@ -13,16 +17,19 @@
  *  - `isGenerating` flag
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ApollonEditor, UMLDiagramType, UMLModel } from '@besser/wme';
+import { BesserEditor, UMLDiagramType, UMLModel } from '@besser/wme';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 
 import { useAppDispatch } from '../../app/store/hooks';
-import { notifyError } from '../../shared/utils/notifyError';
+import { ApiError } from '../../shared/api/api-client';
+import { describeRequestFailure, FailureMessage } from '../../shared/services/errors/describeRequestFailure';
+import { notifyError, reportError } from '../../shared/services/errors/reportError';
+import { resolveAgentModelsForGeneration, withSharedAgentComponents } from '../../shared/services/agent-variants/agent-variants-service';
 import { useProject } from '../../app/hooks/useProject';
-import { getPostHog } from '../../shared/services/analytics/lazy-analytics';
+import { elapsedMs, errorProperties, track, type ModelMetrics } from '../../shared/services/analytics/events';
 import { BACKEND_URL, SHOW_FULL_AGENT_CONFIGURATION } from '../../shared/constants/constant';
 import {
   useGenerateCode,
@@ -33,6 +40,9 @@ import {
   JSONSchemaConfig,
   AgentConfig,
   QiskitConfig,
+  QiskitProvider,
+  ForecasterConfig,
+  DEFAULT_FORECASTER_CONFIG,
   SpringConfig,
   DEFAULT_SPRING_BOOT_VERSION,
   DEFAULT_SPRING_JAVA_VERSION,
@@ -40,9 +50,10 @@ import {
   type SpringBootVersion,
   type SpringJavaVersion,
 } from './hooks/useGenerateCode';
-import type { GenerationResult, QualityCheckResult } from './types';
+import type { GenerationResult } from './types';
+import type { QualityCheckResult } from '../../shared/types/quality-check';
 import { useDeployLocally } from './hooks/useDeployLocally';
-import { GrapesJSProjectData, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
+import { GrapesJSProjectData, diagramHasContent, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
 import type { BesserProject, ProjectDiagram } from '../../shared/types/project';
 import {
   LocalStorageRepository,
@@ -50,21 +61,31 @@ import {
   normalizeAgentRuntimeConfig,
 } from '../../shared/services/storage/local-storage-repository';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
+import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import {
   validateJavaClassName,
   validateJavaPackageName,
   validateProjectName,
 } from '../../shared/utils/validation';
 import { switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
-import { validateDiagram } from '../../shared/services/validation/validateDiagram';
+import { confirmValidationWarnings } from '../../shared/services/validation/confirmValidationWarnings';
+import { validateDiagram, type ValidateDiagramResult } from '../../shared/services/validation/validateDiagram';
+import {
+  checkSemanticConsistency,
+  isSemanticSearchRunning,
+  semanticSearchErrorMessage,
+  showSemanticSearchResult,
+} from '../../shared/services/validation/semanticCheck';
 import {
   ConfigDialog,
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
+import { classesWithoutPage, isPlainOrAbstractClassNode } from '../editors';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
-import type { GeneratorType } from '../../app/shell/workspace-types';
+import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
+import { countModelElements } from '../../shared/utils/modelElementCount';
 import {
   buildAllWebAppVersions,
   collectVariantProfiles,
@@ -118,9 +139,9 @@ function isUMLModelEmpty(diagram: ProjectDiagram | undefined): boolean {
   if (!diagram || !diagram.model) return true;
   if (!isUMLModel(diagram.model)) return true;
   const model = diagram.model;
-  const elementCount = model.elements ? Object.keys(model.elements).length : 0;
-  const relationshipCount = model.relationships ? Object.keys(model.relationships).length : 0;
-  return elementCount === 0 && relationshipCount === 0;
+  const nodeCount = Array.isArray(model.nodes) ? model.nodes.length : 0;
+  const edgeCount = Array.isArray(model.edges) ? model.edges.length : 0;
+  return nodeCount === 0 && edgeCount === 0;
 }
 
 function isGuiModelEmpty(guiModel: GrapesJSProjectData | undefined): boolean {
@@ -150,33 +171,122 @@ function didValidationPass(result: any): boolean {
 
 // ─── Model metrics for analytics ────────────────────────────────────────────
 
-function getModelMetrics(project: BesserProject | undefined): Record<string, number> {
+export function getModelMetrics(project: BesserProject | undefined): ModelMetrics {
   const empty = { elements_count: 0, classes_count: 0, abstract_classes_count: 0, attributes_count: 0, methods_count: 0, enumerations_count: 0, relationships_count: 0, total_size: 0 };
   if (!project) return empty;
   const diagram = getActiveDiagram(project, project.currentDiagramType);
   const model = diagram?.model as any;
-  if (!model || !model.elements) return empty;
+  if (!model || !Array.isArray(model.nodes)) return empty;
 
-  const elements = model.elements ? Object.values(model.elements) as any[] : [];
-  const countByType = (types: string[]) => elements.filter((el) => types.includes(el.type)).length;
+  // v4 collapsed ClassAttribute / ClassMethod into rows on the parent class's
+  // node.data.attributes / node.data.methods. We count those by walking nodes
+  // of type 'class' and summing the row arrays.
+  const nodes: any[] = Array.isArray(model.nodes) ? model.nodes : [];
+  const countByType = (types: string[]) => nodes.filter((n) => types.includes(n.type)).length;
 
-  const classesCount = countByType(['Class']);
-  const abstractClassesCount = countByType(['AbstractClass']);
-  const attributesCount = countByType(['ClassAttribute']);
-  const methodsCount = countByType(['ClassMethod']);
-  const enumerationsCount = countByType(['Enumeration']);
-  const relationshipsCount = model.relationships ? Object.keys(model.relationships).length : 0;
+  // v4 'class' nodes carry a `data.stereotype` discriminator: 'Abstract',
+  // 'Interface', 'Enumeration' (ClassType casing; older data may be
+  // lowercase), or null/undefined for a plain Class.
+  const classNodes = nodes.filter((n) => n.type === 'class');
+  const stereotypeOf = (n: any): string => String(n?.data?.stereotype ?? '').toLowerCase();
+  const classesCount = classNodes.filter((n) => !n?.data?.stereotype).length;
+  const abstractClassesCount = classNodes.filter((n) => stereotypeOf(n) === 'abstract').length;
+  const enumerationsCount = classNodes.filter((n) => stereotypeOf(n) === 'enumeration').length;
+  // Fall back to counting v3-style standalone attribute/method nodes if the migrator
+  // ever leaves them around (it shouldn't) — defensive against partial models.
+  const attributesCount =
+    classNodes.reduce((sum, n) => sum + (Array.isArray(n?.data?.attributes) ? n.data.attributes.length : 0), 0) +
+    countByType(['ClassAttribute']);
+  const methodsCount =
+    classNodes.reduce((sum, n) => sum + (Array.isArray(n?.data?.methods) ? n.data.methods.length : 0), 0) +
+    countByType(['ClassMethod']);
+  const relationshipsCount = Array.isArray(model.edges) ? model.edges.length : 0;
+  const elementsCount = countModelElements(model);
 
   return {
-    elements_count: elements.length,
+    elements_count: elementsCount,
     classes_count: classesCount,
     abstract_classes_count: abstractClassesCount,
     attributes_count: attributesCount,
     methods_count: methodsCount,
     enumerations_count: enumerationsCount,
     relationships_count: relationshipsCount,
-    total_size: elements.length + relationshipsCount,
+    total_size: elementsCount + relationshipsCount,
   };
+}
+
+interface ExecuteGeneratorOptions {
+  autoGenerateGuiIfEmpty?: boolean;
+  /** Add a page for each class that has none to a GUI with content. */
+  addMissingPages?: boolean;
+  agentModelOverride?: UMLModel;
+  deferDownload?: boolean;
+}
+
+type FailedGeneration = Extract<GenerationResult, { ok: false }>;
+
+/** The toast of a generation the server answered with an explanation: plain words, its own text under "Details". */
+export const describeServerError = (status: number, detail: string): ReactNode =>
+  describeRequestFailure(new ApiError(status, detail, detail));
+
+/**
+ * Checks the model before it is sent; null when it can be generated. The check says itself what is wrong, so nothing
+ * is reported here.
+ */
+async function checkModel(editor: BesserEditor, title: string, override?: UMLModel): Promise<FailedGeneration | null> {
+  const check = await validateDiagram(override ? null : editor, title, override, { onlyProblems: true });
+  if (!check.isValid) {
+    return {
+      ok: false,
+      error: check.message || 'Validation failed',
+      // `failure` is set when the check could not run: that is a failed request, not an invalid model.
+      ...(check.failure === undefined ? { reason: 'validation' as const } : { cause: check.failure }),
+    };
+  }
+  if (!(await confirmValidationWarnings(check.warnings))) {
+    return { ok: false, error: 'Generation cancelled to fix the validation warnings', reason: 'warnings_declined' };
+  }
+  return null;
+}
+
+/** The generator's config dialog rejected the input, so it never ran. */
+const trackInvalidGeneratorInput = (generatorType: string): void =>
+  track('generator_failed', { generator_type: generatorType, source: 'menu', reason: 'invalid_input' });
+
+/**
+ * Sends generator_used or generator_failed for one run; an unmounted surface is not a failure,
+ * and a run the user declined over validation warnings is generator_blocked.
+ */
+export function trackGeneration(
+  generatorType: string,
+  result: GenerationResult,
+  context: { project: BesserProject | null | undefined; source: 'menu' | 'assistant'; durationMs: number },
+): void {
+  const base = {
+    generator_type: generatorType,
+    diagram_type: context.project?.currentDiagramType,
+    source: context.source,
+    duration_ms: context.durationMs,
+  };
+  if (result.ok) {
+    track('generator_used', {
+      ...base,
+      ...(result.fromStoredModel ? { diagram_type: 'ClassDiagram', from_stored_model: true } : {}),
+      ...getModelMetrics(context.project ?? undefined),
+    });
+    return;
+  }
+  if (result.reason === 'unmounted') return;
+  if (result.reason === 'warnings_declined') {
+    const { duration_ms: _durationMs, ...blocked } = base;
+    track('generator_blocked', { ...blocked, reason: 'warnings_declined' });
+    return;
+  }
+  track('generator_failed', {
+    ...base,
+    reason: result.reason ?? 'request',
+    ...(result.cause !== undefined ? errorProperties(result.cause) : {}),
+  });
 }
 
 // ─── Web App checklist builder ──────────────────────────────────────────────
@@ -198,9 +308,23 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
   const guiDiagramHasContent = guiDiagramExists && !isGuiModelEmpty(guiModel);
 
   // Agent diagrams are referenced per-component inside the GUI editor (drag & drop).
-  // Count how many agent diagrams exist in the project for informational display.
-  const agentDiagrams = project.diagrams?.AgentDiagram ?? [];
-  const agentDiagramCount = agentDiagrams.length;
+  // Count the ones with content for informational display: every project has an empty default one.
+  const agentDiagramCount = (project.diagrams?.AgentDiagram ?? []).filter((diagram) => !isUMLModelEmpty(diagram)).length;
+
+  // Distinct user profiles that have at least one page variant. Drives the
+  // "which version(s) to generate" choice in the dialog. Empty ⇒ no variants
+  // anywhere ⇒ unchanged single-app generation.
+  const variantProfiles = collectVariantProfiles(guiModel);
+
+  // Screens are generated from classes (not from enumerations or interfaces) and replace every page,
+  // so pages that still hold personalized variants are left alone.
+  const classModel = classDiagram?.model;
+  const hasClasses = isUMLModel(classModel) && (classModel.nodes ?? []).some(isPlainOrAbstractClassNode);
+  const createsScreens = guiDiagramExists && !guiDiagramHasContent && hasClasses && variantProfiles.length === 0;
+  const needsClasses = !guiDiagramHasContent && !hasClasses;
+  const classesWithoutPages = guiDiagramHasContent ? classesWithoutPage(classModel, guiModel).map(({ label }) => label) : [];
+  // No class has one in a GUI that is not about records, such as a presentation page: pages are then not expected.
+  const expectsPages = classesWithoutPages.length < classesWithoutPage(classModel, undefined).length;
 
   // Truncate long titles for display
   const truncate = (title: string | undefined, max: number = 40): string | null => {
@@ -214,6 +338,9 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     exists: classDiagramExists,
     hasContent: classDiagramHasContent,
     required: true,
+    emptyHint: needsClasses
+      ? i18n.t('generation.webApp.noClassesHint', 'Add at least one class: the screens and the data of the app come from your classes.')
+      : i18n.t('generation.webApp.diagramEmpty'),
   };
 
   const guiDiagramInfo: WebAppChecklistDiagramInfo = {
@@ -222,6 +349,9 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     exists: guiDiagramExists,
     hasContent: guiDiagramHasContent,
     required: true,
+    emptyHint: createsScreens
+      ? i18n.t('generation.webApp.createsScreensHint', 'No screens yet. One page per class will be created from your class diagram.')
+      : i18n.t('generation.webApp.noScreensHint', 'No screens yet. The web app needs at least one page with content.'),
     referencedFrom: classDiagramExists
       ? truncate(classDiagram?.title)
       : null,
@@ -238,19 +368,19 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     required: false,
   };
 
-  // canGenerate does NOT depend on agent diagrams -- they are optional and per-component
-  const canGenerate = classDiagramExists && guiDiagramExists;
-
-  // Distinct user profiles that have at least one page variant. Drives the
-  // "which version(s) to generate" choice in the dialog. Empty ⇒ no variants
-  // anywhere ⇒ unchanged single-app generation.
-  const variantProfiles = collectVariantProfiles(guiModel);
+  // canGenerate does NOT depend on agent diagrams -- they are optional and per-component.
+  // Screens without data are generated from an empty class diagram too.
+  const canGenerate = classDiagramExists && (guiDiagramHasContent || createsScreens);
 
   return {
     classDiagram: classDiagramInfo,
     guiDiagram: guiDiagramInfo,
     agentDiagram: agentDiagramInfo,
     canGenerate,
+    createsScreens,
+    needsClasses,
+    classesWithoutPages,
+    expectsPages,
     variantProfiles,
     hasAnyVariant: variantProfiles.length > 0,
   };
@@ -258,7 +388,8 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
 
 // ─── GUI auto-generation event helpers ─────────────────────────────────────────
 
-function waitForGuiEditorReady(timeoutMs = 12000): Promise<boolean> {
+/** Resolves to whether the GUI editor opened, and at once to false when `left` says that the user opened another one. */
+function waitForGuiEditorReady(timeoutMs: number, left: () => boolean): Promise<boolean> {
   if (typeof window === 'undefined') return Promise.resolve(false);
   if ((window as any).__WME_GUI_EDITOR_READY__) return Promise.resolve(true);
 
@@ -269,15 +400,23 @@ function waitForGuiEditorReady(timeoutMs = 12000): Promise<boolean> {
       done = true;
       window.removeEventListener('wme:gui-editor-ready', onReady as EventListener);
       clearTimeout(timeoutId);
+      clearInterval(leftId);
       resolve(value);
     };
     const onReady = () => finish(true);
     const timeoutId = window.setTimeout(() => finish(false), timeoutMs);
+    const leftId = window.setInterval(() => { if (left()) finish(false); }, 250);
     window.addEventListener('wme:gui-editor-ready', onReady as EventListener);
   });
 }
 
-function triggerAssistantGuiAutoGenerate(timeoutMs = 25000): Promise<{ ok: boolean; error?: string }> {
+/**
+ * How long the GUI editor may take to create the screens. It has the class diagram checked first and always answers,
+ * also when it fails or is closed, so this only ends the wait for an editor that is gone.
+ */
+const CREATE_SCREENS_TIMEOUT_MS = 300_000;
+
+function triggerAssistantGuiAutoGenerate(onlyMissing: boolean, timeoutMs = CREATE_SCREENS_TIMEOUT_MS): Promise<{ ok: boolean; error?: string }> {
   if (typeof window === 'undefined') {
     return Promise.resolve({ ok: false, error: 'Window is not available.' });
   }
@@ -305,7 +444,7 @@ function triggerAssistantGuiAutoGenerate(timeoutMs = 25000): Promise<{ ok: boole
       timeoutMs,
     );
     window.addEventListener('wme:assistant-auto-generate-gui-done', onDone as EventListener);
-    window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui'));
+    window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui', { detail: { onlyMissing } }));
   });
 }
 
@@ -358,6 +497,7 @@ function flushGuiForGeneration(timeoutMs = 8000): Promise<{ ok: boolean; error?:
  *  - JSON Schema             – regular vs smart-data mode
  *  - Agent                   – spoken languages, advanced config & personalization
  *  - Qiskit                  – backend type and shot count
+ *  - Forecaster              – window, horizon, season and transforms
  *  - Execution callbacks     – one per generator to trigger code generation
  */
 /** Describes one diagram row in the Web App pre-generation checklist. */
@@ -372,6 +512,8 @@ export interface WebAppChecklistDiagramInfo {
   hasContent: boolean;
   /** Whether this diagram is required for generation. */
   required: boolean;
+  /** What an empty required diagram means for the generation. */
+  emptyHint?: string;
   /** Name of the referenced parent diagram, if any (e.g. ClassDiagram referenced by a GUI diagram). */
   referencedFrom?: string | null;
 }
@@ -381,8 +523,16 @@ export interface WebAppChecklistInfo {
   classDiagram: WebAppChecklistDiagramInfo;
   guiDiagram: WebAppChecklistDiagramInfo;
   agentDiagram: WebAppChecklistDiagramInfo;
-  /** True when all required diagrams exist (generation can proceed). */
+  /** True when the app has screens, or they can be created from the classes. */
   canGenerate: boolean;
+  /** The GUI is empty: generating creates its screens from the classes first. */
+  createsScreens: boolean;
+  /** Neither screens nor classes: the user has to add classes first. */
+  needsClasses: boolean;
+  /** Names of the classes whose records no page shows, when the GUI has pages. */
+  classesWithoutPages: string[];
+  /** Whether another class has a page, so that adding the missing ones is the default. */
+  expectsPages: boolean;
   /** Distinct profiles that have at least one page variant (empty ⇒ none). */
   variantProfiles: VersionProfile[];
   /** Convenience flag: variantProfiles.length > 0. */
@@ -450,6 +600,8 @@ export interface GeneratorConfigState {
   djangoProjectName: string;
   djangoAppName: string;
   useDocker: boolean;
+  /** The app is being deployed on this computer. */
+  isDeploying: boolean;
 
   // ── Spring ───────────────────────────────────────────────────────────────
   springProjectName: string;
@@ -472,14 +624,6 @@ export interface GeneratorConfigState {
   jsonSchemaMode: JSONSchemaConfig['mode'];
 
   // ── Agent ────────────────────────────────────────────────────────────────
-  /** Source language for the agent (e.g. 'english'). 'none' = not set. */
-  sourceLanguage: string;
-  /** Language currently picked in the dropdown but not yet added. */
-  pendingAgentLanguage: string;
-  /** Languages the agent will be translated to. */
-  selectedAgentLanguages: string[];
-  /** Whether at least one saved agent configuration preset exists. */
-  hasSavedAgentConfiguration: boolean;
   /** Advanced mode selector (visible only when SHOW_FULL_AGENT_CONFIGURATION). */
   agentMode: 'original' | 'configuration' | 'personalization';
   /** Stored agent configuration presets. */
@@ -496,8 +640,12 @@ export interface GeneratorConfigState {
   agentGenerationMode: AgentGenerationMode;
 
   // ── Qiskit ───────────────────────────────────────────────────────────────
+  qiskitProvider: QiskitProvider;
   qiskitBackend: QiskitConfig['backend'];
   qiskitShots: number;
+
+  // ── Forecaster ───────────────────────────────────────────────────────────
+  forecasterConfig: ForecasterConfig;
 
   // ── Field change handlers ────────────────────────────────────────────────
   onDjangoProjectNameChange: (v: string) => void;
@@ -512,11 +660,11 @@ export interface GeneratorConfigState {
   onSupabaseUserRootChange: (v: string) => void;
   onSqlAlchemyDbmsChange: (v: SQLAlchemyConfig['dbms']) => void;
   onJsonSchemaModeChange: (v: JSONSchemaConfig['mode']) => void;
-  onSourceLanguageChange: (v: string) => void;
-  onPendingAgentLanguageChange: (v: string) => void;
-  onSelectedAgentLanguagesChange: (v: string[]) => void;
+  onQiskitProviderChange: (v: QiskitProvider) => void;
   onQiskitBackendChange: (v: QiskitConfig['backend']) => void;
   onQiskitShotsChange: (v: number) => void;
+  /** Merge a partial update into the forecaster settings. */
+  onForecasterConfigChange: (v: Partial<ForecasterConfig>) => void;
   onAgentModeChange: (v: 'original' | 'configuration' | 'personalization') => void;
   onStoredAgentConfigToggle: (id: string) => void;
   onSelectedAgentVariantIdChange: (v: string) => void;
@@ -531,6 +679,9 @@ export interface GeneratorConfigState {
   webAppSelectedProfileId: string;
   onWebAppVersionModeChange: (v: WebAppVersionMode) => void;
   onWebAppSelectedProfileIdChange: (v: string) => void;
+  /** Whether to add a page for each of the checklist's `classesWithoutPages` before generating. */
+  webAppAddPages: boolean;
+  onWebAppAddPagesChange: (v: boolean) => void;
 
   // ── Execution callbacks (one per generator) ──────────────────────────────
   /** Validate inputs, call the backend, and close the dialog on success. */
@@ -543,24 +694,47 @@ export interface GeneratorConfigState {
   onJsonSchemaGenerate: () => void;
   onAgentGenerate: () => void;
   onQiskitGenerate: () => void;
+  onForecasterGenerate: () => void;
   onWebAppGenerate: () => void;
+  /** Close the checklist and open the class diagram editor. */
+  onWebAppOpenClassEditor: () => void;
 }
 
 export interface UseGeneratorExecutionReturn {
   isGenerating: boolean;
   /** Passed to WorkspaceShell → onGenerate */
-  handleGenerateRequest: (type: GeneratorType) => Promise<void>;
+  handleGenerateRequest: (type: GeneratorType, config?: Record<string, any>) => Promise<void>;
   /** Passed to WorkspaceShell → onAssistantGenerate  and UMLAgentModeling */
   handleAssistantGenerate: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
   /** Passed to WorkspaceShell → onQualityCheck */
   handleQualityCheck: () => Promise<QualityCheckResult>;
+  /** Passed to WorkspaceShell → onSemanticCheck */
+  handleSemanticCheck: () => Promise<void>;
   /** Props bag to spread onto <GeneratorConfigDialogs /> */
   configState: GeneratorConfigState;
   /** Whether the app is running against localhost */
   isLocalEnvironment: boolean;
 }
 
-export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGeneratorExecutionReturn {
+/** Counts the runs of one kind that are in progress. */
+function useRuns() {
+  const [isRunning, setIsRunning] = useState(false);
+  /** A ref, because a second click can come before React has disabled the button. */
+  const activeRuns = useRef(0);
+  const during = useCallback(async <T,>(run: () => Promise<T>): Promise<T> => {
+    activeRuns.current += 1;
+    setIsRunning(true);
+    try {
+      return await run();
+    } finally {
+      activeRuns.current -= 1;
+      setIsRunning(activeRuns.current > 0);
+    }
+  }, []);
+  return { isRunning, activeRuns, during };
+}
+
+export function useGeneratorExecution(editor: BesserEditor | undefined): UseGeneratorExecutionReturn {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -570,8 +744,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
   const generateCode = useGenerateCode();
   const deployLocally = useDeployLocally();
 
-  const { isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext } = getWorkspaceContext(
-    location.pathname,
+  const { isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext } = getWorkspaceContext(
     currentProject?.currentDiagramType,
   );
 
@@ -591,7 +764,10 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
 
   // ── Generator config state ─────────────────────────────────────────────────
 
-  const [isGenerating, setIsGenerating] = useState(false);
+  const generations = useRuns();
+  const { isRunning: isGenerating, activeRuns, during: whileGenerating } = generations;
+  /** Counted apart: a deployment takes minutes, generates nothing the user gets, and code can be generated meanwhile. */
+  const deployments = useRuns();
   const [configDialog, setConfigDialog] = useState<ConfigDialog>('none');
 
   const [djangoProjectName, setDjangoProjectName] = useState('');
@@ -606,12 +782,10 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
   const [supabaseUserRoot, setSupabaseUserRoot] = useState<string>('User');
   const [sqlAlchemyDbms, setSqlAlchemyDbms] = useState<SQLAlchemyConfig['dbms']>('sqlite');
   const [jsonSchemaMode, setJsonSchemaMode] = useState<JSONSchemaConfig['mode']>('regular');
-  const [sourceLanguage, setSourceLanguage] = useState('none');
-  const [selectedAgentLanguages, setSelectedAgentLanguages] = useState<string[]>([]);
-  const [pendingAgentLanguage, setPendingAgentLanguage] = useState('none');
+  const [qiskitProvider, setQiskitProvider] = useState<QiskitProvider>('ibm');
   const [qiskitBackend, setQiskitBackend] = useState<QiskitConfig['backend']>('aer_simulator');
   const [qiskitShots, setQiskitShots] = useState<number>(1024);
-  const [hasSavedAgentConfiguration, setHasSavedAgentConfiguration] = useState(true);
+  const [forecasterConfig, setForecasterConfig] = useState<ForecasterConfig>(DEFAULT_FORECASTER_CONFIG);
   const [agentMode, setAgentMode] = useState<'original' | 'configuration' | 'personalization'>('original');
   const [storedAgentConfigurations, setStoredAgentConfigurations] = useState<any[]>([]);
   const [storedAgentMappings, setStoredAgentMappings] = useState<any[]>([]);
@@ -622,12 +796,16 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
   // Web App version selection (only meaningful when the GUI has page variants).
   const [webAppVersionMode, setWebAppVersionMode] = useState<WebAppVersionMode>('all');
   const [webAppSelectedProfileId, setWebAppSelectedProfileId] = useState('');
+  /** The user's answer to adding pages for the classes without one; null until they give it in this project. */
+  const [webAppAddPagesAnswer, setWebAppAddPages] = useState<boolean | null>(null);
+  useEffect(() => setWebAppAddPages(null), [currentProject?.id]);
 
   // ── Web App checklist (computed from current project) ─────────────────────
   const webAppChecklist = useMemo(
     () => buildWebAppChecklist(currentProject ?? undefined),
     [currentProject],
   );
+  const webAppAddPages = Boolean(webAppChecklist?.classesWithoutPages.length) && (webAppAddPagesAnswer ?? webAppChecklist?.expectsPages ?? false);
 
   // Keep the selected profile valid: default to the first variant profile
   // whenever the current selection isn't among the available profiles.
@@ -669,7 +847,6 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
 
     try {
       const allSavedConfigurations = LocalStorageRepository.getAgentConfigurations();
-      setHasSavedAgentConfiguration(allSavedConfigurations.length > 0);
 
       if (SHOW_FULL_AGENT_CONFIGURATION) {
         const usableConfigs = allSavedConfigurations.filter((entry) =>
@@ -728,7 +905,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
   // ── Core execution ─────────────────────────────────────────────────────────
 
   const ensureGuiForAssistantWebAppGeneration = useCallback(
-    async (): Promise<GenerationResult | null> => {
+    async (onlyMissing: boolean): Promise<FailedGeneration | null> => {
       if (!currentProject) {
         return { ok: false, error: t('generation.toasts.createOrLoadProject') };
       }
@@ -743,12 +920,16 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
         navigate('/');
       }
 
-      const ready = await waitForGuiEditorReady(12000);
+      const left = () => {
+        const open = ProjectStorageRepository.getCurrentProject();
+        return open?.id !== currentProject.id || open.currentDiagramType !== 'GUINoCodeDiagram';
+      };
+      const ready = await waitForGuiEditorReady(12000, left);
       if (!ready) {
-        return { ok: false, error: t('generation.toasts.guiEditorNotReady') };
+        return { ok: false, error: t(left() ? 'editors.gui.closedBeforeScreens' : 'generation.toasts.guiEditorNotReady') };
       }
 
-      const autoGenerateResult = await triggerAssistantGuiAutoGenerate(30000);
+      const autoGenerateResult = await triggerAssistantGuiAutoGenerate(onlyMissing);
       if (!autoGenerateResult.ok) {
         return { ok: false, error: autoGenerateResult.error || t('generation.toasts.couldNotAutoGenerateGui') };
       }
@@ -759,68 +940,98 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     [currentProject, dispatch, location.pathname, navigate, t],
   );
 
-  const executeGenerator = useCallback(
+  const executeGeneratorUntracked = useCallback(
     async (
       generatorType: GeneratorType,
       config?: unknown,
-      options?: { autoGenerateGuiIfEmpty?: boolean; agentModelOverride?: UMLModel; deferDownload?: boolean },
+      options?: ExecuteGeneratorOptions,
     ): Promise<GenerationResult> => {
       // The assistant flow defers the browser download so the result renders as
       // a card with a manual Download button; the menu path auto-downloads.
-      const runGen: typeof generateCode = (editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg) =>
-        generateCode(editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg, {
+      // The model is checked here and sent without the editor: with one, `generateCode` checks it too and adds a
+      // second message to the one the check has shown.
+      const runGen: typeof generateCode = async (editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg, optsArg) => {
+        const model = overrideArg ?? editorArg?.model;
+        const refused = editorArg && model ? await checkModel(editorArg, titleArg, overrideArg) : null;
+        return refused ?? generateCode(null, typeArg, titleArg, cfgArg, refArg, model, {
+          ...optsArg,
+          describeError: describeServerError,
           autoDownload: !options?.deferDownload,
         });
+      };
       if (!currentProject) {
-        toast.error(t('generation.toasts.createOrLoadProject'));
-        return { ok: false, error: 'Create or load a project before generating code.' };
+        reportError(t('generation.toasts.createOrLoadProject'));
+        return { ok: false, error: 'Create or load a project before generating code.', reason: 'no_project' };
       }
 
       try {
-        setIsGenerating(true);
-
         if (generatorType === 'web_app') {
-          // Redux state is kept in sync with localStorage via useStorageSync,
-          // so currentProject already has the latest GUI model data.
-          let guiModel = getActiveDiagram(currentProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
+          // Read from storage: the canvas was flushed there just before, and `currentProject` is still the
+          // project of the last render. Creating screens on a stale "empty" would replace new content.
+          const storedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+          let guiModel = getActiveDiagram(storedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
+
+          const guiIsEmpty = isGuiModelEmpty(guiModel);
+          if (guiIsEmpty ? options?.autoGenerateGuiIfEmpty : options?.addMissingPages) {
+            const autoGenerateError = await ensureGuiForAssistantWebAppGeneration(!guiIsEmpty);
+            if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+            if (autoGenerateError) {
+              const { error } = autoGenerateError;
+              // The page editor lists the errors of an invalid class diagram in a dialog of its own.
+              if (error !== t('editors.gui.qualityCheckFailed')) {
+                const saysItAll = error === t('errors.network.unreachable') || error === t('editors.gui.closedBeforeScreens');
+                reportError(saysItAll
+                  ? error
+                  : createElement(FailureMessage, { message: t('generation.toasts.couldNotAutoGenerateGui'), details: error }));
+              }
+              return { ...autoGenerateError, reason: 'auto_gui' };
+            }
+            // After auto-generation, read from storage as a safety net
+            // (the async Redux sync may not have propagated yet)
+            const refreshedProject =
+              ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+            guiModel = getActiveDiagram(refreshedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
+          }
 
           if (isGuiModelEmpty(guiModel)) {
-            if (options?.autoGenerateGuiIfEmpty) {
-              const autoGenerateError = await ensureGuiForAssistantWebAppGeneration();
-              if (!mountedRef.current) return { ok: false, error: 'Component unmounted' };
-              if (autoGenerateError) {
-                toast.error(autoGenerateError.error);
-                return autoGenerateError;
-              }
-              // After auto-generation, read from storage as a safety net
-              // (the async Redux sync may not have propagated yet)
-              const refreshedProject =
-                ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
-              guiModel = getActiveDiagram(refreshedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
-            }
-
-            if (isGuiModelEmpty(guiModel)) {
-              toast.error(t('generation.toasts.guiDiagramEmpty'));
-              return { ok: false, error: 'Cannot generate web application: GUI diagram is empty.' };
-            }
+            reportError(t('generation.toasts.guiDiagramEmpty'));
+            return { ok: false, error: 'Cannot generate web application: GUI diagram is empty.', reason: 'gui_empty' };
           }
 
-          const webAppResult = await runGen(null, 'web_app', activeDiagramTitle, config as any);
-          if (!mountedRef.current) return { ok: false, error: 'Component unmounted' };
-          if (webAppResult.ok) {
-            getPostHog()?.capture('generator_used', {
-              generator_type: 'web_app',
-              diagram_type: currentProject.currentDiagramType,
-              ...getModelMetrics(currentProject),
+          // The versions to generate hold whole GUIs, so they are made of the one that has its new pages.
+          const webAppConfig = typeof config === 'function' ? config(guiModel) : config;
+          let webAppResult = await runGen(null, 'web_app', activeDiagramTitle, webAppConfig as any);
+          if (!webAppResult.ok && webAppResult.reason === 'read_aloud_audio_unavailable') {
+            // The audio of the read-aloud texts is made while generating and could not be
+            // (no text-to-speech key, or too much text on a page): let the user decide.
+            const withoutAudio = await globalConfirm({
+              title: t('generation.readAloudAudio.title'),
+              description: t('generation.readAloudAudio.description', { reason: webAppResult.error }),
+              confirmLabel: t('generation.readAloudAudio.confirm'),
             });
+            if (!withoutAudio) {
+              return { ok: false, error: webAppResult.error, reason: 'read_aloud_audio_declined', cause: webAppResult.cause };
+            }
+            webAppResult = await runGen(null, 'web_app', activeDiagramTitle, { ...(webAppConfig as object | undefined), readAloudAudio: false } as any);
           }
+          if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
           return webAppResult;
         }
 
         if (generatorType === 'qiskit') {
           if (!isQuantumContext) {
-            toast.error(t('generation.toasts.openQuantumEditor'));
-            return { ok: false, error: 'Open the Quantum editor before generating Qiskit code.' };
+            reportError(t('generation.toasts.openQuantumEditor'));
+            return { ok: false, error: 'Open the Quantum editor before generating Qiskit code.', reason: 'wrong_context' };
+          }
+
+          // An empty diagram is not sent, so the backend would only say that the diagram is missing.
+          const circuit = getActiveDiagram(
+            ProjectStorageRepository.loadProject(currentProject.id) || currentProject,
+            'QuantumCircuitDiagram',
+          );
+          if (!circuit || !diagramHasContent(circuit)) {
+            reportError(t('generation.toasts.circuitEmpty'));
+            return { ok: false, error: 'The circuit is empty. Add a gate, then generate again.', reason: 'circuit_empty' };
           }
 
           const qiskitResult = await runGen(
@@ -829,32 +1040,33 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
             activeDiagramTitle,
             (config as QiskitConfig) ?? { backend: 'aer_simulator', shots: 1024 },
           );
-          if (!mountedRef.current) return { ok: false, error: 'Component unmounted' };
-          if (qiskitResult.ok) {
-            getPostHog()?.capture('generator_used', {
-              generator_type: 'qiskit',
-              diagram_type: currentProject.currentDiagramType,
-              ...getModelMetrics(currentProject),
-            });
-          }
+          if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
           return qiskitResult;
         }
 
-        if (generatorType === 'pytorch' || generatorType === 'tensorflow') {
+        if (generatorType === 'pytorch' || generatorType === 'tensorflow' || generatorType === 'forecaster') {
           if (!isNNContext) {
-            toast.error(t('generation.toasts.openNnEditor'));
-            return { ok: false, error: 'Open the NN Diagram editor before generating neural network code.' };
+            reportError(t('generation.toasts.openNnEditor'));
+            return {
+              ok: false,
+              error: 'Open the NN Diagram editor before generating neural network code.',
+              reason: 'wrong_context',
+            };
           }
-          const nnResult = await runGen(editor, generatorType, activeDiagramTitle, config as any);
-          if (!mountedRef.current) return { ok: false, error: 'Component unmounted' };
-          if (nnResult.ok) {
-            getPostHog()?.capture('generator_used', {
-              generator_type: generatorType,
-              diagram_type: currentProject.currentDiagramType,
-              ...getModelMetrics(currentProject),
-            });
-          }
+          const nnResult = await runGen(null, generatorType, activeDiagramTitle, config as any);
+          if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
           return nnResult;
+        }
+
+        if (generatorType === 'bpmn') {
+          if (!isBpmnContext) {
+            reportError(t('generation.toasts.openBpmnEditor'));
+            return { ok: false, error: 'Open a BPMN diagram before exporting BPMN 2.0 XML.', reason: 'wrong_context' };
+          }
+          // Generated by the backend BPMNGenerator, like every other generator.
+          const bpmnResult = await runGen(editor ?? null, 'bpmn', activeDiagramTitle, config as any);
+          if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+          return bpmnResult;
         }
 
         // Agentic flow: a class-diagram generator was requested while a
@@ -862,16 +1074,18 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
         // is irrelevant to the request — the assistant knows the project has a
         // class diagram — so generate from the STORED class diagram instead of
         // bouncing the user with "Switch to a UML diagram".
+        // The class-diagram generators of the Generate menu (`CLASS_GENERATORS` in generator-menu-config.ts),
+        // but the web app, which reads the whole project, plus `rest_api` and `rdf`, which are not in the menu
+        // but which the modeling agent requests (`GENERATOR_PREREQUISITES` in its generation_signals.py).
         const CLASS_MODEL_GENERATORS = [
-          'django', 'backend', 'sql', 'sqlalchemy', 'python', 'java',
-          'pydantic', 'jsonschema', 'smartdata', 'rest_api', 'rdf', 'supabase',
+          'django', 'spring', 'backend', 'sql', 'supabase', 'sqlalchemy', 'python', 'java',
+          'test_case', 'pydantic', 'jsonschema', 'smartdata', 'rest_api', 'rdf', 'alloy',
         ];
         if ((isQuantumContext || isGuiContext || !editor)
             && CLASS_MODEL_GENERATORS.includes(generatorType)) {
           const storedClassDiagram = getActiveDiagram(currentProject, 'ClassDiagram');
           const storedModel = storedClassDiagram?.model as UMLModel | undefined;
-          const hasElements =
-            !!storedModel && Object.keys((storedModel as any).elements ?? {}).length > 0;
+          const hasElements = !!storedModel && Array.isArray((storedModel as any).nodes) && (storedModel as any).nodes.length > 0;
           if (hasElements) {
             // Smart Data Models is the jsonschema generator in smart_data mode
             // (the backend has no 'smartdata' generator), as in the switch below.
@@ -883,28 +1097,22 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
               isSmartData ? { mode: 'smart_data' } : (config as any),
               undefined,
               storedModel,
+              // The trace names the stored diagram the model was read from, not the open tab's.
+              { traceDiagramId: storedClassDiagram?.id },
             );
-            if (!mountedRef.current) return { ok: false, error: 'Component unmounted' };
-            if (overrideResult.ok) {
-              getPostHog()?.capture('generator_used', {
-                generator_type: generatorType,
-                diagram_type: 'ClassDiagram',
-                from_stored_model: true,
-                ...getModelMetrics(currentProject),
-              });
-            }
-            return overrideResult;
+            if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+            return overrideResult.ok ? { ...overrideResult, fromStoredModel: true } : overrideResult;
           }
         }
 
         if (isQuantumContext || isGuiContext) {
-          toast.error(t('generation.toasts.switchToUmlDiagram'));
-          return { ok: false, error: 'Switch to a UML diagram to use this generator.' };
+          reportError(t('generation.toasts.switchToUmlDiagram'));
+          return { ok: false, error: 'Switch to a UML diagram to use this generator.', reason: 'wrong_context' };
         }
 
         if (!editor) {
-          toast.error(t('generation.toasts.noUmlEditor'));
-          return { ok: false, error: 'No UML editor instance available. Open a UML diagram first.' };
+          reportError(t('generation.toasts.noUmlEditor'));
+          return { ok: false, error: 'No UML editor instance available. Open a UML diagram first.', reason: 'no_editor' };
         }
 
         let result: GenerationResult = { ok: false, error: 'Generation was not executed.' };
@@ -916,7 +1124,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
             result = await runGen(editor, 'django', activeDiagramTitle, config as DjangoConfig);
             break;
           case 'spring':
-            result = await generateCode(editor, 'spring', activeDiagramTitle, config as SpringConfig);
+            result = await runGen(editor, 'spring', activeDiagramTitle, config as SpringConfig);
             break;
           case 'sql':
             result = await runGen(editor, 'sql', activeDiagramTitle, config as SQLConfig);
@@ -945,8 +1153,12 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
             break;
           case 'jsonobject': {
             if (!isObjectContext && !isUserContext) {
-              toast.error(t('generation.toasts.switchToObjectOrUserDiagram'));
-              return { ok: false, error: 'Switch to an Object Diagram or User Diagram to use the JSON Object generator.' };
+              reportError(t('generation.toasts.switchToObjectOrUserDiagram'));
+              return {
+                ok: false,
+                error: 'Switch to an Object Diagram or User Diagram to use the JSON Object generator.',
+                reason: 'wrong_context',
+              };
             }
             // Object diagrams need their referenced ClassDiagram so the backend can build
             // the domain model. User diagrams use a preset reference domain server-side
@@ -965,31 +1177,34 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
             result = await runGen(editor, generatorType, activeDiagramTitle, config as any);
         }
 
-        if (!mountedRef.current) return { ok: false, error: 'Component unmounted' };
-
-        if (result.ok) {
-          getPostHog()?.capture('generator_used', {
-            generator_type: generatorType,
-            diagram_type: currentProject.currentDiagramType,
-            ...getModelMetrics(currentProject),
-          });
-        }
+        if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
 
         return result;
       } catch (error) {
-        const errorMessage = t('generation.toasts.generationFailed', {
-          error: error instanceof Error ? error.message : t('generation.toasts.unknownError'),
-        });
-        toast.error(errorMessage);
-        return { ok: false, error: errorMessage };
-      } finally {
-        setIsGenerating(false);
+        const details = error instanceof Error ? error.message : String(error);
+        reportError(createElement(FailureMessage, { message: t('generation.toasts.generationFailed'), details }), { error });
+        return { ok: false, error: details, reason: 'exception', cause: error };
       }
     },
     [
       currentProject, editor, generateCode, activeDiagram, activeDiagramTitle,
-      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, ensureGuiForAssistantWebAppGeneration, t,
+      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext, ensureGuiForAssistantWebAppGeneration, t,
     ],
+  );
+
+  /** Runs a generator and reports its outcome once: generator_used or generator_failed. */
+  const executeGenerator = useCallback(
+    async (generatorType: GeneratorType, config?: unknown, options?: ExecuteGeneratorOptions): Promise<GenerationResult> => {
+      const startedAt = performance.now();
+      const result = await whileGenerating(() => executeGeneratorUntracked(generatorType, config, options));
+      trackGeneration(generatorType, result, {
+        project: currentProject,
+        source: options?.deferDownload ? 'assistant' : 'menu',
+        durationMs: elapsedMs(startedAt),
+      });
+      return result;
+    },
+    [currentProject, executeGeneratorUntracked, whileGenerating],
   );
 
   // ── Public handlers ────────────────────────────────────────────────────────
@@ -997,7 +1212,8 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
   const handleGenerateRequest = useCallback(
     async (generatorType: GeneratorType, menuConfig?: Record<string, any>) => {
       if (!currentProject) {
-        toast.error(t('generation.toasts.createOrLoadProject'));
+        reportError(t('generation.toasts.createOrLoadProject'));
+        track('generator_failed', { generator_type: generatorType, source: 'menu', reason: 'no_project' });
         return;
       }
       const requiredDialog = getConfigDialogForGenerator(generatorType);
@@ -1005,6 +1221,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
         setConfigDialog(requiredDialog);
         return;
       }
+      if (activeRuns.current > 0) return;
       await executeGenerator(generatorType, menuConfig);
     },
     [currentProject, executeGenerator, t],
@@ -1022,50 +1239,101 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
   );
 
   const handleQualityCheck = useCallback(async (): Promise<QualityCheckResult> => {
+    const diagramType = currentProject?.currentDiagramType;
     if (!currentProject) {
-      toast.error(t('generation.toasts.createOrLoadProjectValidate'));
+      reportError(t('generation.toasts.createOrLoadProjectValidate'));
+      track('quality_check_failed', { reason: 'no_project' });
       return { executed: false, passed: false };
     }
 
     if (isQuantumContext || isGuiContext || currentProject.currentDiagramType === 'QuantumCircuitDiagram') {
-      toast.error(t('generation.toasts.comingSoon'));
+      toast.info(t('generation.toasts.qualityCheckUnavailable', 'Quality check is not available for this editor yet.'));
+      track('quality_check_failed', { diagram_type: diagramType, reason: 'not_supported' });
       return { executed: false, passed: false };
     }
+
+    /** Reports a finished check: a request that failed, or a result with its counts. */
+    const checked = (result: ValidateDiagramResult): QualityCheckResult => {
+      const passed = didValidationPass(result);
+      if (result.failure !== undefined) {
+        track('quality_check_failed', { diagram_type: diagramType, reason: 'exception', ...errorProperties(result.failure) });
+      } else if (result.empty) {
+        track('quality_check_failed', { diagram_type: diagramType, reason: 'empty_diagram' });
+      } else {
+        track('quality_check_run', {
+          diagram_type: diagramType,
+          passed,
+          error_count: (result.errors?.length ?? 0) + (result.invalid_constraints?.length ?? 0),
+          warning_count: result.warnings?.length ?? 0,
+        });
+      }
+      return { executed: true, passed };
+    };
 
     try {
       if (activeDiagram?.model && !isUMLModel(activeDiagram.model)) {
-        const result = await validateDiagram(null, activeDiagramTitle, activeDiagram.model);
-        return { executed: true, passed: didValidationPass(result) };
+        return checked(await validateDiagram(null, activeDiagramTitle, activeDiagram.model));
       }
 
       if (editor) {
-        const result = await validateDiagram(editor, activeDiagramTitle);
-        return { executed: true, passed: didValidationPass(result) };
+        return checked(await validateDiagram(editor, activeDiagramTitle));
       }
 
-      toast.error(t('generation.toasts.noDiagramToValidate'));
+      reportError(t('generation.toasts.noDiagramToValidate'));
+      track('quality_check_failed', { diagram_type: diagramType, reason: 'no_diagram' });
       return { executed: false, passed: false };
     } catch (error) {
-      toast.error(t('generation.toasts.qualityCheckFailed', {
+      reportError(t('generation.toasts.qualityCheckFailed', {
         error: error instanceof Error ? error.message : t('generation.toasts.unknownError'),
-      }));
+      }), { error });
+      track('quality_check_failed', { diagram_type: diagramType, reason: 'exception', ...errorProperties(error) });
       return { executed: true, passed: false };
     }
   }, [currentProject, editor, isQuantumContext, isGuiContext, activeDiagram, activeDiagramTitle, t]);
+
+  const handleSemanticCheck = useCallback(async (): Promise<void> => {
+    if (isSemanticSearchRunning()) {
+      toast.info(t('validation.semantic.alreadyRunning'));
+      return;
+    }
+    if (!currentProject) {
+      reportError(t('generation.toasts.createOrLoadProjectValidate'));
+      return;
+    }
+    const model = editor?.model ?? activeDiagram?.model;
+    if (currentProject.currentDiagramType !== 'ClassDiagram' || !isUMLModel(model)) {
+      reportError(t('generation.toasts.noDiagramToValidate'));
+      return;
+    }
+
+    const toastId = toast.loading(t('validation.semantic.searching'));
+    try {
+      const result = await checkSemanticConsistency(activeDiagramTitle, model, (event) => {
+        toast.update(toastId, { render: event.message });
+      });
+      toast.dismiss(toastId);
+      showSemanticSearchResult(result);
+    } catch (error) {
+      reportError(semanticSearchErrorMessage(error), { error, updateToast: toastId, isLoading: false, autoClose: 5000 });
+    }
+  }, [currentProject, editor, activeDiagram, activeDiagramTitle, t]);
 
   // ── Config-dialog handlers ─────────────────────────────────────────────────
 
   const handleDjangoGenerate = useCallback(async () => {
     if (!djangoProjectName || !djangoAppName) {
-      toast.error(t('generation.toasts.namesRequired'));
+      reportError(t('generation.toasts.namesRequired'));
+      trackInvalidGeneratorInput('django');
       return;
     }
     if (djangoProjectName === djangoAppName) {
-      toast.error(t('generation.toasts.namesMustDiffer'));
+      reportError(t('generation.toasts.namesMustDiffer'));
+      trackInvalidGeneratorInput('django');
       return;
     }
     if (!validateDjangoName(djangoProjectName) || !validateDjangoName(djangoAppName)) {
-      toast.error(t('generation.toasts.namesInvalid'));
+      reportError(t('generation.toasts.namesInvalid'));
+      trackInvalidGeneratorInput('django');
       return;
     }
     await executeGenerator('django', {
@@ -1078,19 +1346,23 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
 
   const handleDjangoDeploy = useCallback(async () => {
     if (!editor || !currentProject) {
-      toast.error(t('generation.toasts.openUmlBeforeDeploy'));
+      reportError(t('generation.toasts.openUmlBeforeDeploy'));
+      track('local_deploy_blocked', { generator_type: 'django', reason: 'no_diagram' });
       return;
     }
     if (!djangoProjectName || !djangoAppName) {
-      toast.error(t('generation.toasts.namesRequired'));
+      reportError(t('generation.toasts.namesRequired'));
+      track('local_deploy_blocked', { generator_type: 'django', reason: 'invalid_input' });
       return;
     }
     if (djangoProjectName === djangoAppName) {
-      toast.error(t('generation.toasts.namesMustDiffer'));
+      reportError(t('generation.toasts.namesMustDiffer'));
+      track('local_deploy_blocked', { generator_type: 'django', reason: 'invalid_input' });
       return;
     }
     if (!validateDjangoName(djangoProjectName) || !validateDjangoName(djangoAppName)) {
-      toast.error(t('generation.toasts.namesInvalid'));
+      reportError(t('generation.toasts.namesInvalid'));
+      track('local_deploy_blocked', { generator_type: 'django', reason: 'invalid_input' });
       return;
     }
     await deployLocally(editor, 'django', activeDiagramTitle, {
@@ -1105,19 +1377,23 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     // source directory path, so invalid identifiers here produce a project that
     // does not compile. Guard with the same validators the dialog shows inline.
     if (!springProjectName || !springAppName || !springPackageName) {
-      toast.error(t('generation.toasts.springFieldsRequired'));
+      reportError(t('generation.toasts.springFieldsRequired'));
+      trackInvalidGeneratorInput('spring');
       return;
     }
     if (validateProjectName(springProjectName)) {
-      toast.error(t('generation.toasts.namesInvalid'));
+      reportError(t('generation.toasts.namesInvalid'));
+      trackInvalidGeneratorInput('spring');
       return;
     }
     if (validateJavaClassName(springAppName)) {
-      toast.error(t('generation.toasts.springAppNameInvalid'));
+      reportError(t('generation.toasts.springAppNameInvalid'));
+      trackInvalidGeneratorInput('spring');
       return;
     }
     if (validateJavaPackageName(springPackageName)) {
-      toast.error(t('generation.toasts.springPackageNameInvalid'));
+      reportError(t('generation.toasts.springPackageNameInvalid'));
+      trackInvalidGeneratorInput('spring');
       return;
     }
     await executeGenerator('spring', {
@@ -1191,9 +1467,16 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     const resolvedOpenAiModel =
       agentConfig.agentLlmModel === 'other' ? agentConfig.agentCustomLlmModel.trim() : agentConfig.agentLlmModel;
     const defaultLlmNameFromDiagram =
-      diagramConfig && typeof diagramConfig.default_llm_name === 'string' && diagramConfig.default_llm_name
-        ? diagramConfig.default_llm_name
+      diagramConfig && typeof diagramConfig.default_llm_name === 'string' && diagramConfig.default_llm_name.trim()
+        ? diagramConfig.default_llm_name.trim()
         : undefined;
+    // The Runtime tab can drive the LLM either via a named definition
+    // (`llm: { name }` + top-level `default_llm_name`, the multi-LLM path) or
+    // the legacy inline `llm: { provider, model }`. Resolve the named shape —
+    // falling back to `default_llm_name` when only that is set — and forward
+    // it verbatim so standalone agent generation emits the same wire-shape the
+    // BAF backend reads (parity with the personalization path).
+    const namedLlm = agentConfig.agentLlmName.trim() || defaultLlmNameFromDiagram || '';
     const resolvedAgentPlatform =
       agentConfig.agentPlatform === 'websocket' && agentConfig.agentPlatformUseStreamlit
         ? 'streamlit'
@@ -1202,8 +1485,8 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
       agentPlatform: resolvedAgentPlatform,
       intentRecognitionTechnology: agentConfig.intentRecognitionTechnology,
       ...(defaultLlmNameFromDiagram ? { default_llm_name: defaultLlmNameFromDiagram } : {}),
-      ...(agentConfig.agentLlmName
-        ? { llm: { name: agentConfig.agentLlmName } }
+      ...(namedLlm
+        ? { llm: { name: namedLlm }, default_llm_name: defaultLlmNameFromDiagram ?? namedLlm }
         : agentConfig.agentLlmProvider
           ? {
               llm: {
@@ -1218,17 +1501,22 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
       ...systemConfig,
     };
 
-    if (selectedAgentLanguages.length > 0) {
-      baseConfig = {
-        ...baseConfig,
-        languages: { source: sourceLanguage, target: selectedAgentLanguages },
-      };
-    }
 
     let finalConfig: AgentConfig = baseConfig;
     let agentModelOverride: UMLModel | undefined;
 
-    if (agentGenerationMode === 'personalization') {
+    const profileModels = mergeProfileModels(
+      LocalStorageRepository.getUserProfiles()
+        .map((profile) => ({ ...profile, model: asV4(profile.model) }))
+        .filter((profile) => isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram)
+        .map((profile) => ({ id: profile.id, model: profile.model as UMLModel })),
+      (currentProject?.diagrams?.UserDiagram ?? [])
+        .filter((diagram) => isUMLModel(diagram.model) && diagram.model.type === UMLDiagramType.UserDiagram)
+        .map((diagram) => ({ id: diagram.id, model: diagram.model as UMLModel })),
+    );
+    const useProfileRules = usesProfileAuthoredPersonalization(profileModels);
+
+    if (agentGenerationMode === 'personalization' && !useProfileRules && LocalStorageRepository.getAgentProfileConfigurationMappings().length > 0) {
       const localProfiles = LocalStorageRepository.getUserProfiles();
       const projectProfiles = (currentProject?.diagrams?.UserDiagram ?? [])
         .filter((diagram) => isUMLModel(diagram.model) && diagram.model.type === UMLDiagramType.UserDiagram)
@@ -1236,8 +1524,9 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
 
       const profileByName = new Map<string, { id: string; name: string; model: Record<string, any> }>();
       for (const profile of localProfiles) {
-        if (profile.model && isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram) {
-          profileByName.set(profile.name, { id: profile.id, name: profile.name, model: profile.model });
+        const model = asV4(profile.model);
+        if (model && isUMLModel(model) && model.type === UMLDiagramType.UserDiagram) {
+          profileByName.set(profile.name, { id: profile.id, name: profile.name, model });
         }
       }
       for (const profile of projectProfiles) {
@@ -1255,7 +1544,12 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
           const config = configById.get(entry.agentConfigurationId) || null;
           const variantModel = variantByConfigurationId.get(entry.agentConfigurationId)?.model;
           const fallbackAgentModel = config?.personalizedAgentModel || config?.baseAgentModel || null;
-          const agentModel = variantModel || fallbackAgentModel;
+          const storedAgentModel = asV4(variantModel || fallbackAgentModel);
+          const liveAgentModel = activeAgentDiagram && isUMLModel(activeAgentDiagram.model)
+            ? (activeAgentDiagram.model as UMLModel) : null;
+          const agentModel = storedAgentModel && liveAgentModel
+            ? withSharedAgentComponents(storedAgentModel as UMLModel, liveAgentModel)
+            : storedAgentModel;
 
           if (!profile || !agentModel || !config) {
             return null;
@@ -1273,15 +1567,11 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
             agent_model: prepareAgentModelForBackend(agentModel as UMLModel, activeAgentDiagram ?? null) as Record<string, any>,
           };
         })
-        .filter((entry): entry is {
-          name: string;
-          configuration: Record<string, any>;
-          user_profile: Record<string, any>;
-          agent_model: Record<string, any>;
-        } => Boolean(entry));
+        .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
       if (personalizationMapping.length === 0) {
-        toast.error(t('generation.toasts.noValidPersonalizationMappings'));
+        reportError(t('generation.toasts.noValidPersonalizationMappings'));
+        trackInvalidGeneratorInput('agent');
         return;
       }
 
@@ -1290,27 +1580,72 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
         personalizationMapping,
       };
 
-      // Personalization codegen rebuilds every variant on top of the model the
-      // backend receives. Send the un-personalized base from localStorage so
-      // generation is deterministic — without this, whichever variant is
-      // active in the editor would silently become the new "base" each variant
-      // is layered onto.
-      const baseAgentDiagramId = activeAgentDiagram?.id;
-      const storedBase = baseAgentDiagramId
-        ? LocalStorageRepository.getAgentBaseModel(baseAgentDiagramId)
-        : null;
-      if (storedBase && isUMLModel(storedBase) && storedBase.type === UMLDiagramType.AgentDiagram) {
-        agentModelOverride = storedBase;
-      } else {
-        // No stored base resolved — generation falls back to the active editor
-        // model, which may be a personalized variant rather than the
-        // un-personalized base. Surface it instead of silently shipping the
-        // wrong base.
-        console.warn(
-          '[generation] Personalization mode could not resolve a stored agent base model; ' +
-            'falling back to the active diagram. Save & Apply at least once to capture the base.',
-        );
+      // Personalization codegen rebuilds every variant on top of the model the backend
+      // receives: send the un-personalized base, so whichever variant is open in the editor
+      // does not silently become the base. It carries the live agent components.
+      const resolvedModels = resolveAgentModelsForGeneration(activeAgentDiagram ?? null);
+      if (resolvedModels) agentModelOverride = resolvedModels.base;
+    }
+    else if (agentGenerationMode === 'personalization') {
+      // Personalization is now authored directly on each UserDiagram profile:
+      // the per-element specs (profile-level + attribute-level) live on the
+      // model, and `aggregateProfilePersonalization` collapses them into the
+      // flat `configuration` the backend expects. There is no longer a separate
+      // stored agent-config, profile→config mapping, or per-config variant — a
+      // profile IS its configuration.
+      // A UserDiagram tab may hold several `User` elements; each is its own
+      // profile (a User plus its reachable subgraph — "Users are walls"). Gather
+      // every UserDiagram model and split it into per-profile sub-models.
+      const userModels = profileModels;
+
+      // The un-personalized base is the same for every profile; the backend layers each
+      // profile's configuration on top of it. Each personalized profile ships its stored
+      // variant (the output of the Personalize button). The version open in the editor is
+      // read from the live model, and every model gets the live agent components (an LLM
+      // added after personalizing would otherwise be missing from the variants).
+      const resolvedModels = resolveAgentModelsForGeneration(activeAgentDiagram ?? null);
+      if (!resolvedModels) {
+        reportError(t('generation.toasts.noValidPersonalizationMappings'));
+        trackInvalidGeneratorInput('agent');
+        return;
       }
+      const resolvedBase = resolvedModels.base;
+      agentModelOverride = resolvedBase;
+      const variantModelByProfileName = resolvedModels.variantModelByProfileName;
+
+      const personalizationMapping = uniquifyNames(
+        userModels.flatMap((model) =>
+          splitUserDiagramIntoProfiles(model).map((profile) => {
+            // Fuse the `single`-cardinality granular chips (age+nationality →
+            // one Personal_Information) so the shipped user_profile matches the
+            // metamodel. Then re-insert hidden grouping containers (Competence,
+            // Accessibility) so the backend receives the expected nesting depth
+            // (User→Competence→Language rather than the flat User→Language).
+            const merged = reinjectHiddenContainers(mergeSingletonBoxes(profile.model));
+            // Use the stored personalized model for this profile (output of
+            // the Personalize button). Fall back to the base when not yet personalized.
+            const storedVariantModel = variantModelByProfileName.get(profile.name);
+            return {
+              name: profile.name,
+              configuration: aggregateProfilePersonalization(merged)
+                .configuration as Record<string, any>,
+              user_profile: structuredClone(merged) as Record<string, any>,
+              agent_model: prepareAgentModelForBackend(storedVariantModel ?? resolvedBase, activeAgentDiagram ?? null) as Record<string, any>,
+            };
+          }),
+        ),
+      );
+
+      if (personalizationMapping.length === 0) {
+        reportError(t('generation.toasts.noValidPersonalizationMappings'));
+        trackInvalidGeneratorInput('agent');
+        return;
+      }
+
+      finalConfig = {
+        ...baseConfig,
+        personalizationMapping,
+      };
     }
 
     const shouldSendConfig = Object.keys(finalConfig).length > 0;
@@ -1322,8 +1657,6 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     setConfigDialog('none');
   }, [
     currentProject,
-    selectedAgentLanguages,
-    sourceLanguage,
     executeGenerator,
     agentGenerationMode,
     agentVariantOptions,
@@ -1331,12 +1664,24 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
   ]);
 
   const handleQiskitGenerate = useCallback(async () => {
-    await executeGenerator('qiskit', {
+    const result = await executeGenerator('qiskit', {
+      provider: qiskitProvider,
       backend: qiskitBackend,
       shots: Math.max(1, qiskitShots || 1024),
     } as QiskitConfig);
-    setConfigDialog('none');
-  }, [qiskitBackend, qiskitShots, executeGenerator]);
+    // A failed generation keeps the dialog open, so the settings can be corrected after the error toast.
+    if (result.ok) setConfigDialog('none');
+  }, [qiskitProvider, qiskitBackend, qiskitShots, executeGenerator]);
+
+  const handleForecasterGenerate = useCallback(async () => {
+    // The backend checks the horizon against the network's last layer: on a 400 the dialog stays open.
+    const result = await executeGenerator('forecaster', forecasterConfig);
+    if (result.ok) setConfigDialog('none');
+  }, [forecasterConfig, executeGenerator]);
+
+  const handleForecasterConfigChange = useCallback((update: Partial<ForecasterConfig>) => {
+    setForecasterConfig((prev) => ({ ...prev, ...update }));
+  }, []);
 
   const handleWebAppGenerate = useCallback(async () => {
     // Flush the live GUI canvas (active page) into its snapshot and persist to
@@ -1345,29 +1690,32 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
       await flushGuiForGeneration();
     }
 
-    // Re-read the freshest project post-flush and decide whether to branch into
-    // per-version generation. When the GUI has no page variants, versions is []
-    // and we fall through to the unchanged single-app path (config undefined).
-    const freshProject = currentProject?.id
-      ? (ProjectStorageRepository.loadProject(currentProject.id) ?? currentProject)
-      : currentProject;
-    const guiModel = freshProject
-      ? (getActiveDiagram(freshProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined)
-      : undefined;
+    // When the GUI has no page variants there are no versions: the single app (config undefined).
+    const versionsOf = (guiModel: GrapesJSProjectData): { webAppVersions: WebAppVersion[] } | undefined => {
+      const versions = buildAllWebAppVersions(guiModel, webAppVersionMode, webAppSelectedProfileId || null);
+      return versions.length > 0 ? { webAppVersions: versions } : undefined;
+    };
 
-    let config: { webAppVersions?: WebAppVersion[] } | undefined;
-    if (guiModel) {
-      const versions = buildAllWebAppVersions(
-        guiModel,
-        webAppVersionMode,
-        webAppSelectedProfileId || null,
-      );
-      if (versions.length > 0) config = { webAppVersions: versions };
-    }
-
-    await executeGenerator('web_app', config);
+    // Creating the screens opens the GUI editor behind the dialog, which stays: it shows that the run goes on and
+    // keeps further clicks off the editor.
+    await executeGenerator('web_app', versionsOf, {
+      autoGenerateGuiIfEmpty: webAppChecklist?.createsScreens ?? false,
+      addMissingPages: webAppAddPages,
+    });
     setConfigDialog('none');
-  }, [executeGenerator, currentProject, webAppVersionMode, webAppSelectedProfileId]);
+  }, [executeGenerator, webAppChecklist, webAppVersionMode, webAppSelectedProfileId, webAppAddPages]);
+
+  const handleOpenClassEditor = useCallback(async () => {
+    setConfigDialog('none');
+    await dispatch(switchDiagramTypeThunk({ diagramType: 'ClassDiagram' })).unwrap();
+    if (location.pathname !== '/') navigate('/');
+  }, [dispatch, location.pathname, navigate]);
+
+  /** Starts the run a dialog's button asks for. While one is going, another click does nothing. */
+  const startRun = (context: string, run: () => Promise<void>, runs = generations): void => {
+    if (runs.activeRuns.current > 0) return;
+    runs.during(run).catch(notifyError(context));
+  };
 
   // ── Return ─────────────────────────────────────────────────────────────────
 
@@ -1383,6 +1731,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     djangoProjectName,
     djangoAppName,
     useDocker,
+    isDeploying: deployments.isRunning,
     springProjectName,
     springAppName,
     springPackageName,
@@ -1392,12 +1741,10 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     supabaseUserRoot,
     sqlAlchemyDbms,
     jsonSchemaMode,
-    sourceLanguage,
-    pendingAgentLanguage,
-    selectedAgentLanguages,
+    qiskitProvider,
     qiskitBackend,
     qiskitShots,
-    hasSavedAgentConfiguration,
+    forecasterConfig,
     agentMode,
     storedAgentConfigurations,
     storedAgentMappings,
@@ -1408,6 +1755,8 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     webAppChecklist,
     webAppVersionMode,
     webAppSelectedProfileId,
+    webAppAddPages,
+    onWebAppAddPagesChange: setWebAppAddPages,
     onWebAppVersionModeChange: setWebAppVersionMode,
     onWebAppSelectedProfileIdChange: setWebAppSelectedProfileId,
     onDjangoProjectNameChange: setDjangoProjectName,
@@ -1422,25 +1771,26 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     onSupabaseUserRootChange: setSupabaseUserRoot,
     onSqlAlchemyDbmsChange: setSqlAlchemyDbms,
     onJsonSchemaModeChange: setJsonSchemaMode,
-    onSourceLanguageChange: setSourceLanguage,
-    onPendingAgentLanguageChange: setPendingAgentLanguage,
-    onSelectedAgentLanguagesChange: setSelectedAgentLanguages,
+    onQiskitProviderChange: setQiskitProvider,
     onQiskitBackendChange: setQiskitBackend,
     onQiskitShotsChange: setQiskitShots,
+    onForecasterConfigChange: handleForecasterConfigChange,
     onAgentModeChange: setAgentMode,
     onStoredAgentConfigToggle: handleStoredAgentConfigToggle,
     onSelectedAgentVariantIdChange: setSelectedAgentVariantId,
     onAgentGenerationModeChange: setAgentGenerationMode,
-    onDjangoGenerate: () => { handleDjangoGenerate().catch(notifyError(t('generation.context.djangoGeneration'))); },
-    onDjangoDeploy: () => { handleDjangoDeploy().catch(notifyError(t('generation.context.djangoDeployment'))); },
-    onSpringGenerate: () => { handleSpringGenerate().catch(notifyError(t('generation.context.springGeneration'))); },
-    onSqlGenerate: () => { handleSqlGenerate().catch(notifyError(t('generation.context.sqlGeneration'))); },
-    onSupabaseGenerate: () => { handleSupabaseGenerate().catch(notifyError(t('generation.context.supabaseGeneration'))); },
-    onSqlAlchemyGenerate: () => { handleSqlAlchemyGenerate().catch(notifyError(t('generation.context.sqlAlchemyGeneration'))); },
-    onJsonSchemaGenerate: () => { handleJsonSchemaGenerate().catch(notifyError(t('generation.context.jsonSchemaGeneration'))); },
-    onAgentGenerate: () => { handleAgentGenerate().catch(notifyError(t('generation.context.agentGeneration'))); },
-    onQiskitGenerate: () => { handleQiskitGenerate().catch(notifyError(t('generation.context.qiskitGeneration'))); },
-    onWebAppGenerate: () => { handleWebAppGenerate().catch(notifyError(t('generation.context.webAppGeneration'))); },
+    onDjangoGenerate: () => startRun(t('generation.context.djangoGeneration'), handleDjangoGenerate),
+    onDjangoDeploy: () => startRun(t('generation.context.djangoDeployment'), handleDjangoDeploy, deployments),
+    onSpringGenerate: () => startRun(t('generation.context.springGeneration'), handleSpringGenerate),
+    onSqlGenerate: () => startRun(t('generation.context.sqlGeneration'), handleSqlGenerate),
+    onSupabaseGenerate: () => startRun(t('generation.context.supabaseGeneration'), handleSupabaseGenerate),
+    onSqlAlchemyGenerate: () => startRun(t('generation.context.sqlAlchemyGeneration'), handleSqlAlchemyGenerate),
+    onJsonSchemaGenerate: () => startRun(t('generation.context.jsonSchemaGeneration'), handleJsonSchemaGenerate),
+    onAgentGenerate: () => startRun(t('generation.context.agentGeneration'), handleAgentGenerate),
+    onQiskitGenerate: () => startRun(t('generation.context.qiskitGeneration'), handleQiskitGenerate),
+    onForecasterGenerate: () => startRun(t('generation.context.forecasterGeneration'), handleForecasterGenerate),
+    onWebAppGenerate: () => startRun(t('generation.context.webAppGeneration'), handleWebAppGenerate),
+    onWebAppOpenClassEditor: () => { handleOpenClassEditor().catch(notifyError(t('generation.webApp.openClassEditor', 'Open the class editor'))); },
   };
 
   return {
@@ -1448,6 +1798,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     handleGenerateRequest,
     handleAssistantGenerate,
     handleQualityCheck,
+    handleSemanticCheck,
     configState,
     isLocalEnvironment,
   };

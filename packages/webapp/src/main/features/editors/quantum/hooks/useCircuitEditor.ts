@@ -2,8 +2,10 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { Circuit, Gate, CircuitColumn } from '../types';
 import { GATES } from '../constants';
 import { trimCircuit } from '../utils';
-import { useUndoRedo } from './useUndoRedo';
+import { useUndoRedo } from '../../../../shared/hooks/useUndoRedo';
 import { GATE_SIZE, cellAt } from '../layout-constants';
+import { useGateResize } from './useGateResize';
+import { track } from '../../../../shared/services/analytics/events';
 
 interface UseCircuitEditorOptions {
     initialCircuit: Circuit;
@@ -201,6 +203,7 @@ export function useCircuitEditor({
             newColumns[position.col] = { gates: newGates };
             return trimCircuit({ ...prev, columns: newColumns });
         });
+        track('editor_action', { editor: 'quantum', action: 'gate_placed', gate_type: gateType });
         return true;
     }, [setCircuit]);
 
@@ -314,20 +317,7 @@ export function useCircuitEditor({
     }, [setCircuit]);
 
     // Gate resize handler
-    const handleGateResize = useCallback((col: number, row: number, newHeight: number) => {
-        setCircuit((prev) => {
-            const newColumns = [...prev.columns];
-            if (newColumns[col]) {
-                const newGates = [...newColumns[col].gates];
-                const gateItem = newGates[row];
-                if (gateItem && gateItem.canResize) {
-                    newGates[row] = { ...gateItem, height: newHeight };
-                    newColumns[col] = { gates: newGates };
-                }
-            }
-            return { ...prev, columns: newColumns };
-        });
-    }, [setCircuit]);
+    const { handleGateResize } = useGateResize({ setCircuit });
 
     return {
         circuit,

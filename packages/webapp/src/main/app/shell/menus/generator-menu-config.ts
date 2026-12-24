@@ -1,4 +1,4 @@
-import type { GeneratorMenuMode, GeneratorType } from '../workspace-types';
+import type { GeneratorMenuMode, GeneratorType } from '../../../shared/types/workspace-types';
 
 export interface GeneratorMenuAction {
   kind: 'action';
@@ -84,6 +84,19 @@ const CLASS_GENERATORS: GeneratorMenuEntry[] = [
       { kind: 'action', label: 'Smart Data Models', generator: 'smartdata' },
     ],
   },
+  {
+    kind: 'group',
+    label: 'Formal Methods',
+    labelKey: 'menu.generate.groups.formalMethods',
+    actions: [
+      {
+        kind: 'action',
+        label: 'Alloy Specification',
+        labelKey: 'menu.generate.actions.alloySpecification',
+        generator: 'alloy',
+      },
+    ],
+  },
 ];
 
 const AGENT_GENERATORS: GeneratorMenuEntry[] = [
@@ -149,6 +162,12 @@ const NN_GENERATORS: GeneratorMenuEntry[] = [
     actions: [
       { kind: 'action', label: 'Subclassing', generator: 'pytorch', config: { generation_type: 'subclassing' } },
       { kind: 'action', label: 'Sequential', generator: 'pytorch', config: { generation_type: 'sequential' } },
+      {
+        kind: 'action',
+        label: 'Time-Series Forecaster',
+        labelKey: 'menu.generate.actions.forecaster',
+        generator: 'forecaster',
+      },
     ],
   },
   {
@@ -157,6 +176,22 @@ const NN_GENERATORS: GeneratorMenuEntry[] = [
     actions: [
       { kind: 'action', label: 'Subclassing', generator: 'tensorflow', config: { generation_type: 'subclassing' } },
       { kind: 'action', label: 'Sequential', generator: 'tensorflow', config: { generation_type: 'sequential' } },
+    ],
+  },
+];
+
+const KG_GENERATORS: GeneratorMenuEntry[] = [
+  {
+    kind: 'group',
+    label: 'Convert to B-UML',
+    labelKey: 'menu.generate.groups.kgConvert',
+    actions: [
+      {
+        kind: 'action',
+        label: 'Class Diagram',
+        labelKey: 'menu.generate.actions.kgToClassDiagram',
+        generator: 'kg_to_class',
+      },
     ],
   },
 ];
@@ -175,5 +210,20 @@ export const GENERATOR_MENU_CONFIG: Record<GeneratorMenuMode, GeneratorMenuEntry
   quantum: QUANTUM_GENERATORS,
   nn: NN_GENERATORS,
   bpmn: BPMN_GENERATORS,
+  kg: KG_GENERATORS,
   none: UNAVAILABLE_GENERATORS,
 };
+
+/** The Generate menu's name of a generator: its action's, or its group's where the group offers it in several forms
+ *  (PyTorch: Subclassing, Sequential). Undefined for a generator the menu does not offer. */
+export function generatorMenuName(generator: string): Pick<GeneratorMenuAction, 'label' | 'labelKey'> | undefined {
+  for (const entries of Object.values(GENERATOR_MENU_CONFIG)) {
+    for (const entry of entries) {
+      if (entry.kind === 'action' && entry.generator === generator) return entry;
+      if (entry.kind !== 'group') continue;
+      const actions = entry.actions.filter((action) => action.generator === generator);
+      if (actions.length > 0) return actions.length > 1 ? entry : actions[0];
+    }
+  }
+  return undefined;
+}

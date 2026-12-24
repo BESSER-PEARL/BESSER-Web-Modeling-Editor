@@ -1,10 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
-import { useTranslation } from 'react-i18next';
+import { reportError } from '../../shared/services/errors/reportError';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
+  Database,
   FileSpreadsheet,
   FolderOpen,
   Github,
@@ -23,36 +25,51 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FormField } from '@/components/ui/form-field';
+import { Checkbox } from '@/components/ui/checkbox';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { BesserProject, InterfaceMode, PerspectiveSettings, SupportedDiagramType } from '../../shared/types/project';
 import { trackInterfaceChoice, trackProjectCreated } from '../../shared/services/analytics/interfaceChoice';
+import { track, trackFailure, type ProjectCreationSource } from '../../shared/services/analytics/events';
 import { FirstRunLanding } from './FirstRunLanding';
+import { reportTemplateError } from './reportTemplateError';
+import type { SoftwarePatternType } from './create-diagram-from-template-modal/software-pattern/software-pattern-types';
+import { repoSlug, saveProjectOnGithub } from './saveProjectOnGithub';
+import { clearHubGithubResume, peekHubGithubResume, stashHubGithubResume } from './hubGithubResume';
+import {
+  DEFAULT_SDMX_SOURCE,
+  SdmxSourceFields,
+  isSdmxSourceComplete,
+  requestSdmxDiagram,
+  useSdmxProviders,
+  type SdmxSourceValue,
+} from './SdmxSourceFields';
 import { PERSPECTIVES, perspectivesFromDiagramList } from '../../shared/perspectives';
 import { useProject } from '../../app/hooks/useProject';
 import { LanguageSelector } from '../../app/shell/LanguageSelector';
 import { useConfirmDialog } from '../../shared/hooks/useConfirmDialog';
 import { useFieldValidation } from '../../shared/hooks/useFieldValidation';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { importProject, importProjectFromJson } from '../../shared/services/project-import/projectImport';
+import { importProject } from '../../shared/services/project-import/projectImport';
 import { normalizeProjectName } from '../../shared/utils/projectName';
 import { validateProjectName } from '../../shared/utils/validation';
+import { csvToDomainModel } from '../../shared/api/conversion';
+import { ApiError } from '../../shared/api/api-client';
+import { readPreferredInterface, writePreferredInterface } from '../../shared/services/storage/preferencesStorage';
+import { cancelAssistantOpenOnLoad, requestAssistantOpenOnLoad } from '../../shared/services/storage/assistantStorage';
 import {
-  BACKEND_URL,
-  localStoragePreferredInterface,
-  sessionStorageContinueFromGithubIntent,
-  sessionStorageOpenAssistantOnLoad,
-} from '../../shared/constants/constant';
-import { useImportDiagramToProject } from '../import/useImportDiagram';
-import { apiClient, ApiError } from '../../shared/api/api-client';
-import { LocalStorageRepository } from '../../shared/services/storage/local-storage-repository';
-import { emitDeliveryEvent } from '../../shared/services/telemetry/pilotTelemetry';
-import { useAppDispatch } from '../../app/store/hooks';
-import { useGitHubAuth } from '../github/hooks/useGitHubAuth';
-import { useGitHubStorage, type GitHubRepository } from '../github/hooks/useGitHubStorage';
-import { writeProjectLastRun } from '../spec-driven/storage';
-import { setLastRunForProject } from '../spec-driven/state/specDrivenSlice';
+  clearContinueFromGithubIntent,
+  readContinueFromGithubIntent,
+  writeContinueFromGithubIntent,
+} from '../../shared/services/storage/githubStorage';
+import { useImportDiagramToProject } from '../import';
+import { useGitHubAuth } from '../../shared/hooks/useGitHubAuth';
+import { RepoBrowser, type RepoChoice } from '../../shared/components/github/RepoBrowser';
+import { continueFromGithubRepo } from '../../shared/services/github/continueFromGithub';
+
+const TemplateLibraryDialog = React.lazy(() =>
+  import('./TemplateLibraryDialog').then((m) => ({ default: m.TemplateLibraryDialog })),
+);
 
 /** Steps the File menu can open the hub directly at (New / Open / Import Project). */
 export type ProjectHubOpenStep = 'create' | 'open' | 'import' | 'spreadsheet' | 'github';
@@ -69,16 +86,6 @@ interface ProjectHubDialogProps {
 }
 
 type ProjectHubStep = 'welcome' | 'start' | 'create' | 'import' | 'spreadsheet' | 'open' | 'github';
-
-/** Read the per-user default interface saved via "Remember my choice". */
-const readPreferredInterface = (): InterfaceMode | null => {
-  try {
-    const v = localStorage.getItem(localStoragePreferredInterface);
-    return v === 'model' || v === 'agent' ? v : null;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * Per-link interface override read from the URL for this load only (never
@@ -104,27 +111,9 @@ const readUrlInterfaceOverride = (): InterfaceMode | null => {
   }
 };
 
-/** Deploy-link target token for the GitHub push (shared with the spec-driven push flow). */
-const GITHUB_TARGET = 'github';
-const GITHUB_DEFAULT_BRANCH = 'main';
-
-/**
- * Response of ``POST /spec-driven/import-github-run``. ``project`` is a re-importable V2
- * project export envelope (same shape as ``buml/diagrams.json``); ``has_model``
- * is false when the repo carries no BESSER model.
- */
-interface ImportGitHubRunResponse {
-  run_id: string;
-  project: unknown;
-  has_model: boolean;
-  owner: string;
-  repo: string;
-  branch: string;
-}
-
 const defaultForm = {
   name: 'New_Project',
-  description: 'Modern workspace project for UML, GUI and quantum modeling.',
+  description: '',
   owner: 'BESSER User',
 };
 
@@ -175,29 +164,32 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   const [entryStep, setEntryStep] = useState<ProjectHubStep>('start');
   const [form, setForm] = useState(defaultForm);
   const [createPerspectiveKey, setCreatePerspectiveKey] = useState<string>(DEFAULT_PERSPECTIVE_KEY);
+  // "Save it on GitHub" on the create form; takes effect only while signed in.
+  const [saveOnGithub, setSaveOnGithub] = useState(true);
   const [spreadsheetForm, setSpreadsheetForm] = useState(defaultForm);
   const [spreadsheetPerspectiveKey, setSpreadsheetPerspectiveKey] = useState<string>(DEFAULT_PERSPECTIVE_KEY);
   const [spreadsheetFiles, setSpreadsheetFiles] = useState<File[]>([]);
+  // The "From data" step reads files (CSV/XLSX) or the structure of an SDMX dataflow.
+  const [dataSource, setDataSource] = useState<'files' | 'sdmx'>('files');
+  const [sdmxSource, setSdmxSource] = useState<SdmxSourceValue>(DEFAULT_SDMX_SOURCE);
+  const sdmxProviders = useSdmxProviders(step === 'spreadsheet' && dataSource === 'sdmx');
   const [isBusy, setIsBusy] = useState(false);
+  const [openingExample, setOpeningExample] = useState<SoftwarePatternType | null>(null);
+  const [showAllExamples, setShowAllExamples] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
   const spreadsheetFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // ── "Continue from GitHub" picker state ──────────────────────────────
-  const [githubRepoFullName, setGithubRepoFullName] = useState('');
-  const [githubBranches, setGithubBranches] = useState<string[]>([]);
-  const [githubBranch, setGithubBranch] = useState('');
-  const [githubLoadingBranches, setGithubLoadingBranches] = useState(false);
   const [githubError, setGithubError] = useState<string | null>(null);
 
-  const dispatch = useAppDispatch();
-  const { isAuthenticated: isGithubAuthenticated, githubSession, login: githubLogin } = useGitHubAuth();
   const {
-    repositories: githubRepositories,
-    isLoading: githubReposLoading,
-    fetchRepositories: fetchGithubRepositories,
-    fetchBranches: fetchGithubBranches,
-  } = useGitHubStorage();
+    isAuthenticated: isGithubAuthenticated,
+    isChecking: isGithubChecking,
+    username: githubUsername,
+    githubSession,
+    login: githubLogin,
+  } = useGitHubAuth();
 
   const { currentProject, createProject, loadProject, deleteProject } = useProject();
   const importDiagramToProject = useImportDiagramToProject();
@@ -265,18 +257,42 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     }
     setForm(defaultForm);
     setCreatePerspectiveKey(DEFAULT_PERSPECTIVE_KEY);
+    setSaveOnGithub(true);
     setSpreadsheetForm(defaultForm);
     setSpreadsheetPerspectiveKey(DEFAULT_PERSPECTIVE_KEY);
     setSpreadsheetFiles([]);
-    setGithubRepoFullName('');
-    setGithubBranches([]);
-    setGithubBranch('');
-    setGithubLoadingBranches(false);
+    setDataSource('files');
+    setSdmxSource(DEFAULT_SDMX_SOURCE);
     setGithubError(null);
     createValidation.resetTouched();
     spreadsheetValidation.resetTouched();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, refreshProjects]);
+
+  // Back from a GitHub sign-in started on the landing or the create form:
+  // reopen that step with what the user had entered. Declared after the reset
+  // above so its writes win; the repo-picker intent is left to the next effect.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const resume = peekHubGithubResume();
+    if (resume?.step === 'github') {
+      return;
+    }
+    clearHubGithubResume();
+    if (resume?.step === 'welcome') {
+      setStep('welcome');
+      setEntryStep('welcome');
+    } else if (resume?.step === 'create') {
+      setForm(resume.form);
+      setPendingPreferredInterface(resume.mode);
+      setCreatePerspectiveKey(resume.perspectiveKey);
+      setSaveOnGithub(true);
+      setStep('create');
+      setEntryStep(resume.entryStep);
+    }
+  }, [open]);
 
   // Resume "Continue from GitHub" after the OAuth redirect: once the hub is
   // open AND we're authenticated, consume-and-clear the stashed intent and jump
@@ -287,40 +303,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     if (!open || !isGithubAuthenticated) {
       return;
     }
-    let hasIntent = false;
-    try {
-      hasIntent = sessionStorage.getItem(sessionStorageContinueFromGithubIntent) !== null;
-    } catch {
-      hasIntent = false;
-    }
-    if (!hasIntent) {
+    if (readContinueFromGithubIntent() === null) {
       return;
     }
-    try {
-      sessionStorage.removeItem(sessionStorageContinueFromGithubIntent);
-    } catch {
-      /* ignore */
-    }
+    clearContinueFromGithubIntent();
     setStep('github');
   }, [open, isGithubAuthenticated]);
-
-  // Lazy-load the user's repositories when the GitHub step opens. Once per
-  // visit: an empty or failed result must not re-trigger the fetch.
-  const githubReposRequestedRef = useRef(false);
-  useEffect(() => {
-    if (!open || step !== 'github') {
-      githubReposRequestedRef.current = false;
-      return;
-    }
-    if (!isGithubAuthenticated || !githubSession) {
-      return;
-    }
-    if (githubRepositories.length > 0 || githubReposLoading || githubReposRequestedRef.current) {
-      return;
-    }
-    githubReposRequestedRef.current = true;
-    void fetchGithubRepositories(githubSession);
-  }, [open, step, isGithubAuthenticated, githubSession, githubRepositories.length, githubReposLoading, fetchGithubRepositories]);
 
   // The two-step "Step n of 2" framing belongs to the first-run / new-project
   // flow (entered through the welcome chooser). A hub opened at the start screen
@@ -360,7 +348,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       return {
         title: t('project.hub.github.title', { defaultValue: 'Continue From GitHub' }),
         description: t('project.hub.github.description', {
-          defaultValue: 'Pick a repository BESSER created — its model loads and the next Spec-Driven Agent run edits its code.',
+          defaultValue: 'Pick a repository to import. A BESSER one opens with its model; for any other, BESSER reads the code and proposes a model. The project stays linked to the repository. If BESSER cannot read its data classes directly, it asks you before sending a short excerpt of the code, with secret files and keys removed, to an AI model to propose one.',
         }),
         badge: isFirstRun ? t('project.hub.stepBadge', { current: 2, total: 2 }) : null,
       };
@@ -388,25 +376,36 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     onOpenChange(nextOpen);
   };
 
+  // Close once a project is open. Not via handleDialogOpenChange: its canClose is
+  // stale (no project yet) in these async handlers, and after a GitHub sign-in the
+  // bootstrap no longer closes the hub when a project appears.
+  const closeWithProject = () => onOpenChange(false);
+
   // First-run landing: a portal was chosen. Persist the per-user default when
   // "Remember my choice" is ticked, then advance into the shared project-
   // creation form. BOTH modes create a project the same way; the only
   // difference is post-create — 'agent' opens the assistant drawer once the
   // editor loads (handleCreateProject sets the flag), 'model' stays on canvas.
   const handleChooseInterface = (mode: InterfaceMode, remember: boolean) => {
-    try {
-      if (remember) {
-        localStorage.setItem(localStoragePreferredInterface, mode);
-      } else {
-        localStorage.removeItem(localStoragePreferredInterface);
-      }
-    } catch {
-      /* storage may be unavailable (private mode / quota) — non-fatal */
-    }
+    writePreferredInterface(remember ? mode : null);
     setPendingPreferredInterface(mode);
     const firstRun = ProjectStorageRepository.getAllProjects().length === 0;
     trackInterfaceChoice(mode, firstRun ? 'first_run' : 'new_project', { remembered: remember });
     setStep('create');
+  };
+
+  // One click on an example: it opens as a new project, with nothing to fill in.
+  const handleOpenExample = async (type: SoftwarePatternType) => {
+    setOpeningExample(type);
+    try {
+      const { openTemplateAsProject } = await import('./openTemplateAsProject');
+      await openTemplateAsProject(type, loadProject);
+      closeWithProject();
+    } catch (error) {
+      reportTemplateError(error);
+    } finally {
+      setOpeningExample(null);
+    }
   };
 
   // "Back" on a hub sub-step. A step opened directly (from the File menu via
@@ -421,15 +420,79 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     setStep(entryStep === 'welcome' ? 'welcome' : 'start');
   };
 
+  // GitHub sign-in from the landing or the create form: the hub reopens on the
+  // same step after the OAuth redirect (see the resume effect above).
+  const handleConnectGithubFromLanding = () => {
+    stashHubGithubResume({ step: 'welcome' });
+    githubLogin('project_hub');
+  };
+
+  const handleConnectGithubFromCreate = () => {
+    stashHubGithubResume({
+      step: 'create',
+      entryStep: entryStep === 'start' ? 'start' : 'welcome',
+      form,
+      mode: pendingPreferredInterface,
+      perspectiveKey: createPerspectiveKey,
+    });
+    githubLogin('project_hub');
+  };
+
+  // Runs after the hub has closed: a failure leaves the project created and unlinked.
+  const saveCreatedProjectOnGithub = async (session: string, created: BesserProject) => {
+    const project = ProjectStorageRepository.loadProject(created.id) ?? created;
+    const toastId = toast.loading(t('project.hub.create.github.toasts.saving', {
+      defaultValue: 'Saving {{name}} on GitHub…',
+      name: project.name,
+    }));
+    try {
+      const link = await saveProjectOnGithub(session, project);
+      if (!link) {
+        // The user linked the project to an existing repository meanwhile.
+        toast.update(toastId, {
+          render: t('project.hub.create.github.toasts.linkedElsewhere', {
+            defaultValue: '{{name}} is linked to the repository you chose, so it was not saved to a new one.',
+            name: project.name,
+          }),
+          type: 'info',
+          isLoading: false,
+          autoClose: 5000,
+        });
+        return;
+      }
+      toast.update(toastId, {
+        render: t('project.hub.create.github.toasts.saved', {
+          defaultValue: 'Saved on GitHub as {{repo}}.',
+          repo: `${link.owner}/${link.repo}`,
+        }),
+        type: 'success',
+        isLoading: false,
+        autoClose: 5000,
+      });
+      track('project_saved_on_github', {});
+    } catch (error) {
+      trackFailure('project_save_on_github_failed', error, {});
+      reportError(
+        t('project.hub.create.github.toasts.failed', {
+          defaultValue: 'Your project was created, but saving it on GitHub failed: {{error}}',
+          error: error instanceof Error ? error.message : t('project.hub.unknownError'),
+        }),
+        { updateToast: toastId, isLoading: false, autoClose: 8000, error },
+      );
+    }
+  };
+
   const handleCreateProject = async () => {
     const errors = createValidation.touchAll();
     if (Object.keys(errors).length > 0) {
+      track('project_creation_failed', { via: 'form', reason: 'invalid_input' });
       return;
     }
 
     const name = normalizeProjectName(form.name);
     const description = form.description.trim();
     const owner = form.owner.trim();
+    const githubTarget = saveOnGithub && isGithubAuthenticated ? githubSession : null;
 
     try {
       setIsBusy(true);
@@ -438,15 +501,11 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       // effect — if we set the flag AFTER the await, that effect has already run
       // and missed it (the race that left the agentic drawer closed on create).
       if (pendingPreferredInterface === 'agent') {
-        try {
-          sessionStorage.setItem(sessionStorageOpenAssistantOnLoad, '1');
-        } catch {
-          /* storage unavailable — the drawer just won't auto-open, non-fatal */
-        }
+        requestAssistantOpenOnLoad();
       }
-      await createProject(
+      const created = await createProject(
         name,
-        description || defaultForm.description,
+        description,
         owner || defaultForm.owner,
         resolvePerspectives(createPerspectiveKey),
         pendingPreferredInterface ?? undefined,
@@ -454,17 +513,17 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       );
       trackProjectCreated(pendingPreferredInterface ?? 'model', 'form');
       refreshProjects();
-      handleDialogOpenChange(false);
-      toast.success(t('project.hub.toasts.created', { name }));
+      closeWithProject();
+      toast.success(t('project.hub.toasts.created', { name }), { autoClose: 2500 });
+      if (githubTarget && created) {
+        void saveCreatedProjectOnGithub(githubTarget, created);
+      }
     } catch (error) {
       // Creation failed — disarm the flag so it can't spuriously open the drawer
       // on some later, unrelated project load.
-      try {
-        sessionStorage.removeItem(sessionStorageOpenAssistantOnLoad);
-      } catch {
-        /* non-fatal */
-      }
-      toast.error(t('project.hub.toasts.createFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }));
+      cancelAssistantOpenOnLoad();
+      trackFailure('project_creation_failed', error, { via: 'form', reason: 'exception' });
+      reportError(t('project.hub.toasts.createFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
     } finally {
       setIsBusy(false);
     }
@@ -474,10 +533,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     try {
       setIsBusy(true);
       await loadProject(projectId);
-      handleDialogOpenChange(false);
+      track('project_opened', { source: 'hub' });
+      closeWithProject();
       toast.success(t('project.hub.toasts.loaded'));
     } catch (error) {
-      toast.error(t('project.hub.toasts.loadFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }));
+      trackFailure('project_open_failed', error, { source: 'hub' });
+      reportError(t('project.hub.toasts.loadFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
     } finally {
       setIsBusy(false);
     }
@@ -497,10 +558,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     try {
       setIsBusy(true);
       await deleteProject(projectId);
+      track('project_deleted', { remaining_projects: ProjectStorageRepository.getAllProjects().length });
       refreshProjects();
       toast.success(t('project.hub.toasts.deleted', { name: projectName }));
     } catch (error) {
-      toast.error(t('project.hub.toasts.deleteFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }));
+      trackFailure('project_delete_failed', error, {});
+      reportError(t('project.hub.toasts.deleteFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
     } finally {
       setIsBusy(false);
     }
@@ -516,11 +579,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       setIsBusy(true);
       const importedProject = await importProject(file);
       await loadProject(importedProject.id);
+      trackProjectCreated(importedProject.settings?.preferredInterface ?? 'model', 'file_import');
       refreshProjects();
-      handleDialogOpenChange(false);
+      closeWithProject();
       toast.success(t('project.hub.toasts.imported', { name: importedProject.name }));
     } catch (error) {
-      toast.error(t('project.hub.toasts.importFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }));
+      trackFailure('project_creation_failed', error, { via: 'file_import', reason: 'exception' });
+      reportError(t('project.hub.toasts.importFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
     } finally {
       setIsBusy(false);
       event.target.value = '';
@@ -537,18 +602,21 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     }
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (ext !== 'json' && ext !== 'py') {
-      toast.error(t('project.hub.toasts.unsupportedFileType'));
+      track('project_creation_failed', { via: 'file_import', reason: 'invalid_input' });
+      reportError(t('project.hub.toasts.unsupportedFileType'));
       return;
     }
     try {
       setIsBusy(true);
       const importedProject = await importProject(file);
       await loadProject(importedProject.id);
+      trackProjectCreated(importedProject.settings?.preferredInterface ?? 'model', 'file_import');
       refreshProjects();
-      handleDialogOpenChange(false);
+      closeWithProject();
       toast.success(t('project.hub.toasts.imported', { name: importedProject.name }));
     } catch (error) {
-      toast.error(t('project.hub.toasts.importFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }));
+      trackFailure('project_creation_failed', error, { via: 'file_import', reason: 'exception' });
+      reportError(t('project.hub.toasts.importFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
     } finally {
       setIsBusy(false);
     }
@@ -559,67 +627,97 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     setSpreadsheetFiles(files);
   };
 
-  const handleStartFromSpreadsheet = async () => {
-    const errors = spreadsheetValidation.touchAll();
-    if (Object.keys(errors).length > 0) {
-      return;
-    }
-
+  /**
+   * Shared by both sources of the "From Data" step: ask the backend for a class diagram (CSV/XLSX upload or
+   * SDMX dataflow) first, then create the project and import the diagram into it. A failed request (a typo in a
+   * dataflow id, a provider that is down) leaves no empty project behind.
+   */
+  const createProjectFromGeneratedDiagram = async (
+    via: Extract<ProjectCreationSource, 'spreadsheet' | 'sdmx'>,
+    requestDiagram: () => Promise<unknown>,
+    messages: { importFailed: string },
+  ) => {
     const name = normalizeProjectName(spreadsheetForm.name);
     const description = spreadsheetForm.description.trim();
     const owner = spreadsheetForm.owner.trim();
-
-    if (spreadsheetFiles.length === 0) {
-      toast.error(t('project.hub.toasts.noSpreadsheetFile'));
-      return;
-    }
+    // Which half failed: the backend request, or creating the project from its diagram.
+    let stage: 'request' | 'import' = 'request';
 
     try {
       setIsBusy(true);
+      const diagramJson = await requestDiagram();
+      stage = 'import';
+
       await createProject(
         name,
-        description || defaultForm.description,
+        description,
         owner || defaultForm.owner,
         resolvePerspectives(spreadsheetPerspectiveKey),
       );
-
-      const requestData = new FormData();
-      spreadsheetFiles.forEach((file) => requestData.append('files', file));
-
-      const response = await fetch(`${BACKEND_URL}/csv-to-domain-model`, {
-        method: 'POST',
-        body: requestData,
+      const generatedDiagramFile = new File([JSON.stringify(diagramJson)], `${name}_class_diagram.json`, {
+        type: 'application/json',
       });
 
-      if (!response.ok) {
-        let message = t('project.hub.toasts.spreadsheetGenerateFailed');
-        try {
-          const errorData = await response.json();
-          if (typeof errorData?.detail === 'string') {
-            message = errorData.detail;
-          }
-        } catch {
-          // Keep fallback message.
-        }
-        throw new Error(message);
-      }
-
-      const diagramJson = await response.json();
-      const generatedDiagramFile = new File(
-        [JSON.stringify(diagramJson)],
-        `${name}_class_diagram.json`,
-        { type: 'application/json' },
-      );
-
       await importDiagramToProject(generatedDiagramFile);
+      trackProjectCreated('model', via);
       refreshProjects();
-      handleDialogOpenChange(false);
+      closeWithProject();
       toast.success(t('project.hub.toasts.spreadsheetCreated', { name }));
     } catch (error) {
-      toast.error(t('project.hub.toasts.spreadsheetImportFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }));
+      trackFailure('project_creation_failed', error, { via, reason: stage });
+      reportError(
+        t(messages.importFailed, { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error },
+      );
     } finally {
       setIsBusy(false);
     }
+  };
+
+  const handleStartFromSpreadsheet = async () => {
+    const errors = spreadsheetValidation.touchAll();
+    if (Object.keys(errors).length > 0) {
+      track('project_creation_failed', { via: 'spreadsheet', reason: 'invalid_input' });
+      return;
+    }
+
+    if (spreadsheetFiles.length === 0) {
+      track('project_creation_failed', { via: 'spreadsheet', reason: 'invalid_input' });
+      reportError(t('project.hub.toasts.noSpreadsheetFile'));
+      return;
+    }
+
+    await createProjectFromGeneratedDiagram(
+      'spreadsheet',
+      async () => {
+        try {
+          return await csvToDomainModel(spreadsheetFiles);
+        } catch (error) {
+          if (!(error instanceof ApiError)) throw error;
+          throw new Error(error.detail ?? t('project.hub.toasts.spreadsheetGenerateFailed'));
+        }
+      },
+      { importFailed: 'project.hub.toasts.spreadsheetImportFailed' },
+    );
+  };
+
+  const handleStartFromSdmx = async () => {
+    const errors = spreadsheetValidation.touchAll();
+    if (Object.keys(errors).length > 0) {
+      track('project_creation_failed', { via: 'sdmx', reason: 'invalid_input' });
+      return;
+    }
+
+    if (!isSdmxSourceComplete(sdmxSource)) {
+      track('project_creation_failed', { via: 'sdmx', reason: 'invalid_input' });
+      reportError(t('project.hub.toasts.noSdmxDataflow'));
+      return;
+    }
+
+    await createProjectFromGeneratedDiagram(
+      'sdmx',
+      () => requestSdmxDiagram(sdmxSource, t('project.hub.toasts.sdmxGenerateFailed')),
+      { importFailed: 'project.hub.toasts.sdmxImportFailed' },
+    );
   };
 
   // Enter the "Continue from GitHub" step, connecting first when needed. Mirrors
@@ -627,121 +725,56 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   // off OAuth, and let the hub reopen on the repo picker once we're back.
   const handleOpenGithubStep = () => {
     setGithubError(null);
-    if (!isGithubAuthenticated) {
-      try {
-        sessionStorage.setItem(sessionStorageContinueFromGithubIntent, '1');
-      } catch {
-        /* sessionStorage may be unavailable — login still proceeds. */
-      }
+    // While a stored session is being verified, the step waits for it rather than signing in again.
+    if (!isGithubAuthenticated && !isGithubChecking) {
+      writeContinueFromGithubIntent();
       toast.info(t('project.hub.github.toasts.connectToContinue', {
         defaultValue: 'Connect GitHub to continue from one of your repositories.',
       }));
-      githubLogin();
+      githubLogin('project_hub');
       return;
     }
     setStep('github');
   };
 
-  const handleSelectGithubRepo = async (fullName: string) => {
-    setGithubRepoFullName(fullName);
-    setGithubBranches([]);
-    setGithubBranch('');
+  // Import a repo's model into a project linked to the repo; a repo a local
+  // project already links to is pulled into that project. Nothing else starts:
+  // the Spec-Driven Agent reads the linked repo when a run is first asked for
+  // (`resolveLinkedRepoBase`), so the import neither primes it nor posts to the chat.
+  const handleContinueGithubRepo = async ({ owner, repo, branch }: RepoChoice) => {
     setGithubError(null);
-    const repo = githubRepositories.find((r) => r.full_name === fullName);
-    if (!repo || !githubSession) {
-      return;
-    }
-    const [owner] = repo.full_name.split('/');
-    setGithubLoadingBranches(true);
-    const list = await fetchGithubBranches(githubSession, owner, repo.name);
-    setGithubLoadingBranches(false);
-    const resolved = list.length > 0 ? list : [repo.default_branch].filter(Boolean);
-    setGithubBranches(resolved);
-    setGithubBranch(repo.default_branch || resolved[0] || GITHUB_DEFAULT_BRANCH);
-  };
-
-  // Load a BESSER-created repo's model into a fresh project AND prime the next
-  // Spec-Driven Agent run to modify that repo's code and push back to the same repo.
-  const handleContinueGithubRepo = async () => {
-    setGithubError(null);
-    const repo: GitHubRepository | undefined = githubRepositories.find(
-      (r) => r.full_name === githubRepoFullName,
-    );
-    if (!repo) {
-      setGithubError(t('project.hub.github.errors.selectRepo', { defaultValue: 'Select a repository to continue from.' }));
-      return;
-    }
     if (!githubSession) {
+      track('project_creation_failed', { via: 'github', reason: 'invalid_input' });
       setGithubError(t('project.hub.github.errors.noSession', { defaultValue: 'GitHub session not found. Please reconnect.' }));
       return;
     }
-
-    const [owner] = repo.full_name.split('/');
-    const branch = githubBranch || repo.default_branch || GITHUB_DEFAULT_BRANCH;
-
     try {
       setIsBusy(true);
-      const response = await apiClient.post<ImportGitHubRunResponse>(
-        '/spec-driven/import-github-run',
-        { owner, repo: repo.name, branch },
-        { headers: { 'X-GitHub-Session': githubSession } },
-      );
-
-      if (!response.has_model) {
-        setGithubError(
-          t('project.hub.github.errors.noModel', {
-            defaultValue: "This repo has no BESSER model — it wasn't created by BESSER, so there's nothing to continue from yet.",
-          }),
-        );
+      const result = await continueFromGithubRepo({ owner, repo, branch, githubSession, source: 'hub', primeNextRun: false });
+      if (!result.ok || !result.projectId) {
+        track('project_creation_failed', { via: 'github', reason: 'request' });
+        setGithubError(result.error ?? t('project.hub.github.errors.generic', { defaultValue: 'Could not continue from this repository.' }));
         return;
       }
-
-      // The returned ``project`` is a V2 export envelope — route it through the
-      // V2-aware importer (validateV2ExportData + extractPersonalization) by
-      // wrapping it in a File, exactly like a ``diagrams.json`` import.
-      const file = new File([JSON.stringify(response.project)], 'diagrams.json', {
-        type: 'application/json',
-      });
-      const imported = await importProjectFromJson(file);
-      await loadProject(imported.id);
-
-      // Link the push target so a later spec-driven push updates the same repo.
-      LocalStorageRepository.setDeployLinkedRepo(imported.id, GITHUB_TARGET, {
-        owner: response.owner,
-        repo: response.repo,
-        branch: response.branch,
-      });
-
-      // Prime the modify base: record this run as the project's last successful
-      // run so the next spec-driven request auto-selects mode=modify + base_run_id
-      // (via decideRunMode). Mirror to localStorage AND the in-memory store.
-      const at = Date.now();
-      writeProjectLastRun(imported.id, response.run_id, at);
-      dispatch(setLastRunForProject({ projectId: imported.id, runId: response.run_id, at }));
+      await loadProject(result.projectId);
+      // A repo a local project already links to is pulled into it: no new project.
+      if (!result.reused) {
+        const opened = ProjectStorageRepository.loadProject(result.projectId);
+        trackProjectCreated(opened?.settings?.preferredInterface ?? 'model', 'github');
+      }
 
       refreshProjects();
-      handleDialogOpenChange(false);
-      // Opt-in research telemetry: a completed continue-from-repo import is a
-      // delivery action. Fire-and-forget; no-op unless opened with `?pilot=<label>`.
-      emitDeliveryEvent('continue_from_repo', response.run_id);
+      closeWithProject();
       toast.success(t('project.hub.github.toasts.continuing', {
         defaultValue: 'Continuing from {{repo}}.',
-        repo: `${response.owner}/${response.repo}`,
+        repo: `${owner}/${repo}`,
       }));
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        setGithubError(t('project.hub.github.errors.sessionExpired', { defaultValue: 'Your GitHub session expired. Reconnect and try again.' }));
-        toast.error(t('project.hub.github.toasts.sessionExpired', { defaultValue: 'GitHub session expired — please reconnect.' }));
-      } else {
-        const message =
-          error instanceof ApiError
-            ? error.message
-            : error instanceof Error
-              ? error.message
-              : t('project.hub.github.errors.generic', { defaultValue: 'Could not continue from this repository.' });
-        setGithubError(message);
-        toast.error(t('project.hub.github.toasts.failed', { defaultValue: 'Continue from GitHub failed: {{message}}', message }));
-      }
+      const message =
+        error instanceof Error ? error.message : t('project.hub.github.errors.generic', { defaultValue: 'Could not continue from this repository.' });
+      trackFailure('project_creation_failed', error, { via: 'github', reason: 'exception' });
+      setGithubError(message);
+      reportError(t('project.hub.github.toasts.failed', { defaultValue: 'Continue from GitHub failed: {{message}}', message }), { error });
     } finally {
       setIsBusy(false);
     }
@@ -841,6 +874,65 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     </FormField>
   );
 
+  // "Save it on GitHub": a checkbox (on by default) when signed in, a connect link otherwise.
+  const renderSaveOnGithub = () => {
+    const title = (
+      <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+        <Github aria-hidden className="size-3.5" />
+        {t('project.hub.create.github.label', { defaultValue: 'Save it on GitHub' })}
+      </span>
+    );
+    if (!isGithubAuthenticated) {
+      return (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border/70 px-3 py-2.5">
+          <span className="min-w-0">
+            {title}
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {t('project.hub.create.github.connectHint', {
+                defaultValue: 'Connect GitHub to keep this project in a private repository of your own.',
+              })}
+            </span>
+          </span>
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
+            className="shrink-0 px-0"
+            onClick={handleConnectGithubFromCreate}
+            data-testid="create-github-connect"
+          >
+            {t('project.hub.create.github.connect', { defaultValue: 'Connect GitHub' })}
+          </Button>
+        </div>
+      );
+    }
+    return (
+      <label
+        htmlFor="create-save-github"
+        className="flex cursor-pointer items-start gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2.5 transition-colors hover:border-brand/30"
+      >
+        <Checkbox
+          id="create-save-github"
+          className="mt-0.5"
+          checked={saveOnGithub}
+          onCheckedChange={setSaveOnGithub}
+          data-testid="create-save-github"
+        />
+        <span className="min-w-0">
+          {title}
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            <Trans
+              i18nKey="project.hub.create.github.privateRepo"
+              defaults="A private repository named <repo>{{repo}}</repo> keeps your model and code."
+              values={{ repo: repoSlug(normalizeProjectName(form.name)) }}
+              components={{ repo: <code className="break-all font-mono text-[11px] text-foreground" /> }}
+            />
+          </span>
+        </span>
+      </label>
+    );
+  };
+
   // Project cards: the whole card opens the project (the primary action);
   // delete is a hover/focus-revealed corner control so it can't be hit by
   // accident but is always one hover away (dimmed but visible on touch).
@@ -900,7 +992,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wide text-muted-foreground/70">
+              <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wide text-muted-foreground">
                 <CalendarDays className="size-3" />
                 {new Date(project.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
               </span>
@@ -956,7 +1048,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       icon: Github,
       title: t('project.hub.start.cardGithub.title', { defaultValue: 'Continue From GitHub' }),
       description: t('project.hub.start.cardGithub.description', {
-        defaultValue: 'Reopen a repo BESSER created and keep building.',
+        defaultValue: 'Open any repo, BESSER-made or not, and keep building.',
       }),
       onClick: handleOpenGithubStep,
     },
@@ -964,12 +1056,32 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
 
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent className={cn('max-h-[92vh] overflow-hidden p-0', step === 'welcome' && 'sm:max-w-4xl', !canClose && '[&>button]:hidden')}>
+      <DialogContent
+        className={cn('max-h-[92vh] overflow-hidden p-0', step === 'welcome' && 'sm:max-w-4xl', !canClose && '[&>button]:hidden')}
+        // Radix would focus the first tabbable control, the header's Language
+        // button, whose tooltip opens on focus and swallows the first Escape.
+        // Start on the dialog itself; Tab reaches every control as before.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement | null)?.focus?.();
+        }}
+      >
         {step === 'welcome' && (
           <FirstRunLanding
             onChoose={handleChooseInterface}
             onMoreOptions={() => setStep('start')}
             defaultRemember={readPreferredInterface() !== null}
+            examples={{
+              opening: openingExample,
+              onOpen: (type) => void handleOpenExample(type),
+              onSeeAll: () => setShowAllExamples(true),
+            }}
+            github={{
+              connected: isGithubAuthenticated,
+              username: githubUsername ?? null,
+              onConnect: handleConnectGithubFromLanding,
+              onOpenRepository: handleOpenGithubStep,
+            }}
           />
         )}
         {step !== 'welcome' && (
@@ -1153,12 +1265,14 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                         id="project-description"
                         value={form.description}
                         onChange={(event) => setForm((previous) => ({ ...previous, description: event.target.value }))}
+                        placeholder={t('project.field.descriptionPlaceholder')}
                         className="min-h-16"
                       />
                     </FormField>
                     {renderInterfaceModePicker()}
                     {(pendingPreferredInterface ?? 'model') === 'model' &&
                       renderPerspectivePicker(createPerspectiveKey, setCreatePerspectiveKey, 'create')}
+                    {renderSaveOnGithub()}
                     <Button type="submit" disabled={isBusy || !createValidation.isValid} className="w-full gap-2">
                       <Sparkles className="size-4" />
                       {t('project.hub.create.submit')}
@@ -1167,10 +1281,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                 </CardContent>
               </Card>
 
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Layers3 className="size-3" />
-                {t('project.hub.create.tip')}
-              </p>
+              {/* The tip points at the perspective picker, shown only on the modeling path. */}
+              {(pendingPreferredInterface ?? 'model') === 'model' && (
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Layers3 className="size-3" />
+                  {t('project.hub.create.tip')}
+                </p>
+              )}
             </div>
           )}
 
@@ -1247,44 +1364,108 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                         onChange={(event) =>
                           setSpreadsheetForm((previous) => ({ ...previous, description: event.target.value }))
                         }
+                        placeholder={t('project.field.descriptionPlaceholder')}
                         className="min-h-24"
                       />
                     </FormField>
                     {renderPerspectivePicker(spreadsheetPerspectiveKey, setSpreadsheetPerspectiveKey, 'spreadsheet')}
 
-                    <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
-                      <div className="mb-3 flex items-center justify-between">
-                        <p className="text-sm font-semibold tracking-tight">{t('project.hub.spreadsheet.sourceFiles')}</p>
-                        <Badge variant="secondary" className="rounded-full font-mono text-[10px]">{spreadsheetFiles.length}</Badge>
-                      </div>
-                      <Button
-                        variant="outline"
-                        className="w-full gap-2 border-brand/20 text-brand shadow-elevation-1 hover:border-brand/30 hover:bg-brand/[0.04]"
-                        onClick={() => spreadsheetFileInputRef.current?.click()}
-                        disabled={isBusy}
+                    <FormField label={t('project.hub.spreadsheet.sourceLabel')} htmlFor="data-source">
+                      <div
+                        id="data-source"
+                        role="radiogroup"
+                        aria-label={t('project.hub.spreadsheet.sourceLabel')}
+                        className="grid grid-cols-2 gap-2"
                       >
-                        <FileSpreadsheet className="size-4" />
-                        {t('project.hub.spreadsheet.selectFiles')}
-                      </Button>
-                      {spreadsheetFiles.length > 0 && (
-                        <div className="mt-3 flex flex-col gap-1.5">
-                          {spreadsheetFiles.map((file) => (
-                            <div
-                              key={`${file.name}-${file.size}`}
-                              className="flex items-center justify-between rounded-lg border border-border/40 bg-background/80 px-3 py-2 text-xs"
+                        {([
+                          { key: 'files' as const, icon: FileSpreadsheet, label: t('project.hub.spreadsheet.sourceTabFiles') },
+                          { key: 'sdmx' as const, icon: Database, label: t('project.hub.spreadsheet.sourceTabSdmx') },
+                        ]).map(({ key, icon: Icon, label }) => {
+                          const active = dataSource === key;
+                          return (
+                            <Button
+                              key={key}
+                              type="button"
+                              variant={active ? 'default' : 'outline'}
+                              size="sm"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => setDataSource(key)}
+                              disabled={isBusy}
+                              className="gap-2"
+                              data-testid={`data-source-${key}`}
                             >
-                              <span className="truncate font-medium">{file.name}</span>
-                              <span className="font-mono text-[10px] text-muted-foreground">{readableFileSize(file.size)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                              <Icon className="size-4" />
+                              {label}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </FormField>
 
-                    <Button onClick={() => void handleStartFromSpreadsheet()} disabled={isBusy || !spreadsheetValidation.isValid || spreadsheetFiles.length === 0} className="w-full gap-2">
-                      <Sparkles className="size-4" />
-                      {t('project.hub.spreadsheet.submit')}
-                    </Button>
+                    {dataSource === 'files' ? (
+                      <>
+                        <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
+                          <div className="mb-3 flex items-center justify-between">
+                            <p className="text-sm font-semibold tracking-tight">{t('project.hub.spreadsheet.sourceFiles')}</p>
+                            <Badge variant="secondary" className="rounded-full font-mono text-[10px]">{spreadsheetFiles.length}</Badge>
+                          </div>
+                          <Button
+                            variant="outline"
+                            className="w-full gap-2 border-brand/20 text-brand shadow-elevation-1 hover:border-brand/30 hover:bg-brand/[0.04]"
+                            onClick={() => spreadsheetFileInputRef.current?.click()}
+                            disabled={isBusy}
+                          >
+                            <FileSpreadsheet className="size-4" />
+                            {t('project.hub.spreadsheet.selectFiles')}
+                          </Button>
+                          {spreadsheetFiles.length > 0 && (
+                            <div className="mt-3 flex flex-col gap-1.5">
+                              {spreadsheetFiles.map((file) => (
+                                <div
+                                  key={`${file.name}-${file.size}`}
+                                  className="flex items-center justify-between rounded-lg border border-border/40 bg-background/80 px-3 py-2 text-xs"
+                                >
+                                  <span className="truncate font-medium">{file.name}</span>
+                                  <span className="font-mono text-[10px] text-muted-foreground">{readableFileSize(file.size)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <Button onClick={() => void handleStartFromSpreadsheet()} disabled={isBusy || !spreadsheetValidation.isValid || spreadsheetFiles.length === 0} className="w-full gap-2">
+                          {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                          {t('project.hub.spreadsheet.submit')}
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
+                          <SdmxSourceFields
+                            value={sdmxSource}
+                            onChange={setSdmxSource}
+                            providers={sdmxProviders.providers}
+                            customUrlAllowed={sdmxProviders.customUrlAllowed}
+                            loading={sdmxProviders.loading}
+                            failed={sdmxProviders.failed}
+                            disabled={isBusy}
+                          />
+                        </div>
+                        <Button
+                          onClick={() => void handleStartFromSdmx()}
+                          disabled={isBusy || !spreadsheetValidation.isValid || !isSdmxSourceComplete(sdmxSource)}
+                          className="w-full gap-2"
+                        >
+                          {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                          {t('project.hub.spreadsheet.sdmxSubmit')}
+                        </Button>
+                        {/* Always rendered: screen readers announce a live region's changes, not its arrival. */}
+                        <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
+                          {isBusy ? t('project.hub.spreadsheet.sdmxWait') : ''}
+                        </p>
+                      </>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -1299,14 +1480,14 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                     </div>
                     <div className="flex items-start gap-2.5">
                       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">2</span>
-                      <p>{t('project.hub.spreadsheet.step2')}</p>
+                      <p>{t(dataSource === 'sdmx' ? 'project.hub.spreadsheet.sdmxStep2' : 'project.hub.spreadsheet.step2')}</p>
                     </div>
                     <div className="flex items-start gap-2.5">
                       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">3</span>
                       <p>{t('project.hub.spreadsheet.step3')}</p>
                     </div>
                     <p className="mt-1 rounded-lg bg-muted/30 px-3 py-2 font-mono text-[10px] tracking-wide">
-                      {t('project.hub.spreadsheet.accepted')}
+                      {t(dataSource === 'sdmx' ? 'project.hub.spreadsheet.sdmxAccepted' : 'project.hub.spreadsheet.accepted')}
                     </p>
                   </CardContent>
                 </Card>
@@ -1326,7 +1507,14 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             </div>
           )}
 
-          {step === 'github' && !isGithubAuthenticated && (
+          {step === 'github' && isGithubChecking && (
+            <div role="status" className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              {t('github.connect.checking', { defaultValue: 'Checking your GitHub connection…' })}
+            </div>
+          )}
+
+          {step === 'github' && !isGithubAuthenticated && !isGithubChecking && (
             <div className="flex flex-col gap-4">
               <p className="text-sm text-muted-foreground">
                 {t('project.hub.github.connectHint', {
@@ -1340,76 +1528,18 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             </div>
           )}
 
-          {step === 'github' && isGithubAuthenticated && (
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!isBusy && githubRepoFullName) {
-                  void handleContinueGithubRepo();
-                }
-              }}
-            >
-              <FormField label={t('github.linked.repository')} htmlFor="github-continue-repo">
-                <Select
-                  value={githubRepoFullName}
-                  onValueChange={(value) => value && void handleSelectGithubRepo(value)}
-                  disabled={githubReposLoading || isBusy}
-                >
-                  <SelectTrigger id="github-continue-repo">
-                    <SelectValue
-                      placeholder={githubReposLoading
-                        ? t('project.hub.github.loadingRepos', { defaultValue: 'Loading repositories…' })
-                        : t('project.hub.github.selectRepo', { defaultValue: 'Select a repository' })}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {githubRepositories.map((repo) => (
-                      <SelectItem key={repo.id} value={repo.full_name}>
-                        {repo.full_name}
-                        {repo.private ? ` ${t('project.hub.github.privateSuffix', { defaultValue: '(private)' })}` : ''}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-
-              {githubRepoFullName && (
-                <FormField label={t('github.linkModal.branch')} htmlFor="github-continue-branch">
-                  <Select
-                    value={githubLoadingBranches ? '' : githubBranch}
-                    onValueChange={(value) => value && setGithubBranch(value)}
-                    disabled={githubLoadingBranches || isBusy}
-                  >
-                    <SelectTrigger id="github-continue-branch">
-                      <SelectValue
-                        placeholder={githubLoadingBranches
-                          ? t('project.hub.github.loadingBranches', { defaultValue: 'Loading branches…' })
-                          : undefined}
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {githubBranches.map((branch) => (
-                        <SelectItem key={branch} value={branch}>
-                          {branch}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-              )}
-
-              {githubError && (
-                <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                  {githubError}
-                </p>
-              )}
-
-              <Button type="submit" disabled={isBusy || !githubRepoFullName} className="w-full gap-2">
-                {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Github className="size-4" />}
-                {isBusy ? t('common.loading') : t('project.hub.github.continue', { defaultValue: 'Continue' })}
-              </Button>
-            </form>
+          {step === 'github' && isGithubAuthenticated && githubSession && (
+            <RepoBrowser
+              githubSession={githubSession}
+              actionLabel={t('project.hub.github.continue', { defaultValue: 'Continue' })}
+              onAction={handleContinueGithubRepo}
+              busy={isBusy}
+              error={githubError}
+              allowWithoutModel
+              noModelHint={t('github.repoBrowser.readsCode', {
+                defaultValue: 'No BESSER model yet. BESSER reads its code and proposes one for you to accept.',
+              })}
+            />
           )}
         </div>
         )}
@@ -1425,6 +1555,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
         onConfirm={handleConfirm}
         onCancel={handleCancel}
       />
+
+      {showAllExamples && (
+        <Suspense fallback={null}>
+          <TemplateLibraryDialog open onOpenChange={setShowAllExamples} onProjectOpened={closeWithProject} />
+        </Suspense>
+      )}
     </Dialog>
   );
 };

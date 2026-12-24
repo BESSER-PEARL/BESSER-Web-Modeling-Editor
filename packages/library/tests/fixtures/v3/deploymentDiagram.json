@@ -1,0 +1,223 @@
+{
+  "version": "3.0.0",
+  "type": "DeploymentDiagram",
+  "size": {
+    "width": 800,
+    "height": 500
+  },
+  "interactive": {
+    "elements": {},
+    "relationships": {}
+  },
+  "elements": {
+    "n1": {
+      "id": "n1",
+      "name": "Web Server",
+      "type": "DeploymentNode",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 300,
+        "height": 200
+      },
+      "stereotype": "node",
+      "displayStereotype": true
+    },
+    "d1": {
+      "id": "d1",
+      "name": "Nginx",
+      "type": "DeploymentComponent",
+      "owner": "n1",
+      "bounds": {
+        "x": 20,
+        "y": 60,
+        "width": 120,
+        "height": 60
+      },
+      "stereotype": "component",
+      "displayStereotype": true
+    },
+    "a1": {
+      "id": "a1",
+      "name": "app.war",
+      "type": "DeploymentArtifact",
+      "owner": "n1",
+      "bounds": {
+        "x": 160,
+        "y": 60,
+        "width": 120,
+        "height": 50
+      }
+    },
+    "n2": {
+      "id": "n2",
+      "name": "DB Server",
+      "type": "DeploymentNode",
+      "owner": null,
+      "bounds": {
+        "x": 450,
+        "y": 0,
+        "width": 200,
+        "height": 150
+      },
+      "stereotype": "device",
+      "displayStereotype": true
+    },
+    "i1": {
+      "id": "i1",
+      "name": "JDBC",
+      "type": "DeploymentInterface",
+      "owner": null,
+      "bounds": {
+        "x": 400,
+        "y": 300,
+        "width": 20,
+        "height": 20
+      }
+    }
+  },
+  "relationships": {
+    "r1": {
+      "id": "r1",
+      "name": "TCP/IP",
+      "type": "DeploymentAssociation",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "n1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "n2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r2": {
+      "id": "r2",
+      "name": "",
+      "type": "DeploymentDependency",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "a1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Up",
+        "element": "i1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r3": {
+      "id": "r3",
+      "name": "",
+      "type": "DeploymentInterfaceProvided",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "n2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Right",
+        "element": "i1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r4": {
+      "id": "r4",
+      "name": "",
+      "type": "DeploymentInterfaceRequired",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "d1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "i1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    }
+  },
+  "assessments": {}
+}

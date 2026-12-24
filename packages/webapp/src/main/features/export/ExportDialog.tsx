@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApollonEditor } from '@besser/wme';
+import { BesserEditor, isV3Format } from '@besser/wme';
 import { Download, FileCode2, FileImage, FileJson2, Loader2 } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { reportError } from '../../shared/services/errors/reportError';
+import { errorProperties, track } from '../../shared/services/analytics/events';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogDisplayTitleClass } from '@/components/ui/dialog';
@@ -14,25 +15,32 @@ import {
   SupportedDiagramType,
   getReferencedDiagram,
   isUMLModel,
+  isKnowledgeGraphData,
   diagramHasContent,
 } from '../../shared/types/project';
 import { useExportPNG } from './useExportPng';
 import { useExportSVG } from './useExportSvg';
 import { useExportBUML } from './useExportBuml';
 import { useExportJSON } from './useExportJson';
+import { useExportKgRdf } from './useExportKgRdf';
+import { KgRdfExportSection } from './KgRdfExportSection';
+import type { KgRdfFormat, KgRdfVocab } from '../../shared/api/knowledgeGraph';
 import { exportProjectById } from './useExportProjectJSON';
 import { exportProjectAsSingleBUMLFile } from './useExportProjectBUML';
+import type { ExportOutcome } from './exportOutcome';
 import { useAppSelector } from '../../app/store/hooks';
 import { selectActiveDiagram } from '../../app/store/workspaceSlice';
+import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
+import { useProjectTrace } from '../../shared/traceability/traceStore';
 
 interface ExportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  editor?: ApollonEditor;
+  editor?: BesserEditor;
   currentDiagramTitle: string;
 }
 
-type ExportFormat = 'SVG' | 'PNG_WHITE' | 'PNG' | 'JSON' | 'BUML' | 'SINGLE_JSON' | 'SINGLE_BUML';
+type ExportFormat = 'SVG' | 'PNG_WHITE' | 'PNG' | 'JSON' | 'BUML' | 'SINGLE_JSON' | 'SINGLE_BUML' | 'KG_RDF';
 
 const formatsRequiringSelection = new Set<ExportFormat>(['JSON', 'BUML']);
 
@@ -44,8 +52,12 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
   const exportAsPNG = useExportPNG();
   const exportAsBUML = useExportBUML();
   const exportAsJSON = useExportJSON();
+  const exportKgRdf = useExportKgRdf();
   const [selectedDiagrams, setSelectedDiagrams] = useState<SupportedDiagramType[]>([]);
   const [hasInitializedSelection, setHasInitializedSelection] = useState(false);
+  // The trace is offered only once something was recorded, and is never pre-selected.
+  const traceOperationCount = useProjectTrace(currentProject?.id)?.operations.length ?? 0;
+  const [includeTrace, setIncludeTrace] = useState(false);
   // The ref blocks a second click in the same tick; the state drives the UI.
   const pendingRef = useRef<ExportFormat | null>(null);
   const [pendingFormat, setPendingFormat] = useState<ExportFormat | null>(null);
@@ -66,7 +78,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
     [currentProject?.id, currentProject?.diagrams],
   );
 
-  // Pre-select only ClassDiagram when dialog opens
+  // The whole project by default: a file that misses diagrams is no backup.
   useEffect(() => {
     if (!open) {
       setHasInitializedSelection(false);
@@ -74,8 +86,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
     }
     if (hasInitializedSelection) return;
 
-    const hasClass = diagramEntries.some(([type]) => type === 'ClassDiagram');
-    setSelectedDiagrams(hasClass ? ['ClassDiagram'] : []);
+    setSelectedDiagrams(diagramEntries.map(([type]) => type));
+    setIncludeTrace(false);
     setHasInitializedSelection(true);
   }, [open, diagramEntries, hasInitializedSelection]);
 
@@ -91,17 +103,20 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
     const normalizedTitle = currentDiagramTitle.trim() || 'Diagram';
 
     if ((isImageExport || isSingleDiagramExport) && !editor) {
-      toast.error(t('export.toasts.openUmlFirst'));
+      reportError(t('export.toasts.openUmlFirst'));
+      track('diagram_export_failed', { format, reason: 'no_model', source: 'dialog' });
       return;
     }
 
     if (!currentProject) {
-      toast.error(t('export.toasts.noProject'));
+      reportError(t('export.toasts.noProject'));
+      track('diagram_export_failed', { format, reason: 'no_model', source: 'dialog' });
       return;
     }
 
     if (formatsRequiringSelection.has(format) && selectedDiagrams.length === 0) {
-      toast.error(t('export.toasts.selectAtLeastOne'));
+      reportError(t('export.toasts.selectAtLeastOne'));
+      track('diagram_export_failed', { format, reason: 'validation', source: 'dialog' });
       return;
     }
 
@@ -109,6 +124,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
     pendingRef.current = format;
     setPendingFormat(format);
 
+    // The B-UML exporters toast their own errors and resolve, so they report how they ended.
+    let outcome: ExportOutcome = { ok: true };
     try {
       if (format === 'SVG') {
         await exportAsSVG(editor!, normalizedTitle);
@@ -117,9 +134,9 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
       } else if (format === 'PNG') {
         await exportAsPNG(editor!, normalizedTitle, false);
       } else if (format === 'JSON') {
-        await exportProjectById(currentProject, selectedDiagrams);
+        await exportProjectById(currentProject, selectedDiagrams, includeTrace && traceOperationCount > 0);
       } else if (format === 'BUML') {
-        await exportProjectAsSingleBUMLFile(currentProject, selectedDiagrams);
+        outcome = await exportProjectAsSingleBUMLFile(currentProject, selectedDiagrams, includeTrace && traceOperationCount > 0);
       } else if (format === 'SINGLE_BUML') {
         // Include the referenced ClassDiagram data for diagram types that depend on it
         let refData: UMLModel | undefined;
@@ -130,14 +147,48 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
             refData = classDiagram.model;
           }
         }
-        await exportAsBUML(editor!, normalizedTitle, refData);
+        outcome = await exportAsBUML(editor!, normalizedTitle, refData);
       } else if (format === 'SINGLE_JSON') {
         if (diagram) await exportAsJSON(editor!, diagram as any);
       }
 
+      if (outcome.ok) {
+        track('diagram_exported', {
+          format,
+          diagram_count: formatsRequiringSelection.has(format) ? selectedDiagrams.length : 1,
+          diagram_type: formatsRequiringSelection.has(format) ? undefined : currentProject.currentDiagramType,
+          source: 'dialog',
+        });
+      } else {
+        track('diagram_export_failed', {
+          format,
+          reason: outcome.reason,
+          source: 'dialog',
+          ...(outcome.error !== undefined ? errorProperties(outcome.error) : {}),
+        });
+      }
       onOpenChange(false);
     } catch (error) {
-      toast.error(t('export.toasts.failed', { error: error instanceof Error ? error.message : t('export.toasts.unknownError') }));
+      reportError(t('export.toasts.failed', { error: error instanceof Error ? error.message : t('export.toasts.unknownError') }), { error });
+      track('diagram_export_failed', { format, reason: 'exception', source: 'dialog', ...errorProperties(error) });
+    } finally {
+      pendingRef.current = null;
+      setPendingFormat(null);
+    }
+  };
+
+  // A Knowledge Graph has no SVG/PNG/UML-JSON form; what you export from it is RDF.
+  const { isKgContext: isKgDiagram } = getWorkspaceContext(currentProject?.currentDiagramType);
+  const kgNodes = isKnowledgeGraphData(diagram?.model) ? diagram.model.nodes : [];
+  // A v3 diagram that could not be migrated is not drawn, so it has no image or B-UML.
+  const isUnmigrated = isV3Format(diagram?.model, { projectModel: true });
+
+  const handleKgExport = async (format: KgRdfFormat, vocab: KgRdfVocab) => {
+    if (pendingRef.current) return;
+    pendingRef.current = 'KG_RDF';
+    setPendingFormat('KG_RDF');
+    try {
+      if (await exportKgRdf(format, vocab)) onOpenChange(false);
     } finally {
       pendingRef.current = null;
       setPendingFormat(null);
@@ -195,6 +246,19 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                       </div>
                     </label>
                   ))}
+                  {traceOperationCount > 0 && (
+                    <label className="mt-1 flex cursor-pointer items-start gap-2.5 rounded-md border-t border-border/40 px-1.5 pb-1 pt-2.5 text-sm transition-colors hover:bg-muted/30">
+                      <span className="mt-0.5 inline-flex">
+                        <Checkbox checked={includeTrace} onCheckedChange={() => setIncludeTrace((value) => !value)} />
+                      </span>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{t('export.dialog.traceability')}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {t('export.dialog.traceabilityDescription', { count: traceOperationCount })}
+                        </span>
+                      </div>
+                    </label>
+                  )}
                 </div>
 
                 <div className="mt-4 grid gap-2">
@@ -231,69 +295,85 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
               <FileImage className="size-4 text-violet-600 dark:text-violet-400" />
               {t('export.dialog.currentTitle')}
             </h3>
-            <p className="mb-3 text-xs text-muted-foreground">{t('export.dialog.currentDescription')}</p>
+            <p className="mb-3 text-xs text-muted-foreground">
+              {isKgDiagram ? t('export.kg.dialog.description') : t('export.dialog.currentDescription')}
+            </p>
 
             <div className="mb-4 rounded-lg border border-border/40 bg-background/80 px-3 py-2.5 text-sm font-medium">
               {currentDiagramTitle || t('export.dialog.untitledDiagram')}
             </div>
 
-            <div className="grid gap-2">
-              <Button
-                variant="outline"
-                onClick={() => handleExport('SVG')}
-                disabled={pendingFormat !== null}
-                aria-busy={pendingFormat === 'SVG'}
-                className="justify-start gap-2 border-border/50 shadow-elevation-1 transition-shadow hover:shadow-elevation-2"
-              >
-                {exportIcon('SVG', FileCode2)}
-                {t('export.dialog.exportSvg')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => handleExport('PNG_WHITE')}
-                disabled={pendingFormat !== null}
-                aria-busy={pendingFormat === 'PNG_WHITE'}
-                className="justify-start gap-2 border-border/50"
-              >
-                {exportIcon('PNG_WHITE', FileImage)}
-                {t('export.dialog.exportPngWhite')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => handleExport('PNG')}
-                disabled={pendingFormat !== null}
-                aria-busy={pendingFormat === 'PNG'}
-                className="justify-start gap-2 border-border/50"
-              >
-                {exportIcon('PNG', FileImage)}
-                {t('export.dialog.exportPngTransparent')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => handleExport('SINGLE_JSON')}
-                disabled={pendingFormat !== null}
-                aria-busy={pendingFormat === 'SINGLE_JSON'}
-                className="justify-start gap-2 border-border/50"
-              >
-                {exportIcon('SINGLE_JSON', FileJson2)}
-                {t('export.dialog.exportDiagramJson')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => handleExport('SINGLE_BUML')}
-                disabled={pendingFormat !== null}
-                aria-busy={pendingFormat === 'SINGLE_BUML'}
-                className="justify-start gap-2 border-border/50"
-              >
-                {exportIcon('SINGLE_BUML', FileCode2)}
-                {t('export.dialog.exportDiagramBuml')}
-              </Button>
-            </div>
+            {isKgDiagram ? (
+              <KgRdfExportSection nodes={kgNodes} busy={pendingFormat !== null} onExport={handleKgExport} />
+            ) : (
+              <>
+              <div className="grid gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => handleExport('SVG')}
+                  disabled={pendingFormat !== null || isUnmigrated}
+                  aria-busy={pendingFormat === 'SVG'}
+                  className="justify-start gap-2 border-border/50 shadow-elevation-1 transition-shadow hover:shadow-elevation-2"
+                >
+                  {exportIcon('SVG', FileCode2)}
+                  {t('export.dialog.exportSvg')}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleExport('PNG_WHITE')}
+                  disabled={pendingFormat !== null || isUnmigrated}
+                  aria-busy={pendingFormat === 'PNG_WHITE'}
+                  className="justify-start gap-2 border-border/50"
+                >
+                  {exportIcon('PNG_WHITE', FileImage)}
+                  {t('export.dialog.exportPngWhite')}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleExport('PNG')}
+                  disabled={pendingFormat !== null || isUnmigrated}
+                  aria-busy={pendingFormat === 'PNG'}
+                  className="justify-start gap-2 border-border/50"
+                >
+                  {exportIcon('PNG', FileImage)}
+                  {t('export.dialog.exportPngTransparent')}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleExport('SINGLE_JSON')}
+                  disabled={pendingFormat !== null}
+                  aria-busy={pendingFormat === 'SINGLE_JSON'}
+                  className="justify-start gap-2 border-border/50"
+                >
+                  {exportIcon('SINGLE_JSON', FileJson2)}
+                  {t('export.dialog.exportDiagramJson')}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleExport('SINGLE_BUML')}
+                  disabled={pendingFormat !== null || isUnmigrated}
+                  aria-busy={pendingFormat === 'SINGLE_BUML'}
+                  className="justify-start gap-2 border-border/50"
+                >
+                  {exportIcon('SINGLE_BUML', FileCode2)}
+                  {t('export.dialog.exportDiagramBuml')}
+                </Button>
+              </div>
 
-            {!editor && (
-              <p className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50/80 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-200">
-                {t('export.dialog.requiresUmlView')}
-              </p>
+              {isUnmigrated && (
+                <p
+                  data-testid="export-unmigrated-notice"
+                  className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50/80 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-200"
+                >
+                  {t('export.dialog.unmigratedDiagram')}
+                </p>
+              )}
+              {!editor && (
+                <p className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50/80 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-200">
+                  {t('export.dialog.requiresUmlView')}
+                </p>
+              )}
+              </>
             )}
           </section>
         </div>
