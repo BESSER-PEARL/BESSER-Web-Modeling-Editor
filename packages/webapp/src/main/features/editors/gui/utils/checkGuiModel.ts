@@ -121,11 +121,12 @@ function checkComponent(component: any, formSource: unknown): Finding[] {
   const source = attrs['data-source'];
   if (attrs['data-field-name'] && formSource) {
     const classId = classIdOf(formSource);
-    const isKnown = !classId || [attrs['data-field-id'], attrs['data-field-name'], attrs['data-field-name'].replace(/_id$/, '')]
+    const fieldName = String(attrs['data-field-name']);
+    const isKnown = !classId || [attrs['data-field-id'], fieldName, fieldName.replace(/_id$/, '')]
       .some((reference) => reference && hasField(classId, reference))
       // A mandatory end that is not navigable, which only a form asks for
-      || getFormFields(classId).some(({ name }) => name === attrs['data-field-name']);
-    return isKnown ? [] : [{ missing: 'field', name: attrs['data-label'] || attrs['data-field-name'] }];
+      || getFormFields(classId).some(({ name }) => name === fieldName);
+    return isKnown ? [] : [{ missing: 'field', name: attrs['data-label'] || fieldName }];
   }
   if (attrs['data-action-type'] === 'run-method' || component['action-type'] === 'run-method') {
     // Another class has other methods: this is repaired in the settings of the button

@@ -15,7 +15,8 @@ export function readSettings(model: any, attributeOf: Record<string, string>): S
   for (const [setting, attribute] of Object.entries(attributeOf)) {
     const stored = attributes[attribute];
     if (stored === undefined || stored === '' || String(model.get(setting) ?? '') === String(stored)) continue;
-    settings[setting] = SWITCHES.has(setting) ? String(stored) === 'true' : stored;
+    // A file changed by hand can hold a number where the settings take text
+    settings[setting] = SWITCHES.has(setting) ? String(stored) === 'true' : typeof stored === 'number' ? String(stored) : stored;
   }
   model.set(settings, { silent: true });
   return new Set(Object.keys(settings));

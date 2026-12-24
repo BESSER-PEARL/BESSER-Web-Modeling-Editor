@@ -77,6 +77,19 @@ describe('a list that is not complete', () => {
   });
 });
 
+describe('a setting of an input that is a number', () => {
+  // Only a file changed by hand holds one. The label needed text, and the editor showed no page at all
+  it('is read as text', async () => {
+    const input = { type: 'gui-input-text', attributes: { 'data-field-name': 7, 'data-placeholder': 3 } };
+    const form = await opened({ type: 'gui-form', attributes: { 'data-source': 'Book' }, components: [input] });
+    expect(form['data-source']).toBe('Book');
+    const [shown] = editor.getWrapper()!.findType('gui-input-text');
+    expect([shown.get('field-name'), shown.getAttributes()['data-field-name'], shown.get('placeholder')]).toEqual(['7', '7', '3']);
+    const stored = gui({ tagName: 'form', attributes: { 'data-source': 'Book' }, components: [input] });
+    expect(checkGuiModel(stored).map(({ missing, name }) => [missing, name])).toEqual([['field', '7']]);
+  });
+});
+
 describe('a step after loading that fails', () => {
   it('does not stop the load, nor Undo', async () => {
     const report = vi.spyOn(console, 'error').mockImplementation(() => {});
