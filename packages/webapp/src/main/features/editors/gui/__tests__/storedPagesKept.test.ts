@@ -107,11 +107,17 @@ describe('a page editor that could not load the stored pages', () => {
     expect(ProjectStorageRepository.loadProject(project.id)!.diagrams.GUINoCodeDiagram[0].model).toEqual(gui(...pages));
   });
 
-  it('saves again once the assistant has given it pages', async () => {
-    open(page('Books', { type: 'broken' }));
+  // The answer is merged with what the editor holds, which is a part of the pages
+  it('saves nothing after an answer of the assistant either', async () => {
+    const pages = [page('Books'), page('Loans', { type: 'broken' })];
+    open(...pages);
     await editor.load().catch(() => undefined);
-    editor.loadProjectData(gui(page('Books'), page('Reviews')) as never);
+    await nextTask();
+    editor.getModel().set('ready', true); // a headless editor never says so
+    const answer = { model: gui(page('Books'), page('Reviews')), base: gui(...pages) };
+    await expect(loadAssistantGui(editor, answer as never, {})).rejects.toThrow(i18n.t('editors.gui.pagesNotOpened'));
     await editor.store();
-    expect(storedPages()).toEqual(['Books', 'Reviews']);
+    expect(save).toThrow();
+    expect(ProjectStorageRepository.loadProject(project.id)!.diagrams.GUINoCodeDiagram[0].model).toEqual(gui(...pages));
   });
 });

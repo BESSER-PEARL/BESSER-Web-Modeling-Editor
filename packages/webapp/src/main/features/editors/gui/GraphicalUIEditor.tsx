@@ -165,6 +165,8 @@ export async function loadAssistantGui(
   if (!reply || !isGrapesJSProjectData(reply)) throw new Error('Invalid GrapesJS model data');
   // A load still under way would replace the model put here.
   await new Promise<void>((resolve) => editor.onReady(() => resolve()));
+  // The answer would be merged with a part of the pages, and stored
+  if (holdsStoredPages.get(editor) === false) throw new Error(i18n.t('editors.gui.pagesNotOpened'));
   // Text being typed is in the model only once its editing ends.
   await (editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined)?.disableEditing?.();
 
@@ -793,12 +795,11 @@ export function setupProjectStorageIntegration(
   holdsStoredPages.set(editor, false);
   let hasFailed = false;
   // A load that went through ends with `project:load`: a page or a part that cannot be built throws before it
-  editor.on('project:load', () => {
-    holdsStoredPages.set(editor, !hasFailed);
-    hasFailed = false;
-  });
+  editor.on('project:load', () => holdsStoredPages.set(editor, !hasFailed));
   const tellIfNotOpened = () => {
     if (holdsStoredPages.get(editor) || editor.getModel().destroyed) return;
+    // For good: an answer of the assistant would be merged with the part of the pages that the editor holds
+    hasFailed = true;
     setSaveStatus('error');
     reportError(i18n.t('editors.gui.pagesNotOpened'), { autoClose: false });
   };
