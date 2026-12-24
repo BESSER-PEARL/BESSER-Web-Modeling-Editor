@@ -9,7 +9,7 @@ const templates = import.meta.glob('../pattern/**/*.json', { eager: true, import
 >;
 
 const LLM_ACTION_TYPES = new Set(['LLMReplyAction', 'LLMChatAction', 'WebCrawlLLMAction']);
-const LLM_REPLY_TYPES = new Set(['llm', 'llm_chat', 'web_crawl_llm']);
+const LLM_REPLY_TYPES = new Set(['llm', 'llm_chat', 'web_crawl_llm', 'db_reply']);
 
 interface AgentModelEntry {
   where: string;
@@ -81,16 +81,51 @@ describe('agent template LLMs', () => {
   });
 });
 
+describe('agent template intents', () => {
+  const models = Object.entries(templates).flatMap(([path, json]) => collectAgentModels(json, path, undefined, []));
 
-describe('museum agent runtime defaults', () => {
-  it('selects a defined LLM and enables only the websocket platform', () => {
-    const template: any = templates['../pattern/project/museum_agent_gui.json'];
-    const agent = template.project.diagrams.AgentDiagram[0];
-    expect(definedLlms(agent.model)).toContain(agent.config.agentLlmName);
-    expect(Object.entries(agent.agentConfigForm.platforms).filter(([, value]: [string, any]) => value.enabled).map(([name]) => name)).toEqual(['websocket']);
-    expect(agent.configYaml).toContain('  websocket:');
-    for (const platform of ['telegram', 'github', 'gitlab', 'a2a']) {
-      expect(agent.configYaml).not.toContain(`  ${platform}:`);
-    }
+  // The default classifier learns an intent from its training phrases; an LLM can do with its description.
+  // `Other` stands for whatever matches no other intent, so it has none.
+  it.each(models.filter(({ config }) => config?.intentRecognitionTechnology !== 'llm-based').map((m) => [m.where, m] as const))(
+    '%s has training phrases for every intent it waits for',
+    (_where, { model }) => {
+      const phrases = (name: string): string[] => {
+        const intent = agentEntries(model).find((e) => e.type === 'AgentIntent' && e.name === name);
+        return (intent?.bodies ?? []).map((id: string) => model.components[id]?.name).filter(Boolean);
+      };
+      const awaited = model.edges.map((e: any) => e.data?.predefined).filter((p: any) => p?.predefinedType === 'when_intent_matched');
+      expect(awaited.map((p: any) => p.intentName).filter((name: string) => name !== 'Other' && phrases(name).length === 0)).toEqual([]);
+    },
+  );
+});
+
+describe('Database Agent', () => {
+  it('says in the chat, before every question, where its key and its database go', () => {
+    const model: any = templates['../pattern/agent/dbagent.json'];
+    const stateAfter = (id: string) => model.nodes.find((n: any) => n.id === model.edges.find((e: any) => e.source === id).target);
+    const first = stateAfter(model.nodes.find((n: any) => n.type === 'StateInitialNode').id);
+    expect(first.data.bodies.map((b: any) => b.name).join()).toMatch(/OpenAI key.*database.*config\.yaml/);
+    expect(stateAfter(stateAfter(first.id).id)).toBe(first);
+  });
+});
+
+describe('Museum guide', () => {
+  const { AgentDiagram, GUINoCodeDiagram } = (templates['../pattern/project/museum_agent_gui.json'] as any).project.diagrams;
+
+  it('has a chat with its agent on its page', () => {
+    const inPage = (component: any): any[] => [component, ...(component.components ?? []).flatMap(inPage)];
+    const chats = inPage(GUINoCodeDiagram[0].model.pages[0].frames[0].component).filter((c) => c.type === 'agent-component');
+    expect(chats.map((c) => c.attributes['agent-name'])).toEqual([AgentDiagram[0].title]);
+  });
+
+  it('starts with a defined LLM and the default settings: no database, and the chat on this computer', () => {
+    expect(definedLlms(AgentDiagram[0].model)).toContain(AgentDiagram[0].config.agentLlmName);
+    expect(AgentDiagram[0]).not.toHaveProperty('configYaml');
+    expect(AgentDiagram[0]).not.toHaveProperty('agentConfigForm');
+  });
+
+  it('trains no two intents with the same phrase', () => {
+    const phrases = agentEntries(AgentDiagram[0].model).filter((e) => e.type === 'AgentIntentBody').map((e) => e.name);
+    expect(phrases.filter((phrase, i) => phrases.indexOf(phrase) !== i)).toEqual([]);
   });
 });
