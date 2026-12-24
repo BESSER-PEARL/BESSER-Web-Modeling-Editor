@@ -362,7 +362,7 @@
                       "customInputPromptUseSessionVars": false,
                       "systemPromptUseSessionVars": false,
                       "storeInSession": "",
-                      "sendReply": false,
+                      "sendReply": true,
                       "llm_name": "",
                       "system_message": ""
                     }
