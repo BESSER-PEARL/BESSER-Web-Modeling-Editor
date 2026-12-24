@@ -14,7 +14,10 @@ import { readList } from './utils/traitValues';
 /** The names that attributes had when the pages were last open, by the id of the attribute. */
 type FormerNames = Map<string, Set<string>>;
 
-const FIELD_SETTINGS = ['data-field', 'label-field', 'sort-field', 'title-field', 'subtitle-field', 'badge-field', 'image-field'];
+// The two paths hold a field of a related record ("customer.name") in a project that went through B-UML
+const FIELD_SETTINGS = [
+  'data-field', 'label-field', 'label-field-path', 'data-field-path', 'sort-field', 'title-field', 'subtitle-field', 'badge-field', 'image-field',
+];
 
 const attributeOf = (classId: unknown, id: unknown, name: unknown): AttributeMetadata | undefined => {
   const attributes = typeof classId === 'string' ? getClassMetadata(classId)?.attributes ?? [] : [];

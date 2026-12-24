@@ -126,6 +126,21 @@ describe('the check for lost classes and fields', () => {
       { attributes: { 'data-field-name': 'book', 'data-label': 'Book' } }] })).toEqual([]);
   });
 
+  // A trip through B-UML stores these as text: after a rename the chart, the card and the layer had no data, unreported
+  it('finds a lost path to a field of a related record, and the layer of a map that lost its class or a field', () => {
+    setShop();
+    const map = (...layers: object[]) => ({ type: 'map', attributes: { 'chart-title': 'Map', 'map-layers': JSON.stringify(layers) } });
+    expect(check(
+      { type: 'bar-chart', attributes: { 'chart-title': 'Chart', series: JSON.stringify([{ 'data-source': 'PurchaseOrder', 'label-field-path': 'customer.fullName' }]) } },
+      { type: 'metric-card', attributes: { 'metric-title': 'Card', 'data-source': 'PurchaseOrder', 'data-field-path': 'buyer.name' } },
+      map({ name: 'Clients', type: 'points', dataSource: 'Customer', latitudeField: 'lat', labelField: 'name' }, { name: 'Towns', type: 'points', dataSource: 'Town' }),
+    )).toEqual([['Chart', 'field', ''], ['Card', 'field', ''], ['Map', 'field', ''], ['Map', 'class', '']]);
+    expect(check(
+      { type: 'bar-chart', attributes: { series: JSON.stringify([{ 'data-source': 'PurchaseOrder', 'label-field-path': 'customer.name', 'data-field-path': 'total_price' }]) } },
+      map({ name: 'Clients', type: 'points', dataSource: 'Customer', latitudeField: '', labelField: 'name' }, { name: 'New', type: 'points' }),
+    )).toEqual([]);
+  });
+
   it('accepts names instead of ids, association ends, fields of related records and settings that are still empty', () => {
     setShop();
     expect(check(

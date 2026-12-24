@@ -94,12 +94,22 @@ const checkColumns = (source: unknown, setting: string, columns: unknown): Findi
   readList(columns).map((column) => lostInColumn(source, column)).filter((name) => name !== undefined)
     .map((name) => ({ missing: 'field', name, setting }));
 
+/** The settings that hold a field of a related record as text ("customer.name") once a project went through B-UML. */
+const PATH_FIELDS = ['label-field-path', 'data-field-path'];
+
+const LAYER_FIELDS = ['latitudeField', 'longitudeField', 'labelField', 'weightField', 'geojsonField', 'valueField'];
+
+/** The layers of a map have a class and fields of their own. Another class cannot take the place of a lost one here. */
+const checkLayers = (layers: unknown): Finding[] => readList(layers)
+  .flatMap((layer) => checkSource(layer?.dataSource, Object.fromEntries(LAYER_FIELDS.map((name) => [name, layer[name]]))))
+  .map(({ reference: _, ...finding }) => finding);
+
 function checkSeries(series: any): Finding[] {
   const source = series['data-source'] ?? series.dataSource;
   return [
     ...checkSource(source, {
       'label-field': series['label-field'] ?? series.labelField, 'data-field': series['data-field'] ?? series.dataField,
-      features: series.features, values: series.values,
+      features: series.features, values: series.values, ...Object.fromEntries(PATH_FIELDS.map((name) => [name, series[name]])),
     }),
     // The rows of an endpoint have fields of their own
     ...(series['data-endpoint'] ? [] : checkFilter(source, series.filter)),
@@ -138,7 +148,8 @@ function checkComponent(component: any, formSource: unknown): Finding[] {
     return isKnown ? [] : [{ missing: 'method', name: '' }];
   }
   return [
-    ...checkSource(source, Object.fromEntries(['data-field', 'label-field', ...OPTIONAL_FIELDS].map((name) => [name, attrs[name]]))),
+    ...checkSource(source, Object.fromEntries(['data-field', 'label-field', ...PATH_FIELDS, ...OPTIONAL_FIELDS].map((name) => [name, attrs[name]]))),
+    ...checkLayers(attrs['map-layers']),
     ...(attrs['data-endpoint'] ? [] : checkFilter(source, attrs.filter)),
     ...checkSource(attrs['data-entity-class']),
     ...checkColumns(source, 'columns', attrs.columns),

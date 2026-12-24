@@ -263,6 +263,24 @@ describe('a renamed attribute', () => {
     expect(JSON.parse(chart.getAttributes().series as string)).toMatchObject([{ name: 'price', filter: 'qty > 1' }]);
   });
 
+  // A trip through B-UML stores a field of a related record as a path beside the empty field
+  it('is followed by the paths to it that a chart and a metric card store', () => {
+    const classes = (price: string) => setProjectWithClasses(
+      { Product: { attributes: [[price, 'float', { id: 'Product.price' }]] }, Sale: { attributes: [['day', 'date']] } },
+      [[['Product', 'product', '1'], ['Sale', 'sales', '0..*']]]);
+    classes('price');
+    const [, card, chart] = pageNamed(editor, 'Overview').getMainComponent().append([
+      { type: 'table', attributes: { 'data-source': 'Product', columns: [{ field: 'price', fieldId: 'Product.price', label: 'Price', columnType: 'field' }] } },
+      { type: 'metric-card', attributes: { 'data-source': 'Sale', 'data-field-path': 'product.price' } },
+      { type: 'bar-chart', attributes: { series: JSON.stringify([{ name: 'S', 'data-source': 'Sale', 'label-field-path': 'product.price', 'data-field-path': 'product.price' }]) } },
+    ] as any);
+    followRenames(editor);
+    classes('cost');
+    followRenames(editor);
+    expect(card.getAttributes()['data-field-path']).toBe('product.cost');
+    expect(JSON.parse(chart.getAttributes().series as string)).toMatchObject([{ 'label-field-path': 'product.cost', 'data-field-path': 'product.cost' }]);
+  });
+
   it('is followed in a project that stored names only, once it was opened before the rename', () => {
     const [table] = ofType(contentOf(editor, 'Customers'), 'table');
     table.addAttributes({ columns: [{ field: 'name', label: 'Client', columnType: 'field' }] });
