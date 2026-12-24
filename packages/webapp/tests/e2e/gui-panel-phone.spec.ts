@@ -225,21 +225,27 @@ test.describe('with a finger', () => {
   }
 
   for (const language of LANGUAGES) {
-    test(`no label in an opened background or shadow breaks inside a word without a hyphen at 390px in "${language}"`, async ({ page }) => {
+    test(`no label in an opened background or shadow breaks inside a word without a hyphen from 344 to 390px in "${language}"`, async ({ page }) => {
       await openEditor(page, { language, type: 'text' });
       await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
       await openGroup(page, 'background');
+      const expectNoBreaks = async (row: Locator, what: string) => {
+        for (const width of [344, 360, 375, 390]) {
+          await page.setViewportSize({ width, height: 844 });
+          expect.soft(await brokenWords(row), `${what} at ${width}px`).toEqual([]);
+        }
+      };
       for (const [name, kinds, labels] of [['background', 3, 5], ['box-shadow', 0, 6]] as const) {
         await panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} [data-add-layer]`).tap();
         const row = rowsOf(page, name);
         await row.locator('[data-move-layer]').tap();
         await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount(labels);
-        expect(await brokenWords(panelOf(page)), name).toEqual([]);
+        await expectNoBreaks(row, name);
         // An image, a colour or a gradient: each has labels of its own.
         for (let kind = 1; kind < kinds; kind++) {
           await row.locator('.gjs-radio-item').nth(kind).tap();
           await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount([5, 1, 3][kind]);
-          expect(await brokenWords(panelOf(page)), `${name}, kind ${kind + 1}`).toEqual([]);
+          await expectNoBreaks(row, `${name}, kind ${kind + 1}`);
         }
       }
     });
@@ -264,22 +270,34 @@ test.describe('with a finger', () => {
       const count = await rows.count();
       const row = rows.first();
       const [square, remove] = [row.locator(target), row.locator('[data-close-layer]')];
+      const closeRow = async () => {
+        await editor.evaluate((gui, id) => {
+          gui.StyleManager.getSectors().map((sector: any) => sector.getProperty(id)).find(Boolean).selectLayer(null);
+        }, name);
+        await expect(row).not.toHaveClass(/gjs-sm-active/);
+      };
       for (const radius of [1, 16]) {
         for (const [across, down] of [[0.05, 0.5], [0.5, 0.5], [0.95, 0.05], [0.95, 0.5], [0.95, 0.95]]) {
           await tapAt(square, across, down, radius);
           await expect.soft(row, `${name}, tapped at ${across} x ${down} by a finger of ${radius}px`).toHaveClass(/gjs-sm-active/);
           await expect(rows).toHaveCount(count);
-          await editor.evaluate((gui, id) => {
-            gui.StyleManager.getSectors().map((sector: any) => sector.getProperty(id)).find(Boolean).selectLayer(null);
-          }, name);
-          await expect(row).not.toHaveClass(/gjs-sm-active/);
+          await closeRow();
         }
       }
       // Room for a finger of 24px on the middle of the square.
       const { x, width } = (await square.boundingBox())!;
       expect((await remove.boundingBox())!.x - (x + width / 2)).toBeGreaterThanOrEqual(12);
-      await tapAt(remove, 0.05, 0.5, 16);
-      await expect(rows).toHaveCount(count - 1);
+      // The left edge of the × is next to the square, most of all on the smallest phone.
+      for (const width of [344, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const down of [0.02, 0.5, 0.75, 0.98]) {
+          await tapAt(remove, 0.02, down, 16);
+          await expect.soft(rows, `${name}, × tapped at its left edge, ${down} down, at ${width}px`).toHaveCount(count - 1);
+          if (await rows.count() < count) await panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} [data-add-layer]`).tap();
+          await expect(rows).toHaveCount(count);
+          await closeRow();
+        }
+      }
     }
   });
 
@@ -358,6 +376,20 @@ test('at 768px a long Luxembourgish label stays on one line', async ({ page }) =
   await select(page, 'pie-chart');
   const label = panelOf(page).locator('.gjs-label', { hasText: /^\s*Legende\u00adpositioun/ });
   expect((await label.boundingBox())!.height).toBeLessThan(25);
+});
+
+test('the labels of an opened background are Luxembourgish in "lb"', async ({ page }) => {
+  await openEditor(page, { width: 768, language: 'lb', type: 'text' });
+  await page.locator('.gjs-pn-views .gjs-pn-btn').first().click();
+  await panelOf(page).locator('.gjs-sm-sector').filter({ has: page.locator('.gjs-sm-property__background') }).locator('.gjs-sm-sector-title').click();
+  await panelOf(page).locator('.gjs-sm-stack.gjs-sm-property__background [data-add-layer]').click();
+  await rowsOf(page, 'background').locator('[data-move-layer]').click();
+  const labels = rowsOf(page, 'background').locator('.gjs-sm-label:visible').filter({ hasText: /\S/ });
+  // Of an image, a colour and a gradient.
+  for (const [kind, texts] of [['Bild', 'Widder\u00adhuelen', 'Positioun', 'Uschloss', 'Gréisst'], ['Faarf'], ['Verlaf', 'Richtung', 'Typ']].entries()) {
+    await rowsOf(page, 'background').locator('.gjs-radio-item').nth(kind).click();
+    await expect(labels).toHaveText(texts);
+  }
 });
 
 const savedNote = (page: Page, text = 'Saved') => page.locator('[aria-live="polite"]', { hasText: text });
