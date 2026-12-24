@@ -19,6 +19,8 @@ const VALIDATE_TIMEOUT_MS = 60_000;
 
 /** Close code the backend uses when the WebSocket auth frame is rejected. */
 export const AGENT_SIMULATION_WS_AUTH_FAILED_CODE = 4401;
+/** Close code the backend uses when the user made too many simulation requests in a short time. */
+export const AGENT_SIMULATION_WS_RATE_LIMITED_CODE = 4429;
 
 // ---------------------------------------------------------------------------
 // Types

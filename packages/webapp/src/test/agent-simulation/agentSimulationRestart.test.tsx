@@ -43,9 +43,15 @@ class OneSessionServer {
   }
 
   fetch = async (url: string, init: RequestInit) => {
-    const answer = (status: number, body: unknown) => ({ ok: status < 300, status, statusText: '', json: async () => body });
+    const answer = (status: number, body: unknown) => ({
+      ok: status < 300,
+      status,
+      statusText: '',
+      json: async () => body,
+    });
     if (init.method === 'POST') {
-      if (this.sessions.size > 0) return answer(429, { detail: 'You already have 1 active agent simulation session(s).' });
+      if (this.sessions.size > 0)
+        return answer(429, { detail: 'You already have 1 active agent simulation session(s).' });
       const sessionId = `session-${++this.count}`;
       this.sessions.add(sessionId);
       this.startedWith.push(JSON.parse(init.body as string).credentials);
@@ -55,7 +61,9 @@ class OneSessionServer {
     await new Promise((resolve) => setTimeout(resolve, 5));
     await this.held.DELETE;
     if (this.failStops) return answer(500, { detail: 'boom' });
-    return this.sessions.delete(url.split('/').pop()!) ? answer(200, { ok: true }) : answer(404, { detail: 'Not found' });
+    return this.sessions.delete(url.split('/').pop()!)
+      ? answer(200, { ok: true })
+      : answer(404, { detail: 'Not found' });
   };
 }
 
@@ -98,7 +106,12 @@ describe('Restart on a server that allows one session per user', () => {
     for (let i = 2; i <= 6; i += 1) {
       store.dispatch(appendStdoutLine('output of the old session'));
       await store.dispatch(restartAgentSimulationThunk());
-      expect(state(store)).toMatchObject({ status: 'running', error: null, sessionId: `session-${i}`, stdoutLines: [] });
+      expect(state(store)).toMatchObject({
+        status: 'running',
+        error: null,
+        sessionId: `session-${i}`,
+        stdoutLines: [],
+      });
       expect([...server.sessions]).toEqual([`session-${i}`]);
     }
     expect(server.startedWith).toEqual(Array(6).fill(credentials));
@@ -132,7 +145,11 @@ describe('Restart on a server that allows one session per user', () => {
   it('starts another agent while one is running', async () => {
     const store = await runningStore();
     await store.dispatch(startAgentSimulationThunk({ ...payload, title: 'AgentCoder' }));
-    expect(state(store)).toMatchObject({ status: 'running', sessionId: 'session-2', startPayload: { title: 'AgentCoder' } });
+    expect(state(store)).toMatchObject({
+      status: 'running',
+      sessionId: 'session-2',
+      startPayload: { title: 'AgentCoder' },
+    });
     expect([...server.sessions]).toEqual(['session-2']);
   });
 });
@@ -154,27 +171,30 @@ describe('giving up a start or a restart', () => {
     ['restart', 'DELETE', 'leaving the page'],
     ['restart', 'POST', 'pressing Stop'],
     ['restart', 'POST', 'leaving the page'],
-  ] as const)('during a %s, before the server answers the %s, by %s leaves no session behind', async (what, method, how) => {
-    const store = what === 'restart' ? await runningStore() : makeStore();
-    agentSimulationCredentialStore.set(credentials);
-    const answer = server.hold(method);
-    const begun = begin[what](store);
-    const page = openPage(store);
-    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
-    expect(state(store).status).toBe('starting');
-    expect(server.sessions.size).toBe(1);
+  ] as const)(
+    'during a %s, before the server answers the %s, by %s leaves no session behind',
+    async (what, method, how) => {
+      const store = what === 'restart' ? await runningStore() : makeStore();
+      agentSimulationCredentialStore.set(credentials);
+      const answer = server.hold(method);
+      const begun = begin[what](store);
+      const page = openPage(store);
+      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+      expect(state(store).status).toBe('starting');
+      expect(server.sessions.size).toBe(1);
 
-    await act(async () => {
-      const givenUp = giveUp[how](store, page);
-      answer();
-      await Promise.all([givenUp, begun]);
-    });
+      await act(async () => {
+        const givenUp = giveUp[how](store, page);
+        answer();
+        await Promise.all([givenUp, begun]);
+      });
 
-    await vi.waitFor(() => expect([...server.sessions]).toEqual([]));
-    expect(state(store)).toMatchObject({ status: 'idle', sessionId: null, error: null });
-    expect(agentSimulationCredentialStore.get()).toBeUndefined();
-    expect(server.startedWith).toEqual(server.startedWith.map(() => credentials));
-  });
+      await vi.waitFor(() => expect([...server.sessions]).toEqual([]));
+      expect(state(store)).toMatchObject({ status: 'idle', sessionId: null, error: null });
+      expect(agentSimulationCredentialStore.get()).toBeUndefined();
+      expect(server.startedWith).toEqual(server.startedWith.map(() => credentials));
+    },
+  );
 
   it.each(['DELETE', 'POST'] as const)('a new start waits until the server is done with it (%s)', async (method) => {
     const store = await runningStore();

@@ -4954,7 +4954,8 @@
       "agentError": "Erreur de l'agent : {{message}}",
       "unknownError": "Erreur inconnue de l'agent",
       "backendUnavailable": "L'URL du service de simulation n'est pas configurée.",
-      "connectionRejected": "Le service de simulation a refusé la connexion."
+      "connectionRejected": "Le service de simulation a refusé la connexion.",
+      "tooManyRequests": "Trop d'essais en peu de temps. Patientez un peu, puis cliquez sur Redémarrer."
     },
     "terminal": {
       "expand": "Développer le terminal",

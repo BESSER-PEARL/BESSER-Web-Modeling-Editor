@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetGitHubAuthForTests, signInToGitHubForTests } from '@/main/shared/services/github/githubAuth';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
+import i18n from '@/main/shared/i18n';
 import {
   agentSimulationReducer,
   startAgentSimulationThunk,
@@ -153,6 +154,19 @@ describe('useAgentSimulationSocket', () => {
     expect(state.status).toBe('error');
     expect(state.error).toBeTruthy();
     expect(hook.result.current.status).toBe('error');
+  });
+
+  it('says what to do when the server refuses too many tries, and keeps the session for Restart', async () => {
+    const { store, ws } = await setupRunningSession();
+    act(() => {
+      ws.serverOpen();
+      ws.serverClose(4429);
+    });
+    const state = store.getState().agentSimulation;
+    expect(state.status).toBe('error');
+    expect(state.error).toBe(i18n.t('agentSimulation.chat.tooManyRequests'));
+    expect(state.error).toMatch(/press Restart/);
+    expect(state.sessionId).toBe('sess-1');
   });
 
   it('a normal close just marks the socket disconnected', async () => {

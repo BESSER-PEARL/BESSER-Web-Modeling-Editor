@@ -4954,7 +4954,8 @@
       "agentError": "Error de l'agent: {{message}}",
       "unknownError": "Error desconegut de l'agent",
       "backendUnavailable": "L'URL del servei de simulació no està configurada.",
-      "connectionRejected": "El servei de simulació ha rebutjat la connexió."
+      "connectionRejected": "El servei de simulació ha rebutjat la connexió.",
+      "tooManyRequests": "Massa intents en poc temps. Espera una mica i prem Reinicia."
     },
     "terminal": {
       "expand": "Expandeix el terminal",

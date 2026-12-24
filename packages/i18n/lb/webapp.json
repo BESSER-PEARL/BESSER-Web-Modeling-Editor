@@ -4954,7 +4954,8 @@
       "agentError": "Agentefeeler: {{message}}",
       "unknownError": "Onbekannten Agentefeeler",
       "backendUnavailable": "D'URL vum Simulatiounsdéngscht ass net konfiguréiert.",
-      "connectionRejected": "De Simulatiounsdéngscht huet d'Verbindung refuséiert."
+      "connectionRejected": "De Simulatiounsdéngscht huet d'Verbindung refuséiert.",
+      "tooManyRequests": "Ze vill Versich a kuerzer Zäit. Waart e bëssen a klick dann op „Nei starten“."
     },
     "terminal": {
       "expand": "Terminal opklappen",
