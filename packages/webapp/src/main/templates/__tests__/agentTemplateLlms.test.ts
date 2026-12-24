@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // Every LLM-using part of a bundled agent must resolve to an LLM the model defines: a named
@@ -193,11 +195,23 @@ describe('Simulate Agent', () => {
   ];
 
   // What the backend refuses with its default settings (`agent_simulator_router.py` and
-  // `python_code_validator.py` in BESSER): custom Python code in a state, and tools that use one of these.
+  // `python_code_validator.py` in BESSER): custom Python code in a state, tools with a syntax error, and tools that
+  // use one of these.
   const ACTION_ROWS = ['actions', 'bodies', 'fallbackActions', 'fallbackBodies'];
   const BLOCKED_IMPORT =
     /^\s*(?:import|from)\b.*\b(?:os|subprocess|socket|sys|ctypes|importlib|shutil|urllib|http|ftplib|smtplib|pickle|marshal|builtins|pty|signal)\b/m;
   const BLOCKED_CALL = /(?<![\w.])(?:exec|eval|__import__|compile|open|breakpoint)\s*\(/;
+
+  // Asks Python itself, as the backend does: the editor's own Python parser lets an unclosed string pass.
+  const RUN_PYTHON = path.resolve(__dirname, '../../../../../../scripts/run-python.mjs');
+  const PARSE = `import ast, sys
+try:
+    ast.parse(sys.stdin.buffer.read().decode())
+    print("valid")
+except SyntaxError as error:
+    print(error)`;
+  const hasSyntaxError = (code: string): boolean =>
+    execFileSync(process.execPath, [RUN_PYTHON, '-c', PARSE], { input: code, encoding: 'utf8' }).trim() !== 'valid';
 
   const statesWithCustomCode = (model: any): string[] =>
     model.nodes
@@ -211,13 +225,24 @@ describe('Simulate Agent', () => {
       .map((n: any) => n.data.name);
   const refusedTools = (model: any): string[] =>
     agentEntries(model)
-      .filter((e) => e.type === 'AgentTool' && (BLOCKED_IMPORT.test(e.code) || BLOCKED_CALL.test(e.code)))
+      .filter((e) => e.type === 'AgentTool' && e.code)
+      .filter(({ code }) => BLOCKED_IMPORT.test(code) || BLOCKED_CALL.test(code) || hasSyntaxError(code))
       .map((e) => e.name);
 
   it.each(models.map((m) => [m.where, m] as const))('%s has nothing the simulator refuses, unless it is named above', (where, { model }) => {
     const onPurpose = CUSTOM_CODE_ON_PURPOSE.filter((c) => where.startsWith(c.example)).map((c) => c.state);
     expect(statesWithCustomCode(model).filter((state) => !onPurpose.includes(state))).toEqual([]);
     expect(refusedTools(model)).toEqual([]);
+  });
+
+  it('refuses a tool with a syntax error, and no other', () => {
+    const tool = (name: string, code: string) => ({ type: 'AgentTool', name, code });
+    const components = [
+      tool('valid', 'def add(a: int, b: int) -> int:\n    return a + b\n'),
+      tool('no colon', 'def add(a, b)\n    return a + b\n'),
+      tool('unclosed string', 'def greet():\n    return "Hi\n'),
+    ];
+    expect(refusedTools({ nodes: [], components })).toEqual(['no colon', 'unclosed string']);
   });
 
   it.each(CUSTOM_CODE_ON_PURPOSE)('$state still has custom code: it $reason', ({ example, state }) => {
@@ -227,13 +252,37 @@ describe('Simulate Agent', () => {
 });
 
 describe('Chatbot Agent', () => {
-  // The agent model has no action that reads an uploaded file for one chat only.
-  it('says nothing about uploads, and does not wait for a file', () => {
-    const model: any = templates['../pattern/agent/chatbotagent.json'];
-    const says = agentEntries(model)
-      .filter((e) => e.type.startsWith('AgentState'))
-      .map((e) => e.name);
-    expect(says.filter((text) => /upload|file/i.test(text))).toEqual([]);
-    expect(model.edges.filter((e: any) => e.data?.predefined?.predefinedType === 'when_file_received')).toEqual([]);
+  const model: any = templates['../pattern/agent/chatbotagent.json'];
+  const states: any[] = model.nodes.filter((n: any) => n.type === 'AgentState');
+  const from = (id: string, trigger: string): any[] =>
+    model.edges.filter((e: any) => e.source === id && e.data.predefined?.predefinedType === trigger);
+  const target = (edge: any) => states.find((n: any) => n.id === edge.target);
+  const rows = (state: any): any[] => [...(state.data.bodies ?? []), ...(state.data.fallbackBodies ?? [])];
+
+  // The agent model has no action that reads an uploaded file for one chat only. The reply is read in the simulator
+  // too, which has no folder for documents: that is why it names the generated agent.
+  const folder = Object.values<any>(model.components).find((c) => c.type === 'AgentRagElement').name.toLowerCase();
+  const CANNOT_READ =
+    "I can't read files in this chat. If you want the agent to know a document, " +
+    `put it as a PDF in the ${folder} folder of the generated agent. It reads this folder each time it starts.`;
+
+  it.each(states.map((s) => [s.data.name, s] as const))(
+    'answers any file sent in %s, and the chat goes on',
+    (_name, state) => {
+      const [onFile, ...more] = from(state.id, 'when_file_received');
+      expect(more).toEqual([]);
+      expect(onFile.data.predefined.fileType).toBe('');
+      expect(rows(target(onFile)).map((b) => [b.replyType, b.name])).toEqual([['text', CANNOT_READ]]);
+
+      const [onText] = from(state.id, 'when_no_intent_matched');
+      expect(target(onText).data.name).toBe('chat_state');
+      // The agent tries its transitions in this order, so it answers a file and the question sent with it in turn.
+      expect(model.edges.indexOf(onFile)).toBeLessThan(model.edges.indexOf(onText));
+    },
+  );
+
+  it('says nothing else about files, so it never claims to have read one', () => {
+    const says = states.flatMap(rows).flatMap((b: any) => [b.name, b.prompt ?? '']);
+    expect(says.filter((text: string) => /upload|file|document|attach/i.test(text))).toEqual([CANNOT_READ]);
   });
 });
