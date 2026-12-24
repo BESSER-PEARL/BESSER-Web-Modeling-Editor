@@ -158,14 +158,13 @@ test.describe('Default screens of the GUI editor', () => {
       return { name, headers: diagrams.GUINoCodeDiagram[0].model.pages.flatMap((p: any) => headers(p.frames[0].component)).map((h: any) => h.components[0].content) };
     });
 
-    // Build again, and rename as soon as the first page has its new header.
+    // Build again, and rename at once.
     const name = page.getByRole('textbox', { name: 'Project name', exact: true });
     await name.fill('Corner Bakery');
     await page.evaluate(() => {
       (window as any).built = new Promise((resolve) => window.addEventListener('wme:assistant-auto-generate-gui-done', resolve, { once: true }));
       window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui'));
     });
-    await page.waitForFunction(() => (window as any).editor.Pages.getAll().filter((p: any) => p.getMainComponent().components().length > 0).length === 1);
     await name.press('Enter');
     await page.evaluate(() => (window as any).built);
     expect(await project()).toEqual({ name: 'Corner_Bakery', headers: ['Corner Bakery', 'Corner Bakery', 'Corner Bakery'] });
@@ -180,6 +179,7 @@ test.describe('Default screens of the GUI editor', () => {
       }));
     });
     await expect(header).toHaveText('Shop');
+    await project(); // saves it: the editor does so by itself only from two seconds after it opened
     await workspaceSidebar(page).getByRole('button', { name: /settings/i }).click();
     const setting = page.locator('#settings-name');
     await setting.fill('');

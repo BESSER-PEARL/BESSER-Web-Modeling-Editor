@@ -1,5 +1,5 @@
 import { getClassMetadata, getDisplayAttribute, getEndsByClassId } from '../diagram-helpers';
-import { readableLabel } from './displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 
 export interface AutoTableColumn {
   field: string;

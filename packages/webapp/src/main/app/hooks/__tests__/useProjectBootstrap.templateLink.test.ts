@@ -80,6 +80,6 @@ describe('useProjectBootstrap: ?template= link', () => {
     openTemplateAsProject.mockRejectedValue(new Error('storage is full'));
     const { result } = visit('?template=library-full-stack');
     await waitFor(() => expect(result.current.showProjectHub).toBe(true));
-    expect(reportError.mock.calls[0][0]).toContain('storage is full');
+    expect(reportError.mock.calls[0][0].props).toEqual({ message: 'The template could not be loaded. Try again.', details: 'storage is full' });
   });
 });

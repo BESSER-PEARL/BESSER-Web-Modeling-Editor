@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appDisplayName, labelInSentence, NEUTRAL_APP_NAME, readableLabel } from '../utils/displayNames';
+import { appDisplayName, labelInSentence, NEUTRAL_APP_NAME, readableLabel } from '../displayNames';
 
 describe('appDisplayName', () => {
   it('is the project name, with the underscores the project form stores shown as spaces', () => {

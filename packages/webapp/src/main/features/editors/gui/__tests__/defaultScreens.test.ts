@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import grapesjs, { type Component, type Editor } from 'grapesjs';
-import { appNameOf, buildDefaultScreens, followAppName, renameAppInScreens } from '../defaultScreens';
+import { addScreens, buildDefaultScreens, classesWithoutPage, followAppName, renameAppInScreens } from '../defaultScreens';
 import { getClassOptions } from '../diagram-helpers';
 import { registerButtonComponent } from '../component-registrars/registerButtonComponent';
 import { registerTableComponent } from '../component-registrars/registerTableComponent';
@@ -54,9 +54,7 @@ afterEach(() => {
 
 const build = async (appName = 'Online Shop'): Promise<Component[]> => {
   vi.useFakeTimers();
-  const done = buildDefaultScreens(editor, getClassOptions(), () => appName);
-  await vi.runAllTimersAsync();
-  expect(await done).toBe(2);
+  expect(await buildDefaultScreens(editor, getClassOptions(), appName)).toBe(2);
   return editor.Pages.getAll().map((page) => page.getMainComponent());
 };
 
@@ -113,6 +111,20 @@ describe('default screens', () => {
     expect(phone('.screen-layout')).toMatchObject({ 'flex-direction': 'column', height: 'auto' });
     expect(phone('.screen-nav')).toMatchObject({ width: '100%' });
     expect(phone('.screen-links')).toMatchObject({ 'flex-wrap': 'wrap' });
+  });
+
+  it('are all there at once: whatever saves the editor meanwhile finds no empty page', async () => {
+    const done = buildDefaultScreens(editor, getClassOptions(), 'Online Shop');
+    expect(editor.Pages.getAll().map((page) => ofType(page.getMainComponent(), 'table').length)).toEqual([1, 1]);
+    await done;
+  });
+
+  it('keep the method buttons on their own table when they are built again', async () => {
+    await build();
+    const [order] = await build();
+    const [table] = ofType(order, 'table');
+    expect(table.getId()).toBe('table-purchaseorder-0');
+    expect(ofType(order, 'action-button').map((button) => button.get('instance-source'))).toEqual([table.getId()]);
   });
 
   it('put no layout in a rule of one element, which the generated app would inline over the phone rules', async () => {
@@ -193,22 +205,6 @@ describe('renaming the project', () => {
     rename('Online_Shop');
     retitle('Orders');
     expect(storedHeaders()).toEqual(['Online Shop', 'Online Shop']);
-  });
-
-  it('reaches the pages built after it, when it comes while the screens are being built', async () => {
-    vi.useFakeTimers();
-    const stop = followAppName(editor, stored().diagrams.GUINoCodeDiagram[0].id);
-    const done = buildDefaultScreens(editor, getClassOptions(), () => appNameOf(stored(), undefined));
-    await vi.advanceTimersByTimeAsync(100);
-    expect(liveHeaders()).toEqual(['Online Shop']); // the second page is still empty
-    rename('Corner_Bakery');
-    await vi.runAllTimersAsync();
-    await done;
-    expect(liveHeaders()).toEqual(['Corner Bakery', 'Corner Bakery']);
-    save();
-    rename('Corner_Shop');
-    expect(storedHeaders()).toEqual(['Corner Shop', 'Corner Shop']);
-    stop();
   });
 
   it('leaves a header the user edited as it is, and only that one', async () => {

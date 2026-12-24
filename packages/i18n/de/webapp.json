@@ -601,6 +601,10 @@
       "noClassesHint": "Fügen Sie mindestens eine Klasse hinzu: Die Bildschirme und die Daten der App entstehen aus Ihren Klassen.",
       "createsScreensHint": "Noch keine Bildschirme. Aus Ihrem Klassendiagramm wird eine Seite pro Klasse erstellt.",
       "noScreensHint": "Noch keine Bildschirme. Die Web-App braucht mindestens eine Seite mit Inhalt.",
+      "addPages_one": "Seite für {{names}} hinzufügen",
+      "addPages_other": "Seiten für {{names}} hinzufügen",
+      "addPagesHint_one": "Diese Klasse hat noch keine Seite. Ihre anderen Seiten bekommen nur einen Menülink dorthin.",
+      "addPagesHint_other": "Diese Klassen haben noch keine Seite. Ihre anderen Seiten bekommen nur Menülinks dorthin.",
       "openClassEditor": "Klasseneditor öffnen",
       "createScreensAndGenerate": "Bildschirme erstellen und generieren",
       "emptyNote": "(leer)"
@@ -977,7 +981,7 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Projektvorlage \"{{name}}\" geladen",
-        "loadFailed": "Vorlage konnte nicht geladen werden: {{error}}",
+        "loadFailed": "Die Vorlage konnte nicht geladen werden. Versuchen Sie es erneut.",
         "unknownLink": "Dieses Beispiel gibt es nicht."
       }
     },
@@ -3148,6 +3152,7 @@
       "qualityCheckFailedMessage": "In Ihrem Klassendiagramm wurden Fehler gefunden. Bitte beheben Sie diese, bevor Sie die GUI generieren.",
       "classDiagramErrors": "Fehler im Klassendiagramm",
       "noClassesFound": "Keine Klassen im Klassendiagramm gefunden. Bitte erstellen Sie zuerst ein Klassendiagramm.",
+      "closedBeforeScreens": "Sie haben den Seiteneditor verlassen, bevor die Bildschirme erstellt waren. Es wurde nichts geändert: Generieren Sie erneut, um sie zu erstellen.",
       "sidebarBlocks": "Blöcke",
       "sidebarStyles": "Stile",
       "sidebarTraits": "Eigenschaften",

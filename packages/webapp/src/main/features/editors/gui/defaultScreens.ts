@@ -1,9 +1,20 @@
 import type { Component, Editor } from 'grapesjs';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { recordDiagramUpdate } from '../../../shared/traceability/traceStore';
-import { getReferencedDiagram, type BesserProject, type ProjectDiagram } from '../../../shared/types/project';
-import { getMethodsByClassId, type MethodMetadata } from './diagram-helpers';
-import { appDisplayName, labelInSentence, NEUTRAL_APP_NAME, readableLabel } from './utils/displayNames';
+import { isUMLModel, type BesserProject } from '../../../shared/types/project';
+import {
+  APP_NAME_CLASS,
+  appRenames,
+  isAppHeader,
+  isWritten,
+  onlyText,
+  PAGE_VERSION_FIELDS,
+  renameHeaders,
+  renameVersions,
+  type AppRename,
+} from '../../../shared/utils/appNameInScreens';
+import { labelInSentence, readableLabel } from '../../../shared/utils/displayNames';
+import { getMethodsByClassId, isPlainOrAbstractClassNode, type MethodMetadata } from './diagram-helpers';
 import { defaultTableColumns } from './utils/tableColumns';
 
 /**
@@ -16,7 +27,7 @@ import { defaultTableColumns } from './utils/tableColumns';
 export const DEFAULT_SCREENS_CSS = `
 .screen-layout { display: flex; height: 100vh; font-family: Arial, sans-serif; }
 .screen-nav { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; width: 250px; padding: 20px; overflow-y: auto; background: linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%); color: white; }
-.screen-app-name { margin: 0 0 30px 0; font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
+.screen-heading { margin: 0 0 30px 0; font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
 .screen-links { display: flex; flex-direction: column; gap: 5px; }
 .screen-link { display: block; padding: 10px 15px; border-radius: 4px; color: white; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
 .screen-link:hover { background-color: rgba(255, 255, 255, 0.1); }
@@ -29,7 +40,7 @@ export const DEFAULT_SCREENS_CSS = `
 @media (max-width: 768px) {
   .screen-layout { flex-direction: column; height: auto; min-height: 100vh; }
   .screen-nav { width: 100%; padding: 16px; overflow-y: visible; }
-  .screen-app-name { margin-bottom: 12px; font-size: 20px; }
+  .screen-heading { margin-bottom: 12px; font-size: 20px; }
   .screen-links { flex-direction: row; flex-wrap: wrap; gap: 6px; max-height: 172px; overflow-y: auto; }
   .screen-link { padding: 10px 12px; }
   .screen-content { flex: 1 0 auto; width: 100%; padding: 20px 16px; overflow-y: visible; }
@@ -38,12 +49,6 @@ export const DEFAULT_SCREENS_CSS = `
 }
 `;
 
-/**
- * Class of the header that shows the app's name. Its `appName` property is the name the editor last wrote there, or
- * null when the text was the user's before the editor kept this.
- */
-const APP_NAME_CLASS = 'screen-app-name';
-
 interface ClassOption {
   /** Id of the class node. */
   value: string;
@@ -51,75 +56,176 @@ interface ClassOption {
   label: string;
 }
 
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const CURRENT_LINK_CLASS = 'screen-link-current';
+
+/** A page of the GUI, as links show it. */
+interface PageLink {
+  href: string;
+  label: string;
+}
 
 const pageSlug = (className: string): string => className.toLowerCase().replace(/\s+/g, '-');
 
-const text = (tagName: string, className: string, content: string) => ({
+const routeOf = (page: any): string => page.route_path || `/${pageSlug(page.name ?? '')}`;
+
+const linkTo = (page: any): PageLink => ({ href: routeOf(page), label: readableLabel(page.name ?? '') });
+
+const rootOf = (page: any): any => page.frames?.[0]?.component;
+
+/** `component`, of stored GUI data, and everything in it. */
+const withDescendants = (component: any): any[] =>
+  component ? [component, ...(Array.isArray(component.components) ? component.components.flatMap(withDescendants) : [])] : [];
+
+const text = (tagName: string, classes: string[], content: string) => ({
   tagName,
   type: 'text',
-  classes: [className],
+  classes,
   components: [{ type: 'textnode', content }],
 });
 
-/** The app's name as its users read it, for the app of the GUI diagram `gui`. */
-export const appNameOf = (project: BesserProject, gui: ProjectDiagram | undefined): string =>
-  appDisplayName(project.name, getReferencedDiagram(project, gui, 'ClassDiagram')?.title);
+/** The components in which the app's users add and edit the records of the class they are bound to. */
+const RECORD_COMPONENTS = ['table', 'form', 'gui-form'];
 
 /**
- * Replace the GUI's pages with the default screens of `classes`. `appName` gives the app's name as its users read it;
- * it is asked for each page, as the project can be renamed while they are built. Resolves to the number of pages,
- * once the result is saved.
+ * The classes of `classModel` whose records no page of `guiModel` lets the app's users edit. An abstract class has no
+ * records of its own.
  */
-export async function buildDefaultScreens(editor: Editor, classes: ClassOption[], appName: () => string): Promise<number> {
-  const pages = editor.Pages;
-  [...pages.getAll()].forEach((page) => pages.remove(page));
-  editor.Css.addRules(DEFAULT_SCREENS_CSS);
+export function classesWithoutPage(classModel: unknown, guiModel: unknown): ClassOption[] {
+  if (!isUMLModel(classModel)) return [];
+  const shown = new Set(
+    ((guiModel as any)?.pages ?? [])
+      .flatMap((page: any) => withDescendants(rootOf(page)))
+      .filter((component: any) => RECORD_COMPONENTS.includes(component.type))
+      .map((component: any) => component.attributes?.['data-source'] ?? component['data-source']),
+  );
+  return (classModel.nodes ?? [])
+    .filter((node: any) => isPlainOrAbstractClassNode(node) && !node.data?.stereotype)
+    .map((node: any) => ({ value: node.id, label: node.data?.name ?? '' }))
+    // A GUI read from a B-UML file can name the class instead of its id.
+    .filter(({ value, label }) => !shown.has(value) && !shown.has(label));
+}
 
-  const created = classes.map((classOption, index) => {
-    const slug = pageSlug(classOption.label);
-    // The page keeps the class name: the generated app's page component is named after it.
-    const page = pages.add({ id: `page-${slug}-${index}`, name: classOption.label });
-    page?.set('route_path' as any, `/${slug}`);
-    return page;
+/** Replace the GUI's pages with the default screens of `classes`. Resolves to their number, once they are saved. */
+export function buildDefaultScreens(editor: Editor, classes: ClassOption[], appName: string): Promise<number> {
+  [...editor.Pages.getAll()].forEach((page) => editor.Pages.remove(page));
+  editor.Css.addRules(DEFAULT_SCREENS_CSS);
+  return addScreens(editor, classes, appName);
+}
+
+/**
+ * Add a default screen for each of `classes` to the GUI, and a link to it in the menus of the pages it has; nothing
+ * else on those changes. Resolves to the number of screens, once the result is saved.
+ *
+ * It is one step, without a pause: whatever saves or closes the editor finds all of the screens or none.
+ */
+export async function addScreens(editor: Editor, classes: ClassOption[], appName: string): Promise<number> {
+  const data: any = editor.getProjectData();
+  const earlier: any[] = data.pages ?? [];
+  const pages = [...earlier];
+  const screens = classes.map((classOption) => {
+    // An earlier version could leave the pages it had not come to empty: such a page is filled.
+    const page = pages.find((p) => p.name === classOption.label && !rootOf(p)?.components?.length) ?? newPage(classOption.label, pages);
+    if (!pages.includes(page)) pages.push(page);
+    return { ...classOption, page };
   });
 
-  // Page by page, with a pause for GrapesJS to render each one: that gives its components their ids and styles.
-  const initializations: Promise<void>[] = [];
-  for (let index = 0; index < created.length; index++) {
-    const page = created[index];
-    if (!page) continue;
-    pages.select(page);
-    initializations.push(buildScreen(editor, page, classes, index, appName()));
-    await wait(150);
-    editor.refresh();
-  }
+  const links = screens.map(({ page }) => linkTo(page));
+  const filled = new Set(screens.map(({ page }) => page));
+  earlier.filter((page) => !filled.has(page)).forEach((page) => addToMenus(page, data.styles ?? [], links, pages.map(routeOf)));
+  screens.forEach(({ page, value, label }) => {
+    const tableId = `table-${pageSlug(label)}-${pages.indexOf(page)}`;
+    page.frames = [{ component: { type: 'wrapper', components: [screenComponents(value, label, linkTo(page).href, pages.map(linkTo), appName, tableId)] } }];
+  });
 
-  // Every page's components are initialized before the GUI is saved and recorded.
-  await Promise.all(initializations);
-  if (created[0]) pages.select(created[0]);
-  await wait(120);
-  await editor.store();
-
-  // Every page was replaced: the undo history mixes the old and new documents, and Ctrl+Z would corrupt the result.
+  editor.loadProjectData({ ...data, pages });
+  // The screens the GUI has may have been restyled: their rules are the new ones' too.
+  if (!editor.Css.getRule('.screen-layout')) editor.Css.addRules(DEFAULT_SCREENS_CSS);
+  if (screens.length > 0) editor.Pages.select(screens[0].page.id);
+  // The undo history mixes the old and new documents, and Ctrl+Z would corrupt the result.
   editor.UndoManager?.clear?.();
-  return created.length;
+  await editor.store();
+  return screens.length;
 }
 
-function buildScreen(editor: Editor, page: any, classes: ClassOption[], index: number, appName: string): Promise<void> {
-  const { value: classId, label: className } = classes[index];
-  const tableId = `table-${pageSlug(className)}-${index}`;
-  const wrapper = page.getMainComponent();
-  wrapper.components().reset();
-  wrapper.append(screenComponents(classes, index, appName, tableId));
-
-  // Force the page to be selected to ensure components are properly initialized
-  editor.Pages.select(page);
-  return initializePageComponents(editor, page, classId, tableId);
+/** An empty page for the class `className`, with an id, a name and a route that no page of `pages` has. */
+function newPage(className: string, pages: any[]) {
+  const free = (wanted: (suffix: string) => string, taken: string[]) => {
+    let n = 1;
+    while (taken.includes(wanted(n === 1 ? '' : `${n}`))) n += 1;
+    return wanted(n === 1 ? '' : `${n}`);
+  };
+  const slug = pageSlug(className);
+  return {
+    id: free((suffix) => `page-${slug}-${pages.length}${suffix && `-${suffix}`}`, pages.map(({ id }) => id)),
+    // The page keeps the class name: the generated app's page component is named after it.
+    name: free((suffix) => `${className}${suffix}`, pages.map(({ name }) => name)),
+    route_path: free((suffix) => `/${slug}${suffix && `-${suffix}`}`, pages.map(routeOf)),
+  };
 }
 
-function screenComponents(classes: ClassOption[], index: number, appName: string, tableId: string) {
-  const { value: classId, label: className } = classes[index];
+/** Add `links` to the menus of a stored page, in each of its versions. `routes` are those of the GUI's pages. */
+function addToMenus(page: any, styles: any[], links: PageLink[], routes: string[]): void {
+  const addTo = (root: any, rules: any[]) => menusIn(root).forEach((menu) => extendMenu(menu, rules, links, routes, routeOf(page)));
+  addTo(rootOf(page), styles);
+  for (const field of PAGE_VERSION_FIELDS) {
+    if (!page[field] || typeof page[field] !== 'string') continue;
+    const versions = JSON.parse(page[field]);
+    // The base is one snapshot, the personalized versions are a list of them.
+    for (const snapshot of Array.isArray(versions) ? versions.map((version) => version.snapshot) : [versions]) {
+      if (snapshot) addTo(snapshot, (snapshot.css ??= []));
+    }
+    page[field] = JSON.stringify(versions);
+  }
+}
+
+const classNamesOf = (component: any): string[] => (component.classes ?? []).map((name: any) => name?.name ?? name);
+
+/** The navigation bars and panels in `root`, by their tag or the class the assistant gives them. */
+function menusIn(root: any): any[] {
+  if (!root) return [];
+  if (root.tagName === 'nav' || classNamesOf(root).some((name) => name === 'ds-nav' || name === 'assistant-nav-header')) return [root];
+  return Array.isArray(root.components) ? root.components.flatMap(menusIn) : [];
+}
+
+/** Add `links` where `menu` lists the pages, each as a copy of an entry it has. */
+function extendMenu(menu: any, styles: any[], links: PageLink[], routes: string[], ownRoute: string): void {
+  const linksIn = (component: any) => withDescendants(component).filter(({ attributes }) => routes.includes(attributes?.href));
+  const entriesOf = (component: any): any[] => (component.components ?? []).filter((child: any) => linksIn(child).length === 1);
+  // The list is what holds most entries, and the innermost of these: a logo can link to a page too.
+  const list = withDescendants(menu).reduce((best, component) => (entriesOf(component).length >= entriesOf(best).length ? component : best));
+  const entries = entriesOf(list);
+  // Not the entry of the page itself: that one is highlighted.
+  const model = entries.find((entry) => linksIn(entry)[0].attributes.href !== ownRoute) ?? entries[0];
+  if (!model) return;
+  const missing = links.filter(({ href }) => !entries.some((entry) => linksIn(entry)[0].attributes.href === href));
+  for (const { href, label } of missing) {
+    const entry = copyWithStyles(model, styles);
+    const [link] = linksIn(entry);
+    const { 'aria-current': _current, ...attributes } = link.attributes;
+    link.attributes = { ...attributes, href };
+    link.classes = (link.classes ?? []).filter((name: any) => (name?.name ?? name) !== CURRENT_LINK_CLASS);
+    const node = onlyText([entry]);
+    if (node) node.content = label;
+    else link.components = [{ type: 'textnode', content: label }];
+    list.components.push(entry);
+  }
+}
+
+/** A copy of a stored component with ids of its own, and with the rules in `styles` that style the original by its id. */
+function copyWithStyles(component: any, styles: any[]): any {
+  const copy = structuredClone(component);
+  for (const { attributes } of withDescendants(copy)) {
+    if (!attributes?.id) continue;
+    const original = `#${attributes.id}`;
+    attributes.id = `i${Math.random().toString(36).slice(2, 10)}`;
+    styles
+      .filter((rule) => rule.selectors?.includes(original))
+      .forEach((rule) => styles.push({ ...structuredClone(rule), selectors: rule.selectors.map((selector: any) => (selector === original ? `#${attributes.id}` : selector)) }));
+  }
+  return copy;
+}
+
+function screenComponents(classId: string, className: string, route: string, links: PageLink[], appName: string, tableId: string) {
   const label = readableLabel(className);
   const methods = getMethodsByClassId(classId);
 
@@ -131,16 +237,17 @@ function screenComponents(classes: ClassOption[], index: number, appName: string
         tagName: 'nav',
         classes: ['screen-nav'],
         components: [
-          { ...text('h2', APP_NAME_CLASS, appName), appName },
+          // Its look is in a class of its own: pages of another look can have a header of `APP_NAME_CLASS` too.
+          { ...text('h2', [APP_NAME_CLASS, 'screen-heading'], appName), appName },
           {
             tagName: 'div',
             classes: ['screen-links'],
-            components: classes.map((c, i) => ({
+            components: links.map(({ href, label: page }) => ({
               tagName: 'a',
               type: 'link',
-              classes: i === index ? ['screen-link', 'screen-link-current'] : ['screen-link'],
-              attributes: { href: `/${pageSlug(c.label)}`, ...(i === index ? { 'aria-current': 'page' } : {}) },
-              components: [{ type: 'textnode', content: readableLabel(c.label) }],
+              classes: href === route ? ['screen-link', CURRENT_LINK_CLASS] : ['screen-link'],
+              attributes: { href, ...(href === route ? { 'aria-current': 'page' } : {}) },
+              components: [{ type: 'textnode', content: page }],
             })),
           },
         ],
@@ -149,8 +256,8 @@ function screenComponents(classes: ClassOption[], index: number, appName: string
         tagName: 'main',
         classes: ['screen-content'],
         components: [
-          text('h1', 'screen-title', label),
-          text('p', 'screen-intro', `Manage ${labelInSentence(label)} data`),
+          text('h1', ['screen-title'], label),
+          text('p', ['screen-intro'], `Manage ${labelInSentence(label)} data`),
           tableComponent(classId, `${label} list`, tableId),
           ...(methods.length > 0
             ? [{
@@ -219,81 +326,7 @@ function methodButton(method: MethodMetadata, classId: string, tableId: string) 
   };
 }
 
-/**
- * Initialize a generated page's table and method buttons once GrapesJS has rendered them, by setting their traits
- * again. Resolves when they are all set.
- */
-async function initializePageComponents(editor: Editor, page: any, classId: string, tableId: string): Promise<void> {
-  await wait(300);
-  try {
-    // Re-select the page to ensure we're working with the right context
-    editor.Pages?.select(page);
-    const pageWrapper = page.getMainComponent();
-
-    // Find the table component by ID within this page
-    const tableComp = (pageWrapper?.find(`#${tableId}`) || [])[0];
-    if (!tableComp) {
-      console.warn(`[Auto-Generate] Table not found with id: ${tableId}`);
-      return;
-    }
-
-    // Force re-initialization by clearing and setting the data source again
-    const currentDataSource = tableComp.get('data-source') || classId;
-    tableComp.set('data-source', '');
-    await wait(100);
-    tableComp.set('data-source', currentDataSource);
-    await wait(100);
-
-    // After the table is initialized, initialize the buttons
-    const buttons: any[] = pageWrapper?.find('.action-button-component') || [];
-    await Promise.all(buttons.map(async (buttonComp: any, btnIdx: number) => {
-      const methodClass = buttonComp.get('method-class');
-      const methodId = buttonComp.get('method');
-      const instanceSource = buttonComp.get('instance-source');
-
-      // Force the button to re-initialize its traits
-      buttonComp.set('method-class', '');
-      await wait(50);
-      buttonComp.set('method-class', methodClass);
-      await wait(50);
-      if (methodId) buttonComp.set('method', methodId);
-      await wait(50);
-      if (instanceSource) {
-        buttonComp.set('instance-source', instanceSource);
-        console.log(`[Auto-Generate] Button ${btnIdx + 1} instance-source set to: ${instanceSource}`);
-      }
-    }));
-  } catch (e) {
-    console.warn('[Auto-Generate] Could not trigger component initialization:', e);
-  }
-}
-
-/** Page fields that hold other versions of the page (its base and its personalized ones), as JSON text. */
-const PAGE_VERSION_FIELDS = ['besserPageVariants', 'besserBaseSnapshot'];
-
-/**
- * Headers of the example apps by their id, with the texts they came with: a copy of an example opened before these
- * headers had `APP_NAME_CLASS` is told by them.
- */
-const EXAMPLE_HEADERS = new Map([
-  ['i7thg', ['Library', 'BESSER']],
-  ['iopqh', ['Library', 'BESSER']],
-  ['i3xv3', ['Library', 'BESSER']],
-  ['ie8gx', ['Luxembourg Museum']],
-]);
-
 const APP_RENAMED_EVENT = 'wme:app-renamed';
-
-interface AppRename {
-  /** The GUI diagram whose app is renamed. */
-  diagramId: string;
-  /** What a header holds that the editor wrote before it kept `appName`. */
-  from: string[];
-  to: string;
-}
-
-/** An import adds " (2)" to a name that is taken; the headers in the file have the name without it. */
-const withoutNumber = (name: string): string => name.replace(/\s\(\d+\)$/, '');
 
 /**
  * Carry the app's new name into the headers of its default screens, in the stored project and in an open GUI editor.
@@ -301,13 +334,7 @@ const withoutNumber = (name: string): string => name.replace(/\s\(\d+\)$/, '');
  * A header the user edited stays as it is.
  */
 export function renameAppInScreens(before: BesserProject, after: BesserProject): void {
-  const renames = after.diagrams.GUINoCodeDiagram.flatMap((gui): AppRename[] => {
-    const earlier = before.diagrams.GUINoCodeDiagram.find((diagram) => diagram.id === gui.id);
-    if (!earlier || appNameOf(before, earlier) === appNameOf(after, gui)) return [];
-    const unnumbered = { ...before, name: withoutNumber(before.name) };
-    const from = [appNameOf(before, earlier), appNameOf(unnumbered, earlier), NEUTRAL_APP_NAME];
-    return [{ diagramId: gui.id, from, to: appNameOf(after, gui) }];
-  });
+  const renames = appRenames(before, after);
   const project = renames.length > 0 && ProjectStorageRepository.loadProject(after.id);
   if (!project) return;
   let changed = false;
@@ -392,63 +419,4 @@ function renameLiveHeaders(page: any, rename: AppRename, written: WeakSet<Compon
     const versions = renameVersions(page.get(field), rename);
     if (versions) page.set(field, versions);
   }
-}
-
-/** Rename the headers anywhere in stored GUI data, in place. Whether one changed. */
-function renameHeaders(data: any, rename: AppRename): boolean {
-  if (!data || typeof data !== 'object') return false;
-  if (isAppHeader(Array.isArray(data.classes) ? data.classes.map((name: any) => name?.name ?? name) : [], data.attributes?.id)) {
-    return renameHeader(data, rename);
-  }
-  let renamed = false;
-  for (const [key, value] of Object.entries(data)) {
-    const versions = PAGE_VERSION_FIELDS.includes(key) ? renameVersions(value, rename) : null;
-    if (versions) data[key] = versions;
-    renamed = Boolean(versions) || renameHeaders(value, rename) || renamed;
-  }
-  return renamed;
-}
-
-function renameVersions(json: unknown, rename: AppRename): string | null {
-  if (typeof json !== 'string') return null;
-  try {
-    const versions = JSON.parse(json);
-    return renameHeaders(versions, rename) ? JSON.stringify(versions) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Put the new name in a header that still holds what the editor wrote. Whether the header changed. */
-function renameHeader(header: any, rename: AppRename): boolean {
-  const node = onlyText([header]);
-  const written = node && isWritten(node.content, header.appName, header.attributes?.id, rename);
-  if (written ? header.appName === rename.to : header.appName !== undefined) return false;
-  if (written) node.content = rename.to;
-  header.appName = written ? rename.to : null;
-  return true;
-}
-
-const isAppHeader = (classes: string[], id = ''): boolean => classes.includes(APP_NAME_CLASS) || EXAMPLE_HEADERS.has(id);
-
-/**
- * Whether the editor wrote a header's `text`. Screens of an earlier version, and those read from a B-UML file, do not
- * say what that was (`appName`): such a header is judged by the names it can have on the first rename only, so that a
- * later name, or a half-typed one, never matches the user's text.
- */
-function isWritten(text = '', appName: string | null | undefined, id = '', { from }: AppRename): boolean {
-  if (appName !== undefined) return text === appName;
-  return from.includes(text) || from.includes(withoutNumber(text)) || Boolean(EXAMPLE_HEADERS.get(id)?.includes(text));
-}
-
-/** The text node in `components`, of the open editor or of stored data, when they hold exactly one. */
-function onlyText(components: any[]): any {
-  const textNodes = (component: any): any[] => {
-    const live = typeof component.get === 'function';
-    if ((live ? component.get('type') : component.type) === 'textnode') return [component];
-    const children = live ? component.components().models : component.components;
-    return Array.isArray(children) ? children.flatMap(textNodes) : [];
-  };
-  const found = components.flatMap(textNodes);
-  return found.length === 1 ? found[0] : undefined;
 }

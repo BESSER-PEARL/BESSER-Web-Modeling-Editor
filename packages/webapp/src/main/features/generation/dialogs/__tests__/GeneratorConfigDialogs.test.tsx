@@ -51,7 +51,7 @@ const renderDialogs = (overrides: Record<string, unknown> = {}) => {
     selectedStoredAgentConfigIds: [], agentVariantOptions: [], selectedAgentVariantId: '', agentGenerationMode: 'none',
     qiskitProvider: 'ibm', qiskitBackend: 'aer_simulator', qiskitShots: 1024,
     forecasterConfig: { ...DEFAULT_FORECASTER_CONFIG },
-    webAppChecklist: null, webAppVersionMode: 'base', webAppSelectedProfileId: '',
+    webAppChecklist: null, webAppVersionMode: 'base', webAppSelectedProfileId: '', webAppAddPages: false,
     ...overrides,
   };
   render(
