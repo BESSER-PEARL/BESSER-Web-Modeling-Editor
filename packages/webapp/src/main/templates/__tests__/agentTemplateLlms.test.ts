@@ -144,7 +144,7 @@ describe('agent template replies', () => {
     (data?.custom?.event === 'ReceiveTextEvent' ||
       ['when_intent_matched', 'when_no_intent_matched'].includes(data?.predefined?.predefinedType));
 
-  it.each(models.map((m) => [m.where, m] as const))('%s answers every message of the user', (_where, { model }) => {
+  it.each(models.map((m) => [m.where, m] as const))('%s replies wherever it waits for the user', (_where, { model }) => {
     const silent = model.edges.filter(isUserMessage).map((edge: any) => {
       const passed: any[] = [];
       for (let next = edge; next && !passed.some((n) => n.id === next.target); ) {
