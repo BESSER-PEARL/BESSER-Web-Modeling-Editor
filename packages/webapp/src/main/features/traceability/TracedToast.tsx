@@ -18,7 +18,7 @@ const TracedToastContent: React.FC<{ message: ReactNode; target: TraceabilityTar
           open(target);
           closeToast?.();
         }}
-        className="shrink-0 rounded px-1.5 py-0.5 text-sm font-medium text-brand-dark underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-brand-light"
+        className="-mx-1.5 shrink-0 rounded px-1.5 py-0.5 text-sm font-medium text-brand-dark underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-brand-light"
       >
         {i18n.t('traceability.entry.viewTrace')}
       </button>

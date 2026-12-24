@@ -3,10 +3,10 @@
  *
  * Shown after the user's first successful code generation, the moment they
  * have just gotten value out of BESSER; for a downloaded web app, once the
- * message about its next step is closed (`announceDownload`). Once per browser: a `localStorage`
- * flag records that it was shown, or that the user is already known to have
- * starred. When storage is unavailable the prompt is skipped rather than
- * risking it on every generation.
+ * message about its next step is closed (`announceDownload`). Once per
+ * browser: a `localStorage` flag records that it was shown, or that the user
+ * is already known to have starred. When storage is unavailable the prompt is
+ * skipped rather than risking it on every generation.
  */
 import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';

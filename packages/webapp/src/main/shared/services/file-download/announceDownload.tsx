@@ -14,8 +14,8 @@ let webAppMessage: Id | undefined;
 
 /**
  * Say that `fileName`, made by `generatorType`, was downloaded. The message about a web app also says how to get from
- * the ZIP to the running app: the README is in every web app, not in what other generators make. It stays until the
- * user closes it, and only then asks for a GitHub star, so that nothing competes with the next step.
+ * the ZIP to the running app: every web app has a README, while many other results have none or are no app. It stays
+ * until the user closes it, and only then asks for a GitHub star, so that nothing competes with the next step.
  *
  * `show` displays the message, by default as a success toast.
  */

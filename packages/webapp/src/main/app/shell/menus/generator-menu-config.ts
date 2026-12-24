@@ -42,7 +42,7 @@ const CLASS_GENERATORS: GeneratorMenuEntry[] = [
     label: 'Web',
     labelKey: 'menu.generate.groups.web',
     actions: [
-      // First: the only one here that makes an app somebody without programming knowledge can use.
+      // First: it is what a newcomer looks for, and the others are named for programmers.
       WEB_APPLICATION,
       { kind: 'action', label: 'Django Project', labelKey: 'menu.generate.actions.djangoProject', generator: 'django' },
       { kind: 'action', label: 'Spring Project', labelKey: 'menu.generate.actions.springProject', generator: 'spring' },
