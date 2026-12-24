@@ -129,3 +129,80 @@ describe('Museum guide', () => {
     expect(phrases.filter((phrase, i) => phrases.indexOf(phrase) !== i)).toEqual([]);
   });
 });
+
+describe('agent template replies', () => {
+  const models = Object.entries(templates).flatMap(([path, json]) => collectAgentModels(json, path, undefined, []));
+
+  const sends = (body: any): boolean =>
+    body.actionType === 'CustomCodeAction' || body.replyType === 'code'
+      ? /session\.reply\(/.test(body.name)
+      : body.sendReply !== false;
+  const isAutomatic = (edge: any): boolean => edge.data?.predefined?.predefinedType === 'auto';
+  /** Waits for the user to write something, and not for another agent (`a2a:in`). */
+  const isUserMessage = ({ data }: any): boolean =>
+    !String(data?.label ?? '').startsWith('a2a:in') &&
+    (data?.custom?.event === 'ReceiveTextEvent' ||
+      ['when_intent_matched', 'when_no_intent_matched'].includes(data?.predefined?.predefinedType));
+
+  it.each(models.map((m) => [m.where, m] as const))('%s replies wherever it waits for the user', (_where, { model }) => {
+    const silent = model.edges.filter(isUserMessage).map((edge: any) => {
+      const passed: any[] = [];
+      for (let next = edge; next && !passed.some((n) => n.id === next.target); ) {
+        const state = model.nodes.find((n: any) => n.id === next.target);
+        passed.push(state);
+        next = model.edges.find((e: any) => e.source === state.id && isAutomatic(e));
+      }
+      return passed.some((state) => (state.data.bodies ?? []).some(sends))
+        ? null
+        : passed.map((s) => s.data.name).join(' > ');
+    });
+    expect(silent.filter(Boolean)).toEqual([]);
+  });
+});
+
+describe('AgentReviewer', () => {
+  const { AgentDiagram } = (templates['../pattern/multi-agent/bug_fixing.json'] as any).project.diagrams;
+  const reviewer = AgentDiagram.find((d: any) => d.title === 'AgentReviewer').model;
+  const sendsReply = (state: string): boolean =>
+    reviewer.nodes.find((n: any) => n.data.name === state).data.bodies[0].sendReply;
+
+  it('shows the user the checked answer, and not the steps before it', () => {
+    expect(['Label_report', 'Check_bug_validity', 'Check_bug_validity_reflect'].map(sendsReply)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  // AgentCoder asks for this decision: what the state replies would be added to the result of the vote it gets back.
+  it('keeps its own remark out of the merge decision it returns to AgentCoder', () => {
+    expect(sendsReply('Address_merge_decision')).toBe(false);
+  });
+});
+
+describe('Chatbot Agent', () => {
+  const model: any = templates['../pattern/agent/chatbotagent.json'];
+  const state = (name: string) => model.nodes.find((n: any) => n.data.name === name);
+
+  it('adds an uploaded file to the documents it answers from, before it says so', () => {
+    const [read, tell] = state('upload_file_state').data.bodies;
+    const rag = state('chat_state').data.bodies[0].ragDatabaseName;
+    expect(
+      agentEntries(model)
+        .filter((e) => e.type === 'AgentRagElement')
+        .map((e) => e.name),
+    ).toEqual([rag]);
+    expect(read.actionType).toBe('CustomCodeAction');
+    expect(read.name).toContain('file = session.event.file');
+    expect(read.name).toContain(`${rag.toLowerCase()}.add_file(file)`); // the generated variable of the RAG database
+    expect(read.name).toMatch(/raise [^\n]* from None\n$/); // an unreadable file ends the state here
+    expect(tell.name).toMatch(/^File uploaded!/);
+  });
+
+  it('takes a file at any point of the chat', () => {
+    const takesFile = model.edges.filter((e: any) => e.data?.predefined?.predefinedType === 'when_file_received');
+    expect(takesFile.map((e: any) => e.target)).toEqual(takesFile.map(() => state('upload_file_state').id));
+    const states = model.nodes.filter((n: any) => n.type === 'AgentState').map((n: any) => n.id);
+    expect(takesFile.map((e: any) => e.source).sort()).toEqual(states.sort());
+  });
+});

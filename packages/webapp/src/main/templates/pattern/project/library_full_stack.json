@@ -163,7 +163,7 @@
                       "name": "cheapest_book_by",
                       "visibility": "public",
                       "attributeType": "str",
-                      "code": "def cheapest_book_by(author:Author) -> str {\n    cheapest:Book = null;\n\tprice = 1000000000.0;\n\tfor(book in this.books){\n        if(book.authors.contains(author)\n\t\t\t&& book.price <= price){\n            cheapest = book;\n\t\t\tprice = book.price;\n\t\t}\n    }\n\treturn cheapest.title;\n}",
+                      "code": "def cheapest_book_by(author:Author) -> str {\n    cheapest:Book = null;\n\tprice = 1000000000.0;\n\tfor(book in this.books){\n        if(book.authors.contains(author)\n\t\t\t&& book.price <= price){\n            cheapest = book;\n\t\t\tprice = book.price;\n\t\t}\n    }\n\tif(cheapest == null){\n\t\treturn \"This library has no book by \" + author.name + \".\";\n\t}\n\treturn cheapest.title;\n}",
                       "implementationType": "bal",
                       "isOptional": false,
                       "isDerived": false,
