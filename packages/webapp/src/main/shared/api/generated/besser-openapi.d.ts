@@ -2297,6 +2297,8 @@ export interface components {
             ai: boolean;
             /** Skipped Relationships */
             skipped_relationships: string[];
+            /** Left Out */
+            left_out: string[];
         };
         /**
          * ConstraintSimplificationItem
