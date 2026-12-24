@@ -36,6 +36,7 @@ export const hyphenatedLabels: Record<string, { fileButton?: string; properties:
     fileButton: 'Imá\u00adgenes',
     properties: {
       'background-image-gradient': 'Degra\u00addado',
+      'border-radius': 'Borde Redon\u00addeado',
       'box-shadow-blur': 'Desen\u00adfoque de sombra de caja',
     },
   },

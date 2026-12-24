@@ -232,13 +232,11 @@ test.describe('with a finger', () => {
       await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
       await openGroup(page, 'background');
       const group = panelOf(page).locator('.gjs-sm-sector').filter({ has: page.locator('.gjs-sm-property__background') });
-      const expectNoBreaks = async (name: string, what: string) => {
+      const expectNoBreaks = async (what: string) => {
         for (const width of [344, 360, 375, 390]) {
           await page.setViewportSize({ width, height: 844 });
-          for (const part of [group.locator('.gjs-sm-sector-title'), group.locator(`.gjs-sm-stack.gjs-sm-property__${name}`)]) {
-            for (const dictionary of [true, false]) {
-              expect.soft(await brokenWords(part, { dictionary, buttons: true }), `${what} at ${width}px, ${dictionary ? 'with' : 'without'} a dictionary`).toEqual([]);
-            }
+          for (const dictionary of [true, false]) {
+            expect.soft(await brokenWords(group, { dictionary, buttons: true }), `${what} at ${width}px, ${dictionary ? 'with' : 'without'} a dictionary`).toEqual([]);
           }
         }
       };
@@ -247,12 +245,12 @@ test.describe('with a finger', () => {
         const row = rowsOf(page, name);
         await row.locator('[data-move-layer]').tap();
         await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount(labels);
-        await expectNoBreaks(name, name);
+        await expectNoBreaks(name);
         // An image, a colour or a gradient: each has labels of its own.
         for (let kind = 1; kind < kinds; kind++) {
           await row.locator('.gjs-radio-item').nth(kind).tap();
           await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount([5, 1, 3][kind]);
-          await expectNoBreaks(name, `${name}, kind ${kind + 1}`);
+          await expectNoBreaks(`${name}, kind ${kind + 1}`);
         }
       }
     });
