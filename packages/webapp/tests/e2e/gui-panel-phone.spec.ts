@@ -386,7 +386,11 @@ test('the labels of an opened background are Luxembourgish in "lb"', async ({ pa
   await panelOf(page).locator('.gjs-sm-stack.gjs-sm-property__background [data-add-layer]').click();
   await rowsOf(page, 'background').locator('[data-move-layer]').click();
   const labels = rowsOf(page, 'background').locator('.gjs-sm-label:visible').filter({ hasText: /\S/ });
-  await expect(labels).toHaveText(['Bild', 'Widder\u00adhuelen', 'Posi\u00adtioun', 'Uschloss', 'Gréisst']);
+  // Of an image, a colour and a gradient.
+  for (const [kind, texts] of [['Bild', 'Widder\u00adhuelen', 'Positioun', 'Uschloss', 'Gréisst'], ['Faarf'], ['Verlaf', 'Richtung', 'Typ']].entries()) {
+    await rowsOf(page, 'background').locator('.gjs-radio-item').nth(kind).click();
+    await expect(labels).toHaveText(texts);
+  }
 });
 
 const savedNote = (page: Page, text = 'Saved') => page.locator('[aria-live="polite"]', { hasText: text });
