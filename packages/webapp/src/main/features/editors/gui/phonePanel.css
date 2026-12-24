@@ -182,14 +182,27 @@
   #gjs .gjs-sm-label {
     flex-wrap: wrap;
   }
-  /* The row of a shadow or a background has room for the × that removes it. */
+  /* The row of a shadow or a background: the square that opens it (or its text, if it has none) below its handle, with
+     room to the × that removes it and to the canvas. */
   #gjs :is(.gjs-sm-layers, .gjs-sm-layer) {
     padding: 2px 0;
   }
+  #gjs .gjs-sm-layer .gjs-sm-label-wrp {
+    display: grid;
+    grid-template-columns: 1fr 24px;
+    justify-items: center;
+  }
   #gjs .gjs-sm-layer :is(#gjs-sm-label, .gjs-sm-layer-preview) {
+    grid-area: 2 / 1;
+    width: 15px;
     margin: 0;
   }
+  /* A finger reaches up to 16px around: without a :hover of its own, a tap on the square would go to the ×. */
+  #gjs .gjs-sm-layer :is(#gjs-sm-label, .gjs-sm-layer-preview):hover {
+    cursor: pointer;
+  }
   #gjs .gjs-sm-layer #gjs-sm-close-layer {
+    grid-area: 1 / 2 / span 2;
     min-width: 24px;
     height: 28px;
     padding: 7px 5px;

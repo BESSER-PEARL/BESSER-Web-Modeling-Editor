@@ -540,6 +540,14 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
       localeFallback: 'en',
       detectLocale: false,
       messagesAdd: {
+        // "Background" is wider than an opened row on a phone (phonePanel.css). Also the fallback for `lb`.
+        en: {
+          styleManager: {
+            properties: Object.fromEntries(
+              ['repeat', 'position', 'attachment', 'size'].map((name) => [`background-${name}`, `Back\u00adground ${name}`]),
+            ),
+          },
+        },
         de: gjsLocaleDe,
         fr: gjsLocaleFr,
         es: gjsLocaleEs,

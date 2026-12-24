@@ -60,7 +60,7 @@ const brokenWords = (panel: Locator) => panel.evaluate((root) => {
   while (texts.nextNode()) {
     const text = texts.currentNode as Text;
     if (text.parentElement!.closest(skipped)) continue;
-    for (const word of text.data.matchAll(/\S+/g)) {
+    for (const word of text.data.matchAll(/\S*\p{L}\S*/gu)) {
       const range = document.createRange();
       range.setStart(text, word.index);
       range.setEnd(text, word.index + word[0].length);
@@ -170,6 +170,13 @@ for (const language of LANGUAGES) {
   });
 }
 
+/** The rows of a shadow, a background or a transition in Styles. */
+const rowsOf = (page: Page, name: string) => panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} .gjs-sm-layer`);
+
+/** Open a group of Styles, found by a property in it: its name differs per language. */
+const openGroup = (page: Page, name: string) => panelOf(page).locator('.gjs-sm-sector')
+  .filter({ has: page.locator(`.gjs-sm-property__${name}`) }).locator('.gjs-sm-sector-title').tap();
+
 /**
  * The middle of an element on the screen, or nothing if something lies over it or it is off the screen. A locator's own
  * tap would first scroll the editor's canvas until the element shows, which a finger cannot do.
@@ -215,13 +222,75 @@ test.describe('with a finger', () => {
     });
   }
 
+  for (const language of LANGUAGES) {
+    test(`no label in an opened background or shadow breaks inside a word without a hyphen at 390px in "${language}"`, async ({ page }) => {
+      await openEditor(page, { language, type: 'text' });
+      await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
+      await openGroup(page, 'background');
+      for (const [name, kinds, labels] of [['background', 3, 5], ['box-shadow', 0, 6]] as const) {
+        await panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} [data-add-layer]`).tap();
+        const row = rowsOf(page, name);
+        await row.locator('[data-move-layer]').tap();
+        await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount(labels);
+        expect(await brokenWords(panelOf(page)), name).toEqual([]);
+        // An image, a colour or a gradient: each has labels of its own.
+        for (let kind = 1; kind < kinds; kind++) {
+          await row.locator('.gjs-radio-item').nth(kind).tap();
+          await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount([5, 1, 3][kind]);
+          expect(await brokenWords(panelOf(page)), `${name}, kind ${kind + 1}`).toEqual([]);
+        }
+      }
+    });
+  }
+
+  test('a tap anywhere on the square of a shadow or a background opens its row at 390px, and one on the × removes it', async ({ page }) => {
+    await openEditor(page, { type: 'action-button' });
+    await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
+    await openGroup(page, 'background');
+    await openGroup(page, 'transition');
+    await panelOf(page).locator('.gjs-sm-stack.gjs-sm-property__transition [data-add-layer]').tap();
+    const editor = await pageEditor(page);
+    const touch = await page.context().newCDPSession(page);
+    /** Tap an element at a part of its width and height. The browser also looks for a target around a finger, up to 16px. */
+    const tapAt = async (element: Locator, across: number, down: number, radius: number) => {
+      await element.scrollIntoViewIfNeeded();
+      const box = (await element.boundingBox())!;
+      const point = { x: box.x + box.width * across, y: box.y + box.height * down, radiusX: radius, radiusY: radius };
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    // A transition has no square: its row shows the start of its value instead.
+    for (const [name, target] of [['box-shadow', '.gjs-sm-layer-preview'], ['background', '.gjs-sm-layer-preview'], ['transition', '[data-label]']]) {
+      const rows = rowsOf(page, name);
+      const count = await rows.count();
+      const row = rows.first();
+      const [square, remove] = [row.locator(target), row.locator('[data-close-layer]')];
+      for (const radius of [1, 16]) {
+        for (const [across, down] of [[0.05, 0.5], [0.5, 0.5], [0.95, 0.05], [0.95, 0.5], [0.95, 0.95]]) {
+          await tapAt(square, across, down, radius);
+          await expect.soft(row, `${name}, tapped at ${across} x ${down} by a finger of ${radius}px`).toHaveClass(/gjs-sm-active/);
+          await expect(rows).toHaveCount(count);
+          await editor.evaluate((gui, id) => {
+            gui.StyleManager.getSectors().map((sector: any) => sector.getProperty(id)).find(Boolean).selectLayer(null);
+          }, name);
+          await expect(row).not.toHaveClass(/gjs-sm-active/);
+        }
+      }
+      // Room for a finger of 24px on the middle of the square.
+      const { x, width } = (await square.boundingBox())!;
+      expect((await remove.boundingBox())!.x - (x + width / 2)).toBeGreaterThanOrEqual(12);
+      await tapAt(remove, 0.05, 0.5, 16);
+      await expect(rows).toHaveCount(count - 1);
+    }
+  });
+
   test('a shadow and a background can be removed in Styles at 390px', async ({ page }) => {
     await openEditor(page, { type: 'action-button' });
     await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
     await panelOf(page).getByText('Decorations').tap();
     // A button has both from the start.
     for (const name of ['box-shadow', 'background']) {
-      const row = panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} .gjs-sm-layer`);
+      const row = rowsOf(page, name);
       await expect(row).toHaveCount(1);
       expect.soft(await tooWide(panelOf(page)), name).toBe(0);
       const remove = row.locator('[data-close-layer]');
