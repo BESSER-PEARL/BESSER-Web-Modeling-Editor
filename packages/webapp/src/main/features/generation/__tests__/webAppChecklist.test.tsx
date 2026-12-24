@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultProject, getActiveDiagram, type BesserProject } from '../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { generateFromProject } from '../../../shared/api/generation';
+import { setOpenGuiPagesReader } from '../../../shared/services/openGuiPages';
 import { GeneratorConfigDialogs } from '../dialogs/GeneratorConfigDialogs';
 import { useGeneratorExecution } from '../useGeneratorExecution';
 
@@ -108,21 +109,35 @@ describe('Web Application checklist', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('checks the pages as the open page editor has them', async () => {
-    // The page editor follows a renamed attribute; what is stored has the former name until the next edit.
+  it('checks the pages as the open page editor has them, and stores nothing', async () => {
+    // The page editor follows a renamed attribute; what is stored has the former name until the next edit. Storing
+    // here put the pages of a tab that was behind, or of an editor that held none, over the stored ones.
+    const table = (field: string) => ({ type: 'table', attributes: { 'chart-title': 'Cakes', 'data-source': 'c1', columns: [{ field, label: field }] } });
     const created = createDefaultProject('Shop', '', 'Ada');
     created.diagrams.ClassDiagram[0].model = classModel([node('c1', 'Cake')]) as never;
-    created.diagrams.GUINoCodeDiagram[0].model = guiModel([{ tagName: 'nav' }]) as never;
+    created.diagrams.GUINoCodeDiagram[0].model = guiModel([table('name')]) as never;
+    ProjectStorageRepository.saveProject(created);
     project.current = created;
+    const open = { diagramId: created.diagrams.GUINoCodeDiagram[0].id, pages: guiModel([table('price')]).pages };
+    setOpenGuiPagesReader(() => open);
     const saved = vi.fn();
     window.addEventListener('wme:flush-gui-for-generation', saved);
     const { result } = renderHook(() => useGeneratorExecution(undefined), { wrapper: MemoryRouter });
+    const problems = () => result.current.configState.webAppChecklist!.guiDiagram.problems;
 
     await act(() => result.current.handleGenerateRequest('web_app'));
+    expect(result.current.configState.configDialog).toBe('web_app_checklist');
+    expect(problems()).toEqual(['Page Home: "Cakes" uses the field "price", which no longer exists.']);
+
+    // The editor of another diagram says nothing about this one
+    open.diagramId = 'another';
+    act(() => result.current.configState.setConfigDialog('none'));
+    await act(() => result.current.handleGenerateRequest('web_app'));
+    expect(problems()).toEqual([]);
 
     window.removeEventListener('wme:flush-gui-for-generation', saved);
-    expect(saved).toHaveBeenCalledTimes(1);
-    expect(result.current.configState.configDialog).toBe('web_app_checklist');
+    setOpenGuiPagesReader(null);
+    expect(saved).not.toHaveBeenCalled();
   });
 
   it('waits for the screens of a large model, which take longer than half a minute', async () => {

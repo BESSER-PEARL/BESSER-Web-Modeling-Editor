@@ -82,6 +82,7 @@ import {
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
 import { checkGuiModel, classesWithoutPage, isPlainOrAbstractClassNode, problemText } from '../editors';
+import { readOpenGuiPages } from '../../shared/services/openGuiPages';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
@@ -355,7 +356,8 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     referencedFrom: classDiagramExists
       ? truncate(classDiagram?.title)
       : null,
-    problems: guiDiagramHasContent ? checkGuiModel(guiModel).map(problemText) : [],
+    // The open page editor follows a renamed attribute at once and stores it later: check what it holds
+    problems: guiDiagramHasContent ? checkGuiModel(readOpenGuiPages(guiDiagram?.id) ?? guiModel).map(problemText) : [],
   };
 
   // Agent info is now informational -- agents are configured per-component in the GUI
@@ -805,7 +807,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   // ── Web App checklist (computed from current project) ─────────────────────
   const webAppChecklist = useMemo(
     () => buildWebAppChecklist(currentProject ?? undefined),
-    [currentProject],
+    // Also when the dialog opens: the pages of the open page editor are no state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentProject, configDialog],
   );
   const webAppAddPages = Boolean(webAppChecklist?.classesWithoutPages.length) && (webAppAddPagesAnswer ?? webAppChecklist?.expectsPages ?? false);
 
@@ -1220,8 +1224,6 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       }
       const requiredDialog = getConfigDialogForGenerator(generatorType);
       if (requiredDialog !== 'none') {
-        // The dialog checks the stored pages: store them as the open page editor has them
-        if (requiredDialog === 'web_app_checklist' && (window as any).__WME_GUI_EDITOR_READY__) await flushGuiForGeneration();
         setConfigDialog(requiredDialog);
         return;
       }

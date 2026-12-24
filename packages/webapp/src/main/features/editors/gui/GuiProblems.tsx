@@ -20,7 +20,7 @@ import { defaultTableColumns } from './utils/tableColumns';
 import { readList } from './utils/traitValues';
 
 /** The pages as they are saved, with the id of every component: a saved page leaves out the ids that no rule uses. */
-const liveModel = (editor: Editor) => ({
+export const liveModel = (editor: Editor) => ({
   pages: editor.Pages.getAll().map((page) => ({
     id: page.getId(), name: page.getName(), route_path: pageRoute(page), record_class: page.get('record_class' as any),
     frames: [{ component: withIds(page.getMainComponent()) }],

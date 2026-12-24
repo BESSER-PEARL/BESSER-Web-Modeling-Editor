@@ -50,7 +50,7 @@ import { appNameOf } from '../../../shared/utils/appNameInScreens';
 import { buildDefaultScreens, followAppName } from './defaultScreens';
 import { addMissingPages, applyAdditions, fillPage, hasContent } from './screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from './screensBackup';
-import { GuiProblems } from './GuiProblems';
+import { GuiProblems, liveModel } from './GuiProblems';
 import { followRenames } from './followRenames';
 import { matchDarkTheme } from './theme/theme';
 import { dropFormerTableHeight } from './component-registrars/registerTableComponent';
