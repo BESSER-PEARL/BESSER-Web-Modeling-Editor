@@ -3,13 +3,14 @@ import { pageEditor } from './helpers/project';
 
 /**
  * The side panel of the page editor on a phone (390px), laid out by a real browser: its tabs, what is in them, and the
- * "Saved" badge beside it. The toolbar of a selected part is covered by chart-series.spec.ts. No backend is needed.
+ * "Saved" note in the row of diagram tabs above it. The toolbar of a selected part is covered by chart-series.spec.ts. No backend is needed.
  */
 
 const LANGUAGES = ['en', 'de', 'fr', 'es', 'lb', 'ca'];
 
 interface OpenOptions {
   width?: number;
+  height?: number;
   language?: string;
   theme?: string;
 }
@@ -25,8 +26,8 @@ async function select(page: Page, type: string) {
 }
 
 /** Open the page editor with a chart selected. */
-async function openEditor(page: Page, { width = 390, language = 'en', theme = 'light' }: OpenOptions = {}) {
-  await page.setViewportSize({ width, height: 844 });
+async function openEditor(page: Page, { width = 390, height = 844, language = 'en', theme = 'light' }: OpenOptions = {}) {
+  await page.setViewportSize({ width, height });
   await page.addInitScript(
     ([lang, colours]) => {
       localStorage.setItem('besser_language', lang);
@@ -44,6 +45,33 @@ const panelOf = (page: Page) => page.locator('.gjs-pn-views-container');
 
 /** How far the panel, or the text of one of its elements, is wider than the room it has. */
 const tooWide = (element: Locator) => element.evaluate((el) => el.scrollWidth - el.clientWidth);
+
+/**
+ * The words of the panel that break at any letter, so without a hyphen: they stick out of their box once such breaks
+ * are switched off. Names the user typed may break anywhere.
+ */
+const brokenWords = (panel: Locator) => panel.evaluate((root) => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = '#gjs .gjs-pn-views-container * { overflow-wrap: normal !important; }';
+  const skipped = 'select, button, .drag-handle, .series-row-name, .column-row-name, .gjs-page-item, .gjs-layer-name, .gjs-clm-tag, #gjs-clm-sel';
+  const broken: string[] = [];
+  const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const text = texts.currentNode as Text;
+    let box = text.parentElement!;
+    if (box.closest(skipped)) continue;
+    while (getComputedStyle(box).display.startsWith('inline')) box = box.parentElement!;
+    const end = Math.min(root.getBoundingClientRect().right, box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight));
+    for (const word of text.data.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(text, word.index);
+      range.setEnd(text, word.index + word[0].length);
+      if (Array.from(range.getClientRects()).some((line) => line.right > end + 0.5)) broken.push(word[0]);
+    }
+  }
+  style.remove();
+  return broken;
+});
 
 for (const theme of ['light', 'dark']) {
   test.describe(`${theme} theme`, () => {
@@ -80,6 +108,7 @@ for (const language of LANGUAGES) {
       await expect(panel.locator(title)).toBeVisible();
       if (type === 'table') await panel.locator('.column-row .chevron-indicator').first().click();
       expect(await tooWide(panel), type).toBe(0);
+      expect(await brokenWords(panel), type).toEqual([]);
 
       const texts = panel.locator(`.gjs-trt-trait .gjs-label:visible, ${title}, .column-row-name, .column-row label:visible`);
       expect(await texts.count()).toBeGreaterThan(5);
@@ -87,6 +116,27 @@ for (const language of LANGUAGES) {
       // The panel is 58px wide: a field has all of it, but for a small margin.
       const fields = panel.locator('.gjs-trt-trait :is(input, select):visible').filter({ hasNot: page.locator('[type=checkbox]') });
       for (const field of await fields.all()) expect((await field.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    }
+  });
+}
+
+for (const language of LANGUAGES) {
+  test(`no heading or label of the panel breaks inside a word without a hyphen at 390px in "${language}"`, async ({ page }) => {
+    await openEditor(page, { language });
+    for (const type of ['line-chart', 'pie-chart', 'radar-chart', 'map', 'action-button', 'flex-item', 'text']) {
+      await select(page, type);
+      if (type === 'map') await panelOf(page).locator('.add-btn').evaluate((add: HTMLElement) => add.click());
+      expect(await brokenWords(panelOf(page)), type).toEqual([]);
+    }
+    const tabs = await page.locator('.gjs-pn-views .gjs-pn-btn').all();
+    for (const [index, tab] of tabs.entries()) {
+      await tab.click();
+      expect(await brokenWords(panelOf(page)), `tab ${index + 1} of a text`).toEqual([]);
+    }
+    await (await pageEditor(page)).evaluate((editor) => { editor.select(null); });
+    for (const [index, tab] of tabs.entries()) {
+      await tab.click();
+      expect(await brokenWords(panelOf(page)), `tab ${index + 1} with nothing selected`).toEqual([]);
     }
   });
 }
@@ -123,18 +173,53 @@ test('at 768px the tabs, the heading and the settings stay as they are', async (
   expect(field.x).toBeGreaterThan(label.x + label.width);
 });
 
-for (const width of [390, 768, 1024, 1366]) {
-  test(`the "Saved" badge lies beside the side panel at ${width}px, not over its +`, async ({ page }) => {
-    await openEditor(page, { width });
+const savedNote = (page: Page, text = 'Saved') => page.locator('[aria-live="polite"]', { hasText: text });
+
+/** The buttons, cards and texts that lie under the "Saved" note, and the user's own page if it does. */
+const underSavedNote = (page: Page) => savedNote(page).evaluate((note) => {
+  const own = note.getBoundingClientRect();
+  return Array.from(document.querySelectorAll('button, [role="tab"], h2, p, .gjs-pn-btn, .gjs-toolbar-item, .gjs-frame'))
+    .filter((element) => {
+      const box = element.getBoundingClientRect();
+      // What is scrolled out of the editor is not seen.
+      const top = Math.max(box.top, element.closest('#gjs')?.getBoundingClientRect().top ?? 0);
+      return box.width > 0 && box.left < own.right && box.right > own.left && top < own.bottom && box.bottom > own.top;
+    })
+    .map((element) => element.textContent?.trim() || element.className);
+});
+
+for (const [width, height] of [[390, 844], [390, 667], [768, 844], [1024, 768], [1366, 768]]) {
+  test(`the "Saved" note covers no button, card or text at ${width}x${height}px`, async ({ page }) => {
+    await openEditor(page, { width, height });
     await panelOf(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await expect(page.locator('.series-manager-panel .add-btn')).toBeInViewport({ ratio: 1 });
-    const badge = page.locator('[aria-live="polite"]', { hasText: 'Saved' });
-    await expect(badge).toBeInViewport({ ratio: 1 });
-    const box = (await badge.boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual((await panelOf(page).boundingBox())!.x);
-    // The assistant's button has the lowest line of the canvas.
-    const assistant = (await page.getByRole('button').filter({ hasText: 'Describe your app' }).boundingBox())!;
-    const apart = box.y + box.height <= assistant.y || box.x + box.width <= assistant.x;
-    expect(apart).toBe(true);
+    await expect(savedNote(page)).toBeInViewport({ ratio: 1 });
+    expect.soft(await underSavedNote(page), 'beside the + of the series list').toEqual([]);
+
+    const editor = await pageEditor(page);
+    await editor.evaluate((gui) => {
+      gui.select(gui.getWrapper().append('<div style="width: 170px; height: 40px">Small part</div>')[0]);
+      const body = gui.Canvas.getBody();
+      body.ownerDocument.documentElement.scrollTo(0, body.scrollHeight);
+    });
+    await expect(page.locator('.gjs-toolbar-item').first()).toBeInViewport();
+    await expect(savedNote(page)).toBeInViewport({ ratio: 1 });
+    expect.soft(await underSavedNote(page), 'beside a small part at the end of the page').toEqual([]);
+
+    await editor.evaluate((gui) => { gui.getWrapper().components(''); });
+    await expect(page.getByRole('button', { name: 'Start from a block' })).toBeVisible();
+    await expect(savedNote(page)).toBeInViewport({ ratio: 1 });
+    expect.soft(await underSavedNote(page), 'on an empty page').toEqual([]);
+  });
+}
+
+for (const [language, message] of [['en', 'Error saving'], ['fr', "Erreur d'enregistrement"]]) {
+  test(`a failed save is told at 390px in "${language}", also to a screen reader`, async ({ page }) => {
+    await openEditor(page, { language });
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await (await pageEditor(page)).evaluate((gui) => { gui.getWrapper().append('<p>One more</p>'); });
+    const text = savedNote(page, message).getByText(message, { exact: true });
+    await expect(text).toBeInViewport({ ratio: 1 });
+    expect(await tooWide(savedNote(page, message))).toBe(0);
   });
 }
