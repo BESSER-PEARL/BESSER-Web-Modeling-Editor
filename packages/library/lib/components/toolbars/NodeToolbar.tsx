@@ -29,10 +29,16 @@ const stopToolbarPointer = (event: SyntheticEvent<HTMLElement>) => {
 interface Props {
   elementId: string
   showEdit?: boolean
+  position?: Position
   /** Distance to the node in screen pixels. */
   offset?: number
 }
-export const NodeToolbar: FC<Props> = ({ elementId, showEdit = true, offset = 10 }) => {
+export const NodeToolbar: FC<Props> = ({
+  elementId,
+  showEdit = true,
+  position = Position.Top,
+  offset = 10,
+}) => {
   const { t } = useTranslation()
   const setPopOverElementId = usePopoverStore(
     useShallow((state) => state.setPopOverElementId)
@@ -57,7 +63,7 @@ export const NodeToolbar: FC<Props> = ({ elementId, showEdit = true, offset = 10
   return (
     <ReactFlowNodeToolbar
       isVisible={isDiagramModifiable && !!selected}
-      position={Position.Top}
+      position={position}
       align="end"
       offset={offset}
       // The toolbar wrapper is larger than its icons; left opaque to the

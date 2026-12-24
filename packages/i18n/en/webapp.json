@@ -2065,7 +2065,7 @@
         },
         "addAssociation": {
           "title": "Add Association or Generalization",
-          "body": "<p>Select a source class, then drag from a blue connection point to another class. For multiplicities, use values like <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code>, or <code>2..4</code>.</p>",
+          "body": "<p>Drag from the edge of a class to another class. With a mouse, a class also shows <strong>+</strong> signs: drag from one, or click it to add a new class that is already connected. For multiplicities, use values like <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code>, or <code>2..4</code>.</p>",
           "alt": "Create class relationship"
         },
         "editClass": {
