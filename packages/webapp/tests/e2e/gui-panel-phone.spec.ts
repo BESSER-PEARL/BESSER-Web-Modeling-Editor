@@ -91,6 +91,20 @@ for (const language of LANGUAGES) {
   });
 }
 
+test('the closed colour palette of a pie chart shows all its colours at 390px', async ({ page }) => {
+  await openEditor(page);
+  await select(page, 'pie-chart');
+  const palette = panelOf(page).locator('.color-picker-container').getByRole('combobox');
+  const { x, width } = (await palette.boundingBox())!;
+  const colours = await palette.locator('span[style*="background"]').all();
+  expect(colours).toHaveLength(5);
+  for (const colour of colours) {
+    const box = (await colour.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(5);
+    expect(box.x + box.width).toBeLessThanOrEqual(x + width);
+  }
+});
+
 test('at 390px the tab names the panel, whose heading would break inside a word', async ({ page }) => {
   await openEditor(page);
   await expect(panelOf(page).getByText('Component settings')).toBeHidden();

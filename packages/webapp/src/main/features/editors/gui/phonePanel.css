@@ -94,6 +94,13 @@
   #gjs .series-manager-panel label {
     display: block;
   }
+  /* The closed colour palette of a pie chart shows its colours, not its arrow. */
+  #gjs .color-picker-container [role='combobox'] {
+    padding: 0 3px;
+  }
+  #gjs .color-picker-container [role='combobox'] > svg {
+    display: none;
+  }
   #gjs .columns-manager-panel {
     max-height: none;
     padding: 6px 1px;
@@ -130,7 +137,7 @@
   /* Styles: one property to a line, the unit of a number below it. */
   #gjs :is(.gjs-sm-sector-title, .gjs-title) {
     flex-wrap: wrap;
-    padding: 9px 2px;
+    padding: 9px 1px;
     font-size: 10px;
     letter-spacing: normal;
   }
