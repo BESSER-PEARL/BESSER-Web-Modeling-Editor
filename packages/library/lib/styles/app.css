@@ -1406,7 +1406,7 @@ svg.react-flow__connectionline {
     background-color 150ms ease-out,
     color 150ms ease-out;
 }
-.bp-field__vis:hover .MuiSelect-select {
+.bp-field:not(.is-disabled) .bp-field__vis:hover .MuiSelect-select {
   background: var(--bp-hover);
   color: var(--bp-fg) !important;
 }
@@ -1518,6 +1518,41 @@ fieldset.bp-lock-fields
   background: color-mix(in srgb, var(--bp-fg) 8%, var(--bp-surface));
   color: var(--bp-muted);
   -webkit-text-fill-color: var(--bp-muted);
+}
+/* CodeMirror's dark theme is drawn for a lighter grey, on which its comments and line numbers were
+   3.6:1; on the panel's own surface they pass 4.5:1. */
+[data-theme="dark"] .bp-code .cm-editor,
+[data-theme="dark"] .bp-code .cm-editor .cm-gutters {
+  background: var(--bp-surface);
+}
+[data-theme="dark"] .bp-code .cm-editor .cm-activeLineGutter {
+  background: var(--bp-hover);
+}
+.bp-code .cm-editor .cm-placeholder {
+  color: var(--bp-muted);
+}
+/* A code box and a switch of a locked element look the same way: muted on the grey fill, without
+   the colours of the syntax, the active line or "on". */
+fieldset.bp-lock-fields .bp-code .cm-editor {
+  background: color-mix(in srgb, var(--bp-fg) 8%, var(--bp-surface));
+}
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-gutters,
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-activeLine,
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-activeLineGutter {
+  background: transparent;
+}
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-gutters,
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-content,
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-content * {
+  color: var(--bp-muted);
+}
+fieldset.bp-lock-fields .MuiSwitch-thumb {
+  background: var(--bp-muted);
+  box-shadow: none;
+}
+fieldset.bp-lock-fields .MuiSwitch-switchBase + .MuiSwitch-track {
+  background: var(--bp-muted);
+  opacity: 0.35;
 }
 /* MUI paints disabled text through the text-fill of its light palette, which vanishes on a
    dark surface. */

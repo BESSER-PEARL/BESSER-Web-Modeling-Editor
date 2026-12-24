@@ -6,5 +6,5 @@ import type { CodeEditorProps } from "./LazyCodeEditor"
 const extensions = { python: [python()], bal: [balLanguage] }
 
 export default function CodeEditorImpl({ language, ...props }: CodeEditorProps) {
-  return <CodeMirror {...props} extensions={language && extensions[language]} />
+  return <CodeMirror className="bp-code" {...props} extensions={language && extensions[language]} />
 }

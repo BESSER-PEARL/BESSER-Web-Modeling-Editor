@@ -200,9 +200,9 @@ export const ProjectSettingsPanel: React.FC = () => {
     <div className="h-full overflow-auto">
       {/* Page header */}
       <div className="border-b border-border/40 px-6 py-5 sm:px-10">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 basis-40 items-center gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
               <Settings className="size-4" />
             </div>
             <div>
@@ -219,7 +219,7 @@ export const ProjectSettingsPanel: React.FC = () => {
 
       {/* Page body — two-column layout */}
       <div className="px-6 py-8 sm:px-10">
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
           {/* Left column */}
           <div className="flex flex-col gap-6">
@@ -385,8 +385,8 @@ export const ProjectSettingsPanel: React.FC = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-border/50 px-4 py-3">
-                  <div className="min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/50 px-4 py-3">
+                  <div className="min-w-0 flex-1 basis-36">
                     {llmKeyInfo ? (
                       <>
                         <p className="truncate text-sm font-medium">

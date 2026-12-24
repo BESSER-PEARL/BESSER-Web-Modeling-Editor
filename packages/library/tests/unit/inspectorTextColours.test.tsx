@@ -8,9 +8,11 @@ import {
   MenuItem,
   MenuList,
   Radio,
+  Switch,
   TextField,
   ThemeProvider,
 } from "@mui/material"
+import CodeEditorImpl from "@/components/inspectors/_shared/CodeEditorImpl"
 import { inspectorTheme } from "@/styles/inspector-theme"
 
 /**
@@ -63,6 +65,55 @@ describe("fields of a locked element", () => {
       expect(fill, id).not.toBe(editable[i].fill)
       expect(opacity || "1", id).toBe("1")
     }
+  })
+})
+
+/** The background and ink of parts of a code box and a switch, in the panel. */
+const looksOf = (selectors: string[], { locked = false, theme = "light" as "light" | "dark" }) => {
+  document.documentElement.setAttribute("data-theme", theme)
+  const fields = (
+    <>
+      <CodeEditorImpl value={"# total\nreturn 1"} language="python" theme={theme} />
+      <Switch checked />
+    </>
+  )
+  const { container, unmount } = render(
+    <ThemeProvider theme={inspectorTheme}>
+      <div className="besser-properties-panel">
+        {locked ? <fieldset className="bp-lock-fields" disabled>{fields}</fieldset> : fields}
+      </div>
+    </ThemeProvider>
+  )
+  // After CodeMirror's own rules: jsdom goes by the order of the rules, not by their specificity.
+  const style = document.head.appendChild(document.createElement("style"))
+  style.textContent = css
+  const looks = selectors.map((selector) => {
+    const { background, backgroundColor, color } = getComputedStyle(container.querySelector(selector)!)
+    return { fill: background || backgroundColor, ink: color }
+  })
+  unmount()
+  style.remove()
+  document.documentElement.removeAttribute("data-theme")
+  return looks
+}
+
+describe("the code box and the switch", () => {
+  it.each(["light", "dark"] as const)("are muted on the grey fill when locked, in the %s theme", (theme) => {
+    const parts = [".cm-editor", ".cm-gutters", ".cm-line", ".MuiSwitch-thumb", ".MuiSwitch-track"]
+    const [box, gutters, line, thumb, track] = looksOf(parts, { locked: true, theme })
+    expect(box.fill).toMatch(/--bp-fg.*8%/)
+    expect(gutters).toEqual({ fill: "rgba(0, 0, 0, 0)", ink: "var(--bp-muted)" })
+    expect(line.ink).toBe("var(--bp-muted)")
+    expect([thumb.fill, track.fill]).toEqual(["var(--bp-muted)", "var(--bp-muted)"])
+
+    const [openBox, , , openThumb] = looksOf(parts, { theme })
+    expect(openBox.fill).not.toBe(box.fill)
+    expect(openThumb.fill).not.toBe(thumb.fill)
+  })
+
+  it("draws dark code on the panel's surface, where comments and line numbers pass 4.5:1", () => {
+    const [box, gutters] = looksOf([".cm-editor", ".cm-gutters"], { theme: "dark" })
+    expect([box.fill, gutters.fill]).toEqual(["var(--bp-surface)", "var(--bp-surface)"])
   })
 })
 

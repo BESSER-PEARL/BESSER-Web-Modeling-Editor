@@ -141,6 +141,22 @@ test.describe('Project Settings', () => {
     });
   }
 
+  for (const language of ['en', 'fr', 'de', 'es', 'lb', 'ca']) {
+    test(`the page fits a 390px screen in "${language}"`, async ({ page }) => {
+      await page.evaluate((code) => localStorage.setItem('besser_language', code), language);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/project-settings');
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      const name = page.locator('#settings-name');
+      await expect(name).toBeVisible();
+      const tooWide = await name.evaluate((el) => {
+        const settings = el.closest('.overflow-auto')!;
+        return settings.scrollWidth - settings.clientWidth;
+      });
+      expect(tooWide).toBe(0);
+    });
+  }
+
   test('export button is present on settings page', async ({ page }) => {
     await navigateToSettings(page);
 
