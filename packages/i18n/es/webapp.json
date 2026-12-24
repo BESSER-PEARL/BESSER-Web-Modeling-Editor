@@ -162,6 +162,7 @@
         "springProject": "Proyecto Spring",
         "fullBackend": "Backend completo",
         "webApplication": "Aplicación web",
+        "webApplicationHint": "Una aplicación que puedes usar, con pantallas y datos",
         "pythonClasses": "Clases Python",
         "javaClasses": "Clases Java",
         "pydanticModels": "Modelos Pydantic",
@@ -619,7 +620,10 @@
       "deployedPassword": "Contraseña: ",
       "deployedPasswordHint": "Esta contraseña solo se muestra aquí. Apúntala antes de cerrar este mensaje.",
       "noProjectAvailable": "No hay ningún proyecto disponible para la generación de código",
-      "codeGenerationCompleted": "Generación de código completada con éxito",
+      "fileDownloaded": "{{file}} se ha descargado.",
+      "webAppDownloaded": "Tu aplicación web está lista: {{file}} se ha descargado.",
+      "webAppNextStep": "Descomprímelo y sigue el README que contiene para iniciar la aplicación.",
+      "webAppNextStepPhone": "La aplicación tiene que iniciarse en un ordenador: pasa el archivo a uno, descomprímelo y sigue el README que contiene. Después, tu teléfono podrá abrir la aplicación en la misma red.",
       "requestTimedOut": "Se agotó el tiempo de espera de la solicitud. Vuelve a intentarlo.",
       "unknownError": "Se produjo un error desconocido",
       "createOrLoadProject": "Cree o cargue un proyecto antes de generar código.",
@@ -1138,7 +1142,7 @@
       "importModelFailed": "No se pudo importar el modelo de GitHub",
       "starThanks": "¡Gracias por marcar BESSER con una estrella!",
       "starFailed": "No se pudo actualizar la estrella",
-      "starPrompt": "Tu código está listo. Si BESSER te ha ahorrado tiempo, una ⭐ en GitHub ayuda a que otros lo encuentren.",
+      "starPrompt": "Si BESSER te ha ahorrado tiempo, una ⭐ en GitHub ayuda a que otros lo encuentren.",
       "starPromptAction": "Dar una estrella en GitHub"
     },
     "push": {

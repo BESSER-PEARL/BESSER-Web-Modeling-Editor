@@ -14,7 +14,11 @@ vi.mock('@/main/shared/services/github/saveGeneratedCode', () => ({
   storeGeneratedCodeForPush: vi.fn(),
 }));
 
+vi.mock('@/main/shared/utils/download', () => ({ downloadFile: vi.fn() }));
+vi.mock('@/main/shared/services/file-download/announceDownload', () => ({ announceDownload: vi.fn() }));
+
 import { storeGeneratedCodeForPush } from '@/main/shared/services/github/saveGeneratedCode';
+import { announceDownload } from '@/main/shared/services/file-download/announceDownload';
 
 const RUN_ID = 'c'.repeat(32);
 const SQL = new Blob(['CREATE TABLE book (id INTEGER);\n'], { type: 'application/sql' });
@@ -46,6 +50,14 @@ const renderCard = (specDriven: SpecDrivenMessageState, onPushToGithub?: (runId:
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+});
+
+describe('Deterministic run card — Download', () => {
+  it('says what was downloaded, and for a web app what to do next', () => {
+    renderCard(deterministicCard({ generatorUsed: 'web_app', fileName: 'web_app.zip' }));
+    fireEvent.click(screen.getByRole('button', { name: /^download/i }));
+    expect(announceDownload).toHaveBeenCalledWith('web_app', 'web_app.zip');
+  });
 });
 
 describe('Deterministic run card — Save to GitHub', () => {

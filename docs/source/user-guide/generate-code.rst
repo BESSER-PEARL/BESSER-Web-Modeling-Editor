@@ -8,8 +8,12 @@ This uses the **Generate** menu and does not need an AI key.
 2. Use **Quality Check** (on a class diagram, **Quality Check > Syntactic
    check**) and fix the model errors it reports.
 3. Open **Generate** and choose a target compatible with the diagram.
-4. Complete any generator settings and download the result.
-5. Read the generated project's run instructions before starting it locally.
+4. Complete any generator settings and download the result. A message names the
+   downloaded file.
+5. Read the generated project's run instructions before starting it locally. A
+   web application comes as a ZIP file: unzip it on a computer and follow the
+   README inside. A phone can download the file but not start the app; it can
+   open the running app in the same network.
 
 .. figure:: ../images/wme/v8/generate-python.png
    :width: 700

@@ -62,6 +62,7 @@ import {
 } from "@/main/shared/utils/specDrivenDownload"
 import { emitDeliveryEvent } from "@/main/shared/services/telemetry/pilotTelemetry"
 import { storeGeneratedCodeForPush } from "@/main/shared/services/github/saveGeneratedCode"
+import { announceDownload } from "@/main/shared/services/file-download/announceDownload"
 import { downloadFile } from "@/main/shared/utils/download"
 import {
   Collapsible,
@@ -2008,7 +2009,9 @@ function SpecDrivenCard({
     // so it is recorded here.
     emitDeliveryEvent("download", runId || undefined)
     try {
-      downloadFile(deterministicBlob, fileName || "generated_code.zip", deterministicBlob.type || "application/zip")
+      const downloadName = fileName || "generated_code.zip"
+      downloadFile(deterministicBlob, downloadName, deterministicBlob.type || "application/zip")
+      announceDownload(generatorUsed, downloadName)
       track("spec_result_downloaded", { is_zip: true, again: hasDownloaded, size_bytes: deterministicBlob.size })
       setHasDownloaded(true)
     } catch {

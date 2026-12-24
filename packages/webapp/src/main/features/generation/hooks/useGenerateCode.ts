@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { BesserEditor, UMLModel } from '@besser/wme';
+import { announceDownload } from '../../../shared/services/file-download/announceDownload';
 import { useFileDownload } from '../../../shared/services/file-download/useFileDownload';
 import { toast } from 'react-toastify';
 import { describeAiRefusal } from '../../../shared/services/errors/describeAiRefusal';
@@ -265,7 +266,7 @@ async function runGenerationRequest(
   traced: (() => Promise<TracedGenerationResponse>) | null,
   plain: () => Promise<{ blob: Blob; headers: Headers }>,
   deliver: (blob: Blob, filename: string) => GenerationResult,
-  announce: (traced: boolean) => void,
+  announce: (fileName: string, traced: boolean) => void,
   t: TFunction,
   opts?: GenerationOptions,
 ): Promise<GenerationResult> {
@@ -282,26 +283,25 @@ async function runGenerationRequest(
     }
     if (received) {
       const result = deliver(received.blob, received.response.fileName);
-      announce(recordGenerationTrace(project.id, { ...received.response.trace, projectId: project.id }));
+      announce(received.response.fileName, recordGenerationTrace(project.id, { ...received.response.trace, projectId: project.id }));
       return result;
     }
   }
   try {
     const { blob, headers } = await plain();
     if (traceLost) toast.warn(t('generation.toasts.traceNotRecorded'));
-    const result = deliver(blob, fileNameOf(headers));
-    announce(false);
+    const fileName = fileNameOf(headers);
+    const result = deliver(blob, fileName);
+    announce(fileName, false);
     return result;
   } catch (error) {
     return reportGenerationFailure(generatorType, error, t, opts);
   }
 }
 
-/** The success toast of a generation: with a link to the run's lineage when its trace was recorded. */
-function announceGenerated(t: TFunction, traced: TraceabilityTarget | null): void {
-  const message = t('generation.toasts.codeGenerationCompleted');
-  if (traced) toastTraced(message, traced);
-  else toast.success(message);
+/** The message about a generation's download: with a link to the run's lineage when its trace was recorded. */
+function announceGenerated(generatorType: string, fileName: string, traced: TraceabilityTarget | null): void {
+  announceDownload(generatorType, fileName, traced ? (message, options) => toastTraced(message, traced, options) : undefined);
 }
 
 export const useGenerateCode = () => {
@@ -376,8 +376,8 @@ export const useGenerateCode = () => {
           offerGeneratedCodeOnGitHub(blob, filename);
           return { ok: true, filename };
         },
-        (traced) => {
-          if (opts?.autoDownload !== false) announceGenerated(t, traced ? { tab: 'lineage' } : null);
+        (fileName, traced) => {
+          if (opts?.autoDownload !== false) announceGenerated(generatorType, fileName, traced ? { tab: 'lineage' } : null);
         },
         t,
         opts,
@@ -501,8 +501,10 @@ export const useGenerateCode = () => {
           offerGeneratedCodeOnGitHub(blob, filename);
           return { ok: true, filename };
         },
-        (traced) => {
-          if (opts?.autoDownload !== false) announceGenerated(t, traced ? { tab: 'lineage', root: diagramId } : null);
+        (fileName, traced) => {
+          if (opts?.autoDownload !== false) {
+            announceGenerated(generatorType, fileName, traced ? { tab: 'lineage', root: diagramId } : null);
+          }
         },
         t,
         opts,
@@ -513,10 +515,13 @@ export const useGenerateCode = () => {
 
   // A first successful generation is when the user has just gotten value
   // from BESSER, so that is when we ask (once per browser) for a GitHub star.
+  // A downloaded web app asks later: once its message about the next step is closed (`announceDownload`).
   const generateCode = useCallback(
     async (...args: Parameters<typeof runGeneration>): Promise<GenerationResult> => {
       const result = await runGeneration(...args);
-      if (result.ok) promptForGitHubStarOnce();
+      const [, generatorType, , , , , opts] = args;
+      const asksLater = generatorType === 'web_app' && opts?.autoDownload !== false;
+      if (result.ok && !asksLater) promptForGitHubStarOnce();
       return result;
     },
     [runGeneration],

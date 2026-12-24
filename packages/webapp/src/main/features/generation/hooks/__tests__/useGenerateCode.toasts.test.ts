@@ -47,7 +47,7 @@ describe('Generate toasts', () => {
     stubBackend({ isValid: true, message: '✅ Diagram is valid', errors: [], warnings: [] });
     expect((await generate()).ok).toBe(true);
     expect(toastMock.success).toHaveBeenCalledTimes(1);
-    expect(toastMock.success.mock.calls[0][0]).not.toContain('Diagram is valid');
+    expect(toastMock.success.mock.calls[0][0]).toBe('classes.py was downloaded.');
     expect(toastMock.info).not.toHaveBeenCalled();
   });
 

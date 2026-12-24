@@ -40,7 +40,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { GENERATOR_MENU_CONFIG, GeneratorMenuEntry } from './generator-menu-config';
+import { GENERATOR_MENU_CONFIG, type GeneratorMenuAction, type GeneratorMenuEntry } from './generator-menu-config';
 import type { GeneratorMenuMode, GeneratorType } from '../../../shared/types/workspace-types';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { HeaderTooltip } from './HeaderTooltip';
@@ -97,6 +97,31 @@ const GENERATOR_ICONS: Partial<Record<GeneratorType, LucideIcon>> = {
   alloy: Sigma,
 };
 
+const renderGeneratorAction = (
+  action: GeneratorMenuAction,
+  onGenerate: (type: GeneratorType, config?: Record<string, any>) => void,
+  t: TFunction,
+) => {
+  const ActionIcon = GENERATOR_ICONS[action.generator] ?? Code2;
+  const label = action.labelKey ? t(action.labelKey) : action.label;
+  return (
+    <DropdownMenuItem
+      key={`${action.generator}-${action.label}`}
+      onClick={() => onGenerate(action.generator, action.config)}
+    >
+      <ActionIcon className="mr-2 size-4 shrink-0" />
+      {action.hintKey ? (
+        <span className="flex max-w-56 flex-col">
+          {label}
+          <span className="text-xs text-muted-foreground">{t(action.hintKey)}</span>
+        </span>
+      ) : (
+        label
+      )}
+    </DropdownMenuItem>
+  );
+};
+
 const renderGeneratorMenuEntry = (
   entry: GeneratorMenuEntry,
   onGenerate: (type: GeneratorType, config?: Record<string, any>) => void,
@@ -110,19 +135,8 @@ const renderGeneratorMenuEntry = (
           <GroupIcon className="mr-2 size-4" />
           {entry.labelKey ? t(entry.labelKey) : entry.label}
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent {...SUBMENU_OFFSETS}>
-          {entry.actions.map((action) => {
-            const ActionIcon = GENERATOR_ICONS[action.generator] ?? Code2;
-            return (
-              <DropdownMenuItem
-                key={`${action.generator}-${action.label}`}
-                onClick={() => onGenerate(action.generator, action.config)}
-              >
-                <ActionIcon className="mr-2 size-4" />
-                {action.labelKey ? t(action.labelKey) : action.label}
-              </DropdownMenuItem>
-            );
-          })}
+        <DropdownMenuSubContent className="max-w-[var(--radix-dropdown-menu-content-available-width)]" {...SUBMENU_OFFSETS}>
+          {entry.actions.map((action) => renderGeneratorAction(action, onGenerate, t))}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
     );
@@ -137,13 +151,7 @@ const renderGeneratorMenuEntry = (
     );
   }
 
-  const EntryIcon = GENERATOR_ICONS[entry.generator] ?? Code2;
-  return (
-    <DropdownMenuItem key={entry.generator} onClick={() => onGenerate(entry.generator, entry.config)}>
-      <EntryIcon className="mr-2 size-4" />
-      {entry.labelKey ? t(entry.labelKey) : entry.label}
-    </DropdownMenuItem>
-  );
+  return renderGeneratorAction(entry, onGenerate, t);
 };
 
 export const GenerateMenu: React.FC<GenerateMenuProps> = ({
@@ -183,7 +191,8 @@ export const GenerateMenu: React.FC<GenerateMenuProps> = ({
           </Button>
         </DropdownMenuTrigger>
       </HeaderTooltip>
-      <DropdownMenuContent className="w-72" align="end">
+      {/* On a phone only as wide as its groups, at the right edge: that leaves room for a group's actions beside it. */}
+      <DropdownMenuContent className="w-auto max-w-72 sm:w-72" align="start">
         {menuEntries.map((entry) => renderGeneratorMenuEntry(entry, onGenerate, t))}
         {mode === 'statemachine' && onSwitchDiagramType && (
           <>

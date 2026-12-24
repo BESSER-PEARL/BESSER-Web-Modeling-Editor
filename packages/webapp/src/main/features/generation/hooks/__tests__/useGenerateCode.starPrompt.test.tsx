@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { toast } from 'react-toastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useGenerateCode } from '../useGenerateCode';
@@ -33,11 +34,11 @@ const okResponse = () =>
     headers: { get: () => 'attachment; filename="web_app.zip"' },
   });
 
-const generate = async (opts?: GenerationOptions): Promise<GenerationResult> => {
+const generate = async (opts?: GenerationOptions, generator = 'web_app'): Promise<GenerationResult> => {
   const { result } = renderHook(() => useGenerateCode());
   let outcome: GenerationResult | undefined;
   await act(async () => {
-    outcome = await result.current(null, 'web_app', 'Web App', {}, undefined, undefined, opts);
+    outcome = await result.current(null, generator, 'Web App', {}, undefined, undefined, opts);
   });
   return outcome!;
 };
@@ -58,7 +59,19 @@ describe('useGenerateCode GitHub star prompt', () => {
   it('asks for a star after a successful generation', async () => {
     vi.stubGlobal('fetch', okResponse());
 
+    expect((await generate({}, 'docker_compose')).ok).toBe(true);
+    expect(promptForGitHubStarOnce).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks after a downloaded web app only once the message about its next step is closed', async () => {
+    vi.stubGlobal('fetch', okResponse());
+
     expect((await generate()).ok).toBe(true);
+    expect(promptForGitHubStarOnce).not.toHaveBeenCalled();
+
+    const options = vi.mocked(toast.success).mock.calls[0][1];
+    expect(options).toMatchObject({ autoClose: false });
+    options!.onClose!({});
     expect(promptForGitHubStarOnce).toHaveBeenCalledTimes(1);
   });
 

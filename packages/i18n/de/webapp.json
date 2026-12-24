@@ -162,6 +162,7 @@
         "springProject": "Spring-Projekt",
         "fullBackend": "Vollständiges Backend",
         "webApplication": "Webanwendung",
+        "webApplicationHint": "Eine App zum Benutzen, mit Seiten und Daten",
         "pythonClasses": "Python-Klassen",
         "javaClasses": "Java-Klassen",
         "pydanticModels": "Pydantic-Modelle",
@@ -619,7 +620,10 @@
       "deployedPassword": "Passwort: ",
       "deployedPasswordHint": "Dieses Passwort wird nur hier angezeigt. Notieren Sie es, bevor Sie diese Meldung schließen.",
       "noProjectAvailable": "Kein Projekt für die Code-Generierung verfügbar",
-      "codeGenerationCompleted": "Code-Generierung erfolgreich abgeschlossen",
+      "fileDownloaded": "{{file}} wurde heruntergeladen.",
+      "webAppDownloaded": "Ihre Webanwendung ist fertig: {{file}} wurde heruntergeladen.",
+      "webAppNextStep": "Entpacken Sie die Datei und folgen Sie der README darin, um die App zu starten.",
+      "webAppNextStepPhone": "Die App muss auf einem Computer gestartet werden: Übertragen Sie die Datei dorthin, entpacken Sie sie und folgen Sie der README darin. Danach kann Ihr Smartphone die App im selben Netzwerk öffnen.",
       "requestTimedOut": "Zeitüberschreitung der Anfrage. Bitte versuchen Sie es erneut.",
       "unknownError": "Ein unbekannter Fehler ist aufgetreten.",
       "createOrLoadProject": "Erstellen oder laden Sie ein Projekt, bevor Sie Code generieren.",
@@ -1138,7 +1142,7 @@
       "importModelFailed": "Modell konnte nicht von GitHub importiert werden",
       "starThanks": "Vielen Dank, dass Sie BESSER mit einem Stern markiert haben!",
       "starFailed": "Stern konnte nicht aktualisiert werden",
-      "starPrompt": "Ihr Code ist fertig. Wenn BESSER Ihnen Zeit gespart hat, hilft ein ⭐ auf GitHub anderen, es zu finden.",
+      "starPrompt": "Wenn BESSER Ihnen Zeit gespart hat, hilft ein ⭐ auf GitHub anderen, es zu finden.",
       "starPromptAction": "Auf GitHub mit Stern markieren"
     },
     "push": {
