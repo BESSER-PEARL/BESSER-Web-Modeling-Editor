@@ -135,7 +135,7 @@ const renderGeneratorMenuEntry = (
           <GroupIcon className="mr-2 size-4" />
           {entry.labelKey ? t(entry.labelKey) : entry.label}
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent {...SUBMENU_OFFSETS}>
+        <DropdownMenuSubContent className="max-w-[var(--radix-dropdown-menu-content-available-width)]" {...SUBMENU_OFFSETS}>
           {entry.actions.map((action) => renderGeneratorAction(action, onGenerate, t))}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
@@ -191,7 +191,8 @@ export const GenerateMenu: React.FC<GenerateMenuProps> = ({
           </Button>
         </DropdownMenuTrigger>
       </HeaderTooltip>
-      <DropdownMenuContent className="w-72" align="end">
+      {/* On a phone only as wide as its groups, at the right edge: that leaves room for a group's actions beside it. */}
+      <DropdownMenuContent className="w-auto max-w-72 sm:w-72" align="start">
         {menuEntries.map((entry) => renderGeneratorMenuEntry(entry, onGenerate, t))}
         {mode === 'statemachine' && onSwitchDiagramType && (
           <>
