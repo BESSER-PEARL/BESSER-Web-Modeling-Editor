@@ -24,6 +24,22 @@ vi.mock("@/components/inspectors/_shared/LazyCodeEditor", () => ({
   default: () => null,
 }))
 
+// MUI measures the class description, a field that grows with its text, after
+// every render. jsdom matches every stylesheet again for each measurement, about
+// 20 ms per typed key: most of the time of these tests, and on a slow runner
+// more than their limit. The style of the field never changes here, so jsdom
+// works it out once per field.
+const computeStyle = window.getComputedStyle.bind(window)
+const textareaStyles = new WeakMap<Element, CSSStyleDeclaration>()
+vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+  if (pseudo || element.tagName !== "TEXTAREA") {
+    return computeStyle(element, pseudo)
+  }
+  const style = textareaStyles.get(element) ?? computeStyle(element)
+  textareaStyles.set(element, style)
+  return style
+})
+
 const renderPanel = (
   Panel: typeof ClassEditPanel,
   data: Record<string, unknown>,
