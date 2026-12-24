@@ -3,7 +3,7 @@ import {
 } from '../diagram-helpers';
 import { pageKey, routeKey } from '../navigation/pageLinks';
 import { FORMULA_NAME } from './columnEdits';
-import { parseConditions } from './conditions';
+import { namedFields } from './conditions';
 import { readableLabel } from '../../../../shared/utils/displayNames';
 import { getFieldOptions } from './fieldOptions';
 import { endNamed, isRelation, relationsTo } from './recordRelations';
@@ -69,7 +69,7 @@ export function lostInFilter(source: unknown, filter: unknown): string[] {
   if (!classId) return [];
   // Every record has an id, also when the class does not say so
   const paths = ['id', ...getFieldOptions(classId).map(({ path }) => path)];
-  return (parseConditions(filter) ?? []).map(({ field }) => field)
+  return namedFields(filter)
     .filter((field) => !paths.includes(field) && !hasField(classId, field.replace(/_id$/, '')));
 }
 

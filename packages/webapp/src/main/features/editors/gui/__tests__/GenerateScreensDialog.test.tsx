@@ -191,6 +191,7 @@ describe('the notice for lost classes', () => {
     ['a formula', { type: 'table', attributes: { ...Customer, columns: [name, { label: 'Sum', columnType: 'expression', expression: 'age * 2' }] } }, { columns: [name] }],
     ['one condition', { type: 'table', attributes: { ...Customer, filter: "name = 'Ada' and age > 3", columns: [name] } }, { filter: "name = 'Ada'", columns: [name] }],
     ['the only condition', { type: 'metric-card', attributes: { ...Customer, filter: 'age > 3' } }, { filter: '' }],
+    ['a filter that rows cannot show', { type: 'metric-card', attributes: { ...Customer, filter: "(name = 'Ada') or (age > 3)" } }, { filter: '' }],
     ['the sort field', { type: 'table', attributes: { ...Customer, 'sort-field': 'Customer.age', columns: [name] } }, { 'sort-field': undefined, columns: [name] }],
     ['the badge of cards', { type: 'card-list', attributes: { ...Customer, 'title-field': 'Customer.name', 'badge-field': 'Customer.age' } }, { 'badge-field': undefined, 'title-field': 'Customer.name' }],
   ])('takes only what is lost out of the component: %s', async (_, component, kept) => {

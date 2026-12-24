@@ -66,6 +66,18 @@ describe('the check for lost classes and fields', () => {
     )).toEqual([['Orders', 'field', 'price'], ['Orders', 'field', 'price'], ['Cards', 'field', 'price'], ['Count', 'field', 'price'], ['Bars', 'field', 'price']]);
   });
 
+  it.each([
+    ['(price > 10) and (total_price > 1)', ['price']],
+    ['total_price > 5 or price > 10', ['price']],
+    ['price not in (1, 2) and (customer.name contains Ada)', ['price']],
+    ["(total_price > 1) and (customer.name = 'price = 3')", []],
+    ['total_price > 1 and customer.name = https://example.org', []],
+  ])('finds a lost attribute in a filter that rows cannot show: %s', (filter, lost) => {
+    setShop();
+    expect(check({ type: 'table', attributes: { 'chart-title': 'Orders', 'data-source': 'PurchaseOrder', filter } }))
+      .toEqual(lost.map((name) => ['Orders', 'field', name]));
+  });
+
   it('accepts what conditions and formulas can name, and rows that do not come from the class', () => {
     setShop();
     expect(check(

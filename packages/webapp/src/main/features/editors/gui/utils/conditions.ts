@@ -57,6 +57,13 @@ export function parseConditions(text: unknown): Condition[] | null {
   return conditions;
 }
 
+const NAMED = /(?:^|[([,;&|]|\b(?:and|or|not)\b)\s*([\p{L}_][\p{L}\p{N}_.]*)\s*(?:[=<>!~:]|(?:not\s+in|in|contains)\b)/giu;
+
+/** The attributes a filter names, also in a text that rows cannot show: "(price > 10) and (paid = true)". */
+export const namedFields = (filter: unknown): string[] =>
+  parseConditions(filter)?.map(({ field }) => field)
+  ?? [...String(filter).replace(/'[^']*'|"[^"]*"/g, '').matchAll(NAMED)].map(([, field]) => field);
+
 const quote = (value: string): string => (value.includes("'") ? `"${value}"` : `'${value}'`);
 
 /** The filter text of these conditions: text is quoted, since a comma or "and" would end the value. */

@@ -72,9 +72,9 @@ function repairSetting(editor: Editor, component: Component, setting: string, va
   else storeSetting(component, setting, value);
 }
 
-/** The conditions without those on a lost field. */
+/** The conditions without those on a lost field; none of a text that rows cannot show. */
 const withoutField = (source: unknown, filter: string, name: string): string =>
-  (lostInFilter(source, filter).includes(name) ? formatConditions(parseConditions(filter)!.filter(({ field }) => field !== name)) : filter);
+  (lostInFilter(source, filter).includes(name) ? formatConditions((parseConditions(filter) ?? []).filter(({ field }) => field !== name)) : filter);
 
 /** Take out the lost column, condition or setting, or else the whole component, with the link it leaves empty. */
 function removeLost(component: Component, { setting = '', name }: GuiProblem): void {
