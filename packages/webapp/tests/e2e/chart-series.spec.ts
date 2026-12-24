@@ -18,15 +18,19 @@ async function openChartSeries(page: Page, width: number, names?: string[]): Pro
     editor.select(chart);
     editor.runCommand('open-tm');
   }, names);
+  // The panel is drawn again shortly after the selection, which would close a field opened before.
+  await expect(async () => {
+    const panel = await page.locator('.series-manager-panel').elementHandle({ timeout: 2_000 });
+    await page.waitForTimeout(1_000);
+    expect(await panel!.evaluate((el) => el.isConnected)).toBe(true);
+  }).toPass({ timeout: 20_000 });
 }
 
-/** Click a series' name; returns the field it is renamed in. The panel may still be redrawn after the selection. */
+/** Click a series' name; returns the field it is renamed in. */
 async function startRenaming(page: Page, name: string) {
+  await page.locator('.series-row').getByText(name, { exact: true }).click();
   const input = page.locator('.series-row-header input');
-  await expect(async () => {
-    await page.locator('.series-row').getByText(name, { exact: true }).click({ timeout: 2_000 });
-    await expect(input).toHaveValue(name, { timeout: 1_000 });
-  }).toPass({ timeout: 20_000 });
+  await expect(input).toHaveValue(name);
   return input;
 }
 
@@ -46,9 +50,13 @@ for (const width of [390, 1366]) {
   test(`a chart series with a long name does not move the panel sideways at ${width}px`, async ({ page }) => {
     await openChartSeries(page, width, ['Series 1', 'Average monthly revenue']);
     const panel = page.locator('.gjs-pn-views-container');
-    const input = await startRenaming(page, 'Average monthly revenue');
-    expect(await panel.evaluate((el) => [el.scrollLeft, el.scrollWidth - el.clientWidth])).toEqual([0, 0]);
-    await expect(input).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.series-row-swatch').nth(1)).toBeInViewport({ ratio: 1 });
+    // While one name is edited, the other one is still written out.
+    for (const [row, name] of ['Series 1', 'Average monthly revenue'].entries()) {
+      const input = await startRenaming(page, name);
+      expect(await panel.evaluate((el) => [el.scrollLeft, el.scrollWidth - el.clientWidth])).toEqual([0, 0]);
+      await expect(input).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.series-row-swatch').nth(row)).toBeInViewport({ ratio: 1 });
+      await input.press('Enter');
+    }
   });
 }
