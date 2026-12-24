@@ -88,7 +88,7 @@ function readPageField(page: any, field: string): unknown {
 
 export function getPageVariants(page: any): PageVariant[] {
   const parsed = parseJsonField<PageVariant[]>(readPageField(page, VARIANT_FIELD));
-  return Array.isArray(parsed) ? parsed : [];
+  return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
 }
 
 function getBaseSnapshot(page: any): PageSnapshot | null {

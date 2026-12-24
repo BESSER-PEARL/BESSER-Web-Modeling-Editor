@@ -97,13 +97,19 @@ const projectForStorage = (editor: Editor, data: unknown): GrapesJSProjectData =
 /** The whole GUI as the editor would save it now. */
 const currentGui = (editor: Editor): GrapesJSProjectData => projectForStorage(editor, editor.getProjectData());
 
-/** What a loaded GUI needs before it is edited: the design system, its pictures in the chooser, the names of today. */
+/**
+ * What a loaded GUI needs before it is edited: the design system, its pictures in the chooser, the names of today.
+ * The GUI opens without a step that fails.
+ */
 function prepareLoadedGui(editor: Editor): void {
-  ensureDesignSystemStyles(editor);
-  listEmbeddedImages(editor);
-  followRenames(editor);
-  matchDarkTheme(editor);
-  dropFormerTableHeight(editor);
+  [ensureDesignSystemStyles, listEmbeddedImages, followRenames, matchDarkTheme, dropFormerTableHeight].forEach((step) => {
+    try {
+      step(editor);
+    } catch (error) {
+      console.error(`[GraphicalUIEditor] ${step.name} failed:`, error);
+      editor.UndoManager.start(); // the step may have failed inside `skip`, which leaves it stopped
+    }
+  });
 }
 
 /** The open page and the place of the selected element in it. */

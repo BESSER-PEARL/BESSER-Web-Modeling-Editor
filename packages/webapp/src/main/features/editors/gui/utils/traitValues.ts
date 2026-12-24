@@ -2,12 +2,12 @@
 export const isOn = (value: unknown, byDefault = false): boolean =>
   value === undefined || value === null || value === '' ? byDefault : /^(true|1)$/i.test(String(value));
 
-/** A setting that is a list: older projects and the assistant store its JSON text. */
+/** A setting that is a list, without empty entries: older projects and the assistant store its JSON text. */
 export function readList(stored: unknown): any[] {
-  if (Array.isArray(stored)) return stored;
+  if (Array.isArray(stored)) return stored.filter(Boolean);
   try {
     const list = JSON.parse(String(stored ?? '[]'));
-    return Array.isArray(list) ? list : [];
+    return Array.isArray(list) ? list.filter(Boolean) : [];
   } catch {
     return [];
   }

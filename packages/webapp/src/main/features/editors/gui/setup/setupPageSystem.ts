@@ -21,7 +21,7 @@ import { addPage, changeRoute, deletePage, duplicatePage, movePage, renamePage }
 // Track initialization per editor instance
 let pagesListRaf: number | null = null;
 
-import { ACTIVE_VARIANT_FIELD, BASE_SNAPSHOT_FIELD, VARIANT_FIELD, openVariantId, type PageSnapshot, type PageVariant } from '../../../../shared/utils/buildWebAppVersions';
+import { ACTIVE_VARIANT_FIELD, BASE_SNAPSHOT_FIELD, VARIANT_FIELD, getPageVariants as storedVariants, openVariantId, type PageSnapshot, type PageVariant } from '../../../../shared/utils/buildWebAppVersions';
 
 // Escape strings from the project (names, routes, ids, model text) before innerHTML interpolation.
 export const escapeHtml = (value: unknown): string =>
@@ -32,15 +32,7 @@ export const escapeHtml = (value: unknown): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const getPageVariants = (page: any): PageVariant[] => {
-  const raw = page?.get?.(VARIANT_FIELD);
-  if (!raw || typeof raw !== 'string') return [];
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return [];
-  }
-};
+const getPageVariants = (page: any): PageVariant[] => storedVariants({ [VARIANT_FIELD]: page?.get?.(VARIANT_FIELD) });
 
 const setPageVariants = (page: any, variants: PageVariant[]) => {
   if (!page?.set) return;

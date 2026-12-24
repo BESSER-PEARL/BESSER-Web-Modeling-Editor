@@ -106,6 +106,16 @@ function checkSeries(series: any): Finding[] {
   ];
 }
 
+/** What a component names that is lost. Settings that cannot be read hide no problem of the other components. */
+function findLost(component: any, check: () => Finding[]): Finding[] {
+  try {
+    return withoutRepeats(check());
+  } catch (error) {
+    console.error('[GUI check] The settings of a component could not be read:', component, error);
+    return [];
+  }
+}
+
 function checkComponent(component: any, formSource: unknown): Finding[] {
   const attrs = component.attributes ?? {};
   const source = attrs['data-source'];
@@ -213,8 +223,10 @@ export function checkGuiModel(gui: { pages?: any[] } | undefined): GuiProblem[] 
       const { 'data-source': source, series } = component.attributes ?? {};
       [source, ...readList(series).map((entry) => entry['data-source'])].filter(Boolean).forEach((shown) => sources.add(shown));
       const attrs = component.attributes ?? {};
-      const lost = hasClasses ? [...checkComponent(component, formSource), ...checkRelation(attrs, page.record_class)] : [];
-      report(component, withoutRepeats([...lost, ...checkPages(attrs), ...checkAgent(attrs)]));
+      report(component, findLost(component, () => [
+        ...(hasClasses ? [...checkComponent(component, formSource), ...checkRelation(attrs, page.record_class)] : []),
+        ...checkPages(attrs), ...checkAgent(attrs),
+      ]));
       const isForm = component.tagName === 'form' || component.attributes?.['data-gui-type'] === 'Form';
       (Array.isArray(component.components) ? component.components : [])
         .forEach((child: any) => visit(child, isForm ? component.attributes?.['data-source'] : formSource));

@@ -53,8 +53,10 @@ function nameNow(classId: unknown, name: unknown, former: FormerNames): any {
 
 function filterNow(classId: unknown, filter: unknown, former: FormerNames): unknown {
   const conditions = parseConditions(filter);
-  const renamed = conditions?.map((condition) => ({ ...condition, field: nameNow(classId, condition.field, former) }));
-  return JSON.stringify(renamed) === JSON.stringify(conditions) ? filter : formatConditions(renamed!);
+  // "a > 1 or b > 2", or text that is no condition: it stays as it was written
+  if (!conditions) return filter;
+  const renamed = conditions.map((condition) => ({ ...condition, field: nameNow(classId, condition.field, former) }));
+  return JSON.stringify(renamed) === JSON.stringify(conditions) ? filter : formatConditions(renamed);
 }
 
 /** A column or a field of a record with the id of its attribute, and with the name it has now. */
@@ -64,12 +66,13 @@ function followed(item: any, classId: unknown, former: FormerNames): any {
     return { ...item, field: nameNow(classId, item.field, former), ...(shown && { lookupField: shown.name, lookupFieldId: shown.id }) };
   }
   if (item?.columnType === 'expression') {
-    return { ...item, expression: item.expression?.replace(FORMULA_NAME, (name: string) => nameNow(classId, name, former)) };
+    if (typeof item.expression !== 'string') return item;
+    return { ...item, expression: item.expression.replace(FORMULA_NAME, (name: string) => nameNow(classId, name, former)) };
   }
   const attribute = attributeOf(classId, item?.fieldId, item?.field);
   if (!attribute) return item;
   // A label that the user wrote stays
-  const label = item.label === readableLabel(item.field) ? { label: readableLabel(attribute.name) } : {};
+  const label = item.label === readableLabel(String(item.field ?? '')) ? { label: readableLabel(attribute.name) } : {};
   return { ...item, field: attribute.name, fieldId: attribute.id, ...label };
 }
 
