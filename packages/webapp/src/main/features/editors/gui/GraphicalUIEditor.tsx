@@ -438,10 +438,11 @@ export const GraphicalUIEditor: React.FC = () => {
       />
       {/* Save-status badge — the only user-visible confirmation that edits
           persist. Driven by the storage listeners above; pointer-events-none
-          so it never blocks canvas interaction. */}
+          so it never blocks canvas interaction. On the left, off the side panel;
+          on a narrow screen above the assistant's button. */}
       <div
         aria-live="polite"
-        className="pointer-events-none absolute bottom-3 left-3 z-20 flex max-md:bottom-[60px] items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm"
+        className="pointer-events-none absolute bottom-3 left-3 z-20 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm max-lg:bottom-[60px]"
       >
         {saveStatus === 'saving' && (
           <>
