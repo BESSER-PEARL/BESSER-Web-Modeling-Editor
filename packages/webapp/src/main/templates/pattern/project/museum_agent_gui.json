@@ -933,7 +933,9 @@
                   "intentBody_9kmxc6vnq_mm9b38u1",
                   "intentBody_mxczpzj8h_mm9b38u1",
                   "intentBody_8yqem5n2k_mm9b38u1",
-                  "ff890f28-1e0d-44d3-9293-b6d59f497bd9"
+                  "ff890f28-1e0d-44d3-9293-b6d59f497bd9",
+                  "e998fa4e-3119-5d9d-af45-b8b54aaa3ef9",
+                  "b6870bb4-1589-59d1-8701-4a3dbe95853d"
                 ],
                 "intent_description": "question about the price to enter the museum"
               },
@@ -958,6 +960,18 @@
               "ff890f28-1e0d-44d3-9293-b6d59f497bd9": {
                 "id": "ff890f28-1e0d-44d3-9293-b6d59f497bd9",
                 "name": "entry fee",
+                "type": "AgentIntentBody",
+                "owner": "intent_zuidaui0x_mm9b38u1"
+              },
+              "e998fa4e-3119-5d9d-af45-b8b54aaa3ef9": {
+                "id": "e998fa4e-3119-5d9d-af45-b8b54aaa3ef9",
+                "name": "how much is a ticket?",
+                "type": "AgentIntentBody",
+                "owner": "intent_zuidaui0x_mm9b38u1"
+              },
+              "b6870bb4-1589-59d1-8701-4a3dbe95853d": {
+                "id": "b6870bb4-1589-59d1-8701-4a3dbe95853d",
+                "name": "what does a ticket cost?",
                 "type": "AgentIntentBody",
                 "owner": "intent_zuidaui0x_mm9b38u1"
               },
