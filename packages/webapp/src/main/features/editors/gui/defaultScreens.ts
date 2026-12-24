@@ -174,7 +174,8 @@ const RECORD_COMPONENTS = ['table', 'card-list', 'form', 'gui-form'];
 export function classesWithoutPage(gui: unknown): ScreenClass[] {
   const shown = ((gui as any)?.pages ?? [])
     .flatMap((page: any) => storedDescendants(page.frames?.[0]?.component))
-    .filter(({ type }: any) => RECORD_COMPONENTS.includes(type))
+    // The assistant writes a form with its tag alone; the editor gives it the type
+    .filter(({ type, tagName }: any) => RECORD_COMPONENTS.includes(type) || tagName === 'form')
     .map((component: any) => component.attributes?.['data-source'] ?? component['data-source']);
   const standalone = standaloneClassIds();
   // A GUI read from a B-UML file can name the class instead of its id

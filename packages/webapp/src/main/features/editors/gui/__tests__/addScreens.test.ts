@@ -98,6 +98,12 @@ describe('classes without a page', () => {
     expect(missingIn(showing({ type: 'table', attributes: { 'data-source': 'Class1' } }))).not.toContain('c-new');
     expect(missingIn(showing({ type: 'card-list', attributes: { 'data-source': 'c-new' } }))).not.toContain('c-new');
   });
+
+  it('are not one with a form of the assistant, which has a tag instead of a type until the editor saves it', () => {
+    const page = (component: object) => ({ pages: [{ frames: [{ component: { components: [component] } }] }] });
+    expect(missingIn(page({ tagName: 'form', attributes: { 'data-source': 'c-new' } }))).not.toContain('c-new');
+    expect(missingIn(page({ tagName: 'div', attributes: { 'data-source': 'c-new' } }))).toContain('c-new');
+  });
 });
 
 describe('adding their pages', () => {
@@ -157,6 +163,42 @@ describe('adding their pages', () => {
       ['Class1', '/class1'], ['Class1s', '/class1s'], ['Class1 details', '/class1-details'],
     ]);
     expect(without('/class1s', after.pages[2])).toEqual(before.pages[2]);
+  });
+
+  it('opens the new page from a menu whose links name their page, in every version of the page', async () => {
+    const gui = structuredClone(guiOf(project));
+    const pageAt = new Map(gui.pages.map((page: any) => [page.route_path, page.id]));
+    gui.pages.forEach((page: any) => linksOf(rootOf(page)).forEach((link) => {
+      link.attributes['data-navigate-to'] = `page:${pageAt.get(link.attributes.href)}`;
+    }));
+    gui.pages[0].besserBaseSnapshot = JSON.stringify({ ...structuredClone(rootOf(gui.pages[0])), css: [] });
+    const { after } = await add(gui);
+    const opened = `page:${after.pages[3].id}`;
+    for (const root of [...after.pages.slice(0, 4).map(rootOf), JSON.parse(after.pages[0].besserBaseSnapshot)]) {
+      expect(linksOf(root).filter(({ attributes }) => attributes['data-navigate-to'] === opened).map(({ attributes }) => attributes.href))
+        .toEqual(['/class1s']);
+    }
+  });
+
+  it('gives Book and Book2 pages of their own beside a page "Book" that the user made', async () => {
+    setProjectWithClasses({ Book: { attributes: [['title', 'str']] }, Book2: { attributes: [['title', 'str']] } });
+    const mine = { id: 'mine', name: 'Book', route_path: '/book', frames: [{ component: { type: 'wrapper', components: [{ tagName: 'p', type: 'text', content: 'Mine' }] } }] };
+    const { after } = await add({ pages: [mine] });
+    const shown = after.pages.map((page: any) => [page.name, page.record_class
+      ?? all(rootOf(page)).filter(({ type }) => type === 'table').map(({ attributes }) => attributes['data-source']).join()]);
+    expect(shown).toEqual([['Book', ''], ['Books', 'Book'], ['Book details', 'Book'], ['Book2s', 'Book2'], ['Book2', 'Book2']]);
+    expect(new Set(after.pages.map((page: any) => page.route_path)).size).toBe(5);
+    expect(new Set(after.pages.map((page: any) => page.id)).size).toBe(5);
+  });
+
+  it.each(['{', '7', '[{}]', '[null]'])('goes on when the stored versions of a page cannot be read: %s', async (unreadable) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const gui = structuredClone(guiOf(project));
+    Object.assign(gui.pages[0], { besserPageVariants: unreadable, besserBaseSnapshot: '{' });
+    const { after } = await add(gui);
+    expect(after.pages.map(({ name }: any) => name)).toEqual(['Book', 'Library', 'Author', 'Class1s', 'Class1']);
+    expect(menuOf(rootOf(after.pages[0])).at(-1)).toEqual(['/class1s', 'Class1s']);
+    expect(after.pages[0]).toMatchObject({ besserPageVariants: unreadable, besserBaseSnapshot: '{' });
   });
 
   it('links to the page in the personalized versions of a page too', async () => {
