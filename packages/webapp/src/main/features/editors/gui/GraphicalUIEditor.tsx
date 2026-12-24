@@ -215,12 +215,27 @@ export async function loadAssistantGui(
   markTextEditable(model);
   nameFormParts(model);
 
-  const pages = editor.Pages;
-  const before = [...pages.getAll()];
-  before.forEach((page: any) => pages.remove(page));
-  editor.loadProjectData(structuredClone(model));
-  prepareLoadedGui(editor);
-  followPagesInVersions(editor, before);
+  const putIntoEditor = (gui: GrapesJSProjectData) => {
+    const before = [...editor.Pages.getAll()];
+    before.forEach((page) => editor.Pages.remove(page));
+    editor.loadProjectData(structuredClone(gui));
+    prepareLoadedGui(editor);
+    followPagesInVersions(editor, before);
+  };
+  const heldPages = holdsStoredPages.get(editor);
+  try {
+    putIntoEditor(model);
+  } catch (error) {
+    // The editor holds a part of the answer: nothing is saved until it has the pages from before again
+    holdsStoredPages.set(editor, false);
+    putIntoEditor(live);
+    if (selectedId) editor.Pages.select(selectedId);
+    editor.UndoManager.clear();
+    versions.reopen();
+    if (heldPages === undefined) holdsStoredPages.delete(editor);
+    else holdsStoredPages.set(editor, heldPages);
+    throw error;
+  }
   const written = currentGui(editor);
   loaded.gui = { given: [merged.model, model], written };
 

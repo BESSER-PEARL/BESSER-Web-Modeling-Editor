@@ -122,3 +122,18 @@ describe('a page editor that could not load the stored pages', () => {
     expect(ProjectStorageRepository.loadProject(project.id)!.diagrams.GUINoCodeDiagram[0].model).toEqual(gui(...pages));
   });
 });
+
+describe('an answer of the assistant that cannot be built', () => {
+  it('leaves the pages in the editor and in the project, and the next edit is saved', async () => {
+    open(page('Books'), page('Loans'));
+    await editor.load();
+    editor.getModel().set('ready', true); // a headless editor never says so
+    const answer = { model: gui(page('Books'), page('Loans', { type: 'broken' })) };
+    await expect(loadAssistantGui(editor, answer as never, {})).rejects.toThrow('cannot be built');
+    expect(editor.Pages.getAll().map((one) => one.getName())).toEqual(['Books', 'Loans']);
+    expect(editor.UndoManager.hasUndo()).toBe(false);
+    editor.Pages.add({ id: 'Authors', name: 'Authors' });
+    await editor.store();
+    expect(storedPages()).toEqual(['Books', 'Loans', 'Authors']);
+  });
+});

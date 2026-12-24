@@ -91,6 +91,7 @@ describe('classes without a page', () => {
         Item: { attributes: [['quantity', 'int']] } },
       [[['Item', 'items', '0..*'], ['Order', 'order', '1'], { type: 'ClassComposition' }]]);
     expect(missingIn({ pages: [] })).toEqual(['Order']);
+    expect(missingIn({ pages: [null] })).toEqual(['Order']);
   });
 
   it('are not one that a page shows by its name, or on cards', () => {

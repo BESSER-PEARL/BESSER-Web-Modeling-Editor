@@ -173,7 +173,7 @@ const RECORD_COMPONENTS = ['table', 'card-list', 'form', 'gui-form'];
 /** The classes that get a page of their own and have none in the stored GUI `gui`. */
 export function classesWithoutPage(gui: unknown): ScreenClass[] {
   const shown = ((gui as any)?.pages ?? [])
-    .flatMap((page: any) => storedDescendants(page.frames?.[0]?.component))
+    .flatMap((page: any) => storedDescendants(page?.frames?.[0]?.component))
     // The assistant writes a form with its tag alone; the editor gives it the type
     .filter(({ type, tagName }: any) => RECORD_COMPONENTS.includes(type) || tagName === 'form')
     .map((component: any) => component.attributes?.['data-source'] ?? component['data-source']);
