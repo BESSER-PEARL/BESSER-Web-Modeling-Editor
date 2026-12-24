@@ -27,11 +27,24 @@ function requiredEnd(edge: any, classNames: Map<string, string>): End | undefine
 }
 
 /**
+ * Ids of the associations with an association class. The `ClassLinkRel` that attaches the class has the id of the
+ * association at one end, whichever one: the backend reads both.
+ */
+function withAssociationClass(edges: any[], classNames: Map<string, string>): Set<string> {
+  return new Set(
+    edges
+      .filter((edge) => edge.type === 'ClassLinkRel')
+      .flatMap(({ source, target }) => (classNames.has(target) ? [source] : classNames.has(source) ? [target] : [])),
+  );
+}
+
+/**
  * A class diagram whose required links can be followed from the class that needs them.
  *
  * The API of a generated app refuses a record without them, also when the association is one-way and points the other
  * way, but its forms only ask for the links a class can follow: such a record could never be added. A circle of
- * classes that need each other stays as it is, since asking for all its links would leave none to start with.
+ * classes that need each other stays as it is, since asking for all its links would leave none to start with. So does
+ * an association with an association class: the link is a record of that class, and the API asks for it there.
  * Returns `model` itself when there is nothing to change.
  */
 export function withRequiredLinks<M>(model: M): M {
@@ -41,8 +54,9 @@ export function withRequiredLinks<M>(model: M): M {
   const classNames = new Map<string, string>(
     model.nodes.filter((node: any) => node.type === 'class').map((node: any) => [node.id, node.data?.name ?? '']),
   );
+  const attached = withAssociationClass(model.edges, classNames);
   const needs = model.edges.flatMap((edge: any) => {
-    const end = requiredEnd(edge, classNames);
+    const end = attached.has(edge.id) ? undefined : requiredEnd(edge, classNames);
     return end ? [{ edge, end, from: edge[end === 'source' ? 'target' : 'source'], to: edge[end] }] : [];
   });
   const leadsTo = (from: string, to: string): boolean => {

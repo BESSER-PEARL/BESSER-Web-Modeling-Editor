@@ -41,6 +41,30 @@ describe('withRequiredLinks', () => {
     expect(reachable(['Person', '1', 'Person', '0..*'])).toEqual([false]);
   });
 
+  describe('with an association class', () => {
+    // The editor, the backend and the assistant store the association first; the backend also reads it the other way round.
+    const attached = (from: string, to: string) => {
+      const model = oneWay(['Student', '1', 'Course', '0..*'], ['Teacher', '1', 'Course', '0..*'], ['Term', '1', 'Enrollment', '0..*']);
+      return { ...model, edges: [...model.edges, { id: 'link', type: 'ClassLinkRel', source: from, target: to, data: { points: [] } }] };
+    };
+    const opened = (model: ReturnType<typeof attached>) =>
+      withRequiredLinks(model).edges.filter((edge: any) => edge.data.sourceNavigable).map((edge) => edge.id);
+
+    it.each([['e0', 'Enrollment'], ['Enrollment', 'e0']])('leaves the link as drawn, stored as %s to %s', (from, to) => {
+      expect(opened(attached(from, to))).toEqual(['e1', 'e2']);
+    });
+
+    it('does not count the link in a circle: the API does not require it', () => {
+      const model = attached('e0', 'Enrollment');
+      model.edges[1] = { ...model.edges[1], source: 'Course', target: 'Student' };
+      expect(opened(model)).toEqual(['e1', 'e2']);
+    });
+
+    it.each([['Student', 'Enrollment'], ['e0', 'gone'], ['e9', 'Enrollment']])('still opens a link nothing is attached to (%s to %s)', (from, to) => {
+      expect(opened(attached(from, to))).toEqual(['e0', 'e1', 'e2']);
+    });
+  });
+
   it('does not touch the diagram it was given, or a model that is not a class diagram', () => {
     const model = oneWay(['Use', '1', 'Reparation', '0..*']);
     withRequiredLinks(model);
