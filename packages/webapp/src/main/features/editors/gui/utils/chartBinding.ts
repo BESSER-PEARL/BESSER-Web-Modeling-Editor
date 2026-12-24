@@ -5,21 +5,27 @@ import { parseConditions } from './conditions';
 import { readableLabel } from '../../../../shared/utils/displayNames';
 import { FieldOption, getFieldOptions } from './fieldOptions';
 
-/** What new charts and their slices were given before the theme decided on them; the same list as in BESSER (react/serialization.py). */
-const NEW_SERIES_COLORS = [
-  '#2563eb', '#3498db', '#4caf50', '#8884d8', '#f39c12', '#00c49f', '#0088fe', '#ffbb28', '#ff8042', '#a569bd',
-];
+/**
+ * What new charts and their slices were given before the theme decided on them, as it was written; the same list as in
+ * BESSER (gui_processors/constants.py). The colour picker writes small letters, so only two of them can be either.
+ */
+const NEW_SERIES_COLORS = ['#3498db', '#4CAF50', '#8884d8', '#F39C12', '#00C49F', '#0088FE', '#FFBB28', '#FF8042', '#A569BD'];
 
 /** A stored colour somebody chose. Undefined leaves it to the theme. */
 export const chosenColor = (color?: string): string | undefined =>
-  color && !NEW_SERIES_COLORS.includes(color.toLowerCase()) ? color : undefined;
+  color && !NEW_SERIES_COLORS.includes(color) ? color : undefined;
+
+/** The colour somebody chose for a series; `color-chosen` says it of one that new charts were given too. */
+const colorOf = (one: SeriesItem & { 'color-chosen'?: boolean }): string | undefined =>
+  one['color-chosen'] ? one.color : chosenColor(one.color);
 
 /** The chosen colours of the slices or bars of a chart, by the rule of the generated app. Older projects keep them in their sample rows. */
-export function paletteOf({ palette, color, data }: SeriesItem): string[] {
-  const rows = (data ?? []).map((row) => row.color ?? row.fill);
-  const stored = palette?.length ? palette : rows.every(Boolean) ? (rows as string[]) : [];
-  if (stored.some(chosenColor)) return stored;
-  return chosenColor(color) ? [color!] : [];
+export function paletteOf(one: SeriesItem): string[] {
+  if (one.palette?.length) return one.palette;
+  const rows = (one.data ?? []).map((row) => row.color ?? row.fill);
+  if (rows.every(Boolean) && rows.some(chosenColor)) return rows as string[];
+  const color = colorOf(one);
+  return color ? [color] : [];
 }
 
 /** The id of a class that is stored by id, or by name in an imported model. */
@@ -102,7 +108,7 @@ export function previewSeries(series: SeriesItem[], chartAggregation?: string): 
   const drawn = series.map((one, index) => {
     const { classId, label, data } = bindings[index];
     const name = unnamed ? data?.label ?? i18n.t('editors.gui.numberOfRecords') : one.name;
-    const look = { name, color: chosenColor(one.color), palette: paletteOf(one) };
+    const look = { name, color: colorOf(one), palette: paletteOf(one) };
     if (!classId) return { ...look, data: (one.data ?? []).map((row) => ({ name: row.name ?? row.subject ?? '', value: row.value })) };
     const values = one.data?.length ? one.data.map(({ value }) => value) : SAMPLE_VALUES;
     const names = sampleLabels(label, one['group-by']);

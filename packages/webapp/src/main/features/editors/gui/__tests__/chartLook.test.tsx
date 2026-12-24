@@ -37,8 +37,17 @@ describe('the colours of a chart', () => {
   });
 
   it('leave what a new chart used to get to the theme', () => {
-    expect(['#2563eb', '#3498DB', '#8884d8', undefined].map(chosenColor)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(['#4CAF50', '#3498db', '#8884d8', undefined].map(chosenColor)).toEqual([undefined, undefined, undefined, undefined]);
     expect(chosenColor('#aa0055')).toBe('#aa0055');
+  });
+
+  it('keep a chosen one that a new chart used to get', () => {
+    // "blue" in the chat, and the small letters of the colour picker
+    expect(['#2563eb', '#4caf50'].map(chosenColor)).toEqual(['#2563eb', '#4caf50']);
+    const look = (one: object) => previewSeries([{ name: 'Orders', data: [], ...one }]).series[0];
+    expect(look({ color: '#3498db', 'color-chosen': true })).toMatchObject({ color: '#3498db', palette: ['#3498db'] });
+    expect(look({ color: '#3498db' })).toMatchObject({ color: undefined, palette: [] });
+    expect(look({ color: '#00C49F', palette: ['#00C49F', '#0088FE'] }).palette).toEqual(['#00C49F', '#0088FE']);
   });
 });
 
