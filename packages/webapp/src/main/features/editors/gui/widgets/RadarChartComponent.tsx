@@ -4,7 +4,7 @@ import { chartColors } from './chartColors';
 import { useChartBox } from './ChartFrame';
 import { labelsAround } from './chartLabels';
 import { ChartPreview } from './ChartPreview';
-import { AXIS_COLOR, compactNumber, GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
+import { AXIS_COLOR, compactNumber, GRID_COLOR, hasFractions, TOOLTIP_THEME } from './chartTheme';
 import { mergeSeries } from './mergeSeries';
 import { useRecharts } from './useRecharts';
 
@@ -30,13 +30,14 @@ export const RadarChartComponent: React.FC<RadarChartComponentProps> = ({
   const { ref, width, theme } = useChartBox();
   const { rows, labels } = mergeSeries(series, 0);
   const colors = chartColors(series.length, series.map((s) => s.color), theme);
+  const decimals = hasFractions(rows, series.map((_, index) => `value${index}`));
   const { radius, tick } = labelsAround(labels, width, 320);
 
   const draw = ({ RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Tooltip }: typeof import('recharts')) => (
     <RadarChart data={rows} width={width} height={320} outerRadius={radius}>
       {showGrid && <PolarGrid stroke={GRID_COLOR} />}
       <PolarAngleAxis dataKey="name" stroke={GRID_COLOR} tick={tick} />
-      {showRadiusAxis && <PolarRadiusAxis angle={90} axisLine={false} stroke={AXIS_COLOR} tick={{ fontSize: 11 }} tickFormatter={compactNumber} />}
+      {showRadiusAxis && <PolarRadiusAxis angle={90} axisLine={false} stroke={AXIS_COLOR} tick={{ fontSize: 11 }} tickFormatter={compactNumber} allowDecimals={decimals} />}
       {showTooltip && <Tooltip {...TOOLTIP_THEME} />}
       {series.map((s, index) => (
         <Radar

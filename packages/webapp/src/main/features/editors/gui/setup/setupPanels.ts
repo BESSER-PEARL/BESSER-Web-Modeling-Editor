@@ -30,7 +30,11 @@ export function panelNames(editor: Editor): void {
   editor.I18n.addMessages({
     [editor.I18n.getLocale()]: {
       panels: { buttons: { titles: buttonNames() } },
-      styleManager: { empty: i18n.t('editors.gui.selectToStyle') },
+      styleManager: {
+        empty: i18n.t('editors.gui.selectToStyle'),
+        // GrapesJS has words of its own for some of these ids and prefers them to the name of the group.
+        sectors: Object.fromEntries(styleSectors().map(({ id, name }) => [id, name])),
+      },
       traitManager: { empty: i18n.t('editors.gui.selectForSettings') },
     },
   });

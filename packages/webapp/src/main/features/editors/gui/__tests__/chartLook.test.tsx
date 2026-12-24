@@ -8,6 +8,7 @@ import { THEME_PRESETS } from '../theme/theme';
 import { ChartFrame } from '../widgets/ChartFrame';
 import { chartColors, difference } from '../widgets/chartColors';
 import { labelsAround, labelsBelow, labelsBeside, labelsOutside, textWidth, wrapLabel } from '../widgets/chartLabels';
+import { hasFractions } from '../widgets/chartTheme';
 import { MetricCardComponent } from '../widgets/MetricCardComponent';
 import { PreviewCaption } from '../widgets/PreviewCaption';
 // The generators' tests have a copy: tests/generators/react/chart_color_cases.json
@@ -87,6 +88,11 @@ describe('the labels of a chart in a card on a phone', () => {
   it('end in dots where a single word is too long for its room', () => {
     expect(wrapLabel('Internationalisation', 60)).toEqual([expect.stringMatching(/^Inter.*…$/)]);
   });
+});
+
+it('has steps between whole numbers on its value axis only for values that need them', () => {
+  expect(hasFractions([{ value0: 2, value1: 1 }, { value0: 3, value1: null }], ['value0', 'value1'])).toBe(false);
+  expect(hasFractions([{ value0: 2, value1: 1 }, { value0: 3, value1: 0.5 }], ['value0', 'value1'])).toBe(true);
 });
 
 describe('the legend of a chart', () => {

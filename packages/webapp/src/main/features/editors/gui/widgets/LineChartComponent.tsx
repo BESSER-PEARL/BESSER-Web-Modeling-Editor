@@ -4,7 +4,7 @@ import { chartColors } from './chartColors';
 import { useChartBox } from './ChartFrame';
 import { LABEL_SIZE, labelsBelow } from './chartLabels';
 import { ChartPreview } from './ChartPreview';
-import { AXIS_COLOR, compactNumber, GRID_COLOR, TOOLTIP_THEME } from './chartTheme';
+import { AXIS_COLOR, compactNumber, GRID_COLOR, hasFractions, TOOLTIP_THEME } from './chartTheme';
 import { mergeSeries } from './mergeSeries';
 import { useRecharts } from './useRecharts';
 
@@ -34,12 +34,13 @@ export const LineChartComponent: React.FC<LineChartComponentProps> = ({
   const { ref, width, theme } = useChartBox();
   const { rows, labels } = mergeSeries(series, null);
   const colors = chartColors(series.length, series.map((s) => s.color), theme);
+  const decimals = hasFractions(rows, series.map((_, index) => `value${index}`));
 
   const draw = ({ LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip }: typeof import('recharts')) => (
     <LineChart data={rows} width={width} height={320} margin={{ top: 8, right: 36, left: 0, bottom: 5 }}>
       {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} />}
       <XAxis dataKey="name" stroke={AXIS_COLOR} {...labelsBelow(labels, (width - 84) / Math.max(1, labels.length - 1), false)} />
-      <YAxis stroke={AXIS_COLOR} width={48} tick={{ fontSize: LABEL_SIZE }} tickFormatter={compactNumber} />
+      <YAxis stroke={AXIS_COLOR} width={48} tick={{ fontSize: LABEL_SIZE }} tickFormatter={compactNumber} allowDecimals={decimals} />
       {showTooltip && <Tooltip {...TOOLTIP_THEME} />}
       {series.map((s, index) => (
         <Line

@@ -11,7 +11,7 @@ import { registerLayoutComponents } from '../component-registrars/registerLayout
 import { setupLayoutBlocks } from '../setup/setupLayoutBlocks';
 import { setupInputBlocks } from '../setup/setupInputBlocks';
 import { addBlockToPage, arrangePalette } from '../setup/setupPalette';
-import { setupAutoOpenSettings, setupBackgroundColor, setupColorFields, setupDialogs, setupEmptyPage, styleSectors } from '../setup/setupPanels';
+import { setupAutoOpenSettings, setupBackgroundColor, setupColorFields, setupDialogs, setupEmptyPage, panelNames, styleSectors } from '../setup/setupPanels';
 import { pageBehind, setupPreview } from '../setup/setupPreview';
 import { setupButtonText } from '../setup/setupButtonText';
 
@@ -41,6 +41,13 @@ afterEach(() => {
 /** Undo takes back what happened since the last pause. */
 const pause = () => new Promise((resolve) => setTimeout(resolve, 5));
 const add = (content: any) => editor.getWrapper()!.append(content)[0];
+
+it('names the groups of the Style panel in its own words, not in those of GrapesJS', () => {
+  panelNames(editor);
+  const names = editor.StyleManager.getSectors().map((sector: any) => sector.getName());
+  expect(names).toEqual(styleSectors().map(({ name }) => name));
+  expect(names[0]).toBe('Text');
+});
 
 describe('button', () => {
   beforeEach(() => registerButtonComponent(editor));

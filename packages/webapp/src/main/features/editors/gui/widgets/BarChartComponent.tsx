@@ -4,7 +4,7 @@ import { chartColors } from './chartColors';
 import { useChartBox } from './ChartFrame';
 import { LABEL_SIZE, labelsBelow, labelsBeside } from './chartLabels';
 import { ChartPreview } from './ChartPreview';
-import { AXIS_COLOR, compactNumber, GRID_COLOR, SURFACE_COLOR, TOOLTIP_THEME } from './chartTheme';
+import { AXIS_COLOR, compactNumber, GRID_COLOR, hasFractions, SURFACE_COLOR, TOOLTIP_THEME } from './chartTheme';
 import { mergeSeries } from './mergeSeries';
 import { useRecharts } from './useRecharts';
 
@@ -32,6 +32,7 @@ export const BarChartComponent: React.FC<BarChartComponentProps> = ({
   const { ref, width, theme } = useChartBox();
   const { rows, labels } = mergeSeries(series, 0);
   const colors = chartColors(series.length, series.map((s) => s.color), theme);
+  const decimals = hasFractions(rows, series.map((_, index) => `value${index}`));
 
   const horizontal = orientation === 'horizontal';
   const height = horizontal ? Math.max(320, rows.length * 28 + 40) : 320;
@@ -50,11 +51,11 @@ export const BarChartComponent: React.FC<BarChartComponentProps> = ({
     >
       {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={horizontal} horizontal={!horizontal} />}
       {horizontal
-        ? <XAxis type="number" stroke={AXIS_COLOR} tick={{ fontSize: LABEL_SIZE }} tickFormatter={compactNumber} />
+        ? <XAxis type="number" stroke={AXIS_COLOR} tick={{ fontSize: LABEL_SIZE }} tickFormatter={compactNumber} allowDecimals={decimals} />
         : <XAxis type="category" dataKey="name" stroke={AXIS_COLOR} {...labelsBelow(labels, band, true)} />}
       {horizontal
         ? <YAxis type="category" dataKey="name" stroke={AXIS_COLOR} {...labelsBeside(labels, width)} />
-        : <YAxis type="number" stroke={AXIS_COLOR} width={48} tick={{ fontSize: LABEL_SIZE }} tickFormatter={compactNumber} />}
+        : <YAxis type="number" stroke={AXIS_COLOR} width={48} tick={{ fontSize: LABEL_SIZE }} tickFormatter={compactNumber} allowDecimals={decimals} />}
       <Tooltip {...TOOLTIP_THEME} />
       {series.map((s, index) => (
         <Bar
