@@ -32,7 +32,8 @@ npm workspaces (root `package.json`): `packages/server`, `packages/webapp`, `pac
 
 ## Essential Commands
 
-Node >= 20. Run from the monorepo root.
+Node 22 (`.nvmrc`; `engines` also allows 20.19+). Run from the monorepo root. Before calling a change done, follow
+`.claude/skills/verify/SKILL.md`.
 
 ```bash
 npm install
@@ -50,12 +51,12 @@ npm run test --workspace=@besser/wme       # Vitest unit tests for the library
 npm run test --workspace=server            # Vitest: the security headers
 npm run test:e2e --workspace=webapp        # Playwright, tests in packages/webapp/tests/e2e/ (also test:e2e:ui)
 npx tsc -p packages/library --noEmit       # library typecheck
-npx tsc -p packages/webapp --noEmit        # webapp typecheck
+npm run typecheck                          # webapp typecheck against a baseline of known errors, as in CI
 
 npm run lint                               # ESLint for webapp + server; NOT the library package
 npm run lint --workspace=@besser/wme       # library package
 npm run prettier:check                     # / prettier:write
-npm run i18n:check                         # translation coverage (warnings only)
+npm run i18n:check                         # translation coverage: missing keys warn, stale keys fail
 npm run i18n:validate                      # strict translation check
 ```
 
@@ -482,8 +483,6 @@ Documented so they are not rediscovered as bugs:
   is `BESSER-PEARL/BESSER-Web-Modeling-Editor`.
 - `entrypoint.sh` is stale (`/var/besser/build/server`, `server.js`); the Dockerfile uses
   `/opt/besser/build/server` and `bundle.js` and does not invoke it.
-- `create_diagram_tab` is in `KNOWN_ACTIONS` but missing from the `AssistantActionName` union in
-  `features/assistant/services/assistant-types.ts`.
 - `selectProjectFile()` advertises `.zip`, but `importProject()` has no zip branch.
 - `DIAGRAM_GENERATOR_MAP` in `workspace-navigation.tsx` is out of sync with `generator-menu-config.ts`, which is
   the source of truth for what users see.
