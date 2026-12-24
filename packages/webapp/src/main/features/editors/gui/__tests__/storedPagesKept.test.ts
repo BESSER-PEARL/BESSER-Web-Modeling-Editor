@@ -73,6 +73,7 @@ describe('a page editor that has not loaded the stored pages yet', () => {
     const load = loadAssistantGui(editor, { model: gui(page('Books'), page('Reviews')) } as never, {}).then(() => { isDone = true; });
     await nextTask();
     expect([isDone, editor.Pages.getAll().length]).toEqual([false, 1]);
+    await editor.load();
     editor.getModel().set('ready', true); // a headless editor never says so
     editor.trigger('load');
     await load;
