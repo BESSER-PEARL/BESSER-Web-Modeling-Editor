@@ -202,13 +202,17 @@ const removeLink = (link: PageNode): void => {
   (wrapper?.tag === 'li' && wrapper.children.length === 1 ? wrapper : link).remove();
 };
 
-/** Deletes a page and its links in the menus, headers and footers of the others. */
+/**
+ * Deletes a page and its links in the menus, headers and footers of the others. A link that opens "/" stays unless it
+ * is named like the page: it is the name of the app, and opens the page that starts the app from then on.
+ */
 export function deletePage(editor: Editor, page: Page): void {
   editPages(editor, (contents) => {
     const pageOfLink = linkResolver(editor.Pages.getAll());
     contents.filter((content) => content.page !== page).forEach(({ root }) =>
       descendants(root)
         .filter((node) => isLink(node) && isInShell(node) && pageOfLink(node.attributes) === page)
+        .filter((link) => isPageName(link.text, page.getName()) || !opensStart(link))
         .forEach(removeLink));
   });
   const pages = editor.Pages.getAll();

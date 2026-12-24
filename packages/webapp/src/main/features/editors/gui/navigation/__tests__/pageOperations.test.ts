@@ -385,6 +385,17 @@ describe('deleting a page', () => {
     deletePage(editor, page('Author'));
     expect(startPage(pages())!.getName()).toBe('Book');
   });
+
+  // The name of the app opens "/", whichever page that is: it went with the start page, on every page
+  it.each([
+    ['keeps the name of the app, which opens the start page', 'Shop', [['Shop', '/'], ['Books', '/books'], ['Loans', '/loans']]],
+    ['removes a link to the start page that is named like the page', 'Home', [['Books', '/books'], ['Loans', '/loans']]],
+  ])('%s, when the start page is deleted', (_name, first, left) => {
+    const bar = { tagName: 'nav', components: [link(first, '/'), link('Home', '/home'), link('Books', '/books'), link('Loans', '/loans')] };
+    open(['Home', 'Books', 'Loans'].map((name) => ({ id: name, name, route_path: `/${name.toLowerCase()}`, component: [bar] })));
+    deletePage(editor, page('Home'));
+    for (const p of pages()) expect(menu(p)).toEqual(left);
+  });
 });
 
 describe('pages with personalized variants', () => {
