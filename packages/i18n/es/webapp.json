@@ -624,6 +624,7 @@
       "guiEditorNotReady": "El editor GUI no estuvo listo a tiempo.",
       "couldNotAutoGenerateGui": "No se pudieron crear las pantallas a partir de tus clases. Abre «Detalles» para ver por qué e inténtalo de nuevo.",
       "guiDiagramEmpty": "No se puede generar la aplicación web: el diagrama GUI está vacío.",
+      "circuitEmpty": "El circuito está vacío. Añade una puerta y vuelve a generar.",
       "openQuantumEditor": "Abre el editor Quantum antes de generar código Qiskit.",
       "openNnEditor": "Abre el editor de diagramas NN antes de generar código de red neuronal.",
       "switchToUmlDiagram": "Cambia a un diagrama UML para usar este generador.",

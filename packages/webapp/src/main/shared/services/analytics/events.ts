@@ -201,6 +201,7 @@ export interface AnalyticsEvents {
       | 'wrong_context'
       | 'no_editor'
       | 'gui_empty'
+      | 'circuit_empty'
       | 'auto_gui'
       | 'invalid_input'
       | 'validation'

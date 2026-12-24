@@ -53,7 +53,7 @@ import {
 import type { GenerationResult } from './types';
 import type { QualityCheckResult } from '../../shared/types/quality-check';
 import { useDeployLocally } from './hooks/useDeployLocally';
-import { GrapesJSProjectData, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
+import { GrapesJSProjectData, diagramHasContent, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
 import type { BesserProject, ProjectDiagram } from '../../shared/types/project';
 import {
   LocalStorageRepository,
@@ -1022,6 +1022,16 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           if (!isQuantumContext) {
             reportError(t('generation.toasts.openQuantumEditor'));
             return { ok: false, error: 'Open the Quantum editor before generating Qiskit code.', reason: 'wrong_context' };
+          }
+
+          // An empty diagram is not sent, so the backend would only say that the diagram is missing.
+          const circuit = getActiveDiagram(
+            ProjectStorageRepository.loadProject(currentProject.id) || currentProject,
+            'QuantumCircuitDiagram',
+          );
+          if (!circuit || !diagramHasContent(circuit)) {
+            reportError(t('generation.toasts.circuitEmpty'));
+            return { ok: false, error: 'The circuit is empty. Add a gate, then generate again.', reason: 'circuit_empty' };
           }
 
           const qiskitResult = await runGen(
