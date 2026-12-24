@@ -134,7 +134,9 @@ describe('agent template replies', () => {
   const models = Object.entries(templates).flatMap(([path, json]) => collectAgentModels(json, path, undefined, []));
 
   const sends = (body: any): boolean =>
-    body.actionType === 'CustomCodeAction' || body.replyType === 'code' ? /session\.reply\(/.test(body.name) : body.sendReply !== false;
+    body.actionType === 'CustomCodeAction' || body.replyType === 'code'
+      ? /session\.reply\(/.test(body.name)
+      : body.sendReply !== false;
   const isAutomatic = (edge: any): boolean => edge.data?.predefined?.predefinedType === 'auto';
   /** Waits for the user to write something, and not for another agent (`a2a:in`). */
   const isUserMessage = ({ data }: any): boolean =>
@@ -150,7 +152,9 @@ describe('agent template replies', () => {
         passed.push(state);
         next = model.edges.find((e: any) => e.source === state.id && isAutomatic(e));
       }
-      return passed.some((state) => (state.data.bodies ?? []).some(sends)) ? null : passed.map((s) => s.data.name).join(' > ');
+      return passed.some((state) => (state.data.bodies ?? []).some(sends))
+        ? null
+        : passed.map((s) => s.data.name).join(' > ');
     });
     expect(silent.filter(Boolean)).toEqual([]);
   });
@@ -159,10 +163,15 @@ describe('agent template replies', () => {
 describe('AgentReviewer', () => {
   const { AgentDiagram } = (templates['../pattern/multi-agent/bug_fixing.json'] as any).project.diagrams;
   const reviewer = AgentDiagram.find((d: any) => d.title === 'AgentReviewer').model;
-  const sendsReply = (state: string): boolean => reviewer.nodes.find((n: any) => n.data.name === state).data.bodies[0].sendReply;
+  const sendsReply = (state: string): boolean =>
+    reviewer.nodes.find((n: any) => n.data.name === state).data.bodies[0].sendReply;
 
   it('shows the user the checked answer, and not the steps before it', () => {
-    expect(['Label_report', 'Check_bug_validity', 'Check_bug_validity_reflect'].map(sendsReply)).toEqual([false, false, true]);
+    expect(['Label_report', 'Check_bug_validity', 'Check_bug_validity_reflect'].map(sendsReply)).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
   // AgentCoder asks for this decision: what the state replies would be added to the result of the vote it gets back.
@@ -178,7 +187,11 @@ describe('Chatbot Agent', () => {
   it('adds an uploaded file to the documents it answers from, before it says so', () => {
     const [read, tell] = state('upload_file_state').data.bodies;
     const rag = state('chat_state').data.bodies[0].ragDatabaseName;
-    expect(agentEntries(model).filter((e) => e.type === 'AgentRagElement').map((e) => e.name)).toEqual([rag]);
+    expect(
+      agentEntries(model)
+        .filter((e) => e.type === 'AgentRagElement')
+        .map((e) => e.name),
+    ).toEqual([rag]);
     expect(read.actionType).toBe('CustomCodeAction');
     expect(read.name).toContain('file = session.event.file');
     expect(read.name).toContain(`${rag.toLowerCase()}.add_file(file)`); // the generated variable of the RAG database
