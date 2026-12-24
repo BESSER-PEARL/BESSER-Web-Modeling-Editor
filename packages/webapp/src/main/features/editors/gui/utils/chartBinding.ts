@@ -16,7 +16,7 @@ export const chosenColor = (color?: string): string | undefined =>
   color && !NEW_SERIES_COLORS.includes(color) ? color : undefined;
 
 /** The colour somebody chose for a series; `color-chosen` says it of one that new charts were given too. */
-const colorOf = (one: SeriesItem & { 'color-chosen'?: boolean }): string | undefined =>
+export const colorOf = (one: SeriesItem): string | undefined =>
   one['color-chosen'] ? one.color : chosenColor(one.color);
 
 /** The chosen colours of the slices or bars of a chart, by the rule of the generated app. Older projects keep them in their sample rows. */

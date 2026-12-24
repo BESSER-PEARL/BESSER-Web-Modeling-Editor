@@ -234,6 +234,19 @@ describe('a new series', () => {
     expect([input().value, input().placeholder]).toEqual(['', 'Theme color']);
     expect(el.querySelector('.series-theme-color')).toBeNull();
   });
+
+  it('keeps a picked colour that every new chart used to get', () => {
+    const component = chart('bar-chart', ORDERS);
+    const { el } = panel(component, 'series-manager');
+    const input = () => el.querySelector<HTMLInputElement>('[data-color-idx]')!;
+    expect(input().value).toBe('');
+    input().value = '#3498db';
+    input().dispatchEvent(new Event('input'));
+    expect(seriesOf(component)[0]).toMatchObject({ color: '#3498db', 'color-chosen': true });
+    expect(input().value).toBe('#3498db');
+    el.querySelector<HTMLButtonElement>('.series-theme-color')!.click();
+    expect(seriesOf(component)[0]).not.toHaveProperty('color-chosen');
+  });
 });
 
 describe('a chart nobody gave a colour', () => {

@@ -7,7 +7,7 @@ import i18n from '@/main/shared/i18n';
 import { getAggregationOptions } from '../configs/aggregation';
 import { isValidEndpoint, markEndpointInput, normalizeEndpoint } from '../configs/endpoint';
 import { readTheme } from '../theme/theme';
-import { chosenColor, isDateField, paletteOf, seriesBinding } from '../utils/chartBinding';
+import { colorOf, isDateField, paletteOf, seriesBinding } from '../utils/chartBinding';
 import type { FieldOption } from '../utils/fieldOptions';
 import { readList } from '../utils/traitValues';
 import { chartColors } from '../widgets/chartColors';
@@ -38,6 +38,8 @@ export interface SeriesItem {
   'data-endpoint'?: string;
   // Without a colour the theme decides
   color?: string;
+  // The colour was picked: some equal those every new chart used to get (chartBinding.ts)
+  'color-chosen'?: boolean;
   // The chosen colours of the slices or bars of a pie or radial chart
   palette?: string[];
   // Sample values for the canvas; those of a radar chart may have a `subject` for a name
@@ -90,6 +92,7 @@ export function setSeriesEndpoint(item: SeriesItem, typed: string): boolean {
 /** Leave the colours of a series to the theme again. */
 function clearColors(item: SeriesItem): void {
   delete item.color;
+  delete item['color-chosen'];
   delete item.palette;
   item.data?.forEach((row) => { delete row.color; delete row.fill; });
 }
@@ -158,7 +161,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
 
         const tokens = readTheme(editor);
         const theme = { primary: tokens['--ds-primary'], surface: tokens['--ds-surface'] };
-        const colors = chartColors(series.length, series.map((one) => chosenColor(one.color)), theme);
+        const colors = chartColors(series.length, series.map(colorOf), theme);
 
         series.forEach((s: SeriesItem, idx: number) => {
           const row = document.createElement('div');
@@ -414,7 +417,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             colorInputContainer.style.position = 'relative';
             const hexInput = document.createElement('input');
             hexInput.type = 'text';
-            hexInput.value = chosenColor(s.color) ?? '';
+            hexInput.value = colorOf(s) ?? '';
             hexInput.placeholder = i18n.t('editors.gui.seriesManager.themeColor');
             hexInput.setAttribute('data-color-idx', idx.toString());
             hexInput.style.width = '110px';
@@ -485,6 +488,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
                 hexInput.value = val;
                 colorBox.style.background = val;
                 s.color = val;
+                s['color-chosen'] = true;
                 update();
               });
               popover.appendChild(picker);
@@ -498,12 +502,13 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
               if (/^#[0-9a-fA-F]{3,8}$/.test(val)) {
                 colorBox.style.background = val;
                 s.color = val;
+                s['color-chosen'] = true;
                 update();
               }
             });
             colorInputContainer.appendChild(hexInput);
             colorInputContainer.appendChild(colorBox);
-            if (chosenColor(s.color)) {
+            if (colorOf(s)) {
               const reset = document.createElement('button');
               reset.type = 'button';
               reset.className = 'series-theme-color';
