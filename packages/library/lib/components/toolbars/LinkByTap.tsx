@@ -1,4 +1,4 @@
-import { useCallback } from "react"
+import { useCallback, useEffect } from "react"
 import { Panel, type Connection, type Node } from "@xyflow/react"
 import { REFUSAL_MESSAGES } from "@/edges/connectRules"
 import { clearConnectionNotice, showConnectionNoticeAtNode } from "@/edges/connectionNotice"
@@ -49,6 +49,12 @@ export function LinkNotice() {
   const linkFromId = usePopoverStore((state) => state.linkFromId)
   const setLinkFromId = usePopoverStore((state) => state.setLinkFromId)
   const from = useDiagramStore((state) => state.nodes.find(({ id }) => id === linkFromId))
+  // Over as well when the class is gone, by an undo for example, or the diagram was locked.
+  const isGone = linkFromId !== null && !from
+  useEffect(() => {
+    if (isGone) setLinkFromId(null)
+  }, [isGone, setLinkFromId])
+  useEffect(() => () => setLinkFromId(null), [setLinkFromId])
   if (!from) return null
 
   const cancel = t("connection.cancel", "Cancel")

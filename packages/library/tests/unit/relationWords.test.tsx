@@ -235,6 +235,14 @@ describe("linking two classes with a finger", () => {
     expect(diagram.getState().edges).toEqual([])
   })
 
+  it("ends when the class is gone", () => {
+    useIsFinger.setState(true)
+    const { diagram, popover } = setup([HIKE, TRAIL], [], UI)
+    fireEvent.click(linkButton()!)
+    act(() => diagram.getState().setNodes([TRAIL]))
+    expect(popover.getState().linkFromId).toBeNull()
+  })
+
   it("refuses an enumeration and waits for a class", () => {
     useIsFinger.setState(true)
     const { diagram, popover, tap } = setup([HIKE, TRAIL, COLOUR], [], UI)
