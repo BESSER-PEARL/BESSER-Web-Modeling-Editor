@@ -273,6 +273,11 @@ function endSession(state: AgentSimulationState) {
   state.startPayload = null;
 }
 
+/** A session is left only when it could not be stopped: it goes on, and the error is just a message. */
+function statusAfterFailedStart(state: AgentSimulationState): AgentSimulationStatus {
+  return state.sessionId ? 'running' : 'error';
+}
+
 const agentSimulationSlice = createSlice({
   name: 'agentSimulation',
   initialState: initialAgentSimulationState,
@@ -329,7 +334,7 @@ const agentSimulationSlice = createSlice({
       .addCase(startAgentSimulationThunk.rejected, (state, action) => {
         if (state.pendingStartId !== action.meta.requestId) return;
         state.pendingStartId = null;
-        state.status = 'error';
+        state.status = statusAfterFailedStart(state);
         state.error = action.payload ?? i18n.t('agentSimulation.errors.startFailed');
       });
 
@@ -363,7 +368,7 @@ const agentSimulationSlice = createSlice({
       .addCase(restartAgentSimulationThunk.rejected, (state, action) => {
         if (state.pendingStartId !== action.meta.requestId) return;
         state.pendingStartId = null;
-        state.status = 'error';
+        state.status = statusAfterFailedStart(state);
         state.error = action.payload ?? i18n.t('agentSimulation.errors.restartFailed');
       });
 

@@ -9,6 +9,7 @@ import {
   selectCurrentAgentState,
   selectLastTransition,
   selectStdoutLines,
+  setError,
   stopAgentSimulationThunk,
   restartAgentSimulationThunk,
 } from './agentSimulationSlice';
@@ -70,6 +71,8 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
 
   const handleStop = () => dispatch(stopAgentSimulationThunk('stop_button'));
   const handleReset = () => dispatch(restartAgentSimulationThunk());
+  // An error of a session that still runs is only a message; after any other one there is nothing to go on with.
+  const handleCloseError = () => (status === 'running' ? dispatch(setError(null)) : handleStop());
 
   const handleTabKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -136,7 +139,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
       </header>
 
       {/* Error banner */}
-      {status === 'error' && error && (
+      {(status === 'error' || status === 'running') && error && (
         <div className="flex shrink-0 items-start gap-2.5 border-b border-destructive/30 bg-destructive/10 px-4 py-3">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -147,7 +150,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
             variant="outline"
             size="sm"
             className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={handleStop}
+            onClick={handleCloseError}
           >
             {t('common.close')}
           </Button>

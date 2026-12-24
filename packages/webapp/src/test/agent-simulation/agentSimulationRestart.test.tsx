@@ -130,7 +130,7 @@ describe('Restart on a server that allows one session per user', () => {
     server.failStops = true;
     await store.dispatch(restartAgentSimulationThunk());
     expect(state(store)).toMatchObject({
-      status: 'error',
+      status: 'running',
       error: expect.stringMatching(/could not be stopped.*keep using it.*Restart to try again/),
       sessionId: 'session-1',
       stdoutLines: ['output of the old session'],
