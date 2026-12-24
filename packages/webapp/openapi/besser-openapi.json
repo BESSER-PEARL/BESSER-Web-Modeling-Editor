@@ -5023,6 +5023,13 @@
             },
             "type": "array",
             "title": "Skipped Relationships"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out"
           }
         },
         "type": "object",
@@ -5032,7 +5039,8 @@
           "source_files",
           "entities",
           "ai",
-          "skipped_relationships"
+          "skipped_relationships",
+          "left_out"
         ],
         "title": "CodeAnalysisResponse",
         "description": "What a repo's code holds: ``CodeAnalysis.to_dict()`` (reverse_engineering)."
