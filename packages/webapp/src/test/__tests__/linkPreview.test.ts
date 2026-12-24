@@ -38,3 +38,24 @@ describe('link preview of the editor', () => {
     expect(png.length).toBeLessThan(300_000);
   });
 });
+
+describe('search engines and AI crawlers', () => {
+  // The same build runs on test servers, and the server answers every route with this page.
+  it('names the public editor as the one page to index', () => {
+    expect(page.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://editor.besser-pearl.org/');
+  });
+
+  it('says what BESSER is without JavaScript', () => {
+    expect(page.querySelector('noscript')?.textContent).toMatch(/open-source low-code editor/);
+  });
+
+  // Without these files the server answers with the page itself.
+  it('publishes robots.txt and the sitemap it points to', () => {
+    const robots = readFileSync(path.join(webapp, 'assets/robots.txt'), 'utf-8');
+    const sitemapUrl = robots.match(/^Sitemap: (.+)$/m)?.[1] ?? '';
+    expect(sitemapUrl).toMatch(/^https:\/\/editor\.besser-pearl\.org\//);
+    expect(readFileSync(path.join(webapp, 'assets', new URL(sitemapUrl).pathname), 'utf-8')).toContain(
+      '<loc>https://editor.besser-pearl.org/</loc>',
+    );
+  });
+});
