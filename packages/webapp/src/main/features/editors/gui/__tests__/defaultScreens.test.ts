@@ -104,6 +104,16 @@ describe('default screens', () => {
     expect(button.get('instance-source')).toBe(table.getId());
   });
 
+  it('show a link the API requires on the class that needs it, also when the association points the other way', async () => {
+    const project = ProjectStorageRepository.getCurrentProject()!;
+    (project.diagrams.ClassDiagram[0].model as any).edges[0].data.sourceNavigable = false;
+    ProjectStorageRepository.saveProject(project);
+    const [, item] = await build();
+    expect(ofType(item, 'table')[0].get('columns').map((c: any) => [c.field, c.columnType, c.lookupEntity])).toEqual([
+      ['SKU', 'field', undefined], ['partOf', 'lookup', 'c-order'],
+    ]);
+  });
+
   it('stack the navigation above the content on a phone', async () => {
     await build();
     const phone = (selector: string) => editor.Css.getRule(selector, PHONE)?.getStyle();
