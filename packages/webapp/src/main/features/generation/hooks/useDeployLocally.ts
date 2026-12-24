@@ -62,12 +62,17 @@ export const useDeployLocally = () => {
 
       const startedAt = performance.now();
       try {
-        await deployApp({
+        const deployed = await deployApp({
           title: diagramTitle,
           model: generatorType === 'agent' ? prepareAgentModelForBackend(editor.model) : editor.model,
           generator: generatorType,
           config: config,
         });
+
+        // Shown here and nowhere else: never log or store the password.
+        const username = deployed?.admin_username;
+        const password = deployed?.admin_password;
+        const hasAccount = Boolean(username && password);
 
         toast.update(toastId, {
           render: React.createElement('div', null,
@@ -86,11 +91,19 @@ export const useDeployLocally = () => {
                 },
                 'http://localhost:8000/admin'
               )
+            ),
+            hasAccount && React.createElement(React.Fragment, null,
+              React.createElement('p', null, t('generation.toasts.deployedUsername'), React.createElement('code', null, username)),
+              React.createElement('p', null, t('generation.toasts.deployedPassword'), React.createElement('code', { className: 'select-all' }, password)),
+              React.createElement('p', null, t('generation.toasts.deployedPasswordHint'))
             )
           ),
           type: 'success',
           isLoading: false,
-          autoClose: 5000,
+          autoClose: hasAccount ? false : 5000,
+          closeButton: hasAccount,
+          // The deploy dialog stays open and turns off the mouse for everything around it, this message included.
+          style: { pointerEvents: 'auto' },
         });
         track('local_deploy_succeeded', { duration_ms: elapsedMs(startedAt) });
       } catch (error) {

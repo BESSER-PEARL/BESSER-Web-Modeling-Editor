@@ -2,7 +2,8 @@
  * A failed local deploy turns its loading toast into an error toast: plain words, the technical text under "Details".
  * The caught error must reach Sentry like any other reported failure (4xx answers stay toast-only).
  */
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'react-toastify';
 import type { BesserEditor } from '@besser/wme';
@@ -105,6 +106,49 @@ describe('useDeployLocally with validation warnings', () => {
     vi.mocked(deployApp).mockResolvedValueOnce(undefined as never);
     await deploy();
     expect(deployApp).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useDeployLocally account', () => {
+  const PASSWORD = 'k3-Example-Pw';
+  /** The success message as the user sees it, and the options of its toast. */
+  const success = () => {
+    const [, options] = vi.mocked(toast.update).mock.calls[0];
+    const { container } = render(<>{options!.render as ReactNode}</>);
+    return { options: options!, text: container.textContent };
+  };
+
+  it('shows the user name and the password until the message is closed', async () => {
+    vi.mocked(deployApp).mockResolvedValueOnce({ admin_username: 'admin', admin_password: PASSWORD });
+    await deploy();
+    const { options, text } = success();
+    expect(text).toContain('User name: admin');
+    expect(text).toContain(`Password: ${PASSWORD}`);
+    expect(options).toMatchObject({ type: 'success', autoClose: false, closeButton: true });
+    // Without it the password cannot be selected while the deploy dialog is open.
+    expect(options.style).toEqual({ pointerEvents: 'auto' });
+  });
+
+  it.each([
+    ['an empty answer', undefined],
+    ['an answer without an account', { status: 'deployed', project_name: 'shop' }],
+  ])('leaves the account out for an older backend: %s', async (_name, answer) => {
+    vi.mocked(deployApp).mockResolvedValueOnce(answer as never);
+    await deploy();
+    const { options, text } = success();
+    expect(text).toMatch(/http:\/\/localhost:8000\/admin$/);
+    expect(options.autoClose).toBe(5000);
+  });
+
+  it('keeps the password out of analytics, Sentry, the console and the browser storage', async () => {
+    const consoles = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level));
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    vi.mocked(deployApp).mockResolvedValueOnce({ admin_username: 'admin', admin_password: PASSWORD });
+    await deploy();
+    const calls = [captureEvent, captureException, setItem, ...consoles].flatMap((spy) => spy.mock.calls);
+    expect(deployEvents()).toHaveLength(1);
+    expect(JSON.stringify(calls)).not.toContain(PASSWORD);
+    [setItem, ...consoles].forEach((spy) => spy.mockRestore());
   });
 });
 
