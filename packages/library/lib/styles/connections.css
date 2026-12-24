@@ -134,16 +134,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(20 * var(--besser-screen-px));
-  height: calc(20 * var(--besser-screen-px));
-  border: calc(1.5 * var(--besser-screen-px)) solid var(--besser-primary, #35798c);
+  width: calc(20 * var(--besser-screen-px, 1px));
+  height: calc(20 * var(--besser-screen-px, 1px));
+  border: calc(1.5 * var(--besser-screen-px, 1px)) solid var(--besser-primary, #35798c);
   border-radius: 50%;
   background: var(--besser-background, #ffffff);
   color: var(--besser-primary, #35798c);
 }
 .besser-connect-button__sign svg {
-  width: calc(12 * var(--besser-screen-px));
-  height: calc(12 * var(--besser-screen-px));
+  width: calc(12 * var(--besser-screen-px, 1px));
+  height: calc(12 * var(--besser-screen-px, 1px));
   fill: none;
   stroke-width: 3;
   pointer-events: none;
