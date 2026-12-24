@@ -38,15 +38,21 @@
         "y": 80
       },
       "width": 420,
-      "height": 70,
+      "height": 120,
       "measured": {
         "width": 420,
-        "height": 70
+        "height": 120
       },
       "data": {
         "name": "upload_file_state",
         "replyType": "text",
         "bodies": [
+          {
+            "id": "0f4b8c1e-6d2a-4c57-9b3e-7a1d5e8f2c60",
+            "name": "def read_uploaded_file(session):\n    file = session.event.file\n    try:\n        # mydocs is the RAG database MyDocs, which chat_state answers from\n        if not mydocs.add_file(file):\n            raise ValueError(\"no text\")\n    except Exception as error:\n        session.reply(\n            f\"I could not read {file.name}. I read PDF, Word, text and Markdown files that contain text, \"\n            \"and I need a valid OpenAI key in config.yaml to do it.\"\n        )\n        # Stops here, so the next action does not say that the file is uploaded\n        raise RuntimeError(f\"{file.name} was not read: {type(error).__name__}\") from None\n",
+            "replyType": "code",
+            "actionType": "CustomCodeAction"
+          },
           {
             "id": "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b",
             "name": "File uploaded! You can now ask questions about it.",
@@ -238,11 +244,11 @@
         "points": [
           {
             "x": -60,
-            "y": 115
+            "y": 140
           },
           {
             "x": 200,
-            "y": 115
+            "y": 140
           },
           {
             "x": 200,
@@ -302,6 +308,108 @@
           {
             "x": 280,
             "y": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "1a5c9d2f-7e3b-4d68-8c4f-8b2e6f9a3d71",
+      "source": "a7b8c9d0-e1f2-4a3b-4c5d-6e7f8a9b0c1d",
+      "target": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a",
+      "type": "AgentStateTransition",
+      "sourceHandle": "left-bottom",
+      "targetHandle": "right-bottom",
+      "data": {
+        "label": "",
+        "sourceMultiplicity": "",
+        "targetMultiplicity": "",
+        "sourceRole": "",
+        "targetRole": "",
+        "isManuallyLayouted": false,
+        "messages": [],
+        "transitionType": "predefined",
+        "predefined": {
+          "predefinedType": "when_file_received",
+          "fileType": ""
+        },
+        "legacyShape": 1,
+        "legacy": {
+          "transitionType": "predefined",
+          "predefined": {
+            "predefinedType": "when_file_received",
+            "fileType": ""
+          },
+          "custom": {
+            "condition": []
+          }
+        },
+        "points": [
+          {
+            "x": 280,
+            "y": 0
+          },
+          {
+            "x": 240,
+            "y": 0
+          },
+          {
+            "x": 240,
+            "y": 176
+          },
+          {
+            "x": -60,
+            "y": 176
+          }
+        ]
+      }
+    },
+    {
+      "id": "2b6d0e3a-8f4c-4e79-9d5a-9c3f7a0b4e82",
+      "source": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a",
+      "target": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a",
+      "type": "AgentStateTransition",
+      "sourceHandle": "bottom-right",
+      "targetHandle": "bottom-left",
+      "data": {
+        "label": "",
+        "sourceMultiplicity": "",
+        "targetMultiplicity": "",
+        "sourceRole": "",
+        "targetRole": "",
+        "isManuallyLayouted": false,
+        "messages": [],
+        "transitionType": "predefined",
+        "predefined": {
+          "predefinedType": "when_file_received",
+          "fileType": ""
+        },
+        "legacyShape": 1,
+        "legacy": {
+          "transitionType": "predefined",
+          "predefined": {
+            "predefinedType": "when_file_received",
+            "fileType": ""
+          },
+          "custom": {
+            "condition": []
+          }
+        },
+        "points": [
+          {
+            "x": -60,
+            "y": 200
+          },
+          {
+            "x": -60,
+            "y": 280
+          },
+          {
+            "x": -480,
+            "y": 280
+          },
+          {
+            "x": -480,
+            "y": 200
           }
         ]
       }
