@@ -15,6 +15,7 @@ import { BesserMode } from "@/typings"
 import { useShallow } from "zustand/shallow"
 import { useSelectionForCopyPaste } from "./useSelectionForCopyPaste"
 import { useDiagramModifiable, useModellingView } from "./useDiagramModifiable"
+import { useFitView } from "./useFitView"
 
 const ARROW_NUDGE_PX = 10
 const ARROW_NUDGE_SHIFT_PX = 50
@@ -84,6 +85,7 @@ export const useKeyboardShortcuts = () => {
   const diagramStoreApi = useDiagramStoreApi()
   const { zoomIn, zoomOut, zoomTo, fitView, screenToFlowPosition } =
     useReactFlow()
+  const fitDiagram = useFitView()
   const flowStoreApi = useStoreApi()
   const isDiagramModifiable = useDiagramModifiable()
   // A locked diagram is still inspected, selected, copied and undone.
@@ -206,7 +208,7 @@ export const useKeyboardShortcuts = () => {
           else if (zoom === "out") void zoomOut()
           else if (zoom === "reset") void zoomTo(1)
           else if (zoom === "fit")
-            void fitView({ padding: 0.1, duration: ZOOM_DURATION_MS })
+            void fitDiagram(ZOOM_DURATION_MS)
           else {
             const { nodes: allNodes, edges } = diagramStoreApi.getState()
             const ids = new Set(allNodes.filter((n) => n.selected).map((n) => n.id))
@@ -421,6 +423,7 @@ export const useKeyboardShortcuts = () => {
     zoomOut,
     zoomTo,
     fitView,
+    fitDiagram,
     screenToFlowPosition,
   ])
 }

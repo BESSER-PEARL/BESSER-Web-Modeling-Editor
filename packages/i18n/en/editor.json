@@ -1175,6 +1175,7 @@
     "palette": "Element palette"
   },
   "connection": {
+    "add": "Click to add a connected class, or drag to connect",
     "refused": {
       "enumeration": "Enumerations can't be connected; use them as attribute types instead.",
       "objectNoAssociation": "These objects' classes have no association in the class diagram.",

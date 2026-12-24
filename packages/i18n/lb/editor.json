@@ -1175,6 +1175,7 @@
     "palette": "Elementpalette"
   },
   "connection": {
+    "add": "Klickt fir eng verbonne Klass dobäizesetzen, oder zitt fir ze verbannen",
     "refused": {
       "enumeration": "Enumeratioune kënnen net verbonne ginn; benotzt se amplaz als Attributtypen.",
       "objectNoAssociation": "D'Klasse vun dësen Objeten hunn am Klassendiagramm keng Associatioun.",
