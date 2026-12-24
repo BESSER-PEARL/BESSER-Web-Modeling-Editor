@@ -2064,7 +2064,7 @@
         },
         "addAssociation": {
           "title": "Añadir asociación o generalización",
-          "body": "<p>Selecciona una clase de origen y luego arrastra desde un punto de conexión azul hasta otra clase. Para las multiplicidades, usa valores como <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> o <code>2..4</code>.</p>",
+          "body": "<p>Selecciona una clase de origen y luego arrastra desde uno de sus signos <strong>+</strong>, o desde su borde, hasta otra clase. Haz clic en un <strong>+</strong> para añadir una clase nueva ya conectada. Para las multiplicidades, usa valores como <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> o <code>2..4</code>.</p>",
           "alt": "Crear relación entre clases"
         },
         "editClass": {

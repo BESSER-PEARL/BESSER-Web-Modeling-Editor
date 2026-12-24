@@ -3,14 +3,18 @@
  * the class they add. All in flow coordinates.
  */
 import type { LayoutPoint, LayoutRect } from "./autoLayoutHandles"
+import type { Node } from "@xyflow/react"
 import type { PortSide } from "./edgePorts"
-import type { FloatingEdgeLayout } from "./floatingEdges"
+import { nodeRects, type FloatingEdgeLayout } from "./floatingEdges"
 
 export const CONNECT_SIDES: readonly PortSide[] = ["top", "right", "bottom", "left"]
 
 /** Screen pixels: the drawn sign, and the square around it that takes the pointer. */
 export const CONNECT_SIGN = 20
 export const CONNECT_AREA = { min: 24, mouse: 32, touch: 44 }
+
+/** Flow units outside its box in which a node still takes the pointer (`PORT_BAND_OUTSIDE`). */
+const NODE_REACH = 9
 
 /** Space between a class and the one its "+" adds: room for the numbers at both ends. */
 const NEW_CLASS_GAP = 140
@@ -45,16 +49,24 @@ const boxAt = (
 const middleOf = ({ x, y, width, height }: LayoutRect, side: PortSide) =>
   isBeside(side) ? y + height / 2 : x + width / 2
 
+/** The boxes of the other nodes a "+" or a new class must not cover; a package holds classes. */
+export const neighbourRects = (nodes: readonly Node[], nodeId: string): LayoutRect[] => {
+  const rects = nodeRects(nodes)
+  return nodes.flatMap((n) => (n.id === nodeId || n.type === "package" ? [] : (rects.get(n.id) ?? [])))
+}
+
 /**
  * The area of each "+" of a class: at the middle of its side, or as near to it
- * as a relation that ends there and its numbers leave room.
+ * as a relation that ends there and its numbers leave room. A side has none
+ * where that area would take the pointer from one of the `others`.
  */
 export const connectButtonRects = (
   node: LayoutRect,
   zoom: number,
   layouts: Iterable<FloatingEdgeLayout>,
+  others: readonly LayoutRect[],
   touch = isTouchScreen()
-): Record<PortSide, LayoutRect> => {
+): Partial<Record<PortSide, LayoutRect>> => {
   const near = grow(node, (2 * CONNECT_AREA.touch) / zoom)
   const taken = [...layouts]
     .flatMap(({ points, labels }) => [
@@ -67,6 +79,7 @@ export const connectButtonRects = (
       })),
     ])
     .filter((box) => overlaps(box, near))
+  const nodesNear = others.map((other) => grow(other, NODE_REACH)).filter((other) => overlaps(other, near))
 
   const place = (side: PortSide) => {
     const length = isBeside(side) ? node.height : node.width
@@ -74,14 +87,17 @@ export const connectButtonRects = (
     const sign = (rect: LayoutRect) => grow(rect, (CONNECT_SIGN / zoom - size) / 2)
     let best: { rect: LayoutRect; hits: number } | undefined
     for (let shift = 0; shift <= length / 2 + size; shift += 4 / zoom) {
+      // Past the corner only to clear a relation, not to get round another node.
+      if (shift > length / 2 && !best) return undefined
       for (const centre of [middleOf(node, side) - shift, middleOf(node, side) + shift]) {
         const rect = boxAt(node, side, { width: size, height: size }, centre)
+        if (nodesNear.some((other) => overlaps(other, rect))) continue
         const hits = taken.filter((box) => overlaps(box, sign(rect))).length
         if (hits === 0) return rect
         if (!best || hits < best.hits) best = { rect, hits }
       }
     }
-    return best!.rect
+    return best?.rect
   }
   return { top: place("top"), right: place("right"), bottom: place("bottom"), left: place("left") }
 }

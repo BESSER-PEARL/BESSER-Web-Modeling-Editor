@@ -18,12 +18,12 @@ export const isNarrowViewport = () =>
  */
 const PADDING = { top: 40, right: 40, bottom: 96, left: 40 }
 
-/** What the controls bar takes at the right edge (`app.css`: margin + width). */
-export const controlsWidth = () => (isNarrowViewport() ? 46 : 57)
+/** What the controls bar takes at the right edge (`app.css`: 15px margin + width). */
+export const controlsWidth = () => (isNarrowViewport() ? 51 : 57)
 
 /**
  * Right padding that keeps classes clear of the controls bar, and the "+" of
- * the right-most one too; on a phone a tap brings those into view instead.
+ * the right-most one too, except on a phone, where the space is short.
  */
 export const classPaddingRight = () => controlsWidth() + (isNarrowViewport() ? 12 : 30)
 

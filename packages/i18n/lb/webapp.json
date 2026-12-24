@@ -2064,7 +2064,7 @@
         },
         "addAssociation": {
           "title": "Associatioun oder Generaliséierung bäifügen",
-          "body": "<p>Wielt eng Quellklass aus, an zitt dann vun engem bloe Verbindungspunkt op eng aner Klass. Fir Multiplizitéiten benotzt Wäerter wéi <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code>, oder <code>2..4</code>.</p>",
+          "body": "<p>Wielt eng Quellklass aus, an zitt dann vun engem vun hire <strong>+</strong>-Zeechen oder vun hirem Rand op eng aner Klass. Klickt op e <strong>+</strong>, fir eng nei Klass bäizefügen, déi scho verbonnen ass. Fir Multiplizitéiten benotzt Wäerter wéi <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code>, oder <code>2..4</code>.</p>",
           "alt": "Klassebezéiung erstellen"
         },
         "editClass": {

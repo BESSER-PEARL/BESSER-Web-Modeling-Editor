@@ -6,7 +6,7 @@ import { useDiagramStore, useDiagramStoreApi } from "@/store/context"
 import { useClassNotation } from "@/store/settingsStore"
 import { computeFloatingLayout, nodeRects, type FloatingEdgeLayout } from "@/utils/floatingEdges"
 import { estimateLabelWidth } from "@/utils/edgeLabelPlacement"
-import { connectButtonRects } from "@/utils/connectButtons"
+import { connectButtonRects, neighbourRects } from "@/utils/connectButtons"
 import { useIsOnlyThisElementSelected } from "./useIsOnlyThisElementSelected"
 
 let measureCtx: CanvasRenderingContext2D | null | undefined
@@ -88,16 +88,16 @@ export const useFloatingEdgeLayout = (edgeId: string, enabled = true): FloatingE
   )
 }
 
-/** A class and the areas of its four "+", in flow coordinates; follows the class and its relations. */
+/** A class and the areas of its "+", in flow coordinates; follows the class, its relations and its neighbours. */
 export const useConnectButtonRects = (nodeId: string, zoom: number) => {
   const storeApi = useDiagramStoreApi()
   const er = useClassNotation() === "ER"
-  const node = useDiagramStore(useShallow((state) => nodeRects(state.nodes).get(nodeId)))
+  const nodes = useDiagramStore((state) => state.nodes)
   const layout = useDiagramStore((state) => layoutFor(storeApi, state.nodes, state.edges, er))
-  return useMemo(
-    () => node && { node, buttons: connectButtonRects(node, zoom, layout.values()) },
-    [node, zoom, layout]
-  )
+  return useMemo(() => {
+    const node = nodeRects(nodes).get(nodeId)
+    return node && { node, buttons: connectButtonRects(node, zoom, layout.values(), neighbourRects(nodes, nodeId)) }
+  }, [nodes, nodeId, zoom, layout])
 }
 
 /** The toolbar of a class: three buttons at their touch size (`app.css`), the larger one. */
@@ -121,12 +121,12 @@ export const useClassToolbarPlacement = (nodeId: string): { position: Position; 
       const node = selected && nodeRects(state.nodes).get(nodeId)
       if (!node) return [Position.Top, TOOLBAR.offset]
       const layouts = [...layoutFor(storeApi, state.nodes, state.edges, er).values()]
-      const { top, bottom } = connectButtonRects(node, zoom, layouts)
+      const { top, bottom } = connectButtonRects(node, zoom, layouts, neighbourRects(state.nodes, nodeId))
       const right = node.x + node.width
       const obstacles = [
         ...layouts.flatMap((layout) => layout.labels.boxes ?? []),
         // Less the free space inside the area of a "+", which is distance enough.
-        ...[top, bottom].map((r) => ({ x0: r.x, y0: r.y + 8 / zoom, x1: r.x + r.width, y1: r.y + r.height - 8 / zoom })),
+        ...[top, bottom].flatMap((r) => r ? [{ x0: r.x, y0: r.y + 8 / zoom, x1: r.x + r.width, y1: r.y + r.height - 8 / zoom }] : []),
       ].filter((box) => box.x0 < right && box.x1 > right - TOOLBAR.width / zoom)
 
       /** Distance at which the toolbar is clear of everything above (or below) the class. */

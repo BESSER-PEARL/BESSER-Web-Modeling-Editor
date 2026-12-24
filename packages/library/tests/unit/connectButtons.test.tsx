@@ -3,6 +3,8 @@
  * a class there, connected and with its name ready to type. Before, a line
  * dropped on empty canvas did nothing and no sign showed that a class connects.
  */
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as Y from "yjs"
@@ -21,6 +23,7 @@ import { BesserEditor } from "@/besser-editor"
 import { useConnect } from "@/hooks/useConnect"
 import { useFitView } from "@/hooks/useFitView"
 import { Class } from "@/nodes/classDiagram/Class"
+import { classPaddingRight } from "@/utils/fitViewport"
 import { computeFloatingLayout } from "@/utils/floatingEdges"
 import { connectButtonRects, connectedClassPosition } from "@/utils/connectButtons"
 import { UMLDiagramType } from "@/types"
@@ -100,7 +103,29 @@ const setup = (
       vi.runAllTimers()
     })
   }
-  return { container, diagram, popover, select, drop, fitView: () => fitView, flow: () => flow }
+  /** Presses and releases one pixel further, on a "+" or on the edge of the class, once with and once without a handle close by. */
+  const click = (from: string, x: number, y: number, button: Element | null) => {
+    const at = { clientX: x * zoom, clientY: y * zoom + pan }
+    const moved = { ...at, clientX: at.clientX + 1 }
+    document.elementFromPoint = () => button ?? document.querySelector(".react-flow__pane")
+    const target = nodes.find((n) => n.id !== from)!.id
+    for (const isValid of [false, true]) {
+      act(() => {
+        const down = new MouseEvent("mousedown", at)
+        Object.defineProperty(down, "target", { value: button ?? container })
+        connect.onConnectStart(down as never, { nodeId: from, handleId: "port", handleType: "source" })
+        document.dispatchEvent(new PointerEvent("pointermove", moved))
+        if (isValid) connect.onConnect({ source: from, target, sourceHandle: "port", targetHandle: "port" })
+        connect.onConnectEnd(new MouseEvent("mouseup", moved), {
+          isValid,
+          fromNode: { id: from, type: "class" },
+          fromHandle: { id: "port", nodeId: from, type: "source" },
+        } as never)
+        vi.runAllTimers()
+      })
+    }
+  }
+  return { container, diagram, popover, select, drop, click, fitView: () => fitView, flow: () => flow }
 }
 const buttons = () => screen.queryAllByRole("button", { name: "Click to add a connected class, or drag to connect" })
 
@@ -133,6 +158,12 @@ describe("the + of a class", () => {
     const { select } = setup(nodes, options)
     select("A")
     expect(buttons()).toHaveLength(0)
+  })
+
+  it("does not show over a class close by; the package around a class does not count", () => {
+    const { select } = setup([nodeAt("P", -200, -200, { type: "package", width: 900, height: 700, measured: { width: 900, height: 700 } }), nodeAt("A", 0, 0), nodeAt("B", WIDTH + 20, 0)])
+    select("A")
+    expect(buttons().map((b) => /--(\w+)/.exec(b.className)![1])).toEqual(["top", "bottom", "left"])
   })
 
   it("adds a connected class with its name ready to type; one undo takes both away", () => {
@@ -180,6 +211,18 @@ describe("a line dropped on empty canvas", () => {
     expect(diagram.getState().edges).toEqual([])
   })
 
+  it.each([
+    ["on a +, over the package around the class", 80, HEIGHT + 16, true],
+    ["on the edge of a class, right beside another", 80, HEIGHT + 8, false],
+  ])("does not come from a click %s", (_label, x, y, onButton) => {
+    const around = nodeAt("P", -200, -200, { type: "package", width: 900, height: 700, measured: { width: 900, height: 700 } })
+    const { diagram, select, click } = setup([onButton ? around : nodeAt("B", 0, HEIGHT + 12), nodeAt("A", 0, 0)])
+    select("A")
+    click("A", x, y, onButton ? buttons().find((b) => b.className.includes("--bottom"))! : null)
+    expect(diagram.getState().edges).toEqual([])
+    expect(diagram.getState().nodes).toHaveLength(2)
+  })
+
   it("connects to a class it just missed", () => {
     const { diagram, drop } = setup([nodeAt("A", 0, 0), nodeAt("B", 400, 0)])
     drop("A", 400 - 14, 35)
@@ -203,18 +246,36 @@ describe("where the + and the new class go", () => {
   const box = { x: 0, y: 0, width: WIDTH, height: HEIGHT }
 
   it("puts a + at the middle of a side, with a larger area for a finger", () => {
-    expect(connectButtonRects(box, 1, [], false).top).toEqual({ x: 64, y: -32, width: 32, height: 32 })
-    expect(connectButtonRects(box, 1, [], true).right).toEqual({ x: WIDTH, y: 13, width: 44, height: 44 })
+    expect(connectButtonRects(box, 1, [], [], false).top).toEqual({ x: 64, y: -32, width: 32, height: 32 })
+    expect(connectButtonRects(box, 1, [], [], true).right).toEqual({ x: WIDTH, y: 13, width: 44, height: 44 })
     // The same size on the screen at half the zoom.
-    expect(connectButtonRects({ ...box, height: 200 }, 0.5, [], true).left.width).toBe(88)
+    expect(connectButtonRects({ ...box, height: 200 }, 0.5, [], [], true).left!.width).toBe(88)
     // No larger than a small class.
-    expect(connectButtonRects(box, 0.5, [], true).left.height * 0.5).toBe(35)
+    expect(connectButtonRects(box, 0.5, [], [], true).left!.height * 0.5).toBe(35)
+  })
+
+  it("has no + where its area would take a click from another class", () => {
+    const beside = (gap: number, zoom: number, touch: boolean) =>
+      connectButtonRects(box, zoom, [], [{ ...box, x: WIDTH + gap }], touch).right
+    expect(beside(20, 1, false)).toBeUndefined()
+    expect(beside(40, 1, false)).toBeUndefined()
+    expect(beside(60, 1, false)).toBeDefined()
+    // A finger's area is larger, and more so in the diagram when it is zoomed out.
+    expect(beside(50, 1, true)).toBeUndefined()
+    expect(beside(60, 1, true)).toBeDefined()
+    expect(beside(60, 0.5, true)).toBeUndefined()
+    // Beside a class that only covers part of the side, the + moves along it.
+    const tall = { ...box, height: 200 }
+    const { right } = connectButtonRects(tall, 1, [], [{ x: WIDTH + 20, y: 60, width: WIDTH, height: 140 }], false)
+    expect(right!.y).toBeGreaterThanOrEqual(0)
+    expect(right!.y + right!.height).toBeLessThanOrEqual(60)
   })
 
   it("keeps the + off a relation and its numbers", () => {
     const layout = computeFloatingLayout([nodeAt("A", 0, 0), nodeAt("B", 0, 300)], [relation]).get("e")!
-    const { bottom, top } = connectButtonRects(box, 1, [layout], false)
-    expect(top.x).toBe(64)
+    const rects = connectButtonRects(box, 1, [layout], [], false)
+    const bottom = rects.bottom!
+    expect(rects.top!.x).toBe(64)
     const sign = { x0: bottom.x + 6, x1: bottom.x + 26, y0: bottom.y + 6, y1: bottom.y + 26 }
     const line = layout.points[0].x
     expect(sign.x1 <= line || sign.x0 >= line).toBe(true)
@@ -271,6 +332,13 @@ describe("Fit view", () => {
   })
 })
 
+it("counts the full width of the controls bar on a phone", () => {
+  // 15px margin, 36px bar (`app.css`), and some air.
+  vi.stubGlobal("matchMedia", () => ({ matches: true }))
+  expect(classPaddingRight()).toBe(15 + 36 + 12)
+  vi.unstubAllGlobals()
+})
+
 describe("a tap on a class on a phone", () => {
   /** Right edge of a class on a 298px wide canvas after a tap, `right` before it. */
   const rightAfterTap = async (right: number) => {
@@ -301,9 +369,13 @@ describe("a tap on a class on a phone", () => {
     vi.restoreAllMocks()
   })
 
-  it("brings its + out from under the controls bar", async () => {
-    // The bar takes 46px, the + 44px.
-    expect(await rightAfterTap(230)).toBe(298 - 46 - 44)
-    expect(await rightAfterTap(205)).toBe(205)
+  it("does not move the canvas, so that a second tap still finds the class", async () => {
+    // Its right "+" lies under the controls bar.
+    expect(await rightAfterTap(230)).toBe(230)
+  })
+
+  it("leaves a finger all of the area of a +, the part on the edge of the class too", () => {
+    const css = readFileSync(join(__dirname, "../../lib/styles/connections.css"), "utf8")
+    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.besser-connect-button[^{]*\{\s*z-index: 1;/)
   })
 })

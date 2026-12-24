@@ -119,13 +119,20 @@
 }
 
 /* The "+" beside a hovered or selected class (`ConnectButtons`). The area
-   that takes the pointer starts at the class and lies under the port band, so
-   there is no gap to cross; the drawn sign lies over it. Round and with an
+   that takes the pointer starts at the class, so there is no gap to cross, and
+   lies under the port band, which a mouse drags from; the drawn sign lies over it. Round and with an
    accent ring, unlike the square resize grips. Sizes are screen pixels. */
 .besser-connect-button.besser-connect-button {
   position: absolute;
   background: none;
   transform: none;
+}
+/* A finger needs all of the area; it draws a relation from the "+", and from
+   the rest of the edge. */
+@media (pointer: coarse) {
+  .besser-connect-button.besser-connect-button {
+    z-index: 1;
+  }
 }
 .besser-connect-button__sign {
   position: relative;

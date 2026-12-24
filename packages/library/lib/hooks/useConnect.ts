@@ -32,7 +32,7 @@ import { useShallow } from "zustand/shallow"
 import { FLOATING_PORT_DIAGRAMS, nodeRects } from "@/utils/floatingEdges"
 import { supportsNavigability } from "@/utils/uml-association-navigability"
 import { distanceToBorder, facingHandleIds, sideTowards, type PortSide } from "@/utils/edgePorts"
-import { connectedClassPosition } from "@/utils/connectButtons"
+import { connectedClassPosition, neighbourRects } from "@/utils/connectButtons"
 import { createNewNodeDataWithNewIds } from "@/utils/copyPasteUtils"
 import { withNumberedPaletteName } from "@/utils/elementNaming"
 import { CANVAS, dropElementConfigs } from "@/constants"
@@ -132,15 +132,13 @@ export const useAddConnectedClass = () => {
     (sourceId: string, at: PortSide | XYPosition) => {
       const { nodes, edges, diagramLocked, setNodesAndEdges, setSelectedElementsId } =
         diagramStoreApi.getState()
-      const rects = nodeRects(nodes)
-      const from = rects.get(sourceId)
+      const from = nodeRects(nodes).get(sourceId)
       const side = typeof at === "string" ? at : from && sideTowards(from, at)
       const palette = dropElementConfigs.ClassDiagram.find(({ type }) => type === "class")
       if (!from || !side || !palette || diagramLocked) return
 
       const { width, height } = palette
-      const others = nodes.flatMap((n) => (n.type === "package" ? [] : (rects.get(n.id) ?? [])))
-      const spot = connectedClassPosition(from, side, { width, height }, others, typeof at === "string" ? undefined : at)
+      const spot = connectedClassPosition(from, side, { width, height }, neighbourRects(nodes, sourceId), typeof at === "string" ? undefined : at)
       const snap = (v: number) => Math.round(v / CANVAS.SNAP_TO_GRID_PX) * CANVAS.SNAP_TO_GRID_PX
       const added = withNumberedPaletteName(
         {
@@ -183,11 +181,20 @@ export const useAddConnectedClass = () => {
 
 /** A line dropped this close to a class was meant for it. */
 const NEAR_MISS = 20
+/** Screen pixels a pointer may move during a click (as in `PortBand`). */
+const CLICK_SLOP = 4
+
+const clientPoint = (event: MouseEvent | TouchEvent) => {
+  const { clientX, clientY } = "changedTouches" in event ? event.changedTouches[0] : event
+  return { x: clientX, y: clientY }
+}
 
 export const useConnect = () => {
   const connectionStartParams = useRef<OnConnectStartParams | null>(null)
   /** Whether the pointer left the source node during the current drag. */
   const leftSourceRef = useRef(false)
+  /** Where the drag started, the "+" it started on, and where the pointer is. */
+  const pressRef = useRef<{ start: XYPosition; at: XYPosition; button?: Element | null } | null>(null)
   const stopTrackingRef = useRef<(() => void) | null>(null)
   const { screenToFlowPosition, getIntersectingNodes, getInternalNode } =
     useReactFlow()
@@ -213,15 +220,27 @@ export const useConnect = () => {
       target: string | null | undefined
     ) => {
       const reason = refusalReason(nodes, source, target)
-      const point = "changedTouches" in event ? event.changedTouches[0] : event
       showConnectionNotice(
         t(`connection.refused.${reason}`, REFUSAL_MESSAGES[reason]),
-        { x: point.clientX, y: point.clientY },
+        clientPoint(event),
         event.target
       )
     },
     [nodes, t]
   )
+
+  /**
+   * Whether the pointer was released where it was pressed: a click, which draws
+   * no line to whatever lies near. The click itself selects, or adds a class.
+   */
+  const isClick = () => {
+    const press = pressRef.current
+    if (!press) return false
+    const { start, at, button } = press
+    return button
+      ? button.contains(document.elementFromPoint(at.x, at.y))
+      : Math.hypot(at.x - start.x, at.y - start.y) <= CLICK_SLOP
+  }
 
   const floatingPorts = FLOATING_PORT_DIAGRAMS.has(diagramType)
   const componentEdits = useComponentEdits()
@@ -266,14 +285,8 @@ export const useConnect = () => {
     []
   )
   const getDropPosition = useCallback(
-    (event: MouseEvent | TouchEvent) => {
-      const { clientX, clientY } =
-        "changedTouches" in event ? event.changedTouches[0] : event
-      return screenToFlowPosition(
-        { x: clientX, y: clientY },
-        { snapToGrid: false }
-      )
-    },
+    (event: MouseEvent | TouchEvent) =>
+      screenToFlowPosition(clientPoint(event), { snapToGrid: false }),
     [screenToFlowPosition]
   )
 
@@ -285,15 +298,18 @@ export const useConnect = () => {
     leftSourceRef.current = false
     stopTrackingRef.current?.()
     clearConnectionNotice()
+    // A "+" lies outside the class: leaving starts past it.
+    const onButton = (event.target as Element | null)?.closest?.(".besser-connect-button")
+    const start = clientPoint(event)
+    pressRef.current = { start, at: start, button: onButton }
     const sourceRect = params.nodeId ? rectOf(params.nodeId) : undefined
     if (!sourceRect) return
     // A self-loop needs the pointer to leave the node and come back, so a
     // click or tiny drag on a port never creates one by accident.
     const fromId = params.nodeId
-    // A "+" lies outside the class: leaving starts past it.
-    const onButton = (event.target as Element | null)?.closest?.(".besser-connect-button")
     const pad = onButton ? 12 + distanceToBorder(sourceRect, getDropPosition(event)) : 12
     const onMove = (e: PointerEvent) => {
+      if (pressRef.current) pressRef.current.at = { x: e.clientX, y: e.clientY }
       // Outline a node the edge can't attach to while hovering it.
       const overEl = document
         .elementsFromPoint(e.clientX, e.clientY)
@@ -368,8 +384,7 @@ export const useConnect = () => {
       // `AgentStateTransitionInit` marker edge.
       if (
         floatingPorts &&
-        connection.source === connection.target &&
-        !leftSourceRef.current
+        ((connection.source === connection.target && !leftSourceRef.current) || isClick())
       ) {
         return
       }
@@ -457,7 +472,10 @@ export const useConnect = () => {
       stopTrackingRef.current?.()
       stopTrackingRef.current = null
       setConnectStart(null)
-      if (!connectionState.isValid) {
+      if (pressRef.current) pressRef.current.at = clientPoint(event)
+      const clicked = floatingPorts && isClick()
+      pressRef.current = null
+      if (!connectionState.isValid && !clicked) {
         const dropPosition = getDropPosition(event)
         // Member rows (state bodies, user-model attributes) stand for their
         // parent node, which the drop point is inside of as well.
@@ -478,9 +496,9 @@ export const useConnect = () => {
           connectionState.fromNode?.type === "class" &&
           isConnectionAllowed(nodes, edges, fromNodeId, fromNodeId)
         ) {
-          const { clientX, clientY } = "changedTouches" in event ? event.changedTouches[0] : event
-          const under = document.elementFromPoint(clientX, clientY)
-          // Off the canvas nothing is added, and a "+" has its own click.
+          const { x, y } = clientPoint(event)
+          const under = document.elementFromPoint(x, y)
+          // Off the canvas nothing is added, nor on another "+" of the class.
           if (!under?.closest(".react-flow__pane") || under.closest(".besser-connect-button")) return
           const near = nodesWithin(NEAR_MISS)
           intersectingNodes = near.filter((n) => n.id !== fromNodeId)

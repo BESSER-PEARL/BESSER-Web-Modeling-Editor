@@ -11,7 +11,7 @@ import { isEnumerationClassNode } from "@/utils/bpmnConstraints"
 import { CONNECT_SIDES } from "@/utils/connectButtons"
 
 /**
- * The "+" on each side of a hovered or selected class. A click adds a class
+ * The "+" on the sides of a hovered or selected class. A click adds a class
  * there, connected to this one; a drag draws a relation, as the port band does:
  * they lie in its handle, which starts the connection. Rendered only while
  * shown, so a large diagram carries none of it. `inset`: how far the handle
@@ -55,7 +55,9 @@ function Buttons({ elementId }: { elementId: string }) {
   if (!node || !buttons) return null
 
   return CONNECT_SIDES.map((side) => {
-    const { x, y, width, height } = buttons[side]
+    const rect = buttons[side]
+    if (!rect) return null
+    const { x, y, width, height } = rect
     return (
       <ToolbarButton
         key={side}
