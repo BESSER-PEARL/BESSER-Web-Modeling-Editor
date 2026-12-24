@@ -202,7 +202,9 @@ test.describe('with a finger', () => {
         const parts = canvas.locator(`[data-gjs-type="${type}"]`);
         const count = await parts.count();
         await scroll(0);
-        await parts.last().tap({ position: { x: 60, y: 150 } });
+        // Near its end: a table is a list of cards on a phone, taller than the screen
+        const { height } = (await parts.last().boundingBox())!;
+        await parts.last().tap({ position: { x: 60, y: Math.max(height - 150, height / 2) } });
         expect(await editor.evaluate((gui) => gui.getSelected()?.get('type'))).toBe(type);
 
         const buttons = page.locator('.gjs-toolbar-item');
