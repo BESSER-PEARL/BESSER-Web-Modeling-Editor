@@ -32,16 +32,16 @@ const ColorField: React.FC<{
   }, [value]);
 
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-3">
-      <span className="text-xs font-medium">{label}</span>
+    <label className="flex cursor-pointer items-center justify-between gap-3 max-md:flex-col max-md:items-stretch max-md:gap-1">
+      <span className="text-xs font-medium max-md:text-[10.5px]">{label}</span>
       <span className="flex items-center gap-2">
-        <span className="font-mono text-[11px] uppercase text-muted-foreground">{value}</span>
+        <span className="font-mono text-[11px] uppercase text-muted-foreground max-md:hidden">{value}</span>
         <input
           ref={input}
           type="color"
           defaultValue={value}
           onInput={(event) => onPreview(event.currentTarget.value)}
-          className="h-8 w-11 cursor-pointer rounded-md border border-input bg-background p-0.5"
+          className="h-8 w-11 cursor-pointer rounded-md border border-input bg-background p-0.5 max-md:w-full"
         />
       </span>
     </label>
@@ -93,10 +93,11 @@ export const ThemePanel: React.FC<{ editor: Editor }> = ({ editor }) => {
   const font = THEME_FONTS.find((f) => f.body === tokens['--ds-font'] && f.heading === tokens['--ds-font-heading']);
 
   return (
-    <div className="flex flex-col gap-5 p-3 text-left text-foreground">
-      <p className="text-xs leading-relaxed text-muted-foreground">{t('intro')}</p>
+    // On a phone the panel is 58px wide (phonePanel.css): one thing to a line.
+    <div className="flex flex-col gap-5 p-3 text-left text-foreground max-md:gap-3 max-md:px-0.5 max-md:py-2">
+      <p className="text-xs leading-relaxed text-muted-foreground max-md:text-[10.5px] max-md:leading-snug">{t('intro')}</p>
 
-      <div role="group" aria-label={t('presets')} className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label={t('presets')} className="grid grid-cols-2 gap-2 max-md:grid-cols-1">
         {THEME_PRESETS.map(({ id, tokens: look }) => (
           <button
             key={id}
@@ -104,7 +105,7 @@ export const ThemePanel: React.FC<{ editor: Editor }> = ({ editor }) => {
             aria-pressed={preset?.id === id}
             onClick={() => apply(look)}
             className={cn(
-              'flex flex-col gap-1.5 rounded-lg border p-1.5 text-left text-xs font-medium transition-colors duration-150 ease-out hover:border-brand/50',
+              'flex flex-col gap-1.5 rounded-lg border p-1.5 text-left text-xs font-medium transition-colors duration-150 ease-out hover:border-brand/50 max-md:p-0.5 max-md:text-[10.5px]',
               preset?.id === id ? 'border-brand ring-1 ring-brand' : 'border-border',
             )}
           >
@@ -130,9 +131,9 @@ export const ThemePanel: React.FC<{ editor: Editor }> = ({ editor }) => {
       </div>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium">{t('font')}</span>
+        <span className="text-xs font-medium max-md:text-[10.5px]">{t('font')}</span>
         <select
-          className={cn(inputBaseClass, 'h-9 py-1 text-xs')}
+          className={cn(inputBaseClass, 'h-9 py-1 text-xs max-md:px-0.5 max-md:text-[10.5px]')}
           value={font?.id ?? ''}
           onChange={(event) => {
             const chosen = THEME_FONTS.find((f) => f.id === event.target.value);
@@ -147,8 +148,8 @@ export const ThemePanel: React.FC<{ editor: Editor }> = ({ editor }) => {
       </label>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium">{t('corners')}</span>
-        <div role="group" aria-label={t('corners')} className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
+        <span className="text-xs font-medium max-md:text-[10.5px]">{t('corners')}</span>
+        <div role="group" aria-label={t('corners')} className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1 max-md:grid-cols-2 max-md:p-0.5">
           {THEME_RADII.map(({ id, radius }) => (
             <button
               key={id}

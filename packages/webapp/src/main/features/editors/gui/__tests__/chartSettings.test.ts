@@ -124,9 +124,9 @@ describe('the settings of a series', () => {
     for (const type of ['line-chart', 'bar-chart', 'pie-chart', 'radar-chart', 'radial-bar-chart']) {
       const component = chart(type, { ...ORDERS, 'label-field': 'attr-status', 'data-field': 'attr-total' });
       const settings = panel(component, 'series-manager');
-      settings.choose('Aggregation', 'Average');
+      settings.choose('Aggre\u00adgation', 'Average');
       expect(seriesOf(component)[0].aggregation, type).toBe('avg');
-      settings.choose('Aggregation', 'Automatic (sum or count)');
+      settings.choose('Aggre\u00adgation', 'Automatic (sum or count)');
       expect(seriesOf(component)[0], type).not.toHaveProperty('aggregation');
     }
   });
@@ -134,8 +134,8 @@ describe('the settings of a series', () => {
   it('take over the one aggregation of an older line chart', () => {
     const component = add('line-chart', { aggregation: 'max', series: JSON.stringify([ORDERS, { ...ORDERS, name: 'Other' }]) });
     const settings = panel(component, 'series-manager');
-    expect(settings.select('Aggregation').value).toBe('max');
-    settings.choose('Aggregation', 'Automatic (sum or count)');
+    expect(settings.select('Aggre\u00adgation').value).toBe('max');
+    settings.choose('Aggre\u00adgation', 'Automatic (sum or count)');
     expect(seriesOf(component).map(({ aggregation }) => aggregation)).toEqual([undefined, 'max']);
     expect(component.getAttributes().aggregation).toBeFalsy();
   });

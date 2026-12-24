@@ -10,7 +10,7 @@ interface PaletteDropdownProps {
 }
 
 const Swatches: React.FC<{ colors: string[] }> = ({ colors }) => (
-  <span className="flex gap-0.5" aria-hidden="true">
+  <span className="flex min-w-0 gap-0.5" aria-hidden="true">
     {colors.map((color, i) => (
       <span key={i} className="inline-block size-[18px] rounded-[3px] border border-border" style={{ background: color }} />
     ))}
@@ -42,7 +42,7 @@ export const PaletteDropdown: React.FC<PaletteDropdownProps> = ({ palettes, valu
           >
             <span className="flex items-center gap-2">
               <Swatches colors={palette} />
-              {idx === 0 && <span className="text-xs">{t('editors.gui.theme.title')}</span>}
+              {idx === 0 && <span className="palette-name text-xs">{t('editors.gui.theme.title')}</span>}
             </span>
           </SelectItem>
         ))}

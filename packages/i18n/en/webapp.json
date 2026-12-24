@@ -3016,7 +3016,7 @@
           "medium": "Medium",
           "high": "High"
         },
-        "aggregation": "Aggregation",
+        "aggregation": "Aggre\u00adgation",
         "aggregationOptions": {
           "sum": "Sum",
           "avg": "Average",
@@ -3235,7 +3235,7 @@
         "field": "Attribute",
         "lookupPath": "Relation",
         "lookupField": "Shown by",
-        "expression": "Calculation",
+        "expression": "Calcu\u00adlation",
         "addColumn": "Add Column",
         "moveUp": "Move up",
         "moveDown": "Move down",
@@ -3631,7 +3631,7 @@
           "night": "Night"
         },
         "primary": "Main color",
-        "background": "Background",
+        "background": "Back\u00adground",
         "font": "Font",
         "fontOfProject": "Font of this project",
         "fonts": {

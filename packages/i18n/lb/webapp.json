@@ -2849,7 +2849,7 @@
     "gui": {
       "blocks": {
         "recordDetails": "Detailer vum Datesaz",
-        "cardList": "Kaartelëscht",
+        "cardList": "Kaarte\u00adlëscht",
         "embed": "Video oder Websäit",
         "table": "Tabell",
         "gui-form": "Formulaire",
@@ -3211,7 +3211,7 @@
         "field": "Attribut",
         "lookupPath": "Bezéiung",
         "lookupField": "Ugewisen duerch",
-        "expression": "Berechnung",
+        "expression": "Berech\u00adnung",
         "addColumn": "Kolonn dobäisetzen",
         "moveUp": "Erop",
         "moveDown": "Erof",
@@ -3220,7 +3220,7 @@
         "noDataSource": "(Keng Datequell)",
         "noRelationships": "(Keng Bezéiungen)",
         "noAttributes": "(Keng Attributer)",
-        "heading": "Iwwerschrëft",
+        "heading": "Iwwer\u00adschrëft",
         "format": "Ugewise als",
         "formatOptions": {
           "auto": "Wéi et ass",
@@ -3613,10 +3613,10 @@
         "unreadable": "„{{name}}“ konnt net als Bild gelies ginn."
       },
       "blockGroups": {
-        "basic": "Grondelementer",
+        "basic": "Grond\u00adelementer",
         "layout": "Layout",
         "charts": "Diagrammer an Zuelen",
-        "fields": "Formulairefelder",
+        "fields": "Formulaire\u00adfelder",
         "templates": "Fäerdeg Säiten"
       },
       "theme": {
@@ -3631,7 +3631,7 @@
           "night": "Nuecht"
         },
         "primary": "Haaptfaarf",
-        "background": "Hannergrond",
+        "background": "Hanner\u00adgrond",
         "font": "Schrëft",
         "fontOfProject": "Schrëft vun dësem Projet",
         "fonts": {
@@ -3650,7 +3650,7 @@
           "large": "Ganz ronn"
         }
       },
-      "selectForSettings": "Wielt en Element op der Säit aus, fir et anzestellen.",
+      "selectForSettings": "Wielt en Element op der Säit aus, fir et anze\u00adstellen.",
       "selectToStyle": "Wielt en Element op der Säit aus, fir säin Ausgesinn z’änneren."
     },
     "loadingGuiEditor": "GUI-Editor gëtt gelueden…",

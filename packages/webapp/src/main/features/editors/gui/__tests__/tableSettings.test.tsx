@@ -175,7 +175,7 @@ describe('the columns of a table', () => {
     panel.choose('What it shows', 'expression');
     await nextTask();
 
-    const input = panel.type('Calculation', 'cost * 2');
+    const input = panel.type('Calcu\u00adlation', 'cost * 2');
     expect(document.activeElement).toBe(input);
     expect((table.getAttributes().columns as unknown as TableColumn[])[1].expression).toBe('cost * 2');
     await nextTask();
