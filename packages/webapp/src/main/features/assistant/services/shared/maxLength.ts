@@ -50,11 +50,13 @@ export function applyMaxLength(row: LengthRow, spec: LengthSpec): void {
 
 /**
  * Apply the length of a modify_attribute change to an existing row (call it
- * after the change's type, if any, is on the row). A number sets the length;
- * an absent or `null` field leaves it as it is (the agent sends `null` for
- * every field it does not change). A row whose type is no longer str loses it.
+ * after the change's type, if any, is on the row). A number sets the length and
+ * 0 removes it; an absent or `null` field leaves it as it is (the agent sends
+ * `null` for every field it does not change). A row whose type is no longer str
+ * loses it.
  */
 export function patchMaxLength(row: LengthRow, changes: LengthSpec): void {
+  if (changes.maxLength === 0) delete row.maxLength;
   const length = readLength(changes.maxLength);
   if (length !== undefined && isLengthType(row.attributeType)) row.maxLength = length;
   dropUnfittingLength(row);

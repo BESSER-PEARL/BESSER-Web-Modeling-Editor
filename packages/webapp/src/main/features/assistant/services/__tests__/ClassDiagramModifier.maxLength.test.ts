@@ -137,9 +137,21 @@ describe('ClassDiagramModifier max length', () => {
     expect(row(result, 'age').maxLength).toBeUndefined();
   });
 
+  it('modify_attribute removes the length on 0', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const model = personModel([
+      { id: 'a1', name: 'name', attributeType: 'str', maxLength: 20 },
+      { id: 'a2', name: 'nick', attributeType: 'str' },
+    ]);
+    expect('maxLength' in row(modify(model, 'name', { maxLength: 0 }), 'name')).toBe(false);
+    expect('maxLength' in row(modify(model, 'nick', { maxLength: 0 }), 'nick')).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('modify_attribute ignores a length that is not a whole number of at least 1', () => {
     const model = personModel([{ id: 'a1', name: 'name', attributeType: 'str', maxLength: 20 }]);
-    expect(row(modify(model, 'name', { maxLength: 0 }), 'name').maxLength).toBe(20);
+    expect(row(modify(model, 'name', { maxLength: -1 }), 'name').maxLength).toBe(20);
     expect(row(modify(model, 'name', { maxLength: 2.5 }), 'name').maxLength).toBe(20);
   });
 

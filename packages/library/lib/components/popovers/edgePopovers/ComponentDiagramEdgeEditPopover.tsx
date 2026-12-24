@@ -172,7 +172,13 @@ export const ComponentEdgeEditPopover: React.FC<PopoverProps> = ({
           target,
           sourceHandle,
           targetHandle,
-          data: { ...data, stereotype: flippedDependencyStereotype(edgeData?.stereotype) },
+          data: {
+            ...data,
+            // Named even when undefined: changeRelationship merges into the old data.
+            sourcePort: data?.sourcePort,
+            targetPort: data?.targetPort,
+            stereotype: flippedDependencyStereotype(edgeData?.stereotype),
+          },
         })
       })
     : handleSwap
