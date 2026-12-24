@@ -517,7 +517,7 @@ export class ClassDiagramModifier implements DiagramModifier {
     // The value range: a number sets a bound, null or absent leaves it as it is; a
     // type that cannot carry a range (anything but int / float, a fractional bound on int) drops it.
     patchValueRange(row, modification.changes);
-    // The maximum length: a number sets it, null or absent leaves it; a type other than str drops it.
+    // The maximum length: a number sets it, 0 removes it, null or absent leaves it; a type other than str drops it.
     patchMaxLength(row, modification.changes);
 
     return model;
