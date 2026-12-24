@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { GuiEmptyState } from '../GuiEmptyState';
-import { pluralize } from '../utils/displayNames';
+import { pluralize } from '../../../../shared/utils/displayNames';
 
 const handlers = () => ({
   onGenerate: vi.fn(),

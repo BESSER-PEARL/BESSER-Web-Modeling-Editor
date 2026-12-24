@@ -3,7 +3,7 @@ import type { Component, Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
 import { getEnumerationValues } from '../diagram-helpers';
 import { Condition, formatConditions, OPERATORS, Operator, parseConditions } from '../utils/conditions';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { FieldOption, getFieldOptions } from '../utils/fieldOptions';
 
 const t = (key: string) => i18n.t(`editors.gui.conditions.${key}`);

@@ -5,7 +5,7 @@ import i18n from '@/main/shared/i18n';
 import { getClassMetadata, getDisplayAttribute, getEnumerationValues } from '../diagram-helpers';
 import { conditionTrait } from '../traits/conditionTrait';
 import type { AttributeMetadata } from '../utils/classBindingHelpers';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { bindTraits, offerRecordChoices, recordTraits } from '../utils/recordSettings';
 import { CardListPreview } from '../widgets/CardListPreview';
 import type { SampleColumn } from '../widgets/SampleValue';

@@ -342,6 +342,8 @@ function AppContentInner() {
         webAppChecklist={configState.webAppChecklist}
         webAppVersionMode={configState.webAppVersionMode}
         webAppSelectedProfileId={configState.webAppSelectedProfileId}
+        webAppAddPages={configState.webAppAddPages}
+        onWebAppAddPagesChange={configState.onWebAppAddPagesChange}
         onWebAppVersionModeChange={configState.onWebAppVersionModeChange}
         onWebAppSelectedProfileIdChange={configState.onWebAppSelectedProfileIdChange}
         // ── Field change handlers ────────────────────────────────────

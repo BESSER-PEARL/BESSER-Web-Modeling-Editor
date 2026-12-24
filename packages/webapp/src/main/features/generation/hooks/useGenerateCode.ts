@@ -186,8 +186,11 @@ const READ_ALOUD_AUDIO_STATUS = 409;
 /** Statuses whose server `detail` explains a generation failure to the user. */
 const DETAIL_STATUSES = new Set([400, 422, 500]);
 
+/** Generators that can use the server's AI key: for read-aloud audio, or in the agents they build. */
+const AI_GENERATORS = new Set(['web_app', 'agent', 'docker_compose']);
+
 /** Toast a failed generation request and turn it into the hook's result. */
-function reportGenerationFailure(error: unknown, t: TFunction, opts?: GenerationOptions): GenerationResult {
+function reportGenerationFailure(generatorType: string, error: unknown, t: TFunction, opts?: GenerationOptions): GenerationResult {
   if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
     reportError(t('generation.toasts.requestTimedOut'), { error });
     return { ok: false, error: 'Request timed out', cause: error };
@@ -196,7 +199,7 @@ function reportGenerationFailure(error: unknown, t: TFunction, opts?: Generation
     // No toast: the caller explains it and offers to generate without audio.
     return { ok: false, error: error.detail ?? error.message, reason: 'read_aloud_audio_unavailable', cause: error };
   }
-  const aiRefusal = describeAiRefusal(error);
+  const aiRefusal = AI_GENERATORS.has(generatorType) ? describeAiRefusal(error) : undefined;
   if (aiRefusal) {
     reportError(aiRefusal, { error });
     return { ok: false, error: aiRefusal, cause: error };
@@ -256,6 +259,7 @@ function isTraceFallbackError(error: unknown): boolean {
  * recorded (the user is warned) never costs the user a generation that succeeded.
  */
 async function runGenerationRequest(
+  generatorType: string,
   project: BesserProject | null,
   traced: (() => Promise<TracedGenerationResponse>) | null,
   plain: () => Promise<{ blob: Blob; headers: Headers }>,
@@ -271,7 +275,7 @@ async function runGenerationRequest(
       const response = await traced();
       received = { response, blob: tracedFileBlob(response) };
     } catch (error) {
-      if (!isTraceFallbackError(error)) return reportGenerationFailure(error, t, opts);
+      if (!isTraceFallbackError(error)) return reportGenerationFailure(generatorType, error, t, opts);
       console.warn('The traced generation failed; generating without a trace.', error);
       traceLost = true;
     }
@@ -288,7 +292,7 @@ async function runGenerationRequest(
     announce(false);
     return result;
   } catch (error) {
-    return reportGenerationFailure(error, t, opts);
+    return reportGenerationFailure(generatorType, error, t, opts);
   }
 }
 
@@ -358,6 +362,7 @@ export const useGenerateCode = () => {
         ? () => generateFromProjectWithTrace(projectWithSettings, traceActorName(currentProject), requestTimeoutMs)
         : null;
       return runGenerationRequest(
+        generatorType,
         currentProject,
         traced,
         () => generateFromProject(projectWithSettings, requestTimeoutMs),
@@ -485,6 +490,7 @@ export const useGenerateCode = () => {
         ? () => generateWithTrace({ ...body, id: diagramId, actorName: traceActorName(project) })
         : null;
       return runGenerationRequest(
+        generatorType,
         project,
         traced,
         () => generateFromDiagram(body, 300000),

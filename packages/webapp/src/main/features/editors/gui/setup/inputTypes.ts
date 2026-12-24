@@ -2,7 +2,7 @@ import type { Component, Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
 import { type FormField, getEnumerationValues, getFormFields } from '../diagram-helpers';
 import { readSettings } from '../utils/componentSettings';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 
 /** The input blocks of a form: a box with a label and a picture of the control the generated app shows. */
 

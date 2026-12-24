@@ -601,6 +601,10 @@
       "noClassesHint": "Añade al menos una clase: las pantallas y los datos de la aplicación salen de tus clases.",
       "createsScreensHint": "Aún no hay pantallas. Se crearán un resumen y páginas para sus clases a partir de su diagrama de clases.",
       "noScreensHint": "Aún no hay pantallas. La aplicación web necesita al menos una página con contenido.",
+      "addPages_one": "Añadir una página para {{names}}",
+      "addPages_other": "Añadir páginas para {{names}}",
+      "addPagesHint_one": "Esta clase aún no tiene página. Tus otras páginas solo reciben un enlace a ella en su menú.",
+      "addPagesHint_other": "Estas clases aún no tienen página. Tus otras páginas solo reciben enlaces a ellas en su menú.",
       "openClassEditor": "Abrir el editor de clases",
       "createScreensAndGenerate": "Crear pantallas y generar",
       "emptyNote": "(vacío)"
@@ -977,7 +981,7 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Plantilla de proyecto «{{name}}» cargada",
-        "loadFailed": "No se pudo cargar la plantilla: {{error}}",
+        "loadFailed": "No se pudo cargar la plantilla. Inténtalo de nuevo.",
         "unknownLink": "Ese ejemplo no existe."
       }
     },
@@ -3362,6 +3366,7 @@
       "qualityCheckFailed": "Error en la comprobación de calidad del diagrama de clases",
       "qualityCheckFailedMessage": "Se encontraron errores en tu diagrama de clases. Resuélvelos antes de generar la interfaz.",
       "noClassesFound": "No se encontraron clases en el diagrama de clases. Primero cree un diagrama de clases.",
+      "closedBeforeScreens": "Has salido del editor de páginas antes de que se crearan las pantallas. No se ha cambiado nada: vuelve a generar para crearlas.",
       "sidebarBlocks": "Bloques",
       "sidebarStyles": "Estilos",
       "sidebarTraits": "Propiedades",

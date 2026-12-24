@@ -2,7 +2,7 @@ import {
   getClassMetadata, getElementNameById, getEndsByClassId, getLinkedEnds, getScreenClasses, isKindOf, type ScreenClass,
 } from '../diagram-helpers';
 import type { EndMetadata } from './classBindingHelpers';
-import { pluralize, readableLabel } from './displayNames';
+import { pluralize, readableLabel } from '../../../../shared/utils/displayNames';
 
 const isLinkOver = (classId: string, end: EndMetadata): boolean =>
   getLinkedEnds(classId).some(({ associationId }) => associationId === end.associationId);

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { standaloneClassIds } from './defaultScreens';
 import { getScreenClasses } from './diagram-helpers';
 import { findAdditions, hasContent, type Addition } from './screenAdditions';
-import { readableLabel } from './utils/displayNames';
+import { readableLabel } from '../../../shared/utils/displayNames';
 
 /** What the user asked for. */
 export type ScreensRequest =

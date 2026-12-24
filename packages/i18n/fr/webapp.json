@@ -601,6 +601,10 @@
       "noClassesHint": "Ajoutez au moins une classe : les écrans et les données de l'application proviennent de vos classes.",
       "createsScreensHint": "Pas encore d'écrans. Une vue d'ensemble et des pages pour vos classes seront créées à partir de votre diagramme de classes.",
       "noScreensHint": "Pas encore d'écrans. L'application web a besoin d'au moins une page avec du contenu.",
+      "addPages_one": "Ajouter une page pour {{names}}",
+      "addPages_other": "Ajouter des pages pour {{names}}",
+      "addPagesHint_one": "Cette classe n'a pas encore de page. Vos autres pages reçoivent seulement un lien vers elle dans leur menu.",
+      "addPagesHint_other": "Ces classes n'ont pas encore de page. Vos autres pages reçoivent seulement des liens vers elles dans leur menu.",
       "openClassEditor": "Ouvrir l'éditeur de classes",
       "createScreensAndGenerate": "Créer les écrans et générer",
       "emptyNote": "(vide)"
@@ -977,7 +981,7 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Modèle de projet « {{name}} » chargé",
-        "loadFailed": "Échec du chargement du modèle : {{error}}",
+        "loadFailed": "Le modèle n'a pas pu être chargé. Réessayez.",
         "unknownLink": "Cet exemple n'existe pas."
       }
     },
@@ -3362,6 +3366,7 @@
       "qualityCheckFailed": "Échec du contrôle qualité du diagramme de classes",
       "qualityCheckFailedMessage": "Des erreurs ont été détectées dans votre diagramme de classes. Veuillez les corriger avant de générer l'interface.",
       "noClassesFound": "Aucune classe trouvée dans le diagramme de classes. Veuillez d'abord créer un diagramme de classes.",
+      "closedBeforeScreens": "Vous avez quitté l'éditeur de pages avant la création des écrans. Rien n'a été modifié : relancez la génération pour les créer.",
       "sidebarBlocks": "Blocs",
       "sidebarStyles": "Styles",
       "sidebarTraits": "Propriétés",

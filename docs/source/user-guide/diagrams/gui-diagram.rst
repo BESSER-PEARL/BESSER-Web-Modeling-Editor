@@ -80,6 +80,8 @@ If the GUI diagram has no screens yet, the dialog offers **Create screens and ge
 
 If a page still names a class, attribute or relation that is gone from the class diagram, or a page that was deleted, the dialog lists it before you generate.
 
+If the GUI diagram has screens and a class has none, for example one you added to an example project, the dialog offers **Add a page for** that class. Your other pages stay as they are and only get a link to it in their menu. Untick it to generate the screens you have.
+
 The generator produces:
 
 *   **Backend**: FastAPI application with SQLAlchemy.

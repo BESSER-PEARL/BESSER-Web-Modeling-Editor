@@ -7,7 +7,7 @@ import { descendants } from '../defaultScreens';
 import { getClassMetadata, getEnumerationValues, isAbstractClass } from '../diagram-helpers';
 import { CURRENCY_CHANGED, getGuiCurrency } from '../setup/setupGuiCurrency';
 import { columnsFit, readColumns, shownAttribute, type TableColumn } from '../utils/columnEdits';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { bindTraits, offerRecordChoices, showsOneRecord } from '../utils/recordSettings';
 import { defaultTableColumns, recordColumns } from '../utils/tableColumns';
 import { isOn } from '../utils/traitValues';

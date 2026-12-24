@@ -1,5 +1,5 @@
 import React from 'react';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 
 export interface SampleColumn {
   label: string;

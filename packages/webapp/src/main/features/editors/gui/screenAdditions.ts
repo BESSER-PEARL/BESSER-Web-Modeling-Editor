@@ -1,6 +1,6 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import {
-  addClassPages, addMissingRules, box, descendants, editFields, freePageRefs, isRecordPageOf, listContent, recordPageNames, refOf, relatedSection, rowScreen, slugOf,
+  addClassPages, addMissingRules, box, classesWithoutPage, descendants, editFields, freePageRefs, isRecordPageOf, listContent, recordPageNames, refOf, relatedSection, rowScreen, slugOf,
   standaloneClassIds, toManyEnds, type ClassPages, type PageRef,
 } from './defaultScreens';
 import { getScreenClasses, type ScreenClass } from './diagram-helpers';
@@ -8,7 +8,7 @@ import { liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks'
 import { deletePage, fillInShell, hasShell, listNewPage } from './navigation/pageOperations';
 import { addMissingFields } from './setup/formTypes';
 import { storeSetting } from './utils/componentSettings';
-import { pluralize, readableLabel } from './utils/displayNames';
+import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { isRecordPage } from './utils/pageUtils';
 import { relationTitle } from './utils/recordRelations';
 import { defaultTableColumns } from './utils/tableColumns';
@@ -141,6 +141,20 @@ export async function applyAdditions(editor: Editor, chosen: Addition[]): Promis
   chosen.forEach(({ apply }) => apply?.());
   await editor.store();
   return { added: [...isNew].map(({ name }) => name), pagesWithoutMenu };
+}
+
+/** Add the pages of each class that has none (`classesWithoutPage`). Resolves to the number of pages, once saved. */
+export async function addMissingPages(editor: Editor): Promise<number> {
+  const missing = classesWithoutPage(editor.getProjectData());
+  // An earlier version could leave the page of a class empty
+  const emptyPages = new Map(missing.flatMap(({ value, label }) => {
+    const page = editor.Pages.getAll().find((candidate) => candidate.getName() === label && !hasContent(candidate));
+    return page ? [[value, page] as const] : [];
+  }));
+  for (const [classId, page] of emptyPages) await fillPage(editor, page, classId);
+  const chosen = missing.filter(({ value }) => !emptyPages.has(value)).map(({ value }) => `screens:${value}`);
+  const { added } = await applyAdditions(editor, findAdditions(editor).filter(({ id }) => chosen.includes(id)));
+  return emptyPages.size + added.length;
 }
 
 /** Delete a page and the links that the menus of the other pages have to it. Resolves once saved. */

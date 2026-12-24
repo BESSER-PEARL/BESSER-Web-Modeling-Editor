@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import i18n from '@/main/shared/i18n';
 import { type FormField, getClassOptions, getEnumerationValues, getFormFields } from '../diagram-helpers';
 import { readSettings } from '../utils/componentSettings';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { getPageOptions } from '../utils/pageUtils';
 import { CANVAS_STYLE, fieldOptions, partsOf, setText, textOf } from './inputTypes';
 

@@ -81,7 +81,7 @@ import {
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
-import { checkGuiModel, isPlainOrAbstractClassNode, problemText } from '../editors';
+import { checkGuiModel, classesWithoutPage, isPlainOrAbstractClassNode, problemText } from '../editors';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
@@ -217,6 +217,8 @@ export function getModelMetrics(project: BesserProject | undefined): ModelMetric
 
 interface ExecuteGeneratorOptions {
   autoGenerateGuiIfEmpty?: boolean;
+  /** Add a page for each class that has none to a GUI with content. */
+  addMissingPages?: boolean;
   agentModelOverride?: UMLModel;
   deferDownload?: boolean;
 }
@@ -320,6 +322,9 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
   const hasClasses = isUMLModel(classModel) && (classModel.nodes ?? []).some(isPlainOrAbstractClassNode);
   const createsScreens = guiDiagramExists && !guiDiagramHasContent && hasClasses && variantProfiles.length === 0;
   const needsClasses = !guiDiagramHasContent && !hasClasses;
+  const classesWithoutPages = guiDiagramHasContent ? classesWithoutPage(guiModel).map(({ label }) => label) : [];
+  // No class has one in a GUI that is not about records, such as a presentation page: pages are then not expected.
+  const expectsPages = classesWithoutPages.length < classesWithoutPage(undefined).length;
 
   // Truncate long titles for display
   const truncate = (title: string | undefined, max: number = 40): string | null => {
@@ -375,6 +380,8 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     canGenerate,
     createsScreens,
     needsClasses,
+    classesWithoutPages,
+    expectsPages,
     variantProfiles,
     hasAnyVariant: variantProfiles.length > 0,
   };
@@ -382,7 +389,8 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
 
 // ─── GUI auto-generation event helpers ─────────────────────────────────────────
 
-function waitForGuiEditorReady(timeoutMs = 12000): Promise<boolean> {
+/** Resolves to whether the GUI editor opened, and at once to false when `left` says that the user opened another one. */
+function waitForGuiEditorReady(timeoutMs: number, left: () => boolean): Promise<boolean> {
   if (typeof window === 'undefined') return Promise.resolve(false);
   if ((window as any).__WME_GUI_EDITOR_READY__) return Promise.resolve(true);
 
@@ -393,21 +401,23 @@ function waitForGuiEditorReady(timeoutMs = 12000): Promise<boolean> {
       done = true;
       window.removeEventListener('wme:gui-editor-ready', onReady as EventListener);
       clearTimeout(timeoutId);
+      clearInterval(leftId);
       resolve(value);
     };
     const onReady = () => finish(true);
     const timeoutId = window.setTimeout(() => finish(false), timeoutMs);
+    const leftId = window.setInterval(() => { if (left()) finish(false); }, 250);
     window.addEventListener('wme:gui-editor-ready', onReady as EventListener);
   });
 }
 
 /**
- * How long the GUI editor may take to create the screens. It builds them page by page (60 classes take about 45 s) and
- * always answers, also when it fails, so this only ends the wait for an editor that is gone.
+ * How long the GUI editor may take to create the screens. It has the class diagram checked first and always answers,
+ * also when it fails or is closed, so this only ends the wait for an editor that is gone.
  */
 const CREATE_SCREENS_TIMEOUT_MS = 300_000;
 
-function triggerAssistantGuiAutoGenerate(timeoutMs = CREATE_SCREENS_TIMEOUT_MS): Promise<{ ok: boolean; error?: string }> {
+function triggerAssistantGuiAutoGenerate(onlyMissing: boolean, timeoutMs = CREATE_SCREENS_TIMEOUT_MS): Promise<{ ok: boolean; error?: string }> {
   if (typeof window === 'undefined') {
     return Promise.resolve({ ok: false, error: 'Window is not available.' });
   }
@@ -435,7 +445,7 @@ function triggerAssistantGuiAutoGenerate(timeoutMs = CREATE_SCREENS_TIMEOUT_MS):
       timeoutMs,
     );
     window.addEventListener('wme:assistant-auto-generate-gui-done', onDone as EventListener);
-    window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui'));
+    window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui', { detail: { onlyMissing } }));
   });
 }
 
@@ -521,6 +531,10 @@ export interface WebAppChecklistInfo {
   createsScreens: boolean;
   /** Neither screens nor classes: the user has to add classes first. */
   needsClasses: boolean;
+  /** Names of the classes whose records no page shows, when the GUI has pages. */
+  classesWithoutPages: string[];
+  /** Whether another class has a page, so that adding the missing ones is the default. */
+  expectsPages: boolean;
   /** Distinct profiles that have at least one page variant (empty ⇒ none). */
   variantProfiles: VersionProfile[];
   /** Convenience flag: variantProfiles.length > 0. */
@@ -667,6 +681,9 @@ export interface GeneratorConfigState {
   webAppSelectedProfileId: string;
   onWebAppVersionModeChange: (v: WebAppVersionMode) => void;
   onWebAppSelectedProfileIdChange: (v: string) => void;
+  /** Whether to add a page for each of the checklist's `classesWithoutPages` before generating. */
+  webAppAddPages: boolean;
+  onWebAppAddPagesChange: (v: boolean) => void;
 
   // ── Execution callbacks (one per generator) ──────────────────────────────
   /** Validate inputs, call the backend, and close the dialog on success. */
@@ -781,12 +798,16 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   // Web App version selection (only meaningful when the GUI has page variants).
   const [webAppVersionMode, setWebAppVersionMode] = useState<WebAppVersionMode>('all');
   const [webAppSelectedProfileId, setWebAppSelectedProfileId] = useState('');
+  /** The user's answer to adding pages for the classes without one; null until they give it in this project. */
+  const [webAppAddPagesAnswer, setWebAppAddPages] = useState<boolean | null>(null);
+  useEffect(() => setWebAppAddPages(null), [currentProject?.id]);
 
   // ── Web App checklist (computed from current project) ─────────────────────
   const webAppChecklist = useMemo(
     () => buildWebAppChecklist(currentProject ?? undefined),
     [currentProject],
   );
+  const webAppAddPages = Boolean(webAppChecklist?.classesWithoutPages.length) && (webAppAddPagesAnswer ?? webAppChecklist?.expectsPages ?? false);
 
   // Keep the selected profile valid: default to the first variant profile
   // whenever the current selection isn't among the available profiles.
@@ -886,7 +907,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   // ── Core execution ─────────────────────────────────────────────────────────
 
   const ensureGuiForAssistantWebAppGeneration = useCallback(
-    async (): Promise<FailedGeneration | null> => {
+    async (onlyMissing: boolean): Promise<FailedGeneration | null> => {
       if (!currentProject) {
         return { ok: false, error: t('generation.toasts.createOrLoadProject') };
       }
@@ -901,12 +922,16 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         navigate('/');
       }
 
-      const ready = await waitForGuiEditorReady(12000);
+      const left = () => {
+        const open = ProjectStorageRepository.getCurrentProject();
+        return open?.id !== currentProject.id || open.currentDiagramType !== 'GUINoCodeDiagram';
+      };
+      const ready = await waitForGuiEditorReady(12000, left);
       if (!ready) {
-        return { ok: false, error: t('generation.toasts.guiEditorNotReady') };
+        return { ok: false, error: t(left() ? 'editors.gui.closedBeforeScreens' : 'generation.toasts.guiEditorNotReady') };
       }
 
-      const autoGenerateResult = await triggerAssistantGuiAutoGenerate();
+      const autoGenerateResult = await triggerAssistantGuiAutoGenerate(onlyMissing);
       if (!autoGenerateResult.ok) {
         return { ok: false, error: autoGenerateResult.error || t('generation.toasts.couldNotAutoGenerateGui') };
       }
@@ -948,34 +973,36 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           const storedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
           let guiModel = getActiveDiagram(storedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
 
-          if (isGuiModelEmpty(guiModel)) {
-            if (options?.autoGenerateGuiIfEmpty) {
-              const autoGenerateError = await ensureGuiForAssistantWebAppGeneration();
-              if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
-              if (autoGenerateError) {
-                const { error } = autoGenerateError;
-                // The page editor lists the errors of an invalid class diagram in a dialog of its own.
-                if (error !== t('editors.gui.qualityCheckFailed')) {
-                  reportError(error === t('errors.network.unreachable')
-                    ? error
-                    : createElement(FailureMessage, { message: t('generation.toasts.couldNotAutoGenerateGui'), details: error }));
-                }
-                return { ...autoGenerateError, reason: 'auto_gui' };
+          const guiIsEmpty = isGuiModelEmpty(guiModel);
+          if (guiIsEmpty ? options?.autoGenerateGuiIfEmpty : options?.addMissingPages) {
+            const autoGenerateError = await ensureGuiForAssistantWebAppGeneration(!guiIsEmpty);
+            if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+            if (autoGenerateError) {
+              const { error } = autoGenerateError;
+              // The page editor lists the errors of an invalid class diagram in a dialog of its own.
+              if (error !== t('editors.gui.qualityCheckFailed')) {
+                const saysItAll = error === t('errors.network.unreachable') || error === t('editors.gui.closedBeforeScreens');
+                reportError(saysItAll
+                  ? error
+                  : createElement(FailureMessage, { message: t('generation.toasts.couldNotAutoGenerateGui'), details: error }));
               }
-              // After auto-generation, read from storage as a safety net
-              // (the async Redux sync may not have propagated yet)
-              const refreshedProject =
-                ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
-              guiModel = getActiveDiagram(refreshedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
+              return { ...autoGenerateError, reason: 'auto_gui' };
             }
-
-            if (isGuiModelEmpty(guiModel)) {
-              reportError(t('generation.toasts.guiDiagramEmpty'));
-              return { ok: false, error: 'Cannot generate web application: GUI diagram is empty.', reason: 'gui_empty' };
-            }
+            // After auto-generation, read from storage as a safety net
+            // (the async Redux sync may not have propagated yet)
+            const refreshedProject =
+              ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+            guiModel = getActiveDiagram(refreshedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
           }
 
-          let webAppResult = await runGen(null, 'web_app', activeDiagramTitle, config as any);
+          if (isGuiModelEmpty(guiModel)) {
+            reportError(t('generation.toasts.guiDiagramEmpty'));
+            return { ok: false, error: 'Cannot generate web application: GUI diagram is empty.', reason: 'gui_empty' };
+          }
+
+          // The versions to generate hold whole GUIs, so they are made of the one that has its new pages.
+          const webAppConfig = typeof config === 'function' ? config(guiModel) : config;
+          let webAppResult = await runGen(null, 'web_app', activeDiagramTitle, webAppConfig as any);
           if (!webAppResult.ok && webAppResult.reason === 'read_aloud_audio_unavailable') {
             // The audio of the read-aloud texts is made while generating and could not be
             // (no text-to-speech key, or too much text on a page): let the user decide.
@@ -987,7 +1014,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
             if (!withoutAudio) {
               return { ok: false, error: webAppResult.error, reason: 'read_aloud_audio_declined', cause: webAppResult.cause };
             }
-            webAppResult = await runGen(null, 'web_app', activeDiagramTitle, { ...(config as object | undefined), readAloudAudio: false } as any);
+            webAppResult = await runGen(null, 'web_app', activeDiagramTitle, { ...(webAppConfig as object | undefined), readAloudAudio: false } as any);
           }
           if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
           return webAppResult;
@@ -1655,31 +1682,20 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       await flushGuiForGeneration();
     }
 
-    // Re-read the freshest project post-flush and decide whether to branch into
-    // per-version generation. When the GUI has no page variants, versions is []
-    // and we fall through to the unchanged single-app path (config undefined).
-    const freshProject = currentProject?.id
-      ? (ProjectStorageRepository.loadProject(currentProject.id) ?? currentProject)
-      : currentProject;
-    const guiModel = freshProject
-      ? (getActiveDiagram(freshProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined)
-      : undefined;
-
-    let config: { webAppVersions?: WebAppVersion[] } | undefined;
-    if (guiModel) {
-      const versions = buildAllWebAppVersions(
-        guiModel,
-        webAppVersionMode,
-        webAppSelectedProfileId || null,
-      );
-      if (versions.length > 0) config = { webAppVersions: versions };
-    }
+    // When the GUI has no page variants there are no versions: the single app (config undefined).
+    const versionsOf = (guiModel: GrapesJSProjectData): { webAppVersions: WebAppVersion[] } | undefined => {
+      const versions = buildAllWebAppVersions(guiModel, webAppVersionMode, webAppSelectedProfileId || null);
+      return versions.length > 0 ? { webAppVersions: versions } : undefined;
+    };
 
     // Creating the screens opens the GUI editor behind the dialog, which stays: it shows that the run goes on and
     // keeps further clicks off the editor.
-    await executeGenerator('web_app', config, { autoGenerateGuiIfEmpty: webAppChecklist?.createsScreens ?? false });
+    await executeGenerator('web_app', versionsOf, {
+      autoGenerateGuiIfEmpty: webAppChecklist?.createsScreens ?? false,
+      addMissingPages: webAppAddPages,
+    });
     setConfigDialog('none');
-  }, [executeGenerator, currentProject, webAppChecklist, webAppVersionMode, webAppSelectedProfileId]);
+  }, [executeGenerator, webAppChecklist, webAppVersionMode, webAppSelectedProfileId, webAppAddPages]);
 
   const handleOpenClassEditor = useCallback(async () => {
     setConfigDialog('none');
@@ -1731,6 +1747,8 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     webAppChecklist,
     webAppVersionMode,
     webAppSelectedProfileId,
+    webAppAddPages,
+    onWebAppAddPagesChange: setWebAppAddPages,
     onWebAppVersionModeChange: setWebAppVersionMode,
     onWebAppSelectedProfileIdChange: setWebAppSelectedProfileId,
     onDjangoProjectNameChange: setDjangoProjectName,

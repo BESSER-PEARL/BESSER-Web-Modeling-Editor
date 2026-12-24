@@ -2,7 +2,7 @@ import type { Component } from 'grapesjs';
 import { getClassOptions } from '../diagram-helpers';
 import { resolveClassId } from '../utils/chartBinding';
 import type { ClassMetadata } from '../utils/classBindingHelpers';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 
 /** Offer the classes of the project as data source of a component. One stored by its name is stored by its id. */
 export function offerClasses(component: Component): void {

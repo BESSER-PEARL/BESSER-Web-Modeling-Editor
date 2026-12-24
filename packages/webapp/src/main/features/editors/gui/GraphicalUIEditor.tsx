@@ -44,15 +44,16 @@ import {
 } from '../../../shared/utils/guiAssistantEdit';
 import { BASE_SNAPSHOT_FIELD, getPageVariants, VARIANT_FIELD, VERSION_FIELDS } from '../../../shared/utils/buildWebAppVersions';
 import { setGuiFocusReader } from '../../../shared/services/guiFocus';
-import { appNameOf, buildDefaultScreens, followAppName } from './defaultScreens';
-import { applyAdditions, fillPage, hasContent } from './screenAdditions';
+import { appNameOf } from '../../../shared/utils/appNameInScreens';
+import { buildDefaultScreens, followAppName } from './defaultScreens';
+import { addMissingPages, applyAdditions, fillPage, hasContent } from './screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from './screensBackup';
 import { GuiProblems } from './GuiProblems';
 import { followRenames } from './followRenames';
 import { matchDarkTheme } from './theme/theme';
 import { dropFormerTableHeight } from './component-registrars/registerTableComponent';
 import { GenerateScreensDialog, type ScreensRequest } from './GenerateScreensDialog';
-import { pluralize, readableLabel } from './utils/displayNames';
+import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
@@ -313,9 +314,10 @@ export const GraphicalUIEditor: React.FC = () => {
       editor.Commands.add('auto-generate-gui', { run: () => setScreensDialog('all') });
 
       const loaded: LoadedGui = {};
-      const handleAssistantAutoGenerate = async () => {
+      const handleAssistantAutoGenerate = async (event: Event) => {
         try {
-          const pagesCount = await autoGenerateGUIFromClassDiagram(editor);
+          const onlyMissing = (event as CustomEvent<{ onlyMissing?: boolean } | null>).detail?.onlyMissing;
+          const pagesCount = await autoGenerateGUIFromClassDiagram(editor, { onlyMissing });
           track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'assistant' });
           window.dispatchEvent(
             new CustomEvent('wme:assistant-auto-generate-gui-done', {
@@ -1257,11 +1259,24 @@ class ClassDiagramInvalidError extends Error {
 const generationFailureReason = (error: unknown): string =>
   error instanceof ClassDiagramInvalidError ? 'validation' : 'exception';
 
-/** Replace the pages by the default screens of the class diagram. Resolves to the number of pages created. */
-export const autoGenerateGUIFromClassDiagram = (editor: Editor): Promise<number> =>
-  changeScreensFromClassDiagram(editor, (appName) => replaceScreens(editor, appName));
+/** Resolves once the editor holds what is stored, which would replace anything built before; or once it is closed. */
+const untilLoaded = (editor: Editor) => new Promise<void>((resolve) => {
+  if (editor.getModel().destroyed) return resolve(); // it says neither any more
+  editor.onReady(() => resolve());
+  editor.once('destroy', () => resolve());
+});
 
-/** Check the class diagram, then let `change` make pages from it for the app called `appName`. */
+/**
+ * Replace the pages by the default screens of the class diagram, or with `onlyMissing` add pages for the classes that
+ * have none. Resolves to the number of pages created.
+ */
+export const autoGenerateGUIFromClassDiagram = (editor: Editor, { onlyMissing = false } = {}): Promise<number> =>
+  changeScreensFromClassDiagram(editor, (appName) => (onlyMissing ? addMissingPages(editor) : replaceScreens(editor, appName)));
+
+/**
+ * Check the class diagram, then let `change` make pages from it for the app called `appName`. When the editor is
+ * closed before it comes to that, it rejects and the stored GUI stays as it was.
+ */
 async function changeScreensFromClassDiagram(editor: Editor, change: (appName: string) => Promise<number>): Promise<number> {
   // Get class diagram model for validation
   const project = ProjectStorageRepository.getCurrentProject();
@@ -1289,6 +1304,11 @@ async function changeScreensFromClassDiagram(editor: Editor, change: (appName: s
       description: [i18n.t('editors.gui.qualityCheckFailedMessage'), ...errors.map((e) => `\u2022 ${e}`)].join('\n\n'),
     });
     throw new ClassDiagramInvalidError();
+  }
+
+  await untilLoaded(editor);
+  if (editor.getModel().destroyed) {
+    throw new Error(i18n.t('editors.gui.closedBeforeScreens'));
   }
 
   if (getClassOptions().length === 0) {

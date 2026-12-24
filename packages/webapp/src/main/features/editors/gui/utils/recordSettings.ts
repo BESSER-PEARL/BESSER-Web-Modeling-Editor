@@ -3,7 +3,7 @@ import i18n from '@/main/shared/i18n';
 import { getClassMetadata, getClassOptions, getElementNameById } from '../diagram-helpers';
 import { resolveClassId } from './chartBinding';
 import { parseConditions } from './conditions';
-import { labelInSentence, readableLabel } from './displayNames';
+import { labelInSentence, readableLabel } from '../../../../shared/utils/displayNames';
 import { getFieldOptions } from './fieldOptions';
 import { isRelation, relationsTo } from './recordRelations';
 import { traitValue } from './traitValues';

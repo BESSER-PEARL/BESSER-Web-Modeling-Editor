@@ -13,7 +13,7 @@ import { parseSeries, type SeriesItem } from './traits/registerSeriesManagerTrai
 import { checkGuiModel, lostInColumn, lostInFilter, OPTIONAL_FIELDS, type GuiProblem } from './utils/checkGuiModel';
 import { storeSetting } from './utils/componentSettings';
 import { formatConditions, parseConditions } from './utils/conditions';
-import { pluralize, readableLabel } from './utils/displayNames';
+import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { pageRoute } from './utils/pageUtils';
 import { problemText } from './utils/problemText';
 import { defaultTableColumns } from './utils/tableColumns';

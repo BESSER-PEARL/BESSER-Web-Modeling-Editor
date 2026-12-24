@@ -1,6 +1,6 @@
 import { getClassMetadata, getDisplayAttribute, getEndsByClassId, getEnumerationValues } from '../diagram-helpers';
 import type { AttributeMetadata, EndMetadata } from './classBindingHelpers';
-import { readableLabel } from './displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { readList } from './traitValues';
 
 export const COLUMN_FORMATS = ['auto', 'number', 'currency', 'percent', 'badge', 'link', 'image'] as const;

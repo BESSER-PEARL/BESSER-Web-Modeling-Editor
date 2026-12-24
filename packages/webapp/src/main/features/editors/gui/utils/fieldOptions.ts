@@ -1,6 +1,6 @@
 import { getClassMetadata, getElementNameById, getEndsByClassId } from '../diagram-helpers';
 import type { AttributeMetadata, EndMetadata } from './classBindingHelpers';
-import { readableLabel } from './displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 
 /** An attribute a widget can use: of its class (inherited ones included) or of a record its class leads to. */
 export interface FieldOption {

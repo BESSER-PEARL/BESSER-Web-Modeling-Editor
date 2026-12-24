@@ -601,6 +601,10 @@
       "noClassesHint": "Setzt op d'mannst eng Klass derbäi: d'Schiermer an d'Daten vun der App kommen aus Äre Klassen.",
       "createsScreensHint": "Nach keng Schiermer. Aus Ärem Klassendiagramm ginn eng Iwwersiicht an Säite fir Är Klassen erstallt.",
       "noScreensHint": "Nach keng Schiermer. D'Web-App brauch op d'mannst eng Säit mat Inhalt.",
+      "addPages_one": "Eng Säit fir {{names}} derbäisetzen",
+      "addPages_other": "Säite fir {{names}} derbäisetzen",
+      "addPagesHint_one": "Dës Klass huet nach keng Säit. Är aner Säite kréien nëmmen e Menü-Link dohin.",
+      "addPagesHint_other": "Dës Klassen hunn nach keng Säit. Är aner Säite kréien nëmme Menü-Linken dohin.",
       "openClassEditor": "De Klassen-Editor opmaachen",
       "createScreensAndGenerate": "Schiermer erstellen a generéieren",
       "emptyNote": "(eidel)"
@@ -977,7 +981,7 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Projet-Template \"{{name}}\" gelueden",
-        "loadFailed": "Template konnt net geluede ginn: {{error}}",
+        "loadFailed": "D'Template konnt net geluede ginn. Probéiert nach eng Kéier.",
         "unknownLink": "Dëst Beispill gëtt et net."
       }
     },
@@ -3362,6 +3366,7 @@
       "qualityCheckFailed": "Klassendiagramm-Qualitéitscheck feelgeschloen",
       "qualityCheckFailedMessage": "Et goufe Feeler an ärem Klassendiagramm fonnt. Léist se wannechgelift, ier Dir de GUI generéiert.",
       "noClassesFound": "Keng Klassen am Klassendiagramm fonnt. Erstellt wannechgelift fir d'éischt ee Klassendiagramm.",
+      "closedBeforeScreens": "Dir hutt de Säiten-Editor verlooss, ier d'Schiermer erstallt waren. Et gouf näischt geännert: Generéiert nach eng Kéier, fir se ze erstellen.",
       "sidebarBlocks": "Bléck",
       "sidebarStyles": "Stiler",
       "sidebarTraits": "Eegeschaften",

@@ -1,8 +1,11 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { recordDiagramUpdate } from '../../../shared/traceability/traceStore';
-import { getReferencedDiagram, type BesserProject, type ProjectDiagram } from '../../../shared/types/project';
-import { BASE_SNAPSHOT_FIELD, VARIANT_FIELD } from '../../../shared/utils/buildWebAppVersions';
+import type { BesserProject } from '../../../shared/types/project';
+import {
+  APP_NAME_CLASS, appRenames, isAppHeader, isWritten, onlyText, PAGE_VERSION_FIELDS, renameHeaders, renameVersions, type AppRename,
+} from '../../../shared/utils/appNameInScreens';
+import { labelInSentence, pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { addStylesheet } from './designSystem';
 import {
   getClassMetadata, getEndsByClassId, getEnumAttributes, getFormFields, getLinkedEnds, getMethodsByClassId, getScreenClasses,
@@ -10,7 +13,6 @@ import {
 } from './diagram-helpers';
 import { inputFor } from './setup/formTypes';
 import type { AttributeMetadata, EndMetadata } from './utils/classBindingHelpers';
-import { appDisplayName, labelInSentence, NEUTRAL_APP_NAME, pluralize, readableLabel } from './utils/displayNames';
 import { CURRENT_LINK_CSS } from './theme/theme';
 import { pageRoute, routeFromName } from './utils/pageUtils';
 import { linkClassOf, relationTitle } from './utils/recordRelations';
@@ -28,7 +30,7 @@ import { defaultTableColumns, recordColumns, type AutoTableColumn } from './util
 export const DEFAULT_SCREENS_CSS = `
 .screen-layout { display: flex; height: 100vh; font-family: var(--ds-font, Arial, sans-serif); }
 .screen-nav { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; width: 250px; padding: 20px; overflow-y: auto; background-color: var(--ds-nav, var(--ds-primary, #4b3c82)); color: var(--ds-on-nav, var(--ds-on-primary, #ffffff)); }
-.screen-app-name { margin: 0 0 30px 0; font-family: var(--ds-font-heading, inherit); font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
+.screen-heading { margin: 0 0 30px 0; font-family: var(--ds-font-heading, inherit); font-size: 24px; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
 .screen-links { display: flex; flex-direction: column; gap: 5px; }
 .screen-link { display: block; padding: 10px 15px; border-radius: var(--ds-radius, 4px); color: var(--ds-on-nav, var(--ds-on-primary, #ffffff)); line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
 .screen-link:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
@@ -41,7 +43,7 @@ ${CURRENT_LINK_CSS}
 @media (max-width: 768px) {
   .screen-layout { flex-direction: column; height: auto; min-height: 100vh; }
   .screen-nav { width: 100%; padding: 16px; overflow-y: visible; }
-  .screen-app-name { margin-bottom: 12px; font-size: 20px; }
+  .screen-heading { margin-bottom: 12px; font-size: 20px; }
   .screen-links { flex-direction: row; flex-wrap: wrap; gap: 6px; max-height: 172px; overflow-y: auto; }
   .screen-link { padding: 10px 12px; }
   .screen-content { flex: 1 0 auto; width: 100%; padding: 20px 16px; overflow-y: visible; }
@@ -80,12 +82,6 @@ export interface PageRef {
   name: string;
   route: string;
 }
-
-/**
- * Class of the header that shows the app's name. Its `appName` property is the name the editor last wrote there, or
- * null when the text was the user's before the editor kept this.
- */
-const APP_NAME_CLASS = 'screen-app-name';
 
 const MAX_CARDS = 8;
 const MAX_CHARTS = 2;
@@ -126,10 +122,6 @@ export const refOf = (page: Page | undefined): PageRef | undefined =>
   page && { id: page.getId(), name: page.getName(), route: pageRoute(page) };
 
 export const toManyEnds = (classId: string): EndMetadata[] => getEndsByClassId(classId).filter((end) => end.isMany);
-
-/** The app's name as its users read it, for the app of the GUI diagram `gui`. */
-export const appNameOf = (project: BesserProject, gui: ProjectDiagram | undefined): string =>
-  appDisplayName(project.name, getReferencedDiagram(project, gui, 'ClassDiagram')?.title);
 
 /**
  * Replace the GUI's pages with the default screens. `listed` are the ids of the classes that get a page in the menu;
@@ -172,6 +164,23 @@ export function standaloneClassIds(): string[] {
   return (standalone.length > 0 ? standalone : classes).map(({ value }) => value);
 }
 
+const storedDescendants = (component: any): any[] =>
+  component ? [component, ...(Array.isArray(component.components) ? component.components.flatMap(storedDescendants) : [])] : [];
+
+/** The components that show or ask for the records of the class they are bound to. */
+const RECORD_COMPONENTS = ['table', 'card-list', 'form', 'gui-form'];
+
+/** The classes that get a page of their own and have none in the stored GUI `gui`. */
+export function classesWithoutPage(gui: unknown): ScreenClass[] {
+  const shown = ((gui as any)?.pages ?? [])
+    .flatMap((page: any) => storedDescendants(page.frames?.[0]?.component))
+    .filter(({ type }: any) => RECORD_COMPONENTS.includes(type))
+    .map((component: any) => component.attributes?.['data-source'] ?? component['data-source']);
+  const standalone = standaloneClassIds();
+  // A GUI read from a B-UML file can name the class instead of its id
+  return getScreenClasses().filter(({ value, label }) => standalone.includes(value) && !shown.includes(value) && !shown.includes(label));
+}
+
 /** `root` and everything in it. `Component.find` needs a page that was shown, which a new one was not. */
 export const descendants = (root: Component): Component[] => [root, ...root.components().models.flatMap(descendants)];
 
@@ -198,7 +207,8 @@ const linkTo = ({ id, route }: PageRef) => ({ href: route, 'data-navigate-to': `
 function screen(appName: string, menu: PageRef[], current: PageRef, content: object[]) {
   return box('screen-layout', [
     box('screen-nav', [
-      { ...text('h2', APP_NAME_CLASS, appName), appName },
+      // Its look is in a class of its own: the pages of an example have a header of `APP_NAME_CLASS` too
+      { ...text('h2', APP_NAME_CLASS, appName), classes: [APP_NAME_CLASS, 'screen-heading'], appName },
       box('screen-links', menu.map((page) => ({
         tagName: 'a',
         type: 'link',
@@ -363,32 +373,7 @@ const editForm = (classId: string, fields: FormField[]) => ({
   components: fields.map(inputFor),
 });
 
-/** Page fields that hold other versions of the page (its base and its personalized ones), as JSON text. */
-const PAGE_VERSION_FIELDS: string[] = [VARIANT_FIELD, BASE_SNAPSHOT_FIELD];
-
-/**
- * Headers of the example apps by their id, with the texts they came with: a copy of an example opened before these
- * headers had `APP_NAME_CLASS` is told by them.
- */
-const EXAMPLE_HEADERS = new Map([
-  ['i7thg', ['Library', 'BESSER']],
-  ['iopqh', ['Library', 'BESSER']],
-  ['i3xv3', ['Library', 'BESSER']],
-  ['ie8gx', ['Luxembourg Museum']],
-]);
-
 const APP_RENAMED_EVENT = 'wme:app-renamed';
-
-interface AppRename {
-  /** The GUI diagram whose app is renamed. */
-  diagramId: string;
-  /** What a header holds that the editor wrote before it kept `appName`. */
-  from: string[];
-  to: string;
-}
-
-/** An import adds " (2)" to a name that is taken; the headers in the file have the name without it. */
-const withoutNumber = (name: string): string => name.replace(/\s\(\d+\)$/, '');
 
 /**
  * Carry the app's new name into the headers of its default screens, in the stored project and in an open GUI editor.
@@ -396,13 +381,7 @@ const withoutNumber = (name: string): string => name.replace(/\s\(\d+\)$/, '');
  * A header the user edited stays as it is.
  */
 export function renameAppInScreens(before: BesserProject, after: BesserProject): void {
-  const renames = after.diagrams.GUINoCodeDiagram.flatMap((gui): AppRename[] => {
-    const earlier = before.diagrams.GUINoCodeDiagram.find((diagram) => diagram.id === gui.id);
-    if (!earlier || appNameOf(before, earlier) === appNameOf(after, gui)) return [];
-    const unnumbered = { ...before, name: withoutNumber(before.name) };
-    const from = [appNameOf(before, earlier), appNameOf(unnumbered, earlier), NEUTRAL_APP_NAME];
-    return [{ diagramId: gui.id, from, to: appNameOf(after, gui) }];
-  });
+  const renames = appRenames(before, after);
   const project = renames.length > 0 && ProjectStorageRepository.loadProject(after.id);
   if (!project) return;
   let changed = false;
@@ -487,63 +466,4 @@ function renameLiveHeaders(page: any, rename: AppRename, written: WeakSet<Compon
     const versions = renameVersions(page.get(field), rename);
     if (versions) page.set(field, versions);
   }
-}
-
-/** Rename the headers anywhere in stored GUI data, in place. Whether one changed. */
-function renameHeaders(data: any, rename: AppRename): boolean {
-  if (!data || typeof data !== 'object') return false;
-  if (isAppHeader(Array.isArray(data.classes) ? data.classes.map((name: any) => name?.name ?? name) : [], data.attributes?.id)) {
-    return renameHeader(data, rename);
-  }
-  let renamed = false;
-  for (const [key, value] of Object.entries(data)) {
-    const versions = PAGE_VERSION_FIELDS.includes(key) ? renameVersions(value, rename) : null;
-    if (versions) data[key] = versions;
-    renamed = Boolean(versions) || renameHeaders(value, rename) || renamed;
-  }
-  return renamed;
-}
-
-function renameVersions(json: unknown, rename: AppRename): string | null {
-  if (typeof json !== 'string') return null;
-  try {
-    const versions = JSON.parse(json);
-    return renameHeaders(versions, rename) ? JSON.stringify(versions) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Put the new name in a header that still holds what the editor wrote. Whether the header changed. */
-function renameHeader(header: any, rename: AppRename): boolean {
-  const node = onlyText([header]);
-  const written = node && isWritten(node.content, header.appName, header.attributes?.id, rename);
-  if (written ? header.appName === rename.to : header.appName !== undefined) return false;
-  if (written) node.content = rename.to;
-  header.appName = written ? rename.to : null;
-  return true;
-}
-
-const isAppHeader = (classes: string[], id = ''): boolean => classes.includes(APP_NAME_CLASS) || EXAMPLE_HEADERS.has(id);
-
-/**
- * Whether the editor wrote a header's `text`. Screens of an earlier version, and those read from a B-UML file, do not
- * say what that was (`appName`): such a header is judged by the names it can have on the first rename only, so that a
- * later name, or a half-typed one, never matches the user's text.
- */
-function isWritten(text = '', appName: string | null | undefined, id = '', { from }: AppRename): boolean {
-  if (appName !== undefined) return text === appName;
-  return from.includes(text) || from.includes(withoutNumber(text)) || Boolean(EXAMPLE_HEADERS.get(id)?.includes(text));
-}
-
-/** The text node in `components`, of the open editor or of stored data, when they hold exactly one. */
-function onlyText(components: any[]): any {
-  const textNodes = (component: any): any[] => {
-    const live = typeof component.get === 'function';
-    if ((live ? component.get('type') : component.type) === 'textnode') return [component];
-    const children = live ? component.components().models : component.components;
-    return Array.isArray(children) ? children.flatMap(textNodes) : [];
-  };
-  const found = components.flatMap(textNodes);
-  return found.length === 1 ? found[0] : undefined;
 }

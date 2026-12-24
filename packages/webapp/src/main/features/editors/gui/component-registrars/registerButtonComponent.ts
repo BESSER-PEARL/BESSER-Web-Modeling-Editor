@@ -3,7 +3,7 @@ import { getClassOptions, getMethodOptions, getMethodsByClassId, getTableOptions
 import i18n from '@/main/shared/i18n';
 import { readSettings } from '../utils/componentSettings';
 import { webAddress } from '../navigation/linkSettings';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 
 const BUTTON_SETTINGS = {
   'button-label': 'button-label',

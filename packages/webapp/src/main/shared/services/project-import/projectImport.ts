@@ -24,6 +24,7 @@ import {
 import { isTraceabilityEnabled, mergeRepoTrace, readImportedTrace, replaceProjectTrace } from '../../traceability/traceStore';
 import { getProjectJsonModel } from '../../api/conversion';
 import { ApiError } from '../../api/api-client';
+import { renameAppInProject } from '../../utils/appNameInScreens';
 import { restoreRedactedSecrets } from '../../utils/redactedSecrets';
 import { reportImportRepairs } from './reportImportRepairs';
 import { UMLDiagramType, UMLModel, convertV3HandleToV4, isV3Format, liftV3ToV4 } from '@besser/wme';
@@ -377,7 +378,10 @@ function storeImportedProject(imported: BesserProject, personalization?: Importe
   const unconverted = ALL_DIAGRAM_TYPES.flatMap((type) =>
     (project.diagrams[type] ?? []).filter((d) => d && isV3Format(d.model, { projectModel: true })),
   );
-  project.name = uniqueProjectName(project.name, project.id);
+  const nameInFile = project.name;
+  project.name = uniqueProjectName(nameInFile, project.id);
+  // A name that was taken got a number, which the app's header shows like its browser tab.
+  if (project.name !== nameInFile) renameAppInProject({ ...project, name: nameInFile }, project);
   normalizeEdgeHandles(project);
 
   ProjectStorageRepository.saveProject(project);

@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Blocks, MessageSquare, SquarePlus, WandSparkles } from 'lucide-react';
-import { pluralize } from './utils/displayNames';
+import { pluralize } from '../../../shared/utils/displayNames';
 
 export interface GuiEmptyStateClass {
   name: string;

@@ -6,7 +6,7 @@ import {
   columnAttribute, columnEnd, formatsFor, formulaProblem, newColumnLabel, readColumns, shownAttribute, type TableColumn,
   withField, withLookupField, withPath, withType,
 } from '../utils/columnEdits';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { currencyChoice } from './currencyTrait';
 
 const t = (key: string, values?: Record<string, unknown>) => i18n.t(`editors.gui.columnsManager.${key}`, values);

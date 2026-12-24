@@ -1,7 +1,7 @@
 import type { Editor } from 'grapesjs';
 import { box, countCard, countChart, standaloneClassIds } from '../defaultScreens';
 import { getEnumAttributes, getScreenClasses } from '../diagram-helpers';
-import { pluralize, readableLabel } from '../utils/displayNames';
+import { pluralize, readableLabel } from '../../../../shared/utils/displayNames';
 
 const mainClasses = () => {
   const ids = standaloneClassIds();

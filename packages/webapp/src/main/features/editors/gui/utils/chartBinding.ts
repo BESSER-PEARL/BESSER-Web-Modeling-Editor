@@ -2,7 +2,7 @@ import i18n from '@/main/shared/i18n';
 import type { SeriesItem } from '../traits/registerSeriesManagerTrait';
 import { getClassMetadata, getClassOptions, getDisplayAttribute, getEndsByClassId, getEnumerationValues } from '../diagram-helpers';
 import { parseConditions } from './conditions';
-import { readableLabel } from './displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { FieldOption, getFieldOptions } from './fieldOptions';
 
 /** What new charts and their slices were given before the theme decided on them; the same list as in BESSER (react/serialization.py). */

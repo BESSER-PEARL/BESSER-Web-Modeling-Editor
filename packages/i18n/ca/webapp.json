@@ -601,6 +601,10 @@
       "noClassesHint": "Afegeix com a mínim una classe: les pantalles i les dades de l'aplicació surten de les teves classes.",
       "createsScreensHint": "Encara no hi ha pantalles. Es crearan un resum i pàgines per a les teves classes a partir del teu diagrama de classes.",
       "noScreensHint": "Encara no hi ha pantalles. L'aplicació web necessita com a mínim una pàgina amb contingut.",
+      "addPages_one": "Afegeix una pàgina per a {{names}}",
+      "addPages_other": "Afegeix pàgines per a {{names}}",
+      "addPagesHint_one": "Aquesta classe encara no té pàgina. Les teves altres pàgines només reben un enllaç a ella al menú.",
+      "addPagesHint_other": "Aquestes classes encara no tenen pàgina. Les teves altres pàgines només reben enllaços a elles al menú.",
       "openClassEditor": "Obre l'editor de classes",
       "createScreensAndGenerate": "Crea les pantalles i genera",
       "emptyNote": "(buit)"
@@ -977,7 +981,7 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Plantilla de projecte «{{name}}» carregada",
-        "loadFailed": "No s'ha pogut carregar la plantilla: {{error}}",
+        "loadFailed": "No s'ha pogut carregar la plantilla. Torna-ho a provar.",
         "unknownLink": "Aquest exemple no existeix."
       }
     },
@@ -3362,6 +3366,7 @@
       "qualityCheckFailed": "Ha fallat la comprovació de qualitat del diagrama de classes",
       "qualityCheckFailedMessage": "S'han trobat errors al teu diagrama de classes. Corregeix-los abans de generar la interfície.",
       "noClassesFound": "No s'han trobat classes al diagrama de classes. Primer crea un diagrama de classes.",
+      "closedBeforeScreens": "Has sortit de l'editor de pàgines abans que es creessin les pantalles. No s'ha canviat res: torna a generar per crear-les.",
       "sidebarBlocks": "Blocs",
       "sidebarStyles": "Estils",
       "sidebarTraits": "Propietats",

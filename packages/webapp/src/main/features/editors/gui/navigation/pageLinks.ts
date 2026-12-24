@@ -1,6 +1,6 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import { BASE_SNAPSHOT_FIELD, VARIANT_FIELD, type PageSnapshot, type PageVariant } from '../../../../shared/utils/buildWebAppVersions';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { isRecordPage, pageRoute, startPage } from '../utils/pageUtils';
 
 /**

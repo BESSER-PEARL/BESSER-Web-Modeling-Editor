@@ -2,7 +2,7 @@ import {
   getClassMetadata, getDisplayAttribute, getEndsByClassId, getLinkedEnds,
 } from '../diagram-helpers';
 import type { EndMetadata } from './classBindingHelpers';
-import { readableLabel } from './displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { getShownAttributes } from './shownAttributes';
 
 export interface AutoTableColumn {

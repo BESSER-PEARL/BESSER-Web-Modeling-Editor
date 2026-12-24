@@ -4,7 +4,7 @@ import {
 import { pageKey, routeKey } from '../navigation/pageLinks';
 import { FORMULA_NAME } from './columnEdits';
 import { parseConditions } from './conditions';
-import { readableLabel } from './displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { getFieldOptions } from './fieldOptions';
 import { endNamed, isRelation, relationsTo } from './recordRelations';
 import { readList } from './traitValues';

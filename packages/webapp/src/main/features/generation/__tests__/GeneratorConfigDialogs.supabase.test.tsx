@@ -64,6 +64,8 @@ const baseProps = (overrides: Partial<React.ComponentProps<typeof GeneratorConfi
   onForecasterGenerate: vi.fn(),
   webAppVersionMode: 'base' as WebAppVersionMode,
   webAppSelectedProfileId: '',
+  webAppAddPages: false,
+  onWebAppAddPagesChange: vi.fn(),
   onWebAppVersionModeChange: vi.fn(),
   onWebAppSelectedProfileIdChange: vi.fn(),
   onDjangoProjectNameChange: vi.fn(),

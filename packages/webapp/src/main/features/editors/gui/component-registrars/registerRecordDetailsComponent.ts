@@ -3,7 +3,7 @@ import i18n from '@/main/shared/i18n';
 import { getClassMetadata, getEnumerationValues } from '../diagram-helpers';
 import { dropFormerFields, recordFieldsTrait, recordHeading, registerRecordFieldsTrait, shownFields } from '../traits/recordFieldsTrait';
 import { shownAttribute } from '../utils/columnEdits';
-import { readableLabel } from '../utils/displayNames';
+import { readableLabel } from '../../../../shared/utils/displayNames';
 import { sampleText } from '../widgets/SampleValue';
 import { offerClasses, renderRecordPlaceholder, renderSampleRecord } from './recordComponents';
 

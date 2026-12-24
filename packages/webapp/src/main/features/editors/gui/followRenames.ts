@@ -7,7 +7,7 @@ import type { AttributeMetadata } from './utils/classBindingHelpers';
 import { FORMULA_NAME } from './utils/columnEdits';
 import { storeSetting } from './utils/componentSettings';
 import { formatConditions, parseConditions } from './utils/conditions';
-import { readableLabel } from './utils/displayNames';
+import { readableLabel } from '../../../shared/utils/displayNames';
 import { endNamed } from './utils/recordRelations';
 import { readList } from './utils/traitValues';
 
