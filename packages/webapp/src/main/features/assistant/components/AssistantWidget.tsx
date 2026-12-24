@@ -314,7 +314,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
       {/* ── Floating widget container ── */}
       {/* Bottom-right of the canvas, centred on the same line as the controls bar
           (phones: above it); in the GUI editor, left of the GrapesJS side panel
-          (15% of the editor width) and its save-status badge. */}
+          (15% of the editor width). */}
       <div ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--besser-properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
         {/* ── Chat card ── */}
         <Card
