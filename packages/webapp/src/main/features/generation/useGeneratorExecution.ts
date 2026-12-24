@@ -1220,6 +1220,8 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       }
       const requiredDialog = getConfigDialogForGenerator(generatorType);
       if (requiredDialog !== 'none') {
+        // The dialog checks the stored pages: store them as the open page editor has them
+        if (requiredDialog === 'web_app_checklist' && (window as any).__WME_GUI_EDITOR_READY__) await flushGuiForGeneration();
         setConfigDialog(requiredDialog);
         return;
       }

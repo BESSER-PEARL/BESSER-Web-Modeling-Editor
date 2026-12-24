@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'react-toastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -106,6 +106,23 @@ describe('Web Application checklist', () => {
     expect(autoGenerate).toHaveBeenCalledTimes(1);
     expect(switchDiagramType).toHaveBeenCalledWith({ diagramType: 'GUINoCodeDiagram' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('checks the pages as the open page editor has them', async () => {
+    // The page editor follows a renamed attribute; what is stored has the former name until the next edit.
+    const created = createDefaultProject('Shop', '', 'Ada');
+    created.diagrams.ClassDiagram[0].model = classModel([node('c1', 'Cake')]) as never;
+    created.diagrams.GUINoCodeDiagram[0].model = guiModel([{ tagName: 'nav' }]) as never;
+    project.current = created;
+    const saved = vi.fn();
+    window.addEventListener('wme:flush-gui-for-generation', saved);
+    const { result } = renderHook(() => useGeneratorExecution(undefined), { wrapper: MemoryRouter });
+
+    await act(() => result.current.handleGenerateRequest('web_app'));
+
+    window.removeEventListener('wme:flush-gui-for-generation', saved);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(result.current.configState.configDialog).toBe('web_app_checklist');
   });
 
   it('waits for the screens of a large model, which take longer than half a minute', async () => {
