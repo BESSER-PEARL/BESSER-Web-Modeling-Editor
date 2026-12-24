@@ -60,3 +60,31 @@ for (const width of [390, 1366]) {
     }
   });
 }
+
+for (const width of [390, 768, 1024, 1366]) {
+  test(`the side panel leaves the toolbar of a selected chart free at ${width}px, on every tab`, async ({ page }) => {
+    await openChartSeries(page, width);
+    const editor = await pageEditor(page);
+    await editor.evaluate((e) => e.Canvas.scrollTo(e.getSelected(), { force: true }));
+    const buttons = page.locator('.gjs-toolbar-item');
+    await expect(buttons).toHaveCount(4);
+
+    const tabs = page.locator('.gjs-pn-views .gjs-pn-btn');
+    for (const name of ['Settings', 'Style Manager', 'Layer Manager', 'Blocks']) {
+      const tab = tabs.and(page.locator(`[aria-label*="${name}"]`));
+      // On a phone some tabs are off the screen.
+      if (name !== 'Settings') await tab.dispatchEvent('click');
+      await expect(tab).toHaveClass(/gjs-pn-active/);
+      // A trial click fails when something lies over the button.
+      for (const button of await buttons.all()) await button.click({ trial: true, timeout: 5_000 });
+    }
+    await buttons.last().click();
+    expect(await editor.evaluate((e) => e.getWrapper().findType('bar-chart').length)).toBe(0);
+  });
+}
+
+test('a series can be added on a phone, clear of the assistant button', async ({ page }) => {
+  await openChartSeries(page, 390);
+  await page.locator('.series-manager-panel .add-btn').click({ timeout: 5_000 });
+  await expect(page.locator('.series-row')).toHaveCount(2);
+});

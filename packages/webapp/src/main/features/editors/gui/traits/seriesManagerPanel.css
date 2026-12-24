@@ -18,14 +18,10 @@
 /* As wide as the side panel, however long a name is: its row ends in "…" and the field scrolls. */
 .gjs-field-wrp--series-manager {
   min-width: 0;
+  container-type: inline-size;
 }
-/* The side panel is 15% of the editor, 58px on a phone: with a chart selected it lies over the edge
-   of the page, below the toolbar, wide enough for its fields. */
-.gjs-pn-views-container:has(.series-manager-panel) {
-  top: var(--gjs-canvas-top);
-  height: calc(100% - var(--gjs-canvas-top));
-  min-width: 176px;
-  padding-top: 2px;
+.gjs-traits-label {
+  overflow-wrap: anywhere;
 }
 .series-manager-panel {
   font-family: inherit;
@@ -200,4 +196,43 @@
   padding: 0;
   min-width: 0;
   min-height: 0;
+}
+/* The side panel is 15% of the editor, 58px on a phone: there the fields take its whole width, and a
+   name has a line of its own. The "!important" ones are set on the elements themselves. */
+@container (max-width: 165px) {
+  .series-manager-panel,
+  .series-manager-panel .series-title,
+  .series-manager-panel .series-row {
+    padding-inline: clamp(1px, 10cqw - 5px, 6px);
+  }
+  .series-manager-panel .series-row-header {
+    flex-wrap: wrap;
+    padding-inline: 0;
+  }
+  .series-manager-panel .series-row-swatch,
+  .series-manager-panel .series-row-swatch + span {
+    margin: 0 !important;
+  }
+  .series-manager-panel .remove-btn-x {
+    width: 24px;
+    margin-left: auto;
+  }
+  .series-manager-panel :is(.series-row-name, label, select, input[type="text"]) {
+    padding-inline: 2px !important;
+    font-size: clamp(11px, 20cqw, 14px) !important;
+    overflow-wrap: anywhere;
+  }
+  .series-manager-panel .series-row-header :is(.series-row-name, input[type="text"]) {
+    order: 1;
+    flex: 0 0 100% !important;
+    min-width: 0 !important;
+  }
+  .series-manager-panel .color-picker-container {
+    flex-wrap: wrap;
+  }
+  .series-manager-panel .color-picker-container > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+  }
 }
