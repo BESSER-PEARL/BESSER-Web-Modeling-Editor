@@ -38,8 +38,8 @@ function firstBehindButton(menu: PageNode, around: PageNode[]): PageNode | undef
   const path = [...around, ...links, entries[0]];
   // The button folds all that follows it. It stands before the box that begins with the links, but it leaves the menu
   // only where nothing else follows that
-  while (path.length > 2 && partsOf(path.at(-2)!)[0].raw === path.at(-1)!.raw) {
-    const beside = partsOf(path.at(-3)!);
+  while (path.length > 2 && contentOf(path.at(-2)!)[0].raw === path.at(-1)!.raw) {
+    const beside = contentOf(path.at(-3)!);
     const after = beside.slice(beside.findIndex(({ raw }) => raw === path.at(-2)!.raw) + 1);
     if (path.length - 2 <= around.length && !after.every(folds)) break;
     path.pop();

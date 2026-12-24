@@ -41,6 +41,8 @@ describe('the menu button of a phone', () => {
     // The text went behind the button with its link: <header><nav>..</nav><p>WELCOME to Acme, <a>read more</a></p></header>
     ['a menu before a text that holds a link', box('header', 'header', [box('nav', 'nav', LINKS), box('p', 'welcome', [{ type: 'textnode', content: 'WELCOME to Acme, ' }, link('more')])]), ['one']],
     ['a menu before a box of links with blanks between them', box('header', 'header', [box('nav', 'nav', LINKS), box('div', 'right', [{ type: 'textnode', content: ' ' }, link('start', 'ds-btn')])]), ['nav']],
+    ['a menu in a box with a text of its own', box('header', 'header', [box('div', 'row', [box('nav', 'nav', LINKS), { type: 'textnode', content: 'Welcome' }])]), ['one']],
+    ['a menu that begins with a loose name', box('header', 'header', [box('nav', 'nav', [{ type: 'textnode', content: 'Shop' }, ...LINKS])]), ['one']],
     ['two links', box('nav', 'nav', [TITLE, box('div', 'links', LINKS.slice(0, 2))]), []],
     ['links in the content', box('main', 'main', [box('nav', 'nav', LINKS)]), []],
     ['links in a footer', box('div', 'end', [box('nav', 'nav', LINKS)], ['ds-footer']), []],
