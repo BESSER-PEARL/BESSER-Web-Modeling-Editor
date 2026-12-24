@@ -92,7 +92,7 @@ const grapesjsLocaleLb = {
       general: 'Allgemeng',
       layout: 'Layout',
       typography: 'Typografie',
-      decorations: 'Dekoratiounen',
+      decorations: 'Dekora\u00adtiounen',
       extra: 'Extra',
       flex: 'Flex',
       dimension: 'Dimensioun',

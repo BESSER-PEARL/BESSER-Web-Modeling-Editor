@@ -2857,14 +2857,14 @@
           "delete": "Entitéit läschen"
         },
         "targetScreen": "Zil-Ecran",
-        "requireConfirm": "Bestätegung verlaangt",
-        "confirmMessage": "Bestätegungsmessage",
-        "methodClass": "Methodklass",
+        "requireConfirm": "Bestä\u00adtegung verlaangt",
+        "confirmMessage": "Bestä\u00adtegungs\u00admessage",
+        "methodClass": "Method\u00adklass",
         "method": "Method",
         "instanceSource": "Instanzquell",
         "entityClass": "Klass",
         "series": "Serien",
-        "actionButtons": "Aktiounsknäppercher",
+        "actionButtons": "Aktiouns\u00adknäp\u00adpercher",
         "direction": "Richtung",
         "directionOptions": {
           "row": "Rei (horizontal)",
@@ -2896,9 +2896,9 @@
           "wrapReverse": "Ëmbroch ëmgedréint"
         },
         "gap": "Ofstand (px)",
-        "padding": "Bannenofstand (px)",
+        "padding": "Bannen\u00adofstand (px)",
         "flexGrow": "Flex-Wuesstum",
-        "flexShrink": "Flex-Verklengerung",
+        "flexShrink": "Flex-Ver\u00adklenge\u00adrung",
         "flexBasis": "Flex-Basis",
         "alignSelf": "Selwer ausriichten",
         "alignSelfOptions": {
@@ -2925,7 +2925,7 @@
           "medium": "Mëttel",
           "high": "Héich"
         },
-        "aggregation": "Aggregatioun",
+        "aggregation": "Aggrega\u00adtioun",
         "aggregationOptions": {
           "none": "Keng",
           "sum": "Zomm",
@@ -2940,7 +2940,7 @@
         "dataEndpoint": "Endpunkt (fakultativ)",
         "dataEndpointPlaceholder": "/stats/verkaf?joer=2025 oder https://… (brauch eng Datequell)",
         "dataEndpointInvalid": "Ignoréiert: e Wee mat / am Ufank oder eng http(s)://-URL ouni Espacen uginn",
-        "groupBy": "Gruppéieren no",
+        "groupBy": "Gruppéie\u00adren no",
         "dataField": "Datefeld",
         "dataSource": "Datequell",
         "format": "Format",
@@ -2951,17 +2951,17 @@
           "time": "Zäitdauer"
         },
         "labelField": "Etiketten-Feld",
-        "labelPosition": "Etikettepositioun",
+        "labelPosition": "Etikette\u00adpositioun",
         "labelPositionOptions": {
           "inside": "Bannen",
           "outside": "Baussen"
         },
-        "legendPosition": "Legendepositioun",
+        "legendPosition": "Legende\u00adpositioun",
         "legendPositionOptions": {
           "bottom": "Ënnen",
           "top": "Uewen"
         },
-        "orientation": "Orientéierung",
+        "orientation": "Orientéie\u00adrung",
         "orientationOptions": {
           "horizontal": "Horizontal",
           "vertical": "Vertikal"
@@ -2980,7 +2980,7 @@
         "header": "Kappzeil",
         "headerColor": "Kappzeil-Faarf",
         "stripedRows": "Gestreifte Reien",
-        "pagination": "Säitennummeréierung",
+        "pagination": "Säiten\u00adnumme\u00adréierung",
         "rowsPerPage": "Reie pro Säit",
         "animate": "Animéieren",
         "showGrid": "Gitter weisen",
@@ -3002,8 +3002,8 @@
         "valueSize": "Wäert-Gréisst",
         "negativeTrendColor": "Faarf negativen Trend",
         "positiveTrendColor": "Faarf positiven Trend",
-        "latitudeField": "Breedegrad-Feld",
-        "longitudeField": "Längegrad-Feld",
+        "latitudeField": "Breede\u00adgrad-Feld",
+        "longitudeField": "Länge\u00adgrad-Feld",
         "markerLabelField": "Marker-Titel-Feld",
         "layers": "Schichten"
       },
@@ -3011,7 +3011,7 @@
         "title": "Säiten",
         "searchPlaceholder": "Säite sichen…",
         "addNewPage": "Nei Säit dobäisetzen",
-        "addPage": "Säit dobäisetzen",
+        "addPage": "Säit dobäi\u00adsetzen",
         "editRoute": "URL-Route änneren",
         "renamePage": "Säit ëmbenennen",
         "duplicatePage": "Säit duplizéieren",
@@ -3088,8 +3088,8 @@
         "createVariants": "Varianten erstellen"
       },
       "columnsManager": {
-        "title": "Tabellekolonnen",
-        "columnType": "Kolonnentyp",
+        "title": "Tabelle\u00adkolonnen",
+        "columnType": "Kolon\u00adnen\u00adtyp",
         "columnTypeOptions": {
           "field": "Feld",
           "lookup": "Nokucken",
@@ -3098,7 +3098,7 @@
         "field": "Feld",
         "lookupPath": "Nokuck-Wee",
         "lookupField": "Nokuck-Feld",
-        "expression": "Ausdrock",
+        "expression": "Aus\u00addrock",
         "addColumn": "Kolonn dobäisetzen",
         "moveUp": "Erop",
         "moveDown": "Erof",
@@ -3180,7 +3180,7 @@
       "sidebarPages": "Säiten",
       "traitDataSource": "Datequell",
       "traitDataSourcePlaceholder": "z.B. User oder User.name",
-      "traitDisplayField": "Uweisungsfeld",
+      "traitDisplayField": "Uwei\u00adsungs\u00adfeld",
       "traitDisplayFieldPlaceholder": "Feld fir unzeweisen",
       "traitValueField": "Wäertfeld",
       "traitValueFieldPlaceholder": "Feld fir de Wäert",
@@ -3224,7 +3224,7 @@
         }
       },
       "layerManager": {
-        "title": "Kaarteschichten",
+        "title": "Kaarte\u00adschichten",
         "addLayer": "Schicht dobäisetzen",
         "removeLayer": "Schicht ewechhuelen",
         "defaultLayerName": "Schicht {{index}}",
@@ -3233,8 +3233,8 @@
         "typeGeojson": "GeoJSON-Polygonen/-Linnen",
         "typeChoropleth": "Choroplethekaart (agefierfte Regiounen)",
         "typeHeatmap": "Hëtztkaart",
-        "weightField": "Gewiichtsfeld",
-        "geometryField": "Geometrifeld (GeoJSON)",
+        "weightField": "Gewiichts\u00adfeld",
+        "geometryField": "Geometri\u00adfeld (GeoJSON)",
         "valueField": "Wäertfeld"
       },
       "colorPalette": "Faarfpalette",
