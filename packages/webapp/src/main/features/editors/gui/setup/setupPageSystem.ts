@@ -1520,7 +1520,7 @@ function addPagesPanelCSS() {
     }
     
     .gjs-page-item.selected .gjs-page-route {
-      color: hsl(var(--brand-foreground) / 0.75);
+      color: hsl(var(--brand-foreground) / 0.85);
     }
     
     .gjs-page-actions {
