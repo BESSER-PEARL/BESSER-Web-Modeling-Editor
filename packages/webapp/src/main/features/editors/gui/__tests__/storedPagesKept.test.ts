@@ -99,7 +99,7 @@ describe('a page editor that could not load the stored pages', () => {
     open(...pages);
     await editor.load().catch(() => undefined);
     await nextTask();
-    expect(toast.error).toHaveBeenCalledWith(i18n.t('editors.gui.pagesNotOpened'), { autoClose: false });
+    expect(toast.error).toHaveBeenCalledWith(i18n.t('editors.gui.pagesNotOpened'), { autoClose: false, toastId: 'gui-pages-not-opened' });
     expect(setSaveStatus).toHaveBeenLastCalledWith('error');
 
     editor.Pages.getAll().forEach((one) => one.getMainComponent()?.append('<p>typed</p>'));

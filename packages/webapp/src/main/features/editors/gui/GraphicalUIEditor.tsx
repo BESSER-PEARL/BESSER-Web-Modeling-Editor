@@ -801,7 +801,8 @@ export function setupProjectStorageIntegration(
     // For good: an answer of the assistant would be merged with the part of the pages that the editor holds
     hasFailed = true;
     setSaveStatus('error');
-    reportError(i18n.t('editors.gui.pagesNotOpened'), { autoClose: false });
+    // One message, also when the editor was opened twice
+    reportError(i18n.t('editors.gui.pagesNotOpened'), { autoClose: false, toastId: 'gui-pages-not-opened' });
   };
 
   sm.add('remote', {
