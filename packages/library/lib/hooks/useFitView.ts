@@ -1,7 +1,7 @@
 import { useCallback } from "react"
 import { useReactFlow, useStoreApi } from "@xyflow/react"
 import { useMetadataStore } from "@/store/context"
-import { controlsStrip, fittedViewport } from "@/utils/fitViewport"
+import { classPaddingRight, fittedViewport } from "@/utils/fitViewport"
 
 /**
  * "Fit view" of the toolbar, the keyboard and auto-layout. In a class diagram
@@ -20,7 +20,7 @@ export const useFitView = () => {
       const viewport = fittedViewport(getNodesBounds(nodes), width, height, {
         minZoom,
         maxZoom,
-        right: controlsStrip(),
+        right: classPaddingRight(),
       })
       return setViewport(viewport, { duration })
     },

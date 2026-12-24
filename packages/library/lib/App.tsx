@@ -59,12 +59,14 @@ import { getConnectionLineType } from "./utils/edgeUtils"
 import { isEdgeAnchoredLinkRel } from "./utils/associationClassLink"
 import { applyBpmnCollapseVisibility } from "./utils/bpmnConstraints"
 import {
-  controlsStrip,
+  classPaddingRight,
+  controlsWidth,
   fittedViewport,
   isNarrowViewport,
   NARROW_CANVAS_WIDTH,
   subscribeNarrowViewport,
 } from "./utils/fitViewport"
+import { CONNECT_AREA, isTouchScreen } from "./utils/connectButtons"
 import { FLOATING_PORT_DIAGRAMS } from "./utils/floatingEdges"
 import { FloatingConnectionLine } from "./edges/FloatingConnectionLine"
 import { PropertiesPanel } from "./components/propertiesPanel/PropertiesPanel"
@@ -168,7 +170,7 @@ export async function fitViewToModel(instance: ReactFlowInstance) {
     fittedViewport(bounds, width, height, {
       minZoom: loadedModelMinZoom(width),
       maxZoom: 1,
-      right: nodes.some((node) => node.type === "class") ? controlsStrip() : undefined,
+      right: nodes.some((node) => node.type === "class") ? classPaddingRight() : undefined,
     })
   )
 }
@@ -230,42 +232,50 @@ export const revealShift = (
   }
 }
 
+/** Pans a node past the canvas edge into view, a class also from under the controls bar. */
+function useRevealNode() {
+  const { getInternalNode, getViewport, setViewport } = useReactFlow()
+  const domNode = useStore((s) => s.domNode)
+  return useCallback(
+    (id: string, margin?: number) => {
+      const node = getInternalNode(id)
+      if (!node || node.hidden || !domNode) return
+      const { x, y, zoom } = getViewport()
+      const pos = node.internals.positionAbsolute
+      const canvas = domNode.getBoundingClientRect()
+      const { dx, dy } = revealShift(
+        {
+          x: pos.x * zoom + x,
+          y: pos.y * zoom + y,
+          width: (node.measured.width ?? node.width ?? 0) * zoom,
+          height: (node.measured.height ?? node.height ?? 0) * zoom,
+        },
+        canvas.width - (node.type === "class" ? controlsWidth() : 0),
+        canvas.height,
+        margin
+      )
+      if (dx || dy) {
+        void setViewport({ x: x + dx, y: y + dy, zoom }, { duration: 200 })
+      }
+    },
+    [domNode, getInternalNode, getViewport, setViewport]
+  )
+}
+
 /**
  * Opening the properties panel narrows the canvas; pans the edited node back
  * into view when the panel now covers it.
  */
-function useRevealEditedNode(enabled: boolean) {
+function useRevealEditedNode(enabled: boolean, revealNode: ReturnType<typeof useRevealNode>) {
   const popoverElementId = usePopoverStore((s) => s.popoverElementId)
-  const { getInternalNode, getViewport, setViewport } = useReactFlow()
-  const domNode = useStore((s) => s.domNode)
   useEffect(() => {
-    if (!enabled || !popoverElementId || !domNode) return
+    if (!enabled || !popoverElementId) return
     // Two frames: the panel has mounted and the canvas has been re-laid out.
     let raf = requestAnimationFrame(() => {
-      raf = requestAnimationFrame(() => {
-        const node = getInternalNode(popoverElementId)
-        if (!node || node.hidden) return
-        const { x, y, zoom } = getViewport()
-        const pos = node.internals.positionAbsolute
-        const canvas = domNode.getBoundingClientRect()
-        const { dx, dy } = revealShift(
-          {
-            x: pos.x * zoom + x,
-            y: pos.y * zoom + y,
-            width: (node.measured.width ?? node.width ?? 0) * zoom,
-            height: (node.measured.height ?? node.height ?? 0) * zoom,
-          },
-          // A class, such as one just added, not under the controls bar either.
-          canvas.width - (node.type === "class" ? controlsStrip() : 0),
-          canvas.height
-        )
-        if (dx || dy) {
-          void setViewport({ x: x + dx, y: y + dy, zoom }, { duration: 200 })
-        }
-      })
+      raf = requestAnimationFrame(() => revealNode(popoverElementId))
     })
     return () => cancelAnimationFrame(raf)
-  }, [enabled, popoverElementId, domNode, getInternalNode, getViewport, setViewport])
+  }, [enabled, popoverElementId, revealNode])
 }
 
 function App({ onReactFlowInit }: AppProps) {
@@ -305,7 +315,8 @@ function App({ onReactFlowInit }: AppProps) {
   // reactively without remounting the editor (replaces v3 `editorRevision++`).
   const showPropertiesPanel = useUsePropertiesPanel()
   const colorMode = useDocumentTheme()
-  useRevealEditedNode(showPropertiesPanel && mode !== BesserMode.Exporting)
+  const revealNode = useRevealNode()
+  useRevealEditedNode(showPropertiesPanel && mode !== BesserMode.Exporting, revealNode)
 
   const connectionLineType = getConnectionLineType(diagramType)
   const onNodeDragStop = useNodeDragStop()
@@ -361,6 +372,10 @@ function App({ onReactFlowInit }: AppProps) {
   const flowStore = useStoreApi()
   const onNodeClick = useStableHandler(
     (event: React.MouseEvent, node: Node) => {
+      // A tapped class shows its "+": bring all four within reach of a finger.
+      if (node.type === "class" && isDiagramModifiable && isTouchScreen()) {
+        revealNode(node.id, CONNECT_AREA.touch)
+      }
       // A plain click inside a multi-selection keeps only the clicked node
       // (React Flow leaves the whole selection); Shift / Ctrl / Meta toggle.
       if (event.shiftKey || event.ctrlKey || event.metaKey) return

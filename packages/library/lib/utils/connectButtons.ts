@@ -10,13 +10,13 @@ export const CONNECT_SIDES: readonly PortSide[] = ["top", "right", "bottom", "le
 
 /** Screen pixels: the drawn sign, and the square around it that takes the pointer. */
 export const CONNECT_SIGN = 20
-const AREA = { min: 24, mouse: 32, touch: 44 }
+export const CONNECT_AREA = { min: 24, mouse: 32, touch: 44 }
 
 /** Space between a class and the one its "+" adds: room for the numbers at both ends. */
-const NEW_CLASS_GAP = 120
+const NEW_CLASS_GAP = 140
 const NEW_CLASS_MARGIN = 20
 
-const isTouchScreen = () => window.matchMedia?.("(pointer: coarse)").matches ?? false
+export const isTouchScreen = () => window.matchMedia?.("(pointer: coarse)").matches ?? false
 const isBeside = (side: PortSide) => side === "left" || side === "right"
 
 const overlaps = (a: LayoutRect, b: LayoutRect) =>
@@ -55,7 +55,7 @@ export const connectButtonRects = (
   layouts: Iterable<FloatingEdgeLayout>,
   touch = isTouchScreen()
 ): Record<PortSide, LayoutRect> => {
-  const near = grow(node, (2 * AREA.touch) / zoom)
+  const near = grow(node, (2 * CONNECT_AREA.touch) / zoom)
   const taken = [...layouts]
     .flatMap(({ points, labels }) => [
       ...(labels.boxes ?? []).map((b) => ({ x: b.x0, y: b.y0, width: b.x1 - b.x0, height: b.y1 - b.y0 })),
@@ -70,7 +70,7 @@ export const connectButtonRects = (
 
   const place = (side: PortSide) => {
     const length = isBeside(side) ? node.height : node.width
-    const size = Math.max(AREA.min, Math.min(length * zoom, touch ? AREA.touch : AREA.mouse)) / zoom
+    const size = Math.max(CONNECT_AREA.min, Math.min(length * zoom, CONNECT_AREA[touch ? "touch" : "mouse"])) / zoom
     const sign = (rect: LayoutRect) => grow(rect, (CONNECT_SIGN / zoom - size) / 2)
     let best: { rect: LayoutRect; hits: number } | undefined
     for (let shift = 0; shift <= length / 2 + size; shift += 4 / zoom) {

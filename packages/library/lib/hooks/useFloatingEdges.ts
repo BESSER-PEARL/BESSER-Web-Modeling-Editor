@@ -125,7 +125,8 @@ export const useClassToolbarPlacement = (nodeId: string): { position: Position; 
       const right = node.x + node.width
       const obstacles = [
         ...layouts.flatMap((layout) => layout.labels.boxes ?? []),
-        ...[top, bottom].map((r) => ({ x0: r.x, y0: r.y, x1: r.x + r.width, y1: r.y + r.height })),
+        // Less the free space inside the area of a "+", which is distance enough.
+        ...[top, bottom].map((r) => ({ x0: r.x, y0: r.y + 8 / zoom, x1: r.x + r.width, y1: r.y + r.height - 8 / zoom })),
       ].filter((box) => box.x0 < right && box.x1 > right - TOOLBAR.width / zoom)
 
       /** Distance at which the toolbar is clear of everything above (or below) the class. */

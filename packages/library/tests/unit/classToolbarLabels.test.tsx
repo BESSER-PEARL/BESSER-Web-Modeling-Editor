@@ -118,7 +118,7 @@ describe("the toolbar of the class dropped last", () => {
 
   it("stays in its usual place, just above the +, when no number is there", () => {
     const nodes = [classAt("Left", 0, 100), classAt("Right", 400, 100)]
-    const usual = { x: 400 + WIDTH, y: 58 }
+    const usual = { x: 400 + WIDTH, y: 66 }
     expect(toolbarCorner(nodes, [], "Right", 1)).toEqual(usual)
     expect(toolbarCorner(nodes, [drawn(nodes, "Left", "Right")], "Right", 1)).toEqual(usual)
   })
