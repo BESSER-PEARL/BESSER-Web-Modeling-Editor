@@ -1,9 +1,12 @@
+import { useMemo } from "react"
 import { sameExceptSelection } from "@/utils/storeUtils"
-import { useStore, type Edge, type Node } from "@xyflow/react"
+import { Position, useStore, type Edge, type Node } from "@xyflow/react"
+import { useShallow } from "zustand/shallow"
 import { useDiagramStore, useDiagramStoreApi } from "@/store/context"
 import { useClassNotation } from "@/store/settingsStore"
 import { computeFloatingLayout, nodeRects, type FloatingEdgeLayout } from "@/utils/floatingEdges"
 import { estimateLabelWidth } from "@/utils/edgeLabelPlacement"
+import { connectButtonRects } from "@/utils/connectButtons"
 import { useIsOnlyThisElementSelected } from "./useIsOnlyThisElementSelected"
 
 let measureCtx: CanvasRenderingContext2D | null | undefined
@@ -85,33 +88,66 @@ export const useFloatingEdgeLayout = (edgeId: string, enabled = true): FloatingE
   )
 }
 
+/** A class and the areas of its four "+", in flow coordinates; follows the class and its relations. */
+export const useConnectButtonRects = (nodeId: string, zoom: number) => {
+  const storeApi = useDiagramStoreApi()
+  const er = useClassNotation() === "ER"
+  const node = useDiagramStore(useShallow((state) => nodeRects(state.nodes).get(nodeId)))
+  const layout = useDiagramStore((state) => layoutFor(storeApi, state.nodes, state.edges, er))
+  return useMemo(
+    () => node && { node, buttons: connectButtonRects(node, zoom, layout.values()) },
+    [node, zoom, layout]
+  )
+}
+
 /** The toolbar of a class: three buttons at their touch size (`app.css`), the larger one. */
 const TOOLBAR = { width: 120, height: 44, offset: 10 }
 
 /**
- * Distance in screen pixels between a selected class and the toolbar above it:
- * the usual one, or just above the roles and multiplicities it would cover.
+ * Side of a selected class its toolbar is on, and the distance in screen pixels:
+ * the usual one, or just past the "+", roles and multiplicities it would cover.
+ * Above the class, below it when the canvas has no room there, and at the top
+ * of the canvas when the class fills it from top to bottom.
  */
-export const useClassToolbarOffset = (nodeId: string): number => {
+export const useClassToolbarPlacement = (nodeId: string): { position: Position; offset: number } => {
   const storeApi = useDiagramStoreApi()
   const er = useClassNotation() === "ER"
   const selected = useIsOnlyThisElementSelected(nodeId)
-  const zoom = useStore((state) => (selected ? state.transform[2] : 1))
-  return useDiagramStore((state) => {
-    const node = selected && nodeRects(state.nodes).get(nodeId)
-    if (!node) return TOOLBAR.offset
-    const right = node.x + node.width
-    const labels = [...layoutFor(storeApi, state.nodes, state.edges, er).values()]
-      .flatMap((layout) => layout.labels.boxes ?? [])
-      .filter((label) => label.x0 < right && label.x1 > right - TOOLBAR.width / zoom)
-      .sort((a, b) => b.y1 - a.y1)
-    let offset = TOOLBAR.offset
-    for (const label of labels) {
-      const bottom = node.y - offset / zoom
-      if (label.y0 < bottom && label.y1 > bottom - TOOLBAR.height / zoom) {
-        offset = (node.y - label.y0) * zoom + TOOLBAR.offset
+  const [panY, zoom, canvasHeight] = useStore(
+    useShallow((state) => (selected ? [state.transform[1], state.transform[2], state.height] : [0, 1, 0]))
+  )
+  const [position, offset] = useDiagramStore(
+    useShallow((state): [Position, number] => {
+      const node = selected && nodeRects(state.nodes).get(nodeId)
+      if (!node) return [Position.Top, TOOLBAR.offset]
+      const layouts = [...layoutFor(storeApi, state.nodes, state.edges, er).values()]
+      const { top, bottom } = connectButtonRects(node, zoom, layouts)
+      const right = node.x + node.width
+      const obstacles = [
+        ...layouts.flatMap((layout) => layout.labels.boxes ?? []),
+        ...[top, bottom].map((r) => ({ x0: r.x, y0: r.y, x1: r.x + r.width, y1: r.y + r.height })),
+      ].filter((box) => box.x0 < right && box.x1 > right - TOOLBAR.width / zoom)
+
+      /** Distance at which the toolbar is clear of everything above (or below) the class. */
+      const clearOffset = (below: boolean) => {
+        const spans = obstacles
+          .map(({ y0, y1 }) => (below ? [y0 - node.y - node.height, y1 - node.y - node.height] : [node.y - y1, node.y - y0]))
+          .map(([near, far]) => ({ near: near * zoom, far: far * zoom }))
+          .sort((a, b) => a.near - b.near)
+        let distance = TOOLBAR.offset
+        for (const { near, far } of spans) {
+          if (near < distance + TOOLBAR.height && far > distance) distance = far + TOOLBAR.offset
+        }
+        return distance
       }
-    }
-    return offset
-  })
+      const above = clearOffset(false)
+      const topEdge = node.y * zoom + panY
+      if (!canvasHeight || topEdge - above - TOOLBAR.height >= 0) return [Position.Top, above]
+      const below = clearOffset(true)
+      const bottomEdge = topEdge + node.height * zoom
+      if (bottomEdge + below + TOOLBAR.height <= canvasHeight) return [Position.Bottom, below]
+      return [Position.Top, topEdge - TOOLBAR.height]
+    })
+  )
+  return { position, offset }
 }

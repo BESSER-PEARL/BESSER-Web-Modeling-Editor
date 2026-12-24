@@ -118,6 +118,51 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--besser-primary, #35798c) 22%, transparent);
 }
 
+/* The "+" beside a hovered or selected class (`ConnectButtons`). The area
+   that takes the pointer starts at the class and lies under the port band, so
+   there is no gap to cross; the drawn sign lies over it. Round and with an
+   accent ring, unlike the square resize grips. Sizes are screen pixels. */
+.besser-connect-button.besser-connect-button {
+  position: absolute;
+  background: none;
+  transform: none;
+}
+.besser-connect-button__sign {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(20 * var(--besser-screen-px));
+  height: calc(20 * var(--besser-screen-px));
+  border: calc(1.5 * var(--besser-screen-px)) solid var(--besser-primary, #35798c);
+  border-radius: 50%;
+  background: var(--besser-background, #ffffff);
+  color: var(--besser-primary, #35798c);
+}
+.besser-connect-button__sign svg {
+  width: calc(12 * var(--besser-screen-px));
+  height: calc(12 * var(--besser-screen-px));
+  fill: none;
+  stroke-width: 3;
+  pointer-events: none;
+}
+.besser-connect-button:hover .besser-connect-button__sign,
+.besser-connect-button:active .besser-connect-button__sign {
+  background: var(--besser-primary, #35798c);
+  color: var(--besser-background, #ffffff);
+}
+.react-flow__node.dragging .besser-connect-button,
+.besser-container--connecting .besser-connect-button:not(:active) {
+  opacity: 0;
+}
+/* A line is dropped on what lies under the "+" of another class. */
+.besser-container--connecting .react-flow__handle:not(.connectingfrom) .besser-connect-button,
+.besser-container--connecting .react-flow__handle:not(.connectingfrom) .besser-connect-button__sign {
+  pointer-events: none !important;
+}
+
 /* Subtle outline on hover instead of the heavy 2px ring. */
 .react-flow__node:has(.besser-port-band):hover:not(.selected) {
   opacity: 1;

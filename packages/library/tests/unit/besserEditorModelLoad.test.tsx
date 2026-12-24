@@ -241,13 +241,16 @@ describe("BesserEditor viewport during a model load", () => {
 })
 
 describe("fitViewToModel", () => {
+  const stateNode = { ...classNode("A", 0, 0), type: "State" } as Node
+
   /** A canvas of `w` x `h`: the 100% centred viewport for `bounds`. */
   const onCanvas = (
     bounds: { width: number; height: number },
     w = 1200,
-    h = 800
+    h = 800,
+    node = stateNode
   ) => {
-    const instance = fakeInstance(() => [classNode("A", 0, 0)] as Node[], {
+    const instance = fakeInstance(() => [node], {
       x: (w - bounds.width) / 2,
       y: (h - bounds.height) / 2,
       zoom: 1,
@@ -258,7 +261,7 @@ describe("fitViewToModel", () => {
   }
 
   it("keeps 100% (never zooms in) and centres a diagram that fits, clear of the bottom toolbar", async () => {
-    const instance = fakeInstance(() => [classNode("A", 0, 0)] as Node[])
+    const instance = fakeInstance(() => [stateNode])
     await fitViewToModel(instance)
     // Canvas 800 x 500; padded area 720 x 364 starting at (40, 40).
     expect(instance.setViewport).toHaveBeenLastCalledWith({
@@ -294,6 +297,15 @@ describe("fitViewToModel", () => {
     const [{ x, zoom }] = instance.setViewport.mock.calls.at(-1)!
     expect(zoom).toBeLessThan(LOADED_MODEL_MIN_ZOOM)
     expect(x + 2000 * zoom).toBeLessThanOrEqual(390 - 40 + 0.01)
+  })
+
+  // The bar is 42px wide, 15px from the edge; the right-most class lay under it.
+  it.each([1000, 2000])("keeps classes clear of the controls bar (%i px wide)", async (width) => {
+    const instance = onCanvas({ width, height: 500 }, 994, 700, classNode("A", 0, 0) as Node)
+    await fitViewToModel(instance)
+    const [{ x, zoom }] = instance.setViewport.mock.calls.at(-1)!
+    expect(x).toBeCloseTo(40)
+    expect(x + width * zoom).toBeLessThan(994 - 57)
   })
 
   it("resets an empty diagram to the origin", async () => {

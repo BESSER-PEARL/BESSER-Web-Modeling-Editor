@@ -8,6 +8,7 @@ import {
   OnConnectStartParams,
   OnEdgesDelete,
   IsValidConnection,
+  type XYPosition,
 } from "@xyflow/react"
 import { componentBindingFromInterfaces, componentSocketAt } from "@/utils/componentProfile"
 import { useComponentEdits } from "./useComponentEdits"
@@ -21,11 +22,20 @@ import {
 } from "@/utils"
 import { DiagramEdgeType } from "@/typings"
 import { DiagramNodeTypeRecord } from "@/nodes"
-import { useDiagramStore, useMetadataStore } from "@/store/context"
+import {
+  useDiagramStore,
+  useDiagramStoreApi,
+  useMetadataStore,
+  usePopoverStore,
+} from "@/store/context"
 import { useShallow } from "zustand/shallow"
-import { FLOATING_PORT_DIAGRAMS } from "@/utils/floatingEdges"
+import { FLOATING_PORT_DIAGRAMS, nodeRects } from "@/utils/floatingEdges"
 import { supportsNavigability } from "@/utils/uml-association-navigability"
-import { facingHandleIds } from "@/utils/edgePorts"
+import { distanceToBorder, facingHandleIds, sideTowards, type PortSide } from "@/utils/edgePorts"
+import { connectedClassPosition } from "@/utils/connectButtons"
+import { createNewNodeDataWithNewIds } from "@/utils/copyPasteUtils"
+import { withNumberedPaletteName } from "@/utils/elementNaming"
+import { CANVAS, dropElementConfigs } from "@/constants"
 import { NO_PORT_NODE_TYPES } from "@/utils/nodeShapes"
 import { setConnectStart } from "@/edges/FloatingConnectionLine"
 import {
@@ -109,6 +119,71 @@ export const finalizeNewEdge = (
   return { type: flowType, ...(data ? { data } : {}) }
 }
 
+/**
+ * Adds a class connected to `sourceId`: beside it (a click on a "+"), or where
+ * a line drawn from it was dropped. One undo step. The new class is selected
+ * and its name is ready to type.
+ */
+export const useAddConnectedClass = () => {
+  const diagramStoreApi = useDiagramStoreApi()
+  const setPopOverElementId = usePopoverStore((state) => state.setPopOverElementId)
+
+  return useCallback(
+    (sourceId: string, at: PortSide | XYPosition) => {
+      const { nodes, edges, diagramLocked, setNodesAndEdges, setSelectedElementsId } =
+        diagramStoreApi.getState()
+      const rects = nodeRects(nodes)
+      const from = rects.get(sourceId)
+      const side = typeof at === "string" ? at : from && sideTowards(from, at)
+      const palette = dropElementConfigs.ClassDiagram.find(({ type }) => type === "class")
+      if (!from || !side || !palette || diagramLocked) return
+
+      const { width, height } = palette
+      const others = nodes.flatMap((n) => (n.type === "package" ? [] : (rects.get(n.id) ?? [])))
+      const spot = connectedClassPosition(from, side, { width, height }, others, typeof at === "string" ? undefined : at)
+      const snap = (v: number) => Math.round(v / CANVAS.SNAP_TO_GRID_PX) * CANVAS.SNAP_TO_GRID_PX
+      const added = withNumberedPaletteName(
+        {
+          id: generateUUID(),
+          type: "class",
+          position: { x: snap(spot.x), y: snap(spot.y) },
+          width,
+          height,
+          measured: { width, height },
+          selected: true,
+          data: createNewNodeDataWithNewIds(structuredClone(palette.defaultData ?? {})),
+        },
+        nodes
+      )
+      const type = resolveConnectionType("ClassDiagram", "class", "class")
+      const relation = finalizeNewEdge([...nodes, added], type, sourceId, added.id)
+      if (!relation) return
+      const deselect = <T extends Node | Edge>(element: T): T =>
+        element.selected ? { ...element, selected: false } : element
+      setNodesAndEdges(
+        [...nodes.map(deselect), added],
+        [
+          ...edges.map(deselect),
+          {
+            id: generateUUID(),
+            source: sourceId,
+            target: added.id,
+            ...facingHandleIds(from, { ...added.position, width, height }),
+            type: relation.type,
+            data: relation.data,
+          },
+        ]
+      )
+      setSelectedElementsId([added.id])
+      setPopOverElementId(added.id)
+    },
+    [diagramStoreApi, setPopOverElementId]
+  )
+}
+
+/** A line dropped this close to a class was meant for it. */
+const NEAR_MISS = 20
+
 export const useConnect = () => {
   const connectionStartParams = useRef<OnConnectStartParams | null>(null)
   /** Whether the pointer left the source node during the current drag. */
@@ -128,6 +203,7 @@ export const useConnect = () => {
 
   const diagramType = useMetadataStore(useShallow((state) => state.diagramType))
   const { t } = useTranslation()
+  const addConnectedClass = useAddConnectedClass()
 
   /** Tells the user why the connection they just dropped was refused. */
   const noticeRefusal = useCallback(
@@ -204,7 +280,7 @@ export const useConnect = () => {
   // Dragging from a handle always creates a NEW edge. (It used to grab an
   // existing edge on that handle and move it — reconnecting is done from a
   // selected edge's endpoint instead.)
-  const onConnectStart: OnConnectStart = (_event, params) => {
+  const onConnectStart: OnConnectStart = (event, params) => {
     connectionStartParams.current = params
     leftSourceRef.current = false
     stopTrackingRef.current?.()
@@ -214,6 +290,9 @@ export const useConnect = () => {
     // A self-loop needs the pointer to leave the node and come back, so a
     // click or tiny drag on a port never creates one by accident.
     const fromId = params.nodeId
+    // A "+" lies outside the class: leaving starts past it.
+    const onButton = (event.target as Element | null)?.closest?.(".besser-connect-button")
+    const pad = onButton ? 12 + distanceToBorder(sourceRect, getDropPosition(event)) : 12
     const onMove = (e: PointerEvent) => {
       // Outline a node the edge can't attach to while hovering it.
       const overEl = document
@@ -227,7 +306,6 @@ export const useConnect = () => {
           : null
       )
       const p = screenToFlowPosition({ x: e.clientX, y: e.clientY })
-      const pad = 12
       if (
         p.x < sourceRect.x - pad ||
         p.y < sourceRect.y - pad ||
@@ -383,16 +461,34 @@ export const useConnect = () => {
         const dropPosition = getDropPosition(event)
         // Member rows (state bodies, user-model attributes) stand for their
         // parent node, which the drop point is inside of as well.
-        const intersectingNodes = getIntersectingNodes({
-          x: dropPosition.x - 5,
-          y: dropPosition.y - 5,
-          width: 10,
-          height: 10,
-        }).filter((n) => !NO_PORT_NODE_TYPES.has(n.type ?? ""))
+        const nodesWithin = (reach: number) =>
+          getIntersectingNodes({
+            x: dropPosition.x - reach,
+            y: dropPosition.y - reach,
+            width: 2 * reach,
+            height: 2 * reach,
+          }).filter((n) => !NO_PORT_NODE_TYPES.has(n.type ?? ""))
+        const fromNodeId = connectionState.fromNode?.id
+        let intersectingNodes = nodesWithin(5)
 
+        if (
+          intersectingNodes.length === 0 &&
+          diagramType === "ClassDiagram" &&
+          fromNodeId &&
+          connectionState.fromNode?.type === "class" &&
+          isConnectionAllowed(nodes, edges, fromNodeId, fromNodeId)
+        ) {
+          const { clientX, clientY } = "changedTouches" in event ? event.changedTouches[0] : event
+          const under = document.elementFromPoint(clientX, clientY)
+          // Off the canvas nothing is added, and a "+" has its own click.
+          if (!under?.closest(".react-flow__pane") || under.closest(".besser-connect-button")) return
+          const near = nodesWithin(NEAR_MISS)
+          intersectingNodes = near.filter((n) => n.id !== fromNodeId)
+          // After the click that follows the release, which clears the selection.
+          if (near.length === 0) setTimeout(() => addConnectedClass(fromNodeId, dropPosition))
+        }
         if (intersectingNodes.length === 0) return
 
-        const fromNodeId = connectionState.fromNode?.id
         // A press that never left the source is a click on its port, not a
         // connection to the container (pool, lane, ...) around it.
         if (
@@ -541,6 +637,7 @@ export const useConnect = () => {
       connectionStartParams.current = null
     },
     [
+      addConnectedClass,
       diagramType,
       edges,
       floatingPorts,

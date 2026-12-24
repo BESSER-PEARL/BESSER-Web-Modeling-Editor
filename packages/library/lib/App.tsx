@@ -58,6 +58,13 @@ import { BesserMode } from "./typings"
 import { getConnectionLineType } from "./utils/edgeUtils"
 import { isEdgeAnchoredLinkRel } from "./utils/associationClassLink"
 import { applyBpmnCollapseVisibility } from "./utils/bpmnConstraints"
+import {
+  controlsStrip,
+  fittedViewport,
+  isNarrowViewport,
+  NARROW_CANVAS_WIDTH,
+  subscribeNarrowViewport,
+} from "./utils/fitViewport"
 import { FLOATING_PORT_DIAGRAMS } from "./utils/floatingEdges"
 import { FloatingConnectionLine } from "./edges/FloatingConnectionLine"
 import { PropertiesPanel } from "./components/propertiesPanel/PropertiesPanel"
@@ -91,28 +98,14 @@ function useStableHandler<T extends (...args: any[]) => any>(fn: T): T {
   )
 }
 
-/**
- * Space kept free around a loaded diagram; the bottom one clears the canvas
- * toolbar and the host's prompt pill that float over the canvas.
- */
-const LOADED_MODEL_PADDING = { top: 40, right: 40, bottom: 96, left: 40 }
 /** Lowest zoom a loaded diagram is shrunk to so that it fits. */
 export const LOADED_MODEL_MIN_ZOOM = 0.3
 /** Phone-width canvases go lower, or a typical diagram cannot fit at all. */
 export const NARROW_CANVAS_MIN_ZOOM = 0.15
-const NARROW_CANVAS_WIDTH = 480
-const NARROW_VIEWPORT_QUERY = `(max-width: ${NARROW_CANVAS_WIDTH - 1}px)`
 
 export const loadedModelMinZoom = (canvasWidth: number) =>
   canvasWidth < NARROW_CANVAS_WIDTH ? NARROW_CANVAS_MIN_ZOOM : LOADED_MODEL_MIN_ZOOM
 
-const subscribeNarrowViewport = (onChange: () => void) => {
-  const query = window.matchMedia?.(NARROW_VIEWPORT_QUERY)
-  query?.addEventListener("change", onChange)
-  return () => query?.removeEventListener("change", onChange)
-}
-const isNarrowViewport = () =>
-  window.matchMedia?.(NARROW_VIEWPORT_QUERY).matches ?? false
 /** Upper bound (~2 s) on waiting for React Flow to render a loaded model. */
 const MAX_RENDER_WAIT_FRAMES = 120
 
@@ -155,9 +148,8 @@ export function whenModelRendered(
 
 /**
  * Viewport for a freshly loaded diagram: the whole diagram fits inside the
- * padded canvas (clear of the bottom toolbar), never zoomed in past 100%
- * and never below `loadedModelMinZoom`; one still too large at that zoom
- * is pinned to its top-left corner instead of being cut off on every side.
+ * padded canvas (`fittedViewport`; classes also stay clear of the controls
+ * bar), never zoomed in past 100% and never below `loadedModelMinZoom`.
  * An empty diagram resets to the origin.
  */
 export async function fitViewToModel(instance: ReactFlowInstance) {
@@ -172,27 +164,13 @@ export async function fitViewToModel(instance: ReactFlowInstance) {
   const centred = instance.getViewport()
   const width = 2 * (centred.x + bounds.x) + bounds.width
   const height = 2 * (centred.y + bounds.y) + bounds.height
-  const pad = LOADED_MODEL_PADDING
-  const availW = Math.max(1, width - pad.left - pad.right)
-  const availH = Math.max(1, height - pad.top - pad.bottom)
-  const zoom = Math.min(
-    1,
-    Math.max(
-      loadedModelMinZoom(width),
-      Math.min(availW / bounds.width, availH / bounds.height)
-    )
+  await instance.setViewport(
+    fittedViewport(bounds, width, height, {
+      minZoom: loadedModelMinZoom(width),
+      maxZoom: 1,
+      right: nodes.some((node) => node.type === "class") ? controlsStrip() : undefined,
+    })
   )
-  const fitsX = bounds.width * zoom <= availW
-  const fitsY = bounds.height * zoom <= availH
-  await instance.setViewport({
-    x: fitsX
-      ? pad.left + (availW - bounds.width * zoom) / 2 - bounds.x * zoom
-      : pad.left - bounds.x * zoom,
-    y: fitsY
-      ? pad.top + (availH - bounds.height * zoom) / 2 - bounds.y * zoom
-      : pad.top - bounds.y * zoom,
-    zoom,
-  })
 }
 
 /**
@@ -277,7 +255,8 @@ function useRevealEditedNode(enabled: boolean) {
             width: (node.measured.width ?? node.width ?? 0) * zoom,
             height: (node.measured.height ?? node.height ?? 0) * zoom,
           },
-          canvas.width,
+          // A class, such as one just added, not under the controls bar either.
+          canvas.width - (node.type === "class" ? controlsStrip() : 0),
           canvas.height
         )
         if (dx || dy) {

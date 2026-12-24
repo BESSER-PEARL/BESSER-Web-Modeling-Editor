@@ -1175,6 +1175,7 @@
     "palette": "Paleta d'elements"
   },
   "connection": {
+    "add": "Feu clic per afegir una classe connectada o arrossegueu per connectar",
     "refused": {
       "enumeration": "Les enumeracions no es poden connectar; feu-les servir com a tipus d'atribut.",
       "objectNoAssociation": "Les classes d'aquests objectes no tenen cap associació al diagrama de classes.",

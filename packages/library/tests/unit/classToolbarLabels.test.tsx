@@ -116,9 +116,9 @@ describe("the toolbar of the class dropped last", () => {
     expect(covered(nodes, edge, toolbarCorner(nodes, [edge], "Lower", zoom), zoom)).toEqual([])
   })
 
-  it("stays in its usual place when no number is there", () => {
+  it("stays in its usual place, just above the +, when no number is there", () => {
     const nodes = [classAt("Left", 0, 100), classAt("Right", 400, 100)]
-    const usual = { x: 400 + WIDTH, y: 90 }
+    const usual = { x: 400 + WIDTH, y: 58 }
     expect(toolbarCorner(nodes, [], "Right", 1)).toEqual(usual)
     expect(toolbarCorner(nodes, [drawn(nodes, "Left", "Right")], "Right", 1)).toEqual(usual)
   })

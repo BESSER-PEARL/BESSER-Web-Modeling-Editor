@@ -1175,6 +1175,7 @@
     "palette": "Paleta de elementos"
   },
   "connection": {
+    "add": "Haga clic para añadir una clase conectada o arrastre para conectar",
     "refused": {
       "enumeration": "Las enumeraciones no se pueden conectar; úselas como tipos de atributo.",
       "objectNoAssociation": "Las clases de estos objetos no tienen ninguna asociación en el diagrama de clases.",
