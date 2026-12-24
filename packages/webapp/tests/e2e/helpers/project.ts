@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type JSHandle, type Locator, type Page } from '@playwright/test';
 
 /**
  * Shared Playwright helpers for the project hub.
@@ -87,4 +87,16 @@ export async function navigateToSettings(page: Page): Promise<void> {
   await expect(sidebar).toBeVisible({ timeout: 10_000 });
   await sidebar.getByRole('button', { name: /settings/i }).click();
   await expect(page.getByRole('heading', { name: /project settings/i })).toBeVisible({ timeout: 10_000 });
+}
+
+/**
+ * The open page editor (GrapesJS), read from an element of its canvas once one is drawn: `window.editor`
+ * is there in a dev build only.
+ */
+export function pageEditor(page: Page): Promise<JSHandle<any>> {
+  return page.waitForFunction(() => {
+    const canvas = document.querySelector<HTMLIFrameElement>('iframe.gjs-frame')?.contentDocument;
+    const drawn: any = Array.from(canvas?.querySelectorAll('*') ?? []).find((element: any) => element.__gjsv?.em?.Editor);
+    return drawn?.__gjsv.em.Editor;
+  });
 }

@@ -383,6 +383,23 @@ describe("ClassEditPanel — def-line signature sync", () => {
   })
 })
 
+describe("ClassEditPanel — signature set in code", () => {
+  it.each(["code", "bal"] as const)("looks locked for a %s method, and only there", (implementationType) => {
+    const method = { visibility: "public" as const, attributeType: "str", returnType: "str", parameters: [] }
+    renderPanel([
+      classNode({
+        methods: [
+          { ...method, id: "m1", name: "total", implementationType, code: "def total(self) -> str:" },
+          { ...method, id: "m2", name: "plain" },
+        ],
+      }),
+    ])
+    const field = (name: string) => screen.getByDisplayValue(name).closest(".bp-field")
+    expect(field("total")).toHaveClass("is-disabled")
+    expect(field("plain")).not.toHaveClass("is-disabled")
+  })
+})
+
 describe("ClassEditPanel — flag locks (optional ↔ id)", () => {
   it("disables 'optional' when the attribute is an identifier", () => {
     renderPanel([
