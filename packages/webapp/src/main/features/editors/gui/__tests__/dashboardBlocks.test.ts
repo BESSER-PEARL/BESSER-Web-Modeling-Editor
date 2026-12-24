@@ -35,3 +35,17 @@ describe('the dashboard blocks', () => {
     expect(ofType(drop('kpi-row'), 'metric-card')).toHaveLength(1);
   });
 });
+
+describe('a metric card', () => {
+  // A trip through B-UML stores a field of a related record as a path, which the app reads before the field
+  it('forgets the stored path to a field once another field is chosen', () => {
+    setShop();
+    editor = headlessEditor();
+    const [card] = editor.getWrapper()!.append({ type: 'metric-card', attributes: { 'data-source': 'PurchaseOrder', 'data-field-path': 'customer.name' } });
+    card.set('metric-title' as never, 'Orders');
+    expect(card.getAttributes()['data-field-path']).toBe('customer.name');
+    card.set('data-field' as never, 'PurchaseOrder.total_price');
+    expect(card.getAttributes()).toMatchObject({ 'data-field': 'PurchaseOrder.total_price' });
+    expect(card.getAttributes()).not.toHaveProperty('data-field-path');
+  });
+});

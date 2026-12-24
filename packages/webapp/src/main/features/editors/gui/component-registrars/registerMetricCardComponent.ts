@@ -100,6 +100,8 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
             this.on(`change:${trait.name}`, () => {
               const attrs = { ...(this.get('attributes') || {}) };
               attrs[trait.name] = this.get(trait.name);
+              // The path of a project that went through B-UML names the former field, and the app reads it first
+              if (trait.name === 'data-field') delete attrs['data-field-path'];
               this.set('attributes', attrs);
               if (trait.name === 'data-endpoint') markEndpointTrait(this, attrs[trait.name]);
               // Re-render metric card for any trait change
