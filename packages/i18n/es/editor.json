@@ -1172,10 +1172,14 @@
   },
   "sidebar": {
     "resize": "Cambiar el tamaño de la paleta",
-    "palette": "Paleta de elementos"
+    "palette": "Paleta de elementos",
+    "start": "Elija una forma a la izquierda para empezar"
   },
   "connection": {
     "add": "Haga clic para añadir una clase conectada o arrastre para conectar",
+    "link": "Conectar",
+    "linkTarget": "Toque la clase que quiere conectar con {{name}}",
+    "cancel": "Cancelar",
     "refused": {
       "enumeration": "Las enumeraciones no se pueden conectar; úselas como tipos de atributo.",
       "objectNoAssociation": "Las clases de estos objetos no tienen ninguna asociación en el diagrama de clases.",
@@ -1190,6 +1194,14 @@
       "generic": "Estos elementos no se pueden conectar.",
       "edgeTypeMismatch": "Esta conexión no puede unir estos elementos. Dibuje una nueva entre ellos."
     }
+  },
+  "relation": {
+    "any": "Por cada {{from}}: 0 o más {{to}}",
+    "exactly": "Por cada {{from}}: exactamente {{min}} {{to}}",
+    "optional": "Por cada {{from}}: 0 o 1 {{to}}",
+    "atLeast": "Por cada {{from}}: {{min}} o más {{to}}",
+    "between": "Por cada {{from}}: de {{min}} a {{max}} {{to}}",
+    "turnRound": "Al revés"
   },
   "personalizationEditor": {
     "defaultLabel": "Personalización",

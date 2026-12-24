@@ -29,6 +29,7 @@ import {
   getPathEndInfo,
 } from "@/components/svgs/edges/InlineMarker"
 import { getAssociationMarkers } from "@/utils/uml-association-navigability"
+import { hasRelationWords } from "@/utils/relationWords"
 import { endMarkerLength } from "@/utils/edgeUtils"
 import { useSettingsStore } from "@/store/settingsStore"
 import {
@@ -582,6 +583,7 @@ export const ClassDiagramEdge = ({
           onAttachAssociationClass={
             canAttachAssociationClass ? addAssociationClass : undefined
           }
+          showWords={hasRelationWords(type)}
         />
 
         {/* Edge-anchored ClassLinkRel overlay: dashed tether from the

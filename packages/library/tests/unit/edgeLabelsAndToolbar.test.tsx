@@ -146,4 +146,23 @@ describe("edge toolbar placement", () => {
     const p = edgeUtils.placeEdgeToolbar({ x: 150, y: 100 }, W, H, [{ x: 0, y: 100 }, { x: 300, y: 100 }], [])
     expect(p).toEqual({ x: 166, y: 116 })
   })
+
+  // The words of a relation are wider than the gap between two classes.
+  it("puts a toolbar too wide for the gap between two nodes below them", () => {
+    const [left, right] = [{ x: 0, y: 50, width: 100, height: 100 }, { x: 200, y: 50, width: 100, height: 100 }]
+    const line = [{ x: 100, y: 100 }, { x: 200, y: 100 }]
+    const p = edgeUtils.placeEdgeToolbar({ x: 150, y: 100 }, 250, 80, line, [left, right])
+    expect(p.x).toBe(25)
+    expect(p.y).toBeGreaterThanOrEqual(150)
+    expect(p.y).toBeLessThan(170)
+  })
+
+  it("stays in the visible part of the canvas, unless the line has left it", () => {
+    const line = [{ x: 0, y: 100 }, { x: 300, y: 100 }]
+    const view = { x: 0, y: 0, width: 200, height: 400 }
+    const p = edgeUtils.placeEdgeToolbar({ x: 150, y: 100 }, 120, H, line, [], view)
+    expect(p.x).toBeGreaterThanOrEqual(0)
+    expect(p.x + 120).toBeLessThanOrEqual(200)
+    expect(edgeUtils.placeEdgeToolbar({ x: 250, y: 100 }, 120, H, line, [], view)).toEqual({ x: 266, y: 116 })
+  })
 })

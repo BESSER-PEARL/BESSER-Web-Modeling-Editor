@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest"
 import { fireEvent, render } from "@testing-library/react"
 import type { ReactNode } from "react"
+import { ReactFlowProvider } from "@xyflow/react"
 
 /**
  * Upstream Apollon #708 (a press on a node-toolbar button must not pan the
@@ -41,6 +42,9 @@ vi.mock("@/hooks/useDiagramModifiable", () => ({
 vi.mock("@/components/toolbars/LockToggleButton", () => ({
   LockToggleButton: () => null,
 }))
+vi.mock("@/components/toolbars/LinkByTap", () => ({
+  LinkButton: () => null,
+}))
 vi.mock("@/hooks/useIsOnlyThisElementSelected", () => ({
   useIsOnlyThisElementSelected: () => true,
 }))
@@ -49,7 +53,7 @@ vi.mock("@/hooks/useHandleDelete", () => ({
 }))
 vi.mock("@/store", () => ({
   usePopoverStore: (selector: (s: unknown) => unknown) =>
-    selector({ setPopOverElementId }),
+    selector({ setPopOverElementId, linkFromId: null }),
 }))
 vi.mock("@/components/toolbars/AddAssociatedObjectButton", () => ({
   AddAssociatedObjectButton: () => (
@@ -63,7 +67,9 @@ const renderToolbar = () => {
   const paneDown = vi.fn()
   const utils = render(
     <div onPointerDown={paneDown} onMouseDown={paneDown}>
-      <NodeToolbar elementId="n1" />
+      <ReactFlowProvider>
+        <NodeToolbar elementId="n1" />
+      </ReactFlowProvider>
     </div>
   )
   return { paneDown, ...utils }

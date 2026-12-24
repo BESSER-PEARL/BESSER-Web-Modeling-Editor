@@ -61,7 +61,9 @@ import { applyBpmnCollapseVisibility } from "./utils/bpmnConstraints"
 import { CLASS_PADDING_RIGHT, CONTROLS_WIDTH, fittedViewport } from "./utils/fitViewport"
 import { FLOATING_PORT_DIAGRAMS } from "./utils/floatingEdges"
 import { FloatingConnectionLine } from "./edges/FloatingConnectionLine"
+import { EmptyCanvasHint } from "./components/EmptyCanvasHint"
 import { PropertiesPanel } from "./components/propertiesPanel/PropertiesPanel"
+import { LinkNotice, useLinkTo } from "./components/toolbars/LinkByTap"
 import { useIsFinger } from "./store/pointerStore"
 import { useUsePropertiesPanel } from "./store/settingsStore"
 // Side-effect import: seed BESSER inspector overrides into the shared
@@ -363,8 +365,10 @@ function App({ onReactFlowInit }: AppProps) {
   )
 
   const flowStore = useStoreApi()
+  const linkTo = useLinkTo(onConnect)
   const onNodeClick = useStableHandler(
     (event: React.MouseEvent, node: Node) => {
+      linkTo(node)
       // A plain click inside a multi-selection keeps only the clicked node
       // (React Flow leaves the whole selection); Shift / Ctrl / Meta toggle.
       if (event.shiftKey || event.ctrlKey || event.metaKey) return
@@ -469,6 +473,8 @@ function App({ onReactFlowInit }: AppProps) {
         {/* The minimap is toggled from (and mounted by) the controls bar. */}
         <CustomControls />
         <AlignmentGuides />
+        {isDiagramModifiable && <LinkNotice />}
+        {isDiagramModifiable && nodes.length === 0 && <EmptyCanvasHint />}
         <AssessmentSelectionDebug />
       </ReactFlow>
       {/* Drop the `mode === Modelling` gate so the

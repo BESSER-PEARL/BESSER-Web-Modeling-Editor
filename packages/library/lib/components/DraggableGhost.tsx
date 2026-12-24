@@ -139,6 +139,8 @@ type InsertRect = { x: number; y: number; width: number; height: number }
 
 const INSERT_GRID_PX = 10
 const INSERT_STEP_PX = 20
+/** Free space above and below a new element: its toolbar stands above it, and that of the element below it too. */
+const INSERT_TOOLBAR_PX = 60
 
 const rectsOverlap = (a: InsertRect, b: InsertRect) =>
   a.x < b.x + b.width &&
@@ -150,7 +152,8 @@ const rectsOverlap = (a: InsertRect, b: InsertRect) =>
  * Top-left for a palette click/keyboard insert (develop parity,
  * `create-pane.tsx` getInsertPosition): the centre of the visible canvas,
  * cascaded down-right in 20 px steps until the spot (plus one step of
- * margin) is clear of root elements, so repeated inserts don't stack.
+ * margin, and room for a toolbar above and below) is clear of root elements, so
+ * repeated inserts don't stack.
  * When the cascade leaves the view, the free grid spot nearest the centre
  * is used; only a view with no free spot falls back to the centre.
  * `view` and the result are flow coordinates. Exported for tests.
@@ -175,9 +178,9 @@ export const getClickInsertPosition = (
   const isFree = (x: number, y: number) => {
     const spot = {
       x: x - INSERT_STEP_PX,
-      y: y - INSERT_STEP_PX,
+      y: y - INSERT_TOOLBAR_PX,
       width: size.width + 2 * INSERT_STEP_PX,
-      height: size.height + 2 * INSERT_STEP_PX,
+      height: size.height + 2 * INSERT_TOOLBAR_PX,
     }
     return !siblings.some((sib) => rectsOverlap(spot, sib))
   }

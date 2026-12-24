@@ -12,6 +12,9 @@ export type PopoverStore = {
   /** A Component edit waiting for the user's confirmation (role change, broken binding). */
   componentEditRequest: ComponentEditRequest | null
   setComponentEditRequest: (request: ComponentEditRequest | null) => void
+  /** The class that a finger is linking: the class tapped next is the other end. */
+  linkFromId: string | null
+  setLinkFromId: (id: string | null) => void
   reset: () => void
 }
 
@@ -20,12 +23,14 @@ type InitialPopoverState = {
   popoverRequest: number
   popupEnabled: boolean
   componentEditRequest: ComponentEditRequest | null
+  linkFromId: string | null
 }
 const initialPopoverState: InitialPopoverState = {
   popoverElementId: null,
   popoverRequest: 0,
   popupEnabled: true,
   componentEditRequest: null,
+  linkFromId: null,
 }
 
 export const createPopoverStore = (): UseBoundStore<StoreApi<PopoverStore>> =>
@@ -52,6 +57,10 @@ export const createPopoverStore = (): UseBoundStore<StoreApi<PopoverStore>> =>
 
         setComponentEditRequest: (componentEditRequest) => {
           set({ componentEditRequest }, undefined, "setComponentEditRequest")
+        },
+
+        setLinkFromId: (linkFromId) => {
+          set({ linkFromId }, undefined, "setLinkFromId")
         },
 
         reset: () => {

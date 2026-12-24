@@ -289,6 +289,15 @@ describe("palette drag and click insert", () => {
     // Nearest free spot to the centre, not just any free spot.
     expect(Math.hypot(spot.x - 320, spot.y - 250)).toBeLessThan(250)
   })
+
+  it("leaves room for a toolbar between two elements, on a phone too", () => {
+    const phone = { x: 0, y: 0, width: 298, height: 700 }
+    const first = classNode("first", 70, 300)
+    const second = getClickInsertPosition(phone, { width: 160, height: 100 }, [first])
+    expect(Math.abs(second.y - 300)).toBeGreaterThanOrEqual(100 + 60)
+    const third = getClickInsertPosition(phone, { width: 160, height: 100 }, [first, classNode("second", second.x, second.y)])
+    for (const y of [300, second.y]) expect(Math.abs(third.y - y)).toBeGreaterThanOrEqual(100 + 60)
+  })
 })
 
 describe("palette sticky-note previews follow the theme", () => {

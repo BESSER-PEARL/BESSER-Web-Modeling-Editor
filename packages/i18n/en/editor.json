@@ -1172,10 +1172,14 @@
   },
   "sidebar": {
     "resize": "Resize palette",
-    "palette": "Element palette"
+    "palette": "Element palette",
+    "start": "Choose a shape on the left to start"
   },
   "connection": {
     "add": "Click to add a connected class, or drag to connect",
+    "link": "Link",
+    "linkTarget": "Tap the class to link with {{name}}",
+    "cancel": "Cancel",
     "refused": {
       "enumeration": "Enumerations can't be connected; use them as attribute types instead.",
       "objectNoAssociation": "These objects' classes have no association in the class diagram.",
@@ -1190,6 +1194,14 @@
       "generic": "These elements can't be connected.",
       "edgeTypeMismatch": "This connection can't join these elements. Draw a new one between them instead."
     }
+  },
+  "relation": {
+    "any": "Each {{from}} has any number of {{to}}",
+    "exactly": "Each {{from}} has exactly {{min}} {{to}}",
+    "optional": "Each {{from}} has 0 or 1 {{to}}",
+    "atLeast": "Each {{from}} has {{min}} or more {{to}}",
+    "between": "Each {{from}} has {{min}} to {{max}} {{to}}",
+    "turnRound": "Other way round"
   },
   "personalizationEditor": {
     "defaultLabel": "Personalization",

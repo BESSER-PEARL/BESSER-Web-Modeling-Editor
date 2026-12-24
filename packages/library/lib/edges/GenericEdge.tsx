@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect, useMemo } from "react"
-import { useReactFlow, type Node } from "@xyflow/react"
+import { useReactFlow, useStore, type Node, type ReactFlowState } from "@xyflow/react"
+import { shallow } from "zustand/shallow"
 import { ExtendedEdgeProps } from "./EdgeProps"
 import { CustomEdgeToolbar } from "@/components"
 import { IPoint } from "./Connection"
@@ -13,8 +14,19 @@ import { useDiagramStore, usePopoverStore } from "@/store/context"
 import { useIsOnlyThisElementSelected } from "@/hooks/useIsOnlyThisElementSelected"
 import { useFloatingEdgeLayout } from "@/hooks/useFloatingEdges"
 import { nodeRects } from "@/utils/floatingEdges"
+import { CONTROLS_WIDTH } from "@/utils/fitViewport"
 
 const NO_NODES: Node[] = []
+
+/** The part of the canvas that can be seen beside its controls, in its own coordinates. */
+const visibleCanvas = ({ transform: [x, y, zoom], width, height }: ReactFlowState) => ({
+  x: -x / zoom,
+  y: -y / zoom,
+  width: Math.max(0, width - CONTROLS_WIDTH) / zoom,
+  height: height / zoom,
+  zoom,
+})
+const NOT_READ = { x: 0, y: 0, width: 0, height: 0, zoom: 1 }
 
 export interface BaseEdgeProps extends ExtendedEdgeProps {
   diagramType?: "class" | "usecase" | "activity" | "component" | "deployment"
@@ -204,6 +216,7 @@ export const CommonEdgeElements = ({
   setPopOverElementId,
   type,
   onAttachAssociationClass,
+  showWords,
 }: {
   id: string
   pathMiddlePosition: IPoint
@@ -218,6 +231,8 @@ export const CommonEdgeElements = ({
   type: string
   /** Association-class authoring action (ClassDiagramEdge only). */
   onAttachAssociationClass?: () => void
+  /** Says in words what the relation means (ClassDiagramEdge only). */
+  showWords?: boolean
 }) => {
   const nodeScore = assessments[id]?.score
   // No pencil while the inspector already shows this edge.
@@ -227,10 +242,22 @@ export const CommonEdgeElements = ({
   const selected = useIsOnlyThisElementSelected(id)
   const layout = useFloatingEdgeLayout(id, selected)
   const nodes = useDiagramStore((state) => (selected ? state.nodes : NO_NODES))
-  const surroundings = useMemo(
-    () => (selected ? { points: layout?.points ?? [], rects: [...nodeRects(nodes).values()] } : undefined),
-    [selected, layout, nodes]
-  )
+  const { x, y, width, height, zoom } = useStore((state) => (selected ? visibleCanvas(state) : NOT_READ), shallow)
+  const surroundings = useMemo(() => {
+    if (!selected) return undefined
+    const labels = (layout?.labels.boxes ?? []).map(({ x0, y0, x1, y1 }) => ({
+      x: x0,
+      y: y0,
+      width: x1 - x0,
+      height: y1 - y0,
+    }))
+    return {
+      points: layout?.points ?? [],
+      rects: [...nodeRects(nodes).values(), ...labels],
+      view: { x, y, width, height },
+      zoom,
+    }
+  }, [selected, layout, nodes, x, y, width, height, zoom])
 
   return (
     <>
@@ -242,6 +269,7 @@ export const CommonEdgeElements = ({
         onEditClick={() => setPopOverElementId(id)}
         onDeleteClick={handleDelete}
         onAttachAssociationClass={onAttachAssociationClass}
+        showWords={showWords}
         surroundings={surroundings}
       />
 
