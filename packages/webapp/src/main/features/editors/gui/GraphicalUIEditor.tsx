@@ -641,6 +641,7 @@ function setupEditorFeatures(
 
   setupSidebarButtonHoverLabels(editor);
   setupAutoOpenTraitsPanel(editor);
+  keepToolbarInReach(editor);
 
   // Additional features
   setupDataBindingTraits(editor);
@@ -649,6 +650,21 @@ function setupEditorFeatures(
 
   // Return cleanup function
   return cleanupStorage;
+}
+
+/**
+ * On a phone, the toolbar of a part that nearly fills the canvas goes to the top of the canvas, where GrapesJS puts it
+ * for a taller part. Below such a part it would lie under the assistant's button or off the screen.
+ */
+function keepToolbarInReach(editor: Editor) {
+  const assistantButton = 64; // its height and its distance from the bottom
+  editor.on('canvas:tools:update', ({ type, top, height }: { type: string; top: number; height: number }) => {
+    if (type !== 'global' || window.innerWidth >= 768) return;
+    const toolbar = editor.Canvas.getToolbarEl()!;
+    const barHeight = toolbar.offsetHeight;
+    const room = editor.Canvas.getElement().clientHeight - assistantButton;
+    if (top < barHeight && top + height + barHeight > room) toolbar.style.top = `${Math.min(-top, height)}px`;
+  });
 }
 
 /**

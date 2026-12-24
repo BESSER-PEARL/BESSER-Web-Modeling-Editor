@@ -178,6 +178,22 @@
   #gjs .gjs-field-units {
     position: static;
   }
+  /* Once a property is set, the × that clears it goes below a name that needs the whole line. */
+  #gjs .gjs-sm-label {
+    flex-wrap: wrap;
+  }
+  /* The row of a shadow or a background has room for the × that removes it. */
+  #gjs :is(.gjs-sm-layers, .gjs-sm-layer) {
+    padding: 2px 0;
+  }
+  #gjs .gjs-sm-layer :is(#gjs-sm-label, .gjs-sm-layer-preview) {
+    margin: 0;
+  }
+  #gjs .gjs-sm-layer #gjs-sm-close-layer {
+    min-width: 24px;
+    height: 28px;
+    padding: 7px 5px;
+  }
   #gjs :is(.gjs-clm-header, .gjs-clm-tag) {
     flex-wrap: wrap;
   }

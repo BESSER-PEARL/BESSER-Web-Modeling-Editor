@@ -1,9 +1,9 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { pageEditor } from './helpers/project';
+import { createBlankProject, openFreshApp, pageEditor } from './helpers/project';
 
 /**
  * The side panel of the page editor on a phone (390px), laid out by a real browser: its tabs, what is in them, and the
- * "Saved" note in the row of diagram tabs above it. The toolbar of a selected part is covered by chart-series.spec.ts. No backend is needed.
+ * "Saved" note in the row of diagram tabs above it, and the toolbar of the last part of a page. No backend is needed.
  */
 
 const LANGUAGES = ['en', 'de', 'fr', 'es', 'lb', 'ca'];
@@ -13,6 +13,7 @@ interface OpenOptions {
   height?: number;
   language?: string;
   theme?: string;
+  type?: string;
 }
 
 /** Select the example's table, or a new part of another type. */
@@ -25,20 +26,22 @@ async function select(page: Page, type: string) {
   await page.waitForTimeout(1_000);
 }
 
-/** Open the page editor with a chart selected. */
-async function openEditor(page: Page, { width = 390, height = 844, language = 'en', theme = 'light' }: OpenOptions = {}) {
+/** Open the page editor with a chart, or a part of another type, selected. */
+async function openEditor(page: Page, { width = 390, height = 844, language = 'en', theme = 'light', type = 'bar-chart' }: OpenOptions = {}) {
   await page.setViewportSize({ width, height });
   await page.addInitScript(
     ([lang, colours]) => {
       localStorage.setItem('besser_language', lang);
       localStorage.setItem('besser_userThemePreference', colours);
+      // Without the cookie banner, which covers the lower part of a small screen.
+      localStorage.setItem('besser_analytics_consent', JSON.stringify({ status: 'declined', version: '1.3', timestamp: new Date().toISOString() }));
     },
     [language, theme],
   );
   await page.goto('/?template=library-full-stack');
   await expect(page.frameLocator('iframe.gjs-frame').getByRole('heading', { name: 'Library', exact: true }))
     .toBeVisible({ timeout: 60_000 });
-  await select(page, 'bar-chart');
+  await select(page, type);
 }
 
 const panelOf = (page: Page) => page.locator('.gjs-pn-views-container');
@@ -47,28 +50,34 @@ const panelOf = (page: Page) => page.locator('.gjs-pn-views-container');
 const tooWide = (element: Locator) => element.evaluate((el) => el.scrollWidth - el.clientWidth);
 
 /**
- * The words of the panel that break at any letter, so without a hyphen: they stick out of their box once such breaks
- * are switched off. Names the user typed may break anywhere.
+ * The words of the panel that break at any letter, so without a hyphen: once such breaks are switched off, they stick out
+ * of their box or need fewer lines. Names (of parts, classes, pages) may break anywhere, and a shadow's value is cut off.
  */
 const brokenWords = (panel: Locator) => panel.evaluate((root) => {
-  const style = document.head.appendChild(document.createElement('style'));
-  style.textContent = '#gjs .gjs-pn-views-container * { overflow-wrap: normal !important; }';
-  const skipped = 'select, button, .drag-handle, .series-row-name, .column-row-name, .gjs-page-item, .gjs-layer-name, .gjs-clm-tag, #gjs-clm-sel';
-  const broken: string[] = [];
+  const skipped = 'select, button, .drag-handle, .series-row-name, .column-row-name, .gjs-page-item, .gjs-layer-name, .gjs-clm-tag, .gjs-clm-sels, #gjs-sm-label';
+  const words: Range[] = [];
   const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const text = texts.currentNode as Text;
-    let box = text.parentElement!;
-    if (box.closest(skipped)) continue;
-    while (getComputedStyle(box).display.startsWith('inline')) box = box.parentElement!;
-    const end = Math.min(root.getBoundingClientRect().right, box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight));
+    if (text.parentElement!.closest(skipped)) continue;
     for (const word of text.data.matchAll(/\S+/g)) {
       const range = document.createRange();
       range.setStart(text, word.index);
       range.setEnd(text, word.index + word[0].length);
-      if (Array.from(range.getClientRects()).some((line) => line.right > end + 0.5)) broken.push(word[0]);
+      words.push(range);
     }
   }
+  const linesOf = (word: Range) => new Set(Array.from(word.getClientRects(), (line) => line.top)).size;
+  const sticksOut = (word: Range) => {
+    let box = word.startContainer.parentElement!;
+    while (getComputedStyle(box).display.startsWith('inline')) box = box.parentElement!;
+    const end = Math.min(root.getBoundingClientRect().right, box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight));
+    return Array.from(word.getClientRects()).some((line) => line.right > end + 0.5);
+  };
+  const lines = words.map(linesOf);
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = '#gjs .gjs-pn-views-container * { overflow-wrap: normal !important; }';
+  const broken = words.filter((word, index) => linesOf(word) < lines[index] || sticksOut(word)).map(String);
   style.remove();
   return broken;
 });
@@ -128,9 +137,29 @@ for (const language of LANGUAGES) {
       if (type === 'map') await panelOf(page).locator('.add-btn').evaluate((add: HTMLElement) => add.click());
       expect(await brokenWords(panelOf(page)), type).toEqual([]);
     }
+    await select(page, 'table');
+    await panelOf(page).locator('.column-row .chevron-indicator').first().click();
+    await panelOf(page).locator('[data-columntype-idx]').first().selectOption('expression');
+    await expect(panelOf(page).locator('[data-expression-idx]').first()).toBeVisible();
+    expect(await brokenWords(panelOf(page)), 'the column type Expression').toEqual([]);
+
+    // Once a style is set, there is an × to its label.
+    await select(page, 'text');
+    await (await pageEditor(page)).evaluate((editor) => {
+      const names = editor.StyleManager.getSectors().map((sector: any) => sector.getProperties().map((property: any) => property.getName())).flat();
+      editor.StyleManager.addStyleTargets({
+        ...Object.fromEntries(names.map((name: string) => [name, '1px'])),
+        background: 'red', 'box-shadow': '0 0 5px 0 black', 'text-shadow': '0 0 5px black', transition: 'width 1s', transform: 'rotate(1deg)',
+      });
+    });
     const tabs = await page.locator('.gjs-pn-views .gjs-pn-btn').all();
     for (const [index, tab] of tabs.entries()) {
       await tab.click();
+      const closed = panelOf(page).locator('.gjs-sm-sector:not(.gjs-sm-open) .gjs-sm-sector-title');
+      if (index === 0) {
+        while (await closed.count()) await closed.first().click();
+        await expect.poll(() => panelOf(page).locator('.gjs-sm-clear:visible').count()).toBeGreaterThan(20);
+      }
       expect(await brokenWords(panelOf(page)), `tab ${index + 1} of a text`).toEqual([]);
     }
     await (await pageEditor(page)).evaluate((editor) => { editor.select(null); });
@@ -140,6 +169,89 @@ for (const language of LANGUAGES) {
     }
   });
 }
+
+/**
+ * The middle of an element on the screen, or nothing if something lies over it or it is off the screen. A locator's own
+ * tap would first scroll the editor's canvas until the element shows, which a finger cannot do.
+ */
+const freeSpot = (element: Locator) => element.evaluate((el) => {
+  const box = el.getBoundingClientRect();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  return el.contains(document.elementFromPoint(x, y)) ? { x, y } : undefined;
+});
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true });
+
+  for (const height of [600, 664, 667, 720, 844]) {
+    test(`the last part of a page can be moved, copied and deleted at 390x${height}px`, async ({ page }) => {
+      await openEditor(page, { height, type: 'agent-component' });
+      const editor = await pageEditor(page);
+      const canvas = page.frameLocator('iframe.gjs-frame');
+      const scroll = (toEnd: number) => canvas.locator('html').evaluate((html, distance) => { html.scrollTop = html.scrollHeight - html.clientHeight - distance; }, toEnd);
+      for (const [name, type] of [['Book', 'agent-component'], ['Author', 'table']]) {
+        await editor.evaluate((gui, wanted) => { gui.Pages.select(gui.Pages.getAll().find((other: any) => other.getName() === wanted)); }, name);
+        await expect(canvas.getByRole('heading', { name, exact: true })).toBeVisible();
+        const parts = canvas.locator(`[data-gjs-type="${type}"]`);
+        const count = await parts.count();
+        await scroll(0);
+        await parts.last().tap({ position: { x: 60, y: 150 } });
+        expect(await editor.evaluate((gui) => gui.getSelected()?.get('type'))).toBe(type);
+
+        const buttons = page.locator('.gjs-toolbar-item');
+        await expect(buttons).toHaveCount(4);
+        // Swiped back a little, too.
+        for (const distance of [90, 60, 45, 30, 15, 0]) {
+          await scroll(distance);
+          await page.waitForTimeout(100);
+          for (const button of await buttons.all()) expect(await freeSpot(button), `${name}, ${distance}px before the end`).toBeDefined();
+        }
+        for (const [index, left] of [[2, count + 1], [3, count]]) {
+          const { x, y } = (await freeSpot(buttons.nth(index)))!;
+          await page.touchscreen.tap(x, y);
+          await expect(parts).toHaveCount(left);
+        }
+      }
+    });
+  }
+
+  test('a shadow and a background can be removed in Styles at 390px', async ({ page }) => {
+    await openEditor(page, { type: 'action-button' });
+    await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
+    await panelOf(page).getByText('Decorations').tap();
+    // A button has both from the start.
+    for (const name of ['box-shadow', 'background']) {
+      const row = panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} .gjs-sm-layer`);
+      await expect(row).toHaveCount(1);
+      expect.soft(await tooWide(panelOf(page)), name).toBe(0);
+      const remove = row.locator('[data-close-layer]');
+      await remove.scrollIntoViewIfNeeded();
+      await expect(remove).toBeInViewport({ ratio: 1 });
+      const box = (await remove.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+      await remove.tap();
+      await expect(row).toHaveCount(0);
+    }
+  });
+});
+
+test('in another editor the diagram tabs have the whole row at 390px', async ({ page }) => {
+  await openFreshApp(page);
+  await createBlankProject(page, 'Tabs');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tabs = page.getByRole('tab');
+  while (await tabs.count() < 3) {
+    const count = await tabs.count();
+    await page.getByRole('button', { name: 'Add a new diagram tab' }).click();
+    await expect(tabs).toHaveCount(count + 1);
+  }
+  const left = await page.getByRole('tablist').evaluate((list) => {
+    const strip = list.parentElement!;
+    const row = strip.parentElement!;
+    return row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight) - strip.getBoundingClientRect().right;
+  });
+  expect(left).toBeCloseTo(0, 0);
+});
 
 test('the closed colour palette of a pie chart shows all its colours at 390px', async ({ page }) => {
   await openEditor(page);
