@@ -29,7 +29,7 @@ export const DS_BASELINE_CSS = `
 .assistant-main > .ds-section { padding-top: 1.5rem; padding-bottom: 1.5rem; }
 .screen-content > .ds-section { padding: 0.5rem 0; }
 .screen-content > .ds-section > .ds-container { padding: 0; }
-.ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem; padding-left: 1rem; padding-right: 1rem; background-color: var(--ds-surface); border-bottom: 1px solid var(--ds-border); }
+.ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; padding-bottom: 0.5rem; padding-left: 1rem; padding-right: 1rem; background-color: var(--ds-surface); color: var(--ds-text); border-bottom: 1px solid var(--ds-border); }
 .ds-nav a:not([class]) { color: inherit; }
 .ds-nav a:not(.ds-btn)[aria-current="page"] { color: var(--ds-primary); font-weight: 600; }
 .ds-hero { background: linear-gradient(135deg, var(--ds-primary) 0%, var(--ds-accent) 100%); color: var(--ds-on-primary); padding-top: 4rem; padding-bottom: 4rem; padding-left: 1rem; padding-right: 1rem; text-align: left; }

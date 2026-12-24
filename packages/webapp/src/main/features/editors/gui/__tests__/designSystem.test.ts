@@ -52,6 +52,12 @@ describe('design system baseline', () => {
     expect(ed.Css.getRule('.ds-card')).toBeTruthy();
   });
 
+  it('gives a menu the text colour of the page, also in a hero with white text', () => {
+    const ed = makeEditor();
+    ensureDesignSystemStyles(ed);
+    expect(ed.Css.getRule('.ds-nav')?.getStyle()).toMatchObject({ color: 'var(--ds-text)', 'background-color': 'var(--ds-surface)' });
+  });
+
   it('keeps the values a browser cannot read from the text: shorthands that hold a variable', () => {
     const ed = makeEditor();
     // jsdom keeps them, a browser gives no value
