@@ -7,6 +7,7 @@ import { deployToGitHub } from '../../../shared/api/github';
 import type { components } from '../../../shared/api/generated/besser-openapi';
 import { normalizeProjectName } from '../../../shared/utils/projectName';
 import { buildGitHubExportEnvelope, buildProjectPayloadForBackend } from '../../../shared/utils/projectExportUtils';
+import { withRequiredLinksInForms } from '../../../shared/utils/requiredLinks';
 import type { BesserProject } from '../../../shared/types/project';
 import { isGrapesJSProjectData } from '../../../shared/types/project';
 import { buildVersionGuiModel, collectVariantProfiles } from '../../../shared/utils/buildWebAppVersions';
@@ -231,7 +232,7 @@ export const useGitHubRepo = () => {
         // the original model (variants intact) so re-import restores them.
         const isWebappDeploy = (options.deploymentTarget ?? 'webapp') === 'webapp';
         const projectForGeneration = isWebappDeploy
-          ? forceBaseWebAppGuiModel(projectForBackend)
+          ? withRequiredLinksInForms(forceBaseWebAppGuiModel(projectForBackend))
           : projectForBackend;
 
         // The backend reads v4 only (a v3 model is a 400): generate from the

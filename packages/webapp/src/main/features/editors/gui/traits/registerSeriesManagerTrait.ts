@@ -184,6 +184,12 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           chevron.style.marginRight = '8px';
           chevron.style.transition = 'transform 0.2s';
 
+          // The series' colour, on a swatch of its own: as the colour of the name, a dark or light one was unreadable
+          const swatch = document.createElement('span');
+          swatch.className = 'series-row-swatch';
+          swatch.setAttribute('aria-hidden', 'true');
+          swatch.style.backgroundColor = colors[idx];
+
           // Series name (inline editable)
           let editingName = false;
           const nameSpan = document.createElement('span');
@@ -209,7 +215,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             input.style.overflow = 'hidden';
             input.style.textOverflow = 'ellipsis';
             input.style.whiteSpace = 'nowrap';
-            input.style.border = '1.5px solid hsl(var(--border))';
+            input.style.border = '1.5px solid hsl(var(--ring))';
             input.style.borderRadius = '4px';
             input.style.padding = '2px 6px';
             input.style.background = 'hsl(var(--background))';
@@ -241,6 +247,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           removeBtn.type = 'button';
           removeBtn.className = 'remove-btn remove-btn-x';
 
+          header.appendChild(swatch);
           header.appendChild(chevron);
           header.appendChild(nameSpan);
           header.appendChild(removeBtn);
@@ -420,7 +427,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             colorBox.style.display = 'inline-block';
             colorBox.style.width = '28px';
             colorBox.style.height = '28px';
-            colorBox.style.border = '1.5px solid hsl(var(--border))';
+            colorBox.style.border = '1.5px solid hsl(var(--ring))';
             colorBox.style.borderRadius = '4px';
             colorBox.style.cursor = 'pointer';
             colorBox.style.verticalAlign = 'middle';
@@ -449,9 +456,9 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
               popover.style.zIndex = String(Z_INDEX.DROPDOWN);
               popover.style.bottom = '38px';
               popover.style.background = 'hsl(var(--popover))';
-              popover.style.border = '1.5px solid hsl(var(--border))';
+              popover.style.border = '1.5px solid hsl(var(--ring))';
               popover.style.borderRadius = '8px';
-              popover.style.boxShadow = '0 2px 8px rgba(0,0,0,0.12)';
+              popover.style.boxShadow = 'var(--shadow-elevation-2)';
               popover.style.padding = '8px';
               popover.style.display = 'flex';
               popover.style.justifyContent = 'center';

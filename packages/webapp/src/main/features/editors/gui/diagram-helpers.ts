@@ -1,6 +1,7 @@
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { ClassMetadata, AttributeMetadata, EndMetadata, isNumericType, isStringType } from './utils/classBindingHelpers';
+import { withRequiredLinks } from '../../../shared/utils/requiredLinks';
 import i18n from '@/main/shared/i18n';
 import { parseMultiplicity, resolveAssociationNavigability, supportsNavigability } from '@besser/wme';
 
@@ -19,12 +20,13 @@ function stripVisibility(name: string): string {
  * Get the ClassDiagram model referenced by the currently active GUI diagram.
  * Uses the GUI diagram's per-diagram `references.ClassDiagram` to find the
  * correct ClassDiagram, falling back to the global `currentDiagramIndices`.
+ * A link the generated API requires counts as one the class can follow, as in the web app (`withRequiredLinks`).
  */
 function getClassDiagramModel() {
   const project = ProjectStorageRepository.getCurrentProject();
   if (!project) return undefined;
   const activeGUI = getActiveDiagram(project, 'GUINoCodeDiagram');
-  return getReferencedDiagram(project, activeGUI, 'ClassDiagram')?.model;
+  return withRequiredLinks(getReferencedDiagram(project, activeGUI, 'ClassDiagram')?.model);
 }
 
 /**

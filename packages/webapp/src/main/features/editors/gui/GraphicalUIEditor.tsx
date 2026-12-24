@@ -562,7 +562,7 @@ export const GraphicalUIEditor: React.FC = () => {
             <span className="text-muted-foreground">
               {i18n.t('editors.gui.statusSaved')}
               {lastSavedAt && (
-                <span className="font-mono text-[10px] text-muted-foreground/70">
+                <span className="font-mono text-[10px] text-muted-foreground">
                   {' · '}
                   {lastSavedAt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                 </span>

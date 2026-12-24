@@ -4,9 +4,8 @@
  * `--besser-text-muted`, `--besser-warning-yellow`, `--besser-gray-700`. Also
  * define the sticky-note family (`--besser-sticky-fill`, `-stroke`, `-text`)
  * used by ClassOCLConstraint and Comment so dark mode flips them to a muted
- * amber palette. Webapp's themings.json runtime setProperty still wins when
- * the host sets a value; these are only fallbacks (and the place where dark
- * variants live, since webapp's themings doesn't carry them yet).
+ * amber palette. The webapp maps the --besser-* tokens onto its own in
+ * styles.css; what it does not set there keeps the values below.
  *
  * The palette below them is what a host without a theme of its own gets: the
  * light values equal CSS_VARIABLE_FALLBACKS (constants.ts). `:where` keeps
@@ -27,6 +26,7 @@
   --besser-grid: rgba(36, 39, 36, 0.1);
   --besser-grid-minor: rgba(0, 0, 0, 0.2);
   --besser-gray-variant: #495057;
+  --besser-danger: #dc2626;
   --besser-alert-danger-color: #721c24;
   --besser-alert-danger-background: #f8d7da;
   --besser-alert-danger-border: #f5c6cb;
@@ -59,6 +59,7 @@
   --besser-grid: rgba(231, 235, 239, 0.07);
   --besser-grid-minor: rgba(231, 235, 239, 0.14);
   --besser-gray-variant: #8792a1;
+  --besser-danger: #f87171;
   --besser-alert-danger-color: #ef8b80;
   --besser-alert-danger-background: #370b07;
   --besser-alert-danger-border: #e43725;
@@ -75,6 +76,14 @@
   --besser-sticky-text: #fef3c7;
   /* Saturated node accents (agent cards) mix this much white as text/ink. */
   --besser-accent-lift: 35%;
+}
+
+/* Type sizes, radius and shadow: the same in both themes unless the host says otherwise. */
+:where(:root) {
+  --besser-font-size-sm: 0.8125rem;
+  --besser-font-size-xs: 0.75rem;
+  --besser-radius: 8px;
+  --besser-chrome-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 /* Models saved by the old editor keep colours like var(--apollon-primary-contrast): alias them. */
@@ -113,15 +122,7 @@
   --besser-chrome-hover: color-mix(in srgb, var(--besser-chrome-fg) 8%, transparent);
   --besser-chrome-press: color-mix(in srgb, var(--besser-chrome-fg) 14%, transparent);
   --besser-chrome-border: var(--besser-gray, #e9ecef);
-  --besser-chrome-shadow:
-    0 4px 14px color-mix(in srgb, var(--besser-chrome-fg) 14%, transparent),
-    0 1px 3px color-mix(in srgb, var(--besser-chrome-fg) 10%, transparent);
-  --besser-danger: #dc2626;
   --besser-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-}
-:root[data-theme="dark"] .besser-editor,
-html.dark .besser-editor {
-  --besser-danger: #f87171;
 }
 
 .react-flow {
@@ -929,7 +930,7 @@ svg.react-flow__connectionline {
 .besser-properties-panel,
 .besser-inspector-portal {
   --bp-fg: var(--besser-primary-contrast, #0f172a);
-  --bp-muted: color-mix(in srgb, var(--bp-fg) 58%, transparent);
+  --bp-muted: var(--besser-gray-variant, #495057);
   --bp-surface: var(--besser-background, #ffffff);
   --bp-border: var(--besser-gray, #e2e8f0);
   --bp-border-strong: color-mix(in srgb, var(--bp-fg) 22%, transparent);
@@ -940,8 +941,8 @@ svg.react-flow__connectionline {
   --bp-accent-soft: color-mix(in srgb, var(--bp-accent) 12%, transparent);
   /* Solid: a translucent ring fell below 3:1 on the light surface. */
   --bp-ring: var(--bp-accent);
-  --bp-danger: #dc2626;
-  --bp-danger-soft: color-mix(in srgb, #dc2626 10%, transparent);
+  --bp-danger: var(--besser-danger, #dc2626);
+  --bp-danger-soft: color-mix(in srgb, var(--bp-danger) 10%, transparent);
   --bp-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --bp-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -1051,7 +1052,7 @@ svg.react-flow__connectionline {
   gap: 1px;
 }
 .bp-header__kind {
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
   line-height: 16px;
   font-weight: 500;
   color: var(--bp-muted);
@@ -1080,7 +1081,7 @@ svg.react-flow__connectionline {
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--besser-radius, 8px);
   background: transparent;
   color: var(--bp-muted);
   cursor: pointer;
@@ -1133,10 +1134,9 @@ svg.react-flow__connectionline {
 }
 .bp-section-title {
   display: block;
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
   line-height: 16px;
   font-weight: 600;
-  /* --bp-muted (58%) is 4.4:1 on white, under AA for text this small. */
   color: color-mix(in srgb, var(--bp-fg) 64%, transparent);
 }
 /* Some labels arrive lowercase from the bundles ("optional attributes"). */
@@ -1151,7 +1151,7 @@ svg.react-flow__connectionline {
   margin-left: 6px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--bp-fg) 40%, transparent);
+  color: var(--bp-muted);
 }
 .bp-add-btn {
   display: inline-flex;
@@ -1160,11 +1160,11 @@ svg.react-flow__connectionline {
   height: 26px;
   padding: 0 8px 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--besser-radius, 8px);
   background: transparent;
   color: var(--bp-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -1202,11 +1202,11 @@ svg.react-flow__connectionline {
   height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--besser-radius, 8px);
   background: transparent;
   color: var(--bp-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--besser-font-size-sm, 0.8125rem);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -1232,7 +1232,7 @@ svg.react-flow__connectionline {
 .bp-segmented:has(> :nth-child(3)) .bp-toggle {
   flex: 1 1 auto;
   padding: 0 6px;
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
 }
 .bp-toggle[aria-pressed="true"] {
   background: var(--bp-surface);
@@ -1257,7 +1257,7 @@ svg.react-flow__connectionline {
 /* What a typed name is stored as, under its field. */
 .bp-name-hint {
   padding: 0 8px;
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
   line-height: 16px;
   color: color-mix(in srgb, var(--bp-fg) 70%, transparent);
 }
@@ -1347,7 +1347,7 @@ svg.react-flow__connectionline {
   min-width: 0;
   height: 30px;
   border: 1px solid var(--bp-border);
-  border-radius: 6px;
+  border-radius: var(--besser-radius, 8px);
   background: var(--bp-surface);
   transition:
     border-color 150ms ease-out,
@@ -1369,7 +1369,7 @@ svg.react-flow__connectionline {
   background: var(--bp-surface);
 }
 .bp-field .MuiInputBase-root {
-  font-size: 13px;
+  font-size: var(--besser-font-size-sm, 0.8125rem);
   color: var(--bp-fg);
 }
 .bp-field .MuiInputBase-input {
@@ -1398,22 +1398,22 @@ svg.react-flow__connectionline {
   height: 28px;
   min-height: 0;
   padding: 0 !important;
-  border-radius: 5px 0 0 5px;
+  border-radius: calc(var(--besser-radius, 8px) - 1px) 0 0 calc(var(--besser-radius, 8px) - 1px);
   font-family: var(--bp-mono);
-  font-size: 13px;
+  font-size: var(--besser-font-size-sm, 0.8125rem);
   color: var(--bp-muted) !important;
   transition:
     background-color 150ms ease-out,
     color 150ms ease-out;
 }
-.bp-field__vis:hover .MuiSelect-select {
+.bp-field:not(.is-disabled) .bp-field__vis:hover .MuiSelect-select {
   background: var(--bp-hover);
   color: var(--bp-fg) !important;
 }
 .bp-field__sep {
   flex-shrink: 0;
   font-family: var(--bp-mono);
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
   color: var(--bp-muted);
   user-select: none;
 }
@@ -1438,7 +1438,7 @@ svg.react-flow__connectionline {
   height: 28px;
   min-height: 0;
   font-family: var(--bp-mono);
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
   color: color-mix(in srgb, var(--bp-fg) 75%, transparent) !important;
 }
 .bp-field__type .MuiSelect-select.MuiInputBase-input {
@@ -1502,17 +1502,63 @@ svg.react-flow__connectionline {
   max-width: 35%;
   padding: 0 8px 0 2px;
   font-family: var(--bp-mono);
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
   color: var(--bp-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   user-select: none;
 }
+/* A field that takes no input (locked, or a signature set in code) is muted ink on a grey
+   fill, whether text, number, list or checkbox. Not a fade: it took labels under 4.5:1.
+   Inputs inside a .bp-field show its fill and take its ink. */
 .bp-field.is-disabled,
-.bp-field__type.Mui-disabled,
-.bp-field__vis.Mui-disabled {
-  opacity: 0.6;
+fieldset.bp-lock-fields
+  :is(.bp-field, .MuiInputBase-root:not(.bp-field *), .MuiCheckbox-root, .MuiRadio-root) {
+  background: color-mix(in srgb, var(--bp-fg) 8%, var(--bp-surface));
+  color: var(--bp-muted);
+  -webkit-text-fill-color: var(--bp-muted);
+}
+/* CodeMirror's dark theme is drawn for a lighter grey, on which its comments and line numbers were
+   3.6:1; on the panel's own surface they pass 4.5:1. */
+[data-theme="dark"] .bp-code .cm-editor,
+[data-theme="dark"] .bp-code .cm-editor .cm-gutters {
+  background: var(--bp-surface);
+}
+[data-theme="dark"] .bp-code .cm-editor .cm-activeLineGutter {
+  background: var(--bp-hover);
+}
+.bp-code .cm-editor .cm-placeholder {
+  color: var(--bp-muted);
+}
+/* A code box and a switch of a locked element look the same way: muted on the grey fill, without
+   the colours of the syntax, the active line or "on". */
+fieldset.bp-lock-fields .bp-code .cm-editor {
+  background: color-mix(in srgb, var(--bp-fg) 8%, var(--bp-surface));
+}
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-gutters,
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-activeLine,
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-activeLineGutter {
+  background: transparent;
+}
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-gutters,
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-content,
+fieldset.bp-lock-fields .bp-code .cm-editor .cm-content * {
+  color: var(--bp-muted);
+}
+fieldset.bp-lock-fields .MuiSwitch-thumb {
+  background: var(--bp-muted);
+  box-shadow: none;
+}
+fieldset.bp-lock-fields .MuiSwitch-switchBase + .MuiSwitch-track {
+  background: var(--bp-muted);
+  opacity: 0.35;
+}
+/* MUI paints disabled text through the text-fill of its light palette, which vanishes on a
+   dark surface. */
+.besser-properties-panel .MuiInputBase-input.Mui-disabled {
+  -webkit-text-fill-color: var(--bp-muted);
+  color: var(--bp-muted) !important;
 }
 
 /* Card member (row + value widget stacked, e.g. user-model attributes). */
@@ -1547,7 +1593,7 @@ svg.react-flow__connectionline {
   gap: 2px;
 }
 .bp-detail-label {
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
   line-height: 16px;
   font-weight: 500;
   color: var(--bp-muted);
@@ -1569,7 +1615,7 @@ svg.react-flow__connectionline {
 .bp-disclosure .MuiAccordionSummary-root {
   min-height: 28px;
   padding: 0 4px 0 0;
-  border-radius: 6px;
+  border-radius: var(--besser-radius, 8px);
   flex-direction: row-reverse;
   justify-content: flex-end;
   gap: 2px;
@@ -1611,7 +1657,7 @@ svg.react-flow__connectionline {
   min-height: 36px;
   padding: 4px 10px;
   color: var(--bp-fg);
-  font-size: 13px;
+  font-size: var(--besser-font-size-sm, 0.8125rem);
 }
 .bp-style-option + .bp-style-option {
   border-top: 1px solid var(--bp-border);
@@ -1652,7 +1698,7 @@ svg.react-flow__connectionline {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: var(--besser-font-size-sm, 0.8125rem);
   font-weight: 500;
   color: var(--bp-fg);
 }
@@ -1679,11 +1725,11 @@ svg.react-flow__connectionline {
   height: 28px;
   padding: 0 10px;
   border: 1px solid var(--bp-border);
-  border-radius: 6px;
+  border-radius: var(--besser-radius, 8px);
   background: var(--bp-surface);
   color: var(--bp-fg);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -1714,7 +1760,7 @@ svg.react-flow__connectionline {
   border-radius: 8px;
   background: var(--bp-subtle);
   color: var(--bp-fg);
-  font-size: 12px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
 }
 .bp-lock-notice > svg {
   flex-shrink: 0;
@@ -1727,13 +1773,11 @@ svg.react-flow__connectionline {
   align-self: center;
   white-space: nowrap;
 }
-/* No box of its own; its fields stay readable but take no pointer input. */
+/* No box of its own; its fields take no pointer input. Their look is set with
+   `.bp-field.is-disabled` above. */
 .bp-lock-fields {
   display: contents;
   pointer-events: none;
-}
-.bp-lock-fields > * {
-  opacity: 0.7;
 }
 .besser-properties-panel__body .bp-lock-fields > * + * {
   margin-top: 12px;

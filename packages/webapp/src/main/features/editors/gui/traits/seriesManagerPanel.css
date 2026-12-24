@@ -16,8 +16,16 @@
 .gjs-trt-trait.gjs-trt-trait--series-manager {
   padding: 0 !important;
 }
+/* As wide as the side panel, however long a name is: its row ends in "…" and the field scrolls. */
+.gjs-field-wrp--series-manager {
+  min-width: 0;
+  container-type: inline-size;
+}
+.gjs-traits-label {
+  overflow-wrap: anywhere;
+}
 .series-manager-panel {
-  font-family: 'Segoe UI', Arial, sans-serif;
+  font-family: inherit;
   background: hsl(var(--card));
   border-radius: 0;
   padding: 12px 10px 8px 10px;
@@ -47,7 +55,19 @@
 }
 .series-manager-panel .series-row-header .series-row-name {
   font-size: 15px;
+  color: hsl(var(--foreground));
   transition: font-size 0.18s;
+}
+.series-manager-panel .series-row-swatch {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 8px;
+  height: 18px;
+  /* In the row's padding: the margins take back its width, so the name keeps all of its own. */
+  margin: 0 2px 0 -10px;
+  /* Outlined, so that a colour close to the row's own still shows. */
+  border: 1px solid hsl(var(--muted-foreground));
+  border-radius: 3px;
 }
 .series-manager-panel .series-row.collapsed .series-row-header .series-row-name {
   font-size: 12px;
@@ -58,13 +78,13 @@
   font-size: 24px;
 }
 .series-manager-panel .series-title {
-  box-shadow: 0 1px 4px rgba(60,72,88,0.04);
+  box-shadow: 0 1px 4px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.04));
   padding: 14px 14px 10px 14px;
   margin-bottom: 14px;
   transition: box-shadow 0.2s;
 }
 .series-manager-panel .series-row:hover {
-  box-shadow: 0 4px 16px rgba(60,72,88,0.10);
+  box-shadow: 0 4px 16px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.10));
 }
 .series-manager-panel label {
   font-size: 13px;
@@ -137,7 +157,7 @@
   transition: background 0.18s, color 0.18s;
 }
 .series-manager-panel .remove-btn:hover {
-  background: hsl(var(--muted));
+  background: hsl(var(--accent));
   color: hsl(var(--destructive));
 }
 .series-manager-panel .remove-btn-x {
@@ -165,7 +185,7 @@
 }
 .series-manager-panel .add-btn {
   background: none;
-  color: hsl(var(--brand));
+  color: hsl(var(--success));
   border: none;
   cursor: pointer;
   font-size: 24px;
@@ -178,7 +198,7 @@
   padding: 2px;
 }
 .series-manager-panel .add-btn:hover {
-  color: hsl(var(--brand-dark));
+  color: hsl(var(--success));
   transform: scale(1.2);
 }
 .series-manager-panel .add-btn:active {
@@ -188,4 +208,43 @@
   padding: 0;
   min-width: 0;
   min-height: 0;
+}
+/* The side panel is 15% of the editor, 58px on a phone: there the fields take its whole width, and a
+   name has a line of its own. The "!important" ones are set on the elements themselves. */
+@container (max-width: 165px) {
+  .series-manager-panel,
+  .series-manager-panel .series-title,
+  .series-manager-panel .series-row {
+    padding-inline: clamp(1px, 10cqw - 5px, 6px);
+  }
+  .series-manager-panel .series-row-header {
+    flex-wrap: wrap;
+    padding-inline: 0;
+  }
+  .series-manager-panel .series-row-swatch,
+  .series-manager-panel .series-row-swatch + span {
+    margin: 0 !important;
+  }
+  .series-manager-panel .remove-btn-x {
+    width: 24px;
+    margin-left: auto;
+  }
+  .series-manager-panel :is(.series-row-name, label, select, input[type="text"]) {
+    padding-inline: 2px !important;
+    font-size: clamp(11px, 20cqw, 14px) !important;
+    overflow-wrap: anywhere;
+  }
+  .series-manager-panel .series-row-header :is(.series-row-name, input[type="text"]) {
+    order: 1;
+    flex: 0 0 100% !important;
+    min-width: 0 !important;
+  }
+  .series-manager-panel .color-picker-container {
+    flex-wrap: wrap;
+  }
+  .series-manager-panel .color-picker-container > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+  }
 }

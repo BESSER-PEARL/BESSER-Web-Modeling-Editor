@@ -82,7 +82,7 @@ export const GitHubAutosaveSetting: React.FC = () => {
           <CloudUpload className="size-4 text-brand" />
           <CardTitle className="text-base">{t('github.autosave.title', { defaultValue: 'GitHub' })}</CardTitle>
         </div>
-        <CardDescription>
+        <CardDescription className="break-words">
           {t('github.autosave.description', {
             defaultValue: 'This project is linked to {{repo}} on {{branch}}.',
             repo: `${link.owner}/${link.repo}`,

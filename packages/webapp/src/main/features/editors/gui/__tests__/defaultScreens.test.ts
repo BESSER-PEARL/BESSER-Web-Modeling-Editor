@@ -165,6 +165,16 @@ describe('default screens', () => {
     expect(attributesOf('Teachers', 'table')[0].columns.map((column: any) => column.field)).toEqual(['name', 'subject']);
   });
 
+  it('show a link the API requires on the class that needs it, also when the association points the other way', async () => {
+    setProjectWithClasses(
+      { Client: { attributes: [['name', 'str']] }, Invoice: { attributes: [['number', 'str']] } },
+      [[['Invoice', 'invoices', '0..*'], ['Client', 'client', '1'], { hidden: 'client' }]]);
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Invoices');
+    expect(attributesOf('Invoices', 'table')[0].columns.map((column: any) => [column.field, column.columnType, column.lookupEntity]))
+      .toEqual([['number', 'field', undefined], ['client', 'lookup', 'Client']]);
+  });
+
   it('stack the navigation above the content on a phone', async () => {
     editor = await shopEditor();
     const phone = (selector: string) => editor.Css.getRule(selector, PHONE)?.getStyle();

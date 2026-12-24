@@ -24,8 +24,8 @@ const contrast = (a: Rgb, b: Rgb) => {
 
 /** Foreground and surface of the web app's two themes. */
 const THEMES: [string, Rgb, Rgb][] = [
-  ["light", [19, 23, 32], [255, 255, 255]],
-  ["dark", [231, 235, 239], [18, 23, 33]],
+  ["light", [24, 24, 27], [255, 255, 255]],
+  ["dark", [245, 245, 245], [17, 17, 17]],
 ]
 
 const colourOf = (className: string) => {

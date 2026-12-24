@@ -1184,7 +1184,7 @@ const MethodRow: React.FC<MethodRowProps> = ({
     <div className={`bp-member${showSettings ? " is-open" : ""}`}>
       <div className="bp-member__row">
         <ReorderGutter onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
-        <div className="bp-field">
+        <div className={`bp-field${signatureLocked ? " is-disabled" : ""}`}>
           <Select
             value={visibility}
             disabled={signatureLocked}

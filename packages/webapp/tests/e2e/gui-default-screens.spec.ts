@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createBlankProject, openFreshApp, workspaceSidebar } from './helpers/project';
+import { createBlankProject, openFreshApp, pageEditor, workspaceSidebar } from './helpers/project';
 
 /**
  * The default screens built from a class diagram, laid out by a real browser in the page editor's canvas at a
@@ -193,8 +193,7 @@ test.describe('Default screens of the GUI editor', () => {
     expect(await project()).toEqual({ name: 'Corner_Bakery', headers: Array(7).fill('Corner Bakery') });
 
     // As after a B-UML import: nothing says who wrote the headers, and the first one is the user's.
-    await page.evaluate(() => {
-      const { editor } = window as any;
+    await (await pageEditor(page)).evaluate((editor) => {
       editor.Pages.getAll().forEach((p: any, index: number) => p.getMainComponent().onAll((component: any) => {
         if (!component.getClasses().includes('screen-app-name')) return;
         component.unset('appName');

@@ -45,6 +45,7 @@ function openEditor({ screens = true, tab = 'ClassDiagram' as SupportedDiagramTy
   created.settings = { ...created.settings, traceabilityEnabled: false };
   created.currentDiagramType = tab;
   created.diagrams.ClassDiagram[0].model = classModel as never;
+  created.diagrams.QuantumCircuitDiagram[0].model = { cols: [['H']] } as never;
   created.diagrams.GUINoCodeDiagram[0].model = guiModel(screens ? [{ tagName: 'h1' }] : []) as never;
   ProjectStorageRepository.saveProject(created);
   project.current = created;

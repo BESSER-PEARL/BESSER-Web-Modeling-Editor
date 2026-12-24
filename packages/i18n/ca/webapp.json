@@ -624,6 +624,7 @@
       "guiEditorNotReady": "L'editor GUI no ha estat a punt a temps.",
       "couldNotAutoGenerateGui": "No s'han pogut crear les pantalles a partir de les teves classes. Obre «Detalls» per veure per què i torna-ho a provar.",
       "guiDiagramEmpty": "No es pot generar l'aplicació web: el diagrama GUI està buit.",
+      "circuitEmpty": "El circuit és buit. Afegeix una porta i torna a generar.",
       "openQuantumEditor": "Obre l'editor quàntic abans de generar codi Qiskit.",
       "openNnEditor": "Obre l'editor de diagrames de xarxa neuronal abans de generar codi de xarxa neuronal.",
       "switchToUmlDiagram": "Canvia a un diagrama UML per utilitzar aquest generador.",

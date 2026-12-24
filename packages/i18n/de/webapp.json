@@ -624,6 +624,7 @@
       "guiEditorNotReady": "Der GUI-Editor war nicht rechtzeitig bereit.",
       "couldNotAutoGenerateGui": "Die Bildschirme konnten nicht aus Ihren Klassen erstellt werden. Öffnen Sie „Details“, um den Grund zu sehen, und versuchen Sie es erneut.",
       "guiDiagramEmpty": "Webanwendung kann nicht generiert werden: GUI-Diagramm ist leer.",
+      "circuitEmpty": "Der Schaltkreis ist leer. Fügen Sie ein Gatter hinzu und generieren Sie erneut.",
       "openQuantumEditor": "Öffnen Sie den Quanteneditor, bevor Sie Qiskit-Code generieren.",
       "openNnEditor": "Öffnen Sie den NN-Diagramm-Editor, bevor Sie Code für neuronale Netze generieren.",
       "switchToUmlDiagram": "Wechseln Sie zu einem UML-Diagramm, um diesen Generator zu verwenden.",

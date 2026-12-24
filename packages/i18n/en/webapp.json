@@ -624,6 +624,7 @@
       "guiEditorNotReady": "GUI editor did not become ready in time.",
       "couldNotAutoGenerateGui": "The screens could not be created from your classes. Open Details to see why, then try again.",
       "guiDiagramEmpty": "Cannot generate web application: GUI diagram is empty.",
+      "circuitEmpty": "The circuit is empty. Add a gate, then generate again.",
       "openQuantumEditor": "Open the Quantum editor before generating Qiskit code.",
       "openNnEditor": "Open the NN Diagram editor before generating neural network code.",
       "openBpmnEditor": "Open a BPMN diagram before exporting BPMN 2.0 XML.",
