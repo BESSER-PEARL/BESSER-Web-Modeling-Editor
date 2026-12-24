@@ -72,8 +72,7 @@ for (const width of [390, 768, 1024, 1366]) {
     const tabs = page.locator('.gjs-pn-views .gjs-pn-btn');
     for (const name of ['Settings', 'Style Manager', 'Layer Manager', 'Blocks']) {
       const tab = tabs.and(page.locator(`[aria-label*="${name}"]`));
-      // On a phone some tabs are off the screen.
-      if (name !== 'Settings') await tab.dispatchEvent('click');
+      if (name !== 'Settings') await tab.click();
       await expect(tab).toHaveClass(/gjs-pn-active/);
       // A trial click fails when something lies over the button.
       for (const button of await buttons.all()) await button.click({ trial: true, timeout: 5_000 });
