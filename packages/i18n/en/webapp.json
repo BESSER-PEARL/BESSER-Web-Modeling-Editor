@@ -162,6 +162,7 @@
         "springProject": "Spring Project",
         "fullBackend": "Full Backend",
         "webApplication": "Web Application",
+        "webApplicationHint": "An app you can use, with screens and data",
         "pythonClasses": "Python Classes",
         "javaClasses": "Java Classes",
         "pydanticModels": "Pydantic Models",
@@ -619,7 +620,10 @@
       "deployedPassword": "Password: ",
       "deployedPasswordHint": "This password is shown only here. Write it down before you close this message.",
       "noProjectAvailable": "No project available for code generation",
-      "codeGenerationCompleted": "Code generation completed successfully",
+      "fileDownloaded": "{{file}} was downloaded.",
+      "webAppDownloaded": "Your web app is ready: {{file}} was downloaded.",
+      "webAppNextStep": "Unzip it, then follow the README inside to start the app.",
+      "webAppNextStepPhone": "The app has to be started on a computer: move the file to one, unzip it and follow the README inside. Your phone can then open the app in the same network.",
       "requestTimedOut": "Request timed out. Please try again.",
       "unknownError": "Unknown error occurred",
       "createOrLoadProject": "Create or load a project before generating code.",
@@ -1138,7 +1142,7 @@
       "importModelFailed": "Failed to import model from GitHub",
       "starThanks": "Thanks for starring BESSER!",
       "starFailed": "Failed to update star",
-      "starPrompt": "Your code is ready. If BESSER saved you time, a ⭐ on GitHub helps others find it.",
+      "starPrompt": "If BESSER saved you time, a ⭐ on GitHub helps others find it.",
       "starPromptAction": "Star on GitHub"
     },
     "push": {

@@ -5,6 +5,8 @@ export interface GeneratorMenuAction {
   label: string;
   /** Optional i18n key; falls back to `label` (e.g. product/format names stay in English). */
   labelKey?: string;
+  /** i18n key of a short line under the label, for a result the label alone does not explain. */
+  hintKey?: string;
   generator: GeneratorType;
   config?: Record<string, any>;
 }
@@ -26,21 +28,25 @@ export interface GeneratorMenuNotice {
 
 export type GeneratorMenuEntry = GeneratorMenuAction | GeneratorMenuGroup | GeneratorMenuNotice;
 
+const WEB_APPLICATION: GeneratorMenuAction = {
+  kind: 'action',
+  label: 'Web Application',
+  labelKey: 'menu.generate.actions.webApplication',
+  hintKey: 'menu.generate.actions.webApplicationHint',
+  generator: 'web_app',
+};
+
 const CLASS_GENERATORS: GeneratorMenuEntry[] = [
   {
     kind: 'group',
     label: 'Web',
     labelKey: 'menu.generate.groups.web',
     actions: [
+      // First: the only one here that makes an app somebody without programming knowledge can use.
+      WEB_APPLICATION,
       { kind: 'action', label: 'Django Project', labelKey: 'menu.generate.actions.djangoProject', generator: 'django' },
       { kind: 'action', label: 'Spring Project', labelKey: 'menu.generate.actions.springProject', generator: 'spring' },
       { kind: 'action', label: 'Full Backend', labelKey: 'menu.generate.actions.fullBackend', generator: 'backend' },
-      {
-        kind: 'action',
-        label: 'Web Application',
-        labelKey: 'menu.generate.actions.webApplication',
-        generator: 'web_app',
-      },
     ],
   },
   {
@@ -103,9 +109,7 @@ const AGENT_GENERATORS: GeneratorMenuEntry[] = [
   { kind: 'action', label: 'BESSER Agent', labelKey: 'menu.generate.actions.besserAgent', generator: 'agent' },
 ];
 
-const GUI_GENERATORS: GeneratorMenuEntry[] = [
-  { kind: 'action', label: 'Web Application', labelKey: 'menu.generate.actions.webApplication', generator: 'web_app' },
-];
+const GUI_GENERATORS: GeneratorMenuEntry[] = [WEB_APPLICATION];
 
 const OBJECT_GENERATORS: GeneratorMenuEntry[] = [
   {

@@ -1,17 +1,17 @@
-import React from 'react';
-import { toast } from 'react-toastify';
+import React, { type ReactNode } from 'react';
+import { toast, type Id, type ToastOptions } from 'react-toastify';
 import i18n from '../../shared/i18n';
 import type { TraceabilityTarget } from './navigation';
 import { useOpenTraceability } from './navigation';
 
 /** A success message with a "View trace" link into the Traceability page. */
-const TracedToastContent: React.FC<{ message: string; target: TraceabilityTarget; closeToast?: () => void }> = ({
+const TracedToastContent: React.FC<{ message: ReactNode; target: TraceabilityTarget; closeToast?: () => void }> = ({
   message, target, closeToast,
 }) => {
   const open = useOpenTraceability();
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span>{message}</span>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <div>{message}</div>
       <button
         type="button"
         onClick={() => {
@@ -28,9 +28,9 @@ const TracedToastContent: React.FC<{ message: string; target: TraceabilityTarget
 
 /**
  * The success toast of something that was recorded in the trace (a generation run), with a link to it:
- * `toastTraced(t('generation.toasts.codeGenerationCompleted'), { tab: 'lineage', root: diagramId })`.
+ * `toastTraced(t('generation.toasts.fileDownloaded', { file }), { tab: 'lineage', root: diagramId })`.
  * Rendered inside the router, which the app's toast container is.
  */
-export function toastTraced(message: string, target: TraceabilityTarget): void {
-  toast.success(<TracedToastContent message={message} target={target} />);
+export function toastTraced(message: ReactNode, target: TraceabilityTarget, options?: ToastOptions): Id {
+  return toast.success(<TracedToastContent message={message} target={target} />, options);
 }
