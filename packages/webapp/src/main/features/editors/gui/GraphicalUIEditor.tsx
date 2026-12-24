@@ -18,6 +18,7 @@ import { ensureDesignSystemStyles } from './designSystem';
 import { addImageFiles, listEmbeddedImages, withoutEmbeddedAssets } from './setup/embeddedImages';
 import { addBlockToPage, setupPalette } from './setup/setupPalette';
 import {
+  nameBackgroundKinds,
   panelNames,
   removeHtmlImport,
   setupAutoOpenSettings,
@@ -678,14 +679,6 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
       localeFallback: 'en',
       detectLocale: false,
       messagesAdd: {
-        // "Background" is wider than an opened row on a phone (phonePanel.css).
-        en: {
-          styleManager: {
-            properties: Object.fromEntries(
-              ['repeat', 'position', 'attachment', 'size'].map((name) => [`background-${name}`, `Back\u00adground ${name}`]),
-            ),
-          },
-        },
         de: gjsLocaleDe,
         fr: gjsLocaleFr,
         es: gjsLocaleEs,
@@ -710,7 +703,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
       panelNames,
       setupColorFields,
       (ed) => gjsPresetWebpage(ed, { blocks: ['link-block', 'text-basic'], showStylesOnChange: false, useCustomTheme: false }),
-      gjsStyleBg as any,
+      (ed) => gjsStyleBg(ed, { propExtender: nameBackgroundKinds }),
       (ed) => gjsBlocksBasic(ed, { blocks: ['text', 'link', 'image'] }),
     ],
 

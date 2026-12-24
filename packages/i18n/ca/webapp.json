@@ -3289,6 +3289,13 @@
         "decorations": "Fons i vora",
         "layout": "Disposició"
       },
+      "backgroundRow": {
+        "image": "Imatge",
+        "color": "Color",
+        "gradient": "Degradat",
+        "direction": "Direcció",
+        "type": "Tipus"
+      },
       "guiGeneratedFromClass": "Interfície gràfica generada correctament a partir del diagrama de classes.",
       "unknownError": "Error desconegut",
       "errorGeneratingGui": "Error en generar la interfície: {{message}}",

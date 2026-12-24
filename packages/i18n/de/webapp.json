@@ -3286,8 +3286,15 @@
         "position": "Position",
         "dimension": "Größe und Abstände",
         "typography": "Text",
-        "decorations": "Hintergrund und Rahmen",
+        "decorations": "Hinter\u00adgrund und Rahmen",
         "layout": "Anordnung"
+      },
+      "backgroundRow": {
+        "image": "Bild",
+        "color": "Farbe",
+        "gradient": "Verlauf",
+        "direction": "Richtung",
+        "type": "Typ"
       },
       "guiGeneratedFromClass": "GUI erfolgreich aus dem Klassendiagramm generiert.",
       "unknownError": "Unbekannter Fehler",

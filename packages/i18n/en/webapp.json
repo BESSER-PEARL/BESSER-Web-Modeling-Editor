@@ -3313,6 +3313,13 @@
         "decorations": "Back\u00adground and border",
         "layout": "Arrange\u00adment"
       },
+      "backgroundRow": {
+        "image": "Image",
+        "color": "Color",
+        "gradient": "Gradient",
+        "direction": "Direction",
+        "type": "Type"
+      },
       "guiGeneratedFromClass": "GUI generated successfully from Class Diagram.",
       "unknownError": "Unknown error",
       "errorGeneratingGui": "Error generating GUI: {{message}}",
