@@ -1175,6 +1175,7 @@
     "palette": "Palette d'éléments"
   },
   "connection": {
+    "add": "Cliquez pour ajouter une classe reliée, ou faites glisser pour relier",
     "refused": {
       "enumeration": "Les énumérations ne peuvent pas être reliées ; utilisez-les plutôt comme types d'attribut.",
       "objectNoAssociation": "Les classes de ces objets n'ont pas d'association dans le diagramme de classes.",

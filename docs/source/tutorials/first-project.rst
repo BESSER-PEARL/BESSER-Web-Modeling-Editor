@@ -60,7 +60,8 @@ fields the generator will put in the source code.
 Connect books to authors
 ------------------------
 
-1. Select ``Book`` and drag from a connection point to ``Author``.
+1. Drag from the edge of ``Book`` to ``Author``. With a mouse, you can also drag
+   from one of the **+** signs that ``Book`` shows.
 2. Double-click the line to open its properties.
 3. Choose **Association** and name it ``written_by``.
 4. Set the end at ``Book`` to ``*`` and the end at ``Author`` to ``1``.

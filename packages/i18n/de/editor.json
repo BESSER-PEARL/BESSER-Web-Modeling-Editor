@@ -1175,6 +1175,7 @@
     "palette": "Elementpalette"
   },
   "connection": {
+    "add": "Klicken, um eine verbundene Klasse hinzuzufügen, oder ziehen, um zu verbinden",
     "refused": {
       "enumeration": "Enumerationen können nicht verbunden werden; verwenden Sie sie stattdessen als Attributtypen.",
       "objectNoAssociation": "Die Klassen dieser Objekte haben im Klassendiagramm keine Assoziation.",
