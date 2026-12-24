@@ -540,7 +540,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
       localeFallback: 'en',
       detectLocale: false,
       messagesAdd: {
-        // "Background" is wider than an opened row on a phone (phonePanel.css). Also the fallback for `lb`.
+        // "Background" is wider than an opened row on a phone (phonePanel.css).
         en: {
           styleManager: {
             properties: Object.fromEntries(

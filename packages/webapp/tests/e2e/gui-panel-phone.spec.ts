@@ -223,21 +223,27 @@ test.describe('with a finger', () => {
   }
 
   for (const language of LANGUAGES) {
-    test(`no label in an opened background or shadow breaks inside a word without a hyphen at 390px in "${language}"`, async ({ page }) => {
+    test(`no label in an opened background or shadow breaks inside a word without a hyphen from 344 to 390px in "${language}"`, async ({ page }) => {
       await openEditor(page, { language, type: 'text' });
       await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
       await openGroup(page, 'background');
+      const expectNoBreaks = async (row: Locator, what: string) => {
+        for (const width of [344, 360, 375, 390]) {
+          await page.setViewportSize({ width, height: 844 });
+          expect.soft(await brokenWords(row), `${what} at ${width}px`).toEqual([]);
+        }
+      };
       for (const [name, kinds, labels] of [['background', 3, 5], ['box-shadow', 0, 6]] as const) {
         await panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} [data-add-layer]`).tap();
         const row = rowsOf(page, name);
         await row.locator('[data-move-layer]').tap();
         await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount(labels);
-        expect(await brokenWords(panelOf(page)), name).toEqual([]);
+        await expectNoBreaks(row, name);
         // An image, a colour or a gradient: each has labels of its own.
         for (let kind = 1; kind < kinds; kind++) {
           await row.locator('.gjs-radio-item').nth(kind).tap();
           await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount([5, 1, 3][kind]);
-          expect(await brokenWords(panelOf(page)), `${name}, kind ${kind + 1}`).toEqual([]);
+          await expectNoBreaks(row, `${name}, kind ${kind + 1}`);
         }
       }
     });
@@ -359,6 +365,16 @@ test('at 768px a long Luxembourgish label stays on one line', async ({ page }) =
   await select(page, 'pie-chart');
   const label = panelOf(page).locator('.gjs-label', { hasText: /^\s*Legende\u00adpositioun/ });
   expect((await label.boundingBox())!.height).toBeLessThan(25);
+});
+
+test('the labels of an opened background are Luxembourgish in "lb"', async ({ page }) => {
+  await openEditor(page, { width: 768, language: 'lb', type: 'text' });
+  await page.locator('.gjs-pn-views .gjs-pn-btn').first().click();
+  await panelOf(page).locator('.gjs-sm-sector').filter({ has: page.locator('.gjs-sm-property__background') }).locator('.gjs-sm-sector-title').click();
+  await panelOf(page).locator('.gjs-sm-stack.gjs-sm-property__background [data-add-layer]').click();
+  await rowsOf(page, 'background').locator('[data-move-layer]').click();
+  const labels = rowsOf(page, 'background').locator('.gjs-sm-label:visible').filter({ hasText: /\S/ });
+  await expect(labels).toHaveText(['Bild', 'Widder\u00adhuelen', 'Posi\u00adtioun', 'Uschloss', 'Gréisst']);
 });
 
 const savedNote = (page: Page, text = 'Saved') => page.locator('[aria-live="polite"]', { hasText: text });
