@@ -4,6 +4,7 @@ import type { Editor } from 'grapesjs';
 import { toast } from 'react-toastify';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import '../../../shared/styles/grapesjs-styles.css';
+import './phonePanel.css';
 import { getClassOptions, getAttributeOptionsByClassId, getClassMetadata } from './diagram-helpers';
 import { GuiEmptyState, pluralize } from './GuiEmptyState';
 import { NavigationMapDialog } from './navigation/NavigationMapDialog';
@@ -440,7 +441,7 @@ export const GraphicalUIEditor: React.FC = () => {
           so it never blocks canvas interaction. */}
       <div
         aria-live="polite"
-        className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm"
+        className="pointer-events-none absolute bottom-3 left-3 z-20 flex max-md:bottom-[60px] items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur-sm"
       >
         {saveStatus === 'saving' && (
           <>
@@ -1382,6 +1383,14 @@ function setupSidebarButtonHoverLabels(editor: Editor) {
       'open-layers': i18n.t('editors.gui.sidebarLayers'),
       'open-pages-tab': i18n.t('editors.gui.sidebarPages'),
     };
+
+    // The name under a tab's icon on a phone (phonePanel.css); its label can be as long as "Open Style Manager".
+    const views = editor.Panels.getPanel('views')?.get('buttons');
+    document.querySelectorAll('.gjs-pn-views .gjs-pn-btn').forEach((tab, index) => {
+      const id = String(views?.at(index)?.id);
+      const name = id === 'open-tm' ? tab.getAttribute('title') : labelOverrides[id];
+      if (name) tab.setAttribute('data-tab-name', name);
+    });
 
     const selector = '.gjs-pn-views .gjs-pn-btn, .gjs-pn-commands .gjs-pn-btn';
     const measurementEl = createTooltipMeasurementElement();
