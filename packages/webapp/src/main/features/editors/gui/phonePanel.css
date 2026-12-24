@@ -5,6 +5,12 @@
 #gjs .gjs-pn-views-container {
   hyphens: none;
 }
+/* But two labels of an opened shadow or background share a line: there a long one breaks, not to lie over the next. */
+@media (min-width: 768px) {
+  #gjs .gjs-sm-layer .gjs-sm-label {
+    hyphens: manual;
+  }
+}
 @media (max-width: 767.98px) {
   /* The tabs: a second row, as wide as the editor. They are named there, so the heading below them can go. */
   #gjs {
@@ -226,6 +232,10 @@
     min-width: 24px;
     height: 24px;
     padding: 5px;
+  }
+  /* The button that picks the picture of a background: its text needs the whole width. */
+  #gjs .gjs-sm-layer .gjs-sm-btn {
+    padding-inline: 0;
   }
   #gjs :is(.gjs-clm-header, .gjs-clm-tag) {
     flex-wrap: wrap;

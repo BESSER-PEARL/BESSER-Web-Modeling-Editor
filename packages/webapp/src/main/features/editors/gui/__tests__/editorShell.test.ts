@@ -1,6 +1,8 @@
 /** The frame around the canvas: palette, side panels, page bin, preview and the style defaults of the widgets. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import grapesjs, { type Editor } from 'grapesjs';
+import gjsStyleBg from 'grapesjs-style-bg';
+import i18n from '@/main/shared/i18n';
 import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
 import { setupDataBindingTraits } from '../GraphicalUIEditor';
 import { registerAgentComponent } from '../component-registrars/registerAgentComponent';
@@ -11,7 +13,7 @@ import { registerLayoutComponents } from '../component-registrars/registerLayout
 import { setupLayoutBlocks } from '../setup/setupLayoutBlocks';
 import { setupInputBlocks } from '../setup/setupInputBlocks';
 import { addBlockToPage, arrangePalette } from '../setup/setupPalette';
-import { setupAutoOpenSettings, setupBackgroundColor, setupColorFields, setupDialogs, setupEmptyPage, panelNames, styleSectors } from '../setup/setupPanels';
+import { setupAutoOpenSettings, setupBackgroundColor, setupColorFields, setupDialogs, setupEmptyPage, nameBackgroundKinds, panelNames, styleSectors } from '../setup/setupPanels';
 import { pageBehind, setupPreview } from '../setup/setupPreview';
 import { setupButtonText } from '../setup/setupButtonText';
 
@@ -47,6 +49,26 @@ it('names the groups of the Style panel in its own words, not in those of Grapes
   const names = editor.StyleManager.getSectors().map((sector: any) => sector.getName());
   expect(names).toEqual(styleSectors().map(({ name }) => name));
   expect(names[0]).toBe('Text');
+});
+
+it('names an opened background, its buttons and its labels in the language of the editor', async () => {
+  await i18n.changeLanguage('de');
+  const german = grapesjs.init({
+    container: document.createElement('div'),
+    headless: true,
+    storageManager: false,
+    i18n: { locale: 'de', detectLocale: false },
+    plugins: [panelNames, (ed) => gjsStyleBg(ed, { propExtender: nameBackgroundKinds })],
+    styleManager: { sectors: styleSectors() as any },
+  });
+  const background = german.StyleManager.getProperty('decorations', 'background') as any;
+  const names = ['Bild', 'Farbe', 'Verlauf'];
+  expect(background.getProperty('__background-type').getOptions().map(({ title }: any) => title)).toEqual(names);
+  ['image', 'color', 'grad'].forEach((kind) => background.addLayer({ '__background-type': kind }));
+  expect(background.getLayers().map((layer: any) => layer.getLabel()).sort()).toEqual(names);
+  expect(background.getProperty('background-image-color').getLabel()).toBe('Farbe');
+  german.destroy();
+  await i18n.changeLanguage('en');
 });
 
 describe('button', () => {

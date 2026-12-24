@@ -3289,6 +3289,13 @@
         "decorations": "Hanner\u00adgrond a Rumm",
         "layout": "Uerd\u00adnung"
       },
+      "backgroundRow": {
+        "image": "Bild",
+        "color": "Faarf",
+        "gradient": "Verlaf",
+        "direction": "Richtung",
+        "type": "Typ"
+      },
       "guiGeneratedFromClass": "GUI erfollegräich aus dem Klassendiagramm generéiert.",
       "unknownError": "Onbekannte Feeler",
       "errorGeneratingGui": "Feeler beim Generéiere vum GUI: {{message}}",

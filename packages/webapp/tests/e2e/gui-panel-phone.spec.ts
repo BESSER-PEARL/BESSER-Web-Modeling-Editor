@@ -52,9 +52,10 @@ const tooWide = (element: Locator) => element.evaluate((el) => el.scrollWidth - 
 /**
  * The words of the panel that break at any letter, so without a hyphen: once such breaks are switched off, they stick out
  * of their box or need fewer lines. Names (of parts, classes, pages) may break anywhere, and a shadow's value is cut off.
+ * Without a dictionary the browser knows no hyphens of its own, as in Catalan on many phones.
  */
-const brokenWords = (panel: Locator) => panel.evaluate((root) => {
-  const skipped = 'select, button, .drag-handle, .series-row-name, .column-row-name, .gjs-page-item, .gjs-layer-name, .gjs-clm-tag, .gjs-clm-sels, #gjs-sm-label';
+const brokenWords = (panel: Locator, { dictionary = true, buttons = false } = {}) => panel.evaluate((root, options) => {
+  const skipped = `select, ${options.buttons ? '' : 'button, '}.drag-handle, .series-row-name, .column-row-name, .gjs-page-item, .gjs-layer-name, .gjs-clm-tag, .gjs-clm-sels, #gjs-sm-label`;
   const words: Range[] = [];
   const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
@@ -74,13 +75,14 @@ const brokenWords = (panel: Locator) => panel.evaluate((root) => {
     const end = Math.min(root.getBoundingClientRect().right, box.getBoundingClientRect().right - parseFloat(getComputedStyle(box).paddingRight));
     return Array.from(word.getClientRects()).some((line) => line.right > end + 0.5);
   };
-  const lines = words.map(linesOf);
   const style = document.head.appendChild(document.createElement('style'));
-  style.textContent = '#gjs .gjs-pn-views-container * { overflow-wrap: normal !important; }';
+  if (!options.dictionary) style.textContent = '#gjs .gjs-pn-views-container, #gjs .gjs-pn-views-container * { hyphens: manual !important; }';
+  const lines = words.map(linesOf);
+  style.textContent += '#gjs .gjs-pn-views-container * { overflow-wrap: normal !important; }';
   const broken = words.filter((word, index) => linesOf(word) < lines[index] || sticksOut(word)).map(String);
   style.remove();
   return broken;
-});
+}, { dictionary, buttons });
 
 for (const theme of ['light', 'dark']) {
   test.describe(`${theme} theme`, () => {
@@ -225,14 +227,19 @@ test.describe('with a finger', () => {
   }
 
   for (const language of LANGUAGES) {
-    test(`no label in an opened background or shadow breaks inside a word without a hyphen from 344 to 390px in "${language}"`, async ({ page }) => {
+    test(`no label, button or heading of an opened background or shadow breaks inside a word without a hyphen from 344 to 390px in "${language}"`, async ({ page }) => {
       await openEditor(page, { language, type: 'text' });
       await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
       await openGroup(page, 'background');
-      const expectNoBreaks = async (row: Locator, what: string) => {
+      const group = panelOf(page).locator('.gjs-sm-sector').filter({ has: page.locator('.gjs-sm-property__background') });
+      const expectNoBreaks = async (name: string, what: string) => {
         for (const width of [344, 360, 375, 390]) {
           await page.setViewportSize({ width, height: 844 });
-          expect.soft(await brokenWords(row), `${what} at ${width}px`).toEqual([]);
+          for (const part of [group.locator('.gjs-sm-sector-title'), group.locator(`.gjs-sm-stack.gjs-sm-property__${name}`)]) {
+            for (const dictionary of [true, false]) {
+              expect.soft(await brokenWords(part, { dictionary, buttons: true }), `${what} at ${width}px, ${dictionary ? 'with' : 'without'} a dictionary`).toEqual([]);
+            }
+          }
         }
       };
       for (const [name, kinds, labels] of [['background', 3, 5], ['box-shadow', 0, 6]] as const) {
@@ -240,18 +247,18 @@ test.describe('with a finger', () => {
         const row = rowsOf(page, name);
         await row.locator('[data-move-layer]').tap();
         await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount(labels);
-        await expectNoBreaks(row, name);
+        await expectNoBreaks(name, name);
         // An image, a colour or a gradient: each has labels of its own.
         for (let kind = 1; kind < kinds; kind++) {
           await row.locator('.gjs-radio-item').nth(kind).tap();
           await expect(row.locator('.gjs-sm-label:visible').filter({ hasText: /\S/ })).toHaveCount([5, 1, 3][kind]);
-          await expectNoBreaks(row, `${name}, kind ${kind + 1}`);
+          await expectNoBreaks(name, `${name}, kind ${kind + 1}`);
         }
       }
     });
   }
 
-  test('a tap anywhere on the square of a shadow or a background opens its row at 390px, and one on the × removes it', async ({ page }) => {
+  test('a tap anywhere on the square of a shadow or a background opens its row at 344 and 390px, and one on the × removes it', async ({ page }) => {
     await openEditor(page, { type: 'action-button' });
     await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
     await openGroup(page, 'background');
@@ -276,12 +283,15 @@ test.describe('with a finger', () => {
         }, name);
         await expect(row).not.toHaveClass(/gjs-sm-active/);
       };
-      for (const radius of [1, 16]) {
-        for (const [across, down] of [[0.05, 0.5], [0.5, 0.5], [0.95, 0.05], [0.95, 0.5], [0.95, 0.95]]) {
-          await tapAt(square, across, down, radius);
-          await expect.soft(row, `${name}, tapped at ${across} x ${down} by a finger of ${radius}px`).toHaveClass(/gjs-sm-active/);
-          await expect(rows).toHaveCount(count);
-          await closeRow();
+      for (const width of [344, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const radius of [1, 16]) {
+          for (const [across, down] of [[0.05, 0.5], [0.5, 0.5], [0.95, 0.05], [0.95, 0.5], [0.95, 0.95]]) {
+            await tapAt(square, across, down, radius);
+            await expect.soft(row, `${name}, tapped at ${across} x ${down} by a finger of ${radius}px, at ${width}px`).toHaveClass(/gjs-sm-active/);
+            await expect(rows).toHaveCount(count);
+            await closeRow();
+          }
         }
       }
       // Room for a finger of 24px on the middle of the square.
@@ -378,12 +388,65 @@ test('at 768px a long Luxembourgish label stays on one line', async ({ page }) =
   expect((await label.boundingBox())!.height).toBeLessThan(25);
 });
 
-test('the labels of an opened background are Luxembourgish in "lb"', async ({ page }) => {
-  await openEditor(page, { width: 768, language: 'lb', type: 'text' });
+/** Select a text and open the group of Styles that holds its background and its shadow, with a mouse. */
+async function openStylesOfText(page: Page, width: number, language: string) {
+  await openEditor(page, { width, language, type: 'text' });
   await page.locator('.gjs-pn-views .gjs-pn-btn').first().click();
   await panelOf(page).locator('.gjs-sm-sector').filter({ has: page.locator('.gjs-sm-property__background') }).locator('.gjs-sm-sector-title').click();
-  await panelOf(page).locator('.gjs-sm-stack.gjs-sm-property__background [data-add-layer]').click();
-  await rowsOf(page, 'background').locator('[data-move-layer]').click();
+}
+
+/** Add a shadow or a background and open its row, with a mouse. */
+async function openRow(page: Page, name: string) {
+  await panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} [data-add-layer]`).click();
+  await rowsOf(page, name).locator('[data-move-layer]').click();
+}
+
+/** The labels of a row that lie over another one. */
+const overlaps = (row: Locator) => row.evaluate((root) => {
+  const labels = Array.from(root.querySelectorAll('.gjs-sm-label')).filter((label) => /\S/.test(label.textContent!)).map((label) => {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return { name: label.textContent!.trim(), lines: Array.from(range.getClientRects()) };
+  });
+  const meet = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3;
+  return labels.flatMap((one, index) => labels.slice(index + 1)
+    .filter((other) => one.lines.some((a) => other.lines.some((b) => meet(a, b))))
+    .map((other) => `${one.name} / ${other.name}`));
+});
+
+const BACKGROUND_KINDS = {
+  en: ['Image', 'Color', 'Gradient'],
+  de: ['Bild', 'Farbe', 'Verlauf'],
+  fr: ['Image', 'Couleur', 'Dégradé'],
+  es: ['Imagen', 'Color', 'Degradado'],
+  lb: ['Bild', 'Faarf', 'Verlaf'],
+  ca: ['Imatge', 'Color', 'Degradat'],
+};
+for (const [language, kinds] of Object.entries(BACKGROUND_KINDS)) {
+  test(`from 768px up an opened background is named in "${language}", and no label of it or of a shadow lies over another`, async ({ page }) => {
+    await openStylesOfText(page, 768, language);
+    const expectNoOverlap = async (row: Locator, what: string) => {
+      for (const width of [768, 1024, 1280, 1366, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 844 });
+        expect.soft(await overlaps(row), `${what} at ${width}px`).toEqual([]);
+      }
+    };
+    await openRow(page, 'background');
+    const row = rowsOf(page, 'background');
+    expect.soft(await row.locator('.gjs-radio-item [title]').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('title')))).toEqual(kinds);
+    for (const [index, kind] of kinds.entries()) {
+      await row.locator('.gjs-radio-item').nth(index).click();
+      await expect.soft(row.locator('[data-label]')).toHaveText(kind);
+      await expectNoOverlap(row, kind);
+    }
+    await openRow(page, 'box-shadow');
+    await expectNoOverlap(rowsOf(page, 'box-shadow'), 'box-shadow');
+  });
+}
+
+test('the labels of an opened background are Luxembourgish in "lb"', async ({ page }) => {
+  await openStylesOfText(page, 768, 'lb');
+  await openRow(page, 'background');
   const labels = rowsOf(page, 'background').locator('.gjs-sm-label:visible').filter({ hasText: /\S/ });
   // Of an image, a colour and a gradient.
   for (const [kind, texts] of [['Bild', 'Widder\u00adhuelen', 'Positioun', 'Uschloss', 'Gréisst'], ['Faarf'], ['Verlaf', 'Richtung', 'Typ']].entries()) {

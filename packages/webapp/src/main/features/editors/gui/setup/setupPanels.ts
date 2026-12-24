@@ -2,6 +2,7 @@
 import type { Component, Editor } from 'grapesjs';
 import i18n from '@/main/shared/i18n';
 import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
+import { hyphenatedLabels } from '../i18n/hyphenatedLabels';
 import { resolveTheme, sameColor } from '../theme/theme';
 
 /** Names of the toolbar and side-panel buttons, by button id. GrapesJS shows them as `title`. */
@@ -27,10 +28,19 @@ const buttonNames = () => ({
 
 /** GrapesJS plugin, so that the names are known before the panels are drawn. */
 export function panelNames(editor: Editor): void {
+  const { fileButton, properties } = hyphenatedLabels[editor.I18n.getLocale()] ?? {};
   editor.I18n.addMessages({
     [editor.I18n.getLocale()]: {
       panels: { buttons: { titles: buttonNames() } },
       styleManager: {
+        ...(fileButton && { fileButton }),
+        properties: {
+          'background-image-color': i18n.t('editors.gui.backgroundRow.color'),
+          'background-image-gradient': i18n.t('editors.gui.backgroundRow.gradient'),
+          'background-image-gradient-dir': i18n.t('editors.gui.backgroundRow.direction'),
+          'background-image-gradient-type': i18n.t('editors.gui.backgroundRow.type'),
+          ...properties,
+        },
         empty: i18n.t('editors.gui.selectToStyle'),
         // GrapesJS has words of its own for some of these ids and prefers them to the name of the group.
         sectors: Object.fromEntries(styleSectors().map(({ id, name }) => [id, name])),
@@ -38,6 +48,17 @@ export function panelNames(editor: Editor): void {
       traitManager: { empty: i18n.t('editors.gui.selectForSettings') },
     },
   });
+}
+
+/** The title of an opened background and the tooltips of its three buttons, which grapesjs-style-bg has in English only. */
+export function nameBackgroundKinds(property: any): any {
+  if (property.property !== '__background-type') return property;
+  const names: Record<string, string> = {
+    image: i18n.t('editors.gui.backgroundRow.image'),
+    color: i18n.t('editors.gui.backgroundRow.color'),
+    grad: i18n.t('editors.gui.backgroundRow.gradient'),
+  };
+  return { ...property, options: property.options.map((option: any) => ({ ...option, title: names[option.id] })) };
 }
 
 /** The groups of the Style panel, most used first. */

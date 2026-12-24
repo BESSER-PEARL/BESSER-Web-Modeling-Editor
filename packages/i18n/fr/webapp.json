@@ -3289,6 +3289,13 @@
         "decorations": "Arrière-plan et bordure",
         "layout": "Disposition"
       },
+      "backgroundRow": {
+        "image": "Image",
+        "color": "Couleur",
+        "gradient": "Dégradé",
+        "direction": "Direction",
+        "type": "Type"
+      },
       "guiGeneratedFromClass": "Interface graphique générée avec succès à partir du diagramme de classes.",
       "unknownError": "Erreur inconnue",
       "errorGeneratingGui": "Erreur lors de la génération de l'interface : {{message}}",
