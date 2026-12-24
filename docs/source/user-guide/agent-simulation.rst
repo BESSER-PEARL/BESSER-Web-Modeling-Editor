@@ -86,8 +86,7 @@ Two tabs switch the view:
    ``config.yaml`` and support files such as ``tools.py``, plus the files the agent writes while
    it runs. Click a file to view its content, or **Refresh files** to reload the list.
 
-The right end of the tab bar shows the **Last transition:** taken by the agent and the
-**Restart** button.
+The right end of the tab bar shows the **Last transition:** taken by the agent.
 
 Right pane: Chat and Agent Output
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -105,8 +104,8 @@ Simulation Controls
 
 - **Stop simulation** (the close button at the right of the header): ends the session and
   returns to the editor. Leaving the simulator page or switching project also stops the session.
-- **Restart** (in the tab bar, tooltip **Restart simulation**): stops the session and starts a new one with the
-  same agent and the same API keys.
+- **Restart** (in the header, next to **Stop simulation**): stops the session and starts a new one with the
+  same agent and the same API keys. If the session cannot be stopped, a message says so and you can keep using it.
 
 .. note::
 

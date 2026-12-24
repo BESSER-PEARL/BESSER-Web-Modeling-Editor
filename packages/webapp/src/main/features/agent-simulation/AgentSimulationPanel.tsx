@@ -111,6 +111,18 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
           <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />
         )}
 
+        {/* In the header, because the chat covers the end of the tab bar on a narrow screen. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 shrink-0 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+          onClick={handleReset}
+          disabled={status === 'starting' || status === 'stopping'}
+          title={t('agentSimulation.panel.restart')}
+        >
+          <RotateCcw className="size-3.5" />
+          {t('agentSimulation.panel.reset')}
+        </Button>
         <Button
           variant="ghost"
           size="sm"
@@ -187,7 +199,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
             </button>
             </div>
 
-            {/* Right side: Reset button + status badges */}
+            {/* Right side: status badges */}
             <div className="ml-auto flex items-center gap-2 py-1">
               {lastTransition && (
                 <div className="flex items-center gap-1.5 rounded-lg border border-border/50 bg-card px-3 py-1 shadow-sm">
@@ -201,17 +213,6 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
                   {t('agentSimulation.panel.starting')}
                 </div>
               )}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-                onClick={handleReset}
-                disabled={status === 'starting' || status === 'stopping'}
-                title={t('agentSimulation.panel.restart')}
-              >
-                <RotateCcw className="size-3.5" />
-                {t('agentSimulation.panel.reset')}
-              </Button>
             </div>
           </div>
 
