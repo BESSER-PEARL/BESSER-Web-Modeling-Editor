@@ -26,9 +26,15 @@ export const generateFromDiagram = (body: DiagramInput, timeout: number) =>
 export const generateFromProject = (project: unknown, timeout: number) =>
   apiClient.downloadBlob('/generate-output-from-project', project, withGitHubSession({ headers: ACCEPT_ANY, timeout }));
 
+/** The account of the deployed app's admin; an older backend sends neither. */
+export interface DeployedApp {
+  admin_username?: string;
+  admin_password?: string;
+}
+
 /** `POST /deploy-app`: generate the app and run it on the backend host. */
 export const deployApp = (body: DiagramInput) =>
-  apiClient.post<null>('/deploy-app', body, { headers: ACCEPT_ANY, timeout: DEPLOY_TIMEOUT_MS });
+  apiClient.post<DeployedApp | null>('/deploy-app', body, { headers: ACCEPT_ANY, timeout: DEPLOY_TIMEOUT_MS });
 
 /** The open JSON object (`Dict[str, Any]`) the recommendation and personalization routes take. */
 type OpenJsonBody =
