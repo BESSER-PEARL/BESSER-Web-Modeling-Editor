@@ -226,6 +226,28 @@ describe('the menus of the stored versions', () => {
     expect(labels('ana')).toEqual(['Acme', ...all]);
   });
 
+  it('list a new page the app opens with, though a link to "/" opens it too', async () => {
+    const first = versionedShop('Overview', 'Books');
+    editor.loadProjectData(structuredClone(first));
+    const edited = structuredClone(first);
+    edited.pages.push({ ...withMenu('Welcome', 'Overview', 'Books', 'Welcome'), is_main_page: true });
+    await load({ model: edited });
+    expect(labels('ana')).toEqual(['Acme', 'Overview', 'Books', 'Welcome']);
+  });
+
+  it('keep a link to "/" when the first page is removed and brought back', async () => {
+    const first = versionedShop('Overview', 'Books', 'Reports');
+    editor.loadProjectData(structuredClone(first));
+    saveToDiagram(editor, project.id, project.diagrams.GUINoCodeDiagram[0].id);
+    const before = menusOf();
+    const edited = structuredClone(first);
+    edited.pages.shift();
+    const { undo } = await load({ model: edited });
+    await load({ ...undo!, source: 'user' });
+    saveToDiagram(editor, project.id, project.diagrams.GUINoCodeDiagram[0].id);
+    expect(menusOf()).toEqual(before);
+  });
+
   it('follow the pages the assistant adds, renames and removes, and an undo of it', async () => {
     const first = gui(versioned('Overview', 'Books'), withMenu('Books', 'Overview', 'Books'));
     editor.loadProjectData(structuredClone(first));

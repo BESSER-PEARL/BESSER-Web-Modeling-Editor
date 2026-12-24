@@ -2,7 +2,7 @@ import type { Component, Editor, Page } from 'grapesjs';
 import { isRecordPage, pageRoute, routeFromName, setStartPage, startPage, uniqueRoute } from '../utils/pageUtils';
 import {
   addToMenus, descendants, editPages, isInShell, isLink, isPageName, isShell, linkResolver, liveContent, markedEntry, moveCurrentLook, nodeOf,
-  orderInMenus, pageOf, pointLinkAt, routeKey, type PageNode,
+  opensStart, orderInMenus, pageOf, pointLinkAt, routeKey, type PageNode,
 } from './pageLinks';
 
 /**
@@ -235,12 +235,19 @@ export function followPagesInVersions(editor: Editor, before: Page[]): void {
     stored.flatMap(({ root }) => descendants(root)).filter(isLink).forEach((link) => {
       const old = pageOfLink(link.attributes);
       const page = old && editor.Pages.get(old.getId());
-      if (old && !page && isInShell(link)) removeLink(link);
+      const isNamed = old && isPageName(link.text, old.getName());
+      if (old && !page && isInShell(link) && (isNamed || !opensStart(link))) removeLink(link);
       if (!old || !page || page.getName() === old.getName()) return;
       if (link.attributes['data-navigate-to'] || link.attributes.href !== '/') pointLinkAt(link, page);
-      if (isInShell(link) && isPageName(link.text, old.getName())) link.setText(page.getName());
+      if (isInShell(link) && isNamed) link.setText(page.getName());
     });
-    pages.filter((page) => !known.has(page.getId()) && !isRecordPage(page)).forEach((page) => addToMenus(stored, pages, page, page));
+    const listed = pages.filter((page) => !isRecordPage(page));
+    // From the last page on: each goes before the one that follows it
+    [...listed].reverse().filter((page) => !known.has(page.getId())).forEach((page) => {
+      addToMenus(stored, pages, page, page);
+      const next = listed[listed.indexOf(page) + 1];
+      if (next) orderInMenus(stored, pages, page, next);
+    });
   });
 }
 

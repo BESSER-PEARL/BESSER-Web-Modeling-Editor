@@ -233,6 +233,10 @@ export function linkResolver(pages: Page[]): (attributes: Attributes) => Page | 
   };
 }
 
+/** Whether a link opens the start page, whichever that is: the name of the app in a menu, often. */
+export const opensStart = ({ attributes }: PageNode): boolean =>
+  !attributes['data-navigate-to'] && routeKey(attributes.href) === '/';
+
 /** Makes a link open `page`: by its id, which stays, and by its address, which a person can read. */
 export const pointLinkAt = (link: PageNode, page: Page): void => {
   link.attributes = { ...link.attributes, href: pageRoute(page), 'data-navigate-to': `page:${page.getId()}` };
@@ -318,7 +322,7 @@ const oldPlainRules = (link: PageNode): StoredRule[] =>
 export function addToMenus(contents: PageContent[], pages: Page[], added: Page, source: Page): void {
   const known = pages.filter((page) => page !== added);
   const pageOfLink = linkResolver(pages);
-  const opensAdded = (link?: PageNode) => !!link && pageOfLink(link.attributes) === added;
+  const opensAdded = (link?: PageNode) => !!link && !opensStart(link) && pageOfLink(link.attributes) === added;
   contents.forEach(({ page: shownOn, root }) => {
     pageLists(root, known).forEach((entries) => {
       if (entries[0].item.parent!.children.some((item) => opensAdded(onlyLinkIn(item)))) return;
@@ -393,10 +397,16 @@ export function moveCurrentLook(root: PageNode, pages: Page[], from: Page, to: P
   }
 }
 
+/** The place of a page in a menu. A link to "/" counts only when the page has no other. */
+const placeOf = (entries: MenuEntry[], page: Page): number => {
+  const own = entries.findIndex((entry) => entry.page === page && !opensStart(entry.link));
+  return own >= 0 ? own : entries.findIndex((entry) => entry.page === page);
+};
+
 /** Puts two pages in the order `first`, `second` in every menu that lists both. */
 export function orderInMenus(contents: PageContent[], pages: Page[], first: Page, second: Page): void {
   contents.forEach(({ root }) => pageLists(root, pages).forEach((entries) => {
-    const [one, two] = [first, second].map((page) => entries.findIndex((entry) => entry.page === page));
+    const [one, two] = [first, second].map((page) => placeOf(entries, page));
     if (one >= 0 && two >= 0 && two < one) entries[one].item.moveBefore(entries[two].item);
   }));
 }
