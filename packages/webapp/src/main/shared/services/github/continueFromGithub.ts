@@ -378,6 +378,13 @@ export function describeContinuedRepo(link: ProjectGitHubLink, imported: Importe
   );
 }
 
+/** What the code says and the proposed model does not, as a list under the message; '' when nothing is missing. */
+function describeLeftOut({ skipped_relationships: skipped = [], left_out: leftOut = [] }: RepoAnalysis): string {
+  const missing = [...(skipped.length ? [`relationships could not be read: ${skipped.join(', ')}`] : []), ...leftOut];
+  if (!missing.length) return '';
+  return `\n\nThe code says more than the model holds:\n\n${missing.map((line) => `- ${escapeMarkdownText(line)}`).join('\n')}`;
+}
+
 /**
  * What the assistant says after a repo opened, in the chat's markdown. Every
  * value read from the repo (names, files, classes) or sent by the server is
@@ -429,6 +436,6 @@ export function describeOpenedRepo(result: ContinueFromGithubResult): string {
     `Opened ${repo}${stackText}. It has no BESSER model yet, so I read its ${escapeMarkdownText(source ?? 'code')}${where} ` +
     `and drew ${classes}. ` +
     'Check them on the canvas and click **Accept model**, or edit them first. ' +
-    'Then ask for changes to the model or the code.'
+    `Then ask for changes to the model or the code.${describeLeftOut(result.analysis)}`
   );
 }
