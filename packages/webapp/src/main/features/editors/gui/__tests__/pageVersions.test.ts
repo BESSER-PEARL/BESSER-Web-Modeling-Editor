@@ -175,6 +175,57 @@ describe('the menus of the stored versions', () => {
       .map((link: any) => link.components?.[0].content ?? link.content);
   };
 
+  /** Every page with a version for Ana, all with the same menu; its first link has another text than the page it opens. */
+  const versionedShop = (...names: string[]) => {
+    const home = { tagName: 'a', type: 'link', attributes: { href: '/' }, components: [{ type: 'textnode', content: 'Acme' }] };
+    const full = { ...menu(...names), components: [home, ...menu(...names).components] };
+    return gui(...names.map((name) => ({
+      ...withMenu(name), frames: [{ component: { type: 'wrapper', components: [full] } }],
+      besserPageVariants: JSON.stringify([{ ...variant('ana'), snapshot: { components: [full], css: [] } }]),
+      besserBaseSnapshot: JSON.stringify({ components: [full], css: [] }),
+    })));
+  };
+  const menusOf = () => stored().pages.map((p: any) => [p.frames[0].component, JSON.parse(p.besserPageVariants)[0].snapshot]
+    .map((root) => root.components[0].components.map((link: any) => `${link.components?.[0].content ?? link.content} ${link.attributes.href}`)));
+
+  it.each([
+    ['replaces all pages', () => gui(withMenu('Home', 'Home'))],
+    // Another page at an address the former one had
+    ['replaces all pages by some with the same names', () => {
+      const other = gui(withMenu('Books', 'Books'), withMenu('Home', 'Home'));
+      other.pages[0].id = 'new-books';
+      return other;
+    }],
+    ['removes a page', () => {
+      const other = versionedShop('Overview', 'Books');
+      other.pages.pop();
+      return other;
+    }],
+  ])('are as before when an edit that %s is undone, also twice', async (_edit, edited) => {
+    const first = versionedShop('Overview', 'Books');
+    editor.loadProjectData(structuredClone(first));
+    saveToDiagram(editor, project.id, project.diagrams.GUINoCodeDiagram[0].id);
+    const before = menusOf();
+    expect(before[1][1]).toEqual(['Acme /', 'Overview /overview', 'Books /books']);
+    for (let round = 0; round < 2; round++) {
+      const { undo } = await load({ model: edited() });
+      await load({ ...undo!, source: 'user' });
+      saveToDiagram(editor, project.id, project.diagrams.GUINoCodeDiagram[0].id);
+      expect(menusOf()).toEqual(before);
+    }
+  });
+
+  it('get no second link to a page they linked to before there was one', async () => {
+    const all = ['Overview', 'Books', 'Reports'];
+    const first = versionedShop(...all);
+    first.pages.pop();
+    editor.loadProjectData(structuredClone(first));
+    const edited = structuredClone(first);
+    edited.pages.push(withMenu('Reports', ...all));
+    await load({ model: edited });
+    expect(labels('ana')).toEqual(['Acme', ...all]);
+  });
+
   it('follow the pages the assistant adds, renames and removes, and an undo of it', async () => {
     const first = gui(versioned('Overview', 'Books'), withMenu('Books', 'Overview', 'Books'));
     editor.loadProjectData(structuredClone(first));

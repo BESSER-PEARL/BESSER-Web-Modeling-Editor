@@ -229,7 +229,8 @@ export function followPagesInVersions(editor: Editor, before: Page[]): void {
   const pages = editor.Pages.getAll();
   const known = new Set(before.map((page) => page.getId()));
   editPages(editor, (contents) => {
-    const stored = contents.filter((content) => content.isStored);
+    // The versions of a page that an undo brings back list the pages of that time already
+    const stored = contents.filter(({ page, isStored }) => isStored && known.has(page.getId()));
     const pageOfLink = linkResolver(before);
     stored.flatMap(({ root }) => descendants(root)).filter(isLink).forEach((link) => {
       const old = pageOfLink(link.attributes);

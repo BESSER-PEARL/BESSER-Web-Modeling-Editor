@@ -317,9 +317,11 @@ const oldPlainRules = (link: PageNode): StoredRule[] =>
 /** Adds the page `added`, whose own menu is a copy of the one of `source`, to the menus of all pages. */
 export function addToMenus(contents: PageContent[], pages: Page[], added: Page, source: Page): void {
   const known = pages.filter((page) => page !== added);
+  const pageOfLink = linkResolver(pages);
+  const opensAdded = (link?: PageNode) => !!link && pageOfLink(link.attributes) === added;
   contents.forEach(({ page: shownOn, root }) => {
     pageLists(root, known).forEach((entries) => {
-      if (entries.some((entry) => entry.page === added)) return;
+      if (entries[0].item.parent!.children.some((item) => opensAdded(onlyLinkIn(item)))) return;
       // Not the link of the open page, which may look different.
       const open = openInMenu(shownOn === added ? source : shownOn, root, known);
       const model = entries.find((entry) => entry.page !== open) ?? entries[0];
