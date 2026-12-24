@@ -101,7 +101,7 @@ export interface ModificationChanges {
   // Optional value range of an int / float attribute (`null`: not given, as for the flags)
   minValue?: number | null;
   maxValue?: number | null;
-  // Optional maximum length of a str attribute (`null`: not given)
+  // Optional maximum length of a str attribute (`null`: not given, 0 in modify_attribute: remove it)
   maxLength?: number | null;
   // User-profile: metamodel class icon SVG for add_object (renders a UserModelIcon child)
   icon?: string;

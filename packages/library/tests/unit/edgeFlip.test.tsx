@@ -95,8 +95,6 @@ describe("flipping an edge with bends", () => {
       source: "b", target: "a", sourceHandle: "top", targetHandle: "bottom",
     })
     expect(edge.data?.points).toEqual([...POINTS].reverse())
-    // Component edges attach to handles and have no pinned ports.
-    if (type === "ComponentDependency") return
     expect(edge.data?.targetPort).toEqual(PORT)
     expect(edge.data?.sourcePort).toBeUndefined()
   })
@@ -112,5 +110,7 @@ describe("flipping an edge with bends", () => {
     expect(edge.source).toBe("b")
     expect(edge.data?.points).toEqual([...POINTS].reverse())
     expect(edge.data?.isDefault).toBeFalsy()
+    expect(edge.data?.targetPort).toEqual(PORT)
+    expect(edge.data?.sourcePort).toBeUndefined()
   })
 })
