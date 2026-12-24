@@ -127,11 +127,18 @@
   background: none;
   transform: none;
 }
-/* A finger needs all of the area; it draws a relation from the "+", and from
-   the rest of the edge. */
+/* A finger needs all of the area: it lies over the port band, and over the part
+   of the resize grips (`app.css`: 20) outside the class. The rest of the band
+   and of the grips works as before. */
 @media (pointer: coarse) {
+  .react-flow__node .react-flow__handle.besser-port-band:has(.besser-connect-button) {
+    z-index: auto;
+  }
+  .besser-port-band:has(.besser-connect-button) .besser-port-band__strip {
+    z-index: 5;
+  }
   .besser-connect-button.besser-connect-button {
-    z-index: 1;
+    z-index: 21;
   }
 }
 .besser-connect-button__sign {

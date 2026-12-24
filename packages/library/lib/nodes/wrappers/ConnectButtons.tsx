@@ -50,6 +50,7 @@ export function ConnectButtons({ elementId, inset }: { elementId: string; inset:
 function Buttons({ elementId }: { elementId: string }) {
   const { t } = useTranslation()
   const addConnectedClass = useAddConnectedClass()
+  const added = useRef(false)
   const zoom = useStore((state) => state.transform[2])
   const { node, buttons } = useConnectButtonRects(elementId, zoom) ?? {}
   if (!node || !buttons) return null
@@ -73,8 +74,11 @@ function Buttons({ elementId }: { elementId: string }) {
         }}
         onClick={(event) => {
           event.stopPropagation()
-          // The second click of a double-click adds no second class.
-          if (event.detail < 2) addConnectedClass(elementId, side)
+          // The second click of a double-click adds no second class. A quick tap
+          // on the class just before also counts as the first one.
+          if (event.detail > 1 && added.current) return
+          added.current = true
+          addConnectedClass(elementId, side)
         }}
         onDoubleClick={(event) => event.stopPropagation()}
       >

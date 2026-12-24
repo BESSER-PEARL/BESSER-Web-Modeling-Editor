@@ -104,7 +104,8 @@ Associations and Generalizations
 
 To create relationships between classes:
 
-1.  Click the source class. A **+** appears on each of its sides.
+1.  Click the source class. A **+** appears on each side, except where another
+    class is too close.
 2.  Drag from a **+**, or from the edge of the class, to the target class.
 3.  Double-click the relationship line to edit its properties.
 

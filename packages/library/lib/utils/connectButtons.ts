@@ -99,7 +99,15 @@ export const connectButtonRects = (
     }
     return best?.rect
   }
-  return { top: place("top"), right: place("right"), bottom: place("bottom"), left: place("left") }
+  const placed: Partial<Record<PortSide, LayoutRect>> = {}
+  for (const side of CONNECT_SIDES) {
+    const rect = place(side)
+    if (!rect) continue
+    placed[side] = rect
+    // Nor over another "+" of the class; they may touch.
+    nodesNear.push(grow(rect, -1 / zoom))
+  }
+  return placed
 }
 
 /**

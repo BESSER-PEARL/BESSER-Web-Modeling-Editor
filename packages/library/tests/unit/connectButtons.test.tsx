@@ -195,6 +195,14 @@ describe("the + of a class", () => {
   })
 })
 
+it("adds a class when a tap on the + quickly follows the one on its class", () => {
+  const { diagram, select } = setup([nodeAt("A", 0, 0)])
+  select("A")
+  // The browser counts both taps as one double tap.
+  fireEvent.click(buttons()[2], { detail: 2 })
+  expect(diagram.getState().nodes).toHaveLength(2)
+})
+
 describe("a line dropped on empty canvas", () => {
   it("adds a connected class there; one undo takes both away", () => {
     const { diagram, popover, drop } = setup([nodeAt("A", 0, 0)])
@@ -281,6 +289,18 @@ describe("where the + and the new class go", () => {
     expect(sign.x1 <= line || sign.x0 >= line).toBe(true)
     for (const label of layout.labels.boxes!) {
       expect(sign.x1 <= label.x0 || sign.x0 >= label.x1 || sign.y1 <= label.y0 || sign.y0 >= label.y1).toBe(true)
+    }
+  })
+
+  it("never lays two + of a class over each other", () => {
+    // Zoomed out, a relation pushes the upper one past the corner.
+    const small = { x: 0, y: 0, width: WIDTH, height: 80 }
+    const line = (x0: number, y0: number, x1: number, y1: number) => ({ points: [{ x: x0, y: y0 }, { x: x1, y: y1 }], labels: {} }) as never
+    const rects = Object.values(connectButtonRects(small, 0.25, [line(80, 0, 80, -400)], [], true))
+    expect(rects).toHaveLength(4)
+    for (const a of rects) for (const b of rects) {
+      if (a === b) continue
+      expect(Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) <= 4 || Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) <= 4).toBe(true)
     }
   })
 
@@ -374,8 +394,11 @@ describe("a tap on a class on a phone", () => {
     expect(await rightAfterTap(230)).toBe(230)
   })
 
-  it("leaves a finger all of the area of a +, the part on the edge of the class too", () => {
+  it("leaves a finger all of the area of a +, also on the edge of the class and at its corners", () => {
     const css = readFileSync(join(__dirname, "../../lib/styles/connections.css"), "utf8")
-    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.besser-connect-button[^{]*\{\s*z-index: 1;/)
+    const touch = css.slice(css.indexOf("@media (pointer: coarse)"))
+    // Over the port band (5) and the resize grips (20).
+    expect(touch).toMatch(/besser-port-band:has\(\.besser-connect-button\) \{\s*z-index: auto;/)
+    expect(touch).toMatch(/\.besser-connect-button\.besser-connect-button \{\s*z-index: 21;/)
   })
 })
