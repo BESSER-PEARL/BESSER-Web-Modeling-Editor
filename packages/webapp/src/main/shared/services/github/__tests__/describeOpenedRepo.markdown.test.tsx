@@ -21,7 +21,7 @@ const opened = (analysis: Partial<NonNullable<ContinueFromGithubResult['analysis
   proposedModel: true,
   analysis: {
     stack: ['Django'], model_source: 'Django models', entities: ['Book'], source_files: ['app/models.py'],
-    ai: false, skipped_relationships: [], ...analysis,
+    ai: false, skipped_relationships: [], left_out: [], ...analysis,
   },
   ...extra,
 });
@@ -34,6 +34,20 @@ describe('describeOpenedRepo — text read from the repository', () => {
     const { hrefs, text } = rendered(opened({ source_files: [fileName] }));
     expect(hrefs).toEqual([]);
     expect(text).toContain(fileName);
+  });
+
+  it('lists what the code says and the model does not hold', () => {
+    const { hrefs, text } = rendered(opened({
+      skipped_relationships: ['Admin -> User'],
+      left_out: ['check constraints were left out: Book ([x](https://evil.example))'],
+    }));
+    expect(text).toContain('relationships could not be read: Admin -> User');
+    expect(text).toContain('check constraints were left out: Book ([x](https://evil.example))');
+    expect(hrefs).toEqual([]);
+  });
+
+  it('says nothing about it when the model holds everything', () => {
+    expect(rendered(opened({})).text).not.toContain('says more');
   });
 
   it('does not turn an in-app wme: action into a link', () => {

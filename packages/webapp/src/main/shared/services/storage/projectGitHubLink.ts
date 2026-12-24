@@ -47,6 +47,8 @@ export interface RepoCodeAnalysis {
   ai?: boolean;
   /** Relationships read from the code that the proposed model could not take, as "Source -> Target". */
   skipped_relationships?: string[];
+  /** What the code says and the model has no place for, a sentence per kind ("routes were left out: ..."). */
+  left_out?: string[];
 }
 
 /** The model BESSER proposed from a repo's code, waiting for the user's Accept. */
