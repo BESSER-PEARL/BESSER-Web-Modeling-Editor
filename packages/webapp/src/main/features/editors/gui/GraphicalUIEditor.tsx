@@ -45,6 +45,7 @@ import {
 } from '../../../shared/utils/guiAssistantEdit';
 import { BASE_SNAPSHOT_FIELD, getPageVariants, VARIANT_FIELD, VERSION_FIELDS } from '../../../shared/utils/buildWebAppVersions';
 import { setGuiFocusReader } from '../../../shared/services/guiFocus';
+import { setOpenGuiPagesReader } from '../../../shared/services/openGuiPages';
 import { appNameOf } from '../../../shared/utils/appNameInScreens';
 import { buildDefaultScreens, followAppName } from './defaultScreens';
 import { addMissingPages, applyAdditions, fillPage, hasContent } from './screenAdditions';
@@ -384,6 +385,7 @@ export const GraphicalUIEditor: React.FC = () => {
 
       openEditor = editor;
       setGuiFocusReader(() => readFocus(editor));
+      setOpenGuiPagesReader(() => (mountDiagramId && holdsStoredPages.get(editor) ? { diagramId: mountDiagramId, ...liveModel(editor) } : null));
       window.addEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
       window.addEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
       window.addEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
@@ -458,6 +460,7 @@ export const GraphicalUIEditor: React.FC = () => {
 
         openEditor = null;
         setGuiFocusReader(null);
+        setOpenGuiPagesReader(null);
         window.removeEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
         window.removeEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
         window.removeEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
@@ -797,7 +800,7 @@ export function setupProjectStorageIntegration(
   const tellIfNotOpened = () => {
     if (holdsStoredPages.get(editor) || editor.getModel().destroyed) return;
     setSaveStatus('error');
-    toast.error(i18n.t('editors.gui.pagesNotOpened'), { autoClose: false });
+    reportError(i18n.t('editors.gui.pagesNotOpened'), { autoClose: false });
   };
 
   sm.add('remote', {
