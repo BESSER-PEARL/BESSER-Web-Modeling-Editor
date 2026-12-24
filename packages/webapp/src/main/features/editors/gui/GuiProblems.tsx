@@ -72,9 +72,19 @@ function repairSetting(editor: Editor, component: Component, setting: string, va
   else storeSetting(component, setting, value);
 }
 
-/** The conditions without those on a lost field; none of a text that rows cannot show. */
-const withoutField = (source: unknown, filter: string, name: string): string =>
-  (lostInFilter(source, filter).includes(name) ? formatConditions((parseConditions(filter) ?? []).filter(({ field }) => field !== name)) : filter);
+/** The conditions without those on a lost field. A text that rows cannot show stays whole: its conditions are not known. */
+function withoutField(source: unknown, filter: string, name: string): string {
+  const conditions = parseConditions(filter);
+  return conditions && lostInFilter(source, filter).includes(name) ? formatConditions(conditions.filter(({ field }) => field !== name)) : filter;
+}
+
+/** Whether the lost name can be taken out: not out of a filter that rows cannot show. */
+function canRemove(component: Component | undefined, { setting, name }: GuiProblem): boolean {
+  if (setting !== 'filter' || !component) return true;
+  const { 'data-source': source, filter, series } = component.getAttributes();
+  return [{ 'data-source': source, filter }, ...parseSeries(series)]
+    .every((one) => parseConditions(one.filter) !== null || !lostInFilter(one['data-source'], one.filter).includes(name));
+}
 
 /** Take out the lost column, condition or setting, or else the whole component, with the link it leaves empty. */
 function removeLost(component: Component, { setting = '', name }: GuiProblem): void {
@@ -177,7 +187,7 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
                     <Button variant="outline" size="sm" onClick={() => void repair((page) => repairSetting(editor, componentOf(problem, page)!, problem.setting!, ''), problem)}>
                       {t('editors.gui.problems.openNoPage')}
                     </Button>
-                  ) : !problem.isPage && (
+                  ) : !problem.isPage && canRemove(componentOf(problem, editor.Pages.get(problem.pageId)!), problem) && (
                     <Button variant="outline" size="sm" onClick={() => void repair((page) => removeLost(componentOf(problem, page)!, problem), problem)}>
                       {t('editors.gui.problems.remove')}
                     </Button>
