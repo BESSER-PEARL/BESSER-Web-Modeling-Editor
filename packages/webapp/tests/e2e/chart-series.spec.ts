@@ -44,7 +44,8 @@ for (const width of [390, 1366]) {
 
     const swatch = page.locator('.series-row-swatch').first();
     await expect(swatch).toBeInViewport({ ratio: 1 });
-    await expect(swatch).toHaveCSS('background-color', 'rgb(52, 152, 219)');
+    // No colour was chosen: the chart, and the swatch with it, has the main colour of the theme.
+    await expect(swatch).toHaveCSS('background-color', 'rgb(37, 99, 235)');
   });
 
   test(`a chart series with a long name does not move the panel sideways at ${width}px`, async ({ page }) => {
@@ -70,7 +71,7 @@ for (const width of [390, 768, 1024, 1366]) {
     await expect(buttons).toHaveCount(4);
 
     const tabs = page.locator('.gjs-pn-views .gjs-pn-btn');
-    for (const name of ['Settings', 'Style Manager', 'Layer Manager', 'Blocks']) {
+    for (const name of ['Settings', 'Style', 'Layers', 'Blocks']) {
       const tab = tabs.and(page.locator(`[aria-label*="${name}"]`));
       // On a phone some tabs are off the screen.
       if (name !== 'Settings') await tab.dispatchEvent('click');
@@ -85,6 +86,7 @@ for (const width of [390, 768, 1024, 1366]) {
 
 test('a series can be added on a phone, clear of the assistant button', async ({ page }) => {
   await openChartSeries(page, 390);
+  await page.getByRole('button', { name: 'Decline' }).click(); // the question about analytics covers the end of the panel
   await page.locator('.series-manager-panel .add-btn').click({ timeout: 5_000 });
   await expect(page.locator('.series-row')).toHaveCount(2);
 });
