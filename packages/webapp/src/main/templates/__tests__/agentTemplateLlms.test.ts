@@ -180,29 +180,60 @@ describe('AgentReviewer', () => {
   });
 });
 
-describe('Chatbot Agent', () => {
-  const model: any = templates['../pattern/agent/chatbotagent.json'];
-  const state = (name: string) => model.nodes.find((n: any) => n.data.name === name);
+describe('Simulate Agent', () => {
+  const models = Object.entries(templates).flatMap(([path, json]) => collectAgentModels(json, path, undefined, []));
 
-  it('adds an uploaded file to the documents it answers from, before it says so', () => {
-    const [read, tell] = state('upload_file_state').data.bodies;
-    const rag = state('chat_state').data.bodies[0].ragDatabaseName;
-    expect(
-      agentEntries(model)
-        .filter((e) => e.type === 'AgentRagElement')
-        .map((e) => e.name),
-    ).toEqual([rag]);
-    expect(read.actionType).toBe('CustomCodeAction');
-    expect(read.name).toContain('file = session.event.file');
-    expect(read.name).toContain(`${rag.toLowerCase()}.add_file(file)`); // the generated variable of the RAG database
-    expect(read.name).toMatch(/raise [^\n]* from None\n$/); // an unreadable file ends the state here
-    expect(tell.name).toMatch(/^File uploaded!/);
+  /** Examples that cannot be simulated, because a state of theirs does what no other action can. */
+  const CUSTOM_CODE_ON_PURPOSE = [
+    {
+      example: '../pattern/multi-agent/security_library_migration.json',
+      state: 'Prepare_proposal_assignments',
+      reason: 'reads the JSON of the reviewed assessment and makes the assignments for the two Coder agents from it',
+    },
+  ];
+
+  // What the backend refuses with its default settings (`agent_simulator_router.py` and
+  // `python_code_validator.py` in BESSER): custom Python code in a state, and tools that use one of these.
+  const ACTION_ROWS = ['actions', 'bodies', 'fallbackActions', 'fallbackBodies'];
+  const BLOCKED_IMPORT =
+    /^\s*(?:import|from)\b.*\b(?:os|subprocess|socket|sys|ctypes|importlib|shutil|urllib|http|ftplib|smtplib|pickle|marshal|builtins|pty|signal)\b/m;
+  const BLOCKED_CALL = /(?<![\w.])(?:exec|eval|__import__|compile|open|breakpoint)\s*\(/;
+
+  const statesWithCustomCode = (model: any): string[] =>
+    model.nodes
+      .filter(
+        ({ type, data }: any) =>
+          type === 'AgentState' &&
+          ACTION_ROWS.flatMap((key) => (Array.isArray(data[key]) ? data[key] : [])).some(
+            (row: any) => row.actionType === 'CustomCodeAction' || row.replyType === 'code',
+          ),
+      )
+      .map((n: any) => n.data.name);
+  const refusedTools = (model: any): string[] =>
+    agentEntries(model)
+      .filter((e) => e.type === 'AgentTool' && (BLOCKED_IMPORT.test(e.code) || BLOCKED_CALL.test(e.code)))
+      .map((e) => e.name);
+
+  it.each(models.map((m) => [m.where, m] as const))('%s has nothing the simulator refuses, unless it is named above', (where, { model }) => {
+    const onPurpose = CUSTOM_CODE_ON_PURPOSE.filter((c) => where.startsWith(c.example)).map((c) => c.state);
+    expect(statesWithCustomCode(model).filter((state) => !onPurpose.includes(state))).toEqual([]);
+    expect(refusedTools(model)).toEqual([]);
   });
 
-  it('takes a file at any point of the chat', () => {
-    const takesFile = model.edges.filter((e: any) => e.data?.predefined?.predefinedType === 'when_file_received');
-    expect(takesFile.map((e: any) => e.target)).toEqual(takesFile.map(() => state('upload_file_state').id));
-    const states = model.nodes.filter((n: any) => n.type === 'AgentState').map((n: any) => n.id);
-    expect(takesFile.map((e: any) => e.source).sort()).toEqual(states.sort());
+  it.each(CUSTOM_CODE_ON_PURPOSE)('$state still has custom code: it $reason', ({ example, state }) => {
+    const states = models.filter((m) => m.where.startsWith(example)).flatMap((m) => statesWithCustomCode(m.model));
+    expect(states).toContain(state);
+  });
+});
+
+describe('Chatbot Agent', () => {
+  // The agent model has no action that reads an uploaded file for one chat only.
+  it('says nothing about uploads, and does not wait for a file', () => {
+    const model: any = templates['../pattern/agent/chatbotagent.json'];
+    const says = agentEntries(model)
+      .filter((e) => e.type.startsWith('AgentState'))
+      .map((e) => e.name);
+    expect(says.filter((text) => /upload|file/i.test(text))).toEqual([]);
+    expect(model.edges.filter((e: any) => e.data?.predefined?.predefinedType === 'when_file_received')).toEqual([]);
   });
 });
