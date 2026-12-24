@@ -2064,7 +2064,7 @@
         },
         "addAssociation": {
           "title": "Assoziation oder Generalisierung hinzufügen",
-          "body": "<p>Wählen Sie eine Quellklasse aus und ziehen Sie dann von einem ihrer <strong>+</strong>-Zeichen oder von ihrem Rand zu einer anderen Klasse. Klicken Sie auf ein <strong>+</strong>, um eine neue, bereits verbundene Klasse hinzuzufügen. Verwenden Sie für Multiplizitäten Werte wie <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> oder <code>2..4</code>.</p>",
+          "body": "<p>Ziehen Sie vom Rand einer Klasse zu einer anderen Klasse. Mit der Maus zeigt eine Klasse auch <strong>+</strong>-Zeichen: Ziehen Sie von einem aus oder klicken Sie darauf, um eine neue, bereits verbundene Klasse hinzuzufügen. Verwenden Sie für Multiplizitäten Werte wie <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> oder <code>2..4</code>.</p>",
           "alt": "Klassenbeziehung erstellen"
         },
         "editClass": {

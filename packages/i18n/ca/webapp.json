@@ -2064,7 +2064,7 @@
         },
         "addAssociation": {
           "title": "Afegir una associació o una generalització",
-          "body": "<p>Selecciona una classe origen i, tot seguit, arrossega des d'un dels seus signes <strong>+</strong>, o des de la seva vora, cap a una altra classe. Fes clic en un <strong>+</strong> per afegir una classe nova ja connectada. Per a les multiplicitats, utilitza valors com ara <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> o <code>2..4</code>.</p>",
+          "body": "<p>Arrossega des de la vora d'una classe cap a una altra classe. Amb un ratolí, una classe també mostra signes <strong>+</strong>: arrossega des d'un d'ells o fes-hi clic per afegir una classe nova ja connectada. Per a les multiplicitats, utilitza valors com ara <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> o <code>2..4</code>.</p>",
           "alt": "Crear una relació de classe"
         },
         "editClass": {

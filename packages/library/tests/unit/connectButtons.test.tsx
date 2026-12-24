@@ -3,12 +3,10 @@
  * a class there, connected and with its name ready to type. Before, a line
  * dropped on empty canvas did nothing and no sign showed that a class connects.
  */
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as Y from "yjs"
-import { ReactFlow, ReactFlowProvider, useStoreApi, type Node, type ReactFlowInstance } from "@xyflow/react"
+import { ReactFlow, ReactFlowProvider, useStoreApi, type Node } from "@xyflow/react"
 import {
   AssessmentSelectionStoreContext,
   DiagramStoreContext,
@@ -18,16 +16,14 @@ import {
 import { createAssessmentSelectionStore } from "@/store/assessmentSelectionStore"
 import { createDiagramStore } from "@/store/diagramStore"
 import { createMetadataStore } from "@/store/metadataStore"
+import { useIsFinger } from "@/store/pointerStore"
 import { createPopoverStore } from "@/store/popoverStore"
-import { BesserEditor } from "@/besser-editor"
 import { useConnect } from "@/hooks/useConnect"
 import { useFitView } from "@/hooks/useFitView"
 import { Class } from "@/nodes/classDiagram/Class"
-import { classPaddingRight } from "@/utils/fitViewport"
 import { computeFloatingLayout } from "@/utils/floatingEdges"
 import { connectButtonRects, connectedClassPosition } from "@/utils/connectButtons"
 import { UMLDiagramType } from "@/types"
-import type { UMLModel } from "@/typings"
 
 const WIDTH = 160
 const HEIGHT = 70
@@ -41,6 +37,8 @@ const nodeAt = (id: string, x: number, y: number, more: Partial<Node> = {}): Nod
   data: { name: id, attributes: [], methods: [] },
   ...more,
 })
+/** Presses this pointer somewhere on the page. */
+const press = (pointerType: string) => act(() => void document.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType })))
 const relation = { id: "e", source: "A", target: "B", type: "ClassBidirectional", data: { sourceMultiplicity: "1", targetMultiplicity: "0..*" } }
 
 const setup = (
@@ -89,12 +87,13 @@ const setup = (
   )
   const select = (id: string) => act(() => diagram.getState().setSelectedElementsId([id]))
   /** Drags a line from `from` and releases it at this point of the diagram, over `under`. */
-  const drop = (from: string, x: number, y: number, under = ".react-flow__pane") => {
+  const drop = (from: string, x: number, y: number, under = ".react-flow__pane", pointerType = "mouse") => {
     const at = { clientX: x * zoom, clientY: y * zoom + pan }
+    press(pointerType)
     document.elementFromPoint = () => document.querySelector(under)
     act(() => {
       connect.onConnectStart(new MouseEvent("mousedown") as never, { nodeId: from, handleId: "port", handleType: "source" })
-      document.dispatchEvent(new PointerEvent("pointermove", at))
+      document.dispatchEvent(new PointerEvent("pointermove", { ...at, bubbles: true, pointerType }))
       connect.onConnectEnd(new MouseEvent("mouseup", at), {
         isValid: false,
         fromNode: { id: from, type: nodes.find((n) => n.id === from)!.type },
@@ -131,6 +130,7 @@ const buttons = () => screen.queryAllByRole("button", { name: "Click to add a co
 
 beforeEach(() => {
   vi.useFakeTimers()
+  useIsFinger.setState(false)
   document.elementsFromPoint = () => []
 })
 afterEach(() => {
@@ -148,6 +148,19 @@ describe("the + of a class", () => {
     fireEvent.pointerLeave(node)
     expect(buttons()).toHaveLength(0)
     select("A")
+    expect(buttons()).toHaveLength(4)
+  })
+
+  it("is for a mouse and a pen, not for a finger, also where a computer has both", () => {
+    const { container, select } = setup([nodeAt("A", 0, 0)])
+    press("touch")
+    select("A")
+    expect(buttons()).toHaveLength(0)
+    act(() => void fireEvent.pointerMove(container, { pointerType: "mouse" }))
+    expect(buttons()).toHaveLength(4)
+    press("touch")
+    expect(buttons()).toHaveLength(0)
+    press("pen")
     expect(buttons()).toHaveLength(4)
   })
 
@@ -195,10 +208,25 @@ describe("the + of a class", () => {
   })
 })
 
-it("adds a class when a tap on the + quickly follows the one on its class", () => {
+it.each([
+  ["a member of the package around it", 900, "P", { x: 500, y: 200 }],
+  ["no member of a package it lies outside of", 500, undefined, { x: 300, y: 0 }],
+])("adds a class to a class in a package as %s", (_label, width, parentId, position) => {
+  const { diagram, select } = setup([
+    nodeAt("P", -200, -200, { type: "package", width, height: 700, measured: { width, height: 700 } }),
+    nodeAt("A", 200, 200, { parentId: "P" }),
+  ])
+  select("A")
+  fireEvent.click(buttons().find((b) => b.className.includes("--right"))!, { detail: 1 })
+  const added = diagram.getState().nodes[2]
+  expect(added.parentId).toBe(parentId)
+  expect(added.position).toEqual(position)
+})
+
+it("adds a class when a click on the + quickly follows the one on its class", () => {
   const { diagram, select } = setup([nodeAt("A", 0, 0)])
   select("A")
-  // The browser counts both taps as one double tap.
+  // The browser can count both as one double-click.
   fireEvent.click(buttons()[2], { detail: 2 })
   expect(diagram.getState().nodes).toHaveLength(2)
 })
@@ -248,40 +276,48 @@ describe("a line dropped on empty canvas", () => {
     expect(diagram.getState().nodes).toHaveLength(1)
     expect(diagram.getState().edges).toEqual([])
   })
+
+  it("adds nothing for a finger", () => {
+    const { diagram, drop } = setup([nodeAt("A", 0, 0)])
+    drop("A", 80, 300, ".react-flow__pane", "touch")
+    expect(diagram.getState().nodes).toHaveLength(1)
+  })
+
+  it.each([
+    ["towards a class 20px away", 1, 6, 20],
+    ["on a canvas zoomed out", 0.5, 12, 1000],
+  ])("does not come from a press on the edge that slips %s", (_label, zoom, slip, gap) => {
+    const { diagram, drop } = setup([nodeAt("A", 0, 0), nodeAt("B", 0, HEIGHT + gap)], { zoom })
+    drop("A", 80, HEIGHT + slip / zoom)
+    expect(diagram.getState().nodes).toHaveLength(2)
+    expect(diagram.getState().edges).toEqual([])
+  })
 })
 
 describe("where the + and the new class go", () => {
   const box = { x: 0, y: 0, width: WIDTH, height: HEIGHT }
 
-  it("puts a + at the middle of a side, with a larger area for a finger", () => {
-    expect(connectButtonRects(box, 1, [], [], false).top).toEqual({ x: 64, y: -32, width: 32, height: 32 })
-    expect(connectButtonRects(box, 1, [], [], true).right).toEqual({ x: WIDTH, y: 13, width: 44, height: 44 })
-    // The same size on the screen at half the zoom.
-    expect(connectButtonRects({ ...box, height: 200 }, 0.5, [], [], true).left!.width).toBe(88)
-    // No larger than a small class.
-    expect(connectButtonRects(box, 0.5, [], [], true).left!.height * 0.5).toBe(35)
+  it("puts a + at the middle of a side, in the same size on the screen at any zoom", () => {
+    expect(connectButtonRects(box, 1, [], []).top).toEqual({ x: 64, y: -32, width: 32, height: 32 })
+    expect(connectButtonRects(box, 0.5, [], []).top).toEqual({ x: 48, y: -64, width: 64, height: 64 })
   })
 
   it("has no + where its area would take a click from another class", () => {
-    const beside = (gap: number, zoom: number, touch: boolean) =>
-      connectButtonRects(box, zoom, [], [{ ...box, x: WIDTH + gap }], touch).right
-    expect(beside(20, 1, false)).toBeUndefined()
-    expect(beside(40, 1, false)).toBeUndefined()
-    expect(beside(60, 1, false)).toBeDefined()
-    // A finger's area is larger, and more so in the diagram when it is zoomed out.
-    expect(beside(50, 1, true)).toBeUndefined()
-    expect(beside(60, 1, true)).toBeDefined()
-    expect(beside(60, 0.5, true)).toBeUndefined()
+    const beside = (gap: number, zoom: number) => connectButtonRects(box, zoom, [], [{ ...box, x: WIDTH + gap }]).right
+    expect(beside(40, 1)).toBeUndefined()
+    expect(beside(60, 1)).toBeDefined()
+    // The area is larger in the diagram when it is zoomed out.
+    expect(beside(60, 0.5)).toBeUndefined()
     // Beside a class that only covers part of the side, the + moves along it.
     const tall = { ...box, height: 200 }
-    const { right } = connectButtonRects(tall, 1, [], [{ x: WIDTH + 20, y: 60, width: WIDTH, height: 140 }], false)
+    const { right } = connectButtonRects(tall, 1, [], [{ x: WIDTH + 20, y: 60, width: WIDTH, height: 140 }])
     expect(right!.y).toBeGreaterThanOrEqual(0)
     expect(right!.y + right!.height).toBeLessThanOrEqual(60)
   })
 
   it("keeps the + off a relation and its numbers", () => {
     const layout = computeFloatingLayout([nodeAt("A", 0, 0), nodeAt("B", 0, 300)], [relation]).get("e")!
-    const rects = connectButtonRects(box, 1, [layout], [], false)
+    const rects = connectButtonRects(box, 1, [layout], [])
     const bottom = rects.bottom!
     expect(rects.top!.x).toBe(64)
     const sign = { x0: bottom.x + 6, x1: bottom.x + 26, y0: bottom.y + 6, y1: bottom.y + 26 }
@@ -292,11 +328,16 @@ describe("where the + and the new class go", () => {
     }
   })
 
+  it("has no + where relations cover every spot", () => {
+    const line = (x: number) => ({ points: [{ x, y: 0 }, { x, y: -400 }], labels: {} }) as never
+    expect(connectButtonRects(box, 0.25, [line(80)], []).top).toBeDefined()
+    expect(Object.keys(connectButtonRects(box, 0.25, [line(20), line(80), line(140)], []))).toEqual(["right", "bottom", "left"])
+  })
+
   it("never lays two + of a class over each other", () => {
-    // Zoomed out, a relation pushes the upper one past the corner.
-    const small = { x: 0, y: 0, width: WIDTH, height: 80 }
-    const line = (x0: number, y0: number, x1: number, y1: number) => ({ points: [{ x: x0, y: y0 }, { x: x1, y: y1 }], labels: {} }) as never
-    const rects = Object.values(connectButtonRects(small, 0.25, [line(80, 0, 80, -400)], [], true))
+    // Zoomed out, a relation pushes the upper one to the corner.
+    const line = { points: [{ x: 80, y: 0 }, { x: 80, y: -400 }], labels: {} } as never
+    const rects = Object.values(connectButtonRects({ ...box, height: 80 }, 0.25, [line], []))
     expect(rects).toHaveLength(4)
     for (const a of rects) for (const b of rects) {
       if (a === b) continue
@@ -315,25 +356,37 @@ describe("where the + and the new class go", () => {
 })
 
 describe("the toolbar of a class near the top of the canvas", () => {
-  /** The toolbar's transform anchors it by its lower edge above the class, by its upper edge below it. */
-  const isBelow = (pan: number) => {
-    const { container, flow, select } = setup([nodeAt("A", 0, 0)], { pan })
+  /** Where the toolbar ends up: its transform anchors it by its lower edge above the class, by its upper edge below it. */
+  const place = (pan: number, height = HEIGHT) => {
+    const { container, flow, select } = setup([nodeAt("A", 0, 0, { height, measured: { width: WIDTH, height } })], { pan })
     act(() => flow().setState({ width: 1000, height: 700 }))
     select("A")
     const { transform } = container.querySelector<HTMLElement>(".react-flow__node-toolbar")!.style
-    return transform.endsWith("translate(-100%, 0%)")
+    cleanup()
+    return { below: transform.endsWith("translate(-100%, 0%)"), y: Number(/translate\([^,]+, (-?[\d.]+)px\)/.exec(transform)![1]) }
   }
 
   it("lies below the class, where it is not cut off", () => {
-    expect(isBelow(20)).toBe(true)
-    cleanup()
-    expect(isBelow(300)).toBe(false)
+    expect(place(20).below).toBe(true)
+    expect(place(300).below).toBe(false)
+  })
+
+  it("does not lie over a class taller than the canvas, where a double-click could hit its delete button", () => {
+    const { below, y } = place(-100, 2000)
+    expect(below).toBe(false)
+    expect(y).toBeLessThan(-100)
+  })
+
+  it("stays just above the class for a finger, which gets no +", () => {
+    useIsFinger.setState(true)
+    expect(place(20)).toEqual({ below: false, y: 10 })
   })
 })
 
 describe("Fit view", () => {
-  const fitted = async (type: UMLDiagramType, nodeType: string) => {
-    const { fitView, flow } = setup([nodeAt("A", 0, 0, { type: nodeType }), nodeAt("B", 1500, 0, { type: nodeType })], { type })
+  /** Right edge of the diagram on the screen. */
+  const fitted = async (type: UMLDiagramType, nodeType: string, x = 1500) => {
+    const { fitView, flow } = setup([nodeAt("A", 0, 0, { type: nodeType }), nodeAt("B", x, 0, { type: nodeType })], { type })
     act(() => flow().setState({ width: 1000, height: 700 }))
     // Where React Flow's own fit reads the size.
     Object.defineProperties(flow().getState().domNode, { offsetWidth: { value: 1000 }, offsetHeight: { value: 700 } })
@@ -341,64 +394,20 @@ describe("Fit view", () => {
       void fitView()(0)
       await vi.runAllTimersAsync()
     })
-    const [x, , zoom] = flow().getState().transform
-    return x + (1500 + WIDTH) * zoom
+    const [left, , zoom] = flow().getState().transform
+    cleanup()
+    return left + (x + WIDTH) * zoom
   }
 
   it("keeps classes clear of the controls bar, and leaves other diagrams as they were", async () => {
     expect(await fitted(UMLDiagramType.ClassDiagram, "class")).toBeLessThanOrEqual(1000 - 57)
-    cleanup()
     expect(await fitted(UMLDiagramType.ObjectDiagram, "objectName")).toBeGreaterThan(1000 - 57)
   })
-})
-
-it("counts the full width of the controls bar on a phone", () => {
-  // 15px margin, 36px bar (`app.css`), and some air.
-  vi.stubGlobal("matchMedia", () => ({ matches: true }))
-  expect(classPaddingRight()).toBe(15 + 36 + 12)
-  vi.unstubAllGlobals()
-})
-
-describe("a tap on a class on a phone", () => {
-  /** Right edge of a class on a 298px wide canvas after a tap, `right` before it. */
-  const rightAfterTap = async (right: number) => {
-    vi.useRealTimers()
-    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 298, 756))
-    const el = document.body.appendChild(document.createElement("div"))
-    const model = { version: "4.0.0", id: "m", title: "M", type: "ClassDiagram", nodes: [nodeAt("A", 0, 0)], edges: [], assessments: {} }
-    let editor!: BesserEditor
-    act(() => {
-      editor = new BesserEditor(el, { type: UMLDiagramType.ClassDiagram, model: model as unknown as UMLModel })
-    })
-    const wait = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)))
-    await wait()
-    const { reactFlowInstance } = editor as unknown as { reactFlowInstance: ReactFlowInstance }
-    await act(() => reactFlowInstance.setViewport({ x: right - WIDTH, y: 300, zoom: 1 }))
-    act(() => {
-      fireEvent.click(el.querySelector('.react-flow__node[data-id="A"]')!)
-    })
-    await wait()
-    const { x } = reactFlowInstance.getViewport()
-    act(() => editor.destroy())
-    el.remove()
-    return x + WIDTH
-  }
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
-  })
-
-  it("does not move the canvas, so that a second tap still finds the class", async () => {
-    // Its right "+" lies under the controls bar.
-    expect(await rightAfterTap(230)).toBe(230)
-  })
-
-  it("leaves a finger all of the area of a +, also on the edge of the class and at its corners", () => {
-    const css = readFileSync(join(__dirname, "../../lib/styles/connections.css"), "utf8")
-    const touch = css.slice(css.indexOf("@media (pointer: coarse)"))
-    // Over the port band (5) and the resize grips (20).
-    expect(touch).toMatch(/besser-port-band:has\(\.besser-connect-button\) \{\s*z-index: auto;/)
-    expect(touch).toMatch(/\.besser-connect-button\.besser-connect-button \{\s*z-index: 21;/)
+  it("does as before for a finger, and for a diagram that does not fit beside the bar", async () => {
+    // At the lowest zoom, 50%, it is 980px wide.
+    const wide = await fitted(UMLDiagramType.ClassDiagram, "class", 1800)
+    expect(wide).toBeCloseTo(990)
+    useIsFinger.setState(true)
+    expect(await fitted(UMLDiagramType.ClassDiagram, "class")).toBe(await fitted(UMLDiagramType.ObjectDiagram, "objectName"))
   })
 })

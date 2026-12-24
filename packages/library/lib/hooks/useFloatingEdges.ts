@@ -3,6 +3,7 @@ import { sameExceptSelection } from "@/utils/storeUtils"
 import { Position, useStore, type Edge, type Node } from "@xyflow/react"
 import { useShallow } from "zustand/shallow"
 import { useDiagramStore, useDiagramStoreApi } from "@/store/context"
+import { useIsFinger } from "@/store/pointerStore"
 import { useClassNotation } from "@/store/settingsStore"
 import { computeFloatingLayout, nodeRects, type FloatingEdgeLayout } from "@/utils/floatingEdges"
 import { estimateLabelWidth } from "@/utils/edgeLabelPlacement"
@@ -106,13 +107,14 @@ const TOOLBAR = { width: 120, height: 44, offset: 10 }
 /**
  * Side of a selected class its toolbar is on, and the distance in screen pixels:
  * the usual one, or just past the "+", roles and multiplicities it would cover.
- * Above the class, below it when the canvas has no room there, and at the top
- * of the canvas when the class fills it from top to bottom.
+ * Above the class, or below it when the canvas has room only there. With a
+ * finger, which gets no "+", always above.
  */
 export const useClassToolbarPlacement = (nodeId: string): { position: Position; offset: number } => {
   const storeApi = useDiagramStoreApi()
   const er = useClassNotation() === "ER"
   const selected = useIsOnlyThisElementSelected(nodeId)
+  const finger = useIsFinger()
   const [panY, zoom, canvasHeight] = useStore(
     useShallow((state) => (selected ? [state.transform[1], state.transform[2], state.height] : [0, 1, 0]))
   )
@@ -121,7 +123,7 @@ export const useClassToolbarPlacement = (nodeId: string): { position: Position; 
       const node = selected && nodeRects(state.nodes).get(nodeId)
       if (!node) return [Position.Top, TOOLBAR.offset]
       const layouts = [...layoutFor(storeApi, state.nodes, state.edges, er).values()]
-      const { top, bottom } = connectButtonRects(node, zoom, layouts, neighbourRects(state.nodes, nodeId))
+      const { top, bottom } = finger ? {} : connectButtonRects(node, zoom, layouts, neighbourRects(state.nodes, nodeId))
       const right = node.x + node.width
       const obstacles = [
         ...layouts.flatMap((layout) => layout.labels.boxes ?? []),
@@ -143,11 +145,11 @@ export const useClassToolbarPlacement = (nodeId: string): { position: Position; 
       }
       const above = clearOffset(false)
       const topEdge = node.y * zoom + panY
-      if (!canvasHeight || topEdge - above - TOOLBAR.height >= 0) return [Position.Top, above]
+      if (finger || !canvasHeight || topEdge - above - TOOLBAR.height >= 0) return [Position.Top, above]
       const below = clearOffset(true)
       const bottomEdge = topEdge + node.height * zoom
       if (bottomEdge + below + TOOLBAR.height <= canvasHeight) return [Position.Bottom, below]
-      return [Position.Top, topEdge - TOOLBAR.height]
+      return [Position.Top, above]
     })
   )
   return { position, offset }

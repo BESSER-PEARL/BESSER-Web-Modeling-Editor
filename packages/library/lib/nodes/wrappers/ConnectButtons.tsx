@@ -7,11 +7,12 @@ import { useConnectButtonRects } from "@/hooks/useFloatingEdges"
 import { useIsOnlyThisElementSelected } from "@/hooks/useIsOnlyThisElementSelected"
 import { useTranslation } from "@/i18n"
 import { useDiagramStoreApi } from "@/store/context"
+import { useIsFinger } from "@/store/pointerStore"
 import { isEnumerationClassNode } from "@/utils/bpmnConstraints"
 import { CONNECT_SIDES } from "@/utils/connectButtons"
 
 /**
- * The "+" on the sides of a hovered or selected class. A click adds a class
+ * The "+" on the sides of a hovered or selected class, for a mouse or a pen. A click adds a class
  * there, connected to this one; a drag draws a relation, as the port band does:
  * they lie in its handle, which starts the connection. Rendered only while
  * shown, so a large diagram carries none of it. `inset`: how far the handle
@@ -25,8 +26,7 @@ export function ConnectButtons({ elementId, inset }: { elementId: string; inset:
 
   useEffect(() => {
     const nodeEl = ref.current?.closest(".react-flow__node")
-    // A finger does not hover: a tap selects the class.
-    const onEnter = (e: Event) => setHovered((e as PointerEvent).pointerType !== "touch")
+    const onEnter = () => setHovered(true)
     const onLeave = () => setHovered(false)
     nodeEl?.addEventListener("pointerenter", onEnter)
     nodeEl?.addEventListener("pointerleave", onLeave)
@@ -51,9 +51,10 @@ function Buttons({ elementId }: { elementId: string }) {
   const { t } = useTranslation()
   const addConnectedClass = useAddConnectedClass()
   const added = useRef(false)
+  const finger = useIsFinger()
   const zoom = useStore((state) => state.transform[2])
   const { node, buttons } = useConnectButtonRects(elementId, zoom) ?? {}
-  if (!node || !buttons) return null
+  if (finger || !node || !buttons) return null
 
   return CONNECT_SIDES.map((side) => {
     const rect = buttons[side]
@@ -74,8 +75,8 @@ function Buttons({ elementId }: { elementId: string }) {
         }}
         onClick={(event) => {
           event.stopPropagation()
-          // The second click of a double-click adds no second class. A quick tap
-          // on the class just before also counts as the first one.
+          // The second click of a double-click adds no second class. A click
+          // on the class just before can count as the first one.
           if (event.detail > 1 && added.current) return
           added.current = true
           addConnectedClass(elementId, side)

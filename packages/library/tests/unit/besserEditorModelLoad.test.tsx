@@ -4,6 +4,7 @@ import type { Edge, Node, ReactFlowInstance } from "@xyflow/react"
 import * as Y from "yjs"
 import { BesserEditor } from "@/besser-editor"
 import { fitViewToModel, LOADED_MODEL_MIN_ZOOM } from "@/App"
+import { useIsFinger } from "@/store/pointerStore"
 import { UMLDiagramType } from "@/types"
 import type { UMLModel } from "@/typings"
 
@@ -306,6 +307,15 @@ describe("fitViewToModel", () => {
     const [{ x, zoom }] = instance.setViewport.mock.calls.at(-1)!
     expect(x).toBeCloseTo(40)
     expect(x + width * zoom).toBeLessThan(994 - 57)
+  })
+
+  it("uses that space for a finger, which gets no +", async () => {
+    useIsFinger.setState(true)
+    const instance = onCanvas({ width: 2000, height: 500 }, 994, 700, classNode("A", 0, 0) as Node)
+    await fitViewToModel(instance)
+    useIsFinger.setState(false)
+    const [{ x, zoom }] = instance.setViewport.mock.calls.at(-1)!
+    expect(x + 2000 * zoom).toBeCloseTo(994 - 40)
   })
 
   it("resets an empty diagram to the origin", async () => {

@@ -28,6 +28,7 @@ import {
   useMetadataStore,
   usePopoverStore,
 } from "@/store/context"
+import { useIsFinger } from "@/store/pointerStore"
 import { useShallow } from "zustand/shallow"
 import { FLOATING_PORT_DIAGRAMS, nodeRects } from "@/utils/floatingEdges"
 import { supportsNavigability } from "@/utils/uml-association-navigability"
@@ -132,7 +133,8 @@ export const useAddConnectedClass = () => {
     (sourceId: string, at: PortSide | XYPosition) => {
       const { nodes, edges, diagramLocked, setNodesAndEdges, setSelectedElementsId } =
         diagramStoreApi.getState()
-      const from = nodeRects(nodes).get(sourceId)
+      const rects = nodeRects(nodes)
+      const from = rects.get(sourceId)
       const side = typeof at === "string" ? at : from && sideTowards(from, at)
       const palette = dropElementConfigs.ClassDiagram.find(({ type }) => type === "class")
       if (!from || !side || !palette || diagramLocked) return
@@ -140,11 +142,17 @@ export const useAddConnectedClass = () => {
       const { width, height } = palette
       const spot = connectedClassPosition(from, side, { width, height }, neighbourRects(nodes, sourceId), typeof at === "string" ? undefined : at)
       const snap = (v: number) => Math.round(v / CANVAS.SNAP_TO_GRID_PX) * CANVAS.SNAP_TO_GRID_PX
+      const { x, y } = { x: snap(spot.x), y: snap(spot.y) }
+      // A member of the package its source is in, if it lies inside.
+      const parentId = nodes.find((n) => n.id === sourceId)?.parentId
+      const frame = parentId && rects.get(parentId)
+      const inside =
+        frame && x >= frame.x && y >= frame.y && x + width <= frame.x + frame.width && y + height <= frame.y + frame.height
       const added = withNumberedPaletteName(
         {
           id: generateUUID(),
           type: "class",
-          position: { x: snap(spot.x), y: snap(spot.y) },
+          ...(inside ? { parentId, position: { x: x - frame.x, y: y - frame.y } } : { position: { x, y } }),
           width,
           height,
           measured: { width, height },
@@ -166,7 +174,7 @@ export const useAddConnectedClass = () => {
             id: generateUUID(),
             source: sourceId,
             target: added.id,
-            ...facingHandleIds(from, { ...added.position, width, height }),
+            ...facingHandleIds(from, { x, y, width, height }),
             type: relation.type,
             data: relation.data,
           },
@@ -179,7 +187,7 @@ export const useAddConnectedClass = () => {
   )
 }
 
-/** A line dropped this close to a class was meant for it. */
+/** A line dropped this close to a class was meant for it; at least as many screen pixels. */
 const NEAR_MISS = 20
 /** Screen pixels a pointer may move during a click (as in `PortBand`). */
 const CLICK_SLOP = 4
@@ -193,10 +201,10 @@ export const useConnect = () => {
   const connectionStartParams = useRef<OnConnectStartParams | null>(null)
   /** Whether the pointer left the source node during the current drag. */
   const leftSourceRef = useRef(false)
-  /** Where the drag started, the "+" it started on, and where the pointer is. */
+  /** Where a mouse or pen started the drag, the "+" it started on, and where it is. Null for a finger. */
   const pressRef = useRef<{ start: XYPosition; at: XYPosition; button?: Element | null } | null>(null)
   const stopTrackingRef = useRef<(() => void) | null>(null)
-  const { screenToFlowPosition, getIntersectingNodes, getInternalNode } =
+  const { screenToFlowPosition, getIntersectingNodes, getInternalNode, getZoom } =
     useReactFlow()
   const { setEdges, addEdge, edges, nodes, setNodes } = useDiagramStore(
     useShallow((state) => ({
@@ -301,7 +309,7 @@ export const useConnect = () => {
     // A "+" lies outside the class: leaving starts past it.
     const onButton = (event.target as Element | null)?.closest?.(".besser-connect-button")
     const start = clientPoint(event)
-    pressRef.current = { start, at: start, button: onButton }
+    pressRef.current = useIsFinger.getState() ? null : { start, at: start, button: onButton }
     const sourceRect = params.nodeId ? rectOf(params.nodeId) : undefined
     if (!sourceRect) return
     // A self-loop needs the pointer to leave the node and come back, so a
@@ -472,7 +480,8 @@ export const useConnect = () => {
       stopTrackingRef.current?.()
       stopTrackingRef.current = null
       setConnectStart(null)
-      if (pressRef.current) pressRef.current.at = clientPoint(event)
+      const press = pressRef.current
+      if (press) press.at = clientPoint(event)
       const clicked = floatingPorts && isClick()
       pressRef.current = null
       if (!connectionState.isValid && !clicked) {
@@ -490,20 +499,21 @@ export const useConnect = () => {
         let intersectingNodes = nodesWithin(5)
 
         if (
+          press &&
           intersectingNodes.length === 0 &&
           diagramType === "ClassDiagram" &&
           fromNodeId &&
           connectionState.fromNode?.type === "class" &&
           isConnectionAllowed(nodes, edges, fromNodeId, fromNodeId)
         ) {
-          const { x, y } = clientPoint(event)
-          const under = document.elementFromPoint(x, y)
+          const under = document.elementFromPoint(press.at.x, press.at.y)
           // Off the canvas nothing is added, nor on another "+" of the class.
           if (!under?.closest(".react-flow__pane") || under.closest(".besser-connect-button")) return
-          const near = nodesWithin(NEAR_MISS)
-          intersectingNodes = near.filter((n) => n.id !== fromNodeId)
+          intersectingNodes = nodesWithin(NEAR_MISS / Math.min(1, getZoom()))
+          // Still beside its own class: a press that slipped, not a line.
+          if (intersectingNodes.some((n) => n.id === fromNodeId)) return
           // After the click that follows the release, which clears the selection.
-          if (near.length === 0) setTimeout(() => addConnectedClass(fromNodeId, dropPosition))
+          if (intersectingNodes.length === 0) setTimeout(() => addConnectedClass(fromNodeId, dropPosition))
         }
         if (intersectingNodes.length === 0) return
 

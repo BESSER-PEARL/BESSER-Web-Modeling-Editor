@@ -58,17 +58,11 @@ import { BesserMode } from "./typings"
 import { getConnectionLineType } from "./utils/edgeUtils"
 import { isEdgeAnchoredLinkRel } from "./utils/associationClassLink"
 import { applyBpmnCollapseVisibility } from "./utils/bpmnConstraints"
-import {
-  classPaddingRight,
-  controlsWidth,
-  fittedViewport,
-  isNarrowViewport,
-  NARROW_CANVAS_WIDTH,
-  subscribeNarrowViewport,
-} from "./utils/fitViewport"
+import { CLASS_PADDING_RIGHT, CONTROLS_WIDTH, fittedViewport } from "./utils/fitViewport"
 import { FLOATING_PORT_DIAGRAMS } from "./utils/floatingEdges"
 import { FloatingConnectionLine } from "./edges/FloatingConnectionLine"
 import { PropertiesPanel } from "./components/propertiesPanel/PropertiesPanel"
+import { useIsFinger } from "./store/pointerStore"
 import { useUsePropertiesPanel } from "./store/settingsStore"
 // Side-effect import: seed BESSER inspector overrides into the shared
 // `inspectors/registry.ts`. Both `PropertiesPanel` and `PopoverManager`
@@ -103,10 +97,19 @@ function useStableHandler<T extends (...args: any[]) => any>(fn: T): T {
 export const LOADED_MODEL_MIN_ZOOM = 0.3
 /** Phone-width canvases go lower, or a typical diagram cannot fit at all. */
 export const NARROW_CANVAS_MIN_ZOOM = 0.15
+const NARROW_CANVAS_WIDTH = 480
+const NARROW_VIEWPORT_QUERY = `(max-width: ${NARROW_CANVAS_WIDTH - 1}px)`
 
 export const loadedModelMinZoom = (canvasWidth: number) =>
   canvasWidth < NARROW_CANVAS_WIDTH ? NARROW_CANVAS_MIN_ZOOM : LOADED_MODEL_MIN_ZOOM
 
+const subscribeNarrowViewport = (onChange: () => void) => {
+  const query = window.matchMedia?.(NARROW_VIEWPORT_QUERY)
+  query?.addEventListener("change", onChange)
+  return () => query?.removeEventListener("change", onChange)
+}
+const isNarrowViewport = () =>
+  window.matchMedia?.(NARROW_VIEWPORT_QUERY).matches ?? false
 /** Upper bound (~2 s) on waiting for React Flow to render a loaded model. */
 const MAX_RENDER_WAIT_FRAMES = 120
 
@@ -149,8 +152,8 @@ export function whenModelRendered(
 
 /**
  * Viewport for a freshly loaded diagram: the whole diagram fits inside the
- * padded canvas (`fittedViewport`; classes also stay clear of the controls
- * bar), never zoomed in past 100% and never below `loadedModelMinZoom`.
+ * padded canvas (`fittedViewport`; with a mouse, classes also stay clear of the
+ * controls bar), never zoomed in past 100% and never below `loadedModelMinZoom`.
  * An empty diagram resets to the origin.
  */
 export async function fitViewToModel(instance: ReactFlowInstance) {
@@ -165,13 +168,13 @@ export async function fitViewToModel(instance: ReactFlowInstance) {
   const centred = instance.getViewport()
   const width = 2 * (centred.x + bounds.x) + bounds.width
   const height = 2 * (centred.y + bounds.y) + bounds.height
-  await instance.setViewport(
-    fittedViewport(bounds, width, height, {
-      minZoom: loadedModelMinZoom(width),
-      maxZoom: 1,
-      right: nodes.some((node) => node.type === "class") ? classPaddingRight() : undefined,
-    })
-  )
+  const besideControls = !useIsFinger.getState() && nodes.some((node) => node.type === "class")
+  const { x, y, zoom } = fittedViewport(bounds, width, height, {
+    minZoom: loadedModelMinZoom(width),
+    maxZoom: 1,
+    right: besideControls ? CLASS_PADDING_RIGHT : undefined,
+  })
+  await instance.setViewport({ x, y, zoom })
 }
 
 /**
@@ -256,8 +259,8 @@ function useRevealEditedNode(enabled: boolean) {
             width: (node.measured.width ?? node.width ?? 0) * zoom,
             height: (node.measured.height ?? node.height ?? 0) * zoom,
           },
-          // Not under the controls bar either.
-          canvas.width - (node.type === "class" ? controlsWidth() : 0),
+          // With a mouse, not under the controls bar either.
+          canvas.width - (node.type === "class" && !useIsFinger.getState() ? CONTROLS_WIDTH : 0),
           canvas.height
         )
         if (dx || dy) {

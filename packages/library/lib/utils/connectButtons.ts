@@ -10,8 +10,8 @@ import { nodeRects, type FloatingEdgeLayout } from "./floatingEdges"
 export const CONNECT_SIDES: readonly PortSide[] = ["top", "right", "bottom", "left"]
 
 /** Screen pixels: the drawn sign, and the square around it that takes the pointer. */
-export const CONNECT_SIGN = 20
-export const CONNECT_AREA = { min: 24, mouse: 32, touch: 44 }
+const CONNECT_SIGN = 20
+const CONNECT_AREA = { min: 24, max: 32 }
 
 /** Flow units outside its box in which a node still takes the pointer (`PORT_BAND_OUTSIDE`). */
 const NODE_REACH = 9
@@ -20,7 +20,6 @@ const NODE_REACH = 9
 const NEW_CLASS_GAP = 140
 const NEW_CLASS_MARGIN = 20
 
-export const isTouchScreen = () => window.matchMedia?.("(pointer: coarse)").matches ?? false
 const isBeside = (side: PortSide) => side === "left" || side === "right"
 
 const overlaps = (a: LayoutRect, b: LayoutRect) =>
@@ -58,16 +57,16 @@ export const neighbourRects = (nodes: readonly Node[], nodeId: string): LayoutRe
 /**
  * The area of each "+" of a class: at the middle of its side, or as near to it
  * as a relation that ends there and its numbers leave room. A side has none
- * where that area would take the pointer from one of the `others`.
+ * where a relation covers every spot, or where that area would take the pointer
+ * from one of the `others`.
  */
 export const connectButtonRects = (
   node: LayoutRect,
   zoom: number,
   layouts: Iterable<FloatingEdgeLayout>,
-  others: readonly LayoutRect[],
-  touch = isTouchScreen()
+  others: readonly LayoutRect[]
 ): Partial<Record<PortSide, LayoutRect>> => {
-  const near = grow(node, (2 * CONNECT_AREA.touch) / zoom)
+  const near = grow(node, (2 * CONNECT_AREA.max) / zoom)
   const taken = [...layouts]
     .flatMap(({ points, labels }) => [
       ...(labels.boxes ?? []).map((b) => ({ x: b.x0, y: b.y0, width: b.x1 - b.x0, height: b.y1 - b.y0 })),
@@ -83,21 +82,16 @@ export const connectButtonRects = (
 
   const place = (side: PortSide) => {
     const length = isBeside(side) ? node.height : node.width
-    const size = Math.max(CONNECT_AREA.min, Math.min(length * zoom, CONNECT_AREA[touch ? "touch" : "mouse"])) / zoom
+    const size = Math.max(CONNECT_AREA.min, Math.min(length * zoom, CONNECT_AREA.max)) / zoom
     const sign = (rect: LayoutRect) => grow(rect, (CONNECT_SIGN / zoom - size) / 2)
-    let best: { rect: LayoutRect; hits: number } | undefined
-    for (let shift = 0; shift <= length / 2 + size; shift += 4 / zoom) {
-      // Past the corner only to clear a relation, not to get round another node.
-      if (shift > length / 2 && !best) return undefined
+    for (let shift = 0; shift <= length / 2; shift += 4 / zoom) {
       for (const centre of [middleOf(node, side) - shift, middleOf(node, side) + shift]) {
         const rect = boxAt(node, side, { width: size, height: size }, centre)
         if (nodesNear.some((other) => overlaps(other, rect))) continue
-        const hits = taken.filter((box) => overlaps(box, sign(rect))).length
-        if (hits === 0) return rect
-        if (!best || hits < best.hits) best = { rect, hits }
+        if (!taken.some((box) => overlaps(box, sign(rect)))) return rect
       }
     }
-    return best?.rect
+    return undefined
   }
   const placed: Partial<Record<PortSide, LayoutRect>> = {}
   for (const side of CONNECT_SIDES) {
