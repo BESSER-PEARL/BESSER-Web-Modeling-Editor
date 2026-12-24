@@ -3289,6 +3289,7 @@
       "statusSaved": "Gespäichert",
       "statusSaving": "Späicheren…",
       "statusErrorSaving": "Feeler beim Späicheren",
+      "pagesNotOpened": "D'Säite vun dësem Projet konnten net opgemaach ginn. Vun hei gëtt näischt gespäichert: déi gespäichert Säite bleiwen, wéi se sinn. Luet d'Säit nei, fir et nach eng Kéier ze probéieren.",
       "downloadHtml": "HTML eroflueden",
       "exportTemplate": "Template exportéieren",
       "downloadJson": "JSON eroflueden",

@@ -3289,6 +3289,7 @@
       "statusSaved": "Guardado",
       "statusSaving": "Guardando…",
       "statusErrorSaving": "Error al guardar",
+      "pagesNotOpened": "No se pudieron abrir las páginas de este proyecto. Desde aquí no se guarda nada: las páginas guardadas quedan como están. Recarga la página para volver a intentarlo.",
       "downloadHtml": "Descargar HTML",
       "exportTemplate": "Exportar plantilla",
       "downloadJson": "Descargar JSON",

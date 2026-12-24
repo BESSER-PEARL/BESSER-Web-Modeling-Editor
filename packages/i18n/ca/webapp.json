@@ -3289,6 +3289,7 @@
       "statusSaved": "Desat",
       "statusSaving": "S'està desant…",
       "statusErrorSaving": "Error en desar",
+      "pagesNotOpened": "No s'han pogut obrir les pàgines d'aquest projecte. Des d'aquí no es desa res: les pàgines desades queden com estan. Torna a carregar la pàgina per tornar-ho a provar.",
       "downloadHtml": "Baixa HTML",
       "exportTemplate": "Exporta la plantilla",
       "downloadJson": "Baixa JSON",

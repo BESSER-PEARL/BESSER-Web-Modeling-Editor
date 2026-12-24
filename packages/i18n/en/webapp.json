@@ -3313,6 +3313,7 @@
       "statusSaved": "Saved",
       "statusSaving": "Saving…",
       "statusErrorSaving": "Error saving",
+      "pagesNotOpened": "The pages of this project could not be opened. Nothing is saved from here, so the stored pages stay as they are. Reload the page to try again.",
       "downloadHtml": "Download HTML",
       "exportTemplate": "Export Template",
       "downloadJson": "Download JSON",

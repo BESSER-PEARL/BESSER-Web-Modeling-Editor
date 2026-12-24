@@ -1,0 +1,117 @@
+/**
+ * A page editor that does not hold the stored pages never saves: before it has loaded them it is empty, and after a
+ * load that failed it holds a part of them. Opening the "Web Application" dialog in such an editor deleted every page.
+ */
+import grapesjs, { type Editor } from 'grapesjs';
+import { toast } from 'react-toastify';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
+import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
+import i18n from '../../../../shared/i18n';
+import { autoGenerateGUIFromClassDiagram, loadAssistantGui, saveToDiagram, setupProjectStorageIntegration } from '../GraphicalUIEditor';
+
+vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), warning: vi.fn() } }));
+vi.mock('../../../../shared/services/validation/validateDiagram', () => ({
+  validateDiagram: async () => ({ isValid: true, errors: [], warnings: [] }),
+}));
+
+const page = (name: string, component: object = { tagName: 'p', type: 'text', content: name }) =>
+  ({ id: name, name, frames: [{ component: { type: 'wrapper', components: [component] } }] });
+const gui = (...pages: unknown[]) => ({ pages, styles: [], assets: [], symbols: [], version: '1' });
+
+let project: BesserProject;
+let editor: Editor;
+const setSaveStatus = vi.fn();
+const storedPages = () => (ProjectStorageRepository.loadProject(project.id)!.diagrams.GUINoCodeDiagram[0].model as any).pages
+  .map((stored: any) => stored?.name);
+const nextTask = () => new Promise((resolve) => setTimeout(resolve));
+
+/** The page editor of a project with these pages, before it has loaded them. */
+function open(...pages: unknown[]): void {
+  project = createDefaultProject('P', '', 'me');
+  project.currentDiagramType = 'GUINoCodeDiagram';
+  project.diagrams.GUINoCodeDiagram[0].model = gui(...pages) as never;
+  ProjectStorageRepository.saveProject(project);
+  editor = grapesjs.init({ headless: true, storageManager: { type: 'remote', autoload: false, autosave: false } });
+  editor.Components.addType('broken', { model: { init() { throw new Error('cannot be built'); } } });
+  setupProjectStorageIntegration(editor, setSaveStatus, { current: null }, { current: null });
+}
+const save = () => saveToDiagram(editor, project.id, project.diagrams.GUINoCodeDiagram[0].id);
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.clearAllMocks();
+});
+afterEach(() => editor.destroy());
+
+describe('a page editor that has not loaded the stored pages yet', () => {
+  beforeEach(() => open(page('Books'), page('Loans')));
+
+  // The store request of a generation or of a chat message can come in the step the editor says it is ready
+  it('saves nothing when it is asked to', async () => {
+    expect(save).toThrow();
+    await editor.store();
+    expect(storedPages()).toEqual(['Books', 'Loans']);
+    expect(setSaveStatus).toHaveBeenLastCalledWith('error');
+  });
+
+  it('saves once it has loaded them', async () => {
+    await editor.load();
+    editor.Pages.add({ id: 'Authors', name: 'Authors' });
+    await editor.store();
+    expect(storedPages()).toEqual(['Books', 'Loans', 'Authors']);
+    expect(setSaveStatus).toHaveBeenLastCalledWith('saved');
+    editor.Pages.remove('Authors');
+    save();
+    expect(storedPages()).toEqual(['Books', 'Loans']);
+    await nextTask();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('gets the answer of the assistant only once it is ready', async () => {
+    let isDone = false;
+    const load = loadAssistantGui(editor, { model: gui(page('Books'), page('Reviews')) } as never, {}).then(() => { isDone = true; });
+    await nextTask();
+    expect([isDone, editor.Pages.getAll().length]).toEqual([false, 1]);
+    editor.getModel().set('ready', true); // a headless editor never says so
+    editor.trigger('load');
+    await load;
+    expect(editor.Pages.getAll().map((one) => one.getName())).toEqual(['Books', 'Reviews']);
+  });
+
+  it('gets the screens of the classes only once it is ready', async () => {
+    let isDone = false;
+    const build = autoGenerateGUIFromClassDiagram(editor, { onlyMissing: true }).then(() => { isDone = true; }, () => { isDone = true; });
+    await nextTask();
+    expect([isDone, editor.Pages.getAll().length]).toEqual([false, 1]);
+    editor.destroy();
+    await build;
+    expect(storedPages()).toEqual(['Books', 'Loans']);
+  });
+});
+
+describe('a page editor that could not load the stored pages', () => {
+  it.each([
+    ['a part cannot be built', [page('Books'), page('Loans', { type: 'broken' })]],
+    ['an entry of the pages is empty', [null, page('Books')]],
+  ])('says so and saves nothing when %s', async (_name, pages) => {
+    open(...pages);
+    await editor.load().catch(() => undefined);
+    await nextTask();
+    expect(toast.error).toHaveBeenCalledWith(i18n.t('editors.gui.pagesNotOpened'), { autoClose: false });
+    expect(setSaveStatus).toHaveBeenLastCalledWith('error');
+
+    editor.Pages.getAll().forEach((one) => one.getMainComponent()?.append('<p>typed</p>'));
+    await editor.store();
+    expect(save).toThrow();
+    expect(ProjectStorageRepository.loadProject(project.id)!.diagrams.GUINoCodeDiagram[0].model).toEqual(gui(...pages));
+  });
+
+  it('saves again once the assistant has given it pages', async () => {
+    open(page('Books', { type: 'broken' }));
+    await editor.load().catch(() => undefined);
+    editor.loadProjectData(gui(page('Books'), page('Reviews')) as never);
+    await editor.store();
+    expect(storedPages()).toEqual(['Books', 'Reviews']);
+  });
+});

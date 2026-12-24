@@ -3289,6 +3289,7 @@
       "statusSaved": "Enregistré",
       "statusSaving": "Enregistrement…",
       "statusErrorSaving": "Erreur d'enregistrement",
+      "pagesNotOpened": "Les pages de ce projet n'ont pas pu être ouvertes. Rien n'est enregistré d'ici : les pages enregistrées restent telles quelles. Rechargez la page pour réessayer.",
       "downloadHtml": "Télécharger HTML",
       "exportTemplate": "Exporter le modèle",
       "downloadJson": "Télécharger JSON",

@@ -3289,6 +3289,7 @@
       "statusSaved": "Gespeichert",
       "statusSaving": "Wird gespeichert…",
       "statusErrorSaving": "Fehler beim Speichern",
+      "pagesNotOpened": "Die Seiten dieses Projekts konnten nicht geöffnet werden. Von hier wird nichts gespeichert, die gespeicherten Seiten bleiben, wie sie sind. Laden Sie die Seite neu, um es noch einmal zu versuchen.",
       "downloadHtml": "HTML herunterladen",
       "exportTemplate": "Vorlage exportieren",
       "downloadJson": "JSON herunterladen",

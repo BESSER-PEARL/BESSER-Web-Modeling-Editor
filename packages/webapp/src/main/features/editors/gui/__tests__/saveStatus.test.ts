@@ -8,7 +8,7 @@ import { createDefaultProject, createEmptyDiagram } from '../../../../shared/typ
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { saveToDiagram, setupProjectStorageIntegration } from '../GraphicalUIEditor';
 
-const openEditor = () => {
+const openEditor = async () => {
   const project = createDefaultProject('P', '', 'me');
   project.currentDiagramType = 'GUINoCodeDiagram';
   project.diagrams.GUINoCodeDiagram.push(createEmptyDiagram('Second', null, 'gui'));
@@ -17,6 +17,7 @@ const openEditor = () => {
   const editor = grapesjs.init({ headless: true, storageManager: { type: 'remote', autoload: false, autosave: false } });
   const setSaveStatus = vi.fn();
   setupProjectStorageIntegration(editor, setSaveStatus, { current: null }, { current: null });
+  await editor.load(); // it saves only what it has loaded
   return { project, editor, setSaveStatus };
 };
 
@@ -24,7 +25,7 @@ describe('GUI editor save status', () => {
   beforeEach(() => localStorage.clear());
 
   it('says saved after a save', async () => {
-    const { editor, setSaveStatus } = openEditor();
+    const { editor, setSaveStatus } = await openEditor();
 
     await editor.store();
 
@@ -32,7 +33,7 @@ describe('GUI editor save status', () => {
   });
 
   it('does not say saved when the save was refused because another diagram is active', async () => {
-    const { project, editor, setSaveStatus } = openEditor();
+    const { project, editor, setSaveStatus } = await openEditor();
     ProjectStorageRepository.switchDiagramIndex(project.id, 'GUINoCodeDiagram', 1);
 
     await editor.store();
@@ -41,7 +42,7 @@ describe('GUI editor save status', () => {
   });
 
   it('does not say saved when the browser storage refused the save', async () => {
-    const { editor, setSaveStatus } = openEditor();
+    const { editor, setSaveStatus } = await openEditor();
     vi.spyOn(ProjectStorageRepository, 'updateDiagram').mockImplementationOnce(() => {
       throw new Error('full');
     });
@@ -53,7 +54,7 @@ describe('GUI editor save status', () => {
 
   // Live: importing the B-UML export of the open project put the old canvas over the imported screens.
   it('an editor never saves into an imported copy, which has the same diagram ids', async () => {
-    const { project, editor } = openEditor();
+    const { project, editor } = await openEditor();
     const copy = { ...structuredClone(project), id: 'copy' };
     ProjectStorageRepository.saveProject(copy);
     const [diagram] = project.diagrams.GUINoCodeDiagram;

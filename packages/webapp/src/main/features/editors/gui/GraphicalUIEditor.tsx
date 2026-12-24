@@ -123,10 +123,17 @@ export function readFocus(editor: Editor) {
 }
 
 /**
+ * Whether an editor that keeps its pages in the project holds them: not before it has loaded them, nor after a load that
+ * failed. Until then a save would put an empty or half-loaded editor over the stored pages.
+ */
+const holdsStoredPages = new WeakMap<Editor, boolean>();
+
+/**
  * Save the GUI to the diagram this editor was opened for. Another diagram or project may be the open one by now, and an
  * imported copy of a project has the same diagram ids.
  */
 export function saveToDiagram(editor: Editor, projectId: string, diagramId: string): void {
+  if (holdsStoredPages.get(editor) === false) throw new Error('The page editor has not loaded the stored pages');
   const data = editor.getProjectData();
   const diagram = ProjectStorageRepository.loadProject(projectId)?.diagrams.GUINoCodeDiagram?.find((d) => d.id === diagramId);
   if (!diagram || !isGrapesJSProjectData(data)) return;
@@ -780,6 +787,19 @@ export function setupProjectStorageIntegration(
     ? (initProject.diagrams?.GUINoCodeDiagram?.[initProject.currentDiagramIndices?.GUINoCodeDiagram ?? 0]?.id ?? null)
     : null;
 
+  holdsStoredPages.set(editor, false);
+  let hasFailed = false;
+  // A load that went through ends with `project:load`: a page or a part that cannot be built throws before it
+  editor.on('project:load', () => {
+    holdsStoredPages.set(editor, !hasFailed);
+    hasFailed = false;
+  });
+  const tellIfNotOpened = () => {
+    if (holdsStoredPages.get(editor) || editor.getModel().destroyed) return;
+    setSaveStatus('error');
+    toast.error(i18n.t('editors.gui.pagesNotOpened'), { autoClose: false });
+  };
+
   sm.add('remote', {
     async load() {
       try {
@@ -822,12 +842,21 @@ export function setupProjectStorageIntegration(
       } catch (error) {
         console.error('[Storage] Error loading:', error);
         setSaveStatus('error');
+        hasFailed = true;
         return {};
+      } finally {
+        // GrapesJS builds the pages right after this, before the next task
+        setTimeout(tellIfNotOpened);
       }
     },
 
     async store(data: unknown) {
       try {
+        if (!holdsStoredPages.get(editor)) {
+          console.warn('[Storage] The stored pages are not loaded — skipping save');
+          setSaveStatus('error');
+          return;
+        }
         setSaveStatus('saving');
         const project = ProjectStorageRepository.getCurrentProject();
 
