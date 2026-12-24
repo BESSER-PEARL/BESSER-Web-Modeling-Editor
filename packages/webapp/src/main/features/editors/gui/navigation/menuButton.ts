@@ -23,14 +23,25 @@ const pathToLinks = (node: PageNode): PageNode[] => partsOf(node).filter((part) 
   .map((part) => [node, ...pathToLinks(part)])
   .reduce((best, path) => (entriesOf(path.at(-1)!).length > entriesOf(best.at(-1)!).length ? path : best), [node]);
 
+/** Whether a menu may take this along: a link, a button ("Sign in") or a box of them, no title or text. */
+const folds = (node: PageNode): boolean => isLink(node) || node.tag === 'button' || node.type === 'action-button'
+  || (partsOf(node).length > 0 && partsOf(node).every(folds));
+
 /** What the button of a menu stands before. `around` are the elements from a page header to the one with the menu. */
 function firstBehindButton(menu: PageNode, around: PageNode[]): PageNode | undefined {
   const links = pathToLinks(menu);
   const entries = entriesOf(links.at(-1)!);
   if (entries.length < MIN_LINKS) return undefined;
-  const path = [...around, ...links];
-  while (path.length > 2 && partsOf(path.at(-2)!)[0].raw === path.at(-1)!.raw) path.pop();
-  return path.length > 1 ? path.at(-1) : entries[0];
+  const path = [...around, ...links, entries[0]];
+  // The button folds all that follows it. It stands before the box that begins with the links, but it leaves the menu
+  // only where nothing else follows that
+  while (path.length > 2 && partsOf(path.at(-2)!)[0].raw === path.at(-1)!.raw) {
+    const beside = partsOf(path.at(-3)!);
+    const after = beside.slice(beside.findIndex(({ raw }) => raw === path.at(-2)!.raw) + 1);
+    if (path.length - 2 <= around.length && !after.every(folds)) break;
+    path.pop();
+  }
+  return path.at(-1);
 }
 
 /** The elements of a page that a menu button stands before. */
