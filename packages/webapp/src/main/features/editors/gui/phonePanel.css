@@ -190,6 +190,8 @@
   #gjs .gjs-sm-layer .gjs-sm-label-wrp {
     display: grid;
     grid-template-columns: 1fr 24px;
+    column-gap: 4px;
+    align-items: center;
     justify-items: center;
   }
   #gjs .gjs-sm-layer :is(#gjs-sm-label, .gjs-sm-layer-preview) {
@@ -201,11 +203,15 @@
   #gjs .gjs-sm-layer :is(#gjs-sm-label, .gjs-sm-layer-preview):hover {
     cursor: pointer;
   }
+  /* Behind the square the text cannot be seen, but it would reach under the × and take a finger's taps from it. */
+  #gjs .gjs-sm-layer #gjs-sm-label:has(+ :not([style*='none'])) {
+    font-size: 0;
+  }
   #gjs .gjs-sm-layer #gjs-sm-close-layer {
     grid-area: 1 / 2 / span 2;
     min-width: 24px;
-    height: 28px;
-    padding: 7px 5px;
+    height: 24px;
+    padding: 5px;
   }
   #gjs :is(.gjs-clm-header, .gjs-clm-tag) {
     flex-wrap: wrap;

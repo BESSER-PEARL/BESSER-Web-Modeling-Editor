@@ -271,22 +271,34 @@ test.describe('with a finger', () => {
       const count = await rows.count();
       const row = rows.first();
       const [square, remove] = [row.locator(target), row.locator('[data-close-layer]')];
+      const closeRow = async () => {
+        await editor.evaluate((gui, id) => {
+          gui.StyleManager.getSectors().map((sector: any) => sector.getProperty(id)).find(Boolean).selectLayer(null);
+        }, name);
+        await expect(row).not.toHaveClass(/gjs-sm-active/);
+      };
       for (const radius of [1, 16]) {
         for (const [across, down] of [[0.05, 0.5], [0.5, 0.5], [0.95, 0.05], [0.95, 0.5], [0.95, 0.95]]) {
           await tapAt(square, across, down, radius);
           await expect.soft(row, `${name}, tapped at ${across} x ${down} by a finger of ${radius}px`).toHaveClass(/gjs-sm-active/);
           await expect(rows).toHaveCount(count);
-          await editor.evaluate((gui, id) => {
-            gui.StyleManager.getSectors().map((sector: any) => sector.getProperty(id)).find(Boolean).selectLayer(null);
-          }, name);
-          await expect(row).not.toHaveClass(/gjs-sm-active/);
+          await closeRow();
         }
       }
       // Room for a finger of 24px on the middle of the square.
       const { x, width } = (await square.boundingBox())!;
       expect((await remove.boundingBox())!.x - (x + width / 2)).toBeGreaterThanOrEqual(12);
-      await tapAt(remove, 0.05, 0.5, 16);
-      await expect(rows).toHaveCount(count - 1);
+      // The left edge of the × is next to the square, most of all on the smallest phone.
+      for (const width of [344, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const down of [0.02, 0.5, 0.75, 0.98]) {
+          await tapAt(remove, 0.02, down, 16);
+          await expect.soft(rows, `${name}, × tapped at its left edge, ${down} down, at ${width}px`).toHaveCount(count - 1);
+          if (await rows.count() < count) await panelOf(page).locator(`.gjs-sm-stack.gjs-sm-property__${name} [data-add-layer]`).tap();
+          await expect(rows).toHaveCount(count);
+          await closeRow();
+        }
+      }
     }
   });
 
