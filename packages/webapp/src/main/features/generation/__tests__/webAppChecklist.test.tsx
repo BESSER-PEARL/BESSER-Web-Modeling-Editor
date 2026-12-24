@@ -109,6 +109,28 @@ describe('Web Application checklist', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('warns of nothing when nothing is wrong, and starts on the button that goes on', () => {
+    openDialog({ nodes: [node('c1', 'Cake')] });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelectorAll('[class*="warning"], [class*="destructive"]')).toHaveLength(0);
+    expect(dialog).not.toHaveTextContent('change the references');
+    expect(screen.getByRole('button', { name: 'Create screens and generate' })).toHaveFocus();
+  });
+
+  it('starts on the way to the class editor when there is nothing to generate', () => {
+    openDialog();
+    expect(screen.getByRole('button', { name: 'Open the class editor' })).toHaveFocus();
+  });
+
+  it('says where to change the diagrams only in a project that has several', () => {
+    const created = createDefaultProject('Shop', '', 'Ada');
+    created.diagrams.ClassDiagram.push({ ...created.diagrams.ClassDiagram[0], id: 'second' });
+    ProjectStorageRepository.saveProject(created);
+    project.current = created;
+    const { result } = renderHook(() => useGeneratorExecution(undefined), { wrapper: MemoryRouter });
+    expect(result.current.configState.webAppChecklist?.hasOtherDiagrams).toBe(true);
+  });
+
   it('checks the pages as the open page editor has them, and stores nothing', async () => {
     // The page editor follows a renamed attribute; what is stored has the former name until the next edit. Storing
     // here put the pages of a tab that was behind, or of an editor that held none, over the stored ones.
