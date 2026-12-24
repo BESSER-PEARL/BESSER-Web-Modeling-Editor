@@ -23,9 +23,12 @@ const pathToLinks = (node: PageNode): PageNode[] => partsOf(node).filter((part) 
   .map((part) => [node, ...pathToLinks(part)])
   .reduce((best, path) => (entriesOf(path.at(-1)!).length > entriesOf(best.at(-1)!).length ? path : best), [node]);
 
+/** The parts of a box and the text that stands between them. */
+const contentOf = (node: PageNode) => node.children.filter((child) => child.type !== 'textnode' || child.text.trim());
+
 /** Whether a menu may take this along: a link, a button ("Sign in") or a box of them, no title or text. */
 const folds = (node: PageNode): boolean => isLink(node) || node.tag === 'button' || node.type === 'action-button'
-  || (partsOf(node).length > 0 && partsOf(node).every(folds));
+  || (contentOf(node).length > 0 && contentOf(node).every(folds));
 
 /** What the button of a menu stands before. `around` are the elements from a page header to the one with the menu. */
 function firstBehindButton(menu: PageNode, around: PageNode[]): PageNode | undefined {
