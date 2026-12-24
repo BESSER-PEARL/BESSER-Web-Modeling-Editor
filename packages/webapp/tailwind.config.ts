@@ -80,6 +80,16 @@ const config: Config = {
   			'12': '0.12',
   			'97': '0.97'
   		},
+  		fontSize: {
+  			xs: ['var(--text-xs)', 'var(--text-xs-leading)'],
+  			sm: ['var(--text-sm)', 'var(--text-sm-leading)'],
+  			base: ['var(--text-base)', 'var(--text-base-leading)'],
+  			lg: ['var(--text-lg)', 'var(--text-lg-leading)'],
+  			xl: ['var(--text-xl)', 'var(--text-xl-leading)'],
+  			'2xl': ['var(--text-2xl)', 'var(--text-2xl-leading)'],
+  			'3xl': ['var(--text-3xl)', 'var(--text-3xl-leading)'],
+  			'4xl': ['var(--text-4xl)', 'var(--text-4xl-leading)'],
+  		},
   		borderRadius: {
   			sm: 'calc(var(--radius) - 4px)',
   			md: 'calc(var(--radius) - 2px)',
@@ -183,10 +193,9 @@ const config: Config = {
   		},
   		boxShadow: {
   			glow: '0 20px 60px -25px rgba(15, 23, 42, 0.35)',
-  			// --shadow-color / --shadow-strength are per theme (styles.css) so elevation stays visible in dark mode.
-  			'elevation-1': '0 1px 3px 0 hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.04)), 0 1px 2px -1px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.06))',
-  			'elevation-2': '0 4px 12px -2px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.06)), 0 2px 6px -2px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.04))',
-  			'elevation-3': '0 12px 32px -8px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.10)), 0 4px 12px -4px hsl(var(--shadow-color) / calc(var(--shadow-strength) * 0.06))',
+  			'elevation-1': 'var(--shadow-elevation-1)',
+  			'elevation-2': 'var(--shadow-elevation-2)',
+  			'elevation-3': 'var(--shadow-elevation-3)',
   			'inner-glow': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.06)'
   		}
   	}

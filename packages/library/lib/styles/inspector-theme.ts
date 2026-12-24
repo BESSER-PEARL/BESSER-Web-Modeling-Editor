@@ -1,47 +1,33 @@
 import { createTheme, type Theme } from "@mui/material/styles"
 
+/** The host's tokens (the webapp maps them in `styles.css`); app.css holds the defaults. */
+const fontSizeSm = "var(--besser-font-size-sm, 0.8125rem)"
+const fontSizeXs = "var(--besser-font-size-xs, 0.75rem)"
+const radius = "var(--besser-radius, 8px)"
+
 /**
- * MUI theme override that harmonises the inspector look
- * with the webapp's Tailwind/Radix design tokens (`packages/webapp/src/
- * components/ui/`).
- *
- * Approach B (style harmonization): keep MUI components but map their
- * spacing, radius, font, and colors to match Tailwind primitives so the
- * properties panel doesn't visually clash with the rest of the webapp.
- *
- * Tokens mirrored from `packages/webapp/src/components/ui/{input,select,
- * button}.tsx` and `tailwind.config.ts`:
- *
- * | Tailwind class | Reproduced as |
- * | --------------- | -------------- |
- * | `text-sm`       | 13px font size |
- * | `rounded-md`    | 6px borderRadius |
- * | `border-input`  | 1px solid var(--besser-gray) |
- * | `focus:ring-2 focus:ring-ring/20` | subtle blue glow on focus |
- * | `h-10` (inputs) | 36px control height (slightly tighter than 40px) |
- * | `px-3 py-2`     | matched via component overrides |
+ * MUI theme for the properties panel: MUI's components in the look of the
+ * webapp's Tailwind/Radix ones (`packages/webapp/src/components/ui/`).
+ * Colours, type sizes, radius and shadow come from the `--besser-*` tokens,
+ * so the panel switches theme with the canvas and the app.
  *
  * Applied via a single `<ThemeProvider theme={inspectorTheme}>` in
- * `PropertiesPanel.tsx`. The base WME canvas is intentionally NOT wrapped
- * — only the inspector panel needs the Tailwind-aligned styling.
+ * `PropertiesPanel.tsx`. The canvas is intentionally not wrapped.
  */
 export const inspectorTheme: Theme = createTheme({
-  // Align border radius with Tailwind `rounded-md` (6px,
-  // i.e. `--radius - 2px` from the webapp's `:root` where `--radius =
-  // 0.85rem ≈ 13.6px`; we use the more conservative shadcn convention).
+  // MUI computes with this number, so it is the literal value of `radius`.
   shape: {
-    borderRadius: 6,
+    borderRadius: 8,
   },
   typography: {
     // Switch to the webapp's preferred sans stack so the
     // panel inherits the same letterforms Tailwind uses everywhere else.
     fontFamily:
       'var(--font-geist-sans, "Sora"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-    // Tailwind `text-sm` is 14px / 1.25rem; inspector controls are dense
-    // so we go one notch tighter (13px).
+    // A number for MUI's own arithmetic; the text sizes below follow the tokens.
     fontSize: 13,
-    body1: { fontSize: "0.8125rem" },
-    body2: { fontSize: "0.75rem" },
+    body1: { fontSize: fontSizeSm },
+    body2: { fontSize: fontSizeXs },
     button: { textTransform: "none", fontWeight: 500 },
   },
   palette: {
@@ -70,8 +56,8 @@ export const inspectorTheme: Theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          borderRadius: 6,
-          fontSize: "0.8125rem",
+          borderRadius: radius,
+          fontSize: fontSizeSm,
           backgroundColor: "var(--besser-background, #ffffff)",
           // Match webapp `border-input` (1px solid hsl(var(--input))).
           "& .MuiOutlinedInput-notchedOutline": {
@@ -92,31 +78,31 @@ export const inspectorTheme: Theme = createTheme({
         },
         input: {
           padding: "8px 12px",
-          fontSize: "0.8125rem",
+          fontSize: fontSizeSm,
           color: "var(--besser-primary-contrast, #0f172a)",
         },
         sizeSmall: {
-          fontSize: "0.8125rem",
+          fontSize: fontSizeSm,
         },
       },
     },
     MuiInputBase: {
       styleOverrides: {
         root: {
-          fontSize: "0.8125rem",
+          fontSize: fontSizeSm,
         },
       },
     },
     MuiInputLabel: {
       styleOverrides: {
         root: {
-          fontSize: "0.8125rem",
+          fontSize: fontSizeSm,
           color: "var(--besser-gray-variant, #495057)",
           "&.Mui-focused": {
             color: "var(--besser-primary, #35798c)",
           },
         },
-        sizeSmall: { fontSize: "0.8125rem" },
+        sizeSmall: { fontSize: fontSizeSm },
       },
     },
     MuiTextField: {
@@ -127,7 +113,13 @@ export const inspectorTheme: Theme = createTheme({
     },
     MuiFormHelperText: {
       styleOverrides: {
-        root: { fontSize: "0.7rem", marginTop: 2 },
+        root: {
+          fontSize: "0.7rem",
+          marginTop: 2,
+          color: "var(--besser-gray-variant, #495057)",
+          "&.Mui-disabled": { color: "var(--besser-gray-variant, #495057)" },
+          "&.Mui-error": { color: "var(--besser-danger, #dc2626)" },
+        },
       },
     },
 
@@ -137,14 +129,14 @@ export const inspectorTheme: Theme = createTheme({
       styleOverrides: {
         select: {
           padding: "8px 12px",
-          fontSize: "0.8125rem",
+          fontSize: fontSizeSm,
         },
       },
     },
     MuiMenuItem: {
       styleOverrides: {
         root: {
-          fontSize: "0.8125rem",
+          fontSize: fontSizeSm,
           paddingTop: 6,
           paddingBottom: 6,
           // Tailwind `focus:bg-accent` analogue — soft background on hover.
@@ -156,6 +148,11 @@ export const inspectorTheme: Theme = createTheme({
             backgroundColor:
               "color-mix(in srgb, var(--besser-primary, #35798c) 14%, transparent)",
           },
+          // Headings of a menu ("── classes ──") are disabled items: MUI fades them to 38%.
+          "&.Mui-disabled": {
+            opacity: 1,
+            color: "var(--besser-gray-variant, #495057)",
+          },
         },
       },
     },
@@ -164,10 +161,9 @@ export const inspectorTheme: Theme = createTheme({
       defaultProps: { className: "besser-inspector-portal" },
       styleOverrides: {
         paper: {
-          borderRadius: 8,
+          borderRadius: radius,
           border: "1px solid var(--besser-gray, #e9ecef)",
-          boxShadow:
-            "0 8px 24px -6px rgba(15, 23, 42, 0.16), 0 2px 6px -2px rgba(15, 23, 42, 0.08)",
+          boxShadow: "var(--besser-chrome-shadow)",
         },
       },
     },
@@ -182,9 +178,9 @@ export const inspectorTheme: Theme = createTheme({
       defaultProps: { disableElevation: true, size: "small" },
       styleOverrides: {
         root: {
-          borderRadius: 6,
+          borderRadius: radius,
           textTransform: "none",
-          fontSize: "0.8125rem",
+          fontSize: fontSizeSm,
           fontWeight: 500,
           padding: "5px 12px",
           transition:
@@ -225,9 +221,9 @@ export const inspectorTheme: Theme = createTheme({
       defaultProps: { size: "small" },
       styleOverrides: {
         root: {
-          borderRadius: 6,
+          borderRadius: radius,
           padding: 4,
-          color: "color-mix(in srgb, var(--besser-primary-contrast, #0f172a) 58%, transparent)",
+          color: "var(--besser-gray-variant, #495057)",
           transition:
             "background-color 150ms ease-out, color 150ms ease-out, transform 120ms cubic-bezier(0.23, 1, 0.32, 1)",
           "&:hover": {
@@ -274,8 +270,10 @@ export const inspectorTheme: Theme = createTheme({
     MuiFormControlLabel: {
       styleOverrides: {
         label: {
-          fontSize: "0.8125rem",
+          fontSize: fontSizeSm,
           color: "var(--besser-primary-contrast, #0f172a)",
+          // MUI's own disabled grey is fixed, and vanishes on a dark surface.
+          "&.Mui-disabled": { color: "var(--besser-gray-variant, #495057)" },
         },
       },
     },
@@ -284,13 +282,13 @@ export const inspectorTheme: Theme = createTheme({
     MuiTooltip: {
       styleOverrides: {
         tooltip: {
-          fontSize: "0.75rem",
+          fontSize: fontSizeXs,
           fontWeight: 500,
           // Inverse surface: foreground as background, background as text,
           // so the tooltip reads in both light and dark themes.
           backgroundColor: "var(--besser-primary-contrast, #0f172a)",
           color: "var(--besser-background, #ffffff)",
-          borderRadius: 6,
+          borderRadius: radius,
           padding: "4px 8px",
         },
         arrow: {

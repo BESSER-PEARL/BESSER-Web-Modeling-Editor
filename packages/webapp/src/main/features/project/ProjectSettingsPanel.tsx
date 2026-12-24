@@ -346,6 +346,7 @@ export const ProjectSettingsPanel: React.FC = () => {
                     </p>
                   </div>
                   <RadioGroup
+                    className="shrink-0"
                     aria-label={t('project.settings.display.classNotation')}
                     value={classNotation}
                     onValueChange={(value) => {

@@ -992,7 +992,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wide text-muted-foreground/70">
+              <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wide text-muted-foreground">
                 <CalendarDays className="size-3" />
                 {new Date(project.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
               </span>
