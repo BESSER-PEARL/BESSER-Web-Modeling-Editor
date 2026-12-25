@@ -1,7 +1,10 @@
+import type { ModelNames } from '../types/project';
+
 /** The pages of a GUI diagram as its open editor holds them now: it stores them only two seconds after an edit. */
 export interface OpenGuiPages {
   diagramId: string;
   pages: unknown[];
+  modelNames?: ModelNames;
 }
 
 let reader: (() => OpenGuiPages | null) | null = null;

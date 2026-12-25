@@ -170,7 +170,9 @@ from** convert external material into a class diagram:
 *   **Image** (``.png``, ``.jpg``) — reads a picture of a class diagram.
 *   **Knowledge Graph** (``.json``, ``.ttl``, ``.rdf``) — reads a knowledge graph.
 
-Both of these write into the **active** class diagram.
+Both add a **new** class diagram to the project and open it; the diagrams you
+have stay as they are. While nothing is drawn in the open class diagram, the
+import takes its place. The diagram is read by an AI model, so check it.
 
 Updating a diagram from its B-UML file
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

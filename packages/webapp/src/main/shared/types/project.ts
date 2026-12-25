@@ -115,6 +115,16 @@ export interface GrapesJSProjectData {
   version: string;
   /** ISO 4217 code of the amounts shown in the generated app; absent = USD. */
   currency?: string;
+  /** What the pages call the parts of the class diagram; absent until they are opened, or the diagram changes. */
+  modelNames?: ModelNames;
+}
+
+/** The names of the class diagram the pages were written with: what tells a renamed attribute from a deleted one. */
+export interface ModelNames {
+  /** By id: "Customer", "Customer.email"; the id of an association end is that of its association with ":source" or ":target". */
+  names: Record<string, string>;
+  /** Ids of what the class diagram got since, until the user says what to do with it. */
+  news: string[];
 }
 
 // Quantum Circuit data structure
@@ -370,6 +380,11 @@ export interface BesserProject {
      * `shared/traceability/traceStore.ts`). Optional, so no schema bump.
      */
     traceabilityEnabled?: boolean;
+    /**
+     * What the user chose in the generate dialog, by generator, then by option. Only what differs from the
+     * default is kept, so a missing key is the default. Optional, so no schema bump.
+     */
+    generatorOptions?: Record<string, Record<string, unknown>>;
     /**
      * Spec-Driven runs plan the app's architecture before they write code and add it as a Component
      * diagram. Opt-in, turned on on the Traceability page. Optional, so no schema bump.
@@ -1473,5 +1488,6 @@ export const normalizeToGrapesJSProjectData = (data: unknown): GrapesJSProjectDa
     symbols: Array.isArray(candidate.symbols) ? candidate.symbols : [],
     version: typeof candidate.version === 'string' ? candidate.version : '0.21.13',
     ...(typeof candidate.currency === 'string' && candidate.currency ? { currency: candidate.currency } : {}),
+    ...(candidate.modelNames?.names && Array.isArray(candidate.modelNames.news) ? { modelNames: candidate.modelNames } : {}),
   };
 };

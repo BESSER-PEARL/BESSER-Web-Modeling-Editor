@@ -339,3 +339,31 @@
   opacity: 1;
   transform: none;
 }
+
+/* The sign of a class the generators would refuse, above its top left corner.
+   At least 14 screen pixels at any zoom. */
+.besser-class-problem {
+  --size: max(18px, calc(14 * var(--besser-screen-px, 1px)));
+  position: absolute;
+  left: 0;
+  top: calc(-4px - var(--size));
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: calc(var(--size) * 0.66);
+  line-height: var(--size);
+  text-align: center;
+  cursor: pointer;
+}
+.besser-class-problem:focus-visible {
+  outline: 2px solid var(--besser-primary, #35798c);
+  outline-offset: 2px;
+}
+/* A finger gets more than the sign to hit. */
+.besser-class-problem::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}

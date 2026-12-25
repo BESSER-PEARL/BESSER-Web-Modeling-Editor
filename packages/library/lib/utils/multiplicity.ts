@@ -61,6 +61,28 @@ export const erCardinalityToUML = (value: string | undefined): string => {
   return `${min}..${max}`;
 };
 
+/** The multiplicities most relations have, offered by name in the properties of a relation. */
+export const COMMON_MULTIPLICITIES = ["1", "0..1", "0..*", "1..*"] as const
+
+/** How many a multiplicity allows, as a phrase of `popup.multiplicityWords.*` with its numbers. */
+export interface MultiplicityWords {
+  key: "any" | "exactly" | "optional" | "atLeast" | "between"
+  min: string
+  max: string
+}
+
+/** The words for a multiplicity in UML or ER form; null for an empty or unreadable one. */
+export const multiplicityWords = (multiplicity: string | null | undefined): MultiplicityWords | null => {
+  const parsed = parseMultiplicity(erCardinalityToUML(multiplicity ?? ""))
+  if (!parsed || !/^\d+$/.test(parsed.min) || !/^(\d+|\*)$/.test(parsed.max)) return null
+  const { min, max } = parsed
+  const words = (key: MultiplicityWords["key"]) => ({ key, min, max })
+  if (max === "*") return words(Number(min) === 0 ? "any" : "atLeast")
+  if (Number(min) > Number(max)) return null
+  if (min === max) return words("exactly")
+  return words(min === "0" && max === "1" ? "optional" : "between")
+}
+
 type End = "source" | "target"
 const otherEnd = (end: End): End => (end === "source" ? "target" : "source")
 

@@ -1,4 +1,5 @@
 import {
+  Autocomplete,
   Box,
   Checkbox,
   IconButton,
@@ -16,8 +17,13 @@ import { DividerLine, EdgeStyleEditor, Typography } from "@/components/ui"
 import { CustomEdgeProps } from "@/edges/EdgeProps"
 import { PopoverProps } from "@/components/popovers/types"
 import { SwapHorizIcon } from "@/components/Icon"
-import { erCardinalityToUML } from "@/utils/multiplicity"
-import { InspectorSectionHeader } from "../_shared"
+import {
+  COMMON_MULTIPLICITIES,
+  erCardinalityToUML,
+  multiplicityWords,
+  toERCardinality,
+} from "@/utils/multiplicity"
+import { InspectorSectionHeader, NameHint, useNameDraft } from "../_shared"
 import { useTranslation } from "@/i18n"
 import { flipEdge } from "@/utils/edgeUtils"
 import {
@@ -115,6 +121,133 @@ const isValidMultiplicity = (raw: string | null | undefined): boolean => {
   const [, min, max] = match
   if (max === undefined || max === "*") return true
   return min !== "*" && Number(min) <= Number(max)
+}
+
+const WORDS: Record<NonNullable<ReturnType<typeof multiplicityWords>>["key"], string> = {
+  any: "any number",
+  exactly: "exactly {{min}}",
+  optional: "0 or 1",
+  atLeast: "{{min}} or more",
+  between: "{{min}} to {{max}}",
+}
+
+interface MultiplicityFieldProps {
+  value: string
+  onChange: (value: string) => void
+  onBlur: (value: string) => void
+  /** Shown instead of the words while the text is no multiplicity. */
+  errorText: string
+  placeholder: string
+  testId: string
+  /** The form shown beside the words in the list. */
+  notation: "UML" | "ER"
+  autoFocus?: boolean
+}
+
+/**
+ * The multiplicity of one end: a text field, as before, with the usual
+ * multiplicities to pick in words ("any number" beside `0..*`). Under the
+ * field, the words for what it holds.
+ */
+const MultiplicityField: React.FC<MultiplicityFieldProps> = ({
+  value,
+  onChange,
+  onBlur,
+  errorText,
+  placeholder,
+  testId,
+  notation,
+  autoFocus,
+}) => {
+  const { t } = useTranslation()
+  const wordsOf = (multiplicity: string): string => {
+    const words = multiplicityWords(multiplicity)
+    return words
+      ? t(`popup.multiplicityWords.${words.key}`, WORDS[words.key], {
+          min: words.min,
+          max: words.max,
+        })
+      : ""
+  }
+  const invalid = !isValidMultiplicity(value)
+
+  return (
+    <Autocomplete
+      freeSolo
+      disableClearable
+      fullWidth
+      size="small"
+      options={COMMON_MULTIPLICITIES}
+      filterOptions={(all) => all}
+      value={value}
+      inputValue={value}
+      onInputChange={(_, next, reason) => {
+        if (reason === "input" || reason === "clear") onChange(next)
+      }}
+      onChange={(_, picked, reason) => {
+        if (reason === "selectOption") onChange(picked)
+      }}
+      slotProps={{
+        popper: { className: "besser-inspector-portal bp-type-suggestions" },
+        listbox: { "aria-label": t("popup.multiplicity", "Multiplicity") },
+      }}
+      renderOption={({ key, ...optionProps }, multiplicity) => (
+        <li key={key} {...optionProps}>
+          <span>{wordsOf(multiplicity)}</span>
+          <span className="bp-type-suggestions__type bp-type-suggestions__kind">
+            {notation === "ER" ? toERCardinality(multiplicity) : multiplicity}
+          </span>
+        </li>
+      )}
+      renderInput={(params) => (
+        <MuiTextField
+          {...params}
+          size="small"
+          variant="outlined"
+          fullWidth
+          autoFocus={autoFocus}
+          placeholder={placeholder}
+          error={invalid}
+          helperText={invalid ? errorText : wordsOf(value) || undefined}
+          inputProps={{
+            ...params.inputProps,
+            "data-testid": testId,
+            "aria-label": t("popup.multiplicity", "Multiplicity"),
+            onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
+              ;(params.inputProps.onBlur as React.FocusEventHandler<HTMLInputElement> | undefined)?.(event)
+              onBlur(event.target.value)
+            },
+          }}
+        />
+      )}
+    />
+  )
+}
+
+/** The name of an association or of one of its ends: generated code uses it, so it is kept as an identifier. */
+const EdgeNameField: React.FC<
+  Pick<React.ComponentProps<typeof MuiTextField>, "label" | "helperText"> & {
+    value: string
+    onChange: (name: string) => void
+    /** For a field whose label stands beside it. */
+    ariaLabel?: string
+  }
+> = ({ value, onChange, ariaLabel, ...field }) => {
+  const { typed, onChange: onType, ...draft } = useNameDraft(value, onChange)
+  return (
+    <Box sx={{ width: "100%" }}>
+      <MuiTextField
+        size="small"
+        variant="outlined"
+        fullWidth
+        {...field}
+        {...draft}
+        inputProps={{ "aria-label": ariaLabel }}
+        onChange={(e) => onType(e.target.value)}
+      />
+      <NameHint typed={typed} />
+    </Box>
+  )
 }
 
 export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
@@ -339,13 +472,11 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
 
       {/* v3 hides the name field for inheritance / realization */}
       {!isInheritance && (
-        <MuiTextField
-          size="small"
-          variant="outlined"
-          fullWidth
+        <EdgeNameField
+          key={elementId}
           label={t("popup.associationNamePlaceholder", "Association name")}
           value={data.name ?? ""}
-          onChange={(e) => updateData({ name: e.target.value })}
+          onChange={(name) => updateData({ name })}
           helperText={
             showAssociationNames
               ? undefined
@@ -389,38 +520,26 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
             <Typography variant="caption" sx={{ minWidth: 70 }}>
               {t("popup.multiplicity", "Multiplicity")}
             </Typography>
-            <MuiTextField
-              size="small"
-              variant="outlined"
-              fullWidth
+            <MultiplicityField
               autoFocus
+              testId="source-multiplicity"
+              notation={classNotation}
               placeholder={multiplicityPlaceholder}
+              errorText={multiplicityError}
               value={multiplicityValue("sourceMultiplicity")}
-              error={!isValidMultiplicity(multiplicityValue("sourceMultiplicity"))}
-              helperText={
-                isValidMultiplicity(multiplicityValue("sourceMultiplicity"))
-                  ? undefined
-                  : multiplicityError
-              }
-              inputProps={{ "data-testid": "source-multiplicity" }}
-              onChange={(e) =>
-                onMultiplicityChange("sourceMultiplicity", e.target.value)
-              }
-              onBlur={(e) =>
-                onMultiplicityBlur("sourceMultiplicity", e.target.value)
-              }
+              onChange={(value) => onMultiplicityChange("sourceMultiplicity", value)}
+              onBlur={(value) => onMultiplicityBlur("sourceMultiplicity", value)}
             />
           </Stack>
           <Stack direction="row" spacing={0.5} alignItems="center">
             <Typography variant="caption" sx={{ minWidth: 70 }}>
               {t("popup.role", "Role")}
             </Typography>
-            <MuiTextField
-              size="small"
-              variant="outlined"
-              fullWidth
+            <EdgeNameField
+              key={elementId}
+              ariaLabel={`${t("popup.role", "Role")}: ${sourceName}`}
               value={data.sourceRole ?? ""}
-              onChange={(e) => updateData({ sourceRole: e.target.value })}
+              onChange={(sourceRole) => updateData({ sourceRole })}
             />
           </Stack>
           {showsNavigability && renderNavigableRow("source")}
@@ -431,37 +550,25 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
             <Typography variant="caption" sx={{ minWidth: 70 }}>
               {t("popup.multiplicity", "Multiplicity")}
             </Typography>
-            <MuiTextField
-              size="small"
-              variant="outlined"
-              fullWidth
+            <MultiplicityField
+              testId="target-multiplicity"
+              notation={classNotation}
               placeholder={multiplicityPlaceholder}
+              errorText={multiplicityError}
               value={multiplicityValue("targetMultiplicity")}
-              error={!isValidMultiplicity(multiplicityValue("targetMultiplicity"))}
-              helperText={
-                isValidMultiplicity(multiplicityValue("targetMultiplicity"))
-                  ? undefined
-                  : multiplicityError
-              }
-              inputProps={{ "data-testid": "target-multiplicity" }}
-              onChange={(e) =>
-                onMultiplicityChange("targetMultiplicity", e.target.value)
-              }
-              onBlur={(e) =>
-                onMultiplicityBlur("targetMultiplicity", e.target.value)
-              }
+              onChange={(value) => onMultiplicityChange("targetMultiplicity", value)}
+              onBlur={(value) => onMultiplicityBlur("targetMultiplicity", value)}
             />
           </Stack>
           <Stack direction="row" spacing={0.5} alignItems="center">
             <Typography variant="caption" sx={{ minWidth: 70 }}>
               {t("popup.role", "Role")}
             </Typography>
-            <MuiTextField
-              size="small"
-              variant="outlined"
-              fullWidth
+            <EdgeNameField
+              key={elementId}
+              ariaLabel={`${t("popup.role", "Role")}: ${targetName}`}
               value={data.targetRole ?? ""}
-              onChange={(e) => updateData({ targetRole: e.target.value })}
+              onChange={(targetRole) => updateData({ targetRole })}
             />
           </Stack>
           {showsNavigability && renderNavigableRow("target")}

@@ -18,13 +18,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { FormField } from '@/components/ui/form-field';
 import type { WebAppVersionMode } from '../../../shared/utils/buildWebAppVersions';
-import type { ForecasterConfig, JSONSchemaConfig, QiskitConfig, QiskitProvider, SQLAlchemyConfig, SQLConfig, SupabaseConfig } from '../hooks/useGenerateCode';
-import {
-  SPRING_BOOT_VERSIONS,
-  SPRING_JAVA_VERSIONS,
-  type SpringBootVersion,
-  type SpringJavaVersion,
-} from '../hooks/useGenerateCode';
+import type { ForecasterConfig, QiskitConfig, QiskitProvider } from '../hooks/useGenerateCode';
+import type { GeneratorOption, OptionValue, OptionValues } from '../generatorOptions';
+import { OptionFields } from './OptionFields';
+import { generatorMenuName } from '../../../app/shell/menus/generator-menu-config';
+import type { GeneratorType } from '../../../shared/types/workspace-types';
 import type { ConfigDialog } from '../generator-dialog-config';
 import { SHOW_FULL_AGENT_CONFIGURATION } from '../../../shared/constants/constant';
 import type { StoredAgentConfiguration, StoredAgentProfileConfigurationMapping } from '../../../shared/services/storage/local-storage-types';
@@ -34,13 +32,7 @@ import {
   type AgentRuntimeConfig,
 } from '../../../shared/services/storage/local-storage-repository';
 import type { AgentGenerationMode, AgentGenerationVariantOption, WebAppChecklistInfo, WebAppChecklistDiagramInfo } from '../useGeneratorExecution';
-import {
-  validateProjectName,
-  validateMinimum,
-  validateNumberRange,
-  validateJavaClassName,
-  validateJavaPackageName,
-} from '../../../shared/utils/validation';
+import { validateMinimum, validateNumberRange } from '../../../shared/utils/validation';
 import { useFieldValidation } from '../../../shared/hooks/useFieldValidation';
 import { useProject } from '../../../app/hooks/useProject';
 import { getActiveDiagram } from '../../../shared/types/project';
@@ -49,9 +41,8 @@ import { RUNTIME_CONFIG_KEYS } from '../../agent-config';
 /**
  * Props for the <GeneratorConfigDialogs /> component.
  *
- * This component renders one <Dialog /> per generator (Django, Spring, SQL,
- * SQLAlchemy, JSON Schema, Agent, Qiskit, Forecaster). Only one dialog is visible at a time, controlled
- * by `configDialog`.
+ * This component renders one <Dialog /> for the options the backend declares (any generator), and one each for the
+ * agent, Qiskit, the forecaster and the web app. Only one dialog is visible at a time, controlled by `configDialog`.
  *
  * State and callbacks are provided by the `useGeneratorExecution` hook via the
  * `GeneratorConfigState` interface. The parent simply spreads the config bag:
@@ -69,34 +60,16 @@ interface GeneratorConfigDialogsProps {
   /** A generation is running: the dialogs show it and start no second one. */
   isGenerating: boolean;
 
-  // ── Django ───────────────────────────────────────────────────────────────
-  djangoProjectName: string;
-  djangoAppName: string;
-  useDocker: boolean;
+  // ── Options the backend declares ─────────────────────────────────────────
+  /** The generator whose options are shown: in the `options` dialog, or in the web app's checklist. */
+  optionsGenerator: GeneratorType | null;
+  generatorOptions: GeneratorOption[];
+  optionValues: OptionValues;
+  /** The classes of the model, for an option that names one. */
+  optionClassNames: string[];
+  onOptionChange: (name: string, value: OptionValue) => void;
   /** The app is being deployed on this computer: "Deploy" shows it. Code can be generated meanwhile. */
   isDeploying: boolean;
-
-  // ── Spring ───────────────────────────────────────────────────────────────
-  /** Name of the generated project folder / zip. */
-  springProjectName: string;
-  /** Java application class name (also the Maven artifactId). */
-  springAppName: string;
-  /** Base Java package — becomes the generated source directory path. */
-  springPackageName: string;
-  springBootVersion: SpringBootVersion;
-  springJavaVersion: SpringJavaVersion;
-
-  // ── SQL ──────────────────────────────────────────────────────────────────
-  sqlDialect: SQLConfig['dialect'];
-
-  // ── Supabase ─────────────────────────────────────────────────────────────
-  supabaseUserRoot: string;
-
-  // ── SQLAlchemy ───────────────────────────────────────────────────────────
-  sqlAlchemyDbms: SQLAlchemyConfig['dbms'];
-
-  // ── JSON Schema ──────────────────────────────────────────────────────────
-  jsonSchemaMode: JSONSchemaConfig['mode'];
 
   // ── Agent ────────────────────────────────────────────────────────────────
   /** Advanced mode selector (visible only when SHOW_FULL_AGENT_CONFIGURATION). */
@@ -123,18 +96,6 @@ interface GeneratorConfigDialogsProps {
   forecasterConfig: ForecasterConfig;
 
   // ── Field change handlers ────────────────────────────────────────────────
-  onDjangoProjectNameChange: (value: string) => void;
-  onDjangoAppNameChange: (value: string) => void;
-  onUseDockerChange: (value: boolean) => void;
-  onSpringProjectNameChange: (value: string) => void;
-  onSpringAppNameChange: (value: string) => void;
-  onSpringPackageNameChange: (value: string) => void;
-  onSpringBootVersionChange: (value: SpringBootVersion) => void;
-  onSpringJavaVersionChange: (value: SpringJavaVersion) => void;
-  onSqlDialectChange: (value: SQLConfig['dialect']) => void;
-  onSupabaseUserRootChange: (value: string) => void;
-  onSqlAlchemyDbmsChange: (value: SQLAlchemyConfig['dbms']) => void;
-  onJsonSchemaModeChange: (value: JSONSchemaConfig['mode']) => void;
   onQiskitProviderChange: (value: QiskitProvider) => void;
   onQiskitBackendChange: (value: QiskitConfig['backend']) => void;
   onQiskitShotsChange: (value: number) => void;
@@ -159,14 +120,9 @@ interface GeneratorConfigDialogsProps {
   onWebAppAddPagesChange: (value: boolean) => void;
 
   // ── Execution callbacks (one per generator) ──────────────────────────────
-  /** Validate inputs, call the backend, and close the dialog on success. */
-  onDjangoGenerate: () => void;
+  /** Generate with the shown options, and keep them with the project. */
+  onOptionsGenerate: () => void;
   onDjangoDeploy: () => void;
-  onSpringGenerate: () => void;
-  onSqlGenerate: () => void;
-  onSupabaseGenerate: () => void;
-  onSqlAlchemyGenerate: () => void;
-  onJsonSchemaGenerate: () => void;
   onAgentGenerate: () => void;
   onQiskitGenerate: () => void;
   onForecasterGenerate: () => void;
@@ -220,19 +176,12 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   setConfigDialog,
   isLocalEnvironment,
   isGenerating,
-  djangoProjectName,
-  djangoAppName,
-  useDocker,
+  optionsGenerator,
+  generatorOptions,
+  optionValues,
+  optionClassNames,
+  onOptionChange,
   isDeploying,
-  springProjectName,
-  springAppName,
-  springPackageName,
-  springBootVersion,
-  springJavaVersion,
-  sqlDialect,
-  supabaseUserRoot,
-  sqlAlchemyDbms,
-  jsonSchemaMode,
   qiskitProvider,
   qiskitBackend,
   qiskitShots,
@@ -244,18 +193,6 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   agentVariantOptions,
   selectedAgentVariantId,
   agentGenerationMode,
-  onDjangoProjectNameChange,
-  onDjangoAppNameChange,
-  onUseDockerChange,
-  onSpringProjectNameChange,
-  onSpringAppNameChange,
-  onSpringPackageNameChange,
-  onSpringBootVersionChange,
-  onSpringJavaVersionChange,
-  onSqlDialectChange,
-  onSupabaseUserRootChange,
-  onSqlAlchemyDbmsChange,
-  onJsonSchemaModeChange,
   onQiskitProviderChange,
   onQiskitBackendChange,
   onQiskitShotsChange,
@@ -271,13 +208,8 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   onWebAppAddPagesChange,
   onWebAppVersionModeChange,
   onWebAppSelectedProfileIdChange,
-  onDjangoGenerate,
+  onOptionsGenerate,
   onDjangoDeploy,
-  onSpringGenerate,
-  onSqlGenerate,
-  onSupabaseGenerate,
-  onSqlAlchemyGenerate,
-  onJsonSchemaGenerate,
   onAgentGenerate,
   onQiskitGenerate,
   onForecasterGenerate,
@@ -287,25 +219,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   const navigate = useNavigate();
   const { t } = useTranslation();
   const isQuobly = qiskitProvider === 'quobly';
-
-  // ── Django inline validation ──────────────────────────────────────────
-  const djangoValidators = useMemo(() => ({
-    projectName: () => validateProjectName(djangoProjectName),
-    appName: () => validateProjectName(djangoAppName)
-      ?? (djangoAppName.trim() === djangoProjectName.trim() ? t('generation.toasts.namesMustDiffer') : undefined),
-  }), [djangoProjectName, djangoAppName, t]);
-  const djangoValidation = useFieldValidation(djangoValidators);
-
-  // ── Spring inline validation ──────────────────────────────────────────
-  // The backend turns `app_name` into a Java class file and `package_name`
-  // into a source directory, so both need Java-identifier checks on top of the
-  // generic project-name rules the Django dialog uses.
-  const springValidators = useMemo(() => ({
-    projectName: () => validateProjectName(springProjectName),
-    appName: () => validateJavaClassName(springAppName),
-    packageName: () => validateJavaPackageName(springPackageName),
-  }), [springProjectName, springAppName, springPackageName]);
-  const springValidation = useFieldValidation(springValidators);
+  const menuName = optionsGenerator ? generatorMenuName(optionsGenerator) : undefined;
 
   // ── Qiskit inline validation ──────────────────────────────────────────
   const qiskitValidators = useMemo(() => ({
@@ -375,304 +289,36 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   }, [agentSystemConfig, t]);
   return (
     <>
-      <Dialog
-        open={configDialog === 'django'}
-        onOpenChange={(open) => {
-          if (!open) {
-            closeDialog(setConfigDialog);
-            djangoValidation.resetTouched();
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
+      <Dialog open={configDialog === 'options'} onOpenChange={(open) => !open && closeDialog(setConfigDialog)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{t('generation.django.title')}</DialogTitle>
-            <DialogDescription>{t('generation.django.description')}</DialogDescription>
+            <DialogTitle>{menuName?.labelKey ? t(menuName.labelKey, menuName.label) : menuName?.label ?? optionsGenerator}</DialogTitle>
+            <DialogDescription>{t('generation.options.description')}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={submitWith(onDjangoGenerate, djangoValidation.isValid)} className="grid gap-4">
-          <div className="flex flex-col gap-4">
-            <FormField label={t('generation.django.projectName')} htmlFor="django-project-name" required error={djangoValidation.getError('projectName')}>
-              <Input
-                id="django-project-name"
-                autoComplete="off"
-                spellCheck={false}
-                value={djangoProjectName}
-                onChange={(event) => onDjangoProjectNameChange(event.target.value.replace(/\s/g, '_'))}
-                onBlur={() => djangoValidation.markTouched('projectName')}
-                placeholder="my_django_project"
-                className={djangoValidation.getError('projectName') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
-              />
-            </FormField>
-            <FormField label={t('generation.django.appName')} htmlFor="django-app-name" required error={djangoValidation.getError('appName')}>
-              <Input
-                id="django-app-name"
-                autoComplete="off"
-                spellCheck={false}
-                value={djangoAppName}
-                onChange={(event) => onDjangoAppNameChange(event.target.value.replace(/\s/g, '_'))}
-                onBlur={() => djangoValidation.markTouched('appName')}
-                placeholder="my_app"
-                className={djangoValidation.getError('appName') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
-              />
-            </FormField>
-            <div className="flex items-center gap-2">
-              <Checkbox id="django-use-docker" checked={useDocker} onCheckedChange={onUseDockerChange} />
-              <Label htmlFor="django-use-docker" className="font-normal">
-                {t('generation.django.includeDocker')}
-              </Label>
-            </div>
-          </div>
+          <form onSubmit={submitWith(onOptionsGenerate)} className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          {optionsGenerator && (
+            <OptionFields
+              generator={optionsGenerator}
+              options={generatorOptions}
+              values={optionValues}
+              onChange={onOptionChange}
+              classNames={optionClassNames}
+            />
+          )}
           <DialogFooter>
             <CloseButton isBusy={isGenerating || isDeploying} onClick={() => closeDialog(setConfigDialog)} />
-            {isLocalEnvironment && (
+            {isLocalEnvironment && optionsGenerator === 'django' && (
               <Button
                 type="button"
                 variant="outline"
                 onClick={onDjangoDeploy}
-                disabled={isGenerating || isDeploying || !djangoValidation.isValid}
+                disabled={isGenerating || isDeploying}
                 aria-busy={isDeploying || undefined}
               >
                 {isDeploying && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                 {t('generation.deploy')}
               </Button>
             )}
-            <GenerateButton isGenerating={isGenerating} disabled={!djangoValidation.isValid} />
-          </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={configDialog === 'spring'}
-        onOpenChange={(open) => {
-          if (!open) {
-            closeDialog(setConfigDialog);
-            springValidation.resetTouched();
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{t('generation.spring.title')}</DialogTitle>
-            <DialogDescription>{t('generation.spring.description')}</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submitWith(onSpringGenerate, springValidation.isValid)} className="grid gap-4">
-          <div className="flex flex-col gap-4">
-            <FormField
-              label={t('generation.spring.projectName')}
-              htmlFor="spring-project-name"
-              required
-              error={springValidation.getError('projectName')}
-            >
-              <Input
-                id="spring-project-name"
-                autoComplete="off"
-                spellCheck={false}
-                value={springProjectName}
-                onChange={(event) => onSpringProjectNameChange(event.target.value.replace(/\s/g, '_'))}
-                onBlur={() => springValidation.markTouched('projectName')}
-                placeholder="my_spring_project"
-                className={springValidation.getError('projectName') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
-              />
-            </FormField>
-            <FormField
-              label={t('generation.spring.appName')}
-              htmlFor="spring-app-name"
-              required
-              error={springValidation.getError('appName')}
-              helperText={t('generation.spring.appNameHint')}
-            >
-              <Input
-                id="spring-app-name"
-                autoComplete="off"
-                spellCheck={false}
-                value={springAppName}
-                onChange={(event) => onSpringAppNameChange(event.target.value.replace(/\s/g, ''))}
-                onBlur={() => springValidation.markTouched('appName')}
-                placeholder="MyApplication"
-                className={springValidation.getError('appName') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
-              />
-            </FormField>
-            <FormField
-              label={t('generation.spring.packageName')}
-              htmlFor="spring-package-name"
-              required
-              error={springValidation.getError('packageName')}
-              helperText={t('generation.spring.packageNameHint')}
-            >
-              <Input
-                id="spring-package-name"
-                autoComplete="off"
-                spellCheck={false}
-                value={springPackageName}
-                onChange={(event) => onSpringPackageNameChange(event.target.value.replace(/\s/g, ''))}
-                onBlur={() => springValidation.markTouched('packageName')}
-                placeholder="com.example"
-                className={springValidation.getError('packageName') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
-              />
-            </FormField>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="spring-boot-version">{t('generation.spring.bootVersion')}</Label>
-              <Select
-                value={springBootVersion}
-                onValueChange={(value) => value && onSpringBootVersionChange(value as SpringBootVersion)}
-              >
-                <SelectTrigger id="spring-boot-version">
-                  <SelectValue placeholder={t('generation.spring.selectBootVersion')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {SPRING_BOOT_VERSIONS.map((version) => (
-                    <SelectItem key={version} value={version}>
-                      {version}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="spring-java-version">{t('generation.spring.javaVersion')}</Label>
-              <Select
-                value={springJavaVersion}
-                onValueChange={(value) => value && onSpringJavaVersionChange(value as SpringJavaVersion)}
-              >
-                <SelectTrigger id="spring-java-version">
-                  <SelectValue placeholder={t('generation.spring.selectJavaVersion')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {SPRING_JAVA_VERSIONS.map((version) => (
-                    <SelectItem key={version} value={version}>
-                      {t('generation.spring.javaVersionOption', { version })}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
-            <GenerateButton isGenerating={isGenerating} disabled={!springValidation.isValid} />
-          </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={configDialog === 'sql'} onOpenChange={(open) => !open && closeDialog(setConfigDialog)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('generation.sql.title')}</DialogTitle>
-            <DialogDescription>{t('generation.sql.description')}</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submitWith(onSqlGenerate)} className="grid gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="sql-dialect">{t('generation.sql.dialect')}</Label>
-            <Select value={sqlDialect} onValueChange={(value) => value && onSqlDialectChange(value as SQLConfig['dialect'])}>
-              <SelectTrigger id="sql-dialect">
-                <SelectValue placeholder={t('generation.sql.selectDialect')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sqlite">SQLite</SelectItem>
-                <SelectItem value="postgresql">PostgreSQL</SelectItem>
-                <SelectItem value="mysql">MySQL</SelectItem>
-                <SelectItem value="mssql">MS SQL Server</SelectItem>
-                <SelectItem value="mariadb">MariaDB</SelectItem>
-                <SelectItem value="oracle">Oracle</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <DialogFooter>
-            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
-            <GenerateButton isGenerating={isGenerating} />
-          </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={configDialog === 'supabase'} onOpenChange={(open) => !open && closeDialog(setConfigDialog)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('generation.supabase.title')}</DialogTitle>
-            <DialogDescription>
-              {t('generation.supabase.descriptionBefore')} <code>auth.users</code> {t('generation.supabase.descriptionAfter')}
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submitWith(onSupabaseGenerate)} className="grid gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="supabase-user-root">{t('generation.supabase.userRootLabel')}</Label>
-            <Input
-              id="supabase-user-root"
-              autoComplete="off"
-              spellCheck={false}
-              value={supabaseUserRoot}
-              onChange={(event) => onSupabaseUserRootChange(event.target.value)}
-              placeholder="User"
-            />
-            <p className="text-xs text-muted-foreground">
-              {t('generation.supabase.hintBefore')} <code>auth.users</code> {t('generation.supabase.hintMiddle')} <code>User</code>.
-            </p>
-          </div>
-          <DialogFooter>
-            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
-            <GenerateButton isGenerating={isGenerating} />
-          </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={configDialog === 'sqlalchemy'} onOpenChange={(open) => !open && closeDialog(setConfigDialog)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('generation.sqlAlchemy.title')}</DialogTitle>
-            <DialogDescription>{t('generation.sqlAlchemy.description')}</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submitWith(onSqlAlchemyGenerate)} className="grid gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="sqlalchemy-dbms">{t('generation.sqlAlchemy.dbms')}</Label>
-            <Select
-              value={sqlAlchemyDbms}
-              onValueChange={(value) => value && onSqlAlchemyDbmsChange(value as SQLAlchemyConfig['dbms'])}
-            >
-              <SelectTrigger id="sqlalchemy-dbms">
-                <SelectValue placeholder={t('generation.sqlAlchemy.selectDbms')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sqlite">SQLite</SelectItem>
-                <SelectItem value="postgresql">PostgreSQL</SelectItem>
-                <SelectItem value="mysql">MySQL</SelectItem>
-                <SelectItem value="mssql">MS SQL Server</SelectItem>
-                <SelectItem value="mariadb">MariaDB</SelectItem>
-                <SelectItem value="oracle">Oracle</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <DialogFooter>
-            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
-            <GenerateButton isGenerating={isGenerating} />
-          </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={configDialog === 'jsonschema'} onOpenChange={(open) => !open && closeDialog(setConfigDialog)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('generation.jsonSchema.title')}</DialogTitle>
-            <DialogDescription>{t('generation.jsonSchema.description')}</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submitWith(onJsonSchemaGenerate)} className="grid gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="jsonschema-mode">{t('generation.jsonSchema.mode')}</Label>
-            <Select value={jsonSchemaMode} onValueChange={(value) => value && onJsonSchemaModeChange(value as JSONSchemaConfig['mode'])}>
-              <SelectTrigger id="jsonschema-mode">
-                <SelectValue placeholder={t('generation.jsonSchema.selectMode')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="regular">{t('generation.jsonSchema.regular')}</SelectItem>
-                <SelectItem value="smart_data">Smart Data Models</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <DialogFooter>
-            <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
             <GenerateButton isGenerating={isGenerating} />
           </DialogFooter>
           </form>
@@ -1007,13 +653,14 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
 
       <Dialog open={configDialog === 'web_app_checklist'} onOpenChange={(open) => !open && closeDialog(setConfigDialog)}>
         <DialogContent
-          className="max-w-lg"
+          className="max-h-[90dvh] max-w-lg overflow-y-auto"
           // Starts on the button that goes on. Its first control, which Radix takes, is Cancel.
           onOpenAutoFocus={(event) => {
             const goesOn = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-goes-on], [type="submit"]:enabled');
             if (!goesOn) return;
             event.preventDefault();
-            goesOn.focus();
+            // A long list of options stays at its top.
+            goesOn.focus({ preventScroll: true });
           }}
         >
           <DialogHeader>
@@ -1102,6 +749,19 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                 </div>
               )}
 
+              {optionsGenerator === 'web_app' && generatorOptions.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm font-medium text-muted-foreground">{t('generation.options.title')}</p>
+                  <OptionFields
+                    generator="web_app"
+                    options={generatorOptions}
+                    values={optionValues}
+                    onChange={onOptionChange}
+                    classNames={optionClassNames}
+                  />
+                </div>
+              )}
+
               {webAppChecklist.hasOtherDiagrams && (
                 <p className="text-xs text-muted-foreground">{t('generation.webApp.referencesHint')}</p>
               )}
@@ -1148,6 +808,7 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
   let iconClass: string;
   let status: string;
   let textClass: string;
+  const { news = [] } = diagram;
 
   if (!exists && required) {
     Icon = XCircle;
@@ -1202,6 +863,12 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
         <ul className="ml-6 list-disc pl-4 text-xs text-warning">
           {problems.slice(0, 5).map((problem, index) => <li key={index}>{problem}</li>)}
           {problems.length > 5 && <li>{t('editors.gui.problems.andMore', { count: problems.length - 5 })}</li>}
+        </ul>
+      )}
+      {news.length > 0 && (
+        <ul className="ml-6 list-disc pl-4 text-xs text-muted-foreground">
+          {news.slice(0, 5).map((one, index) => <li key={index}>{one}</li>)}
+          {news.length > 5 && <li>{t('editors.gui.problems.andMore', { count: news.length - 5 })}</li>}
         </ul>
       )}
     </div>

@@ -572,6 +572,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/generators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Generator Options
+         * @description List the generators with the options each one takes.
+         *
+         *     An option is sent by its name in the ``config`` of a generation request.
+         */
+        get: operations["list_generator_options_besser_api_generators_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/recommend-agent-config-llm": {
         parameters: {
             query?: never;
@@ -866,6 +888,28 @@ export interface paths {
          *     XLSX files are converted to CSV (first worksheet) before reverse engineering.
          */
         post: operations["csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/text-to-domain-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Text To Domain Model Endpoint
+         * @description Reads a SQL script (``CREATE TABLE``), a PlantUML class diagram or a draw.io class diagram, and returns its B-UML
+         *     domain model as JSON, in the same shape as ``/csv-to-domain-model``. The extension of the file says the format; of
+         *     a ``.txt`` file, its content does. ``warnings`` names what the class diagram does not hold.
+         */
+        post: operations["text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1784,9 +1828,10 @@ export interface paths {
          *     Flow:
          *       1. Gate on the ``X-GitHub-Session`` header (same helper the other
          *          GitHub endpoints use — the real token never reaches the client).
-         *       2. Resolve the stored run from the run registry (404 when it
-         *          has been swept past its TTL — the user must re-generate).
-         *       3. Copy the stored file tree into a fresh temp dir, skipping build/
+         *       2. Resolve the stored run from the run registry (404 when neither
+         *          its workspace nor its ZIP download is left — the user must re-generate).
+         *       3. Copy the stored file tree (unpacked from the download once the
+         *          workspace is gone) into a fresh temp dir, skipping build/
          *          dependency dirs, ``.besser_*`` internals, and any ``.env`` that
          *          carries a real secret.
          *       4. Inject ``buml/`` model files + ``buml/diagrams.json``.
@@ -2205,6 +2250,11 @@ export interface components {
             /** Owl File */
             owl_file: string;
         };
+        /** Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post */
+        Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post: {
+            /** File */
+            file: string;
+        };
         /** CatalogModelResponse */
         CatalogModelResponse: {
             /** Id */
@@ -2553,6 +2603,55 @@ export interface components {
             models: components["schemas"]["FreeTierModelResponse"][];
             /** Pilot Model */
             pilot_model: string | null;
+        };
+        /**
+         * GeneratorOptionInfo
+         * @description One option of a generator, as ``besser/generators/registry.py`` declares it.
+         */
+        GeneratorOptionInfo: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "boolean" | "integer" | "string" | "array";
+            /** Choices */
+            choices: components["schemas"]["OptionChoice"][];
+            /** Suggestions */
+            suggestions: string[];
+            /** Default */
+            default: boolean | number | string | (string | number)[] | null;
+            /** Names */
+            names: "class" | null;
+            /** Optional */
+            optional: boolean;
+            /** Needs */
+            needs: string | null;
+        };
+        /**
+         * GeneratorOptions
+         * @description A generator and what can be chosen for it.
+         */
+        GeneratorOptions: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Options */
+            options: components["schemas"]["GeneratorOptionInfo"][];
+        };
+        /**
+         * GeneratorOptionsResponse
+         * @description Response model of ``GET /generators``.
+         */
+        GeneratorOptionsResponse: {
+            /** Generators */
+            generators: components["schemas"]["GeneratorOptions"][];
         };
         /**
          * GitHubBranchesListResponse
@@ -3230,6 +3329,16 @@ export interface components {
         ModelHistoryResponse: {
             /** Commits */
             commits: components["schemas"]["ModelHistoryEntry"][];
+        };
+        /**
+         * OptionChoice
+         * @description One allowed value of a generator option.
+         */
+        OptionChoice: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
         };
         /**
          * PendingChangeStatus
@@ -4081,12 +4190,12 @@ export interface components {
             caps: components["schemas"]["SpecDrivenCapsResponse"];
             /**
              * Download Ttl Seconds
-             * @description How long a finished run can be modified, pushed or resumed (its workspace).
+             * @description How long a finished run's workspace stays; a ZIP download can be modified and pushed after it.
              */
             download_ttl_seconds: number;
             /**
              * Archive Ttl Seconds
-             * @description How long a finished run's download stays available: at least download_ttl_seconds, at most 24 hours.
+             * @description How long a finished run's download stays available: at least download_ttl_seconds.
              */
             archive_ttl_seconds: number;
             /** Cost Emitter Interval Seconds */
@@ -5252,6 +5361,26 @@ export interface operations {
             };
         };
     };
+    list_generator_options_besser_api_generators_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeneratorOptionsResponse"];
+                };
+            };
+        };
+    };
     recommend_agent_config_llm_besser_api_recommend_agent_config_llm_post: {
         parameters: {
             query?: never;
@@ -5668,6 +5797,39 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagramExportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    text_to_domain_model_endpoint_besser_api_text_to_domain_model_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"];
             };
         };
         responses: {

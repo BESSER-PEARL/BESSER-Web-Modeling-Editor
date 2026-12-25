@@ -1756,6 +1756,28 @@
         }
       }
     },
+    "/besser_api/generators": {
+      "get": {
+        "tags": [
+          "generation"
+        ],
+        "summary": "List Generator Options",
+        "description": "List the generators with the options each one takes.\n\nAn option is sent by its name in the ``config`` of a generation request.",
+        "operationId": "list_generator_options_besser_api_generators_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratorOptionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/recommend-agent-config-llm": {
       "post": {
         "tags": [
@@ -2303,6 +2325,48 @@
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramExportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/text-to-domain-model": {
+      "post": {
+        "tags": [
+          "conversion"
+        ],
+        "summary": "Text To Domain Model Endpoint",
+        "description": "Reads a SQL script (``CREATE TABLE``), a PlantUML class diagram or a draw.io class diagram, and returns its B-UML\ndomain model as JSON, in the same shape as ``/csv-to-domain-model``. The extension of the file says the format; of\na ``.txt`` file, its content does. ``warnings`` names what the class diagram does not hold.",
+        "operationId": "text_to_domain_model_endpoint_besser_api_text_to_domain_model_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"
               }
             }
           },
@@ -3951,7 +4015,7 @@
           "spec-driven"
         ],
         "summary": "Push Spec Driven To Github",
-        "description": "Push a finished spec-driven generation run to a GitHub repository.\n\nUnlike ``/deploy-webapp`` (which regenerates deterministically and\nwould discard the LLM's customizations), this pushes the *stored*\nartifact for ``run_id`` — the exact code the user saw and paid for —\nplus the re-importable model source under ``buml/``.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the stored run from the run registry (404 when it\n     has been swept past its TTL — the user must re-generate).\n  3. Copy the stored file tree into a fresh temp dir, skipping build/\n     dependency dirs, ``.besser_*`` internals, and any ``.env`` that\n     carries a real secret.\n  4. Inject ``buml/`` model files + ``buml/diagrams.json``.\n  5. Create (default private) or reuse the repo, resolve the branch.\n  6. Commit what the run changed relative to the commit it started from:\n     files the run never held (build output, ``*.db``, symlinks, secret\n     files) stay as they are in the repo.\n\nThe run must belong to the request's ``X-BESSER-Principal``; a run the\npush creates for merged commits (``base_run_id``) belongs to it too.",
+        "description": "Push a finished spec-driven generation run to a GitHub repository.\n\nUnlike ``/deploy-webapp`` (which regenerates deterministically and\nwould discard the LLM's customizations), this pushes the *stored*\nartifact for ``run_id`` — the exact code the user saw and paid for —\nplus the re-importable model source under ``buml/``.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the stored run from the run registry (404 when neither\n     its workspace nor its ZIP download is left — the user must re-generate).\n  3. Copy the stored file tree (unpacked from the download once the\n     workspace is gone) into a fresh temp dir, skipping build/\n     dependency dirs, ``.besser_*`` internals, and any ``.env`` that\n     carries a real secret.\n  4. Inject ``buml/`` model files + ``buml/diagrams.json``.\n  5. Create (default private) or reuse the repo, resolve the branch.\n  6. Commit what the run changed relative to the commit it started from:\n     files the run never held (build output, ``*.db``, symlinks, secret\n     files) stay as they are in the repo.\n\nThe run must belong to the request's ``X-BESSER-Principal``; a run the\npush creates for merged commits (``base_run_id``) belongs to it too.",
         "operationId": "push_spec_driven_to_github_besser_api_spec_driven_push_to_github_post",
         "parameters": [
           {
@@ -4905,6 +4969,20 @@
         ],
         "title": "Body_import_owl_besser_api_kg_import_owl_post"
       },
+      "Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"
+      },
       "CatalogModelResponse": {
         "properties": {
           "id": {
@@ -5724,6 +5802,162 @@
           "pilot_model"
         ],
         "title": "FreeTierResponse"
+      },
+      "GeneratorOptionInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "integer",
+              "string",
+              "array"
+            ],
+            "title": "Type"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/OptionChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "class"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Names"
+          },
+          "optional": {
+            "type": "boolean",
+            "title": "Optional"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "description",
+          "type",
+          "choices",
+          "suggestions",
+          "default",
+          "names",
+          "optional",
+          "needs"
+        ],
+        "title": "GeneratorOptionInfo",
+        "description": "One option of a generator, as ``besser/generators/registry.py`` declares it."
+      },
+      "GeneratorOptions": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/GeneratorOptionInfo"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "options"
+        ],
+        "title": "GeneratorOptions",
+        "description": "A generator and what can be chosen for it."
+      },
+      "GeneratorOptionsResponse": {
+        "properties": {
+          "generators": {
+            "items": {
+              "$ref": "#/components/schemas/GeneratorOptions"
+            },
+            "type": "array",
+            "title": "Generators"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generators"
+        ],
+        "title": "GeneratorOptionsResponse",
+        "description": "Response model of ``GET /generators``."
       },
       "GitHubBranchesListResponse": {
         "properties": {
@@ -7343,6 +7577,25 @@
           "commits"
         ],
         "title": "ModelHistoryResponse"
+      },
+      "OptionChoice": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "OptionChoice",
+        "description": "One allowed value of a generator option."
       },
       "PendingChangeStatus": {
         "properties": {
@@ -9284,12 +9537,12 @@
           "download_ttl_seconds": {
             "type": "integer",
             "title": "Download Ttl Seconds",
-            "description": "How long a finished run can be modified, pushed or resumed (its workspace)."
+            "description": "How long a finished run's workspace stays; a ZIP download can be modified and pushed after it."
           },
           "archive_ttl_seconds": {
             "type": "integer",
             "title": "Archive Ttl Seconds",
-            "description": "How long a finished run's download stays available: at least download_ttl_seconds, at most 24 hours."
+            "description": "How long a finished run's download stays available: at least download_ttl_seconds."
           },
           "cost_emitter_interval_seconds": {
             "type": "number",

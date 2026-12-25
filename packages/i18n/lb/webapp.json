@@ -129,6 +129,7 @@
       "importBpmnDiagram": "BPMN-Diagramm importéieren (.bpmn / .xml)…",
       "importGroupProject": "Projet",
       "importGroupClassDiagram": "Klassendiagramm aus",
+      "importText": "SQL, PlantUML oder draw.io…",
       "importImage": "Bild…",
       "importKnowledgeGraph": "Wëssensgraph…",
       "newProject": "Neie Projet…",
@@ -431,54 +432,6 @@
     "generate": "Generéieren",
     "deploy": "Deployen",
     "defaultDiagramTitle": "Diagramm",
-    "django": {
-      "title": "Django Projet-Konfiguratioun",
-      "description": "Konfiguréiert Nimm an Containeriséierungsoptiounen fir d'Django-Generéierung.",
-      "projectName": "Projetsnumm",
-      "appName": "App-Numm",
-      "includeDocker": "Docker-Containeriséierung abezéien"
-    },
-    "spring": {
-      "title": "Spring Boot Projet-Konfiguratioun",
-      "description": "Konfiguréiert Nimm a Versioune fir d'Spring-Boot-Backend-Generéierung.",
-      "projectName": "Projetsnumm",
-      "appName": "Applikatiounsnumm",
-      "appNameHint": "Gëtt zur generéierter Java-Applikatiounsklass, z. B. MyApplication.java.",
-      "packageName": "Paketnumm",
-      "packageNameHint": "Java-Basispaket, z. B. com.example. Et gëtt och de Wee vum Quellverzeechnes.",
-      "bootVersion": "Spring-Boot-Versioun",
-      "selectBootVersion": "Spring-Boot-Versioun auswielen",
-      "javaVersion": "Java-Versioun",
-      "selectJavaVersion": "Java-Versioun auswielen",
-      "javaVersionOption": "Java {{version}}"
-    },
-    "sql": {
-      "title": "SQL-Dialekt Auswiel",
-      "description": "Wielt den SQL-Dialekt fir déi generéiert DDL-Uweisungen.",
-      "dialect": "Dialekt",
-      "selectDialect": "SQL-Dialekt wielen"
-    },
-    "sqlAlchemy": {
-      "title": "SQLAlchemy DBMS Auswiel",
-      "description": "Wielt d'Datebanksystem fir de generéierte SQLAlchemy-Code.",
-      "dbms": "DBMS",
-      "selectDbms": "DBMS wielen"
-    },
-    "supabase": {
-      "title": "Supabase-Konfiguratioun",
-      "descriptionBefore": "Generéiert Postgres DDL mat UUID PKs,",
-      "descriptionAfter": "Spigelung, an Row Level Security. Gitt un, wéi eng Klass an Ärem Diagramm op auth.users ofgebilt gëtt.",
-      "userRootLabel": "User-Root Klassennumm",
-      "hintBefore": "Loosst eidel fir d'Auth-Integratioun ze iwwersprangen (keng",
-      "hintMiddle": "Spigelung, keng RLS). Standard:"
-    },
-    "jsonSchema": {
-      "title": "JSON Schema Modus",
-      "description": "Wielt regulär JSON-Schema oder NGSI-LD Smart-Data-Modus.",
-      "mode": "Modus",
-      "selectMode": "Modus wielen",
-      "regular": "Reguläre JSON Schema"
-    },
     "agent": {
       "title": "Agent generéieren",
       "description": "Kontrolléiert d’Agentekonfiguratioun a wielt déi personaliséiert Varianten, déi generéiert solle ginn.",
@@ -640,6 +593,7 @@
       "openQuantumEditor": "Maacht de Quantum-Editor op ier Dir Qiskit-Code generéiert.",
       "openNnEditor": "Maacht den NN-Diagramm-Editor op ier Dir neuronalen Netzwierk-Code generéiert.",
       "switchToUmlDiagram": "Wiesselt op en UML-Diagramm fir dëse Generator ze benotzen.",
+      "noClasses": "Dëse Generator liest de Klassendiagramm, an Ären huet nach keng Klassen. Zeechent fir d'éischt Är Klassen.",
       "noUmlEditor": "Keng UML-Editor-Instanz verfügbar. Maacht fir d'éischt e UML-Diagramm op.",
       "switchToObjectOrUserDiagram": "Wiesselt op en Object-Diagramm oder User-Diagramm fir de JSON-Object-Generator ze benotzen.",
       "generationFailed": "De Code konnt net generéiert ginn. Probéiert w.e.g. nach eng Kéier.",
@@ -647,12 +601,6 @@
       "comingSoon": "geschwë verfügbar",
       "noDiagramToValidate": "Kee Diagramm verfügbar fir ze validéieren",
       "qualityCheckFailed": "Qualitéitskontroll feelgeschloen: {{error}}",
-      "namesRequired": "Projets- an App-Nimm sinn erfuerderlech.",
-      "namesMustDiffer": "Projets- an App-Nimm musse verschidde sinn.",
-      "namesInvalid": "Nimm musse mat engem Buschtaf/Ënnerstréch ufänken an nëmme Buschtawen, Zuelen an Ënnerstréch enthalen.",
-      "springFieldsRequired": "Projets-, Applikatiouns- a Paketnumm si verlaangt.",
-      "springAppNameInvalid": "Den Applikatiounsnumm muss e valabelen Java-Klassennumm sinn.",
-      "springPackageNameInvalid": "De Paketnumm muss e valabelt Java-Paket sinn, z. B. com.example.",
       "openUmlBeforeDeploy": "Maacht en UML-Diagramm op ier Dir deployt.",
       "noValidPersonalizationMappings": "Keng gülteg Personaliséierungsmappings fonnt. Erstellt Mappings a späichert fir d'éischt personaliséiert Varianten.",
       "openBpmnEditor": "Maacht e BPMN-Diagramm op, ier Dir BPMN 2.0 XML exportéiert.",
@@ -660,17 +608,12 @@
       "traceNotRecorded": "De Code gouf generéiert, awer säin Trace gouf net opgeholl: De Backend konnt dës Generéierung net nospueren."
     },
     "context": {
-      "djangoGeneration": "Django-Generéierung",
       "djangoDeployment": "Django-Deployment",
-      "springGeneration": "Spring-Generéierung",
-      "sqlGeneration": "SQL-Generéierung",
-      "supabaseGeneration": "Supabase-Generéierung",
-      "sqlAlchemyGeneration": "SQLAlchemy-Generéierung",
-      "jsonSchemaGeneration": "JSON Schema Generéierung",
       "agentGeneration": "Agent-Generéierung",
       "qiskitGeneration": "Qiskit-Generéierung",
       "forecasterGeneration": "Prognos-Generatioun",
-      "webAppGeneration": "Web-App-Generéierung"
+      "webAppGeneration": "Web-App-Generéierung",
+      "codeGeneration": "Code-Generéierung"
     },
     "overlay": {
       "subtitle": "Waart w.e.g., wärend Äre Code generéiert gëtt",
@@ -688,6 +631,103 @@
       "title": "Ouni Audio generéieren?",
       "description": "Den Audio fir d'Virliesstexter konnt net erstallt ginn: {{reason}} Soll d'Webapplikatioun trotzdem ouni Audio generéiert ginn? D'Texter bleiwen als einfachen Text erhalen.",
       "confirm": "Ouni Audio generéieren"
+    },
+    "options": {
+      "title": "Optiounen",
+      "description": "Är Auswiel gëtt mat dësem Projet gespäichert.",
+      "none": "Keng",
+      "fields": {
+        "package_name": {
+          "label": "Package",
+          "description": "Java-Package vun de Klassen, zum Beispill org.acme.library"
+        },
+        "backend": {
+          "label": "Klasse fir eng Web-API",
+          "description": "Schreift d'Klasse fir d'Ufroe vun enger API, genannt <Klass>Create, déi Verknäppungen als IDen uginn"
+        },
+        "nested_creations": {
+          "label": "Verknäppten Objete matt uleeën",
+          "description": "En Objet vun enger n:m-Verknäppung kann komplett uginn ginn, net nëmmen iwwer seng ID"
+        },
+        "project_name": {
+          "label": "Projetsnumm",
+          "description": "Numm vum Django-Projet a vu sengem Dossier"
+        },
+        "app_name": {
+          "label": "App-Numm",
+          "description": "Numm vun der Django-App mat de Modeller; e muss anescht si wéi de Projetsnumm"
+        },
+        "containerization": {
+          "label": "Docker a PostgreSQL",
+          "description": "Setzt d'Fichieren dobäi, déi de Projet an Docker mat enger PostgreSQL-Datebank lafe loossen"
+        },
+        "spring": {
+          "app_name": {
+            "label": "Numm vun der Applikatioun",
+            "description": "Numm vun der Applikatioun a vun hirer Haaptklass"
+          },
+          "package_name": {
+            "label": "Java-Package",
+            "description": "Java-Package vum generéierte Quellcode, a klenge Buschtawen"
+          }
+        },
+        "spring_boot_version": {
+          "label": "Spring-Boot-Versioun",
+          "description": "Versioun vu Spring Boot, mat där de Projet gebaut gëtt"
+        },
+        "java_version": {
+          "label": "Java-Versioun",
+          "description": "Java-Versioun, fir déi de Projet kompiléiert gëtt"
+        },
+        "http_methods": {
+          "label": "HTTP-Methoden",
+          "description": "Wéi eng Operatiounen d'API ubitt: liesen, uleeën, änneren, läschen"
+        },
+        "uniform_responses": {
+          "label": "Selwecht Äntwertform fir all Klass",
+          "description": "Uleeën, Änneren an Oplëschten äntweren fir all Klass an der selwechter JSON-Form wéi d'Liese vun engem Datesaz; soss hänkt d'Form vun de Verknäppunge vun der Klass of"
+        },
+        "tests": {
+          "label": "API-Tester",
+          "description": "Schreift och Tester, déi en Datesaz vun all Klass uleeën, liesen, änneren a läschen (pytest, an tests/)"
+        },
+        "accounts": {
+          "label": "Mat Umeldung",
+          "description": "All Route verlaangt en ugemellte Kont (deen éischte Kont, deen ugeluecht gëtt, ass dee vum Administrateur, deen déi aner derbäisetzt); eng Web-App weist d'Umeldung, de Kontmenü an d'Konten"
+        },
+        "dbms": {
+          "label": "Datebank",
+          "description": "Datebank, fir déi d'Tabelle geschriwwe sinn a mat där de Fichier sech verbënnt"
+        },
+        "sql_dialect": {
+          "label": "Datebank",
+          "description": "Datebank, fir déi d'CREATE-TABLE-Instruktioune geschriwwe sinn"
+        },
+        "user_root": {
+          "label": "Klass vun den ugemellte Leit",
+          "description": "Klass, där hir Datesätz d'Leit sinn, déi sech mat Supabase umellen; all Persoun gesäit nëmmen hir eege Rijen (Standard: User)"
+        },
+        "mode": {
+          "label": "Aart vum Schema",
+          "description": "E JSON-Schema vum Modell oder e Smart-Data-Models-Dossier fir all Klass"
+        },
+        "list_search": {
+          "label": "Sich an Zuelberäicher a Lëschten",
+          "description": "Lëschte vun der API kënnen och mat engem Text an allen Textattributer duerchsicht ginn (search=) an no dem klengsten a gréisste Wäert vun enger Zuel gefiltert ginn (price_from=, price_to=)"
+        },
+        "only_used_components": {
+          "label": "Net benotzte Komponente ewechloossen",
+          "description": "Léisst d'Fichiere vun den Diagrammer, Tabellen, Formulairen a Knäppercher ewech, déi kee Bildschierm weist: et gëtt manner Code ze liesen, a beim nächste Generéiere ginn déi geschriwwen, déi en neie Bildschierm brauch"
+        },
+        "docker_image": {
+          "label": "Docker-Fichieren",
+          "description": "Schreift och en Dockerfile, deen en Image vun der API baut"
+        },
+        "ocl_check_constraints": {
+          "label": "Reegelen, déi d'Datebank préift",
+          "description": "Schreift déi einfach OCL-Reegele vum Modell als CHECK-Bedéngunge vun den Tabellen"
+        }
+      }
     }
   },
   "project": {
@@ -1475,14 +1515,23 @@
       "partly": "Nëmmen deelweis gemaach:",
       "left": "Net gemaach:"
     },
+    "undo": {
+      "done": "Réckgängeg gemaach an {{diagram}}:",
+      "part": "Réckgängeg gemaach an {{diagram}}, ausser {{names}}, well Dir dat zënterhier geännert hutt:",
+      "kept": "An {{diagram}} gouf näischt réckgängeg gemaach, well Dir {{names}} zënterhier geännert hutt:",
+      "gone": "Dës Ännerung ass net méi an {{diagram}}, et gëtt also näischt réckgängeg ze maachen:",
+      "failed": "Dat konnt an {{diagram}} net réckgängeg gemaach ginn. Probéiert w.e.g. nach eng Kéier:",
+      "nothing": "Et gëtt keng Ännerung vu mir méi, déi ech réckgängeg maache kann. Fir Är eege Ännerungen huelt Ctrl+Z oder de Réckgängeg-Knäppchen an der Toolbar.",
+      "codeTitle": "Déi lescht Ännerung un Ären Diagrammer réckgängeg maachen?",
+      "codeDescription": "Duerno gouf Code generéiert, an dee Code bleift wéi en ass. Déi lescht Ännerung: {{change}}",
+      "codeConfirm": "Ännerung réckgängeg maachen",
+      "codeKept": "Näischt gouf réckgängeg gemaach. Är Diagrammer an de generéierte Code bleiwe wéi se sinn.",
+      "codeStays": "De Code, deen zënterhier generéiert gouf, bleift wéi en ass.",
+      "generating": "D'Generéierung, déi grad leeft, berücksichtegt dat net: si schafft mam Modell, wéi et bei hirem Start war."
+    },
     "guiEdit": {
       "undo": "Dës Ännerung réckgängeg maachen",
       "undoLast": "Lescht Ännerung vum Assistent réckgängeg maachen",
-      "undone": "Réckgängeg gemaach. D'Ännerung vum Assistent ass net méi op Äre Säiten.",
-      "undonePart": "Réckgängeg gemaach, ausser op {{pages}}: do bleift alles wéi et ass.",
-      "undoGone": "Dës Ännerung ass net méi op Äre Säiten, et gëtt also näischt réckgängeg ze maachen.",
-      "undoKept": "Näischt gouf réckgängeg gemaach: {{pages}} bleift wéi et ass.",
-      "undoFailed": "Dës Ännerung konnt net réckgängeg gemaach ginn. Probéiert w.e.g. nach eng Kéier.",
       "undoClashTitle": "Dir hutt hei nom Assistent eppes geännert",
       "undoClashDescription": "Dir hutt {{pages}} nom Assistent geännert. Wann Dir et réckgängeg maacht, sinn och Är spéider Ännerungen do fort.",
       "undoClashReplace": "Trotzdem réckgängeg maachen",
@@ -1764,7 +1813,41 @@
         },
         "checksOff": "Op dësem Server net gepréift: {{checks}}",
         "verifiedBlurb": "Duerch en Opruff vun der lafender App ausgefouert, mam Beweis.",
-        "footer": "Verifizéiert heescht, datt en Opruff vun der lafender App et ausgefouert huet. Am Code fonnt heescht, datt seng Quell uginn ass, mä näischt et ausgefouert huet. Konnt net verifizéiert ginn heescht, datt et kee Beweis an déi eng oder aner Richtung gëtt — dat ass kee Bestoen."
+        "footer": "Verifizéiert heescht, datt en Opruff vun der lafender App et ausgefouert huet. Am Code fonnt heescht, datt seng Quell uginn ass, mä näischt et ausgefouert huet. Konnt net verifizéiert ginn heescht, datt et kee Beweis an déi eng oder aner Richtung gëtt — dat ass kee Bestoen.",
+        "title": "Iwwerpréiwung",
+        "kind": {
+          "requirement": "Ufuerderung",
+          "ocl_constraint": "Modellreegel",
+          "api_workflow": "API-Oflaf",
+          "check": "Kontroll"
+        },
+        "why": "Firwat:",
+        "how": "Kontrolléiert duerch:",
+        "capped": "{{shown}} vun {{total}} gewisen. Déi komplett Lëscht steet am Rapport vum Laf am erofgeluedene Projet.",
+        "noDetail": "De Laf huet {{total}} dovu gezielt, awer keng Detailer geschéckt.",
+        "summaryVerified_one": "{{count}} iwwerpréift",
+        "summaryVerified_other": "{{count}} iwwerpréift",
+        "summaryUnverified_one": "{{count}} net iwwerpréift",
+        "summaryUnverified_other": "{{count}} net iwwerpréift",
+        "unenforced": {
+          "title_one": "Geliwwert, awer {{count}} Reegel, déi Dir gefrot hutt, gëtt net duerchgesat",
+          "title_other": "Geliwwert, awer {{count}} Reegelen, déi Dir gefrot hutt, ginn net duerchgesat",
+          "text_one": "D'Applikatioun gouf generéiert a kann erofgeluede ginn. Näischt am geliwwerte Code setzt déi folgend Reegel duerch: Verhalen, dat dovun ofhänkt, ass net geschützt.",
+          "text_other": "D'Applikatioun gouf generéiert a kann erofgeluede ginn. Näischt am geliwwerte Code setzt déi folgend Reegelen duerch: Verhalen, dat dovun ofhänkt, ass net geschützt.",
+          "label": "Net duerchgesat",
+          "empty": "Näischt vun deem, wat mir kontrolléiert hunn, feelt am geliwwerte Code."
+        },
+        "unchecked": {
+          "label": "Konnt net iwwerpréift ginn",
+          "blurb": "Onbekannt, net feelend: kee Beweis an déi eng oder aner Richtung.",
+          "empty": "Alles, wat ze kontrolléiere war, huet e Resultat."
+        },
+        "checked": {
+          "label": "Iwwerpréift",
+          "blurbLegacy": "Am geliwwerte Code kontrolléiert, mam Beweis.",
+          "empty": "An dësem Laf gouf näischt als funktionéierend confirméiert."
+        },
+        "footerLegacy": "„Iwwerpréift“ heescht, datt mir et ausgefouert oder am geliwwerte Code nogekuckt hunn. „Konnt net iwwerpréift ginn“ heescht, datt et kee Beweis gëtt: dat ass keng Reussite."
       }
     },
     "modelOverview": {
@@ -1879,6 +1962,114 @@
       },
       "productBuilt": "Gebaut gouf: **{{product}}**.",
       "productReadme": "`{{readme}}` am Download erkläert d’Installatioun an d’Benotzung.",
+      "stoppedNoFilesTitle": "Gestoppt",
+      "stoppedNoFiles": "Dir hutt dëse Laf gestoppt, ier en Fichieren ofginn huet: et gëtt näischt erofzelueden, an eng nächst Ännerung baut net op him op.",
+      "resultGone": "De Server hält d'Resultat vun dëser Generatioun net méi, dofir kann et net gewise ginn.",
+      "failed": "D'Generatioun ass net fäerdeg ginn.",
+      "keyRefused": "De Modell-Ubidder huet Ären API-Schlëssel refuséiert, dofir gouf en aus dësem Browser geläscht.",
+      "keyRefusedNextFree": "Deen nächste Laf benotzt de gratis Modell, ausser Dir gitt en anere Schlëssel an.",
+      "keyRefusedNextAsk": "Deen nächste Laf freet no engem anere Schlëssel.",
+      "tryAgain": "Nach eng Kéier probéieren",
+      "tryAgainHint": "Dëse Laf ass ouni Resultat eriwwergaangen. Dir kënnt déiselwecht Ufro nach eng Kéier schécken.",
+      "reconnect": "Nei verbannen",
+      "reconnectHint": "D'Verbindung mat dësem Laf ass ofgebrach. Hie schafft villäicht nach um Server.",
+      "stoppedUnattended": "Kee war méi mat dësem Laf verbonnen, dofir huet de Server en virum Enn gestoppt. D'Fichieren, déi e geschriwwen huet, bleiwen, an eng nächst Ännerung baut op hinnen op.",
+      "keepOpen": "Loosst dës Säit op: de Laf gëtt gestoppt, wann {{time}} laang keen domat verbonnen ass.",
+      "status": {
+        "running": "Leeft",
+        "done": "Fäerdeg",
+        "error": "Feeler"
+      },
+      "working": "Schafft…",
+      "waiting": "Waart op dat éischt Evenement…",
+      "longStep": "Grouss Schrëtt kënnen e puer Minutte daueren; den Zieler leeft weider, soulaang de Laf schafft.",
+      "stop": "Stopp",
+      "stopping": "Gëtt gestoppt…",
+      "download": "Eroflueden",
+      "downloadAgain": "Nach eng Kéier eroflueden",
+      "downloadFailed": "Eroflueden huet net geklappt",
+      "viewFiles": "Fichieren ukucken",
+      "saveToGithub": "Op GitHub späicheren",
+      "showSteps": "Schrëtt weisen",
+      "hideSteps": "Schrëtt verstoppen",
+      "title": {
+        "unenforced": "Geliwwert — Reegelen net duerchgesat",
+        "incomplete": "Generéiert — net komplett",
+        "unverified": "Generéiert — net iwwerpréift",
+        "unverifiedEdit": "Aktualiséiert — net iwwerpréift",
+        "blockers": "Generéiert — et bleiwe Blocker",
+        "blockersEdit": "Aktualiséiert — et bleiwe Blocker",
+        "deterministic": "Deterministesch generéiert",
+        "ready": "Applikatioun fäerdeg"
+      },
+      "count": {
+        "unenforced_one": "{{count}} Reegel net duerchgesat",
+        "unenforced_other": "{{count}} Reegelen net duerchgesat",
+        "blockers_one": "{{count}} ongeléiste Blocker",
+        "blockers_other": "{{count}} ongeléist Blocker",
+        "unverified_one": "{{count}} konnt net iwwerpréift ginn",
+        "unverified_other": "{{count}} konnten net iwwerpréift ginn",
+        "unconfirmed_one": "{{count}} konnt net confirméiert ginn",
+        "unconfirmed_other": "{{count}} konnten net confirméiert ginn",
+        "files_one": "{{count}} Fichier",
+        "files_other": "{{count}} Fichieren"
+      },
+      "origin": {
+        "badgeHint": "Hierkonft vun de Fichiere vun dësem Laf, net Ofdeckung vun den Ufuerderungen oder Richtegkeet. Klickt fir Detailer.",
+        "badge": "{{percent}} % vun de Fichieren onverännert",
+        "badgeNoShare": "Opschlësselung vu Fichieren an Tokens",
+        "title": "Wéi dëst entstanen ass",
+        "untouched": "Fichiere vum Grondgerüst, déi an dësem Laf net beaarbecht goufen.",
+        "refined": "vu BESSER generéiert, duerno an dësem Laf beaarbecht.",
+        "added": "zousätzlech Fichieren ausserhalb vum Grondgerüst (och déi, déi d'Lafëmfeld ugeluecht huet).",
+        "note": "Zuel vun de Fichieren, net Ofdeckung vun den Ufuerderungen oder Richtegkeet. Ännerunge vu fréiere Leef kënnen am Grondgerüst dra sinn.",
+        "noTokenSavings": "D'Hierkonft vun de Fichiere moosst keng Token-Erspuernis; den Agent kann onverännert Fichieren trotzdeem gelies hunn."
+      },
+      "tokens": {
+        "none": "0 Tokens",
+        "noneHint": "Vum deterministesche Generator vu BESSER gebaut: keen LLM, keng Tokens, exakt Resultat.",
+        "amount": "{{amount}} Tokens",
+        "amountHint": "Nei Input + Output: d'Tokens, déi dëse Laf wierklech bezuelt huet. Nei geschéckte Kontext steet getrennt an der Opschlësselung.",
+        "active": "aktiv Tokens",
+        "split": "({{input}} neien Input · {{output}} Output)",
+        "cached": "{{amount}} Kontext aus dem Cache (nei gelies, keng nei Aarbecht — {{percent}} % aus dem Cache)"
+      },
+      "cost": {
+        "free": "Keng Käschten: dëse Laf huet d'gratis Offer benotzt.",
+        "estimate": "geschate Käschten",
+        "hint": "Geschat aus der Zuel vun Tokens zu Lëschtepräisser. Ongeféier, keng Rechnung."
+      },
+      "row": {
+        "actions_one": "{{count}} Aktioun",
+        "actions_other": "{{count}} Aktiounen",
+        "details": "Detailer",
+        "show": "Detailer weisen",
+        "hide": "Detailer verstoppen",
+        "turn": "Ronn {{turn}}"
+      },
+      "phase": {
+        "select": "Generator gëtt erausgesicht",
+        "generate": "Deterministesche Generator leeft",
+        "gap": "Lücke ginn analyséiert",
+        "customize": "Resultat gëtt ugepasst",
+        "validate": "Gëtt iwwerpréift",
+        "working": "Schafft"
+      },
+      "phaseTag": {
+        "select": "auswiel",
+        "generate": "generéieren",
+        "gap": "lücken",
+        "customize": "upassen",
+        "validate": "kontroll",
+        "working": "aarbecht",
+        "model": "modell"
+      },
+      "modelSwitch": {
+        "title": "Gewiesselt op {{model}}",
+        "quota_exhausted": "D'Limitt vum gratis Modell war erreecht, dofir ass de Laf mam Ersatzmodell weidergaangen.",
+        "primary_unavailable": "D'Haaptmodell war net disponibel.",
+        "other": "D'Modell huet wärend dem Laf gewiesselt."
+      },
       "productReady": "Fäerdeg: {{product}}"
     },
     "runFinished": {
@@ -1907,7 +2098,9 @@
       "title": "Applikatioun nach eng Kéier generéieren?",
       "fromRequest": "Si gëtt aus dem Modell an der ursprénglecher Ufro nei gebaut. De Laf benotzt: {{key}}.",
       "askAssistant": "Den Assistent gëtt gefrot, se nach eng Kéier ze generéieren. De Laf benotzt: {{key}}.",
-      "unknownKey": "de Schlëssel oder déi gratis Stuf, déi fir Generatiounen agestallt ass"
+      "unknownKey": "de Schlëssel oder déi gratis Stuf, déi fir Generatiounen agestallt ass",
+      "retryTitle": "D'Ufro nach eng Kéier schécken?",
+      "retry": "D'Ufro vum Laf, deen net fäerdeg gouf, gëtt nach eng Kéier geschéckt. De Laf benotzt: {{key}}."
     },
     "runTrace": {
       "toolStatus": {
@@ -1958,6 +2151,101 @@
       "linkNotFound": "Et gëtt keng Verbindung '{{wanted}}' tëscht '{{source}}' an '{{target}}', nëmmen: {{names}}.",
       "linkGone": "Déi Verbindung ass net méi am Diagramm.",
       "sameNameLinks": "Méi Verbindunge passen a gesinn d'selwecht aus: {{name}}. Ännert déi, déi Dir mengt, op der Zeechefläch."
+    },
+    "leaveRun": {
+      "title": "Lafend Generatioun stoppen?",
+      "stay": "Weiderlafe loossen",
+      "switching": {
+        "description": "Wann Dir en anere Projet opmaacht, gëtt déi lafend Generatioun a „{{project}}“ gestoppt. Wat se bis elo geschriwwen huet, bleift: maacht „{{project}}“ nees op, fir et ze kréien.",
+        "confirm": "Stoppen an opmaachen"
+      },
+      "deleting": {
+        "description": "Wann Dir „{{project}}“ läscht, gëtt déi lafend Generatioun dran gestoppt, a wat se geschriwwen huet, geet verluer.",
+        "confirm": "Stoppen a läschen"
+      }
+    },
+    "runKeyDialog": {
+      "title": "Spec-Driven Agent — Laf",
+      "description": "Dëse Laf brauch e Modell: déi gratis Offer, wou se ugebuede gëtt, oder Ären eegenen API-Schlëssel. Äre Schlëssel bleift nëmmen an dësem Browser-Tab a gëtt ni op eise Servere gespäichert.",
+      "save": "Späicheren a starten"
+    },
+    "runChat": {
+      "generatedFiles_one": "**{{count}}** Fichier generéiert",
+      "generatedFiles_other": "**{{count}}** Fichiere generéiert",
+      "generatedApp": "Code vun Ärer Applikatioun generéiert",
+      "generatedCode": "Äre Code gouf generéiert",
+      "withGenerator": " mam BESSER-Generator `{{generator}}`",
+      "updatedApp": "Är Applikatioun gouf aktualiséiert",
+      "updatedProject": "Äre Projet gouf aktualiséiert",
+      "unchangedApp": "Kee Fichier vun Ärer Applikatioun geännert",
+      "unchangedProject": "Kee Fichier vun Ärem Projet geännert",
+      "updatedFilesApp_one": "**{{count}}** Fichier vun Ärer Applikatioun aktualiséiert",
+      "updatedFilesApp_other": "**{{count}}** Fichiere vun Ärer Applikatioun aktualiséiert",
+      "updatedFilesProject_one": "**{{count}}** Fichier vun Ärem Projet aktualiséiert",
+      "updatedFilesProject_other": "**{{count}}** Fichiere vun Ärem Projet aktualiséiert",
+      "topLevel": "Um éischten Niveau: {{entries}}.",
+      "untouched": "**{{percent}} %** vun de Fichiere sinn an dësem Laf géigeniwwer dem Grondgerüst onverännert bliwwen. Dat moosst d'Hierkonft vun de Fichieren, net d'Richtegkeet oder d'Ofdeckung vun den Ufuerderungen.",
+      "result": {
+        "generatedApp": "generéiert App",
+        "updatedApp": "aktualiséiert App",
+        "generatedCode": "generéierte Code",
+        "updatedCode": "aktualiséierte Code"
+      },
+      "nextRun": {
+        "create": "Generatioun",
+        "modify": "Laf"
+      },
+      "withBlockers_one": "⚠️ {{what}}, awer de Laf ass **mat {{count}} ongeléistem Ëmsetzungs- oder Kontrollproblem op en Enn gaangen**. Datt d'Resultat komplett ass, ass **net iwwerpréift**.{{details}} Start nach e Laf, fir et ze léisen, oder späichert de Code mat **Eroflueden** op der Kaart, sou wéi en ass.",
+      "withBlockers_other": "⚠️ {{what}}, awer de Laf ass **mat {{count}} ongeléisten Ëmsetzungs- oder Kontrollproblemer op en Enn gaangen**. Datt d'Resultat komplett ass, ass **net iwwerpréift**.{{details}} Start nach e Laf, fir se ze léisen, oder späichert de Code mat **Eroflueden** op der Kaart, sou wéi en ass.",
+      "stoppedEarly": "⚠️ {{what}}, awer de Laf **huet ze fréi opgehalen: d'Resultat ass villäicht net komplett**.{{details}} Start nach e Laf fir déi reschtlech Ännerungen, oder späichert et mat **Eroflueden** op der Kaart.",
+      "withFinding": "⚠️ {{what}}, awer: {{finding}}{{details}} Späichert de Code mat **Eroflueden** op der Kaart, sou wéi en ass.",
+      "success": "✅ {{what}}.{{details}} Späichert d'Resultat mat **Eroflueden** op der Kaart.",
+      "unenforced_one": "**{{count}} gefrote Reegel gëtt am geliwwerte Code net duerchgesat**; d'Kaart nennt se an de Grond.",
+      "unenforced_other": "**{{count}} gefrote Reegele ginn am geliwwerte Code net duerchgesat**; d'Kaart nennt all eenzel mam Grond.",
+      "notVerified": "D'Resultat ass **net iwwerpréift**.",
+      "alsoNotVerified": "Ausserdeem ass d'Resultat **net iwwerpréift**.",
+      "unresolved_one": "**{{count}} ongeléist Ëmsetzungs- oder Kontrollproblem** bleift.",
+      "unresolved_other": "**{{count}} ongeléist Ëmsetzungs- oder Kontrollproblemer** bleiwen.",
+      "notConfirmed_one": "{{count}} Kontroll konnt net confirméiert ginn.",
+      "notConfirmed_other": "{{count}} Kontrolle konnten net confirméiert ginn.",
+      "notChecked_one": "{{count}} Kontroll konnt net gemaach ginn.",
+      "notChecked_other": "{{count}} Kontrolle konnten net gemaach ginn.",
+      "toast": {
+        "unenforced_one": "Geliwwert — {{count}} Reegel net duerchgesat",
+        "unenforced_other": "Geliwwert — {{count}} Reegelen net duerchgesat",
+        "create": {
+          "unverified": "Generatioun net iwwerpréift — Resultat kann ugekuckt ginn",
+          "incomplete": "Generatioun net komplett — Resultat kann ugekuckt ginn",
+          "blockers_one": "Generatioun mat {{count}} ongeléiste Blocker fäerdeg — Resultat kann ugekuckt ginn",
+          "blockers_other": "Generatioun mat {{count}} ongeléiste Blocker fäerdeg — Resultat kann ugekuckt ginn"
+        },
+        "modify": {
+          "unverified": "Aktualiséierung net iwwerpréift — Resultat kann ugekuckt ginn",
+          "incomplete": "Aktualiséierung net komplett — Resultat kann ugekuckt ginn",
+          "blockers_one": "Aktualiséierung mat {{count}} ongeléiste Blocker fäerdeg — Resultat kann ugekuckt ginn",
+          "blockers_other": "Aktualiséierung mat {{count}} ongeléiste Blocker fäerdeg — Resultat kann ugekuckt ginn"
+        },
+        "success": "Spec-Driven Agent fäerdeg: prett fir erofzelueden"
+      },
+      "noResult": "De Laf ass onerwaart op en Enn gaangen, ier en e Resultat gemellt huet. Wann dat ëmmer erëm geschitt, ass de Modell-Ubidder villäicht grad net erreechbar.",
+      "unattended": {
+        "create": "Generatioun no der Trennung gestoppt: kee war méi domat verbonnen.",
+        "modify": "Aktualiséierung no der Trennung gestoppt: kee war méi domat verbonnen."
+      },
+      "stopped": "⏹ Dir hutt de Laf vum Spec-Driven Agent gestoppt.",
+      "alreadyRunning": "De Spec-Driven Agent leeft schonn: waart, bis en fäerdeg ass, oder klickt op Stopp.",
+      "runningElsewhere": "De Spec-Driven Agent schafft schonn an engem aneren Tab un dësem Projet: waart, bis en do fäerdeg ass.",
+      "needsProject": "De Spec-Driven Agent brauch en oppene Projet.",
+      "unknownProvider": "Spec-Driven Agent: onbekannten Ubidder {{provider}}. Späichert w.e.g. e gültege Schlëssel.",
+      "startFailed": "De Spec-Driven Agent konnt net starten: {{message}}",
+      "streamClosed": {
+        "create": "D'Verbindung mat der Generatioun ass virum Endresultat zougaangen.",
+        "modify": "D'Verbindung mat der Aktualiséierung ass virum Endresultat zougaangen."
+      },
+      "streamQuiet": "De Live-Fortschrëtt ass ausbliwwen (zënter {{seconds}} s keen Evenement), dofir gouf d'Verbindung zougemaach.",
+      "streamError": "D'Verbindung mam Laf huet net geklappt: {{message}}",
+      "resumeFailed": "D'Generatioun konnt net weidergefouert ginn: {{message}}",
+      "reconnectFailed": "D'Verbindung mat der Generatioun konnt net nei opgebaut ginn: {{message}}"
     }
   },
   "deploy": {
@@ -3369,6 +3657,9 @@
         "field": "Säit {{page}}: {{widget}} benotzt d'Feld „{{name}}“, dat et net méi gëtt.",
         "someField": "Säit {{page}}: {{widget}} benotzt e Feld, dat et net méi gëtt.",
         "method": "Säit {{page}}: De Knäppchen {{widget}} féiert eng geläscht Method aus.",
+        "value": "Säit {{page}}: {{widget}} benotzt de Wäert „{{name}}“, deen et net méi gëtt.",
+        "fieldOn": "D'Feld „{{name}}“ gëtt et net méi. Et gëtt benotzt op: {{pages}}.",
+        "valueOn": "De Wäert „{{name}}“ gëtt et net méi. E gëtt benotzt op: {{pages}}.",
         "relation": "Säit {{page}}: {{widget}} weist d'Datesätz vun enger Bezéiung, déi et net méi gëtt.",
         "page": "Säit {{page}}: {{widget}} mécht eng geläschte Säit op.",
         "agent": "Säit {{page}}: {{widget}} schwätzt mam Agent „{{name}}“, deen et net méi gëtt.",
@@ -3378,15 +3669,34 @@
         "title": "Astellungen, déi net méi funktionéieren",
         "intro": "Eng Klass, e Feld, eng Bezéiung, eng Säit oder en Agent, op déi si sech bezéien, gouf geläscht oder ëmbenannt. An der generéierter App bleiwen dës Deeler eidel oder maachen näischt.",
         "chooseClass": "Eng aner Klass wielen",
+        "chooseField": "En anert Feld wielen",
+        "chooseMethod": "Eng aner Method wielen",
+        "chooseValue": "En anere Wäert wielen",
         "chooseRelation": "Eng aner Bezéiung wielen",
         "choosePage": "Eng aner Säit wielen",
         "chooseAgent": "En aneren Agent wielen",
         "openNoPage": "Keng Säit opmaachen",
         "show": "Weisen",
         "remove": "Ewechhuelen",
+        "removeAll": "Iwwerall ewechhuelen",
+        "parts_one": "1 Komponent fält ewech",
+        "parts_other": "{{count}} Komponente falen ewech",
         "removePage": "Säit {{page}} ewechhuelen",
         "andMore_one": "an 1 weidert",
         "andMore_other": "an {{count}} weiderer"
+      },
+      "news": {
+        "notice_one": "An Ärem Klassendiagramm ass 1 Element, dat Är Säiten net weisen",
+        "notice_other": "An Ärem Klassendiagramm sinn {{count}} Elementer, déi Är Säiten net weisen",
+        "title": "Nei an Ärem Klassendiagramm",
+        "intro": "Är Säite bleiwen, wéi se sinn, bis Dir wielt.",
+        "class": "D'Klass {{name}} huet nach keng Säit.",
+        "attribute": "{{owner}} huet en neit Attribut: „{{name}}“.",
+        "relation": "{{owner}} huet eng nei Bezéiung: „{{name}}“.",
+        "value": "{{owner}} huet en neie Wäert: „{{name}}“.",
+        "addPages": "Säiten derbäisetzen",
+        "show": "Weisen op: {{pages}}",
+        "notNow": "Net elo"
       },
       "noActiveProject": "Keen aktive Projet fonnt.",
       "noClassDiagramFound": "Kee Klassendiagramm fonnt. Erstellt wannechgelift fir d'éischt ee Klassendiagramm.",
@@ -3491,6 +3801,7 @@
         "allGood": "All Säit ass vun der Startsäit aus ze erreechen, an all Link huet en Zil.",
         "unreached": "„{{page}}“ ass vun der Startsäit aus net ze erreechen",
         "broken": "„{{label}}“ op {{page}} weist op {{target}}, dat keng Säit ass",
+        "noTarget": "„{{label}}“ op {{page}} féiert nach néierens hin: Zil auswielen",
         "hint": "Klick op eng Säit fir se opzemaachen",
         "summary": "Säiten: {{pages}} · Links op de Säiten: {{links}}",
         "canvasLabel": "Navigatiounskaart. Säiten: {{pages}}. Links op de Säiten: {{links}}."
@@ -3533,6 +3844,14 @@
         "comparison": "Verglach",
         "value": "Wäert",
         "chooseValue": "Wäert eraussichen",
+        "days": "Unzuel Deeg",
+        "comparedWith": "Verglach mat",
+        "day": {
+          "date": "engem Datum",
+          "today": "haut",
+          "before": "Deeg virun haut",
+          "after": "Deeg no haut"
+        },
         "needsClass": "Sicht als éischt eng Datequell eraus.",
         "textHint": "Dëse Filter gouf als Text geschriwwen a kann net als Bedéngunge gewise ginn. Maacht en eidel, fir nei unzefänken.",
         "operators": {
@@ -3569,7 +3888,8 @@
         "notConnected": "Net mat Daten verbonnen",
         "fieldOf": "{{aggregation}} vun {{field}}",
         "by": "no {{label}}",
-        "where": "mat {{filter}}"
+        "where": "mat {{filter}}",
+        "related": "just déi vum opgemaachten Datesaz ({{relation}})"
       },
       "forms": {
         "noField": "Gëtt net gespäichert",
@@ -4453,6 +4773,17 @@
     }
   },
   "import": {
+    "text": {
+      "title": "Klassendiagramm importéieren",
+      "description": "Aus den CREATE-TABLE-Instruktioune vun enger Datebank oder aus engem Klassendiagramm, dat mat PlantUML oder draw.io gezeechent ass. Et gëtt en neit Diagramm vun dësem Projet.",
+      "drop": "Fichier hei ofleeën oder een auswielen",
+      "paste": "Oder den Text apechen",
+      "removeFile": "Fichier ewechhuelen",
+      "pastedTitle": "Importéiert Diagramm",
+      "imported": "„{{title}}“ gouf importéiert.",
+      "leftOut": "Am Diagramm ass net alles aus dem Fichier. Dëst gouf ewechgelooss oder geännert:",
+      "unknownFile": "„{{name}}“ ass kee SQL-, PlantUML- oder draw.io-Fichier."
+    },
     "success": {
       "diagram": "{{diagramType}}-Diagramm erfollegräich importéiert an zum Projet \"{{projectName}}\" derbäigesat. Dësen Diagramm gouf vum {{fileType}}-Format an dat neit Projetformat ëmgewandelt.",
       "kg": "{{diagramType}}-Diagramm erfollegräich vum Knowledge Graph importéiert an zum Projet \"{{projectName}}\" derbäigesat.",
@@ -5016,7 +5347,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "De Server kann dëse Modell esou net benotzen. Maacht „Detailer“ op, fir ze gesinn, wat ze änneren ass, a probéiert nach eng Kéier.",
+      "rejected": "De Server kann dëse Modell oder seng Optiounen esou net benotzen. Maacht „Detailer“ op, fir ze gesinn, wat ze änneren ass, a probéiert nach eng Kéier.",
       "tooLarge": "D'Ufro ass ze grouss fir de Server. Benotzt e méi klenge Modell oder e méi klenge Fichier a probéiert nach eng Kéier.",
       "tooMany": "Am Moment ginn et ze vill Ufroen. Waart eng Minutt a probéiert nach eng Kéier.",
       "refused": "De Server huet dës Ufro refuséiert. Maacht „Detailer“ op, fir de Grond ze gesinn.",

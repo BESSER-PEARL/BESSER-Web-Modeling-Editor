@@ -17,6 +17,10 @@
   grid-column: 2;
   grid-row: 1;
 }
+.condition-editor .condition-day {
+  display: grid;
+  gap: 4px;
+}
 .condition-editor select,
 .condition-editor input {
   width: 100%;

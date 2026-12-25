@@ -22,6 +22,8 @@ interface NodeStyleEditorProps {
     value: string
     onChange: (value: string) => void
     onBlur: () => void
+    /** Where Enter goes on from the name; without it Enter only leaves the field. */
+    onEnter?: () => void
   }
   /**
    * Whether the name input wraps over several rows, for node types whose
@@ -111,7 +113,8 @@ export const NodeStyleEditor: React.FC<NodeStyleEditorProps> = ({
             onKeyDown={(event) => {
               if (event.key !== "Enter") return
               event.preventDefault()
-              ;(event.target as HTMLElement).blur()
+              if (nameField?.onEnter) nameField.onEnter()
+              else (event.target as HTMLElement).blur()
             }}
             sx={{ flex: 1 }}
             size="small"

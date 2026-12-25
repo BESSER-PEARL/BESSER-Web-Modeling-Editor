@@ -129,6 +129,7 @@
       "importBpmnDiagram": "Importa un diagrama BPMN (.bpmn / .xml)…",
       "importGroupProject": "Projecte",
       "importGroupClassDiagram": "Diagrama de classes des de",
+      "importText": "SQL, PlantUML o draw.io…",
       "importImage": "Imatge…",
       "importKnowledgeGraph": "Graf de coneixement…",
       "newProject": "Projecte nou…",
@@ -431,54 +432,6 @@
     "generate": "Genera",
     "deploy": "Desplega",
     "defaultDiagramTitle": "Diagrama",
-    "django": {
-      "title": "Configuració del projecte Django",
-      "description": "Configura els noms i les opcions de contenidorització per a la generació de Django.",
-      "projectName": "Nom del projecte",
-      "appName": "Nom de l'aplicació",
-      "includeDocker": "Inclou la contenidorització amb Docker"
-    },
-    "spring": {
-      "title": "Configuració del projecte Spring Boot",
-      "description": "Configura els noms i les versions per a la generació del backend Spring Boot.",
-      "projectName": "Nom del projecte",
-      "appName": "Nom de l'aplicació",
-      "appNameHint": "Esdevé la classe Java de l'aplicació generada, p. ex. MyApplication.java.",
-      "packageName": "Nom del paquet",
-      "packageNameHint": "Paquet Java base, p. ex. com.example. També esdevé el camí del directori de codi font.",
-      "bootVersion": "Versió de Spring Boot",
-      "selectBootVersion": "Selecciona una versió de Spring Boot",
-      "javaVersion": "Versió de Java",
-      "selectJavaVersion": "Selecciona una versió de Java",
-      "javaVersionOption": "Java {{version}}"
-    },
-    "sql": {
-      "title": "Selecció de dialecte SQL",
-      "description": "Tria el dialecte SQL per a les sentències DDL generades.",
-      "dialect": "Dialecte",
-      "selectDialect": "Selecciona el dialecte SQL"
-    },
-    "sqlAlchemy": {
-      "title": "Selecció de SGBD de SQLAlchemy",
-      "description": "Tria el sistema de base de dades per al codi SQLAlchemy generat.",
-      "dbms": "SGBD",
-      "selectDbms": "Selecciona el SGBD"
-    },
-    "supabase": {
-      "title": "Configuració de Supabase",
-      "descriptionBefore": "Genera DDL de Postgres amb claus primàries UUID,",
-      "descriptionAfter": "replicació, i seguretat a nivell de fila (RLS). Indica quina classe del teu diagrama es correspon amb auth.users.",
-      "userRootLabel": "Nom de la classe arrel d'usuari",
-      "hintBefore": "Deixa-ho en blanc per ometre la integració d'autenticació (sense",
-      "hintMiddle": "rèplica, sense RLS). Per defecte:"
-    },
-    "jsonSchema": {
-      "title": "Mode JSON Schema",
-      "description": "Tria JSON Schema estàndard o el mode smart data NGSI-LD.",
-      "mode": "Mode",
-      "selectMode": "Selecciona el mode",
-      "regular": "JSON Schema estàndard"
-    },
     "agent": {
       "title": "Genera l’agent",
       "description": "Revisa la configuració de l’agent i tria les variants personalitzades que vols generar.",
@@ -640,6 +593,7 @@
       "openQuantumEditor": "Obre l'editor quàntic abans de generar codi Qiskit.",
       "openNnEditor": "Obre l'editor de diagrames de xarxa neuronal abans de generar codi de xarxa neuronal.",
       "switchToUmlDiagram": "Canvia a un diagrama UML per utilitzar aquest generador.",
+      "noClasses": "Aquest generador llegeix el diagrama de classes, i el teu encara no té classes. Dibuixa primer les teves classes.",
       "noUmlEditor": "No hi ha cap instància de l'editor UML disponible. Obre primer un diagrama UML.",
       "switchToObjectOrUserDiagram": "Canvia a un diagrama d'objectes o un diagrama d'usuari per utilitzar el generador JSON Object.",
       "generationFailed": "No s'ha pogut generar el codi. Torna-ho a provar.",
@@ -647,12 +601,6 @@
       "comingSoon": "properament",
       "noDiagramToValidate": "No hi ha cap diagrama disponible per validar",
       "qualityCheckFailed": "El control de qualitat ha fallat: {{error}}",
-      "namesRequired": "Els noms del projecte i de l'aplicació són obligatoris.",
-      "namesMustDiffer": "Els noms del projecte i de l'aplicació han de ser diferents.",
-      "namesInvalid": "Els noms han de començar amb una lletra/guió baix i contenir només lletres, números i guions baixos.",
-      "springFieldsRequired": "Els noms del projecte, de l'aplicació i del paquet són obligatoris.",
-      "springAppNameInvalid": "El nom de l'aplicació ha de ser un nom de classe Java vàlid.",
-      "springPackageNameInvalid": "El nom del paquet ha de ser un paquet Java vàlid, p. ex. com.example.",
       "openUmlBeforeDeploy": "Obre un diagrama UML abans de desplegar.",
       "noValidPersonalizationMappings": "No s'han trobat assignacions de personalització vàlides. Crea assignacions i desa primer variants personalitzades.",
       "openBpmnEditor": "Obre un diagrama BPMN abans d'exportar a BPMN 2.0 XML.",
@@ -660,17 +608,12 @@
       "traceNotRecorded": "El codi s'ha generat, però la seva traça no s'ha registrat: el backend no ha pogut traçar aquesta generació."
     },
     "context": {
-      "djangoGeneration": "Generació de Django",
       "djangoDeployment": "Desplegament de Django",
-      "springGeneration": "Generació de Spring",
-      "sqlGeneration": "Generació de SQL",
-      "supabaseGeneration": "Generació de Supabase",
-      "sqlAlchemyGeneration": "Generació de SQLAlchemy",
-      "jsonSchemaGeneration": "Generació de JSON Schema",
       "agentGeneration": "Generació d'agent",
       "qiskitGeneration": "Generació de Qiskit",
       "forecasterGeneration": "Generació del previsor",
-      "webAppGeneration": "Generació d'aplicació web"
+      "webAppGeneration": "Generació d'aplicació web",
+      "codeGeneration": "Generació de codi"
     },
     "overlay": {
       "subtitle": "Espera mentre es genera el codi",
@@ -688,6 +631,103 @@
       "title": "Generar sense àudio?",
       "description": "No s'ha pogut crear l'àudio dels textos de lectura en veu alta: {{reason}} Vols generar l'aplicació web igualment, sense l'àudio? Els textos es mantenen com a text pla.",
       "confirm": "Genera sense àudio"
+    },
+    "options": {
+      "title": "Opcions",
+      "description": "El que trieu es desa amb aquest projecte.",
+      "none": "Cap",
+      "fields": {
+        "package_name": {
+          "label": "Paquet",
+          "description": "Paquet Java de les classes, per exemple org.acme.library"
+        },
+        "backend": {
+          "label": "Classes per a una API web",
+          "description": "Escriu les classes de les peticions d'una API, anomenades <Classe>Create, que indiquen els enllaços com a identificadors"
+        },
+        "nested_creations": {
+          "label": "Crear els objectes enllaçats alhora",
+          "description": "Un objecte d'un enllaç de molts a molts es pot indicar complet, i no només pel seu identificador"
+        },
+        "project_name": {
+          "label": "Nom del projecte",
+          "description": "Nom del projecte Django i de la seva carpeta"
+        },
+        "app_name": {
+          "label": "Nom de l'aplicació",
+          "description": "Nom de l'aplicació Django que conté els models; ha de ser diferent del nom del projecte"
+        },
+        "containerization": {
+          "label": "Docker i PostgreSQL",
+          "description": "Afegeix els fitxers que executen el projecte a Docker amb una base de dades PostgreSQL"
+        },
+        "spring": {
+          "app_name": {
+            "label": "Nom de l'aplicació",
+            "description": "Nom de l'aplicació i de la seva classe principal"
+          },
+          "package_name": {
+            "label": "Paquet Java",
+            "description": "Paquet Java que conté el codi font generat, en minúscules"
+          }
+        },
+        "spring_boot_version": {
+          "label": "Versió de Spring Boot",
+          "description": "Versió de Spring Boot amb què es compila el projecte"
+        },
+        "java_version": {
+          "label": "Versió de Java",
+          "description": "Versió de Java per a la qual es compila el projecte"
+        },
+        "http_methods": {
+          "label": "Mètodes HTTP",
+          "description": "Les operacions que ofereix l'API: llegir, crear, modificar, eliminar"
+        },
+        "uniform_responses": {
+          "label": "Mateixa forma de resposta per a cada classe",
+          "description": "Crear, modificar i llistar responen, per a cada classe, amb la mateixa forma JSON que la lectura d'un registre; si no, la forma depèn dels enllaços de la classe"
+        },
+        "tests": {
+          "label": "Proves de l'API",
+          "description": "Escriu també proves que creen, llegeixen, modifiquen i eliminen un registre de cada classe (pytest, a tests/)"
+        },
+        "accounts": {
+          "label": "Amb inici de sessió",
+          "description": "Cada ruta exigeix un compte amb la sessió iniciada (el primer que es crea és el de l'administrador, que afegeix els altres); una aplicació web mostra l'inici de sessió, el menú del compte i els comptes"
+        },
+        "dbms": {
+          "label": "Base de dades",
+          "description": "Base de dades per a la qual s'escriuen les taules i a la qual es connecta el fitxer"
+        },
+        "sql_dialect": {
+          "label": "Base de dades",
+          "description": "Base de dades per a la qual s'escriuen les instruccions CREATE TABLE"
+        },
+        "user_root": {
+          "label": "Classe de les persones que inicien sessió",
+          "description": "Classe els registres de la qual són les persones que inicien sessió amb Supabase; cadascuna només veu les seves files (per defecte: User)"
+        },
+        "mode": {
+          "label": "Tipus d'esquema",
+          "description": "Un esquema JSON del model o una carpeta Smart Data Models per a cada classe"
+        },
+        "list_search": {
+          "label": "Cerca i intervals de nombres a les llistes",
+          "description": "Les llistes de l'API també admeten un text que es busca en tots els atributs de text (search=) i el valor mínim i màxim d'un nombre (price_from=, price_to=)"
+        },
+        "only_used_components": {
+          "label": "Deixar fora els components no usats",
+          "description": "Deixa fora els fitxers dels gràfics, taules, formularis i botons que cap pantalla mostra: hi ha menys codi per llegir, i en generar de nou s'escriuen els que necessita una pantalla nova"
+        },
+        "docker_image": {
+          "label": "Fitxers de Docker",
+          "description": "Escriu també un Dockerfile que construeix una imatge de l'API"
+        },
+        "ocl_check_constraints": {
+          "label": "Regles que comprova la base de dades",
+          "description": "Escriu les restriccions OCL senzilles del model com a restriccions CHECK de les taules"
+        }
+      }
     }
   },
   "project": {
@@ -1475,14 +1515,23 @@
       "partly": "Fet només en part:",
       "left": "No fet:"
     },
+    "undo": {
+      "done": "S'ha desfet a {{diagram}}:",
+      "part": "S'ha desfet a {{diagram}}, tret de {{names}}, que has canviat des d'aleshores:",
+      "kept": "No s'ha desfet res a {{diagram}}, perquè has canviat {{names}} des d'aleshores:",
+      "gone": "Aquest canvi ja no és a {{diagram}}, així que no hi ha res per desfer:",
+      "failed": "No he pogut desfer això a {{diagram}}. Torna-ho a provar:",
+      "nothing": "No queda cap canvi meu per desfer. Per als teus canvis, fes servir Ctrl+Z o el botó de desfer de la barra d'eines.",
+      "codeTitle": "Vols desfer l'últim canvi dels teus diagrames?",
+      "codeDescription": "Després s'ha generat codi, i aquest codi es queda com està. L'últim canvi: {{change}}",
+      "codeConfirm": "Desfés el canvi",
+      "codeKept": "No s'ha desfet res. Els teus diagrames i el codi generat es queden com estan.",
+      "codeStays": "El codi generat des d'aleshores es queda com està.",
+      "generating": "La generació en curs no té en compte això: treballa amb el model tal com era quan va començar."
+    },
     "guiEdit": {
       "undo": "Desfés aquest canvi",
       "undoLast": "Desfés l'últim canvi de l'assistent",
-      "undone": "S'ha desfet. El canvi de l'assistent ja no és a les teves pantalles.",
-      "undonePart": "S'ha desfet, tret de {{pages}}, que es queda com ho has deixat.",
-      "undoGone": "Aquest canvi ja no és a les teves pantalles, així que no hi ha res per desfer.",
-      "undoKept": "No s'ha desfet res: {{pages}} es queda com ho has deixat.",
-      "undoFailed": "No he pogut desfer aquest canvi. Torna-ho a provar.",
       "undoClashTitle": "Has canviat això després de l'assistent",
       "undoClashDescription": "Has canviat {{pages}} després de l'assistent. En desfer-ho també es perden els teus canvis posteriors allà.",
       "undoClashReplace": "Desfés igualment",
@@ -1764,7 +1813,41 @@
         },
         "checksOff": "No es comprova en aquest servidor: {{checks}}",
         "verifiedBlurb": "Exercitat per una crida a l’aplicació en execució, amb l’evidència.",
-        "footer": "Verificat vol dir que una crida a l’aplicació en execució l’ha exercitat. Trobat al codi vol dir que la seva font està citada, però res no l’ha executat. No s’ha pogut verificar vol dir que no hi ha evidència en cap sentit — no és un aprovat."
+        "footer": "Verificat vol dir que una crida a l’aplicació en execució l’ha exercitat. Trobat al codi vol dir que la seva font està citada, però res no l’ha executat. No s’ha pogut verificar vol dir que no hi ha evidència en cap sentit — no és un aprovat.",
+        "title": "Verificació",
+        "kind": {
+          "requirement": "Requisit",
+          "ocl_constraint": "Restricció del model",
+          "api_workflow": "Flux de l'API",
+          "check": "Comprovació"
+        },
+        "why": "Per què:",
+        "how": "Comprovat amb:",
+        "capped": "Es mostren {{shown}} de {{total}}. La llista completa és a l'informe d'execució del projecte baixat.",
+        "noDetail": "L'execució n'ha comptat {{total}}, però no n'ha enviat cap detall.",
+        "summaryVerified_one": "{{count}} verificat",
+        "summaryVerified_other": "{{count}} verificats",
+        "summaryUnverified_one": "{{count}} sense verificar",
+        "summaryUnverified_other": "{{count}} sense verificar",
+        "unenforced": {
+          "title_one": "Lliurat, però {{count}} regla que has demanat no s'aplica",
+          "title_other": "Lliurat, però {{count}} regles que has demanat no s'apliquen",
+          "text_one": "L'aplicació s'ha generat i es pot baixar. Res del codi lliurat no aplica la regla següent, per això qualsevol comportament que en depengui queda sense protegir.",
+          "text_other": "L'aplicació s'ha generat i es pot baixar. Res del codi lliurat no aplica les regles següents, per això qualsevol comportament que en depengui queda sense protegir.",
+          "label": "No aplicat",
+          "empty": "Res del que hem comprovat no falta al codi lliurat."
+        },
+        "unchecked": {
+          "label": "No s'ha pogut verificar",
+          "blurb": "Desconegut, no absent: no hi ha proves en cap sentit.",
+          "empty": "Tot el previst ha obtingut un veredicte."
+        },
+        "checked": {
+          "label": "Verificat",
+          "blurbLegacy": "Comprovat al codi lliurat, amb la prova.",
+          "empty": "En aquesta execució no s'ha confirmat res com a funcional."
+        },
+        "footerLegacy": "«Verificat» vol dir que ho hem executat o tornat a comprovar al codi lliurat. «No s'ha pogut verificar» vol dir que no hi ha proves en cap sentit: no és un aprovat."
       }
     },
     "modelOverview": {
@@ -1879,6 +1962,114 @@
       },
       "productBuilt": "El que s’ha creat: **{{product}}**.",
       "productReadme": "`{{readme}}`, dins la baixada, explica com instal·lar-ho i fer-ho servir.",
+      "stoppedNoFilesTitle": "Aturat",
+      "stoppedNoFiles": "Has aturat aquesta execució abans que lliurés cap fitxer: no hi ha res per baixar i una edició posterior no parteix d'ella.",
+      "resultGone": "El servidor ja no conserva el resultat d'aquesta generació, per això no es pot mostrar.",
+      "failed": "La generació no ha acabat.",
+      "keyRefused": "El proveïdor del model ha rebutjat la teva clau d'API, per això s'ha eliminat d'aquest navegador.",
+      "keyRefusedNextFree": "La propera execució fa servir el model gratuït, tret que introdueixis una altra clau.",
+      "keyRefusedNextAsk": "La propera execució demana una altra clau.",
+      "tryAgain": "Torna-ho a provar",
+      "tryAgainHint": "Aquesta execució ha acabat sense resultat. Pots tornar a enviar la mateixa sol·licitud.",
+      "reconnect": "Torna a connectar",
+      "reconnectHint": "S'ha perdut la connexió amb aquesta execució. Pot ser que encara treballi al servidor.",
+      "stoppedUnattended": "Ja no hi havia ningú connectat a aquesta execució, per això el servidor l'ha aturada abans que acabés. Els fitxers que va escriure es conserven i una edició posterior parteix d'ells.",
+      "keepOpen": "Mantén aquesta pàgina oberta: l'execució s'atura si ningú no hi està connectat durant {{time}}.",
+      "status": {
+        "running": "En curs",
+        "done": "Fet",
+        "error": "Error"
+      },
+      "working": "Treballant…",
+      "waiting": "Esperant el primer esdeveniment…",
+      "longStep": "Els passos grans poden trigar uns minuts; el comptador continua avançant mentre l'execució treballa.",
+      "stop": "Atura",
+      "stopping": "S'està aturant…",
+      "download": "Baixa",
+      "downloadAgain": "Torna a baixar",
+      "downloadFailed": "Ha fallat la baixada",
+      "viewFiles": "Mostra els fitxers",
+      "saveToGithub": "Desa a GitHub",
+      "showSteps": "Mostra els passos",
+      "hideSteps": "Amaga els passos",
+      "title": {
+        "unenforced": "Lliurat — regles no aplicades",
+        "incomplete": "Generat — incomplet",
+        "unverified": "Generat — sense verificar",
+        "unverifiedEdit": "Actualitzat — sense verificar",
+        "blockers": "Generat — queden bloquejos",
+        "blockersEdit": "Actualitzat — queden bloquejos",
+        "deterministic": "Generat de manera determinista",
+        "ready": "Aplicació a punt"
+      },
+      "count": {
+        "unenforced_one": "{{count}} regla no aplicada",
+        "unenforced_other": "{{count}} regles no aplicades",
+        "blockers_one": "{{count}} bloqueig sense resoldre",
+        "blockers_other": "{{count}} bloquejos sense resoldre",
+        "unverified_one": "{{count}} no s'ha pogut verificar",
+        "unverified_other": "{{count}} no s'han pogut verificar",
+        "unconfirmed_one": "{{count}} no s'ha pogut confirmar",
+        "unconfirmed_other": "{{count}} no s'han pogut confirmar",
+        "files_one": "{{count}} fitxer",
+        "files_other": "{{count}} fitxers"
+      },
+      "origin": {
+        "badgeHint": "Procedència dels fitxers d'aquesta execució, no cobertura de requisits ni correcció. Fes clic per veure'n els detalls.",
+        "badge": "{{percent}} % de fitxers sense canvis respecte a la base",
+        "badgeNoShare": "desglossament de fitxers i tokens",
+        "title": "Com s'ha construït",
+        "untouched": "fitxers de base no editats en aquesta execució.",
+        "refined": "generats per BESSER i després editats en aquesta execució.",
+        "added": "fitxers addicionals fora de la base (inclosos els creats per l'entorn d'execució).",
+        "note": "Nombre de fitxers, no cobertura de requisits ni correcció. La base pot incloure canvis d'execucions anteriors.",
+        "noTokenSavings": "La procedència dels fitxers no mesura l'estalvi de tokens; l'agent pot haver llegit fitxers sense canvis."
+      },
+      "tokens": {
+        "none": "0 tokens",
+        "noneHint": "Creat pel generador determinista de BESSER: sense LLM, sense tokens, resultat exacte.",
+        "amount": "{{amount}} tokens",
+        "amountHint": "Entrada nova + sortida: els tokens que aquesta execució ha pagat realment. El context reenviat es compta a part en el desglossament.",
+        "active": "tokens actius",
+        "split": "({{input}} d'entrada nova · {{output}} de sortida)",
+        "cached": "{{amount}} de context en memòria cau (rellegit, no feina nova — {{percent}} % servit des de la memòria cau)"
+      },
+      "cost": {
+        "free": "Sense cost: aquesta execució ha fet servir el nivell gratuït.",
+        "estimate": "de cost estimat",
+        "hint": "Estimat a partir del nombre de tokens a preu de llista. Aproximat: no és una factura."
+      },
+      "row": {
+        "actions_one": "{{count}} acció",
+        "actions_other": "{{count}} accions",
+        "details": "detalls",
+        "show": "Mostra els detalls",
+        "hide": "Amaga els detalls",
+        "turn": "torn {{turn}}"
+      },
+      "phase": {
+        "select": "Selecció del generador",
+        "generate": "Execució del generador determinista",
+        "gap": "Anàlisi del que falta",
+        "customize": "Personalització del resultat",
+        "validate": "Validació",
+        "working": "Treballant"
+      },
+      "phaseTag": {
+        "select": "selecció",
+        "generate": "generació",
+        "gap": "mancances",
+        "customize": "adaptació",
+        "validate": "validació",
+        "working": "feina",
+        "model": "model"
+      },
+      "modelSwitch": {
+        "title": "Canvi a {{model}}",
+        "quota_exhausted": "S'ha arribat al límit d'ús del model gratuït, per això l'execució ha continuat amb el model de reserva.",
+        "primary_unavailable": "El model principal no estava disponible.",
+        "other": "El model ha canviat durant l'execució."
+      },
       "productReady": "A punt: {{product}}"
     },
     "runFinished": {
@@ -1907,7 +2098,9 @@
       "title": "Vols tornar a generar l'aplicació?",
       "fromRequest": "Es reconstrueix a partir del model i de la petició original. L'execució fa servir: {{key}}.",
       "askAssistant": "Es demana a l'assistent que la torni a generar. L'execució fa servir: {{key}}.",
-      "unknownKey": "la clau o el nivell gratuït configurat per a les generacions"
+      "unknownKey": "la clau o el nivell gratuït configurat per a les generacions",
+      "retryTitle": "Vols tornar a enviar la sol·licitud?",
+      "retry": "Es torna a enviar la sol·licitud de l'execució que no ha acabat. L'execució fa servir: {{key}}."
     },
     "runTrace": {
       "toolStatus": {
@@ -1958,6 +2151,101 @@
       "linkNotFound": "No hi ha cap connexió «{{wanted}}» entre «{{source}}» i «{{target}}», només: {{names}}.",
       "linkGone": "Aquesta connexió ja no és al diagrama.",
       "sameNameLinks": "Hi ha diverses connexions que coincideixen i són iguals: {{name}}. Canvia la que vulguis al llenç."
+    },
+    "leaveRun": {
+      "title": "Vols aturar la generació en curs?",
+      "stay": "Deixa-la continuar",
+      "switching": {
+        "description": "Si obres un altre projecte, s'atura la generació en curs a «{{project}}». El que ha escrit fins ara es conserva: torna a obrir «{{project}}» per obtenir-ho.",
+        "confirm": "Atura i obre"
+      },
+      "deleting": {
+        "description": "Si suprimeixes «{{project}}», s'atura la generació en curs en aquest projecte i es perd el que ha escrit.",
+        "confirm": "Atura i suprimeix"
+      }
+    },
+    "runKeyDialog": {
+      "title": "Agent Spec-Driven — Execució",
+      "description": "Aquesta execució necessita un model: el nivell gratuït inclòs, si s'ofereix, o la teva pròpia clau d'API. La teva clau es queda només en aquesta pestanya i mai no es desa als nostres servidors.",
+      "save": "Desa i executa"
+    },
+    "runChat": {
+      "generatedFiles_one": "S'ha generat **{{count}}** fitxer",
+      "generatedFiles_other": "S'han generat **{{count}}** fitxers",
+      "generatedApp": "S'ha generat el codi de la teva aplicació",
+      "generatedCode": "S'ha generat el teu codi",
+      "withGenerator": " amb el generador `{{generator}}` de BESSER",
+      "updatedApp": "S'ha actualitzat la teva aplicació",
+      "updatedProject": "S'ha actualitzat el teu projecte",
+      "unchangedApp": "No s'ha canviat cap fitxer de la teva aplicació",
+      "unchangedProject": "No s'ha canviat cap fitxer del teu projecte",
+      "updatedFilesApp_one": "S'ha actualitzat **{{count}}** fitxer de la teva aplicació",
+      "updatedFilesApp_other": "S'han actualitzat **{{count}}** fitxers de la teva aplicació",
+      "updatedFilesProject_one": "S'ha actualitzat **{{count}}** fitxer del teu projecte",
+      "updatedFilesProject_other": "S'han actualitzat **{{count}}** fitxers del teu projecte",
+      "topLevel": "A l'arrel: {{entries}}.",
+      "untouched": "El **{{percent}} %** dels fitxers no ha canviat respecte a la base en aquesta execució. Això mesura la procedència dels fitxers, no la correcció ni la cobertura de requisits.",
+      "result": {
+        "generatedApp": "aplicació generada",
+        "updatedApp": "aplicació actualitzada",
+        "generatedCode": "codi generat",
+        "updatedCode": "codi actualitzat"
+      },
+      "nextRun": {
+        "create": "generació",
+        "modify": "execució"
+      },
+      "withBlockers_one": "⚠️ {{what}}, però l'execució **ha acabat amb {{count}} problema d'implementació o verificació sense resoldre**. **No s'ha verificat que el resultat sigui complet**.{{details}} Inicia una altra execució per resoldre'l o fes servir el botó **Baixa** de la targeta per desar el codi tal com és.",
+      "withBlockers_other": "⚠️ {{what}}, però l'execució **ha acabat amb {{count}} problemes d'implementació o verificació sense resoldre**. **No s'ha verificat que el resultat sigui complet**.{{details}} Inicia una altra execució per resoldre'ls o fes servir el botó **Baixa** de la targeta per desar el codi tal com és.",
+      "stoppedEarly": "⚠️ {{what}}, però l'execució **s'ha aturat abans d'hora: el resultat pot estar incomplet**.{{details}} Inicia una altra execució per acabar els canvis que falten o fes servir el botó **Baixa** de la targeta per desar-lo.",
+      "withFinding": "⚠️ {{what}}, però {{finding}}{{details}} Fes servir el botó **Baixa** de la targeta per desar el codi tal com és.",
+      "success": "✅ {{what}}.{{details}} Fes servir el botó **Baixa** de la targeta per desar-lo.",
+      "unenforced_one": "**{{count}} regla que has demanat no s'aplica al codi lliurat**: la targeta la indica amb el motiu.",
+      "unenforced_other": "**{{count}} regles que has demanat no s'apliquen al codi lliurat**: la targeta indica cadascuna amb el motiu.",
+      "notVerified": "el resultat **no està verificat**.",
+      "alsoNotVerified": "A més, el resultat **no està verificat**.",
+      "unresolved_one": "queda **{{count}} problema d'implementació o verificació sense resoldre**.",
+      "unresolved_other": "queden **{{count}} problemes d'implementació o verificació sense resoldre**.",
+      "notConfirmed_one": "{{count}} comprovació no s'ha pogut confirmar.",
+      "notConfirmed_other": "{{count}} comprovacions no s'han pogut confirmar.",
+      "notChecked_one": "{{count}} comprovació no s'ha pogut verificar.",
+      "notChecked_other": "{{count}} comprovacions no s'han pogut verificar.",
+      "toast": {
+        "unenforced_one": "Lliurat — {{count}} regla no aplicada",
+        "unenforced_other": "Lliurat — {{count}} regles no aplicades",
+        "create": {
+          "unverified": "Generació sense verificar — resultat disponible",
+          "incomplete": "Generació incompleta — resultat disponible",
+          "blockers_one": "Generació acabada amb {{count}} bloqueig sense resoldre — resultat disponible",
+          "blockers_other": "Generació acabada amb {{count}} bloquejos sense resoldre — resultat disponible"
+        },
+        "modify": {
+          "unverified": "Actualització sense verificar — resultat disponible",
+          "incomplete": "Actualització incompleta — resultat disponible",
+          "blockers_one": "Actualització acabada amb {{count}} bloqueig sense resoldre — resultat disponible",
+          "blockers_other": "Actualització acabada amb {{count}} bloquejos sense resoldre — resultat disponible"
+        },
+        "success": "Agent Spec-Driven acabat: a punt per baixar"
+      },
+      "noResult": "L'execució ha acabat de manera inesperada abans de donar un resultat. Si continua passant, pot ser que el proveïdor del model no estigui disponible temporalment.",
+      "unattended": {
+        "create": "Generació aturada després de la desconnexió: ja no hi havia ningú connectat.",
+        "modify": "Actualització aturada després de la desconnexió: ja no hi havia ningú connectat."
+      },
+      "stopped": "⏹ Has aturat l'execució de l'agent Spec-Driven.",
+      "alreadyRunning": "L'agent Spec-Driven ja s'està executant: espera que acabi o fes clic a Atura.",
+      "runningElsewhere": "L'agent Spec-Driven ja treballa en aquest projecte en una altra pestanya: espera que hi acabi.",
+      "needsProject": "L'agent Spec-Driven necessita un projecte obert.",
+      "unknownProvider": "Agent Spec-Driven: proveïdor desconegut {{provider}}. Desa una clau vàlida.",
+      "startFailed": "L'agent Spec-Driven no s'ha pogut iniciar: {{message}}",
+      "streamClosed": {
+        "create": "La connexió amb la generació s'ha tancat abans del resultat final.",
+        "modify": "La connexió amb l'actualització s'ha tancat abans del resultat final."
+      },
+      "streamQuiet": "El progrés en directe ha quedat en silenci (cap esdeveniment en {{seconds}} s) i s'ha tancat la connexió.",
+      "streamError": "Ha fallat la connexió amb l'execució: {{message}}",
+      "resumeFailed": "No s'ha pogut reprendre la generació: {{message}}",
+      "reconnectFailed": "No s'ha pogut tornar a connectar amb la generació: {{message}}"
     }
   },
   "deploy": {
@@ -3369,6 +3657,9 @@
         "field": "Pàgina {{page}}: {{widget}} fa servir el camp «{{name}}», que ja no existeix.",
         "someField": "Pàgina {{page}}: {{widget}} fa servir un camp que ja no existeix.",
         "method": "Pàgina {{page}}: el botó {{widget}} executa un mètode eliminat.",
+        "value": "Pàgina {{page}}: {{widget}} fa servir el valor «{{name}}», que ja no existeix.",
+        "fieldOn": "El camp «{{name}}» ja no existeix. S'utilitza a: {{pages}}.",
+        "valueOn": "El valor «{{name}}» ja no existeix. S'utilitza a: {{pages}}.",
         "relation": "Pàgina {{page}}: {{widget}} mostra els registres d'una relació que ja no existeix.",
         "page": "Pàgina {{page}}: {{widget}} obre una pàgina eliminada.",
         "agent": "Pàgina {{page}}: {{widget}} parla amb l'agent «{{name}}», que ja no existeix.",
@@ -3378,15 +3669,34 @@
         "title": "Paràmetres que ja no funcionen",
         "intro": "S'ha eliminat o s'ha canviat el nom d'una classe, un camp, una relació, una pàgina o un agent que esmenten. A l'aplicació generada aquestes parts queden buides o no fan res.",
         "chooseClass": "Tria una altra classe",
+        "chooseField": "Tria un altre camp",
+        "chooseMethod": "Tria un altre mètode",
+        "chooseValue": "Tria un altre valor",
         "chooseRelation": "Tria una altra relació",
         "choosePage": "Tria una altra pàgina",
         "chooseAgent": "Tria un altre agent",
         "openNoPage": "No obris cap pàgina",
         "show": "Mostra",
         "remove": "Treu-lo",
+        "removeAll": "Treu-lo de tot arreu",
+        "parts_one": "s'elimina 1 component",
+        "parts_other": "s'eliminen {{count}} components",
         "removePage": "Elimina la pàgina {{page}}",
         "andMore_one": "i 1 més",
         "andMore_other": "i {{count}} més"
+      },
+      "news": {
+        "notice_one": "El teu diagrama de classes té 1 element que les teves pàgines no mostren",
+        "notice_other": "El teu diagrama de classes té {{count}} elements que les teves pàgines no mostren",
+        "title": "Novetats al teu diagrama de classes",
+        "intro": "Les teves pàgines es queden com estan fins que triïs.",
+        "class": "La classe {{name}} encara no té pàgina.",
+        "attribute": "{{owner}} té un atribut nou: «{{name}}».",
+        "relation": "{{owner}} té una relació nova: «{{name}}».",
+        "value": "{{owner}} té un valor nou: «{{name}}».",
+        "addPages": "Afegeix-ne les pàgines",
+        "show": "Mostra a: {{pages}}",
+        "notNow": "Ara no"
       },
       "noActiveProject": "No s'ha trobat cap projecte actiu.",
       "noClassDiagramFound": "No s'ha trobat cap diagrama de classes. Primer crea un diagrama de classes.",
@@ -3491,6 +3801,7 @@
         "allGood": "Totes les pàgines són accessibles des de la pàgina d’inici i tots els enllaços tenen destinació.",
         "unreached": "«{{page}}» no és accessible des de la pàgina d’inici",
         "broken": "«{{label}}» a {{page}} apunta a {{target}}, que no és una pàgina",
+        "noTarget": "«{{label}}» a {{page}} encara no porta enlloc: tria on va",
         "hint": "Fes clic en una pàgina per obrir-la",
         "summary": "Pàgines: {{pages}} · Enllaços a les pàgines: {{links}}",
         "canvasLabel": "Mapa de navegació. Pàgines: {{pages}}. Enllaços a les pàgines: {{links}}."
@@ -3533,6 +3844,14 @@
         "comparison": "Comparació",
         "value": "Valor",
         "chooseValue": "Tria un valor",
+        "days": "Nombre de dies",
+        "comparedWith": "Comparat amb",
+        "day": {
+          "date": "una data",
+          "today": "avui",
+          "before": "dies abans d’avui",
+          "after": "dies després d’avui"
+        },
         "needsClass": "Tria primer una font de dades.",
         "textHint": "Aquest filtre es va escriure com a text i no es pot mostrar com a condicions. Esborra’l per tornar a començar.",
         "operators": {
@@ -3569,7 +3888,8 @@
         "notConnected": "Sense connexió a dades",
         "fieldOf": "{{aggregation}} de {{field}}",
         "by": "per {{label}}",
-        "where": "on {{filter}}"
+        "where": "on {{filter}}",
+        "related": "només els del registre obert ({{relation}})"
       },
       "forms": {
         "noField": "No es desa",
@@ -4453,6 +4773,17 @@
     }
   },
   "import": {
+    "text": {
+      "title": "Importar un diagrama de classes",
+      "description": "A partir de les sentències CREATE TABLE d’una base de dades, o d’un diagrama de classes dibuixat amb PlantUML o draw.io. S’afegeix com un diagrama nou d’aquest projecte.",
+      "drop": "Deixa anar un fitxer aquí o tria’n un",
+      "paste": "O enganxa el text",
+      "removeFile": "Treure el fitxer",
+      "pastedTitle": "Diagrama importat",
+      "imported": "S’ha importat «{{title}}».",
+      "leftOut": "El diagrama no conté tot el fitxer. Això s’ha omès o canviat:",
+      "unknownFile": "«{{name}}» no és un fitxer SQL, PlantUML ni draw.io."
+    },
     "success": {
       "diagram": "Diagrama {{diagramType}} importat correctament i afegit al projecte «{{projectName}}». Aquest diagrama s'ha convertit del format {{fileType}} al nou format de projecte.",
       "kg": "Diagrama {{diagramType}} importat correctament des de graf de coneixement i afegit al projecte «{{projectName}}».",
@@ -5016,7 +5347,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "El servidor no pot fer servir aquest model tal com està. Obre «Detalls» per veure què cal canviar i torna-ho a provar.",
+      "rejected": "El servidor no pot fer servir aquest model o les seves opcions tal com estan. Obre «Detalls» per veure què cal canviar i torna-ho a provar.",
       "tooLarge": "La sol·licitud és massa gran per al servidor. Fes servir un model o un fitxer més petit i torna-ho a provar.",
       "tooMany": "Hi ha massa sol·licituds en aquest moment. Espera un minut i torna-ho a provar.",
       "refused": "El servidor ha rebutjat aquesta sol·licitud. Obre «Detalls» per veure per què.",

@@ -403,13 +403,17 @@ export class ProjectStorageRepository {
   }
 
   // Switch active diagram type
-  static switchDiagramType(projectId: string, newType: SupportedDiagramType): ProjectDiagram | null {
+  static switchDiagramType(projectId: string, newType: SupportedDiagramType, index?: number): ProjectDiagram | null {
     const project = this.loadProject(projectId);
     if (!project) {
       console.error(`Project not found: ${projectId}`);
       return null;
     }
 
+    if (index !== undefined) {
+      if (!project.diagrams[newType][index]) return null;
+      project.currentDiagramIndices[newType] = index;
+    }
     project.currentDiagramType = newType;
     this.saveProject(project);
 

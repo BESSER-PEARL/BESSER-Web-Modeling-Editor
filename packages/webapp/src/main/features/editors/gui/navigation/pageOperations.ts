@@ -1,7 +1,7 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import { isRecordPage, pageRoute, routeFromName, setStartPage, startPage, uniqueRoute } from '../utils/pageUtils';
 import {
-  addToMenus, descendants, editPages, isInShell, isLink, isPageName, isShell, linkResolver, liveContent, markedEntry, moveCurrentLook, nodeOf,
+  BELOW_LINK_CLASS, addToMenus, descendants, editPages, isInShell, isLink, isPageName, isShell, linkResolver, liveContent, markedEntry, moveCurrentLook, nodeOf,
   opensStart, orderInMenus, pageOf, pointLinkAt, routeKey, type PageNode,
 } from './pageLinks';
 
@@ -44,6 +44,52 @@ function pointAtCopies(sources: Component[], copies: Component[], page: Page, ed
     ID_SETTINGS.filter((name) => idOfCopy.has(copy.get(name))).forEach((name) => copy.set(name, idOfCopy.get(copy.get(name))));
     // Rules of a page with personalized variants name their page.
     editor.Css.getRules(`#${copy.getId()}`).forEach((rule: any) => rule.get('pageId') && rule.set('pageId', page.getId()));
+  });
+}
+
+/** Makes copies made together inside a page name what was copied with them. A button copied alone keeps its table. */
+export function pointAtCopy(editor: Editor, sources: Component[], copies: Component[]): void {
+  const page = editor.Pages.getSelected();
+  if (page && copies.length) pointAtCopies(sources, copies, page, editor);
+}
+
+/**
+ * Pasted components (Ctrl+V and the Duplicate icon of an element) name the copies made with them, not the
+ * originals: the buttons of a copied section work on the table of the copy.
+ */
+export function keepCopiesTogether(editor: Editor): void {
+  const pasteAsBefore = editor.Commands.get('core:paste')?.run;
+  if (!pasteAsBefore) return;
+  editor.Commands.extend('core:paste', {
+    run(ed: Editor, sender: any, options: any) {
+      // A component tells of each copy made of it; the paste command names what it added
+      const sourceOf = new Map<Component, Component>();
+      const copied: Component[] = ed.getModel().get('clipboard') ?? [];
+      const listeners = copied.map((source) => [source, (copy: Component) => sourceOf.set(copy, source)] as const);
+      const pasted: Component[] = [];
+      const note = (copy: Component) => pasted.push(copy);
+      listeners.forEach(([source, listener]) => source.on('component:clone', listener));
+      ed.on('component:paste', note);
+      try {
+        return pasteAsBefore.call(this, ed, sender, options);
+      } finally {
+        ed.off('component:paste', note);
+        listeners.forEach(([source, listener]) => source.off('component:clone', listener));
+        // What was pasted together is one set: a table and its button selected as two elements. A component
+        // that comes again starts the next set: the same clipboard pasted into a second place.
+        let [sources, copies]: Component[][] = [[], []];
+        pasted.filter((copy) => sourceOf.has(copy)).forEach((copy) => {
+          const source = sourceOf.get(copy)!;
+          if (sources.includes(source)) {
+            pointAtCopy(ed, sources, copies);
+            [sources, copies] = [[], []];
+          }
+          sources.push(source);
+          copies.push(copy);
+        });
+        pointAtCopy(ed, sources, copies);
+      }
+    },
   });
 }
 
@@ -197,8 +243,18 @@ export function movePage(editor: Editor, page: Page, by: -1 | 1): void {
 
 // ---- Deleting ---------------------------------------------------------------
 
+const isBelow = (node: PageNode): boolean => node.classes.includes(BELOW_LINK_CLASS);
+
 const removeLink = (link: PageNode): void => {
   const wrapper = link.parent;
+  // The links set in below it would look as if they belonged to the one before it
+  if (wrapper && !isBelow(link)) {
+    const siblings = wrapper.children;
+    const following = siblings.slice(siblings.findIndex((node) => node.raw === link.raw) + 1);
+    const end = following.findIndex((node) => !isBelow(node));
+    following.slice(0, end < 0 ? undefined : end)
+      .forEach((node) => { node.classes = node.classes.filter((name) => name !== BELOW_LINK_CLASS); });
+  }
   (wrapper?.tag === 'li' && wrapper.children.length === 1 ? wrapper : link).remove();
 };
 

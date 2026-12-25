@@ -57,13 +57,6 @@ export function parseConditions(text: unknown): Condition[] | null {
   return conditions;
 }
 
-const NAMED = /(?:^|[([,;&|]|\b(?:and|or|not)\b)\s*([\p{L}_][\p{L}\p{N}_.]*)\s*(?:[=<>!~:]|(?:not\s+in|in|contains)\b)/giu;
-
-/** The attributes a filter names, also in a text that rows cannot show: "(price > 10) and (paid = true)". */
-export const namedFields = (filter: unknown): string[] =>
-  parseConditions(filter)?.map(({ field }) => field)
-  ?? [...String(filter).replace(/'[^']*'|"[^"]*"/g, '').matchAll(NAMED)].map(([, field]) => field);
-
 const quote = (value: string): string => (value.includes("'") ? `"${value}"` : `'${value}'`);
 
 /** The filter text of these conditions: text is quoted, since a comma or "and" would end the value. */
@@ -75,4 +68,54 @@ export function formatConditions(conditions: Condition[]): string {
       return `${field} ${op} ${plain ? value : quote(value)}`;
     })
     .join(' and ');
+}
+
+const TOKEN = /'[^']*'|"[^"]*"|[\p{L}_][\p{L}\p{N}_.]*|\s+|&&|\|\||[=<>!~:]+|[^\s'"\p{L}_]/gu;
+const OPERATOR = /^\s*([=<>!~:]+|(?:not\s+in|in|contains)(?![\p{L}\p{N}_]))/iu;
+
+/**
+ * A filter with other names of its fields and of the values they are compared with. Works on every text the generated app
+ * reads, "(a = 1) or b in (2, 3)" too, and leaves one that keeps its names as it was written. "Has no value", as null or
+ * as an empty text, is no value.
+ */
+export function mapConditions(
+  filter: unknown, field: (name: string) => string, value: (field: string, value: string) => string,
+): unknown {
+  const conditions = parseConditions(filter);
+  if (conditions) {
+    const mapped = conditions.map((one) => ({
+      ...one, field: field(one.field), value: one.op === 'contains' || !one.value ? one.value : value(one.field, one.value),
+    }));
+    return JSON.stringify(mapped) === JSON.stringify(conditions) ? filter : formatConditions(mapped);
+  }
+  const text = String(filter);
+  if (/^\s*[[{]/.test(text)) return filter;
+  // The condition being read: its field, and whether its values are a list in parentheses or brackets
+  let open: { field: string; op: string; inList: boolean } | undefined;
+  return text.replace(TOKEN, (token, at: number) => {
+    if (/^(and|or|&&?|\|\||;)$/i.test(token) || (token === ',' && !open?.inList)) open = undefined;
+    else if (!open && /^[\p{L}_]/u.test(token)) {
+      const op = OPERATOR.exec(text.slice(at + token.length))?.[1].toLowerCase();
+      if (!op || /^not$/i.test(token)) return token;
+      open = { field: token, op, inList: false };
+      return field(token);
+    } else if (open && /^[([]$/.test(token)) open.inList = true;
+    else if (open?.inList && /^[)\]]$/.test(token)) open = undefined;
+    else if (open && !/^(contains|~=?)$/.test(open.op) && !/^(not|in|null|''|"")$/i.test(token)) {
+      const quoted = /^['"]/.test(token);
+      if (quoted) {
+        const [before, after] = [token.slice(1, -1), value(open.field, token.slice(1, -1))];
+        return before === after ? token : quote(after);
+      }
+      if (/^[\p{L}_]/u.test(token)) return value(open.field, token);
+    }
+    return token;
+  });
+}
+
+/** The attributes a filter names. */
+export function namedFields(filter: unknown): string[] {
+  const names: string[] = [];
+  mapConditions(filter, (name) => { names.push(name); return name; }, (_, value) => value);
+  return names;
 }

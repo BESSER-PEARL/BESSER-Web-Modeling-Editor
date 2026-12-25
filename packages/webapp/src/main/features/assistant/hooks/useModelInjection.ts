@@ -1,15 +1,13 @@
 /**
- * useModelInjection -- Model injection handling, undo/redo, and diagram switching.
+ * useModelInjection -- Model injection handling, undo, and diagram switching.
  *
  * Owns:
  *  - `handleInjection()` -- processes InjectionCommand payloads
  *  - `ensureTargetDiagramReady()` -- switches to the correct diagram before injection
- *  - `refreshUndoState()` -- keeps the undo-available flag in sync
- *  - `handleUndo()` -- restores the previous model snapshot
- *  - `undoAvailable` state
+ *  - `handleUndoLast()` / `handleUndoGui()` -- take back what the assistant changed last
  */
 
-import { useCallback, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { toast } from 'react-toastify';
 import { layoutModel, isV3Format } from '@besser/wme';
 import { reportError } from '../../../shared/services/errors/reportError';
@@ -24,14 +22,17 @@ import {
   addAndSwitchDiagramThunk,
   bumpEditorRevision,
   updateDiagramReferencesThunk,
+  removeDiagramThunk,
 } from '../../../app/store/workspaceSlice';
-import { popUndo, canUndo, pushUndoSnapshot } from '../services/undoStack';
+import {
+  forgetEdit, isCodeNewerThanEdits, lastRequestEdits, rememberEdit, type AssistantEdit,
+} from '../services/undoStack';
+import { undoMerge } from '../services/undoMerge';
 import { partialReply, type ChangeResult } from '../services/modifiers/partialReply';
 import { applyModelToEditor } from '../services/UMLModelingService';
-import {
-  forgetGuiEdit, lastGuiTurn, loadIntoGuiEditor, rememberGuiEdit, rememberSentGui, sentGuiOf, waitForGuiEditor,
-  type GuiUndo,
-} from '../services/guiEditor';
+import { loadIntoGuiEditor, rememberSentGui, sentGuiOf, waitForGuiEditor } from '../services/guiEditor';
+import { sameGuiPart } from '../../../shared/utils/guiAssistantEdit';
+import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { freeCanvasSize, fitEditorAroundAssistantPanel, isAssistantPanelOpen } from './panelAwareViewport';
 
 /** User-facing notice for classes a modification removed without being asked to. */
@@ -40,7 +41,7 @@ export function describeCollateralRemoval(classNames: string[]): string {
     'Check the diagram before continuing.';
 }
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
-import type { ProjectDiagram, SupportedDiagramType } from '../../../shared/types/project';
+import type { GrapesJSProjectData, ProjectDiagram, SupportedDiagramType } from '../../../shared/types/project';
 import { getActiveDiagram } from '../../../shared/types/project';
 import i18n from '../../../shared/i18n';
 import type { MessageMeta, SuggestedAction } from './useAssistantLogic';
@@ -307,10 +308,10 @@ export interface UseModelInjectionOptions {
 export interface UseModelInjectionReturn {
   handleInjection: (command: InjectionCommand) => Promise<void>;
   ensureTargetDiagramReady: (targetType?: string, targetDiagramId?: string) => Promise<boolean>;
-  handleUndo: () => void;
+  /** Take back what the assistant changed for the user's last request, in every diagram, and say what that was. */
+  handleUndoLast: (options?: { isGenerating?: boolean }) => Promise<void>;
+  /** The same for the open pages only: the button under a change of them. */
   handleUndoGui: () => Promise<void>;
-  undoAvailable: boolean;
-  refreshUndoState: () => void;
 }
 
 /* ------------------------------------------------------------------ */
@@ -331,15 +332,8 @@ export function useModelInjection({
   onModelApplied,
   onModelApplyFailed,
 }: UseModelInjectionOptions): UseModelInjectionReturn {
-  const [undoAvailable, setUndoAvailable] = useState(false);
   const editorRef = useRef(editor);
   editorRef.current = editor;
-
-  /* ---- undo state sync ---- */
-
-  const refreshUndoState = () => {
-    setUndoAvailable(canUndo());
-  };
 
   /* ---- diagram switching helpers ---- */
 
@@ -493,7 +487,7 @@ export function useModelInjection({
         typeof command.message === 'string' && command.message.trim()
           ? command.message
           : 'Applied assistant model update.';
-      let guiEdit: GuiUndo | undefined;
+      let guiEdit: { model: unknown; base: unknown } | undefined;
 
       // New tab: create it, convert systemSpec -> model, write to Redux directly.
       //
@@ -572,12 +566,10 @@ export function useModelInjection({
       // The diagram the change is computed from and must be written to.
       const targetDiagramId = shownDiagramId(targetDiagramType);
       const switchedDiagram = targetDiagramId !== shownBefore;
-      let pushedUndo = false;
+      const modelBefore = currentModelRef.current;
       // Writes go to the active diagram: refuse once the user has opened another one.
       const assertTargetStillShown = () => {
         if (shownDiagramId(targetDiagramType) === targetDiagramId) return;
-        if (pushedUndo) popUndo();
-        refreshUndoState();
         const diagrams = (currentProjectRef.current?.diagrams as Record<string, ProjectDiagram[]> | undefined)?.[
           targetDiagramType
         ];
@@ -597,10 +589,6 @@ export function useModelInjection({
             ? getActiveDiagram(currentProjectRef.current, targetDiagramType as SupportedDiagramType)?.title
             : undefined;
           throw new ReadOnlyDiagramError(i18n.t('editors.legacyDiagram.saveRefused', { title: title ?? targetDiagramType }));
-        }
-        if (currentModel) {
-          pushUndoSnapshot(currentModel, `Before ${command.action}`);
-          pushedUndo = true;
         }
 
         let newModel: any = null;
@@ -899,7 +887,7 @@ export function useModelInjection({
           }
           const diagramId = shownDiagramId('GUINoCodeDiagram');
           if (diagramId && loadResult.undo) {
-            guiEdit = { diagramId, turnId: command.turnId, ...loadResult.undo };
+            guiEdit = loadResult.undo;
             // A second edit of this turn starts from this answer.
             if (command.turnId) rememberSentGui(command.turnId, { diagramId, model: command.model });
           }
@@ -937,8 +925,6 @@ export function useModelInjection({
 
       track('assistant_model_applied', { action: command.action, diagram_type: targetDiagramType });
 
-      // Refresh undo state after successful injection
-      refreshUndoState();
       setProgressMessage('');
 
       // Post-injection quality check: hand the applied model to the
@@ -966,7 +952,18 @@ export function useModelInjection({
         'injection',
         i18n.t('assistant.appliedTo', { diagram: i18n.t(`diagramTypes.${diagramType}`) }),
       );
-      if (guiEdit) rememberGuiEdit({ ...guiEdit, messageId: injMsg.id });
+      const isInGuiEditor = targetDiagramType === 'GUINoCodeDiagram' && !createdTab && !appliedModel;
+      const change = guiEdit ?? (createdTab ? { model: null, base: appliedModel ?? createdTab.diagram.model }
+        : { model: modelBefore, base: appliedModel ?? currentModelRef.current });
+      const project = currentProjectRef.current;
+      const changedDiagram: ProjectDiagram | undefined = createdTab?.diagram ??
+        (project ? getActiveDiagram(project, targetDiagramType as SupportedDiagramType) : undefined);
+      if (changedDiagram && (guiEdit || !isInGuiEditor)) {
+        rememberEdit({
+          ...structuredClone(change), projectId: project?.id, diagramType: targetDiagramType, diagramId: changedDiagram.id,
+          title: changedDiagram.title, turnId: command.turnId, messageId: injMsg.id, said: infoMessage,
+        });
+      }
 
       // Show timing summary after injection
       if (injectionTiming || totalTiming) {
@@ -1008,55 +1005,123 @@ export function useModelInjection({
 
   /* ---- undo ---- */
 
-  const handleUndo = useCallback(() => {
-    const snapshot = popUndo();
-    if (!snapshot) return;
+  /** What an undo did in one diagram: names what the user changed since and kept. */
+  type Undone = { ok: boolean; isChanged: boolean; kept: string[] };
+  const NOT_DONE: Undone = { ok: false, isChanged: false, kept: [] };
 
-    try {
-      if (editor) {
-        applyModelToEditor(editor, snapshot.model);
+  /** Undo one edit of the pages; the page editor merges and asks. */
+  const undoGuiEdit = async (edit: AssistantEdit): Promise<Undone> => {
+    if (!(await waitForGuiEditor())) return NOT_DONE;
+    const result = await loadIntoGuiEditor({ model: edit.model, base: edit.base as GrapesJSProjectData, source: 'user' });
+    return { ok: result.ok, isChanged: Boolean(result.undo), kept: result.keptPages ?? [] };
+  };
+
+  /** Undo one edit of any other diagram, keeping what the user did since; where both changed the same, the user decides. */
+  const undoModelEdit = async (edit: AssistantEdit): Promise<Undone> => {
+    const live = currentModelRef.current;
+    const title = edit.title ?? edit.diagramType;
+    let undone = undoMerge(edit.model, edit.base, live, { title });
+    let kept: string[] = [];
+    if (undone.clashes.length > 0) {
+      const pages = undone.clashes.join(', ');
+      const replace = await globalConfirm({
+        title: i18n.t('assistant.guiEdit.undoClashTitle', { pages }),
+        description: i18n.t('assistant.guiEdit.undoClashDescription', { pages }),
+        confirmLabel: i18n.t('assistant.guiEdit.undoClashReplace'),
+        cancelLabel: i18n.t('assistant.guiEdit.undoClashKeep'),
+      });
+      if (!replace) {
+        kept = undone.clashes;
+        undone = undoMerge(edit.model, edit.base, live, { title, keep: true });
       }
-      // The user undoes the assistant's edit: the reverting changes are the user's, not the assistant's, and they
-      // answer no request.
-      dispatch(updateDiagramModelThunk({ model: snapshot.model, traceSource: 'user', undoesAssistantEdit: true }));
-
-      setMessages((prev) => [...prev, toKitMessage('assistant', `Undone: ${snapshot.description}`)]);
-    } catch (error) {
-      console.error('[useModelInjection] Undo failed:', error);
     }
+    const diagramType = edit.diagramType as SupportedDiagramType;
+    // A tab the edit created goes with it, unless something of the user is in it.
+    if (edit.model === null && kept.length === 0 && !(undone.model as { nodes?: unknown[] } | undefined)?.nodes?.length) {
+      const index = findDiagramIndexById(edit.diagramType, edit.diagramId);
+      await dispatch(removeDiagramThunk({ diagramType, index })).unwrap();
+      return { ok: true, isChanged: true, kept };
+    }
+    if (sameGuiPart(undone.model, live)) return { ok: true, isChanged: false, kept };
+    // Saving an agent without components keeps the stored ones: say that there are none.
+    const model: any = edit.diagramType === 'AgentDiagram' ? { components: {}, ...(undone.model as object) } : undone.model;
+    // The user takes the edit back: the reverting change is the user's and answers no request.
+    await dispatch(updateDiagramModelThunk({ model, traceSource: 'user', undoesAssistantEdit: true })).unwrap();
+    const shown = isUmlDiagramType(edit.diagramType) ? editorRef.current : null;
+    if (typeof shown?.applyModel === 'function' && diagramShownBy(shown) === edit.diagramId) applyModelToEditor(shown, model);
+    else dispatch(bumpEditorRevision());
+    return { ok: true, isChanged: true, kept };
+  };
 
-    refreshUndoState();
-  }, [editor, dispatch, setMessages]);
+  /** Undo the edits of one request (the newest first) and say, per diagram, what became of them. */
+  const undoEdits = async (edits: AssistantEdit[], note = '') => {
+    const parts: string[] = [];
+    for (const diagramId of new Set(edits.map((edit) => edit.diagramId))) {
+      const own = edits.filter((edit) => edit.diagramId === diagramId);
+      const { diagramType, title } = own[0];
+      const kept = new Set<string>();
+      let isChanged = false;
+      let isDone = true;
+      const isThere = findDiagramIndexById(diagramType, diagramId) >= 0;
+      if (!isThere) own.forEach(forgetEdit);
+      else isDone = await ensureTargetDiagramReady(diagramType, diagramId);
+      for (const edit of isThere ? own : []) {
+        if (!isDone) break;
+        const isPages = diagramType === 'GUINoCodeDiagram' && edit.model !== null;
+        const result = await (isPages ? undoGuiEdit(edit) : undoModelEdit(edit)).catch((error): Undone => {
+          console.error('[useModelInjection] Undo failed:', error);
+          return NOT_DONE;
+        });
+        isDone = result.ok;
+        isChanged ||= result.isChanged;
+        result.kept.forEach((name) => kept.add(name));
+        // What was left as it is can still be undone later.
+        if (result.ok && result.kept.length === 0) forgetEdit(edit);
+      }
+      const outcome = !isDone ? 'failed' : kept.size ? (isChanged ? 'part' : 'kept') : isChanged ? 'done' : 'gone';
+      const said = own.map((edit) => (edit.said ?? '').split('\n\n')[0].trim()).filter(Boolean).reverse();
+      parts.push([
+        i18n.t(`assistant.undo.${outcome}`, { diagram: `**${title || i18n.t(`diagramTypes.${diagramType}`)}**`, names: [...kept].join(', ') }),
+        ...said.map((text) => text.split('\n').map((line) => `> ${line}`).join('\n')),
+      ].join('\n\n'));
+    }
+    setMessages((prev) => [...prev, toKitMessage('assistant', [...parts, note].filter(Boolean).join('\n\n'))]);
+  };
 
-  /** Undo what the assistant's last turn did to the GUI, edit by edit; what the user did since stays, or is asked about. */
+  const handleUndoLast = async ({ isGenerating = false } = {}) => {
+    const edits = lastRequestEdits(currentProjectRef.current?.id);
+    if (!edits.length) {
+      setMessages((prev) => [...prev, toKitMessage('assistant', i18n.t('assistant.undo.nothing'))]);
+      return;
+    }
+    const isCodeNewer = isCodeNewerThanEdits();
+    if (isCodeNewer) {
+      const change = edits.map((edit) => (edit.said ?? edit.title ?? '').split('\n\n')[0].replace(/\*\*/g, '')).reverse().join(' ');
+      const isWanted = await globalConfirm({
+        title: i18n.t('assistant.undo.codeTitle'),
+        description: i18n.t('assistant.undo.codeDescription', { change }),
+        confirmLabel: i18n.t('assistant.undo.codeConfirm'),
+        cancelLabel: i18n.t('assistant.guiEdit.undoClashKeep'),
+      });
+      if (!isWanted) {
+        setMessages((prev) => [...prev, toKitMessage('assistant', i18n.t('assistant.undo.codeKept'))]);
+        return;
+      }
+    }
+    await undoEdits(edits, isGenerating ? i18n.t('assistant.undo.generating') : isCodeNewer ? i18n.t('assistant.undo.codeStays') : '');
+  };
+
   const handleUndoGui = async () => {
     const project = currentProjectRef.current;
-    const turn = lastGuiTurn(project ? getActiveDiagram(project, 'GUINoCodeDiagram')?.id : undefined);
-    if (!turn.length) return;
-    let isDone =
-      (await ensureTargetDiagramReady('GUINoCodeDiagram', turn[0].diagramId)) && (await waitForGuiEditor());
-    let isChanged = false;
-    const kept = new Set<string>();
-    for (const edit of turn) {
-      if (!isDone) break;
-      const result = await loadIntoGuiEditor({ model: edit.model, base: edit.base, source: 'user' });
-      isDone = result.ok;
-      isChanged ||= Boolean(result.undo);
-      result.keptPages?.forEach((page) => kept.add(page));
-      // A page left as it is can still be undone later.
-      if (result.ok && !result.keptPages?.length) forgetGuiEdit(edit);
-    }
-    const pages = [...kept].join(', ');
-    const outcome = !isDone ? 'undoFailed' : pages ? (isChanged ? 'undonePart' : 'undoKept') : isChanged ? 'undone' : 'undoGone';
-    setMessages((prev) => [...prev, toKitMessage('assistant', i18n.t(`assistant.guiEdit.${outcome}`, { pages }))]);
+    const pages = project && getActiveDiagram(project, 'GUINoCodeDiagram');
+    const edits = pages ? lastRequestEdits(project.id, pages.id) : [];
+    if (edits.length) await undoEdits(edits);
   };
 
   return {
     handleInjection,
+    handleUndoLast,
     handleUndoGui,
     ensureTargetDiagramReady,
-    handleUndo,
-    undoAvailable,
-    refreshUndoState,
   };
 }

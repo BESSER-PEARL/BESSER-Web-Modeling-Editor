@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
 import * as diagramHelpers from '../diagram-helpers';
+import { ACTIVE_VARIANT_FIELD, BASE_SNAPSHOT_FIELD, VARIANT_FIELD } from '../../../../shared/utils/buildWebAppVersions';
 import { checkGuiModel } from '../utils/checkGuiModel';
-import { problemText } from '../utils/problemText';
+import { groupProblems, groupText, problemText } from '../utils/problemText';
 import { setProjectWithClasses } from './projectWithClasses';
 import { headlessEditor, setShop, shopEditor, SHOP_ASSOCIATIONS, SHOP_CLASSES, SHOP_ENUMS } from './screens';
 
@@ -52,6 +53,14 @@ describe('the check for lost classes and fields', () => {
         { attributes: { 'data-field-name': 'email', 'data-label': 'Email' } }, { attributes: { 'data-field-name': 'age', 'data-label': 'Age' } }] },
       { type: 'action-button', attributes: { 'data-button-label': 'Ship', 'data-action-type': 'run-method', 'data-method-class': 'PurchaseOrder', 'data-method': 'gone' } },
     )).toEqual([['All', 'field', 'Age'], ['All', 'field', 'Spouse'], ['All', 'field', 'a'], ['Ages', 'field', ''], ['Age', 'field', 'Age'], ['Ship', 'method', '']]);
+  });
+
+  it('finds a button whose class was deleted before a method of it was chosen', () => {
+    setShop();
+    expect(check(
+      { type: 'action-button', attributes: { 'data-button-label': 'Refund', 'data-action-type': 'run-method', 'data-method-class': 'Refund' } },
+      { type: 'action-button', attributes: { 'data-button-label': 'Later', 'data-action-type': 'run-method', 'data-method-class': 'PurchaseOrder' } },
+    )).toEqual([['Refund', 'method', '']]);
   });
 
   it('finds a lost attribute in the conditions of tables, cards and series, and in a formula', () => {
@@ -207,4 +216,31 @@ describe('the check for lost classes and fields', () => {
     expect(checkGuiModel(gui)).toEqual([]);
     expect(check({ type: 'action-button', attributes: { 'data-button-label': 'Go', 'data-target-screen': 'gone' } })).toEqual([['Go', 'page', '']]);
   });
+});
+
+it.each(['status != null', "status != ''", 'status = null or total > 1'])('has no lost value in %s', (filter) => {
+  setProjectWithClasses({ Order: { attributes: [['total', 'float'], ['status', 'Status']] } }, [], { Status: ['OPEN'] });
+  expect(check({ type: 'table', attributes: { 'data-source': 'Order', filter } })).toEqual([]);
+});
+
+it('looks into the versions of a page that the editor does not show', () => {
+  setShop();
+  const content = (field: string) => ({ components: [{ type: 'table', attributes: { 'data-source': 'Customer', columns: [{ field, label: field, columnType: 'field' }] } }], css: [] });
+  const gui: any = page(...content('name').components);
+  gui.pages[0][VARIANT_FIELD] = JSON.stringify([{ id: 'v', profileId: 'u', profileName: 'Ana', snapshot: content('age') }]);
+  gui.pages[0][BASE_SNAPSHOT_FIELD] = JSON.stringify(content('old'));
+  expect(checkGuiModel(gui).map(({ page: name, version, name: field }) => [name, version, field])).toEqual([['Orders (Ana)', 'v', 'age']]);
+  // The version that is open is the content of the page itself
+  gui.pages[0][ACTIVE_VARIANT_FIELD] = 'v';
+  expect(checkGuiModel(gui).map(({ page: name, version, name: field }) => [name, version, field])).toEqual([['Orders (Base page)', null, 'old']]);
+});
+
+it('tells once of a relation that a column and an input lost', () => {
+  setShop();
+  // The input of a relation is stored with an empty id
+  const input = { type: 'gui-input-dropdown', attributes: { 'data-field-id': '', 'data-field-name': 'seller', 'data-label': 'Seller' } };
+  const groups = groupProblems(checkGuiModel(page(
+    { type: 'table', attributes: { 'data-source': 'PurchaseOrder', columns: [{ field: 'seller', label: 'Seller', columnType: 'lookup', lookupEntity: 'Product', lookupField: 'title' }] } },
+    { type: 'gui-form', tagName: 'form', attributes: { 'data-gui-type': 'Form', 'data-source': 'PurchaseOrder' }, components: [input] })));
+  expect(groups.map(groupText)).toEqual(['The field "Seller" no longer exists. It is used on: Orders.']);
 });

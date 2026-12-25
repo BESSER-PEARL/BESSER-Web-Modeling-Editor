@@ -1365,6 +1365,76 @@ svg.react-flow__connectionline {
   line-height: 16px;
   color: color-mix(in srgb, var(--bp-fg) 70%, transparent);
 }
+/* What the generators refuse about a field, under it, with its repair. */
+.bp-problem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: var(--besser-font-size-xs, 0.75rem);
+  line-height: 16px;
+  color: var(--bp-fg);
+}
+.bp-problem__sign,
+.besser-class-problem {
+  background: var(--besser-warning-yellow, #f59e0b);
+  /* Dark on amber in both themes: 8:1 and more. */
+  color: #1c1917;
+  font-weight: 700;
+}
+.bp-problem__sign {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  text-align: center;
+}
+.bp-problem__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bp-problem .bp-problem__repair {
+  flex: none;
+  align-self: center;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .bp-problem .bp-problem__repair {
+    height: 36px;
+  }
+}
+/* The field that adds an attribute, with its list of types. */
+.bp-member__row > .MuiAutocomplete-root {
+  flex: 1;
+  min-width: 0;
+}
+/* The same edge as the menus of the panel, so that the list stands out on a dark surface too. */
+.bp-type-suggestions .MuiAutocomplete-paper {
+  border: 1px solid var(--bp-border);
+  border-radius: var(--besser-radius, 8px);
+  box-shadow: var(--besser-chrome-shadow);
+}
+.bp-type-suggestions .MuiAutocomplete-listbox {
+  max-height: 240px;
+  padding: 4px 0;
+  font-size: var(--besser-font-size-sm, 0.8125rem);
+}
+.bp-type-suggestions .MuiAutocomplete-option {
+  gap: 8px;
+  justify-content: space-between;
+  padding: 4px 10px;
+}
+.bp-type-suggestions .MuiAutocomplete-option.Mui-focused {
+  background: var(--bp-accent-soft);
+}
+.bp-type-suggestions__type {
+  font-family: var(--bp-mono, monospace);
+}
+.bp-type-suggestions__kind {
+  color: var(--bp-muted);
+  font-size: var(--besser-font-size-xs, 0.75rem);
+}
 .bp-member__row {
   display: flex;
   align-items: center;

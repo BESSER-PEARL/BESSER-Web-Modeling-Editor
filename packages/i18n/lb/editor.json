@@ -289,7 +289,8 @@
       "literalName": "Numm vum Literal",
       "name": "Numm vum Attribut",
       "customType": "Eegenen Typ",
-      "type": "Typ vum Attribut"
+      "type": "Typ vum Attribut",
+      "moveTo": "An d’Klass réckelen…"
     },
     "associationNamePlaceholder": "Numm vun der Associatioun",
     "literals": "Literaler",
@@ -439,6 +440,22 @@
     "nameHint": {
       "savedAs": "Gëtt als {{name}} gespäichert",
       "unusable": "Benotzt an den Nimm d'Buschtawen A bis Z, Zifferen an _."
+    },
+    "problem": {
+      "title": "Virum Generéieren ze korrigéieren:",
+      "unknownType": "Et gëtt keen Typ mam Numm {{subject}}.",
+      "duplicateAttribute": "En anert Attribut vun dëser Klass heescht och {{subject}}.",
+      "duplicateLiteral": "En anert Literal vun dëser Opzielung heescht och {{subject}}.",
+      "duplicateName": "Eng aner Klass oder Opzielung heescht och {{subject}}.",
+      "primitiveName": "{{subject}} ass den Numm vun engem Grondtyp.",
+      "useType": "{{type}} benotzen"
+    },
+    "multiplicityWords": {
+      "any": "beléiweg vill",
+      "exactly": "genee {{min}}",
+      "optional": "0 oder 1",
+      "atLeast": "{{min}} oder méi",
+      "between": "{{min}} bis {{max}}"
     }
   },
   "assessment": {

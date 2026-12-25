@@ -5,11 +5,14 @@ import { getEnumerationValues } from '../diagram-helpers';
 import { Condition, formatConditions, OPERATORS, Operator, parseConditions } from '../utils/conditions';
 import { readableLabel } from '../../../../shared/utils/displayNames';
 import { FieldOption, getFieldOptions } from '../utils/fieldOptions';
+import { daysFromToday, relativeDay } from '../utils/relativeDay';
 
 const t = (key: string) => i18n.t(`editors.gui.conditions.${key}`);
 
 const isBoolean = (type = '') => /^bool(ean)?$/i.test(type);
 const isTemporal = (type = '') => /^(date|datetime|time)$/i.test(type);
+/** Has a day that "today" can be compared with. */
+const hasDay = (type = '') => /^(date|datetime)$/i.test(type);
 
 /** The values to pick from, for an attribute that has a fixed set of them. */
 const valueChoices = (type = ''): { value: string; label: string }[] | undefined =>
@@ -95,11 +98,48 @@ export function createConditionEditor({ classId, value = '', onChange }: Conditi
     const input = document.createElement('input');
     input.type = field?.isNumeric ? 'number' : INPUT_TYPES[field?.type.toLowerCase() ?? ''] ?? 'text';
     if (field?.isNumeric) input.step = 'any';
-    input.value = row.value;
+    // "today-7" is no value of a date field: the browser would warn about it
+    input.value = hasDay(field?.type) && daysFromToday(row.value) !== undefined ? '' : row.value;
     input.placeholder = t('value');
     input.setAttribute('aria-label', t('value'));
     input.addEventListener('input', () => { row.value = input.value; changed(); });
-    return input;
+    return hasDay(field?.type) ? dayInput(row, input) : input;
+  };
+
+  /** A date to compare with: one of the calendar (`date`), or today and a number of days before or after it. */
+  const dayInput = (row: Condition, date: HTMLInputElement): HTMLElement => {
+    const days = daysFromToday(row.value);
+    const kind = days === undefined ? 'date' : days === 0 ? 'today' : days < 0 ? 'before' : 'after';
+    const kinds = select(
+      ['date', 'today', 'before', 'after'].map((value) => ({ value, label: t(`day.${value}`) })), kind, t('comparedWith'));
+    const count = document.createElement('input');
+    count.type = 'number';
+    count.min = '0';
+    count.step = '1';
+    count.value = String(Math.abs(days || 7));
+    count.setAttribute('aria-label', t('days'));
+    const write = () => {
+      // No days before today is today
+      const many = Math.max(0, Math.trunc(Number(count.value)) || 0);
+      row.value = kinds.value === 'today' ? relativeDay(0) : relativeDay(kinds.value === 'before' ? -many : many);
+      changed();
+    };
+    count.addEventListener('input', write);
+    const box = document.createElement('div');
+    box.className = 'condition-day';
+    // "7" above "days before today" reads as a sentence; a date stands under its choice
+    const show = () => box.replaceChildren(
+      ...(kinds.value === 'date' ? [kinds, date] : kinds.value === 'today' ? [kinds] : [count, kinds]));
+    kinds.addEventListener('change', () => {
+      if (kinds.value === 'date') {
+        // Until a date is chosen the row limits nothing
+        row.value = date.value;
+        changed();
+      } else write();
+      show();
+    });
+    show();
+    return box;
   };
 
   const render = () => {

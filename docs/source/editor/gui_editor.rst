@@ -27,11 +27,13 @@ Default Screens
 
 The wand in the toolbar, and **Generate from class diagram** on an empty page, create screens for the classes of the class diagram. A dialog shows what will be made; every class can be left out or added there.
 
-* **Overview**: the start page, with cards that count the records of the classes (up to eight) and up to two charts of classes with an enumeration attribute.
-* **A list page per class**: a table that starts with what names a record. It shows up to six attributes and the single related records; add others in the table's settings. A click on a row opens its record. When you add a button that works on a row of such a table, the table gets a column to select a row in.
-* **A record page per class**: the fields of one record, the class's methods as buttons, a form to edit it, and a table for each kind of related record. **Add** in such a table already fills in the open record. The form leaves out what the server sets (an id, ``created_at``), passwords, and a one-to-one relation that is stored with the other record. A page whose class has the same name in the singular and plural is called "Equipment details".
+* **Overview**: the start page, with cards that count the records of the classes (up to eight) and up to two charts of classes with an enumeration attribute. An enumeration that a class inherits is charted once, for the first class that has it.
+* **A list page per class**: a table that starts with what names a record. It shows up to six columns, chosen by what the class diagram says: the declared key first, then what every record has (a value of an enumeration, then a required related record, then the other required attributes), then what may be missing (a related record or a value of an enumeration, then the other attributes). The columns keep the order of the class. Add others in the table's settings; the dialog below offers a column only to a table with fewer than six. A click on a row opens its record. When you add a button that works on a row of such a table, the table gets a column to select a row in.
+* **A record page per class**: the fields of one record, the class's methods as buttons, a form to edit it, and a table for each kind of related record. The form asks first for what a record cannot be saved without, has its fields beside each other where the page is wide enough, and ends with a list to choose the records of a many-to-many relation from (the authors of a book), which exist on their own. **Add** in such a table already fills in the open record. The form leaves out what the server sets (an id, ``created_at``), passwords, and a one-to-one relation that is stored with the other record. A page whose class has the same name in the singular and plural is called "Equipment details".
 
 Parts of a class (composition) and classes that only link two others get no list page unless you tick them: they are shown on the pages of the records they belong to. A link with attributes (the grade of an enrollment) is a row there beside the other record, and has a record page of its own to open and edit it. An abstract class has no records of its own, so its subclasses get the pages.
+
+A menu of up to eight lists has them in the order of the classes. A longer menu is grouped: a class whose records each need a record of exactly one other class of the menu is listed below that class, set in (the invoices below their contracts, the payments below the invoices). A class that needs none, or two, stays on the first level. The links are ordinary links of the page: move them, or remove the class ``screen-link-below`` from one, as you like. When you delete a page of the first level, the lists below it move to the first level.
 
 The pages share a navigation panel that shows the project's name, or the class diagram's title while the project still has its default name. Its header follows when you rename the project later, on every page; a header you wrote yourself stays as it is. Undo does not bring an earlier name back. On a phone the panel becomes a header above the content, with the links behind a menu button. ``features/editors/gui/navigation/menuButton.ts`` adds the button to every menu of three or more links, also those of templates and of the assistant, in the phone view of the canvas; it is not saved with the page, and the generator adds its own. The pages share one set of ``.screen-*`` class rules for their layout and colours.
 
@@ -44,11 +46,13 @@ What the button does later depends on the pages:
 When the Class Diagram Changes
 ------------------------------
 
-A page keeps the ids of the classes and attributes it shows. After a rename the editor updates the pages the next time the GUI is opened, with the conditions and formulas that name the attribute; a label you wrote yourself stays. Conditions and formulas hold names only: they follow when a column or a form field on some page shows the attribute, and are reported as lost otherwise. Association ends have no id: a column, or a table of related records, whose end was renamed is reported as lost.
+Pages keep the ids of what they show, and the names it had when they were written (``modelNames`` in the GUI model). After a rename of a class, attribute, association end, method or enumeration value, all pages take the new name, whether the page editor is open or not: columns, form fields, conditions, formulas, chart settings, map layers, buttons and the personalized versions of a page. A label you wrote yourself stays. A name that is empty or that two things share is not taken over until it is unique. Something that was deleted and drawn again under the same name is found by its name. A project from before these names existed opens unchanged and gets them with its next change.
 
 An association end without a role is called like the class it leads to. When several associations lead there, the ends are called like in the generated app: ``airport`` and ``airport_1`` for the two airports of a flight, shown as "Airport" and "Airport 1". Role names in the class diagram, such as ``origin`` and ``destination``, read better.
 
-When a page shows something that no longer exists, a notice on the canvas counts the settings that no longer work: they name a class, field, method or relation that is gone, or a page or an agent that was deleted or renamed. **Review** lists them by page: choose another class, relation, page or agent, open the component, or remove what is lost. That is the column, the condition or the setting that names a lost field, and the component when nothing is left to show without it. A page of a deleted class can be removed as a whole, unless it is the only one. The same list is shown in the dialog before a web app is generated, where those parts stay empty or do nothing.
+When a page shows something that no longer exists, a notice on the canvas counts the settings that no longer work: they name a class, field, method, relation or enumeration value that is gone, or a page or an agent that was deleted or renamed. **Review** lists them by page, with one entry for a field or value that several components name: choose another class, relation, page or agent, open the component, or remove what is lost. That is the column, the condition, the choice, the map layer, the chart series or the setting that names it, and the component when nothing is left to show without it. In a filter with "or" you can only choose something else. A page of a deleted class can be removed as a whole, unless it is the only one. The same list is shown in the dialog before a web app is generated, where those parts stay empty or do nothing.
+
+The same notice tells what is new in the class diagram and on no page: an attribute, relation or enumeration value with the pages that can show it, and a class without a page. One click adds it to those tables, forms and record pages, or makes the pages of the class. **Not now** dismisses it for good. No page changes without that click.
 
 Theme
 -----
@@ -78,6 +82,7 @@ The **Pages** panel lists the pages in the order of the menu, with the address o
 * **Rename page**: also renames the page in the menus, where they show its name. The address stays, so that links from outside the app keep working.
 * **Change address**: links to the page follow, and keep the section or query they name (``/about#team``). Two pages never have the same address: the second page called "Author" gets ``/author-2``.
 * **Duplicate page**: copies the content, with styles and element ids of its own. Personalized variants are not copied.
+  A copy of a page or of a part of it (paste, the Duplicate icon, Ctrl+D) keeps to itself: a button copied with its table works on the copy of the table, a label names the copy of its field. A button copied alone keeps its table.
 * **Delete page**: also removes the page's links from the menus, headers and footers. The question before deleting names the links and buttons in the content of other pages that open it: these stay.
 
 Every page has its own copy of the menu, and the editor keeps the copies in step, personalized variants included. It treats a menu as a list of pages when the menu names at least two of them; a menu of other links is left alone. The link to the open page is marked on the canvas and in the generated app.
@@ -102,6 +107,14 @@ Records and amounts
 
 Amounts are shown in one currency for the whole app. It is chosen at any table column or metric card with the currency format.
 
+On a page that shows one record, **Which records** in the settings of a table, a card list, a key figure or a chart chooses between all records and those of the open record: the tasks of this project, the total of this order's lines, this project's tasks by status. The choices are the relations of the class diagram that lead from the class of the page to the class of the component; a chart's choice holds for all its series. The line under the sample on the canvas names the choice where it holds. On other pages there is no open record and all records are shown, whatever was chosen.
+
+**Search box** in the settings of a card list puts a search field above the cards, as a table has one. In the app it looks in the title, the text below it and the badge of each card. The canvas draws the field where the app has it.
+
+**Only show records where** takes conditions on the attributes of the class, joined with "and". A condition on a date is compared with a date of the calendar, with **today**, or with a number of **days before today** or **days after today**: "Due on is before today" lists what is overdue, "Starts on is on or after today" and "Starts on is on or before 7 days after today" the coming week, "Paid on is on or after 30 days before today" the last thirty days. The app takes the day from the device it is used on, each time it shows the records. A date with a time is compared with the whole day: it "is today" from midnight to midnight, and "is after today" from tomorrow on. The filter keeps the text ``due_on < 'today'``, ``'today-30'`` or ``'today+7'``.
+
+Each setting that is one field carries the name of its label, so a screen reader says "Which records" and not only the value that is chosen. Settings with several fields, such as the conditions, name each field themselves.
+
 Navigation Map
 --------------
 
@@ -110,7 +123,7 @@ The **Map** button next to **Add Page** in the Pages panel opens a map of the GU
 * **Links are resolved like the generated app**: a navigate button points at its target page by id (or, failing that, by name). A link points at the page it names in ``data-navigate-to``, or else at the page with the address in its ``href``; ``/`` is the start page. A table, a card list or a form points at the page set in its settings.
 * **Navigation bar hub**: links inside a nav bar, header or footer appear on every page, so they are grouped into one *Navigation bar* node instead of being drawn from each page.
 * **Layout**: pages are arranged in columns by the number of clicks from the start page; pages that cannot be reached sit in a last column. A page that shows one record is opened from a list, so it is not reported as unreachable.
-* **Needs attention**: lists pages that cannot be reached from the start page and links that point to a page that does not exist.
+* **Needs attention**: lists pages that cannot be reached from the start page, links that point to a page that does not exist, and links and "go to a page" buttons that lead nowhere yet, such as the buttons of a Hero or Call to Action block as they are dropped. A link without an address whose text is the name of a page opens that page, as in the generated app, and is not listed; neither is a link to a section of the page (``#team``) or a menu entry that only opens the entries below it.
 * **Navigation**: clicking a page opens it in the editor; clicking a broken link opens its page with the link selected.
 
 Integration

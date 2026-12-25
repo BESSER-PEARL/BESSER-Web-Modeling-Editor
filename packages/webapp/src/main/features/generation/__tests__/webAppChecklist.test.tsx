@@ -42,11 +42,11 @@ const node = (id: string, name: string, stereotype: string | null = null) => ({
 const classModel = (nodes: unknown[]) => ({ version: '4.0.0', id: 'cd', title: 'Class Diagram', type: 'ClassDiagram', nodes, edges: [], assessments: {} });
 const guiModel = (components: unknown[]) => ({ pages: [{ id: 'p', name: 'Home', frames: [{ component: { type: 'wrapper', components } }] }], styles: [] });
 
-function openDialog({ nodes = [] as unknown[], components = [] as unknown[] } = {}): BesserProject {
+function openDialog({ nodes = [] as unknown[], components = [] as unknown[], modelNames = undefined as unknown } = {}): BesserProject {
   const created = createDefaultProject('Shop', '', 'Ada');
   created.settings = { ...created.settings, traceabilityEnabled: false };
   created.diagrams.ClassDiagram[0].model = classModel(nodes) as never;
-  created.diagrams.GUINoCodeDiagram[0].model = guiModel(components) as never;
+  created.diagrams.GUINoCodeDiagram[0].model = { ...guiModel(components), ...(modelNames ? { modelNames } : {}) } as never;
   ProjectStorageRepository.saveProject(created);
   project.current = created;
 
@@ -160,6 +160,13 @@ describe('Web Application checklist', () => {
     window.removeEventListener('wme:flush-gui-for-generation', saved);
     setOpenGuiPagesReader(null);
     expect(saved).not.toHaveBeenCalled();
+  });
+
+  it('says what the class diagram got that no page shows', () => {
+    const books = { type: 'table', attributes: { id: 't', 'data-source': 'b', columns: [{ field: 'title', fieldId: 'b.title', label: 'Title', columnType: 'field' }] } };
+    const modelNames = { names: { b: 'Book', 'b.name': 'Book.name' }, news: ['b.name'] };
+    openDialog({ nodes: [node('b', 'Book')], components: [books], modelNames });
+    expect(screen.getByText('Book has a new attribute, "name".')).toBeInTheDocument();
   });
 
   it('waits for the screens of a large model, which take longer than half a minute', async () => {

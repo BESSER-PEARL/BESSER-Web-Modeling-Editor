@@ -29,13 +29,13 @@ const SEVERITY_ICON = {
 export const QualityCheckFindingsPanel: React.FC<{ diagramKey: string | undefined }> = ({ diagramKey }) => {
   const { t } = useTranslation();
   const { editor } = useContext(BesserEditorContext);
-  const { findings, open } = useValidationFindings();
+  const { findings, open, diagramId } = useValidationFindings();
   const shownFor = useRef(diagramKey);
 
   useEffect(() => {
-    if (shownFor.current !== diagramKey) clearValidationFindings();
+    if (shownFor.current !== diagramKey && diagramId !== diagramKey) clearValidationFindings();
     shownFor.current = diagramKey;
-  }, [diagramKey]);
+  }, [diagramKey, diagramId]);
 
   if (!open) return null;
 

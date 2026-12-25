@@ -67,6 +67,11 @@ Each input has a **Label** (you can also type it on the page) and **Saved as**, 
 
 Forms designed by the assistant have the same settings and keep their design.
 
+When the Class Diagram Changes
+------------------------------
+
+Renames in the class diagram reach the pages by themselves. What you delete or add changes no page until you say so: a notice at the bottom left of the page editor lists it, and **Review** offers to use something else, to remove it, or to show what is new. See :doc:`../../editor/gui_editor`.
+
 Generating a Web Application
 ----------------------------
 
@@ -78,7 +83,7 @@ You can generate a full-stack web application from your GUI and Class diagrams:
 
 If the GUI diagram has no screens yet, the dialog offers **Create screens and generate**: the editor first creates an overview, and for each class a page with its records and a page for one record, and then generates the application from them. See *Default Screens* in :doc:`../../editor/gui_editor` for what these pages contain and how to extend them when the class diagram grows. Each page is headed with the name of your project, and on a phone its navigation moves above the content. Without classes and screens there is nothing to generate, and the dialog links to the class editor instead.
 
-If a page still names a class, attribute or relation that is gone from the class diagram, or a page that was deleted, the dialog lists it before you generate.
+If a page still names a class, attribute or relation that is gone from the class diagram, or a page that was deleted, the dialog lists it before you generate. It also lists what is new in the class diagram and on no page yet.
 
 If the GUI diagram has screens and a class has none, for example one you added to an example project, the dialog offers **Add a page for** that class. Your other pages stay as they are and only get a link to it in their menu. Untick it to generate the screens you have.
 

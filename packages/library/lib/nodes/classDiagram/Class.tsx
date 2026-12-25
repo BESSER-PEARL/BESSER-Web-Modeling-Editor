@@ -19,6 +19,8 @@ import { NodeToolbar } from "@/components/toolbars/NodeToolbar"
 import { formatDisplayName } from "@/utils/classifierMemberDisplay"
 import { useClassNotation } from "@/store/settingsStore"
 import { applyNodeSize } from "@/utils/nodeSizing"
+import { classProblems } from "@/utils/classProblems"
+import { ClassProblemBadge } from "./ClassProblemBadge"
 
 /**
  * Format a row for display. When the row carries structured BESSER fields
@@ -88,6 +90,12 @@ export function Class({
     useShallow((state) => ({
       setNodes: state.setNodes,
     }))
+  )
+  // A text, so that the class is drawn again only when its problems change.
+  const problems = useDiagramStore((state) =>
+    (classProblems(state.nodes).get(id) ?? [])
+      .map((p) => `${p.kind} ${p.rowId ?? ""} ${p.subject}`)
+      .join("\n")
   )
   const classNotation = useClassNotation()
   const { name, stereotype, attributes, methods } = data
@@ -217,6 +225,7 @@ export function Class({
       elementId={id}
     >
       <NodeToolbar elementId={id} {...toolbar} />
+      {isDiagramModifiable && problems && <ClassProblemBadge elementId={id} />}
 
       <NodeResizer
         nodeId={id}

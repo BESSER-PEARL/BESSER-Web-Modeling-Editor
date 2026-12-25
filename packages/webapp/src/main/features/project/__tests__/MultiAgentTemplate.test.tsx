@@ -13,6 +13,7 @@ import {
   SoftwarePatternType,
 } from '../create-diagram-from-template-modal/software-pattern/software-pattern-types';
 import { workspaceReducer } from '../../../app/store/workspaceSlice';
+import { specDrivenReducer } from '../../spec-driven';
 import { importProjectFromJson } from '../../../shared/services/project-import/projectImport';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { BesserProject, diagramHasContent } from '../../../shared/types/project';
@@ -104,7 +105,7 @@ describe('Multi-agent templates', () => {
     'loads $bundle.project.name with all diagrams and references from the dialog',
     async ({ bundle, agentCount, diagramCount }) => {
       const sourceProject = bundle.project;
-      const store = configureStore({ reducer: { workspace: workspaceReducer } });
+      const store = configureStore({ reducer: { workspace: workspaceReducer, specDriven: specDrivenReducer } });
       const onOpenChange = vi.fn();
       render(
         <Provider store={store}>

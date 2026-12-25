@@ -243,7 +243,7 @@ describe('Landing GitHub row', () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(continueFromGithubRepo).toHaveBeenCalledWith(expect.objectContaining({ source: 'hub', primeNextRun: false }));
     // No run is made the base of the next Spec-Driven request, in Redux or in storage.
-    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(mockDispatch.mock.calls.filter(([action]) => typeof action !== 'function')).toEqual([]);
     expect(readProjectLastRun(project.id)).toBeNull();
   });
 

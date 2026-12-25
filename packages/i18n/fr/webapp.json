@@ -129,6 +129,7 @@
       "importBpmnDiagram": "Importer un diagramme BPMN (.bpmn / .xml)…",
       "importGroupProject": "Projet",
       "importGroupClassDiagram": "Diagramme de classes depuis",
+      "importText": "SQL, PlantUML ou draw.io…",
       "importImage": "Image…",
       "importKnowledgeGraph": "Graphe de connaissances…",
       "newProject": "Nouveau projet…",
@@ -431,54 +432,6 @@
     "generate": "Générer",
     "deploy": "Déployer",
     "defaultDiagramTitle": "Diagramme",
-    "django": {
-      "title": "Configuration du projet Django",
-      "description": "Configurez les noms et les options de conteneurisation pour la génération Django.",
-      "projectName": "Nom du projet",
-      "appName": "Nom de l'application",
-      "includeDocker": "Inclure la conteneurisation Docker"
-    },
-    "spring": {
-      "title": "Configuration du projet Spring Boot",
-      "description": "Configurez les noms et les versions pour la génération du backend Spring Boot.",
-      "projectName": "Nom du projet",
-      "appName": "Nom de l'application",
-      "appNameHint": "Devient la classe Java de l'application générée, par ex. MyApplication.java.",
-      "packageName": "Nom du paquet",
-      "packageNameHint": "Paquet Java de base, par ex. com.example. Il devient aussi le chemin du répertoire source.",
-      "bootVersion": "Version de Spring Boot",
-      "selectBootVersion": "Sélectionnez une version de Spring Boot",
-      "javaVersion": "Version de Java",
-      "selectJavaVersion": "Sélectionnez une version de Java",
-      "javaVersionOption": "Java {{version}}"
-    },
-    "sql": {
-      "title": "Sélection du dialecte SQL",
-      "description": "Choisissez le dialecte SQL pour les instructions DDL générées.",
-      "dialect": "Dialecte",
-      "selectDialect": "Sélectionner le dialecte SQL"
-    },
-    "sqlAlchemy": {
-      "title": "Sélection du SGBD SQLAlchemy",
-      "description": "Choisissez le système de base de données pour le code SQLAlchemy généré.",
-      "dbms": "SGBD",
-      "selectDbms": "Sélectionner le SGBD"
-    },
-    "supabase": {
-      "title": "Configuration Supabase",
-      "descriptionBefore": "Génère du DDL Postgres avec des clés primaires UUID,",
-      "descriptionAfter": "la mise en miroir, et la sécurité au niveau des lignes (RLS). Indiquez quelle classe de votre diagramme correspond à auth.users.",
-      "userRootLabel": "Nom de la classe racine utilisateur",
-      "hintBefore": "Laissez vide pour ignorer l'intégration de l'authentification (pas de",
-      "hintMiddle": "miroir, pas de RLS). Par défaut :"
-    },
-    "jsonSchema": {
-      "title": "Mode JSON Schema",
-      "description": "Choisissez un schéma JSON standard ou le mode smart data NGSI-LD.",
-      "mode": "Mode",
-      "selectMode": "Sélectionner le mode",
-      "regular": "JSON Schema standard"
-    },
     "agent": {
       "title": "Générer l’agent",
       "description": "Vérifiez la configuration de l’agent et choisissez les variantes personnalisées à générer.",
@@ -640,6 +593,7 @@
       "openQuantumEditor": "Ouvrez l'éditeur Quantum avant de générer du code Qiskit.",
       "openNnEditor": "Ouvrez l'éditeur de diagramme NN avant de générer du code de réseau de neurones.",
       "switchToUmlDiagram": "Passez à un diagramme UML pour utiliser ce générateur.",
+      "noClasses": "Ce générateur lit le diagramme de classes, et le vôtre n'a pas encore de classes. Dessinez d'abord vos classes.",
       "noUmlEditor": "Aucune instance d'éditeur UML disponible. Ouvrez d'abord un diagramme UML.",
       "switchToObjectOrUserDiagram": "Passez à un diagramme d'objets ou un diagramme utilisateur pour utiliser le générateur JSON Object.",
       "generationFailed": "Le code n'a pas pu être généré. Réessayez.",
@@ -647,12 +601,6 @@
       "comingSoon": "bientôt disponible",
       "noDiagramToValidate": "Aucun diagramme disponible pour la validation",
       "qualityCheckFailed": "Échec du contrôle qualité : {{error}}",
-      "namesRequired": "Les noms du projet et de l'application sont requis.",
-      "namesMustDiffer": "Les noms du projet et de l'application doivent être différents.",
-      "namesInvalid": "Les noms doivent commencer par une lettre/un trait de soulignement et ne contenir que des lettres, des chiffres et des traits de soulignement.",
-      "springFieldsRequired": "Les noms du projet, de l'application et du paquet sont obligatoires.",
-      "springAppNameInvalid": "Le nom de l'application doit être un nom de classe Java valide.",
-      "springPackageNameInvalid": "Le nom du paquet doit être un paquet Java valide, par ex. com.example.",
       "openUmlBeforeDeploy": "Ouvrez un diagramme UML avant de déployer.",
       "noValidPersonalizationMappings": "Aucune correspondance de personnalisation valide trouvée. Créez des correspondances et enregistrez d'abord des variantes personnalisées.",
       "openBpmnEditor": "Ouvrez un diagramme BPMN avant d'exporter en BPMN 2.0 XML.",
@@ -660,17 +608,12 @@
       "traceNotRecorded": "Le code a été généré, mais sa trace n'a pas été enregistrée : le backend n'a pas pu tracer cette génération."
     },
     "context": {
-      "djangoGeneration": "Génération Django",
       "djangoDeployment": "Déploiement Django",
-      "springGeneration": "Génération Spring",
-      "sqlGeneration": "Génération SQL",
-      "supabaseGeneration": "Génération Supabase",
-      "sqlAlchemyGeneration": "Génération SQLAlchemy",
-      "jsonSchemaGeneration": "Génération JSON Schema",
       "agentGeneration": "Génération d'agent",
       "qiskitGeneration": "Génération Qiskit",
       "forecasterGeneration": "Génération du prévisionniste",
-      "webAppGeneration": "Génération d'application web"
+      "webAppGeneration": "Génération d'application web",
+      "codeGeneration": "Génération du code"
     },
     "overlay": {
       "subtitle": "Veuillez patienter pendant la génération de votre code",
@@ -688,6 +631,103 @@
       "title": "Générer sans audio ?",
       "description": "L'audio des textes à lire à voix haute n'a pas pu être créé : {{reason}} Générer tout de même l'application web, sans l'audio ? Les textes restent du texte simple.",
       "confirm": "Générer sans audio"
+    },
+    "options": {
+      "title": "Options",
+      "description": "Vos choix sont conservés avec ce projet.",
+      "none": "Aucun",
+      "fields": {
+        "package_name": {
+          "label": "Paquet",
+          "description": "Paquet Java des classes, par exemple org.acme.library"
+        },
+        "backend": {
+          "label": "Classes pour une API web",
+          "description": "Écrit les classes des requêtes d'une API, nommées <Classe>Create, qui donnent les liens sous forme d'identifiants"
+        },
+        "nested_creations": {
+          "label": "Créer les objets liés en même temps",
+          "description": "Un objet d'un lien plusieurs à plusieurs peut être donné en entier, et pas seulement par son identifiant"
+        },
+        "project_name": {
+          "label": "Nom du projet",
+          "description": "Nom du projet Django et de son dossier"
+        },
+        "app_name": {
+          "label": "Nom de l'application",
+          "description": "Nom de l'application Django qui contient les modèles ; il doit différer du nom du projet"
+        },
+        "containerization": {
+          "label": "Docker et PostgreSQL",
+          "description": "Ajoute les fichiers qui exécutent le projet dans Docker avec une base de données PostgreSQL"
+        },
+        "spring": {
+          "app_name": {
+            "label": "Nom de l'application",
+            "description": "Nom de l'application et de sa classe principale"
+          },
+          "package_name": {
+            "label": "Paquet Java",
+            "description": "Paquet Java qui contient le code source généré, en minuscules"
+          }
+        },
+        "spring_boot_version": {
+          "label": "Version de Spring Boot",
+          "description": "Version de Spring Boot avec laquelle le projet est construit"
+        },
+        "java_version": {
+          "label": "Version de Java",
+          "description": "Version de Java pour laquelle le projet est compilé"
+        },
+        "http_methods": {
+          "label": "Méthodes HTTP",
+          "description": "Les opérations que l'API propose : lire, créer, modifier, supprimer"
+        },
+        "uniform_responses": {
+          "label": "Même forme de réponse pour chaque classe",
+          "description": "Créer, modifier et lister répondent, pour chaque classe, dans la même forme JSON que la lecture d'un enregistrement ; sinon la forme dépend des liens de la classe"
+        },
+        "tests": {
+          "label": "Tests de l'API",
+          "description": "Écrit aussi des tests qui créent, lisent, modifient et suppriment un enregistrement de chaque classe (pytest, dans tests/)"
+        },
+        "accounts": {
+          "label": "Avec connexion",
+          "description": "Chaque route demande un compte connecté (le premier compte créé est celui de l'administrateur, qui ajoute les autres) ; une application web affiche la connexion, le menu du compte et les comptes"
+        },
+        "dbms": {
+          "label": "Base de données",
+          "description": "Base de données pour laquelle les tables sont écrites et à laquelle le fichier se connecte"
+        },
+        "sql_dialect": {
+          "label": "Base de données",
+          "description": "Base de données pour laquelle les instructions CREATE TABLE sont écrites"
+        },
+        "user_root": {
+          "label": "Classe des personnes connectées",
+          "description": "Classe dont les enregistrements sont les personnes qui se connectent avec Supabase ; chacune ne voit que ses propres lignes (par défaut : User)"
+        },
+        "mode": {
+          "label": "Type de schéma",
+          "description": "Un schéma JSON du modèle, ou un dossier Smart Data Models pour chaque classe"
+        },
+        "list_search": {
+          "label": "Recherche et plages de nombres dans les listes",
+          "description": "Les listes de l'API acceptent aussi un texte cherché dans tous les attributs de texte (search=) et la plus petite et la plus grande valeur d'un nombre (price_from=, price_to=)"
+        },
+        "only_used_components": {
+          "label": "Laisser de côté les composants inutilisés",
+          "description": "Laisse de côté les fichiers des graphiques, tableaux, formulaires et boutons qu'aucun écran n'affiche : il y a moins de code à lire, et une nouvelle génération écrit ceux dont un nouvel écran a besoin"
+        },
+        "docker_image": {
+          "label": "Fichiers Docker",
+          "description": "Écrit aussi un Dockerfile qui construit une image de l'API"
+        },
+        "ocl_check_constraints": {
+          "label": "Règles vérifiées par la base de données",
+          "description": "Écrit les contraintes OCL simples du modèle comme contraintes CHECK des tables"
+        }
+      }
     }
   },
   "project": {
@@ -1475,14 +1515,23 @@
       "partly": "Fait en partie seulement :",
       "left": "Pas fait :"
     },
+    "undo": {
+      "done": "Annulé dans {{diagram}} :",
+      "part": "Annulé dans {{diagram}}, sauf {{names}}, que vous avez modifié depuis :",
+      "kept": "Rien n'a été annulé dans {{diagram}}, car vous avez modifié {{names}} depuis :",
+      "gone": "Cette modification n'est plus dans {{diagram}} ; il n'y a rien à annuler :",
+      "failed": "Je n'ai pas pu annuler ceci dans {{diagram}}. Veuillez réessayer :",
+      "nothing": "Il n'y a plus de modification de ma part à annuler. Pour vos propres modifications, utilisez Ctrl+Z ou le bouton d'annulation de la barre d'outils.",
+      "codeTitle": "Annuler la dernière modification de vos diagrammes ?",
+      "codeDescription": "Du code a été généré ensuite, et ce code reste tel quel. La dernière modification : {{change}}",
+      "codeConfirm": "Annuler la modification",
+      "codeKept": "Rien n'a été annulé. Vos diagrammes et le code généré restent tels quels.",
+      "codeStays": "Le code généré depuis reste tel quel.",
+      "generating": "La génération en cours ne tient pas compte de cette annulation : elle utilise le modèle tel qu'il était à son démarrage."
+    },
     "guiEdit": {
       "undo": "Annuler cette modification",
       "undoLast": "Annuler la dernière modification de l'assistant",
-      "undone": "Modification annulée. Elle n'est plus dans vos écrans.",
-      "undonePart": "Modification annulée, sauf sur {{pages}}, qui reste comme vous l'avez laissé.",
-      "undoGone": "Cette modification n'est plus dans vos écrans ; il n'y a rien à annuler.",
-      "undoKept": "Rien n'a été annulé : {{pages}} reste comme vous l'avez laissé.",
-      "undoFailed": "Je n'ai pas pu annuler cette modification. Veuillez réessayer.",
       "undoClashTitle": "Vous avez modifié ceci après l'assistant",
       "undoClashDescription": "Vous avez modifié {{pages}} après l'assistant. L'annulation supprime aussi ce que vous y avez changé depuis.",
       "undoClashReplace": "Annuler quand même",
@@ -1764,7 +1813,41 @@
         },
         "checksOff": "Non vérifié sur ce serveur : {{checks}}",
         "verifiedBlurb": "Exercé par un appel à l’application en cours d’exécution, avec la preuve.",
-        "footer": "Vérifié signifie qu’un appel à l’application en cours d’exécution l’a exercé. Trouvé dans le code signifie que sa source est citée, mais que rien ne l’a exécuté. Impossible à vérifier signifie qu’il n’y a de preuve ni dans un sens ni dans l’autre — ce n’est pas une réussite."
+        "footer": "Vérifié signifie qu’un appel à l’application en cours d’exécution l’a exercé. Trouvé dans le code signifie que sa source est citée, mais que rien ne l’a exécuté. Impossible à vérifier signifie qu’il n’y a de preuve ni dans un sens ni dans l’autre — ce n’est pas une réussite.",
+        "title": "Vérification",
+        "kind": {
+          "requirement": "Exigence",
+          "ocl_constraint": "Contrainte du modèle",
+          "api_workflow": "Scénario d'API",
+          "check": "Contrôle"
+        },
+        "why": "Pourquoi :",
+        "how": "Vérifié par :",
+        "capped": "{{shown}} sur {{total}} affichés. La liste complète est dans le rapport d'exécution du projet téléchargé.",
+        "noDetail": "L'exécution en a compté {{total}}, mais n'a envoyé aucun détail.",
+        "summaryVerified_one": "{{count}} vérifié",
+        "summaryVerified_other": "{{count}} vérifiés",
+        "summaryUnverified_one": "{{count}} non vérifié",
+        "summaryUnverified_other": "{{count}} non vérifiés",
+        "unenforced": {
+          "title_one": "Livré, mais {{count}} règle demandée n'est pas appliquée",
+          "title_other": "Livré, mais {{count}} règles demandées ne sont pas appliquées",
+          "text_one": "L'application a été générée et peut être téléchargée. Rien dans le code livré n'applique la règle suivante : tout comportement qui en dépend n'est pas protégé.",
+          "text_other": "L'application a été générée et peut être téléchargée. Rien dans le code livré n'applique les règles suivantes : tout comportement qui en dépend n'est pas protégé.",
+          "label": "Non appliqué",
+          "empty": "Rien de ce que nous avons vérifié ne manque dans le code livré."
+        },
+        "unchecked": {
+          "label": "Impossible à vérifier",
+          "blurb": "Inconnu, pas absent : aucune preuve dans un sens ni dans l'autre.",
+          "empty": "Tout ce qui était à vérifier a reçu un verdict."
+        },
+        "checked": {
+          "label": "Vérifié",
+          "blurbLegacy": "Vérifié dans le code livré, avec la preuve.",
+          "empty": "Rien n'a été confirmé comme fonctionnel dans cette exécution."
+        },
+        "footerLegacy": "« Vérifié » signifie que nous l'avons exécuté ou revérifié dans le code livré. « Impossible à vérifier » signifie qu'il n'y a de preuve dans aucun sens : ce n'est pas une réussite."
       }
     },
     "modelOverview": {
@@ -1879,6 +1962,114 @@
       },
       "productBuilt": "Ce qui a été construit : **{{product}}**.",
       "productReadme": "`{{readme}}`, dans le téléchargement, explique comment l’installer et l’utiliser.",
+      "stoppedNoFilesTitle": "Arrêté",
+      "stoppedNoFiles": "Vous avez arrêté cette exécution avant qu'elle ne remette des fichiers : il n'y a rien à télécharger, et une modification suivante ne part pas d'elle.",
+      "resultGone": "Le serveur ne conserve plus le résultat de cette génération : il ne peut pas être affiché.",
+      "failed": "La génération ne s'est pas terminée.",
+      "keyRefused": "Le fournisseur du modèle a refusé votre clé API ; elle a été supprimée de ce navigateur.",
+      "keyRefusedNextFree": "La prochaine exécution utilise le modèle gratuit, sauf si vous saisissez une autre clé.",
+      "keyRefusedNextAsk": "La prochaine exécution demande une autre clé.",
+      "tryAgain": "Réessayer",
+      "tryAgainHint": "Cette exécution s'est terminée sans résultat. Vous pouvez renvoyer la même demande.",
+      "reconnect": "Se reconnecter",
+      "reconnectHint": "La connexion à cette exécution a été perdue. Elle continue peut-être sur le serveur.",
+      "stoppedUnattended": "Plus personne n'était connecté à cette exécution, le serveur l'a donc arrêtée avant la fin. Les fichiers écrits sont conservés, et une modification suivante part de ces fichiers.",
+      "keepOpen": "Gardez cette page ouverte : l'exécution est arrêtée si personne n'y est connecté pendant {{time}}.",
+      "status": {
+        "running": "En cours",
+        "done": "Terminé",
+        "error": "Erreur"
+      },
+      "working": "En cours…",
+      "waiting": "En attente du premier événement…",
+      "longStep": "Les grandes étapes peuvent prendre quelques minutes ; le minuteur avance tant que l'exécution est active.",
+      "stop": "Arrêter",
+      "stopping": "Arrêt…",
+      "download": "Télécharger",
+      "downloadAgain": "Télécharger à nouveau",
+      "downloadFailed": "Échec du téléchargement",
+      "viewFiles": "Voir les fichiers",
+      "saveToGithub": "Enregistrer sur GitHub",
+      "showSteps": "Afficher les étapes",
+      "hideSteps": "Masquer les étapes",
+      "title": {
+        "unenforced": "Livré — règles non appliquées",
+        "incomplete": "Généré — incomplet",
+        "unverified": "Généré — non vérifié",
+        "unverifiedEdit": "Mis à jour — non vérifié",
+        "blockers": "Généré — des points bloquants restent",
+        "blockersEdit": "Mis à jour — des points bloquants restent",
+        "deterministic": "Généré de façon déterministe",
+        "ready": "Application prête"
+      },
+      "count": {
+        "unenforced_one": "{{count}} règle non appliquée",
+        "unenforced_other": "{{count}} règles non appliquées",
+        "blockers_one": "{{count}} point bloquant non résolu",
+        "blockers_other": "{{count}} points bloquants non résolus",
+        "unverified_one": "{{count}} n'a pas pu être vérifié",
+        "unverified_other": "{{count}} n'ont pas pu être vérifiés",
+        "unconfirmed_one": "{{count}} n'a pas pu être confirmé",
+        "unconfirmed_other": "{{count}} n'ont pas pu être confirmés",
+        "files_one": "{{count}} fichier",
+        "files_other": "{{count}} fichiers"
+      },
+      "origin": {
+        "badgeHint": "Provenance des fichiers de cette exécution, et non la couverture des exigences ni l'exactitude. Cliquez pour les détails.",
+        "badge": "{{percent}} % des fichiers inchangés depuis la base",
+        "badgeNoShare": "détail des fichiers et des tokens",
+        "title": "Comment cela a été construit",
+        "untouched": "de fichiers de base non modifiés dans cette exécution.",
+        "refined": "générés par BESSER, puis modifiés dans cette exécution.",
+        "added": "de fichiers supplémentaires hors de la base (y compris ceux créés par l'environnement d'exécution).",
+        "note": "Nombre de fichiers, et non couverture des exigences ni exactitude. Les modifications d'exécutions précédentes peuvent être comptées dans la base.",
+        "noTokenSavings": "La provenance des fichiers ne mesure pas les tokens économisés ; l'agent peut avoir lu des fichiers inchangés."
+      },
+      "tokens": {
+        "none": "0 token",
+        "noneHint": "Construit par le générateur déterministe de BESSER : sans LLM, sans token, résultat exact.",
+        "amount": "{{amount}} tokens",
+        "amountHint": "Nouvelle entrée + sortie : les tokens réellement payés par cette exécution. Le contexte renvoyé est compté à part dans le détail.",
+        "active": "tokens actifs",
+        "split": "({{input}} en nouvelle entrée · {{output}} en sortie)",
+        "cached": "{{amount}} de contexte en cache (relu, pas un nouveau travail — {{percent}} % servis par le cache)"
+      },
+      "cost": {
+        "free": "Aucun coût : cette exécution a utilisé l'offre gratuite.",
+        "estimate": "de coût estimé",
+        "hint": "Estimé à partir du nombre de tokens aux prix catalogue. Approximatif : ce n'est pas une facture."
+      },
+      "row": {
+        "actions_one": "{{count}} action",
+        "actions_other": "{{count}} actions",
+        "details": "détails",
+        "show": "Afficher les détails",
+        "hide": "Masquer les détails",
+        "turn": "tour {{turn}}"
+      },
+      "phase": {
+        "select": "Choix du générateur",
+        "generate": "Exécution du générateur déterministe",
+        "gap": "Analyse des manques",
+        "customize": "Personnalisation du résultat",
+        "validate": "Vérification",
+        "working": "En cours"
+      },
+      "phaseTag": {
+        "select": "choix",
+        "generate": "génération",
+        "gap": "manques",
+        "customize": "adaptation",
+        "validate": "vérification",
+        "working": "en cours",
+        "model": "modèle"
+      },
+      "modelSwitch": {
+        "title": "Passage à {{model}}",
+        "quota_exhausted": "La limite d'utilisation du modèle gratuit a été atteinte ; l'exécution a continué avec le modèle de secours.",
+        "primary_unavailable": "Le modèle principal était indisponible.",
+        "other": "Le modèle a changé pendant l'exécution."
+      },
       "productReady": "Prêt : {{product}}"
     },
     "runFinished": {
@@ -1907,7 +2098,9 @@
       "title": "Générer à nouveau l'application ?",
       "fromRequest": "Elle est reconstruite à partir du modèle et de la demande d'origine. L'exécution utilise : {{key}}.",
       "askAssistant": "L'assistant est invité à la générer à nouveau. L'exécution utilise : {{key}}.",
-      "unknownKey": "la clé ou l'offre gratuite configurée pour les générations"
+      "unknownKey": "la clé ou l'offre gratuite configurée pour les générations",
+      "retryTitle": "Renvoyer la demande ?",
+      "retry": "La demande de l'exécution qui n'a pas abouti est renvoyée. L'exécution utilise : {{key}}."
     },
     "runTrace": {
       "toolStatus": {
@@ -1958,6 +2151,101 @@
       "linkNotFound": "Il n'y a pas de connexion « {{wanted}} » entre « {{source}} » et « {{target}} », seulement : {{names}}.",
       "linkGone": "Cette connexion n'est plus dans le diagramme.",
       "sameNameLinks": "Plusieurs connexions correspondent et se ressemblent : {{name}}. Modifiez celle que vous voulez sur le canevas."
+    },
+    "leaveRun": {
+      "title": "Arrêter la génération en cours ?",
+      "stay": "La laisser continuer",
+      "switching": {
+        "description": "Ouvrir un autre projet arrête la génération en cours dans « {{project}} ». Ce qu'elle a déjà écrit est conservé : rouvrez « {{project}} » pour le récupérer.",
+        "confirm": "Arrêter et ouvrir"
+      },
+      "deleting": {
+        "description": "Supprimer « {{project}} » arrête la génération en cours dans ce projet, et ce qu'elle a écrit est perdu.",
+        "confirm": "Arrêter et supprimer"
+      }
+    },
+    "runKeyDialog": {
+      "title": "Agent Spec-Driven — Exécution",
+      "description": "Cette exécution a besoin d'un modèle : l'offre gratuite incluse, si elle est proposée, ou votre propre clé API. Votre clé reste uniquement dans cet onglet et n'est jamais enregistrée sur nos serveurs.",
+      "save": "Enregistrer et exécuter"
+    },
+    "runChat": {
+      "generatedFiles_one": "**{{count}}** fichier généré",
+      "generatedFiles_other": "**{{count}}** fichiers générés",
+      "generatedApp": "Code de votre application généré",
+      "generatedCode": "Votre code a été généré",
+      "withGenerator": " avec le générateur `{{generator}}` de BESSER",
+      "updatedApp": "Votre application a été mise à jour",
+      "updatedProject": "Votre projet a été mis à jour",
+      "unchangedApp": "Aucun fichier de votre application n'a été modifié",
+      "unchangedProject": "Aucun fichier de votre projet n'a été modifié",
+      "updatedFilesApp_one": "**{{count}}** fichier de votre application mis à jour",
+      "updatedFilesApp_other": "**{{count}}** fichiers de votre application mis à jour",
+      "updatedFilesProject_one": "**{{count}}** fichier de votre projet mis à jour",
+      "updatedFilesProject_other": "**{{count}}** fichiers de votre projet mis à jour",
+      "topLevel": "À la racine : {{entries}}.",
+      "untouched": "**{{percent}} %** des fichiers sont restés identiques à la base dans cette exécution. Cela mesure la provenance des fichiers, et non l'exactitude ni la couverture des exigences.",
+      "result": {
+        "generatedApp": "application générée",
+        "updatedApp": "application mise à jour",
+        "generatedCode": "code généré",
+        "updatedCode": "code mis à jour"
+      },
+      "nextRun": {
+        "create": "génération",
+        "modify": "exécution"
+      },
+      "withBlockers_one": "⚠️ {{what}}, mais l'exécution **s'est terminée avec {{count}} problème de réalisation ou de vérification non résolu**. Il **n'est pas vérifié que le résultat est complet**.{{details}} Lancez une nouvelle exécution pour le traiter, ou utilisez le bouton **Télécharger** de la carte pour enregistrer le code tel quel.",
+      "withBlockers_other": "⚠️ {{what}}, mais l'exécution **s'est terminée avec {{count}} problèmes de réalisation ou de vérification non résolus**. Il **n'est pas vérifié que le résultat est complet**.{{details}} Lancez une nouvelle exécution pour les traiter, ou utilisez le bouton **Télécharger** de la carte pour enregistrer le code tel quel.",
+      "stoppedEarly": "⚠️ {{what}}, mais l'exécution **s'est arrêtée avant la fin : le résultat est peut-être incomplet**.{{details}} Lancez une nouvelle exécution pour terminer les changements restants, ou utilisez le bouton **Télécharger** de la carte pour l'enregistrer.",
+      "withFinding": "⚠️ {{what}}, mais {{finding}}{{details}} Utilisez le bouton **Télécharger** de la carte pour enregistrer le code tel quel.",
+      "success": "✅ {{what}}.{{details}} Utilisez le bouton **Télécharger** de la carte pour l'enregistrer.",
+      "unenforced_one": "**{{count}} règle demandée n'est pas appliquée dans le code livré** : la carte l'indique avec la raison.",
+      "unenforced_other": "**{{count}} règles demandées ne sont pas appliquées dans le code livré** : la carte les indique avec la raison.",
+      "notVerified": "le résultat **n'est pas vérifié**.",
+      "alsoNotVerified": "De plus, le résultat **n'est pas vérifié**.",
+      "unresolved_one": "**{{count}} problème de réalisation ou de vérification non résolu** reste.",
+      "unresolved_other": "**{{count}} problèmes de réalisation ou de vérification non résolus** restent.",
+      "notConfirmed_one": "{{count}} contrôle n'a pas pu être confirmé.",
+      "notConfirmed_other": "{{count}} contrôles n'ont pas pu être confirmés.",
+      "notChecked_one": "{{count}} contrôle n'a pas pu être vérifié.",
+      "notChecked_other": "{{count}} contrôles n'ont pas pu être vérifiés.",
+      "toast": {
+        "unenforced_one": "Livré — {{count}} règle non appliquée",
+        "unenforced_other": "Livré — {{count}} règles non appliquées",
+        "create": {
+          "unverified": "Génération non vérifiée — résultat disponible",
+          "incomplete": "Génération incomplète — résultat disponible",
+          "blockers_one": "Génération terminée avec {{count}} point bloquant non résolu — résultat disponible",
+          "blockers_other": "Génération terminée avec {{count}} points bloquants non résolus — résultat disponible"
+        },
+        "modify": {
+          "unverified": "Mise à jour non vérifiée — résultat disponible",
+          "incomplete": "Mise à jour incomplète — résultat disponible",
+          "blockers_one": "Mise à jour terminée avec {{count}} point bloquant non résolu — résultat disponible",
+          "blockers_other": "Mise à jour terminée avec {{count}} points bloquants non résolus — résultat disponible"
+        },
+        "success": "Agent Spec-Driven terminé : prêt à télécharger"
+      },
+      "noResult": "L'exécution s'est terminée de façon inattendue sans donner de résultat. Si cela se répète, le fournisseur du modèle est peut-être temporairement indisponible.",
+      "unattended": {
+        "create": "Génération arrêtée après la déconnexion : plus personne n'y était connecté.",
+        "modify": "Mise à jour arrêtée après la déconnexion : plus personne n'y était connecté."
+      },
+      "stopped": "⏹ Vous avez arrêté l'exécution de l'agent Spec-Driven.",
+      "alreadyRunning": "L'agent Spec-Driven est déjà en cours d'exécution : attendez la fin ou cliquez sur Arrêter.",
+      "runningElsewhere": "L'agent Spec-Driven travaille déjà sur ce projet dans un autre onglet : attendez qu'il y termine.",
+      "needsProject": "L'agent Spec-Driven a besoin d'un projet ouvert.",
+      "unknownProvider": "Agent Spec-Driven : fournisseur inconnu {{provider}}. Enregistrez une clé valide.",
+      "startFailed": "L'agent Spec-Driven n'a pas pu démarrer : {{message}}",
+      "streamClosed": {
+        "create": "La connexion à la génération s'est fermée avant le résultat final.",
+        "modify": "La connexion à la mise à jour s'est fermée avant le résultat final."
+      },
+      "streamQuiet": "Le flux de progression est devenu muet (aucun événement depuis {{seconds}} s) et a été fermé.",
+      "streamError": "La connexion à l'exécution a échoué : {{message}}",
+      "resumeFailed": "Impossible de reprendre la génération : {{message}}",
+      "reconnectFailed": "Impossible de se reconnecter à la génération : {{message}}"
     }
   },
   "deploy": {
@@ -3369,6 +3657,9 @@
         "field": "Page {{page}} : {{widget}} utilise le champ « {{name}} », qui n'existe plus.",
         "someField": "Page {{page}} : {{widget}} utilise un champ qui n'existe plus.",
         "method": "Page {{page}} : le bouton {{widget}} lance une méthode supprimée.",
+        "value": "Page {{page}} : {{widget}} utilise la valeur « {{name}} », qui n'existe plus.",
+        "fieldOn": "Le champ « {{name}} » n'existe plus. Il est utilisé sur : {{pages}}.",
+        "valueOn": "La valeur « {{name}} » n'existe plus. Elle est utilisée sur : {{pages}}.",
         "relation": "Page {{page}} : {{widget}} liste les enregistrements d'une relation qui n'existe plus.",
         "page": "Page {{page}} : {{widget}} ouvre une page supprimée.",
         "agent": "Page {{page}} : {{widget}} parle à l'agent « {{name}} », qui n'existe plus.",
@@ -3378,15 +3669,34 @@
         "title": "Réglages qui ne fonctionnent plus",
         "intro": "Une classe, un champ, une relation, une page ou un agent qu'ils désignent a été supprimé ou renommé. Dans l'application générée, ces parties restent vides ou ne font rien.",
         "chooseClass": "Choisir une autre classe",
+        "chooseField": "Choisir un autre champ",
+        "chooseMethod": "Choisir une autre méthode",
+        "chooseValue": "Choisir une autre valeur",
         "chooseRelation": "Choisir une autre relation",
         "choosePage": "Choisir une autre page",
         "chooseAgent": "Choisir un autre agent",
         "openNoPage": "N'ouvrir aucune page",
         "show": "Afficher",
         "remove": "Le retirer",
+        "removeAll": "Le retirer partout",
+        "parts_one": "1 composant disparaît",
+        "parts_other": "{{count}} composants disparaissent",
         "removePage": "Supprimer la page {{page}}",
         "andMore_one": "et 1 autre",
         "andMore_other": "et {{count}} autres"
+      },
+      "news": {
+        "notice_one": "Votre diagramme de classes contient 1 élément que vos pages ne montrent pas",
+        "notice_other": "Votre diagramme de classes contient {{count}} éléments que vos pages ne montrent pas",
+        "title": "Nouveau dans votre diagramme de classes",
+        "intro": "Vos pages restent telles quelles jusqu'à ce que vous choisissiez.",
+        "class": "La classe {{name}} n'a pas encore de page.",
+        "attribute": "{{owner}} a un nouvel attribut : « {{name}} ».",
+        "relation": "{{owner}} a une nouvelle relation : « {{name}} ».",
+        "value": "{{owner}} a une nouvelle valeur : « {{name}} ».",
+        "addPages": "Ajouter ses pages",
+        "show": "Afficher sur : {{pages}}",
+        "notNow": "Pas maintenant"
       },
       "noActiveProject": "Aucun projet actif trouvé.",
       "noClassDiagramFound": "Aucun diagramme de classes trouvé. Veuillez d'abord créer un diagramme de classes.",
@@ -3491,6 +3801,7 @@
         "allGood": "Chaque page est accessible depuis la page d’accueil et chaque lien a une cible.",
         "unreached": "« {{page}} » n’est pas accessible depuis la page d’accueil",
         "broken": "« {{label}} » sur {{page}} pointe vers {{target}}, qui n’est pas une page",
+        "noTarget": "« {{label}} » sur {{page}} ne mène encore nulle part : choisissez sa destination",
         "hint": "Cliquez sur une page pour l’ouvrir",
         "summary": "Pages : {{pages}} · Liens dans les pages : {{links}}",
         "canvasLabel": "Carte de navigation. Pages : {{pages}}. Liens dans les pages : {{links}}."
@@ -3533,6 +3844,14 @@
         "comparison": "Comparaison",
         "value": "Valeur",
         "chooseValue": "Choisir une valeur",
+        "days": "Nombre de jours",
+        "comparedWith": "Comparé à",
+        "day": {
+          "date": "une date",
+          "today": "aujourd’hui",
+          "before": "jours avant aujourd’hui",
+          "after": "jours après aujourd’hui"
+        },
         "needsClass": "Choisissez d’abord une source de données.",
         "textHint": "Ce filtre a été écrit sous forme de texte et ne peut pas être affiché en conditions. Effacez-le pour recommencer.",
         "operators": {
@@ -3569,7 +3888,8 @@
         "notConnected": "Non relié à des données",
         "fieldOf": "{{aggregation}} de {{field}}",
         "by": "par {{label}}",
-        "where": "où {{filter}}"
+        "where": "où {{filter}}",
+        "related": "seulement ceux de l’enregistrement ouvert ({{relation}})"
       },
       "forms": {
         "noField": "Non enregistré",
@@ -4453,6 +4773,17 @@
     }
   },
   "import": {
+    "text": {
+      "title": "Importer un diagramme de classes",
+      "description": "À partir des instructions CREATE TABLE d’une base de données, ou d’un diagramme de classes dessiné avec PlantUML ou draw.io. Il devient un nouveau diagramme de ce projet.",
+      "drop": "Déposez un fichier ici ou choisissez-en un",
+      "paste": "Ou collez le texte",
+      "removeFile": "Retirer le fichier",
+      "pastedTitle": "Diagramme importé",
+      "imported": "« {{title}} » a été importé.",
+      "leftOut": "Le diagramme ne contient pas tout le fichier. Voici ce qui a été omis ou modifié :",
+      "unknownFile": "« {{name}} » n’est pas un fichier SQL, PlantUML ou draw.io."
+    },
     "success": {
       "diagram": "Diagramme {{diagramType}} importé avec succès et ajouté au projet « {{projectName}} ». Ce diagramme a été converti du format {{fileType}} vers le nouveau format de projet.",
       "kg": "Diagramme {{diagramType}} importé avec succès depuis Knowledge Graph et ajouté au projet « {{projectName}} ».",
@@ -5016,7 +5347,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "Le serveur ne peut pas utiliser ce modèle tel quel. Ouvrez « Détails » pour voir ce qu’il faut modifier, puis réessayez.",
+      "rejected": "Le serveur ne peut pas utiliser ce modèle ou ses options tels quels. Ouvrez « Détails » pour voir ce qu’il faut modifier, puis réessayez.",
       "tooLarge": "La requête est trop volumineuse pour le serveur. Utilisez un modèle ou un fichier plus petit, puis réessayez.",
       "tooMany": "Il y a trop de requêtes en ce moment. Attendez une minute, puis réessayez.",
       "refused": "Le serveur a refusé cette requête. Ouvrez « Détails » pour voir pourquoi.",

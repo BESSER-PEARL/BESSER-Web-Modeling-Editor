@@ -11,22 +11,10 @@ import { prepareAgentModelForBackend } from '../../../shared/utils/projectExport
 import { elapsedMs, errorProperties, track } from '../../../shared/services/analytics/events';
 import React from 'react';
 
-// Add type definitions
-export interface DjangoConfig {
-  project_name: string;
-  app_name: string;
-  containerization: boolean;
-}
-
-export type GeneratorConfig = {
-  django: DjangoConfig;
-  [key: string]: any;
-};
-
 export const useDeployLocally = () => {
   const { t } = useTranslation();
   const deployLocally = useCallback(
-    async (editor: BesserEditor, generatorType: string, diagramTitle: string, config?: GeneratorConfig[keyof GeneratorConfig]): Promise<void> => {
+    async (editor: BesserEditor, generatorType: string, diagramTitle: string, config?: Record<string, unknown>): Promise<void> => {
       
       // Validate diagram before generation
       const validationResult = await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true });

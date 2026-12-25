@@ -65,6 +65,8 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
   const { t } = useTranslation();
   const [stage, setStage] = useState<Stage>({ kind: 'intro' });
   const repo = `${link.owner}/${link.repo}`;
+  /** The app's accounts are lost on Render either way: the classic deploy refuses them too. */
+  const losesAccounts = stage.kind === 'refused' && stage.code === 'accounts';
   const otherStack = stage.kind === 'refused' && NO_FASTAPI_CODES.includes(stage.code ?? '');
 
   useEffect(() => {
@@ -180,22 +182,24 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               {stage.reason}
             </p>
-            <p className="text-xs text-muted-foreground">
-              {otherStack
-                ? t('github.goLive.classicOtherApp', {
-                    defaultValue:
-                      'The classic deploy does not use the code in {{repo}}: it builds a web app from your diagrams into a separate repository.',
-                    repo,
-                  })
-                : stage.code === 'no_app'
-                  ? t('github.goLive.classicFromDiagrams', {
-                      defaultValue: 'The classic deploy builds a web app from your diagrams into a separate repository.',
+            {!losesAccounts && (
+              <p className="text-xs text-muted-foreground">
+                {otherStack
+                  ? t('github.goLive.classicOtherApp', {
+                      defaultValue:
+                        'The classic deploy does not use the code in {{repo}}: it builds a web app from your diagrams into a separate repository.',
+                      repo,
                     })
-                  : t('github.goLive.classicHint', {
-                    defaultValue:
-                      'The classic deploy still works: it rebuilds the app from your diagrams into a separate repository, without the changes the agent made.',
-                  })}
-            </p>
+                  : stage.code === 'no_app'
+                    ? t('github.goLive.classicFromDiagrams', {
+                        defaultValue: 'The classic deploy builds a web app from your diagrams into a separate repository.',
+                      })
+                    : t('github.goLive.classicHint', {
+                      defaultValue:
+                        'The classic deploy still works: it rebuilds the app from your diagrams into a separate repository, without the changes the agent made.',
+                    })}
+              </p>
+            )}
           </div>
         ) : (
           <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -216,6 +220,8 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
                 </a>
               </Button>
             </>
+          ) : losesAccounts ? (
+            <Button onClick={() => onOpenChange(false)}>{t('common.close')}</Button>
           ) : otherStack ? (
             <>
               <Button variant="outline" onClick={onUseClassicDeploy}>

@@ -154,17 +154,13 @@ describe('conversion', () => {
     ]);
   });
 
-  it('sends the image, the key and, only when given, the model to merge into', async () => {
+  it('sends the image and the key', async () => {
     const image = new File(['i'], 'd.png');
     await getJsonModelFromImage(image, 'sk-test');
     expect(lastCall()[0]).toBe(`${BACKEND_URL}/get-json-model-from-image`);
-    expect(formEntries(lastCall()[1]).map(([name]) => name)).toEqual(['image_file', 'api_key']);
-
-    await getJsonModelFromImage(image, 'sk-test', { title: 'Shop', model: { elements: { a: 1 } } });
     const entries = formEntries(lastCall()[1]);
-    expect(entries.map(([name]) => name)).toEqual(['image_file', 'api_key', 'existing_model']);
+    expect(entries.map(([name]) => name)).toEqual(['image_file', 'api_key']);
     expect(entries[1][1]).toBe('sk-test');
-    expect(entries[2][1]).toBe('{"title":"Shop","model":{"elements":{"a":1}}}');
   });
 
   it('reads the SDMX providers and posts an SDMX import as JSON', async () => {

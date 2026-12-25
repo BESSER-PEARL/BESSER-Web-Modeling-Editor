@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useGenerateCode } from '../useGenerateCode';
+import { generationCount } from '../../../../shared/services/generatedCode';
 import { promptForGitHubStarOnce } from '../../../../shared/services/githubStarPrompt';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { createDefaultProject } from '../../../../shared/types/project';
@@ -80,6 +81,17 @@ describe('useGenerateCode GitHub star prompt', () => {
 
     expect((await generate({ autoDownload: false })).ok).toBe(true);
     expect(promptForGitHubStarOnce).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts what was generated, so that an undo in the chat can say that the code stays', async () => {
+    const count = generationCount();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: vi.fn().mockResolvedValue({ detail: 'boom' }) }));
+    await generate();
+    expect(generationCount()).toBe(count);
+
+    vi.stubGlobal('fetch', okResponse());
+    await generate();
+    expect(generationCount()).toBe(count + 1);
   });
 
   it('does not ask when the backend rejects the generation', async () => {

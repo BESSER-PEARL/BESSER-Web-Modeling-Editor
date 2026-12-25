@@ -146,7 +146,27 @@ assistant's last change**, and it takes back one change after the other, up to t
 last ten. If you changed a page after the assistant did, it asks first: undoing
 also removes your later changes on that page. What you did on other pages stays.
 Reloading the editor ends this list.
-Typing *"undo"* changes nothing; the assistant answers where the button is.
+
+.. _assistant-undo:
+
+Undoing a change
+~~~~~~~~~~~~~~~~
+
+Write *"undo that"*, in your own words and language, and the assistant takes back
+what it changed for your last request: in every diagram that request touched, also
+when another one is open. The reply names the diagram and repeats what is undone.
+Say it again to take back the request before. The assistant remembers about ten
+changes, and always the whole last request; reloading the editor ends this list.
+
+What you did since stays. If you changed the very same element, or attached
+something to an element the assistant added, the assistant asks before it undoes
+your change too; an element that was there before goes back to its old place and is
+never removed. It also asks when code was generated after the
+change, because the undo leaves generated code as it is; a generation that is
+running goes on with the model it started with.
+
+*"Undo the due date"* names one part of a change: the assistant removes that part and
+keeps the rest.
 
 Supported diagram types
 -----------------------
@@ -202,11 +222,8 @@ honoured **only** when they arrive as the whole structured reply, never when
 found inside ordinary prose. A JSON blob smuggled into a message (for example
 through an uploaded file) therefore cannot mutate your project or start a run.
 
-**Undo.** :kbd:`Ctrl+Z` does not undo a change the assistant makes. Applying
-it reloads the diagram as a fresh starting point, which also clears the
-editor's undo history, so edits made before it can no longer be undone either.
-Edits you make afterwards undo as usual. To revert an assistant change, use the
-undo button under its reply for screens, or ask the assistant to reverse it.
+**Undo.** Write *"undo that"* to take back the assistant's last change: see
+:ref:`assistant-undo`. Your own changes undo with :kbd:`Ctrl+Z`.
 
 **Report an issue.** The chat header has a *Report an issue* button that opens a
 pre-filled GitHub issue containing the recent conversation context.

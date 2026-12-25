@@ -37,7 +37,9 @@ import { ModifierFactory } from '../../services/modifiers/factory';
 import '../../services/modifiers/base';
 import '../../services/converters';
 import { conversationStore } from '../assistantConversationStore';
-import { clearUndoStack, getUndoStackSize } from '../../services/undoStack';
+import { noteGeneration } from '../../../../shared/services/generatedCode';
+import { clearUndoStack, lastEdit } from '../../services/undoStack';
+import { setGlobalConfirmHandler } from '../../../../shared/services/confirm/globalConfirm';
 
 /* ---- fakes: canvas engine and WebSocket client ---- */
 
@@ -120,7 +122,10 @@ vi.mock('@besser/wme', async (importOriginal) => {
   return { ...actual, BesserEditor: FakeEditor };
 });
 
-const client = vi.hoisted(() => ({ onInjection: undefined as ((command: unknown) => void) | undefined }));
+const client = vi.hoisted(() => ({
+  onInjection: undefined as ((command: unknown) => void) | undefined,
+  onAction: new Set<(payload: unknown) => void>(),
+}));
 
 vi.mock('../../services', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services')>();
@@ -131,7 +136,10 @@ vi.mock('../../services', async (importOriginal) => {
       client.onInjection = handler;
       return noopUnsub;
     }
-    onAction() { return noopUnsub; }
+    onAction(handler: (payload: unknown) => void) {
+      client.onAction.add(handler);
+      return () => client.onAction.delete(handler);
+    }
     onConnection() { return noopUnsub; }
     onTyping() { return noopUnsub; }
     clearHandlers() {}
@@ -444,9 +452,8 @@ describe('assistant class-diagram edit when the user leaves the target diagram d
     await act(async () => {
       client.onInjection!(addGenre(project.diagrams.ClassDiagram[0].id));
     });
-    // Switched, modification computed (its undo snapshot is pushed), now waiting.
-    await waitFor(() => expect(getUndoStackSize()).toBe(1));
-    expect(store.getState().workspace.activeDiagramType).toBe('ClassDiagram');
+    // Switched, modification computed, now waiting.
+    await waitFor(() => expect(store.getState().workspace.activeDiagramType).toBe('ClassDiagram'));
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
     });
@@ -482,7 +489,7 @@ describe('assistant class-diagram edit when the user leaves the target diagram d
     expect(classNames(storedClassModel(1))).toEqual(['Loan']);
     expect(errorShown()).toMatch(/nothing was changed/);
     // Undo must not write the first tab's model into the tab now open.
-    expect(getUndoStackSize()).toBe(0);
+    expect(lastEdit(project.id)).toBeUndefined();
   }, 10000);
 
   it('does not write the edit into the diagram of another type the user opens', async () => {
@@ -499,6 +506,174 @@ describe('assistant class-diagram edit when the user leaves the target diagram d
     expect(JSON.stringify(storedGuiModel())).toBe(guiBefore);
     expect(classNames(storedClassModel(0))).toEqual(['Book']);
     expect(errorShown()).toMatch(/nothing was changed/);
-    expect(getUndoStackSize()).toBe(0);
+    expect(lastEdit(project.id)).toBeUndefined();
   }, 10000);
+});
+
+describe('"undo that" in the chat', () => {
+  const question = vi.fn(async (_: { description: string }) => true);
+
+  beforeEach(() => {
+    clearUndoStack();
+    question.mockClear();
+    setGlobalConfirmHandler(question as never);
+  });
+  afterEach(() => setGlobalConfirmHandler(null));
+
+  const replies = () => conversationStore.getMessages().filter((m) => m.role === 'assistant' && !m.isProgress).map((m) => m.content);
+
+  /** One change by the assistant: a new class, in turn `turnId`. */
+  async function addClass(diagramId: string, name: string, turnId?: string) {
+    const said = `Added the **${name}** class.`;
+    await waitFor(() => expect(client.onInjection).toBeDefined());
+    await act(async () => {
+      client.onInjection!({
+        action: 'modify_model', diagramType: 'ClassDiagram', diagramId, turnId, message: `${said}\n\nAnything else?`,
+        modifications: [{ action: 'add_class', target: { className: name }, changes: { className: name } }],
+      });
+    });
+    await waitFor(() => expect(replies().some((text) => text.startsWith(said))).toBe(true), { timeout: 4000 });
+  }
+
+  async function undo() {
+    const count = replies().length;
+    await act(async () => client.onAction.forEach((handler) => handler({ action: 'undo_last_change', turnId: 'undo' })));
+    await waitFor(() => expect(replies().length).toBe(count + 1), { timeout: 5000 });
+    return replies().at(-1);
+  }
+
+  async function open(project: BesserProject) {
+    const workspace = renderWorkspace(project);
+    await waitFor(() => expect(workspace.visible()?.model).toBeDefined());
+    return workspace;
+  }
+
+  /** The user changes the diagram on the canvas. */
+  async function byHand(workspace: ReturnType<typeof renderWorkspace>, change: (model: any) => void) {
+    const editor = workspace.visible()!;
+    change(editor.model);
+    await nextCanvasEventSaved(editor);
+  }
+
+  it('takes back one change after the other, names each, and says when there is none left', async () => {
+    const project = libraryProject();
+    const { id, title } = project.diagrams.ClassDiagram[0];
+    const { storedClassModel, visible } = await open(project);
+    await addClass(id, 'Genre', 't1');
+    await addClass(id, 'Shelf', 't2');
+
+    expect(await undo()).toBe(`Undone in **${title}**:\n\n> Added the **Shelf** class.`);
+    expect(classNames(storedClassModel())).toEqual(['Book', 'Genre']);
+    expect(classNames(visible()!.model)).toEqual(['Book', 'Genre']);
+    expect(await undo()).toContain('**Genre**');
+    expect(classNames(storedClassModel())).toEqual(['Book']);
+    expect(await undo()).toMatch(/no change of mine left/);
+    expect(classNames(storedClassModel())).toEqual(['Book']);
+    expect(question).not.toHaveBeenCalled();
+  });
+
+  it('opens the tab of the change, and undoes all diagrams of one message', async () => {
+    const project = libraryProject();
+    project.diagrams.ClassDiagram.push({ ...createEmptyDiagram('Loans', UMLDiagramType.ClassDiagram), id: 'loans-tab' });
+    const { store, storedClassModel } = await open(project);
+    await addClass(project.diagrams.ClassDiagram[0].id, 'Genre', 't1');
+    await addClass('loans-tab', 'Loan', 't1');
+    await act(async () => {
+      await store.dispatch(switchDiagramTypeThunk({ diagramType: 'GUINoCodeDiagram' })).unwrap();
+    });
+
+    const reply = await undo();
+    expect(reply).toContain('Undone in **Loans**:\n\n> Added the **Loan** class.');
+    expect(reply).toContain('> Added the **Genre** class.');
+    expect(classNames(storedClassModel(0))).toEqual(['Book']);
+    expect(classNames(storedClassModel(1))).toEqual([]);
+    expect(store.getState().workspace.activeDiagramType).toBe('ClassDiagram');
+  }, 10000);
+
+  it('keeps what the user did since, and asks before undoing what both changed', async () => {
+    const project = libraryProject();
+    const workspace = await open(project);
+    await addClass(project.diagrams.ClassDiagram[0].id, 'Genre', 't1');
+    const attribute = { id: 'a1', name: 'title', attributeType: 'str', visibility: 'public' };
+    await byHand(workspace, (model) => {
+      model.nodes.find((n: any) => n.data.name === 'Book').data.attributes = [attribute];
+      model.nodes.find((n: any) => n.data.name === 'Genre').position = { x: 900, y: 40 };
+    });
+    await addClass(project.diagrams.ClassDiagram[0].id, 'Shelf', 't2');
+    await byHand(workspace, (model) => {
+      model.nodes.find((n: any) => n.data.name === 'Shelf').data.attributes = [{ ...attribute, id: 'a2', name: 'room' }];
+    });
+
+    question.mockResolvedValueOnce(false);
+    expect(await undo()).toMatch(/^Nothing was undone .* because you changed Shelf since/);
+    expect(question.mock.calls[0][0].description).toContain('Shelf');
+    expect(classNames(workspace.storedClassModel())).toEqual(['Book', 'Genre', 'Shelf']);
+
+    expect(await undo()).toMatch(/^Undone in/);
+    expect(classNames(workspace.storedClassModel())).toEqual(['Book', 'Genre']);
+    expect(question).toHaveBeenCalledTimes(2);
+    // Moving the new class is no reason to ask, and the attribute added by hand stays.
+    await undo();
+    expect(question).toHaveBeenCalledTimes(2);
+    expect(classNames(workspace.storedClassModel())).toEqual(['Book']);
+    expect((workspace.storedClassModel() as any).nodes[0].data.attributes).toEqual([attribute]);
+  }, 10000);
+
+  it('says so when the user has taken the change back already', async () => {
+    const project = libraryProject();
+    const workspace = await open(project);
+    await addClass(project.diagrams.ClassDiagram[0].id, 'Genre', 't1');
+    await byHand(workspace, (model) => { model.nodes = model.nodes.filter((n: any) => n.data.name !== 'Genre'); });
+    expect(await undo()).toMatch(/^This change is no longer in/);
+    expect(await undo()).toMatch(/no change of mine left/);
+  });
+
+  it('asks which change is meant once code was generated after it', async () => {
+    const project = libraryProject();
+    const { storedClassModel } = await open(project);
+    await addClass(project.diagrams.ClassDiagram[0].id, 'Genre', 't1');
+    noteGeneration();
+    question.mockResolvedValueOnce(false);
+    expect(await undo()).toMatch(/^Nothing was undone/);
+    expect(question.mock.calls[0][0].description).toContain('Added the Genre class.');
+    expect(classNames(storedClassModel())).toEqual(['Book', 'Genre']);
+    expect(await undo()).toMatch(/^Undone in[^]*The code generated since then stays as it is\.$/);
+    expect(classNames(storedClassModel())).toEqual(['Book']);
+  });
+
+  it('undoes a message with many changes as a whole', async () => {
+    const project = libraryProject();
+    const { storedClassModel } = await open(project);
+    const names = Array.from({ length: 12 }, (_, index) => `Genre${index}`);
+    await addClass(project.diagrams.ClassDiagram[0].id, 'Shelf', 't1');
+    for (const name of names) await addClass(project.diagrams.ClassDiagram[0].id, name, 't2');
+    await undo();
+    expect(classNames(storedClassModel())).toEqual(['Book', 'Shelf']);
+  }, 20000);
+
+  it.each([false, true])('removes the tab a change made, unless the user added to it (%s)', async (isAddedTo) => {
+    const project = libraryProject();
+    const workspace = await open(project);
+    const { store } = workspace;
+    await act(async () => {
+      client.onInjection!({
+        action: 'inject_complete_system', diagramType: 'ClassDiagram', createNewTab: true, message: 'Built **Shop**.',
+        systemSpec: { systemName: 'Shop', classes: [{ className: 'Product', attributes: [], methods: [] }], relationships: [] },
+      });
+    });
+    await waitFor(() => expect(replies()).toContain('Built **Shop**.'), { timeout: 4000 });
+    expect(store.getState().workspace.project!.diagrams.ClassDiagram).toHaveLength(2);
+    if (isAddedTo) {
+      await waitFor(() => expect(classNames(workspace.visible()?.model)).toEqual(['Product']));
+      await byHand(workspace, (model) => {
+        model.nodes.push({ id: 'mine', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Mine', attributes: [], methods: [] } });
+      });
+    }
+    expect(await undo()).toContain('> Built **Shop**.');
+    if (isAddedTo) {
+      expect(classNames(workspace.storedClassModel(1))).toEqual(['Mine']);
+      return;
+    }
+    expect(store.getState().workspace.project!.diagrams.ClassDiagram.map((d) => d.id)).toEqual([project.diagrams.ClassDiagram[0].id]);
+  });
 });

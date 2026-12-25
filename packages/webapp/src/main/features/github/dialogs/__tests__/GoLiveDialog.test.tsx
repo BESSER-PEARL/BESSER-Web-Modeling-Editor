@@ -144,6 +144,16 @@ describe('GoLiveDialog', () => {
     expect(screen.queryByText(/still works: it rebuilds the app/)).toBeNull();
   });
 
+  it('does not offer the classic deploy for an app whose accounts it would lose too', async () => {
+    goLive.mockRejectedValue(new ApiError(422, 'An app where people sign in cannot go online here.', undefined, 'accounts'));
+    renderDialog();
+
+    await prepare();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('An app where people sign in cannot go online here.');
+    expect(screen.queryByText(/classic deploy/)).toBeNull();
+  });
+
   it('leads with the classic deploy for a repo that holds only the saved project', async () => {
     goLive.mockRejectedValue(new ApiError(422, 'This repository holds the saved project and no app code yet.', undefined, 'no_app'));
     renderDialog();

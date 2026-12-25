@@ -3,7 +3,7 @@ import { isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../../sha
 import { ClassMetadata, AttributeMetadata, EndMetadata, isNumericType, isStringType } from './utils/classBindingHelpers';
 import { withRequiredLinks } from '../../../shared/utils/requiredLinks';
 import i18n from '@/main/shared/i18n';
-import { parseMultiplicity, resolveAssociationNavigability, supportsNavigability } from '@besser/wme';
+import { parseMultiplicity, resolveAssociationNavigability, supportsNavigability, type UMLModel } from '@besser/wme';
 
 /**
  * Remove UML visibility characters (+, -, #, ~) from the beginning of a string
@@ -16,6 +16,22 @@ function stripVisibility(name: string): string {
   return name.replace(/^[+\-#~]\s*/, '');
 }
 
+let givenClassDiagram: { model: UMLModel | undefined } | undefined;
+
+/** Run something with this class diagram instead of the one of the open GUI diagram. */
+export function withClassDiagram<T>(model: unknown, run: () => T): T {
+  const outer = givenClassDiagram;
+  givenClassDiagram = { model: withRequiredLinks(model as UMLModel) };
+  try {
+    return run();
+  } finally {
+    givenClassDiagram = outer;
+  }
+}
+
+/** Run something that reads the class diagram of the open GUI diagram many times: it is looked up once. */
+export const withOneClassDiagram = <T>(run: () => T): T => withClassDiagram(getClassDiagramModel(), run);
+
 /**
  * Get the ClassDiagram model referenced by the currently active GUI diagram.
  * Uses the GUI diagram's per-diagram `references.ClassDiagram` to find the
@@ -23,6 +39,7 @@ function stripVisibility(name: string): string {
  * A link the generated API requires counts as one the class can follow, as in the web app (`withRequiredLinks`).
  */
 function getClassDiagramModel() {
+  if (givenClassDiagram) return givenClassDiagram.model;
   const project = ProjectStorageRepository.getCurrentProject();
   if (!project) return undefined;
   const activeGUI = getActiveDiagram(project, 'GUINoCodeDiagram');
@@ -86,13 +103,17 @@ export function getClassOptions(): { value: string; label: string }[] {
 }
 
 /** The values of the enumeration with this name, in order; undefined when the name is no enumeration. */
-export function getEnumerationValues(typeName: string): string[] | undefined {
+export const getEnumerationValues = (typeName: string): string[] | undefined =>
+  getEnumerationLiterals(typeName)?.map(({ name }) => name);
+
+/** The values of an enumeration with their ids. */
+export function getEnumerationLiterals(typeName: string): { id: string; name: string }[] | undefined {
   const classDiagram = getClassDiagramModel();
   if (!isUMLModel(classDiagram) || !Array.isArray(classDiagram.nodes)) return undefined;
   const enumeration = classDiagram.nodes.find(
     (n: any) => String(n?.data?.stereotype).toLowerCase() === 'enumeration' && classNodeName(n) === typeName,
   );
-  return enumeration && classNodeAttributes(enumeration).map((literal: any) => stripVisibility(literal.name));
+  return enumeration && classNodeAttributes(enumeration).map(({ id, name }: any) => ({ id, name: stripVisibility(name) }));
 }
 
 /** A class the default screens can show: one that has records of its own and something to show of them. */
@@ -268,7 +289,8 @@ type EndRoles = Map<string, { source: string; target: string }>;
 /**
  * What a GUI stores to name each association end, by the id of its association: its role, or without one the name of the
  * class it leads to. A flight that has two airports has them under the names the generated app gives them, "airport" and
- * "airport_1" (BESSER's `_dedupe_end_name`): their class name would mean the first one twice.
+ * "airport_1" (BESSER's `_dedupe_end_name`): their class name would mean the first one twice. A subclass has the ends of
+ * its superclasses, so a name is unique among all that a subclass of the end's class reaches.
  */
 function getEndRoles(nodes: any[], edges: any[]): EndRoles {
   const className = (id: string): string => classNodeName(nodes.find((node) => node?.id === id));
@@ -278,12 +300,14 @@ function getEndRoles(nodes: any[], edges: any[]): EndRoles {
       { id, side: 'source', from: lineageOf(target, edges), to: source, role: data?.sourceRole?.trim(), name: '' },
       { id, side: 'target', from: lineageOf(source, edges), to: target, role: data?.targetRole?.trim(), name: '' },
     ]);
+  const lineages = nodes.map((node) => lineageOf(node?.id, edges));
   const taken = new Set<string>();
   const roles: EndRoles = new Map();
   ends.forEach((end) => {
     const wanted = end.role || className(end.to).toLowerCase();
     end.name = wanted;
-    for (let count = 1; end.from.some((classId) => taken.has(`${classId} ${end.name}`)); count++) end.name = `${wanted}_${count}`;
+    const reached = lineages.filter((lineage) => lineage.includes(end.from[0])).flat();
+    for (let count = 1; reached.some((classId) => taken.has(`${classId} ${end.name}`)); count++) end.name = `${wanted}_${count}`;
     taken.add(`${end.from[0]} ${end.name}`);
     // Without roles, the two ends of a class linked to itself count as one: see getNavigableEndsForClassIds
     const isOneOfSeveral = ends.some((other) =>
@@ -400,6 +424,38 @@ export function getEndsByClassId(classId: string, includeInherited: boolean = tr
   return directEnds;
 }
 
+/** The id of an association end: an association has one, its ends have none. */
+export function endId({ associationId, role, value }: EndMetadata): string {
+  const { nodes = [], edges = [] } = (getClassDiagramModel() ?? {}) as { nodes?: any[]; edges?: any[] };
+  const roles = getEndRoles(nodes, edges).get(associationId);
+  const source = edges.find(({ id }) => id === associationId)?.source;
+  return `${associationId}:${roles?.source === role && (roles.target !== role || source === value) ? 'source' : 'target'}`;
+}
+
+/**
+ * The names a page can hold, by the id of what they name: "Customer", "Customer.email", "Customer.orders" and, for a
+ * value of an enumeration, "Status.PAID".
+ */
+export function getModelNames(): Record<string, string> {
+  const { nodes = [], edges = [] } = (getClassDiagramModel() ?? {}) as { nodes?: any[]; edges?: any[] };
+  const names: Record<string, string> = {};
+  const isEnumeration = (node: any) => String(node?.data?.stereotype).toLowerCase() === 'enumeration';
+  nodes.filter((node) => isPlainOrAbstractClassNode(node) || isEnumeration(node)).forEach((node) => {
+    const owner = classNodeName(node);
+    names[node.id] = owner;
+    const attributes = classNodeAttributes(node).map(toAttributeMetadata);
+    attributes.forEach(({ id, name }) => { names[id] = `${owner}.${name ?? ''}`; });
+    if (!isEnumeration(node)) getMethodsByClassId(node.id).forEach(({ id, name }) => { names[id] = `${owner}.${name}`; });
+  });
+  const className = (id: string) => classNodeName(nodes.find((node) => node?.id === id));
+  getEndRoles(nodes, edges).forEach((roles, id) => {
+    const { source, target } = edges.find((edge) => edge.id === id);
+    names[`${id}:source`] = `${className(target)}.${roles.source}`;
+    names[`${id}:target`] = `${className(source)}.${roles.target}`;
+  });
+  return names;
+}
+
 /** What a form can fill in for a record of a class: an attribute, or the related records of an association end. */
 export interface FormField {
   /** The id of the attribute, which survives a rename; none for an end. */
@@ -417,6 +473,8 @@ export interface FormField {
   defaultValue?: unknown;
   /** Whether a new form of the class gets it: not an optional end whose records are usually chosen on their own form. */
   isUsual: boolean;
+  /** Whether its records can each belong to several records of the class: the end of a many-to-many relation. */
+  isShared?: boolean;
 }
 
 /** Whether a one-to-one relation is stored with the records at this end: only their form can set it (`get_foreign_keys`). */
@@ -445,6 +503,12 @@ function getRequiredHiddenEnds(classId: string, nodes: any[], edges: any[]): End
   });
 }
 
+/** The ends a form of the class can fill in. */
+export function getFormEnds(classId: string): EndMetadata[] {
+  const { nodes = [], edges = [] } = (getClassDiagramModel() ?? {}) as { nodes?: any[]; edges?: any[] };
+  return [...getEndsByClassId(classId), ...getRequiredHiddenEnds(classId, nodes, edges)];
+}
+
 /** The fields the backend takes for a new record of a class (BESSER's `is_server_owned_attribute` and `form_ends`). */
 export function getFormFields(classId: string): FormField[] {
   const model = getClassDiagramModel() as { nodes?: any[]; edges?: any[] } | undefined;
@@ -458,17 +522,18 @@ export function getFormFields(classId: string): FormField[] {
     edges.some((edge) => edge?.type === 'ClassLinkRel' && [edge.source, edge.target].includes(id));
   const linked = getLinkedEnds(classId);
   const joinsOneClass = new Set(linked.map(({ value }) => value)).size < linked.length;
+  const roles = getEndRoles(model?.nodes ?? [], edges);
   return [
     ...attributes.filter((attribute) => !isServerOwned(attribute)).map(({ id, name, type, isOptional, defaultValue }) => ({
       id, name, type, isEnd: false, isMany: false, isUsual: true, defaultValue,
       isRequired: !isOptional && defaultValue === undefined && !/^bool(ean)?$/i.test(type),
     })),
-    ...[
-      ...getEndsByClassId(classId), ...getRequiredHiddenEnds(classId, model?.nodes ?? [], edges),
-    ].filter((end) => (hasLinkClass(end.associationId)
+    ...getFormEnds(classId).filter((end) => (hasLinkClass(end.associationId)
       ? !end.isMany : !isStoredAtOtherEnd(edges.find(({ id }) => id === end.associationId), end))).map((end) => {
       const edge = edges.find(({ id }) => id === end.associationId);
-      const near = edge?.data?.[edge.target === end.value ? 'sourceMultiplicity' : 'targetMultiplicity'];
+      // The two ends of a class linked to itself lead to the same class: its role says which one this is
+      const isSourceEnd = edge?.source === edge?.target ? roles.get(end.associationId)?.source === end.role : edge?.target !== end.value;
+      const near = edge?.data?.[isSourceEnd ? 'targetMultiplicity' : 'sourceMultiplicity'];
       const nearMax = parseMultiplicity(near?.trim() || '1')?.max;
       const isRequired = Number(parseMultiplicity(end.multiplicity)?.min) > 0;
       return {
@@ -477,6 +542,7 @@ export function getFormFields(classId: string): FormField[] {
           && { label: getElementNameById(end.value) ?? undefined }),
         isMany: end.isMany, isRequired,
         isUsual: isRequired || nearMax === '*' || Number(nearMax) > 1,
+        isShared: end.isMany && (nearMax === '*' || Number(nearMax) > 1),
       };
     }),
   ];

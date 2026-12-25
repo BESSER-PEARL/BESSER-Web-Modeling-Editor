@@ -13,17 +13,20 @@ import type { AppDispatch } from '../../app/store/store';
 import { OPEN_GITHUB_PANEL_EVENT, OPEN_GITHUB_SAVE_EVENT } from '../../shared/api/github';
 import { getGitHubAuthState, getGitHubSession } from '../../shared/services/github/githubAuth';
 import { storeGeneratedCodeForPush } from '../../shared/services/github/saveGeneratedCode';
-import { peekServerSpecDrivenConfig } from '../../shared/services/specDrivenConfig';
+import { archiveTtlSeconds, peekServerSpecDrivenConfig } from '../../shared/services/specDrivenConfig';
 import { getProjectGitHubLink } from '../../shared/services/storage/projectGitHubLink';
 import { readProjectLastRun } from '../../shared/services/storage/specDrivenRunRecords';
 import { openPushDialog } from '../spec-driven';
 
-/** The project's last Spec-Driven run while the server still holds its code (unknown lifetime: assume it does). */
+/**
+ * The project's last Spec-Driven run while the server still holds its code: its files, then their ZIP, which a push
+ * unpacks (unknown lifetime: assume it does).
+ */
 function pushableLastRun(projectId: string): string | null {
   const lastRun = readProjectLastRun(projectId);
   if (!lastRun) return null;
-  const ttlSeconds = peekServerSpecDrivenConfig()?.download_ttl_seconds;
-  return ttlSeconds === undefined || lastRun.at + ttlSeconds * 1000 > Date.now() ? lastRun.runId : null;
+  const config = peekServerSpecDrivenConfig();
+  return !config || lastRun.at + archiveTtlSeconds(config) * 1000 > Date.now() ? lastRun.runId : null;
 }
 
 /** The assistant's "save to github": the push dialog of the last generated app, else the model's Save to GitHub. */

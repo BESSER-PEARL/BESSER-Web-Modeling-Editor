@@ -289,7 +289,8 @@
       "literalName": "Nombre del literal",
       "name": "Nombre del atributo",
       "customType": "Tipo personalizado",
-      "type": "Tipo del atributo"
+      "type": "Tipo del atributo",
+      "moveTo": "Mover a la clase…"
     },
     "associationNamePlaceholder": "Nombre de la asociación",
     "literals": "Literales",
@@ -439,6 +440,22 @@
     "nameHint": {
       "savedAs": "Se guarda como {{name}}",
       "unusable": "Use las letras de la A a la Z, dígitos y _ en los nombres."
+    },
+    "problem": {
+      "title": "Para corregir antes de generar:",
+      "unknownType": "Ningún tipo se llama {{subject}}.",
+      "duplicateAttribute": "Otro atributo de esta clase se llama {{subject}}.",
+      "duplicateLiteral": "Otro literal de esta enumeración se llama {{subject}}.",
+      "duplicateName": "Otra clase o enumeración se llama {{subject}}.",
+      "primitiveName": "{{subject}} es el nombre de un tipo básico.",
+      "useType": "Usar {{type}}"
+    },
+    "multiplicityWords": {
+      "any": "0 o más",
+      "exactly": "exactamente {{min}}",
+      "optional": "0 o 1",
+      "atLeast": "{{min}} o más",
+      "between": "de {{min}} a {{max}}"
     }
   },
   "assessment": {

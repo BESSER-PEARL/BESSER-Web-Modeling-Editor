@@ -12,6 +12,7 @@ import { confirmValidationWarnings } from '../../../shared/services/validation/c
 import { filenameFromContentDisposition } from '../../../shared/api/contentDisposition';
 import { generateFromDiagram, generateFromProject, type DiagramInput } from '../../../shared/api/generation';
 import { ApiError } from '../../../shared/api/api-client';
+import { noteGeneration } from '../../../shared/services/generatedCode';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { normalizeProjectName } from '../../../shared/utils/projectName';
 import { promptForGitHubStarOnce } from '../../../shared/services/githubStarPrompt';
@@ -39,73 +40,6 @@ import {
 import { toastTraced, type TraceabilityTarget } from '../../traceability';
 import { offerGeneratedCodeOnGitHub } from '../../github';
 import type { AgentConfigurationPayload } from '../../../shared/types/agent-config';
-
-// Add type definitions
-export interface DjangoConfig {
-  project_name: string;
-  app_name: string;
-  containerization: boolean;
-}
-
-/**
- * Spring Boot parent-POM versions offered in the Spring config dialog.
- *
- * Kept to the currently maintained 3.x lines — the generated `pom.xml` pins
- * this straight into `spring-boot-starter-parent`, so every entry has to be a
- * version that actually resolves from Maven Central. Refresh when a line goes
- * end-of-life.
- */
-export const SPRING_BOOT_VERSIONS = ['3.5.6', '3.4.4', '3.3.13'] as const;
-export type SpringBootVersion = (typeof SPRING_BOOT_VERSIONS)[number];
-/** Mirrors `DEFAULT_SPRING_BOOT_VERSION` in the backend's Spring generator. */
-export const DEFAULT_SPRING_BOOT_VERSION: SpringBootVersion = '3.4.4';
-
-/** Java releases the generated POM can target (Spring Boot 3.x needs 17+). */
-export const SPRING_JAVA_VERSIONS = ['17', '21', '25'] as const;
-export type SpringJavaVersion = (typeof SPRING_JAVA_VERSIONS)[number];
-/** Mirrors `DEFAULT_JAVA_VERSION` in the backend's Spring generator. */
-export const DEFAULT_SPRING_JAVA_VERSION: SpringJavaVersion = '21';
-
-/** Base Java package used when the user does not pick one. */
-export const DEFAULT_SPRING_PACKAGE_NAME = 'com.example';
-
-/**
- * Spring Boot backend generator options.
- *
- * `app_name` becomes the generated Java application class
- * (`<AppName>.java` / `<AppName>Tests.java`) and `package_name` becomes the
- * source directory path, so both must be valid Java identifiers — see the
- * inline validation in the Spring config dialog.
- */
-export interface SpringConfig {
-  /** Name of the generated project folder / zip. */
-  project_name: string;
-  /** Java application class name (also the Maven artifactId). */
-  app_name: string;
-  /** Spring Boot parent POM version. */
-  spring_boot_version: SpringBootVersion;
-  /** Java release the POM targets. */
-  java_version: SpringJavaVersion;
-  /** Base Java package, e.g. 'com.example'. */
-  package_name: string;
-}
-
-export interface SQLConfig {
-  dialect: 'sqlite' | 'postgresql' | 'mysql' | 'mssql' | 'mariadb' | 'oracle';
-}
-
-export interface SQLAlchemyConfig {
-  dbms: 'sqlite' | 'postgresql' | 'mysql' | 'mssql' | 'mariadb' | 'oracle';
-}
-
-export interface SupabaseConfig {
-  /** Class name that maps to auth.users. Empty string skips auth integration. */
-  user_root: string;
-}
-
-export interface JSONSchemaConfig {
-  mode: 'regular' | 'smart_data';
-}
 
 /** Who runs the generated circuit: IBM (Qiskit Aer, IBM Quantum) or Quobly's Pioneer emulator. */
 export type QiskitProvider = 'ibm' | 'quobly';
@@ -170,12 +104,6 @@ export interface AgentConfig {
 }
 
 export type GeneratorConfig = {
-  django: DjangoConfig;
-  spring: SpringConfig;
-  sql: SQLConfig;
-  supabase: SupabaseConfig;
-  sqlalchemy: SQLAlchemyConfig;
-  jsonschema: JSONSchemaConfig;
   qiskit: QiskitConfig;
   forecaster: ForecasterConfig;
   agent: AgentConfig;
@@ -524,6 +452,7 @@ export const useGenerateCode = () => {
       const result = await runGeneration(...args);
       const [, generatorType, , , , , opts] = args;
       const asksLater = generatorType === 'web_app' && opts?.autoDownload !== false;
+      if (result.ok) noteGeneration();
       if (result.ok && !asksLater) promptForGitHubStarOnce();
       return result;
     },

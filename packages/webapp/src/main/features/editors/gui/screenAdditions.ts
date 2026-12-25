@@ -11,7 +11,7 @@ import { storeSetting } from './utils/componentSettings';
 import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { isRecordPage } from './utils/pageUtils';
 import { relationTitle } from './utils/recordRelations';
-import { defaultTableColumns } from './utils/tableColumns';
+import { missingColumns } from './utils/tableColumns';
 
 /** Something the pages do not show yet, that a click adds. */
 export interface Addition {
@@ -63,8 +63,7 @@ export function findAdditions(editor: Editor): Addition[] {
 
   pages.forEach((page) => contentOf(page).filter((component) => component.get('type') === 'table').forEach((table) => {
     const columns = columnsOf(table);
-    const missing = columns && defaultTableColumns(String(table.getAttributes()['data-source'] ?? ''))
-      .filter((column) => column.columnType === 'field' && !columns.some(({ field, fieldId }) => field === column.field || fieldId === column.fieldId));
+    const missing = columns && missingColumns(String(table.getAttributes()['data-source'] ?? ''), columns);
     if (!missing?.length) return;
     additions.push({
       id: `columns:${table.getId()}`, kind: 'columns', suggested: false,
@@ -90,7 +89,8 @@ export function findAdditions(editor: Editor): Addition[] {
   classes.forEach((cls) => {
     const page = recordPageOf(pages, cls);
     const ends = page ? toManyEnds(cls.value).filter((end) =>
-      !contentOf(page).some((component) => component.getAttributes()['context-end'] === end.role)) : [];
+      !contentOf(page).some((component) => ['table', 'card-list'].includes(component.get('type') ?? '')
+        && component.getAttributes()['context-end'] === end.role)) : [];
     ends.forEach((end) => additions.push({
       id: `related:${cls.value}:${end.role}`, kind: 'related', label: page!.getName(), names: [relationTitle(end)], suggested: false,
       apply: () => {

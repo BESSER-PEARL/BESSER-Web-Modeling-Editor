@@ -147,7 +147,9 @@ describe("typing a name with spaces and accents", () => {
     fireEvent.blur(row)
 
     const add = screen.getByPlaceholderText("+ attribute: str")
-    await userEvent.type(add, "+ weight (kg): float = 3")
+    // Pasted: the list of types is placed again after every key, which costs jsdom about 50 ms.
+    await userEvent.click(add)
+    await userEvent.paste("+ weight (kg): float = 3")
     expect(screen.getByRole("status")).toHaveTextContent("Saved as weight_kg")
     await userEvent.type(add, "{Enter}")
     expect(data().attributes[1].name).toBe("weight_kg")

@@ -53,6 +53,39 @@ Attributes can be defined using the following format:
 *   ``address`` (defaults to public string)
 *   ``state: StateList``
 
+**Adding attributes from the keyboard:**
+
+The field under the last attribute adds one attribute each time you press Enter
+and stays ready for the next. While you type a name, it lists the types the
+attribute can have: the data types above, then the enumerations and the classes
+of the diagram.
+
+*   Type a colon and the first letters of a type, then Enter, to take the first
+    type that fits: ``price: fl`` adds ``price: float``, and ``state: sta`` adds
+    ``state: StateList``. Types that start with what you typed come first, the
+    data types before your own; ``st`` alone is therefore ``str``.
+*   Or type only the name and pick a type from the list with the arrow keys, the
+    mouse or a finger.
+*   A name alone and Enter adds a ``str`` attribute.
+*   To use a type that is not in the diagram yet, close the list with Escape
+    before you press Enter. Until that class or enumeration exists, the
+    attribute is shown as a problem (see below).
+
+Each attribute added this way is one step for undo.
+
+Press Enter in the name of a class to go on to its attributes without the
+mouse. In a class that still has the ``attribute`` it started with, the caret
+goes to that row with its text selected, so that what you type replaces it; in
+any other class it goes to the field that adds an attribute. An enumeration
+works the same way with ``Enum_1``, ``Enum_2`` and ``Enum_3``.
+
+**Moving an attribute to another class:**
+
+Open the attribute's options (the sliders button on its row) and choose the
+class under **Move to class…**. The attribute itself moves, with its type,
+flags, default value and limits, and it is one step for undo. An attribute that
+gets the name of one the other class already has is shown as a problem there.
+
 **Value range (int and float only):**
 
 An ``int`` or ``float`` attribute can have an optional value range, such as an
@@ -85,6 +118,26 @@ clears the length.
 The length is shown in the type on the attribute row: ``+ name: str(50)``. The
 SQL, SQLAlchemy, Django, Pydantic, FastAPI backend, Spring, Supabase and JSON
 Schema generators enforce it (for example ``VARCHAR(50)`` in SQL).
+
+Problems shown while you draw
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Some diagrams cannot be turned into code. The editor shows these cases at once,
+without a quality check:
+
+*   an attribute whose type is not a data type, an enumeration or a class of the
+    diagram, such as ``flaot`` or the name of a class that was deleted;
+*   two attributes of a class, or two literals of an enumeration, with the same
+    name;
+*   two classes or enumerations with the same name.
+
+Such a class has an amber sign above its top left corner; with several problems
+the sign shows how many. Point at the sign to read them, or click it to open the
+class, where each problem is written under the field it is about. When only one
+type can have been meant (``float`` for ``flaot``, the enumeration ``Status``
+for ``status``, ``int`` for ``Integer``), a button such as **Use float** corrects
+the attribute in one click. When no type or more than one is that close, the
+editor does not guess. The sign is not part of an exported image.
 
 Method Format
 ~~~~~~~~~~~~~
@@ -130,10 +183,16 @@ has any number of Person* and *Each Person belongs to 0 or 1 Person*.
   :alt: Association properties panel with a Navigable checkbox for each end
   :align: center
 
-*   **Name**: Assign a name to the association.
+*   **Name**: Assign a name to the association. The generated code uses it and
+    the role names, so words are kept as one name: *plays in* is saved as
+    ``plays_in``.
 *   **Type**: Association, Composition, or Generalization.
 *   **Multiplicity**: Define cardinality (e.g., ``1``, ``0..1``, ``*``, ``1..*``).
-    See below for the multiplicities a new relationship starts with.
+    Type it, or click the field and pick one of the usual ones, which are listed
+    in words with the UML form beside them: *exactly 1* (``1``), *0 or 1*
+    (``0..1``), *any number* (``0..*``) and *1 or more* (``1..*``). Under the
+    field, the editor says in words what it holds, for example *2 to 5* for
+    ``2..5``. See below for the multiplicities a new relationship starts with.
 *   **Navigable**: Each end of an association or composition has its own
     **Navigable** checkbox. A navigable end can be reached from the class at the
     other end. When both ends are navigable the line has no arrowhead; when only
@@ -201,14 +260,26 @@ You can add Object Constraint Language (OCL) constraints to your model:
     Context "Person"
     inv: self.age >= 0 and self.age <= 120
 
+A constraint belongs to the class named in its text. When you rename that class,
+its name changes in the text of the constraints as well, in the first line and
+wherever the constraint names the class, as part of the same undo step. When
+you copy a class together with its constraint, the pasted constraint names the
+copy and its invariant gets a free name (``pagesPositive2``), because two
+constraints with the same name count as one when code is generated. Renaming an
+attribute does not change the constraints that use it.
+
 Association Classes
 ~~~~~~~~~~~~~~~~~~~
 
 To create an association class:
 
-1.  Drag a Class shape onto the canvas.
-2.  Link it to the center point of an existing association using a dotted line.
-3.  Define its attributes like a regular class.
+1.  Click the association (or composition) to select it.
+2.  Click **Add association class** in its toolbar. A class appears beside the
+    middle of the association, joined to it by a dotted line.
+3.  Name it and define its attributes like a regular class.
+
+An association has at most one association class; the button is not shown for
+one that already has it, nor for a generalization.
 
 .. image:: ../../images/wme/class_diagram/asso_class.png
   :width: 400

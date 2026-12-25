@@ -6,9 +6,11 @@ import { runScreensRequest } from '../GraphicalUIEditor';
 import { applyAdditions, fillPage, findAdditions, removePage } from '../screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup';
 import { buildDefaultScreens, descendants } from '../defaultScreens';
-import { followRenames } from '../followRenames';
+import { followModel } from '../followModel';
 import { checkGuiModel } from '../utils/checkGuiModel';
-import { addPage, renamePage, useOnAllPages } from '../navigation/pageOperations';
+import { storeSetting } from '../utils/componentSettings';
+import { recordColumns } from '../utils/tableColumns';
+import { addPage, deletePage, duplicatePage, renamePage, useOnAllPages } from '../navigation/pageOperations';
 import libraryProject from '../../../../templates/pattern/project/library_full_stack.json';
 import { setProjectWithClasses } from './projectWithClasses';
 import { contentOf, menuOf, ofType, pageNames, pageNamed, setShop, shopEditor, SHOP_CLASSES, texts, withClass } from './screens';
@@ -67,6 +69,91 @@ describe('adding what the pages do not show yet', () => {
     expect(fields).toEqual(['name', 'email', 'phone']);
     expect(ofType(contentOf(editor, 'Customers'), 'table')[0].getAttributes().columns.map((column: any) => column.label))
       .toEqual(['Name', 'Email', 'Phone']);
+  });
+
+  it('offers no column to a table that shows as many as a new one starts with', async () => {
+    // Screens made before the columns were chosen by what every record has: the first six attributes
+    const attributes = ['code', 'a', 'b', 'c', 'd', 'e'].map((name): [string, string] => [name, 'str']);
+    setShop({ Parcel: { attributes: [...attributes, ['state', 'Status']] } });
+    await applyAdditions(editor, suggested());
+    const table = ofType(contentOf(editor, 'Parcels'), 'table')[0];
+    expect(table.getAttributes().columns.map((column: any) => column.field)).toEqual(['code', 'a', 'b', 'c', 'd', 'state']);
+    storeSetting(table, 'columns', recordColumns('Parcel').slice(0, 6));
+    expect(table.getAttributes().columns.map((column: any) => column.field)).toEqual(['code', 'a', 'b', 'c', 'd', 'e']);
+    // The class diagram did not change, so nothing is missing
+    expect(findAdditions(editor).filter(({ kind }) => kind === 'columns')).toEqual([]);
+    // A table with room is offered what a new one would show
+    storeSetting(table, 'columns', recordColumns('Parcel').slice(0, 3));
+    expect(findAdditions(editor).filter(({ kind }) => kind === 'columns').map(({ label, names }) => [label, names]))
+      .toEqual([['Parcels', ['C', 'D', 'State']]]);
+  });
+
+  it('adds the list of a new class to a grouped menu on its first level', async () => {
+    const names = ['Label', 'Client', 'Contract', 'Invoice', 'Payment', 'Project', 'Sprint', 'Book', 'Member'];
+    const classes = (more: string[] = []) => Object.fromEntries([...names, ...more].map((name) => [name, { attributes: [['name', 'str'] as [string, string]] }]));
+    const needs: Parameters<typeof setProjectWithClasses>[1] = [
+      [['Contract', 'contracts', '0..*'], ['Client', 'client', '1']], [['Invoice', 'invoices', '0..*'], ['Contract', 'contract', '1']],
+    ];
+    setProjectWithClasses(classes(), needs);
+    await buildDefaultScreens(editor, 'Office');
+    expect(menuOf(editor, 'Overview').slice(2, 5)).toEqual(['Clients', 'Contracts', 'Invoices']);
+    setProjectWithClasses(classes(['Tax']), needs);
+    await applyAdditions(editor, suggested());
+    for (const page of ['Overview', 'Invoices', 'Taxes']) {
+      const links = withClass(contentOf(editor, page), 'screen-link');
+      expect(texts(links).at(-1)).toBe('Taxes');
+      expect(links.at(-1)!.getClasses().filter((name: string) => name !== 'screen-link-current')).toEqual(['screen-link']);
+      // The lists that were below another stay there
+      expect(texts(links.filter((link) => link.getClasses().includes('screen-link-below')))).toEqual(['Contracts', 'Invoices']);
+    }
+  }, 30_000);
+
+  describe('in a grouped menu', () => {
+    /** The links of the menu of a page: "- " before one that is set in, " *" behind the open one. */
+    const groupedMenu = (name: string) => withClass(contentOf(editor, name), 'screen-link').map((link) => {
+      const classes = link.getClasses();
+      return `${classes.includes('screen-link-below') ? '- ' : ''}${texts([link])[0]}${classes.includes('screen-link-current') ? ' *' : ''}`;
+    });
+    const MENU = ['Overview', 'Labels', 'Clients', '- Contracts', '- Invoices', 'Projects', 'Sprints', 'Books', 'Members', 'Taxes'];
+    const opened = (menu: string[], name: string) => menu.map((link) => (link.replace('- ', '') === name ? `${link} *` : link));
+
+    beforeEach(async () => {
+      setProjectWithClasses(
+        Object.fromEntries(['Label', 'Client', 'Contract', 'Invoice', 'Project', 'Sprint', 'Book', 'Member', 'Tax']
+          .map((name) => [name, { attributes: [['name', 'str'] as [string, string]] }])),
+        [[['Contract', 'contracts', '0..*'], ['Client', 'client', '1']], [['Invoice', 'invoices', '0..*'], ['Contract', 'contract', '1']]]);
+      await buildDefaultScreens(editor, 'Office');
+    }, 30_000);
+
+    it('a menu used on all pages keeps each list where it is set in', () => {
+      useOnAllPages(editor, contentOf(editor, 'Overview').find((component) => component.get('tagName') === 'nav')!);
+      expect(groupedMenu('Invoices')).toEqual(opened(MENU, 'Invoices'));
+      expect(groupedMenu('Invoice')).toEqual(opened(MENU, 'Invoices'));
+      expect(groupedMenu('Overview')).toEqual(opened(MENU, 'Overview'));
+    });
+
+    it('so does the page of a record that is deleted and added again', async () => {
+      await removePage(editor, pageNamed(editor, 'Invoice'));
+      await applyAdditions(editor, findAdditions(editor).filter(({ label }) => label === 'Invoice'));
+      expect(groupedMenu('Invoice')).toEqual(opened(MENU, 'Invoices'));
+    }, 30_000);
+
+    it.each([
+      ['added', () => addPage(editor, 'Reports')],
+      ['copied', () => duplicatePage(editor, pageNamed(editor, 'Invoices'), 'Reports')],
+    ])('a page %s while a list that is set in is open stands on the first level', (_, add) => {
+      editor.Pages.select(pageNamed(editor, 'Invoices'));
+      add();
+      expect(groupedMenu('Reports')).toEqual([...MENU, 'Reports *']);
+      expect(groupedMenu('Invoices')).toEqual([...opened(MENU, 'Invoices'), 'Reports']);
+    });
+
+    it('the lists below a page that is deleted go to the first level, not below the page before', () => {
+      deletePage(editor, pageNamed(editor, 'Contracts'));
+      expect(groupedMenu('Overview').slice(0, 5)).toEqual(['Overview *', 'Labels', 'Clients', '- Invoices', 'Projects']);
+      deletePage(editor, pageNamed(editor, 'Clients'));
+      expect(groupedMenu('Overview').slice(0, 4)).toEqual(['Overview *', 'Labels', 'Invoices', 'Projects']);
+    });
   });
 
   it('says which pages have no menu to add the new page to', async () => {
@@ -196,7 +283,7 @@ describe('two associations between the same classes, without role names', () => 
     setProjectWithClasses({ Airport: { attributes: [['name', 'str']] }, Flight: { attributes: [['number', 'str']] } }, [[['Airport', '', '1'], ['Flight', '', '0..*']]]);
     await buildDefaultScreens(editor, 'Air');
     twice();
-    followRenames(editor);
+    followModel(editor);
     expect(ofType(contentOf(editor, 'Airport'), 'table').map((table) => table.getAttributes()['context-end'])).toEqual(['flight']);
     expect(ofType(contentOf(editor, 'Flights'), 'table')[0].getAttributes().columns.map((column: any) => column.field)).toEqual(['number', 'airport']);
     expect(contentOf(editor, 'Flight').map((component) => component.getAttributes()['data-field-name']).filter(Boolean)).toEqual(['number', 'airport']);
@@ -209,9 +296,9 @@ describe('a renamed attribute', () => {
   const rename = () => setProjectWithClasses({ Customer: { attributes: [['fullName', 'str', { id: 'Customer.name' }], ['email', 'str']] } });
 
   it('keeps its column and its form field under the new name', () => {
-    followRenames(editor);
+    followModel(editor);
     rename();
-    followRenames(editor);
+    followModel(editor);
     const [table] = ofType(contentOf(editor, 'Customers'), 'table');
     expect(table.getAttributes().columns[0]).toMatchObject({ field: 'fullName', fieldId: 'Customer.name', label: 'Full name' });
     const names = contentOf(editor, 'Customer').map((component) => component.getAttributes()['data-field-name']).filter(Boolean);
@@ -222,7 +309,7 @@ describe('a renamed attribute', () => {
     const saved = editor.getProjectData();
     rename();
     editor.loadProjectData(saved);
-    followRenames(editor);
+    followModel(editor);
     const [form] = ofType(contentOf(editor, 'Customer'), 'gui-form');
     const input = descendants(form).find((component) => component.getAttributes()['data-field-id'] === 'Customer.name')!;
     expect(input.getAttributes()['data-field-name']).toBe('fullName');
@@ -230,11 +317,11 @@ describe('a renamed attribute', () => {
   });
 
   it('does not undo the choice of another field', () => {
-    followRenames(editor);
+    followModel(editor);
     const input = contentOf(editor, 'Customer').find((component) => component.getAttributes()['data-field-name'] === 'name')!;
     input.set('field-name' as any, 'email');
     expect(input.getAttributes()['data-field-id']).toBe('Customer.email');
-    followRenames(editor);
+    followModel(editor);
     expect(input.getAttributes()['data-field-name']).toBe('email');
   });
 
@@ -250,11 +337,11 @@ describe('a renamed attribute', () => {
       { type: 'metric-card', attributes: { 'data-source': 'Product', filter: 'qty > 1' } },
       { type: 'bar-chart', attributes: { series: JSON.stringify([{ name: 'price', 'data-source': 'Product', filter: 'price > 1' }]) } },
     ] as any);
-    followRenames(editor);
+    followModel(editor);
     // The two names change places: one after the other would make both the same
     setProjectWithClasses({ Product: { attributes: [['qty', 'float', { id: 'Product.price' }], ['price', 'int', { id: 'Product.qty' }]] }, Sale: { attributes: [['day', 'date']] } },
       [[['Product', 'product', '1'], ['Sale', 'sales', '0..*']]]);
-    followRenames(editor);
+    followModel(editor);
     expect(table.getAttributes()).toMatchObject({ filter: 'qty > 10 and price < 5', 'sort-field': 'qty' });
     expect(table.getAttributes().columns).toMatchObject([
       { field: 'qty', label: 'Qty' }, { field: 'price', label: 'Price' }, { expression: 'qty * price + pricey' }]);
@@ -274,9 +361,9 @@ describe('a renamed attribute', () => {
       { type: 'metric-card', attributes: { 'data-source': 'Sale', 'data-field-path': 'product.price' } },
       { type: 'bar-chart', attributes: { series: JSON.stringify([{ name: 'S', 'data-source': 'Sale', 'label-field-path': 'product.price', 'data-field-path': 'product.price' }]) } },
     ] as any);
-    followRenames(editor);
+    followModel(editor);
     classes('cost');
-    followRenames(editor);
+    followModel(editor);
     expect(card.getAttributes()['data-field-path']).toBe('product.cost');
     expect(JSON.parse(chart.getAttributes().series as string)).toMatchObject([{ 'label-field-path': 'product.cost', 'data-field-path': 'product.cost' }]);
   });
@@ -284,9 +371,9 @@ describe('a renamed attribute', () => {
   it('is followed in a project that stored names only, once it was opened before the rename', () => {
     const [table] = ofType(contentOf(editor, 'Customers'), 'table');
     table.addAttributes({ columns: [{ field: 'name', label: 'Client', columnType: 'field' }] });
-    followRenames(editor);
+    followModel(editor);
     rename();
-    followRenames(editor);
+    followModel(editor);
     expect(table.getAttributes().columns).toEqual([{ field: 'fullName', fieldId: 'Customer.name', label: 'Client', columnType: 'field' }]);
   });
 });

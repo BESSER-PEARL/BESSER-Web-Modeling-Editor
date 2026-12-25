@@ -19,6 +19,12 @@ This uses the **Generate** menu and does not need an AI key.
    the file yourself and follow the README inside. A phone can download the
    file but not start the app; it can open the running app in the same network.
 
+The class diagram is checked before it is generated, also for a web application
+and when you ask for code in the chat with another diagram open. When it has
+errors, the class diagram opens with all of them in one list; click one to go
+to its class or line. When it only has warnings, you are asked whether to
+generate anyway.
+
 .. figure:: ../images/wme/v8/generate-python.png
    :width: 700
    :alt: Code Generation menu showing OOP and the Python Classes target

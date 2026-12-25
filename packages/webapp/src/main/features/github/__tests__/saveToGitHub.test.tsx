@@ -18,8 +18,11 @@ vi.mock('../../../shared/services/github/githubAuth', () => ({
   getGitHubAuthState: () => ({ status: auth.status }),
   getGitHubSession: () => auth.session,
 }));
-const config = vi.hoisted(() => ({ value: null as { download_ttl_seconds: number } | null }));
-vi.mock('../../../shared/services/specDrivenConfig', () => ({ peekServerSpecDrivenConfig: () => config.value }));
+const config = vi.hoisted(() => ({ value: null as { download_ttl_seconds: number; archive_ttl_seconds?: number } | null }));
+vi.mock('../../../shared/services/specDrivenConfig', async (importActual) => ({
+  ...(await importActual<typeof import('../../../shared/services/specDrivenConfig')>()),
+  peekServerSpecDrivenConfig: () => config.value,
+}));
 const storeGeneratedCodeForPush = vi.hoisted(() => vi.fn(async () => 'f'.repeat(32) as string | null));
 vi.mock('../../../shared/services/github/saveGeneratedCode', () => ({ storeGeneratedCodeForPush }));
 const dispatch = vi.hoisted(() => vi.fn());
@@ -70,6 +73,15 @@ describe('openSaveToGitHub (the chat\'s "save to github")', () => {
 
     expect(dispatch).toHaveBeenCalledWith(openPushDialog(RUN));
     expect(events).toEqual([]);
+  });
+
+  it('still opens it when only the ZIP of the run is left on the server', () => {
+    config.value = { download_ttl_seconds: 3600, archive_ttl_seconds: 24 * 3600 };
+    writeProjectLastRun('p1', RUN, Date.now() - 2 * 3600_000);
+
+    openSaveToGitHub(dispatch, 'p1');
+
+    expect(dispatch).toHaveBeenCalledWith(openPushDialog(RUN));
   });
 
   it('saves the model when the last run\'s code is gone from the server', () => {

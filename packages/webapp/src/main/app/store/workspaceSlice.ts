@@ -243,7 +243,8 @@ export const createProjectThunk = createAsyncThunk(
 export const switchDiagramTypeThunk = createAsyncThunk(
   'workspace/switchDiagramType',
   async (
-    { diagramType }: { diagramType: UMLDiagramType | SupportedDiagramType },
+    /** `index`: the diagram of the type to open (default: its active one). */
+    { diagramType, index }: { diagramType: UMLDiagramType | SupportedDiagramType; index?: number },
     { getState },
   ) => {
     const state = getState() as { workspace: WorkspaceState };
@@ -259,7 +260,7 @@ export const switchDiagramTypeThunk = createAsyncThunk(
     let diagram: ProjectDiagram | null = null;
     try {
       ProjectStorageRepository.withoutNotify(() => {
-        diagram = ProjectStorageRepository.switchDiagramType(project.id, supportedType);
+        diagram = ProjectStorageRepository.switchDiagramType(project.id, supportedType, index);
       });
       if (!diagram) throw new Error('Failed to switch diagram type');
 
@@ -273,7 +274,7 @@ export const switchDiagramTypeThunk = createAsyncThunk(
     if (project.currentDiagramType !== supportedType) {
       track('diagram_type_switched', { from_type: project.currentDiagramType, to_type: supportedType });
     }
-    return { diagram, diagramType: supportedType };
+    return { diagram, diagramType: supportedType, index };
   },
 );
 
@@ -298,16 +299,13 @@ export const switchDiagramIndexThunk = createAsyncThunk(
 );
 
 /**
- * Open the diagram at `index` of any diagram type, e.g. for the lineage
- * "jump to source" links. switchDiagramTypeThunk expects the UML wire value
- * for UML types ('BPMNDiagram', not 'BPMN'), so the conversion lives here
- * instead of at every call site.
+ * Open the diagram at `index` of any diagram type, e.g. for the lineage "jump to source" links. Type and index change
+ * in one step: the type's active diagram, shown on the way, would clear what belongs to the open one (the findings).
  */
 export const openDiagramThunk = createAsyncThunk(
   'workspace/openDiagram',
   async ({ diagramType, index }: { diagramType: SupportedDiagramType; index: number }, { dispatch }) => {
-    await dispatch(switchDiagramTypeThunk({ diagramType: toUMLDiagramType(diagramType) ?? diagramType })).unwrap();
-    await dispatch(switchDiagramIndexThunk({ diagramType, index })).unwrap();
+    await dispatch(switchDiagramTypeThunk({ diagramType, index })).unwrap();
   },
 );
 
@@ -410,6 +408,23 @@ export const setPlanArchitectureThunk = createAsyncThunk(
       ProjectStorageRepository.saveProject({ ...project, settings: { ...project.settings, planArchitecture: enabled } });
     });
     return enabled;
+  },
+);
+
+/** Keep what the user chose for a generator with the open project (no revision bump); nothing chosen removes the entry. */
+export const setGeneratorOptionsThunk = createAsyncThunk(
+  'workspace/setGeneratorOptions',
+  async ({ generator, options }: { generator: string; options: Record<string, unknown> }, { getState }) => {
+    const { project } = (getState() as { workspace: WorkspaceState }).workspace;
+    if (!project) throw new Error('No active project');
+    // The stored project: the page editor saves there before the state follows
+    const stored = ProjectStorageRepository.loadProject(project.id) ?? project;
+    const { [generator]: _previous, ...others } = stored.settings.generatorOptions ?? {};
+    const generatorOptions = Object.keys(options).length > 0 ? { ...others, [generator]: options } : others;
+    ProjectStorageRepository.withoutNotify(() => {
+      ProjectStorageRepository.saveProject({ ...stored, settings: { ...stored.settings, generatorOptions } });
+    });
+    return generatorOptions;
   },
 );
 
@@ -1062,7 +1077,8 @@ const workspaceSlice = createSlice({
       })
       .addCase(switchDiagramTypeThunk.fulfilled, (state, action) => {
         state.loading = false;
-        const { diagram, diagramType } = action.payload;
+        const { diagram, diagramType, index } = action.payload;
+        if (state.project && index !== undefined) state.project.currentDiagramIndices[diagramType] = index;
         state.activeDiagram = diagram;
         state.activeDiagramType = diagramType;
         state.activeDiagramIndex = state.project?.currentDiagramIndices[diagramType] ?? 0;
@@ -1267,6 +1283,11 @@ const workspaceSlice = createSlice({
       })
       .addCase(setTraceabilityEnabledThunk.rejected, (state, action) => {
         state.error = action.error.message || 'Failed to update traceability';
+      })
+      .addCase(setGeneratorOptionsThunk.fulfilled, (state, action) => {
+        if (state.project) {
+          state.project.settings = { ...state.project.settings, generatorOptions: action.payload };
+        }
       })
       .addCase(setPlanArchitectureThunk.fulfilled, (state, action) => {
         if (state.project) {

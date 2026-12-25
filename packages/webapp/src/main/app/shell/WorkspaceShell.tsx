@@ -11,6 +11,7 @@ import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from '@/components/u
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useProject } from '../hooks/useProject';
 import { useAppNameInScreens } from '../hooks/useAppNameInScreens';
+import { useScreensFollowModel } from '../hooks/useScreensFollowModel';
 import { ALL_DIAGRAM_TYPES, getActiveDiagram, hasCustomEditor, isUMLModel, toUMLDiagramType, type SupportedDiagramType, type ProjectDiagram } from '../../shared/types/project';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { bumpEditorRevision, refreshProjectStateThunk, updateDiagramModelThunk, switchDiagramTypeThunk, selectActiveDiagram, selectPerspectives } from '../store/workspaceSlice';
@@ -122,6 +123,9 @@ const GoLiveDialog = React.lazy(() =>
 const KgImportTargetModal = React.lazy(() =>
   import('../../features/import/KgImportTargetModal').then((m) => ({ default: m.KgImportTargetModal })),
 );
+const TextImportDialog = React.lazy(() =>
+  import('../../features/import/TextImportDialog').then((m) => ({ default: m.TextImportDialog })),
+);
 // The keyboard toggle hook must be imported eagerly (it registers a global listener).
 // KeyboardShortcutsDialog is imported statically alongside the hook to avoid Vite's
 // mixed static/dynamic import warning (the module is already in this chunk).
@@ -226,6 +230,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const diagram = useAppSelector(selectActiveDiagram);
   const { currentProject, currentDiagramType, switchDiagramType, updateProject } = useProject();
   useAppNameInScreens();
+  useScreensFollowModel();
   const {
     isAuthenticated,
     username,
@@ -1187,6 +1192,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const feedbackDialogMounted = useHasOpened(isFeedbackDialogOpen);
   const helpDialogMounted = useHasOpened(isHelpDialogOpen);
   const goLiveDialogMounted = useHasOpened(isGoLiveOpen);
+  const [isTextImportOpen, setIsTextImportOpen] = useState(false);
+  const openTextImport = useCallback(() => setIsTextImportOpen(true), []);
+  const textImportMounted = useHasOpened(isTextImportOpen);
   const kgImportTargetMounted = useHasOpened(kgImportTargetModalProps.open);
 
   return (
@@ -1221,6 +1229,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         onImportBpmnDiagram={handleImportBpmnDiagram}
         onOpenAssistantImportImage={openAssistantImportImage}
         onOpenAssistantImportKg={openAssistantImportKg}
+        onOpenTextImport={openTextImport}
         onImportOwl={openImportOwlPicker}
         onGenerate={onGenerate}
         onOpenRecommendPersonalizationDialog={onOpenRecommendPersonalizationDialog}
@@ -1426,6 +1435,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       {kgImportTargetMounted && (
         <LazyOverlay>
           <KgImportTargetModal {...kgImportTargetModalProps} />
+        </LazyOverlay>
+      )}
+
+      {textImportMounted && (
+        <LazyOverlay>
+          <TextImportDialog open={isTextImportOpen} onOpenChange={setIsTextImportOpen} />
         </LazyOverlay>
       )}
 

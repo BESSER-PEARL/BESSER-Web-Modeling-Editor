@@ -103,7 +103,7 @@ describe('the notice for lost classes', () => {
     fireEvent.keyDown(within(row).getByRole('combobox'), { key: 'Enter' });
     fireEvent.click(await screen.findByRole('option', { name: 'Product' }));
     await vi.waitFor(() => expect(screen.queryByText(/^Page Customers: /)).toBeNull());
-    screen.getAllByRole('combobox', { hidden: true }).forEach((select) => expect(select.textContent).toBe('Choose another class'));
+    screen.getAllByRole('combobox', { hidden: true }).forEach((select) => expect(select.textContent).toMatch(/^Choose another /));
   }, 20000);
 
   it('names and links a card after the class it now counts', async () => {
@@ -160,8 +160,8 @@ describe('the notice for lost classes', () => {
     render(<GuiProblems editor={editor} />);
     click(/review/i);
     expect(screen.queryByText('Remove page Overview')).toBeNull();
-    for (const [page, text] of [['Overview', /^Page Overview: /], ['Purchase orders', /^Page Purchase orders: /]] as const) {
-      fireEvent.click(within(screen.getByText(text).closest('li')!).getByText('Remove it'));
+    for (const [page, text] of [['Overview', /^Page Overview: /], ['Purchase orders', /It is used on: Purchase orders, /]] as const) {
+      fireEvent.click(within(screen.getByText(text).closest('li')!).getByText(/^Remove it/));
       await vi.waitFor(() => expect(screen.queryByText(text), page).toBeNull());
     }
     expect(withClass(contentOf(editor, 'Overview'), 'screen-card')).toHaveLength(2);

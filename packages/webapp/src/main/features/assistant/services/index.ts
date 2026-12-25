@@ -27,15 +27,6 @@ export type {
   ModelModification,
 } from './UMLModelingService';
 
-export {
-  pushUndoSnapshot,
-  popUndo,
-  canUndo,
-  getLastUndoDescription,
-  clearUndoStack,
-  getUndoStackSize,
-} from './undoStack';
-
 export { RateLimiterService } from './RateLimiterService';
 export type {
   RateLimitConfig,
