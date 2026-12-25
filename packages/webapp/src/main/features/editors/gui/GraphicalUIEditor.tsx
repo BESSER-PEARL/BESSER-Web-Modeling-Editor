@@ -52,7 +52,7 @@ import { buildDefaultScreens, followAppName } from './defaultScreens';
 import { addMissingPages, applyAdditions, fillPage, hasContent } from './screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from './screensBackup';
 import { GuiProblems, liveModel } from './GuiProblems';
-import { followModel, followModelInData } from './followModel';
+import { followModel, followModelInData, followModelInReply } from './followModel';
 import { followModelWhileOpen } from './followModelInProject';
 import { matchDarkTheme } from './theme/theme';
 import { dropFormerTableHeight } from './component-registrars/registerTableComponent';
@@ -166,7 +166,7 @@ export async function loadAssistantGui(
   if (!request.model || !isGrapesJSProjectData(request.model)) throw new Error('Invalid GrapesJS model data');
   // Written with the names the class diagram had when the assistant was asked, or before the edit that is undone
   const modelNames = request.model.modelNames ?? request.base?.modelNames;
-  const reply = followModelInData({ ...request.model, ...(modelNames && { modelNames }) });
+  const reply = followModelInReply({ ...request.model, ...(modelNames && { modelNames }) });
   const base = request.base && followModelInData(request.base);
   // A load still under way would replace the model put here.
   await new Promise<void>((resolve) => editor.onReady(() => resolve()));

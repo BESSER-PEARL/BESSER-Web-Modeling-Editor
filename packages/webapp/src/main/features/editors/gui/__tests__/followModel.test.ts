@@ -3,7 +3,7 @@ import type { Editor } from 'grapesjs';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import type { GrapesJSProjectData } from '../../../../shared/types/project';
 import { BASE_SNAPSHOT_FIELD, VARIANT_FIELD } from '../../../../shared/utils/buildWebAppVersions';
-import { followModel, followModelInData, modelNamesOf } from '../followModel';
+import { followModel, followModelInData, followModelInReply, modelNamesOf } from '../followModel';
 import { storeSetting } from '../utils/componentSettings';
 import { checkGuiModel } from '../utils/checkGuiModel';
 import { setProjectWithClasses, type AssociationSpec, type ClassSpec } from './projectWithClasses';
@@ -328,4 +328,29 @@ it('an undo in the open editor does not bring back a name that means something e
   followModel(editor);
   editor.UndoManager.undo();
   expect(editor.getWrapper()!.components().at(0).getAttributes().filter).toBe("mail = 'b'");
+});
+
+it('does not wait for the former content of the version that is open', () => {
+  setProjectWithClasses({ Order: { attributes: [['email', 'str'], ['mail', 'str']] } });
+  const start = gui(table({ filter: "mail = 'b'" }));
+  const snapshot = (filter: string) => ({ components: [table({ filter })], css: [] });
+  start.pages[0][VARIANT_FIELD] = JSON.stringify([{ id: 'v', profileId: 'u', profileName: 'U', snapshot: snapshot("mail = 'c'") }]);
+  start.pages[0][BASE_SNAPSHOT_FIELD] = JSON.stringify(snapshot("email = 'a'"));
+  const before = followModelInData(start);
+  changeModel((find) => {
+    find('Order').data.attributes.shift();
+    find('Order.mail').name = 'email';
+  });
+  const after = followModelInData(before);
+  expect(attributesOf(after).filter).toBe("email = 'b'");
+  expect(checkGuiModel(after)).toEqual([]);
+});
+
+it('takes the old and the new name in pages of the assistant, which renamed the field in the same answer', () => {
+  shop();
+  const { modelNames } = followModelInData(gui(table({ filter: 'total > 1' })));
+  changeModel((find) => { find('Order.total').name = 'amount'; });
+  const reply = followModelInReply({ ...gui(table({ filter: 'total > 1' }), table({ filter: 'amount > 2' })), modelNames });
+  expect([0, 1].map((index) => attributesOf(reply, index).filter)).toEqual(['amount > 1', 'amount > 2']);
+  expect(checkGuiModel(reply)).toEqual([]);
 });

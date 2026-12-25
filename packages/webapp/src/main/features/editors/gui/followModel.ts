@@ -8,7 +8,7 @@ import { isGoneEnd, ownName } from './utils/modelNames';
 import { mapReferences, type Context, type FieldRef, type Names, type Place } from './utils/references';
 import { readList } from './utils/traitValues';
 import type { GrapesJSProjectData, ModelNames } from '../../../shared/types/project';
-import { BASE_SNAPSHOT_FIELD, VARIANT_FIELD } from '../../../shared/utils/buildWebAppVersions';
+import { BASE_SNAPSHOT_FIELD, getPageVariants, openVariantId, VARIANT_FIELD, VERSION_FIELDS } from '../../../shared/utils/buildWebAppVersions';
 
 const KEY = 'besserModelNames';
 /** Sent when the pages follow the class diagram: what they lost, or do not show yet, can have changed. */
@@ -290,7 +290,17 @@ interface PageAccess {
 
 /** The same part, or page, that cannot be changed. */
 const readOnly = (part: Part): Part => ({ ...part, parts: part.parts.map(readOnly), change: () => {} });
-const readOnlyPage = (page: PageAccess): PageAccess => ({ ...page, roots: page.roots.map(readOnly), set: () => {} });
+
+/** A page to look at: the version that is open is its content, and what is stored of that version is a former one. */
+function readOnlyPage(page: PageAccess): PageAccess {
+  const stored = Object.fromEntries(VERSION_FIELDS.map((field) => [field, page.get(field)]));
+  const open = openVariantId(stored);
+  const others: Record<string, unknown> = {
+    [VARIANT_FIELD]: JSON.stringify(getPageVariants(stored).filter(({ id }) => id !== open)),
+    [BASE_SNAPSHOT_FIELD]: open ? stored[BASE_SNAPSHOT_FIELD] : undefined,
+  };
+  return { roots: page.roots.map(readOnly), get: (field) => (field in others ? others[field] : page.get(field)), set: () => {} };
+}
 
 function followPages(pages: PageAccess[], known: ModelNames | undefined, former: NamesById = new Map()): { isChanged: boolean; modelNames: ModelNames } {
   const names = new Follower(known, known ? former : pairsIn(pages), (survey) => pages.forEach((page) => followPage(readOnlyPage(page), survey)));
@@ -389,12 +399,22 @@ export function followModel(editor: Editor): boolean {
 }
 
 /** The same for stored pages: gives a copy that follows, or the pages themselves when they do already. */
-export function followModelInData(gui: GrapesJSProjectData): GrapesJSProjectData {
+export const followModelInData = (gui: GrapesJSProjectData): GrapesJSProjectData => withOneClassDiagram(() => followStored(gui));
+
+/** The same for pages that the assistant wrote, which can have renamed something and used its new name in one go. */
+export const followModelInReply = (gui: GrapesJSProjectData): GrapesJSProjectData => withOneClassDiagram(() => {
+  const known = new Set(Object.values(gui.modelNames?.names ?? {}));
+  const newNames: NamesById = new Map();
+  Object.entries(getModelNames()).filter(([, name]) => !known.has(name)).forEach(([id, name]) => addName(newNames, id, ownName(name)));
+  return followStored(gui, newNames);
+});
+
+function followStored(gui: GrapesJSProjectData, newNames?: NamesById): GrapesJSProjectData {
   const copy = structuredClone(gui);
-  const { isChanged, modelNames } = withOneClassDiagram(() => followPages((copy.pages ?? []).map((page): PageAccess => ({
+  const { isChanged, modelNames } = followPages((copy.pages ?? []).map((page): PageAccess => ({
     roots: (page.frames ?? []).map((frame: any) => storedPart(frame.component)),
     get: (field) => page[field],
     set: (field, value) => { page[field] = value; },
-  })), gui.modelNames));
+  })), gui.modelNames, newNames);
   return isChanged || !isSame(modelNames, gui.modelNames) ? { ...copy, modelNames } : gui;
 }
