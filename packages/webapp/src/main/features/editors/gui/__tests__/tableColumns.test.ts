@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { getClassMetadata, getDisplayAttribute, getEndsByClassId } from '../diagram-helpers';
 import { getHeadingAttribute, getShownAttributes } from '../utils/shownAttributes';
 import { defaultTableColumns, recordColumns } from '../utils/tableColumns';
-import { setProjectWithClasses } from './projectWithClasses';
+import { setProjectWithClasses, type AssociationSpec } from './projectWithClasses';
 // The generators' tests have copies: tests/generators/*.json
 import cases from './display_attribute_cases.json';
 import layoutCases from './record_layout_cases.json';
@@ -57,7 +57,7 @@ describe('the default columns of a table', () => {
     expect(labels('Customer')).toEqual(['First name', 'Last name', 'Email']);
   });
 
-  it('stop at six attributes, the names first, and leave the rest to the settings', () => {
+  it('stop at six columns, the names first, and leave the rest to the settings', () => {
     // The table of contacts opened with "Updated at" and had 16 columns: the first name was the eighth
     setProjectWithClasses({
       Contact: { attributes: ['updated_at', 'phone', 'email', 'last_name', 'profile_picture_url', 'first_name', 'created_at', 'id', 'notes', 'city', 'job']
@@ -65,11 +65,38 @@ describe('the default columns of a table', () => {
       Company: { attributes: [['id', 'int'], ['name', 'str']] },
       Counter: { attributes: [['id', 'int']] },
     }, [[['Contact', 'contacts', '0..*'], ['Company', 'company', '1']]]);
-    expect(labels('Contact')).toEqual(['First name', 'Last name', 'Email', 'Phone', 'Notes', 'City', 'Company']);
+    expect(labels('Contact')).toEqual(['First name', 'Last name', 'Email', 'Phone', 'Notes', 'Company']);
     expect(recordColumns('Contact')).toHaveLength(12);
     // The number of a record says nothing beside its name
     expect(labels('Company')).toEqual(['Name']);
     expect(labels('Counter')).toEqual(['Id']);
+  });
+
+  it('prefer what every record has: its name, a value of an enumeration, a required related record, required attributes', () => {
+    // The table of a class with many attributes showed the first six, whether a record has them or not, and every
+    // related record: eight and more columns, which had to be scrolled sideways
+    const numbers = ['a', 'b', 'c', 'd', 'e'].map((name): [string, string] => [name, 'int']);
+    setProjectWithClasses({
+      Specimen: { attributes: [['code', 'str'], ['remark', 'str', { isOptional: true }], ...numbers, ['state', 'State'], ['weight', 'float', { isOptional: true }]] },
+      Lab: { attributes: [['name', 'str']] },
+      Shelf: { attributes: [['name', 'str']] },
+    }, [
+      [['Specimen', 'kept', '0..*'], ['Shelf', 'shelf', '0..1']],
+      [['Specimen', 'specimens', '0..*'], ['Lab', 'lab', '1']],
+    ], { State: ['solid', 'liquid'] });
+    expect(labels('Specimen')).toEqual(['Code', 'A', 'B', 'C', 'State', 'Lab']);
+    expect(recordColumns('Specimen')).toHaveLength(11);
+  });
+
+  it('show attributes that may be empty while fewer than four are shown, and related records that may be missing while six columns fit', () => {
+    const optional = (name: string): [string, string, Record<string, unknown>] => [name, 'str', { isOptional: true }];
+    setProjectWithClasses({
+      Profile: { attributes: ['bio', 'motto', 'city', 'street', 'zip'].map(optional) },
+      Employee: { attributes: [['name', 'str'], ['email', 'str'], ['salary', 'float'], ['hired', 'date'], ['nickname', 'str', { isOptional: true }]] },
+      Team: { attributes: [['name', 'str']] }, Desk: { attributes: [['name', 'str']] }, Car: { attributes: [['name', 'str']] }, Phone: { attributes: [['name', 'str']] },
+    }, ['Team', 'Desk', 'Car', 'Phone'].map((name): AssociationSpec => [['Employee', 'employees', '0..*'], [name, name.toLowerCase(), '0..1']]));
+    expect(labels('Profile')).toEqual(['Bio', 'Motto', 'City', 'Street']);
+    expect(labels('Employee')).toEqual(['Name', 'Email', 'Salary', 'Hired', 'Team', 'Desk']);
   });
 
   it('of an association class start with the two records it links', () => {

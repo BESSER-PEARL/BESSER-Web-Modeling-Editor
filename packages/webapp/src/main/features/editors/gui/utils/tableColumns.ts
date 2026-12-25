@@ -1,5 +1,6 @@
+import { parseMultiplicity } from '@besser/wme';
 import {
-  getClassMetadata, getDisplayAttribute, getEndsByClassId, getLinkedEnds,
+  getClassMetadata, getDisplayAttribute, getEndsByClassId, getEnumAttributes, getLinkedEnds,
 } from '../diagram-helpers';
 import type { EndMetadata } from './classBindingHelpers';
 import { readableLabel } from '../../../../shared/utils/displayNames';
@@ -56,17 +57,51 @@ export function recordColumns(classId: string): AutoTableColumn[] {
   return [...links, ...fields, ...related];
 }
 
-/** The most attributes a table starts with: more do not fit beside each other. */
-const MAX_FIELDS = 6;
+/** The most columns a table starts with: more do not fit beside each other on a laptop. */
+const MAX_COLUMNS = 6;
+/** Attributes that may be empty are shown only while the table has fewer attributes than this. */
+const MIN_FIELDS = 4;
 
 /**
- * The columns a table shows for a class by default: those of `recordColumns` with its first attributes, and without the
- * number the server gives a record that something else tells apart. The rest can be added in the table's settings.
+ * The columns a table shows for a class by default, up to six, in the order of `recordColumns`. They are taken by what
+ * the class diagram says of them: the two records a link joins and what names the record; what every record has (a value
+ * of an enumeration, then a related record, then the other attributes); a related record that may be missing; and an
+ * attribute that may be empty, while fewer than four attributes are shown. Without the number the server gives a record
+ * that something else tells apart. The rest can be added in the table's settings.
  */
 export function defaultTableColumns(classId: string): AutoTableColumn[] {
   const columns = recordColumns(classId);
   const isField = ({ columnType }: AutoTableColumn) => columnType === 'field';
-  const shown = columns.filter(isField)
-    .filter(({ field }) => field.toLowerCase() !== 'id' || columns.length === 1).slice(0, MAX_FIELDS);
-  return columns.filter((column) => !isField(column) || shown.includes(column));
+  const attributes = getClassMetadata(classId)?.attributes ?? [];
+  const enumerations = getEnumAttributes(classId).map(({ id }) => id);
+  const linked = getLinkedEnds(classId).map(({ role }) => role);
+  const ends = getEndsByClassId(classId);
+  const fields = columns.filter(isField).filter(({ field }) => field.toLowerCase() !== 'id' || columns.length === 1);
+  const mayBeEmpty = (column: AutoTableColumn): boolean => (isField(column)
+    ? attributes.find(({ id }) => id === column.fieldId)?.isOptional === true
+    : Number(parseMultiplicity(ends.find(({ role }) => role === column.field)?.multiplicity ?? '1')?.min) === 0);
+  const rank = (column: AutoTableColumn): number => {
+    if (column === fields[0] || (!isField(column) && linked.includes(column.field))) return 0;
+    if (mayBeEmpty(column)) return isField(column) ? 5 : 4;
+    if (!isField(column)) return 2;
+    return enumerations.includes(column.fieldId ?? '') ? 1 : 3;
+  };
+  const shown: AutoTableColumn[] = [];
+  [...columns].filter((column) => !isField(column) || fields.includes(column))
+    .sort((a, b) => rank(a) - rank(b))
+    .forEach((column) => {
+      const fits = shown.length < MAX_COLUMNS && (rank(column) < 5 || shown.filter(isField).length < MIN_FIELDS);
+      if (rank(column) === 0 || fits) shown.push(column);
+    });
+  return columns.filter((column) => shown.includes(column));
+}
+
+/**
+ * The default attribute columns of a class that a table with the columns `shown` lacks and has room for: a table that
+ * shows as many columns as one starts with is offered no more.
+ */
+export function missingColumns(classId: string, shown: { field?: string; fieldId?: string }[]): AutoTableColumn[] {
+  return defaultTableColumns(classId)
+    .filter((column) => column.columnType === 'field' && !shown.some(({ field, fieldId }) => field === column.field || fieldId === column.fieldId))
+    .slice(0, Math.max(0, MAX_COLUMNS - shown.length));
 }
