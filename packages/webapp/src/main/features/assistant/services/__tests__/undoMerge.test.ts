@@ -145,6 +145,12 @@ describe('undoMerge', () => {
       expect(undo([one], given, association('1 5'), true)).toEqual({ edges: [association('1 5')], clashes: ['Loan - Book'] });
     });
 
+    it('are asked about when the user typed one at the association a generalization became, and left as they are', () => {
+      const typed = association('2..5 0..*');
+      expect(undo([none], one, typed)).toEqual({ edges: [none], clashes: ['Loan - Book'] });
+      expect(undo([none], one, typed, true)).toEqual({ edges: [typed], clashes: ['Loan - Book'] });
+    });
+
     it('leave the name both changed to the user', () => {
       const [named, renamed] = ['takes', 'borrows'].map((name) => association('1 0..*', 'source', { name }));
       expect(undo([one], named, renamed)).toEqual({ edges: [one], clashes: ['borrows'] });

@@ -33,7 +33,7 @@ const withoutDrawing = (value: unknown): unknown =>
 const itemsOf = (model: any, key: 'nodes' | 'edges'): Item[] => (isItemList(model?.[key]) ? model[key] : []);
 
 /** Whether nobody edited the multiplicities of a relation: the canvas sets them, by its type and the relations around it. */
-const isAsDrawn = (item?: Item): item is Item => Boolean(item?.data?.multiplicitiesAsDrawn);
+const isAsDrawn = (item?: Item): boolean => Boolean(item?.data?.multiplicitiesAsDrawn);
 const multiplicitiesOf = ({ data }: Item) =>
   ({ sourceMultiplicity: data.sourceMultiplicity, targetMultiplicity: data.targetMultiplicity });
 
@@ -92,14 +92,15 @@ export function undoMerge(before: unknown, after: unknown, live: unknown, option
     const drawn = [b, a, l].find(isAsDrawn);
     if (!drawn) return merge(b, a, l, name);
     const [was, made, now] = [b, a, l].map((item) =>
-      isAsDrawn(item) ? { ...item, data: { ...item.data, ...multiplicitiesOf(drawn) } } : item);
+      item && isAsDrawn(item) ? { ...item, data: { ...item.data, ...multiplicitiesOf(drawn) } } : item);
     const value: Item | undefined = merge(was, made, now, name);
     if (!value || !l) return value;
     if (isAsDrawn(l)) {
       const { multiplicitiesAsDrawn } = l.data;
       return value.type === l.type ? { ...value, data: { ...value.data, ...multiplicitiesOf(l), multiplicitiesAsDrawn } } : value;
     }
-    // The user typed one since: the canvas must not set it again.
+    // The user typed one since. Left to the user, it stays with the type it was typed for, and the canvas must not set it.
+    if (options.keep && clashes.has(name) && value.type !== l.type) return l;
     return isAsDrawn(value) && !same(multiplicitiesOf(value), multiplicitiesOf(drawn))
       ? { ...value, data: { ...value.data, multiplicitiesAsDrawn: undefined } }
       : value;
