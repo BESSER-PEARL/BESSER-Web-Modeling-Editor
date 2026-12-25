@@ -8,18 +8,21 @@ import { CURRENCY_CHANGED, getGuiCurrency } from '../setup/setupGuiCurrency';
 import { currencyTrait, registerCurrencyTrait } from '../traits/currencyTrait';
 import { describeBinding, findField, resolveClassId } from '../utils/chartBinding';
 import { getFieldOptions } from '../utils/fieldOptions';
-import { addRelationSetting } from '../utils/recordSettings';
+import { addRelationSetting, keptRelation } from '../utils/recordSettings';
 import { traitValue } from '../utils/traitValues';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
  * Build metric card props from attributes
  */
-export const buildMetricCardProps = (attrs: Record<string, any>, config: MetricCardConfig, currency: string): any => {
+/** `relation`: the "Which records" that holds on the page of the card (`keptRelation`). */
+export const buildMetricCardProps = (
+  attrs: Record<string, any>, config: MetricCardConfig, currency: string, relation?: string,
+): any => {
   const classId = resolveClassId(attrs['data-source']);
   const data = findField(getFieldOptions(classId), classId, attrs['data-field']);
   const { aggregation, filter } = attrs;
-  const binding = describeBinding({ classId, data, aggregation, filter, relation: attrs['context-end'] });
+  const binding = describeBinding({ classId, data, aggregation, filter, relation });
   return {
     'metric-title': attrs['metric-title'] || config.defaultTitle,
     // The default, which every card stores, leaves the colour to the theme.
@@ -64,6 +67,11 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
       width: '100%',
       'min-height': '140px',
     },
+  };
+  const cardProps = (card: any) => {
+    const attrs = card.get('attributes') || {};
+    return buildMetricCardProps(
+      attrs, config, getGuiCurrency(editor), keptRelation(editor, card, [resolveClassId(attrs['data-source']) ?? '']));
   };
 
   editor.Components.addType(config.id, {
@@ -172,7 +180,6 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
       },
       
       renderMetricCard(this: any) {
-        const attrs = this.get('attributes') || {};
         const view = this.getView();
         if (view && view.el) {
           const container = view.el;
@@ -180,17 +187,16 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
             container.innerHTML = '';
             view.__reactRoot = ReactDOM.createRoot(container);
           }
-          view.__reactRoot.render(React.createElement(config.component, buildMetricCardProps(attrs, config, getGuiCurrency(editor))));
+          view.__reactRoot.render(React.createElement(config.component, cardProps(this)));
         }
       },
     },
     view: {
       onRender({ el, model }: any) {
-        const attrs = model.get('attributes') || {};
         if (!(this as any).__reactRoot) {
           (this as any).__reactRoot = ReactDOM.createRoot(el);
         }
-        (this as any).__reactRoot.render(React.createElement(config.component, buildMetricCardProps(attrs, config, getGuiCurrency(editor))));
+        (this as any).__reactRoot.render(React.createElement(config.component, cardProps(model)));
       },
       removed() {
         unmountReactRootLater(this as any);
