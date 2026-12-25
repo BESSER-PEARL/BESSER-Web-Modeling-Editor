@@ -1758,7 +1758,41 @@
         },
         "checksOff": "No es comprova en aquest servidor: {{checks}}",
         "verifiedBlurb": "Exercitat per una crida a l’aplicació en execució, amb l’evidència.",
-        "footer": "Verificat vol dir que una crida a l’aplicació en execució l’ha exercitat. Trobat al codi vol dir que la seva font està citada, però res no l’ha executat. No s’ha pogut verificar vol dir que no hi ha evidència en cap sentit — no és un aprovat."
+        "footer": "Verificat vol dir que una crida a l’aplicació en execució l’ha exercitat. Trobat al codi vol dir que la seva font està citada, però res no l’ha executat. No s’ha pogut verificar vol dir que no hi ha evidència en cap sentit — no és un aprovat.",
+        "title": "Verificació",
+        "kind": {
+          "requirement": "Requisit",
+          "ocl_constraint": "Restricció del model",
+          "api_workflow": "Flux de l'API",
+          "check": "Comprovació"
+        },
+        "why": "Per què:",
+        "how": "Comprovat amb:",
+        "capped": "Es mostren {{shown}} de {{total}}. La llista completa és a l'informe d'execució del projecte baixat.",
+        "noDetail": "L'execució n'ha comptat {{total}}, però no n'ha enviat cap detall.",
+        "summaryVerified_one": "{{count}} verificat",
+        "summaryVerified_other": "{{count}} verificats",
+        "summaryUnverified_one": "{{count}} sense verificar",
+        "summaryUnverified_other": "{{count}} sense verificar",
+        "unenforced": {
+          "title_one": "Lliurat, però {{count}} regla que has demanat no s'aplica",
+          "title_other": "Lliurat, però {{count}} regles que has demanat no s'apliquen",
+          "text_one": "L'aplicació s'ha generat i es pot baixar. Res del codi lliurat no aplica la regla següent, per això qualsevol comportament que en depengui queda sense protegir.",
+          "text_other": "L'aplicació s'ha generat i es pot baixar. Res del codi lliurat no aplica les regles següents, per això qualsevol comportament que en depengui queda sense protegir.",
+          "label": "No aplicat",
+          "empty": "Res del que hem comprovat no falta al codi lliurat."
+        },
+        "unchecked": {
+          "label": "No s'ha pogut verificar",
+          "blurb": "Desconegut, no absent: no hi ha proves en cap sentit.",
+          "empty": "Tot el previst ha obtingut un veredicte."
+        },
+        "checked": {
+          "label": "Verificat",
+          "blurbLegacy": "Comprovat al codi lliurat, amb la prova.",
+          "empty": "En aquesta execució no s'ha confirmat res com a funcional."
+        },
+        "footerLegacy": "«Verificat» vol dir que ho hem executat o tornat a comprovar al codi lliurat. «No s'ha pogut verificar» vol dir que no hi ha proves en cap sentit: no és un aprovat."
       }
     },
     "modelOverview": {
@@ -1885,7 +1919,102 @@
       "reconnect": "Torna a connectar",
       "reconnectHint": "S'ha perdut la connexió amb aquesta execució. Pot ser que encara treballi al servidor.",
       "stoppedUnattended": "Ja no hi havia ningú connectat a aquesta execució, per això el servidor l'ha aturada abans que acabés. Els fitxers que va escriure es conserven i una edició posterior parteix d'ells.",
-      "keepOpen": "Mantén aquesta pàgina oberta: l'execució s'atura si ningú no hi està connectat durant {{time}}."
+      "keepOpen": "Mantén aquesta pàgina oberta: l'execució s'atura si ningú no hi està connectat durant {{time}}.",
+      "status": {
+        "running": "En curs",
+        "done": "Fet",
+        "error": "Error"
+      },
+      "working": "Treballant…",
+      "waiting": "Esperant el primer esdeveniment…",
+      "longStep": "Els passos grans poden trigar uns minuts; el comptador continua avançant mentre l'execució treballa.",
+      "stop": "Atura",
+      "stopping": "S'està aturant…",
+      "download": "Baixa",
+      "downloadAgain": "Torna a baixar",
+      "downloadFailed": "Ha fallat la baixada",
+      "viewFiles": "Mostra els fitxers",
+      "saveToGithub": "Desa a GitHub",
+      "showSteps": "Mostra els passos",
+      "hideSteps": "Amaga els passos",
+      "title": {
+        "unenforced": "Lliurat — regles no aplicades",
+        "incomplete": "Generat — incomplet",
+        "unverified": "Generat — sense verificar",
+        "unverifiedEdit": "Actualitzat — sense verificar",
+        "blockers": "Generat — queden bloquejos",
+        "blockersEdit": "Actualitzat — queden bloquejos",
+        "deterministic": "Generat de manera determinista",
+        "ready": "Aplicació a punt"
+      },
+      "count": {
+        "unenforced_one": "{{count}} regla no aplicada",
+        "unenforced_other": "{{count}} regles no aplicades",
+        "blockers_one": "{{count}} bloqueig sense resoldre",
+        "blockers_other": "{{count}} bloquejos sense resoldre",
+        "unverified_one": "{{count}} no s'ha pogut verificar",
+        "unverified_other": "{{count}} no s'han pogut verificar",
+        "unconfirmed_one": "{{count}} no s'ha pogut confirmar",
+        "unconfirmed_other": "{{count}} no s'han pogut confirmar",
+        "files_one": "{{count}} fitxer",
+        "files_other": "{{count}} fitxers"
+      },
+      "origin": {
+        "badgeHint": "Procedència dels fitxers d'aquesta execució, no cobertura de requisits ni correcció. Fes clic per veure'n els detalls.",
+        "badge": "{{percent}} % de fitxers sense canvis respecte a la base",
+        "badgeNoShare": "desglossament de fitxers i tokens",
+        "title": "Com s'ha construït",
+        "untouched": "fitxers de base no editats en aquesta execució.",
+        "refined": "generats per BESSER i després editats en aquesta execució.",
+        "added": "fitxers addicionals fora de la base (inclosos els creats per l'entorn d'execució).",
+        "note": "Nombre de fitxers, no cobertura de requisits ni correcció. La base pot incloure canvis d'execucions anteriors.",
+        "noTokenSavings": "La procedència dels fitxers no mesura l'estalvi de tokens; l'agent pot haver llegit fitxers sense canvis."
+      },
+      "tokens": {
+        "none": "0 tokens",
+        "noneHint": "Creat pel generador determinista de BESSER: sense LLM, sense tokens, resultat exacte.",
+        "amount": "{{amount}} tokens",
+        "amountHint": "Entrada nova + sortida: els tokens que aquesta execució ha pagat realment. El context reenviat es compta a part en el desglossament.",
+        "active": "tokens actius",
+        "split": "({{input}} d'entrada nova · {{output}} de sortida)",
+        "cached": "{{amount}} de context en memòria cau (rellegit, no feina nova — {{percent}} % servit des de la memòria cau)"
+      },
+      "cost": {
+        "free": "Sense cost: aquesta execució ha fet servir el nivell gratuït.",
+        "estimate": "de cost estimat",
+        "hint": "Estimat a partir del nombre de tokens a preu de llista. Aproximat: no és una factura."
+      },
+      "row": {
+        "actions_one": "{{count}} acció",
+        "actions_other": "{{count}} accions",
+        "details": "detalls",
+        "show": "Mostra els detalls",
+        "hide": "Amaga els detalls",
+        "turn": "torn {{turn}}"
+      },
+      "phase": {
+        "select": "Selecció del generador",
+        "generate": "Execució del generador determinista",
+        "gap": "Anàlisi del que falta",
+        "customize": "Personalització del resultat",
+        "validate": "Validació",
+        "working": "Treballant"
+      },
+      "phaseTag": {
+        "select": "selecció",
+        "generate": "generació",
+        "gap": "mancances",
+        "customize": "adaptació",
+        "validate": "validació",
+        "working": "feina",
+        "model": "model"
+      },
+      "modelSwitch": {
+        "title": "Canvi a {{model}}",
+        "quota_exhausted": "S'ha arribat al límit d'ús del model gratuït, per això l'execució ha continuat amb el model de reserva.",
+        "primary_unavailable": "El model principal no estava disponible.",
+        "other": "El model ha canviat durant l'execució."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1977,6 +2106,89 @@
         "description": "Si suprimeixes «{{project}}», s'atura la generació en curs en aquest projecte i es perd el que ha escrit.",
         "confirm": "Atura i suprimeix"
       }
+    },
+    "runKeyDialog": {
+      "title": "Agent Spec-Driven — Execució",
+      "description": "Aquesta execució necessita un model: el nivell gratuït inclòs, si s'ofereix, o la teva pròpia clau d'API. La teva clau es queda només en aquesta pestanya i mai no es desa als nostres servidors.",
+      "save": "Desa i executa"
+    },
+    "runChat": {
+      "generatedFiles_one": "S'ha generat **{{count}}** fitxer",
+      "generatedFiles_other": "S'han generat **{{count}}** fitxers",
+      "generatedApp": "S'ha generat el codi de la teva aplicació",
+      "generatedCode": "S'ha generat el teu codi",
+      "withGenerator": " amb el generador `{{generator}}` de BESSER",
+      "updatedApp": "S'ha actualitzat la teva aplicació",
+      "updatedProject": "S'ha actualitzat el teu projecte",
+      "unchangedApp": "No s'ha canviat cap fitxer de la teva aplicació",
+      "unchangedProject": "No s'ha canviat cap fitxer del teu projecte",
+      "updatedFilesApp_one": "S'ha actualitzat **{{count}}** fitxer de la teva aplicació",
+      "updatedFilesApp_other": "S'han actualitzat **{{count}}** fitxers de la teva aplicació",
+      "updatedFilesProject_one": "S'ha actualitzat **{{count}}** fitxer del teu projecte",
+      "updatedFilesProject_other": "S'han actualitzat **{{count}}** fitxers del teu projecte",
+      "topLevel": "A l'arrel: {{entries}}.",
+      "untouched": "El **{{percent}} %** dels fitxers no ha canviat respecte a la base en aquesta execució. Això mesura la procedència dels fitxers, no la correcció ni la cobertura de requisits.",
+      "result": {
+        "generatedApp": "aplicació generada",
+        "updatedApp": "aplicació actualitzada",
+        "generatedCode": "codi generat",
+        "updatedCode": "codi actualitzat"
+      },
+      "nextRun": {
+        "create": "generació",
+        "modify": "execució"
+      },
+      "withBlockers_one": "⚠️ {{what}}, però l'execució **ha acabat amb {{count}} problema d'implementació o verificació sense resoldre**. **No s'ha verificat que el resultat sigui complet**.{{details}} Inicia una altra execució per resoldre'l o fes servir el botó **Baixa** de la targeta per desar el codi tal com és.",
+      "withBlockers_other": "⚠️ {{what}}, però l'execució **ha acabat amb {{count}} problemes d'implementació o verificació sense resoldre**. **No s'ha verificat que el resultat sigui complet**.{{details}} Inicia una altra execució per resoldre'ls o fes servir el botó **Baixa** de la targeta per desar el codi tal com és.",
+      "stoppedEarly": "⚠️ {{what}}, però l'execució **s'ha aturat abans d'hora: el resultat pot estar incomplet**.{{details}} Inicia una altra execució per acabar els canvis que falten o fes servir el botó **Baixa** de la targeta per desar-lo.",
+      "withFinding": "⚠️ {{what}}, però {{finding}}{{details}} Fes servir el botó **Baixa** de la targeta per desar el codi tal com és.",
+      "success": "✅ {{what}}.{{details}} Fes servir el botó **Baixa** de la targeta per desar-lo.",
+      "unenforced_one": "**{{count}} regla que has demanat no s'aplica al codi lliurat**: la targeta la indica amb el motiu.",
+      "unenforced_other": "**{{count}} regles que has demanat no s'apliquen al codi lliurat**: la targeta indica cadascuna amb el motiu.",
+      "notVerified": "el resultat **no està verificat**.",
+      "alsoNotVerified": "A més, el resultat **no està verificat**.",
+      "unresolved_one": "queda **{{count}} problema d'implementació o verificació sense resoldre**.",
+      "unresolved_other": "queden **{{count}} problemes d'implementació o verificació sense resoldre**.",
+      "notConfirmed_one": "{{count}} comprovació no s'ha pogut confirmar.",
+      "notConfirmed_other": "{{count}} comprovacions no s'han pogut confirmar.",
+      "notChecked_one": "{{count}} comprovació no s'ha pogut verificar.",
+      "notChecked_other": "{{count}} comprovacions no s'han pogut verificar.",
+      "toast": {
+        "unenforced_one": "Lliurat — {{count}} regla no aplicada",
+        "unenforced_other": "Lliurat — {{count}} regles no aplicades",
+        "create": {
+          "unverified": "Generació sense verificar — resultat disponible",
+          "incomplete": "Generació incompleta — resultat disponible",
+          "blockers_one": "Generació acabada amb {{count}} bloqueig sense resoldre — resultat disponible",
+          "blockers_other": "Generació acabada amb {{count}} bloquejos sense resoldre — resultat disponible"
+        },
+        "modify": {
+          "unverified": "Actualització sense verificar — resultat disponible",
+          "incomplete": "Actualització incompleta — resultat disponible",
+          "blockers_one": "Actualització acabada amb {{count}} bloqueig sense resoldre — resultat disponible",
+          "blockers_other": "Actualització acabada amb {{count}} bloquejos sense resoldre — resultat disponible"
+        },
+        "success": "Agent Spec-Driven acabat: a punt per baixar"
+      },
+      "noResult": "L'execució ha acabat de manera inesperada abans de donar un resultat. Si continua passant, pot ser que el proveïdor del model no estigui disponible temporalment.",
+      "unattended": {
+        "create": "Generació aturada després de la desconnexió: ja no hi havia ningú connectat.",
+        "modify": "Actualització aturada després de la desconnexió: ja no hi havia ningú connectat."
+      },
+      "stopped": "⏹ Has aturat l'execució de l'agent Spec-Driven.",
+      "alreadyRunning": "L'agent Spec-Driven ja s'està executant: espera que acabi o fes clic a Atura.",
+      "runningElsewhere": "L'agent Spec-Driven ja treballa en aquest projecte en una altra pestanya: espera que hi acabi.",
+      "needsProject": "L'agent Spec-Driven necessita un projecte obert.",
+      "unknownProvider": "Agent Spec-Driven: proveïdor desconegut {{provider}}. Desa una clau vàlida.",
+      "startFailed": "L'agent Spec-Driven no s'ha pogut iniciar: {{message}}",
+      "streamClosed": {
+        "create": "La connexió amb la generació s'ha tancat abans del resultat final.",
+        "modify": "La connexió amb l'actualització s'ha tancat abans del resultat final."
+      },
+      "streamQuiet": "El progrés en directe ha quedat en silenci (cap esdeveniment en {{seconds}} s) i s'ha tancat la connexió.",
+      "streamError": "Ha fallat la connexió amb l'execució: {{message}}",
+      "resumeFailed": "No s'ha pogut reprendre la generació: {{message}}",
+      "reconnectFailed": "No s'ha pogut tornar a connectar amb la generació: {{message}}"
     }
   },
   "deploy": {
