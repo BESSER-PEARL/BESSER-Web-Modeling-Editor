@@ -114,12 +114,13 @@ export function createConditionEditor({ classId, value = '', onChange }: Conditi
       ['date', 'today', 'before', 'after'].map((value) => ({ value, label: t(`day.${value}`) })), kind, t('comparedWith'));
     const count = document.createElement('input');
     count.type = 'number';
-    count.min = '1';
+    count.min = '0';
     count.step = '1';
     count.value = String(Math.abs(days || 7));
     count.setAttribute('aria-label', t('days'));
     const write = () => {
-      const many = Math.max(1, Math.trunc(Number(count.value)) || 1);
+      // No days before today is today
+      const many = Math.max(0, Math.trunc(Number(count.value)) || 0);
       row.value = kinds.value === 'today' ? relativeDay(0) : relativeDay(kinds.value === 'before' ? -many : many);
       changed();
     };

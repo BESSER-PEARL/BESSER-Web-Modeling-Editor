@@ -77,13 +77,13 @@ describe('a condition on a date', () => {
 
     choose('Compared with', 'after');
     expect(last()).toBe("due < 'today+30'");
-    // Whole days from 1 on: today itself has its own choice
+    // Whole days; no days before or after today is today
     type('Number of days', '2.9');
     expect(last()).toBe("due < 'today+2'");
+    type('Number of days', '0');
+    expect(last()).toBe("due < 'today'");
     type('Number of days', '-4');
-    expect(last()).toBe("due < 'today+1'");
-    type('Number of days', '');
-    expect(last()).toBe("due < 'today+1'");
+    expect(last()).toBe("due < 'today'");
   });
 
   it('shows what a stored filter compares with', () => {
