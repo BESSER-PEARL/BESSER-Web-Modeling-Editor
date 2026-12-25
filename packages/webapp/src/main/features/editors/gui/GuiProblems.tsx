@@ -18,7 +18,7 @@ import { formatConditions, parseConditions } from './utils/conditions';
 import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { pageRoute } from './utils/pageUtils';
 import { attributeAt, OPTIONAL_FIELDS, readOptions, writeOptions, type Place } from './utils/references';
-import { newsText, problemText } from './utils/problemText';
+import { groupProblems, groupText, newsText } from './utils/problemText';
 import { defaultTableColumns } from './utils/tableColumns';
 import { readList } from './utils/traitValues';
 
@@ -169,7 +169,7 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
   const canRemoveNow = (problem: GuiProblem): boolean => {
     const page = editor.Pages.get(problem.pageId);
     const component = page && componentOf(problem, page);
-    return !component || canRemove(component, problem);
+    return !problem.isPage && (!component || canRemove(component, problem));
   };
   const show = (problem: GuiProblem) => {
     const page = editor.Pages.get(problem.pageId)!;
@@ -178,8 +178,9 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
     const component = componentOf(problem, page);
     if (component) editor.select(component);
   };
-  const repair = async (change: (page: Page) => unknown, { pageId }: GuiProblem) => {
-    await change(editor.Pages.get(pageId)!);
+  /** From the last to the first: taking an entry out of a list moves those behind it. */
+  const repair = async (change: (page: Page, problem: GuiProblem) => unknown, group: GuiProblem[]) => {
+    for (const problem of [...group].reverse()) await change(editor.Pages.get(problem.pageId)!, problem);
     await editor.store();
     check();
   };
@@ -193,8 +194,17 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
     check();
   };
 
-  const choose = (component: Component, page: Page, problem: GuiProblem, value: string) => (problem.lost === undefined
-    ? repairSetting(editor, component, problem.setting!, value) : replaceLost(component, page, problem, value));
+  const choose = (group: GuiProblem[], value: string) => {
+    const label = group[0].choices!.find((option) => option.value === value)!.label;
+    return repair((page, problem) => {
+      // A column names an attribute by its id, a form and a condition by its name
+      const its = group.length > 1 ? problem.choices?.find((option) => option.label === label)?.value : value;
+      const component = componentOf(problem, page);
+      if (its === undefined || !component) return;
+      if (problem.lost === undefined) repairSetting(editor, component, problem.setting!, its);
+      else replaceLost(component, page, problem, its);
+    }, group);
+  };
 
   // A table or a form without a page to open is of use; a link or a button is not
   const opensNothing = ({ setting }: GuiProblem) => setting === 'row-screen' || setting === 'data-success-screen';
@@ -209,7 +219,7 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
 
   return (
     <>
-      <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-full border bg-background/95 py-1 pl-3 pr-1 text-xs shadow-sm" role="status">
+      <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-full border max-sm:bottom-20 max-sm:right-3 max-sm:rounded-2xl bg-background/95 py-1 pl-3 pr-1 text-xs shadow-sm" role="status">
         {hasProblems ? <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" /> : <Sparkles className="size-3.5 text-muted-foreground" aria-hidden="true" />}
         <span>{hasProblems ? t('editors.gui.problems.notice', { count: problems.length }) : t('editors.gui.news.notice', { count: news.length })}</span>
         <Button variant="ghost" size="sm" className="h-6 rounded-full px-2 text-xs" onClick={() => setIsOpen(true)}>
@@ -223,34 +233,40 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
             <DialogDescription>{t(hasProblems ? 'editors.gui.problems.intro' : 'editors.gui.news.intro')}</DialogDescription>
           </DialogHeader>
           <ul className="max-h-[55vh] divide-y overflow-y-auto">
-            {problems.map((problem) => (
-              <li key={`${problem.pageId} ${problem.componentId} ${problem.missing} ${problem.setting} ${problem.item} ${problem.lost ?? problem.name}`} className="space-y-2 py-3 text-sm">
-                <p>{problemText(problem)}</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  {problem.reference && choice(t('editors.gui.problems.chooseClass'),
-                    getScreenClasses().map(({ value, label }) => ({ value, label: readableLabel(label) })),
-                    (classId) => void repair((page) => replaceClass(editor, page, problem.reference!, classId), problem))}
-                  {problem.choices && problem.choices.length > 0 && choice(
-                    t(CHOOSE[problem.missing]!), problem.choices,
-                    (value) => void repair((page) => choose(componentOf(problem, page)!, page, problem, value), problem))}
-                  <Button variant="outline" size="sm" onClick={() => show(problem)}>{t('editors.gui.problems.show')}</Button>
-                  {opensNothing(problem) ? (
-                    <Button variant="outline" size="sm" onClick={() => void repair((page) => repairSetting(editor, componentOf(problem, page)!, problem.setting!, ''), problem)}>
-                      {t('editors.gui.problems.openNoPage')}
-                    </Button>
-                  ) : !problem.isPage && canRemoveNow(problem) && (
-                    <Button variant="outline" size="sm" onClick={() => void repair((page) => removeLost(componentOf(problem, page)!, problem), problem)}>
-                      {t('editors.gui.problems.remove')}
-                    </Button>
-                  )}
-                  {problem.isWholePage && editor.Pages.getAll().length > 1 && (
-                    <Button variant="outline" size="sm" onClick={() => void repair((page) => removePage(editor, page), problem)}>
-                      {t('editors.gui.problems.removePage', { page: problem.page })}
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
+            {groupProblems(problems).map((group) => {
+              const [problem] = group;
+              const removable = group.filter(canRemoveNow);
+              return (
+                <li key={`${problem.pageId} ${problem.componentId} ${problem.missing} ${problem.setting} ${problem.item} ${problem.lost ?? problem.name}`} className="space-y-2 py-3 text-sm">
+                  <p>{groupText(group)}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {problem.reference && choice(t('editors.gui.problems.chooseClass'),
+                      getScreenClasses().map(({ value, label }) => ({ value, label: readableLabel(label) })),
+                      (classId) => void repair((page) => replaceClass(editor, page, problem.reference!, classId), group))}
+                    {problem.choices && problem.choices.length > 0 && choice(
+                      t(CHOOSE[problem.missing]!), problem.choices, (value) => void choose(group, value))}
+                    <Button variant="outline" size="sm" onClick={() => show(problem)}>{t('editors.gui.problems.show')}</Button>
+                    {opensNothing(problem) ? (
+                      <Button variant="outline" size="sm" onClick={() => void repair((page) => repairSetting(editor, componentOf(problem, page)!, problem.setting!, ''), group)}>
+                        {t('editors.gui.problems.openNoPage')}
+                      </Button>
+                    ) : removable.length > 0 && (
+                      <Button variant="outline" size="sm" onClick={() => void repair((page, one) => {
+                        const component = componentOf(one, page);
+                        if (component) removeLost(component, one);
+                      }, removable)}>
+                        {t(group.length > 1 ? 'editors.gui.problems.removeAll' : 'editors.gui.problems.remove')}
+                      </Button>
+                    )}
+                    {problem.isWholePage && editor.Pages.getAll().length > 1 && (
+                      <Button variant="outline" size="sm" onClick={() => void repair((page) => removePage(editor, page), group)}>
+                        {t('editors.gui.problems.removePage', { page: problem.page })}
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
             {news.map((one) => (
               <li key={one.id} className="space-y-2 py-3 text-sm">
                 <p>{newsText(one)}</p>

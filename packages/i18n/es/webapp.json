@@ -3359,6 +3359,8 @@
         "someField": "Página {{page}}: {{widget}} usa un campo que ya no existe.",
         "method": "Página {{page}}: el botón {{widget}} ejecuta un método eliminado.",
         "value": "Página {{page}}: {{widget}} usa el valor «{{name}}», que ya no existe.",
+        "fieldOn": "El campo «{{name}}» ya no existe. Se usa en: {{pages}}.",
+        "valueOn": "El valor «{{name}}» ya no existe. Se usa en: {{pages}}.",
         "relation": "Página {{page}}: {{widget}} muestra los registros de una relación que ya no existe.",
         "page": "Página {{page}}: {{widget}} abre una página eliminada.",
         "agent": "Página {{page}}: {{widget}} habla con el agente «{{name}}», que ya no existe.",
@@ -3377,6 +3379,7 @@
         "openNoPage": "No abrir ninguna página",
         "show": "Mostrar",
         "remove": "Quitarlo",
+        "removeAll": "Quitarlo de todas partes",
         "removePage": "Eliminar la página {{page}}",
         "andMore_one": "y 1 más",
         "andMore_other": "y {{count}} más"

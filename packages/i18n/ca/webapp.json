@@ -3359,6 +3359,8 @@
         "someField": "Pàgina {{page}}: {{widget}} fa servir un camp que ja no existeix.",
         "method": "Pàgina {{page}}: el botó {{widget}} executa un mètode eliminat.",
         "value": "Pàgina {{page}}: {{widget}} fa servir el valor «{{name}}», que ja no existeix.",
+        "fieldOn": "El camp «{{name}}» ja no existeix. S'utilitza a: {{pages}}.",
+        "valueOn": "El valor «{{name}}» ja no existeix. S'utilitza a: {{pages}}.",
         "relation": "Pàgina {{page}}: {{widget}} mostra els registres d'una relació que ja no existeix.",
         "page": "Pàgina {{page}}: {{widget}} obre una pàgina eliminada.",
         "agent": "Pàgina {{page}}: {{widget}} parla amb l'agent «{{name}}», que ja no existeix.",
@@ -3377,6 +3379,7 @@
         "openNoPage": "No obris cap pàgina",
         "show": "Mostra",
         "remove": "Treu-lo",
+        "removeAll": "Treu-lo de tot arreu",
         "removePage": "Elimina la pàgina {{page}}",
         "andMore_one": "i 1 més",
         "andMore_other": "i {{count}} més"

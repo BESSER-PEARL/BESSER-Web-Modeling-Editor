@@ -3359,6 +3359,8 @@
         "someField": "Säit {{page}}: {{widget}} benotzt e Feld, dat et net méi gëtt.",
         "method": "Säit {{page}}: De Knäppchen {{widget}} féiert eng geläscht Method aus.",
         "value": "Säit {{page}}: {{widget}} benotzt de Wäert „{{name}}“, deen et net méi gëtt.",
+        "fieldOn": "D'Feld „{{name}}“ gëtt et net méi. Et gëtt benotzt op: {{pages}}.",
+        "valueOn": "De Wäert „{{name}}“ gëtt et net méi. E gëtt benotzt op: {{pages}}.",
         "relation": "Säit {{page}}: {{widget}} weist d'Datesätz vun enger Bezéiung, déi et net méi gëtt.",
         "page": "Säit {{page}}: {{widget}} mécht eng geläschte Säit op.",
         "agent": "Säit {{page}}: {{widget}} schwätzt mam Agent „{{name}}“, deen et net méi gëtt.",
@@ -3377,6 +3379,7 @@
         "openNoPage": "Keng Säit opmaachen",
         "show": "Weisen",
         "remove": "Ewechhuelen",
+        "removeAll": "Iwwerall ewechhuelen",
         "removePage": "Säit {{page}} ewechhuelen",
         "andMore_one": "an 1 weidert",
         "andMore_other": "an {{count}} weiderer"

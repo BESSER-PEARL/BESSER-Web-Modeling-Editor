@@ -11,5 +11,20 @@ export function problemText({ page, isPage, widget, missing, name }: GuiProblem)
   return i18n.t(missing === 'class' ? 'editors.gui.problems.class' : 'editors.gui.problems.method', values);
 }
 
+/** What one deletion leaves behind in several places is one entry: a field or a value, of one class or enumeration. */
+export const groupProblems = (problems: GuiProblem[]): GuiProblem[][] => [...problems.reduce((groups, problem, index) => {
+  const { missing, of, lost } = problem;
+  const key = (missing === 'field' || missing === 'value') && of && lost ? JSON.stringify([missing, of, lost]) : String(index);
+  return groups.set(key, [...(groups.get(key) ?? []), problem]);
+}, new Map<string, GuiProblem[]>()).values()];
+
+/** The problems of one group as a sentence. */
+export function groupText(group: GuiProblem[]): string {
+  if (group.length === 1) return problemText(group[0]);
+  const [{ missing, name, ownName }] = group;
+  const pages = [...new Set(group.map(({ page }) => page))].join(', ');
+  return i18n.t(`editors.gui.problems.${missing === 'value' ? 'valueOn' : 'fieldOn'}`, { name: ownName ?? name, pages });
+}
+
 /** Something new in the class diagram that no page shows, as a sentence. */
 export const newsText = ({ kind, owner, name }: ModelNews): string => i18n.t(`editors.gui.news.${kind}`, { owner, name });

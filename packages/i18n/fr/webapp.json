@@ -3359,6 +3359,8 @@
         "someField": "Page {{page}} : {{widget}} utilise un champ qui n'existe plus.",
         "method": "Page {{page}} : le bouton {{widget}} lance une méthode supprimée.",
         "value": "Page {{page}} : {{widget}} utilise la valeur « {{name}} », qui n'existe plus.",
+        "fieldOn": "Le champ « {{name}} » n'existe plus. Il est utilisé sur : {{pages}}.",
+        "valueOn": "La valeur « {{name}} » n'existe plus. Elle est utilisée sur : {{pages}}.",
         "relation": "Page {{page}} : {{widget}} liste les enregistrements d'une relation qui n'existe plus.",
         "page": "Page {{page}} : {{widget}} ouvre une page supprimée.",
         "agent": "Page {{page}} : {{widget}} parle à l'agent « {{name}} », qui n'existe plus.",
@@ -3377,6 +3379,7 @@
         "openNoPage": "N'ouvrir aucune page",
         "show": "Afficher",
         "remove": "Le retirer",
+        "removeAll": "Le retirer partout",
         "removePage": "Supprimer la page {{page}}",
         "andMore_one": "et 1 autre",
         "andMore_other": "et {{count}} autres"

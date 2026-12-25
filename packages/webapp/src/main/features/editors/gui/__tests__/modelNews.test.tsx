@@ -3,7 +3,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Editor } from 'grapesjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { followModel } from '../followModel';
+import { followModel, modelNamesOf, setModelNames } from '../followModel';
 import { GuiProblems, liveModel } from '../GuiProblems';
 import { findNews } from '../modelNews';
 import { newsText } from '../utils/problemText';
@@ -75,4 +75,35 @@ it('a new class is offered its pages', async () => {
   await act(async () => fireEvent.click(screen.getByText('Add its pages')));
   expect(pageNames(editor)).toContain('Suppliers');
   expect(findNews(liveModel(editor))).toEqual([]);
+});
+
+describe('an attribute that was deleted', () => {
+  const fieldsUsed = () => JSON.stringify(liveModel(editor)).match(/"(?:field|data-field-name|sort-field)":"(?:email|Customer\.email)"/g) ?? [];
+  const lose = async () => {
+    setProjectWithClasses({ ...SHOP_CLASSES, Customer: { attributes: [['name', 'str'], ['alias', 'str']] } }, SHOP_ASSOCIATIONS, SHOP_ENUMS);
+    const known = modelNamesOf(editor)!;
+    setModelNames(editor, { ...known, names: { ...known.names, 'Customer.alias': 'Customer.alias' } });
+    followModel(editor);
+    await review();
+  };
+
+  it('is one entry for all the pages that name it, and one click takes it out of them', async () => {
+    await lose();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('The field "Email" no longer exists. It is used on: Purchase orders, Customers, Customer, Product.')).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByText('Remove it everywhere')));
+    expect(columnsOf('Customers')).toEqual(['name']);
+    expect(fieldsUsed()).toEqual([]);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('is replaced on all of them with one choice', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    await lose();
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    await act(async () => fireEvent.click(screen.getByRole('option', { name: 'Alias' })));
+    expect(columnsOf('Customers')).toEqual(['name', 'alias']);
+    expect(fieldsOf('Customer')).toContain('alias');
+    expect(fieldsUsed()).toEqual([]);
+  });
 });

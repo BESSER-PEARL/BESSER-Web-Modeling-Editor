@@ -3383,6 +3383,8 @@
         "someField": "Page {{page}}: {{widget}} uses a field that no longer exists.",
         "method": "Page {{page}}: the button {{widget}} runs a method that was deleted.",
         "value": "Page {{page}}: {{widget}} uses the value \"{{name}}\", which no longer exists.",
+        "fieldOn": "The field \"{{name}}\" no longer exists. It is used on: {{pages}}.",
+        "valueOn": "The value \"{{name}}\" no longer exists. It is used on: {{pages}}.",
         "relation": "Page {{page}}: {{widget}} lists the records of a relation that no longer exists.",
         "page": "Page {{page}}: {{widget}} opens a page that was deleted.",
         "agent": "Page {{page}}: {{widget}} talks to the agent \"{{name}}\", which no longer exists.",
@@ -3401,6 +3403,7 @@
         "openNoPage": "Open no page",
         "show": "Show it",
         "remove": "Remove it",
+        "removeAll": "Remove it everywhere",
         "removePage": "Remove page {{page}}",
         "andMore_one": "and 1 more",
         "andMore_other": "and {{count}} more"

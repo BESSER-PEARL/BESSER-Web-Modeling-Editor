@@ -3359,6 +3359,8 @@
         "someField": "Seite {{page}}: {{widget}} verwendet ein Feld, das es nicht mehr gibt.",
         "method": "Seite {{page}}: Die Schaltfläche {{widget}} führt eine gelöschte Methode aus.",
         "value": "Seite {{page}}: {{widget}} verwendet den Wert „{{name}}“, den es nicht mehr gibt.",
+        "fieldOn": "Das Feld „{{name}}“ gibt es nicht mehr. Es wird verwendet auf: {{pages}}.",
+        "valueOn": "Den Wert „{{name}}“ gibt es nicht mehr. Er wird verwendet auf: {{pages}}.",
         "relation": "Seite {{page}}: {{widget}} listet die Datensätze einer Beziehung auf, die es nicht mehr gibt.",
         "page": "Seite {{page}}: {{widget}} öffnet eine gelöschte Seite.",
         "agent": "Seite {{page}}: {{widget}} spricht mit dem Agenten „{{name}}“, den es nicht mehr gibt.",
@@ -3377,6 +3379,7 @@
         "openNoPage": "Keine Seite öffnen",
         "show": "Anzeigen",
         "remove": "Entfernen",
+        "removeAll": "Überall entfernen",
         "removePage": "Seite {{page}} entfernen",
         "andMore_one": "und 1 weitere",
         "andMore_other": "und {{count}} weitere"

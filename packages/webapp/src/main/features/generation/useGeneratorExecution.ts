@@ -81,7 +81,7 @@ import {
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
-import { checkGuiModel, classesWithoutPage, findNews, isPlainOrAbstractClassNode, newsText, problemText } from '../editors';
+import { checkGuiModel, classesWithoutPage, findNews, groupProblems, groupText, isPlainOrAbstractClassNode, newsText } from '../editors';
 import { readOpenGuiPages } from '../../shared/services/openGuiPages';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
@@ -358,7 +358,7 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
       ? truncate(classDiagram?.title)
       : null,
     // The open page editor follows a renamed attribute at once and stores it later: check what it holds
-    problems: guiDiagramHasContent ? checkGuiModel(shownGui).map(problemText) : [],
+    problems: guiDiagramHasContent ? groupProblems(checkGuiModel(shownGui)).map(groupText) : [],
     // A new class is offered its pages below
     news: guiDiagramHasContent ? findNews(shownGui).filter(({ kind }) => kind !== 'class').map(newsText) : [],
   };

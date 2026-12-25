@@ -28,6 +28,10 @@ export interface GuiProblem {
   name: string;
   /** The name or id that leads nowhere, as the setting has it. */
   lost?: string;
+  /** The class it is lost from, for something that several components can name. */
+  of?: string;
+  /** Its own name, where `name` says more: "Email" for the column "Customer: Email". */
+  ownName?: string;
   /** What the page still says of the lost class, where another class can take its place. */
   reference?: string;
   /** The setting that names what is lost, and which entry of it when it is a list. */
@@ -49,7 +53,7 @@ function hasField(classId: string, field: string): boolean {
   return dot > 0 && ends.some((end) => end.value === field.slice(0, dot) && hasField(end.value, field.slice(dot + 1)));
 }
 
-type Finding = Pick<GuiProblem, 'missing' | 'name' | 'lost' | 'reference' | 'setting' | 'item' | 'choices'>;
+type Finding = Pick<GuiProblem, 'missing' | 'name' | 'lost' | 'of' | 'ownName' | 'reference' | 'setting' | 'item' | 'choices'>;
 
 /** The value of an enumeration as people type it: "in progress" for IN_PROGRESS. */
 const plain = (value: string): string => value.toLowerCase().replace(/[\s_-]+/g, '');
@@ -92,7 +96,9 @@ class Checker implements Names {
       : options.filter(({ isNumeric }) => !isFormula || isNumeric)
         .map(({ value, path, label }) => ({ value: isFormula || at.key === 'filter' || at.setting === 'filter' ? path : value, label }));
     const isShownByName = isFormula || at.key === 'filter' || at.setting === 'filter';
-    this.lose(at, id ?? name, { missing: 'field', choices, name: isShownByName ? name : at.label || this.nameOf(id ?? name) || (isOwn ? name : '') });
+    const itsName = this.nameOf(id ?? name) || (isOwn ? name : '');
+    const shown = at.key === 'lookupField' && at.label && itsName ? `${at.label}: ${readableLabel(itsName)}` : at.label || itsName;
+    this.lose(at, id ?? name, { missing: 'field', choices, of: classId, ...(itsName && { ownName: readableLabel(itsName) }), name: isShownByName ? name : shown });
     return field;
   }
 
@@ -110,7 +116,7 @@ class Checker implements Names {
     const isFound = endNamed(ends, role.replace(/^\+\s*/, '')) || ends.some(({ value }) => value === role)
       || (role ? sameClass.length === 1 && !isGoneEnd(this.known, role) : sameClass.length > 0);
     if (!isFound) {
-      this.lose(at, role, { missing: 'field', name: at.label || role, choices: ends.map((end) => ({ value: end.role, label: readableLabel(end.role) })) });
+      this.lose(at, role, { missing: 'field', of: classId, name: at.label || role, choices: ends.map((end) => ({ value: end.role, label: readableLabel(end.role) })) });
     }
     return role;
   }
@@ -127,7 +133,7 @@ class Checker implements Names {
     const attribute = attributeAt(classId, field);
     const literals = attribute && getEnumerationLiterals(attribute.type);
     if (literals && !literals.some(({ name }) => plain(name) === plain(value))) {
-      this.lose(at, value, { missing: 'value', name: value, choices: literals.map(({ name }) => ({ value: name, label: readableLabel(name) })) });
+      this.lose(at, value, { missing: 'value', of: attribute!.type, name: value, choices: literals.map(({ name }) => ({ value: name, label: readableLabel(name) })) });
     }
     return value;
   }
