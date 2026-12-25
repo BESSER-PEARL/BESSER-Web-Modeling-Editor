@@ -18,6 +18,8 @@ import { cancelSpecDrivenRun } from '@/main/shared/api/specDriven';
 import { toast } from 'react-toastify';
 import type { SpecDrivenEvent, TriggerSpecDrivenPayload } from '@/main/features/spec-driven/types';
 import * as sseClient from '@/main/features/spec-driven/services/specDrivenSseClient';
+import i18n from '@/main/shared/i18n';
+import fr from '../../../../../../../i18n/fr/webapp.json';
 import { sessionStorageLlmApiKey, sessionStorageLlmProvider } from '@/main/shared/constants/constant';
 
 vi.mock('react-toastify', () => ({
@@ -612,6 +614,21 @@ describe('the message of a finished run', () => {
   const lastMessage = () => conversationStore.getMessages().filter((m) => m.role === 'assistant').at(-1)?.content ?? '';
   const withTarget = (target: unknown, topLevel: string[]) =>
     done({ recipe: { target }, topLevel, fileCount: 9 }, 'a5'.repeat(16));
+
+  it("speaks the user's language, in the chat and in the notice", async () => {
+    i18n.addResourceBundle('fr', 'translation', fr, true, true);
+    await i18n.changeLanguage('fr');
+    try {
+      const id = '9'.repeat(32);
+      await runWith([start(id), done({ mode: 'create', fileCount: 40, incomplete: false }, id)], 'Build a task board.', id);
+      expect(lastMessage()).toBe(
+        "✅ **40** fichiers générés. Utilisez le bouton **Télécharger** de la carte pour l'enregistrer.",
+      );
+      expect(vi.mocked(toast.success)).toHaveBeenCalledWith('Agent Spec-Driven terminé : prêt à télécharger');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
 
   it('names what was built and its README when that is not a web app', async () => {
     const target = { kind: 'other', description: 'Go command line tool', has_user_interface: false };

@@ -462,7 +462,7 @@ describe('SpecDrivenCard — Download again', () => {
     fireEvent.click(screen.getByRole('button', { name: /download again/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/retry failed/i)).toBeTruthy();
+      expect(screen.getByText(/download failed/i)).toBeTruthy();
     });
   });
 

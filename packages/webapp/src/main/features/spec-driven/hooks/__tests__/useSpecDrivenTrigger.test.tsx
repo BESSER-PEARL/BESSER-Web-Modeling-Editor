@@ -1406,7 +1406,7 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     );
     const messages = apiRef.current!.getMessages() as any[];
     expect(messages.some((message) => message.specDriven?.status === 'error')).toBe(true);
-    expect(messages.some((message) => message.content?.includes('ended early'))).toBe(true);
+    expect(messages.some((message) => message.content?.includes('stream closed before reporting a final result'))).toBe(true);
     expect(store.getState().specDriven.runStatus).toBe('idle');
   });
 

@@ -146,6 +146,10 @@ same request again, after a question that names the key the run uses.
 **Reconnect** follows a run whose connection was lost: it may still be working
 on the server. **Resume** continues an interrupted run (see below).
 
+The card, the summary in the chat and the notices use the language of the
+editor. What the run itself writes (its steps, notes, findings and error
+messages) is in English.
+
 Errors are reported on the card with a code:
 
 ``COST_CAP`` / ``TIMEOUT`` / ``INCOMPLETE``

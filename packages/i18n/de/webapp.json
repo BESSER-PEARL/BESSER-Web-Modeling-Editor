@@ -1758,7 +1758,41 @@
         },
         "checksOff": "Auf diesem Server nicht geprüft: {{checks}}",
         "verifiedBlurb": "Durch einen Aufruf der laufenden App ausgeführt, mit dem Nachweis.",
-        "footer": "Verifiziert heißt, dass ein Aufruf der laufenden App es ausgeführt hat. Im Code gefunden heißt, dass die Quelle angegeben ist, es aber nicht ausgeführt wurde. Nicht verifizierbar heißt, dass es keinen Nachweis in die eine oder andere Richtung gibt — das ist kein Bestehen."
+        "footer": "Verifiziert heißt, dass ein Aufruf der laufenden App es ausgeführt hat. Im Code gefunden heißt, dass die Quelle angegeben ist, es aber nicht ausgeführt wurde. Nicht verifizierbar heißt, dass es keinen Nachweis in die eine oder andere Richtung gibt — das ist kein Bestehen.",
+        "title": "Prüfung",
+        "kind": {
+          "requirement": "Anforderung",
+          "ocl_constraint": "Modellregel",
+          "api_workflow": "API-Ablauf",
+          "check": "Prüfung"
+        },
+        "why": "Warum:",
+        "how": "Geprüft durch:",
+        "capped": "{{shown}} von {{total}} angezeigt. Die vollständige Liste steht im Laufbericht im heruntergeladenen Projekt.",
+        "noDetail": "Der Lauf zählte {{total}} davon, sendete aber keine Einzelheiten.",
+        "summaryVerified_one": "{{count}} geprüft",
+        "summaryVerified_other": "{{count}} geprüft",
+        "summaryUnverified_one": "{{count}} nicht geprüft",
+        "summaryUnverified_other": "{{count}} nicht geprüft",
+        "unenforced": {
+          "title_one": "Geliefert, aber {{count}} von Ihnen verlangte Regel wird nicht durchgesetzt",
+          "title_other": "Geliefert, aber {{count}} von Ihnen verlangte Regeln werden nicht durchgesetzt",
+          "text_one": "Die Anwendung wurde generiert und kann heruntergeladen werden. Nichts im gelieferten Code setzt die folgende Regel durch: Verhalten, das von ihr abhängt, ist nicht geschützt.",
+          "text_other": "Die Anwendung wurde generiert und kann heruntergeladen werden. Nichts im gelieferten Code setzt die folgenden Regeln durch: Verhalten, das von ihnen abhängt, ist nicht geschützt.",
+          "label": "Nicht durchgesetzt",
+          "empty": "Nichts von dem, was wir geprüft haben, fehlt im gelieferten Code."
+        },
+        "unchecked": {
+          "label": "Nicht prüfbar",
+          "blurb": "Unbekannt, nicht fehlend: kein Beleg in die eine oder andere Richtung.",
+          "empty": "Alles, was zu prüfen war, hat ein Ergebnis."
+        },
+        "checked": {
+          "label": "Geprüft",
+          "blurbLegacy": "Am gelieferten Code geprüft, mit Beleg.",
+          "empty": "In diesem Lauf wurde nichts als funktionierend bestätigt."
+        },
+        "footerLegacy": "„Geprüft“ heißt, dass wir es ausgeführt oder im gelieferten Code nachgeprüft haben. „Nicht prüfbar“ heißt, dass es keinen Beleg gibt: Das ist kein Bestehen."
       }
     },
     "modelOverview": {
@@ -1885,7 +1919,102 @@
       "reconnect": "Neu verbinden",
       "reconnectHint": "Die Verbindung zu diesem Lauf ist abgebrochen. Er arbeitet möglicherweise auf dem Server weiter.",
       "stoppedUnattended": "Niemand war mehr mit diesem Lauf verbunden, deshalb hat der Server ihn vor dem Ende gestoppt. Die geschriebenen Dateien bleiben erhalten, und eine weitere Änderung baut auf ihnen auf.",
-      "keepOpen": "Lassen Sie diese Seite offen: Der Lauf wird gestoppt, wenn {{time}} lang niemand mit ihm verbunden ist."
+      "keepOpen": "Lassen Sie diese Seite offen: Der Lauf wird gestoppt, wenn {{time}} lang niemand mit ihm verbunden ist.",
+      "status": {
+        "running": "Läuft",
+        "done": "Fertig",
+        "error": "Fehler"
+      },
+      "working": "Arbeitet…",
+      "waiting": "Wartet auf das erste Ereignis…",
+      "longStep": "Große Schritte können einige Minuten dauern; die Uhr läuft weiter, solange der Lauf arbeitet.",
+      "stop": "Stopp",
+      "stopping": "Wird gestoppt…",
+      "download": "Herunterladen",
+      "downloadAgain": "Erneut herunterladen",
+      "downloadFailed": "Herunterladen fehlgeschlagen",
+      "viewFiles": "Dateien ansehen",
+      "saveToGithub": "Auf GitHub speichern",
+      "showSteps": "Schritte anzeigen",
+      "hideSteps": "Schritte ausblenden",
+      "title": {
+        "unenforced": "Geliefert — Regeln nicht durchgesetzt",
+        "incomplete": "Generiert — unvollständig",
+        "unverified": "Generiert — nicht geprüft",
+        "unverifiedEdit": "Aktualisiert — nicht geprüft",
+        "blockers": "Generiert — Blocker offen",
+        "blockersEdit": "Aktualisiert — Blocker offen",
+        "deterministic": "Deterministisch generiert",
+        "ready": "Anwendung fertig"
+      },
+      "count": {
+        "unenforced_one": "{{count}} Regel nicht durchgesetzt",
+        "unenforced_other": "{{count}} Regeln nicht durchgesetzt",
+        "blockers_one": "{{count}} ungelöster Blocker",
+        "blockers_other": "{{count}} ungelöste Blocker",
+        "unverified_one": "{{count}} konnte nicht geprüft werden",
+        "unverified_other": "{{count}} konnten nicht geprüft werden",
+        "unconfirmed_one": "{{count}} konnte nicht bestätigt werden",
+        "unconfirmed_other": "{{count}} konnten nicht bestätigt werden",
+        "files_one": "{{count}} Datei",
+        "files_other": "{{count}} Dateien"
+      },
+      "origin": {
+        "badgeHint": "Herkunft der Dateien dieses Laufs, nicht Abdeckung der Anforderungen oder Korrektheit. Klicken Sie für Details.",
+        "badge": "{{percent}} % Dateien unverändert vom Gerüst",
+        "badgeNoShare": "Aufschlüsselung von Dateien und Tokens",
+        "title": "Wie dies entstanden ist",
+        "untouched": "Gerüstdateien, die in diesem Lauf nicht bearbeitet wurden.",
+        "refined": "von BESSER generiert, dann in diesem Lauf bearbeitet.",
+        "added": "zusätzliche Dateien außerhalb des Gerüsts (auch von der Laufumgebung angelegte).",
+        "note": "Anzahl der Dateien, nicht Abdeckung der Anforderungen oder Korrektheit. Änderungen früherer Läufe können im Gerüst enthalten sein.",
+        "noTokenSavings": "Die Herkunft der Dateien misst keine Token-Ersparnis; der Agent kann unveränderte Dateien trotzdem gelesen haben."
+      },
+      "tokens": {
+        "none": "0 Tokens",
+        "noneHint": "Vom deterministischen Generator von BESSER erstellt: kein LLM, keine Tokens, exakte Ausgabe.",
+        "amount": "{{amount}} Tokens",
+        "amountHint": "Neue Eingabe + Ausgabe: die Tokens, die dieser Lauf wirklich bezahlt hat. Erneut gesendeter Kontext steht getrennt in der Aufschlüsselung.",
+        "active": "aktive Tokens",
+        "split": "({{input}} neue Eingabe · {{output}} Ausgabe)",
+        "cached": "{{amount}} Kontext aus dem Cache (erneut gelesen, keine neue Arbeit — {{percent}} % aus dem Cache)"
+      },
+      "cost": {
+        "free": "Keine Kosten: Dieser Lauf nutzte das kostenlose Angebot.",
+        "estimate": "geschätzte Kosten",
+        "hint": "Geschätzt aus Token-Zahlen zu Listenpreisen. Ungefähr, keine Rechnung."
+      },
+      "row": {
+        "actions_one": "{{count}} Aktion",
+        "actions_other": "{{count}} Aktionen",
+        "details": "Details",
+        "show": "Details anzeigen",
+        "hide": "Details ausblenden",
+        "turn": "Runde {{turn}}"
+      },
+      "phase": {
+        "select": "Generator wird ausgewählt",
+        "generate": "Deterministischer Generator läuft",
+        "gap": "Lücken werden analysiert",
+        "customize": "Ergebnis wird angepasst",
+        "validate": "Wird geprüft",
+        "working": "Arbeitet"
+      },
+      "phaseTag": {
+        "select": "auswahl",
+        "generate": "generierung",
+        "gap": "lücken",
+        "customize": "anpassung",
+        "validate": "prüfung",
+        "working": "arbeit",
+        "model": "modell"
+      },
+      "modelSwitch": {
+        "title": "Gewechselt zu {{model}}",
+        "quota_exhausted": "Das Nutzungslimit des kostenlosen Modells war erreicht, deshalb lief der Lauf mit dem Ersatzmodell weiter.",
+        "primary_unavailable": "Das Hauptmodell war nicht verfügbar.",
+        "other": "Das Modell wechselte während des Laufs."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1977,6 +2106,89 @@
         "description": "Wenn Sie „{{project}}“ löschen, wird die darin laufende Generierung gestoppt, und was sie geschrieben hat, geht verloren.",
         "confirm": "Stoppen und löschen"
       }
+    },
+    "runKeyDialog": {
+      "title": "Spec-Driven Agent — Lauf",
+      "description": "Dieser Lauf braucht ein Modell: das enthaltene kostenlose Angebot, wo verfügbar, oder Ihren eigenen API-Schlüssel. Ihr Schlüssel bleibt nur in diesem Browser-Tab und wird nie auf unseren Servern gespeichert.",
+      "save": "Speichern und starten"
+    },
+    "runChat": {
+      "generatedFiles_one": "**{{count}}** Datei generiert",
+      "generatedFiles_other": "**{{count}}** Dateien generiert",
+      "generatedApp": "Code Ihrer Anwendung generiert",
+      "generatedCode": "Ihr Code wurde generiert",
+      "withGenerator": " mit dem BESSER-Generator `{{generator}}`",
+      "updatedApp": "Ihre Anwendung wurde aktualisiert",
+      "updatedProject": "Ihr Projekt wurde aktualisiert",
+      "unchangedApp": "Keine Datei Ihrer Anwendung geändert",
+      "unchangedProject": "Keine Datei Ihres Projekts geändert",
+      "updatedFilesApp_one": "**{{count}}** Datei Ihrer Anwendung aktualisiert",
+      "updatedFilesApp_other": "**{{count}}** Dateien Ihrer Anwendung aktualisiert",
+      "updatedFilesProject_one": "**{{count}}** Datei Ihres Projekts aktualisiert",
+      "updatedFilesProject_other": "**{{count}}** Dateien Ihres Projekts aktualisiert",
+      "topLevel": "Oberste Ebene: {{entries}}.",
+      "untouched": "**{{percent}} %** der Dateien blieben in diesem Lauf gegenüber dem Gerüst unverändert. Das misst die Herkunft der Dateien, nicht Korrektheit oder Abdeckung der Anforderungen.",
+      "result": {
+        "generatedApp": "generierte App",
+        "updatedApp": "aktualisierte App",
+        "generatedCode": "generierter Code",
+        "updatedCode": "aktualisierter Code"
+      },
+      "nextRun": {
+        "create": "Generierung",
+        "modify": "Lauf"
+      },
+      "withBlockers_one": "⚠️ {{what}}, aber der Lauf **endete mit {{count}} ungelösten Umsetzungs- oder Prüfproblem**. Dass das Ergebnis vollständig ist, ist **nicht geprüft**.{{details}} Starten Sie einen weiteren Lauf, um es zu beheben, oder speichern Sie den Code mit **Herunterladen** auf der Karte, wie er ist.",
+      "withBlockers_other": "⚠️ {{what}}, aber der Lauf **endete mit {{count}} ungelösten Umsetzungs- oder Prüfproblemen**. Dass das Ergebnis vollständig ist, ist **nicht geprüft**.{{details}} Starten Sie einen weiteren Lauf, um sie zu beheben, oder speichern Sie den Code mit **Herunterladen** auf der Karte, wie er ist.",
+      "stoppedEarly": "⚠️ {{what}}, aber der Lauf **endete vorzeitig: Das Ergebnis ist möglicherweise unvollständig**.{{details}} Starten Sie einen weiteren Lauf für die restlichen Änderungen, oder speichern Sie es mit **Herunterladen** auf der Karte.",
+      "withFinding": "⚠️ {{what}}, aber: {{finding}}{{details}} Speichern Sie den Code mit **Herunterladen** auf der Karte, wie er ist.",
+      "success": "✅ {{what}}.{{details}} Speichern Sie das Ergebnis mit **Herunterladen** auf der Karte.",
+      "unenforced_one": "**{{count}} verlangte Regel wird im gelieferten Code nicht durchgesetzt**; die Karte nennt sie und den Grund.",
+      "unenforced_other": "**{{count}} verlangte Regeln werden im gelieferten Code nicht durchgesetzt**; die Karte nennt jede mit dem Grund.",
+      "notVerified": "Das Ergebnis ist **nicht geprüft**.",
+      "alsoNotVerified": "Außerdem ist das Ergebnis **nicht geprüft**.",
+      "unresolved_one": "**{{count}} ungelöstes Umsetzungs- oder Prüfproblem** bleibt.",
+      "unresolved_other": "**{{count}} ungelöste Umsetzungs- oder Prüfprobleme** bleiben.",
+      "notConfirmed_one": "{{count}} Prüfung konnte nicht bestätigt werden.",
+      "notConfirmed_other": "{{count}} Prüfungen konnten nicht bestätigt werden.",
+      "notChecked_one": "{{count}} Prüfung konnte nicht durchgeführt werden.",
+      "notChecked_other": "{{count}} Prüfungen konnten nicht durchgeführt werden.",
+      "toast": {
+        "unenforced_one": "Geliefert — {{count}} Regel nicht durchgesetzt",
+        "unenforced_other": "Geliefert — {{count}} Regeln nicht durchgesetzt",
+        "create": {
+          "unverified": "Generierung nicht geprüft — Ergebnis kann angesehen werden",
+          "incomplete": "Generierung unvollständig — Ergebnis kann angesehen werden",
+          "blockers_one": "Generierung mit {{count}} ungelösten Blocker beendet — Ergebnis kann angesehen werden",
+          "blockers_other": "Generierung mit {{count}} ungelösten Blockern beendet — Ergebnis kann angesehen werden"
+        },
+        "modify": {
+          "unverified": "Aktualisierung nicht geprüft — Ergebnis kann angesehen werden",
+          "incomplete": "Aktualisierung unvollständig — Ergebnis kann angesehen werden",
+          "blockers_one": "Aktualisierung mit {{count}} ungelösten Blocker beendet — Ergebnis kann angesehen werden",
+          "blockers_other": "Aktualisierung mit {{count}} ungelösten Blockern beendet — Ergebnis kann angesehen werden"
+        },
+        "success": "Spec-Driven Agent fertig: bereit zum Herunterladen"
+      },
+      "noResult": "Der Lauf endete unerwartet, bevor er ein Ergebnis meldete. Wenn das öfter passiert, ist der Modellanbieter möglicherweise vorübergehend nicht erreichbar.",
+      "unattended": {
+        "create": "Generierung nach Verbindungsabbruch gestoppt: Niemand war mehr mit ihr verbunden.",
+        "modify": "Aktualisierung nach Verbindungsabbruch gestoppt: Niemand war mehr mit ihr verbunden."
+      },
+      "stopped": "⏹ Sie haben den Lauf des Spec-Driven Agent gestoppt.",
+      "alreadyRunning": "Der Spec-Driven Agent läuft bereits: Warten Sie, bis er fertig ist, oder klicken Sie auf Stopp.",
+      "runningElsewhere": "Der Spec-Driven Agent läuft für dieses Projekt bereits in einem anderen Tab: Warten Sie, bis er dort fertig ist.",
+      "needsProject": "Der Spec-Driven Agent braucht ein geöffnetes Projekt.",
+      "unknownProvider": "Spec-Driven Agent: unbekannter Anbieter {{provider}}. Bitte speichern Sie einen gültigen Schlüssel.",
+      "startFailed": "Der Spec-Driven Agent konnte nicht starten: {{message}}",
+      "streamClosed": {
+        "create": "Die Verbindung zur Generierung endete vor dem Endergebnis.",
+        "modify": "Die Verbindung zur Aktualisierung endete vor dem Endergebnis."
+      },
+      "streamQuiet": "Der Fortschritt blieb aus (seit {{seconds}} s kein Ereignis), deshalb wurde die Verbindung geschlossen.",
+      "streamError": "Die Verbindung zum Lauf ist fehlgeschlagen: {{message}}",
+      "resumeFailed": "Die Generierung konnte nicht fortgesetzt werden: {{message}}",
+      "reconnectFailed": "Die Verbindung zur Generierung konnte nicht wiederhergestellt werden: {{message}}"
     }
   },
   "deploy": {

@@ -1758,7 +1758,41 @@
         },
         "checksOff": "No se comprueba en este servidor: {{checks}}",
         "verifiedBlurb": "Ejercitado por una llamada a la aplicación en ejecución, con la evidencia.",
-        "footer": "Verificado significa que una llamada a la aplicación en ejecución lo ejercitó. Encontrado en el código significa que su fuente está citada, pero nada lo ejecutó. No se pudo verificar significa que no hay evidencia en ningún sentido — no es un aprobado."
+        "footer": "Verificado significa que una llamada a la aplicación en ejecución lo ejercitó. Encontrado en el código significa que su fuente está citada, pero nada lo ejecutó. No se pudo verificar significa que no hay evidencia en ningún sentido — no es un aprobado.",
+        "title": "Verificación",
+        "kind": {
+          "requirement": "Requisito",
+          "ocl_constraint": "Restricción del modelo",
+          "api_workflow": "Flujo de la API",
+          "check": "Comprobación"
+        },
+        "why": "Por qué:",
+        "how": "Comprobado con:",
+        "capped": "Se muestran {{shown}} de {{total}}. La lista completa está en el informe de ejecución del proyecto descargado.",
+        "noDetail": "La ejecución contó {{total}}, pero no envió detalles.",
+        "summaryVerified_one": "{{count}} verificado",
+        "summaryVerified_other": "{{count}} verificados",
+        "summaryUnverified_one": "{{count}} sin verificar",
+        "summaryUnverified_other": "{{count}} sin verificar",
+        "unenforced": {
+          "title_one": "Entregado, pero {{count}} regla que pediste no se aplica",
+          "title_other": "Entregado, pero {{count}} reglas que pediste no se aplican",
+          "text_one": "La aplicación se generó y se puede descargar. Nada en el código entregado aplica la siguiente regla, así que todo comportamiento que dependa de ella queda sin proteger.",
+          "text_other": "La aplicación se generó y se puede descargar. Nada en el código entregado aplica las siguientes reglas, así que todo comportamiento que dependa de ellas queda sin proteger.",
+          "label": "No aplicado",
+          "empty": "Nada de lo que comprobamos falta en el código entregado."
+        },
+        "unchecked": {
+          "label": "No se pudo verificar",
+          "blurb": "Desconocido, no ausente: no hay pruebas en ningún sentido.",
+          "empty": "Todo lo previsto obtuvo un veredicto."
+        },
+        "checked": {
+          "label": "Verificado",
+          "blurbLegacy": "Comprobado en el código entregado, con la prueba.",
+          "empty": "Nada se confirmó como funcional en esta ejecución."
+        },
+        "footerLegacy": "«Verificado» significa que lo ejecutamos o lo volvimos a comprobar en el código entregado. «No se pudo verificar» significa que no hay pruebas en ningún sentido: no es un aprobado."
       }
     },
     "modelOverview": {
@@ -1885,7 +1919,102 @@
       "reconnect": "Reconectar",
       "reconnectHint": "Se perdió la conexión con esta ejecución. Puede que siga trabajando en el servidor.",
       "stoppedUnattended": "Ya nadie estaba conectado a esta ejecución, así que el servidor la detuvo antes de que terminara. Los archivos que escribió se conservan y una edición posterior parte de ellos.",
-      "keepOpen": "Mantén esta página abierta: la ejecución se detiene si nadie está conectado a ella durante {{time}}."
+      "keepOpen": "Mantén esta página abierta: la ejecución se detiene si nadie está conectado a ella durante {{time}}.",
+      "status": {
+        "running": "En curso",
+        "done": "Terminado",
+        "error": "Error"
+      },
+      "working": "Trabajando…",
+      "waiting": "Esperando el primer evento…",
+      "longStep": "Los pasos grandes pueden tardar unos minutos; el contador sigue avanzando mientras la ejecución trabaja.",
+      "stop": "Detener",
+      "stopping": "Deteniendo…",
+      "download": "Descargar",
+      "downloadAgain": "Descargar de nuevo",
+      "downloadFailed": "Error al descargar",
+      "viewFiles": "Ver archivos",
+      "saveToGithub": "Guardar en GitHub",
+      "showSteps": "Mostrar los pasos",
+      "hideSteps": "Ocultar los pasos",
+      "title": {
+        "unenforced": "Entregado — reglas no aplicadas",
+        "incomplete": "Generado — incompleto",
+        "unverified": "Generado — sin verificar",
+        "unverifiedEdit": "Actualizado — sin verificar",
+        "blockers": "Generado — quedan bloqueos",
+        "blockersEdit": "Actualizado — quedan bloqueos",
+        "deterministic": "Generado de forma determinista",
+        "ready": "Aplicación lista"
+      },
+      "count": {
+        "unenforced_one": "{{count}} regla no aplicada",
+        "unenforced_other": "{{count}} reglas no aplicadas",
+        "blockers_one": "{{count}} bloqueo sin resolver",
+        "blockers_other": "{{count}} bloqueos sin resolver",
+        "unverified_one": "{{count}} no se pudo verificar",
+        "unverified_other": "{{count}} no se pudieron verificar",
+        "unconfirmed_one": "{{count}} no se pudo confirmar",
+        "unconfirmed_other": "{{count}} no se pudieron confirmar",
+        "files_one": "{{count}} archivo",
+        "files_other": "{{count}} archivos"
+      },
+      "origin": {
+        "badgeHint": "Procedencia de los archivos de esta ejecución, no cobertura de requisitos ni corrección. Haz clic para ver los detalles.",
+        "badge": "{{percent}} % de archivos sin cambios respecto a la base",
+        "badgeNoShare": "desglose de archivos y tokens",
+        "title": "Cómo se construyó",
+        "untouched": "archivos de base no editados en esta ejecución.",
+        "refined": "generados por BESSER y luego editados en esta ejecución.",
+        "added": "archivos adicionales fuera de la base (incluidos los creados por el entorno de ejecución).",
+        "note": "Número de archivos, no cobertura de requisitos ni corrección. La base puede incluir cambios de ejecuciones anteriores.",
+        "noTokenSavings": "La procedencia de los archivos no mide el ahorro de tokens; el agente puede haber leído archivos sin cambios."
+      },
+      "tokens": {
+        "none": "0 tokens",
+        "noneHint": "Creado por el generador determinista de BESSER: sin LLM, sin tokens, resultado exacto.",
+        "amount": "{{amount}} tokens",
+        "amountHint": "Entrada nueva + salida: los tokens que esta ejecución pagó realmente. El contexto reenviado se cuenta aparte en el desglose.",
+        "active": "tokens activos",
+        "split": "({{input}} de entrada nueva · {{output}} de salida)",
+        "cached": "{{amount}} de contexto en caché (releído, no trabajo nuevo — {{percent}} % servido desde la caché)"
+      },
+      "cost": {
+        "free": "Sin coste: esta ejecución usó el nivel gratuito.",
+        "estimate": "de coste estimado",
+        "hint": "Estimado a partir del número de tokens a precio de lista. Aproximado: no es una factura."
+      },
+      "row": {
+        "actions_one": "{{count}} acción",
+        "actions_other": "{{count}} acciones",
+        "details": "detalles",
+        "show": "Mostrar detalles",
+        "hide": "Ocultar detalles",
+        "turn": "turno {{turn}}"
+      },
+      "phase": {
+        "select": "Selección del generador",
+        "generate": "Ejecución del generador determinista",
+        "gap": "Análisis de lo que falta",
+        "customize": "Personalización del resultado",
+        "validate": "Validación",
+        "working": "Trabajando"
+      },
+      "phaseTag": {
+        "select": "selección",
+        "generate": "generación",
+        "gap": "faltantes",
+        "customize": "adaptación",
+        "validate": "validación",
+        "working": "trabajo",
+        "model": "modelo"
+      },
+      "modelSwitch": {
+        "title": "Cambio a {{model}}",
+        "quota_exhausted": "Se alcanzó el límite de uso del modelo gratuito, así que la ejecución continuó con el modelo de reserva.",
+        "primary_unavailable": "El modelo principal no estaba disponible.",
+        "other": "El modelo cambió durante la ejecución."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1977,6 +2106,89 @@
         "description": "Al eliminar «{{project}}» se detiene la generación en curso en ese proyecto y se pierde lo que ha escrito.",
         "confirm": "Detener y eliminar"
       }
+    },
+    "runKeyDialog": {
+      "title": "Agente Spec-Driven — Ejecución",
+      "description": "Esta ejecución necesita un modelo: el nivel gratuito incluido, si se ofrece, o tu propia clave de API. Tu clave se queda solo en esta pestaña y nunca se guarda en nuestros servidores.",
+      "save": "Guardar y ejecutar"
+    },
+    "runChat": {
+      "generatedFiles_one": "Se generó **{{count}}** archivo",
+      "generatedFiles_other": "Se generaron **{{count}}** archivos",
+      "generatedApp": "Se generó el código de tu aplicación",
+      "generatedCode": "Se generó tu código",
+      "withGenerator": " con el generador `{{generator}}` de BESSER",
+      "updatedApp": "Se actualizó tu aplicación",
+      "updatedProject": "Se actualizó tu proyecto",
+      "unchangedApp": "No se cambió ningún archivo de tu aplicación",
+      "unchangedProject": "No se cambió ningún archivo de tu proyecto",
+      "updatedFilesApp_one": "Se actualizó **{{count}}** archivo de tu aplicación",
+      "updatedFilesApp_other": "Se actualizaron **{{count}}** archivos de tu aplicación",
+      "updatedFilesProject_one": "Se actualizó **{{count}}** archivo de tu proyecto",
+      "updatedFilesProject_other": "Se actualizaron **{{count}}** archivos de tu proyecto",
+      "topLevel": "En la raíz: {{entries}}.",
+      "untouched": "El **{{percent}} %** de los archivos no cambió respecto a la base en esta ejecución. Esto mide la procedencia de los archivos, no la corrección ni la cobertura de requisitos.",
+      "result": {
+        "generatedApp": "aplicación generada",
+        "updatedApp": "aplicación actualizada",
+        "generatedCode": "código generado",
+        "updatedCode": "código actualizado"
+      },
+      "nextRun": {
+        "create": "generación",
+        "modify": "ejecución"
+      },
+      "withBlockers_one": "⚠️ {{what}}, pero la ejecución **terminó con {{count}} problema de implementación o verificación sin resolver**. **No está verificado que el resultado esté completo**.{{details}} Inicia otra ejecución para resolverlo o usa el botón **Descargar** de la tarjeta para guardar el código tal cual.",
+      "withBlockers_other": "⚠️ {{what}}, pero la ejecución **terminó con {{count}} problemas de implementación o verificación sin resolver**. **No está verificado que el resultado esté completo**.{{details}} Inicia otra ejecución para resolverlos o usa el botón **Descargar** de la tarjeta para guardar el código tal cual.",
+      "stoppedEarly": "⚠️ {{what}}, pero la ejecución **se detuvo antes de tiempo: el resultado puede estar incompleto**.{{details}} Inicia otra ejecución para terminar los cambios que faltan o usa el botón **Descargar** de la tarjeta para guardarlo.",
+      "withFinding": "⚠️ {{what}}, pero {{finding}}{{details}} Usa el botón **Descargar** de la tarjeta para guardar el código tal cual.",
+      "success": "✅ {{what}}.{{details}} Usa el botón **Descargar** de la tarjeta para guardarlo.",
+      "unenforced_one": "**{{count}} regla que pediste no se aplica en el código entregado**: la tarjeta la indica con el motivo.",
+      "unenforced_other": "**{{count}} reglas que pediste no se aplican en el código entregado**: la tarjeta indica cada una con el motivo.",
+      "notVerified": "el resultado **no está verificado**.",
+      "alsoNotVerified": "Además, el resultado **no está verificado**.",
+      "unresolved_one": "queda **{{count}} problema de implementación o verificación sin resolver**.",
+      "unresolved_other": "quedan **{{count}} problemas de implementación o verificación sin resolver**.",
+      "notConfirmed_one": "{{count}} comprobación no se pudo confirmar.",
+      "notConfirmed_other": "{{count}} comprobaciones no se pudieron confirmar.",
+      "notChecked_one": "{{count}} comprobación no se pudo verificar.",
+      "notChecked_other": "{{count}} comprobaciones no se pudieron verificar.",
+      "toast": {
+        "unenforced_one": "Entregado — {{count}} regla no aplicada",
+        "unenforced_other": "Entregado — {{count}} reglas no aplicadas",
+        "create": {
+          "unverified": "Generación sin verificar — resultado disponible",
+          "incomplete": "Generación incompleta — resultado disponible",
+          "blockers_one": "Generación terminada con {{count}} bloqueo sin resolver — resultado disponible",
+          "blockers_other": "Generación terminada con {{count}} bloqueos sin resolver — resultado disponible"
+        },
+        "modify": {
+          "unverified": "Actualización sin verificar — resultado disponible",
+          "incomplete": "Actualización incompleta — resultado disponible",
+          "blockers_one": "Actualización terminada con {{count}} bloqueo sin resolver — resultado disponible",
+          "blockers_other": "Actualización terminada con {{count}} bloqueos sin resolver — resultado disponible"
+        },
+        "success": "Agente Spec-Driven terminado: listo para descargar"
+      },
+      "noResult": "La ejecución terminó de forma inesperada antes de dar un resultado. Si sigue ocurriendo, puede que el proveedor del modelo no esté disponible temporalmente.",
+      "unattended": {
+        "create": "Generación detenida tras la desconexión: ya no había nadie conectado.",
+        "modify": "Actualización detenida tras la desconexión: ya no había nadie conectado."
+      },
+      "stopped": "⏹ Detuviste la ejecución del agente Spec-Driven.",
+      "alreadyRunning": "El agente Spec-Driven ya se está ejecutando: espera a que termine o haz clic en Detener.",
+      "runningElsewhere": "El agente Spec-Driven ya trabaja en este proyecto en otra pestaña: espera a que termine allí.",
+      "needsProject": "El agente Spec-Driven necesita un proyecto abierto.",
+      "unknownProvider": "Agente Spec-Driven: proveedor desconocido {{provider}}. Guarda una clave válida.",
+      "startFailed": "El agente Spec-Driven no pudo iniciarse: {{message}}",
+      "streamClosed": {
+        "create": "La conexión con la generación se cerró antes del resultado final.",
+        "modify": "La conexión con la actualización se cerró antes del resultado final."
+      },
+      "streamQuiet": "El progreso en vivo quedó en silencio (sin eventos durante {{seconds}} s) y se cerró la conexión.",
+      "streamError": "Falló la conexión con la ejecución: {{message}}",
+      "resumeFailed": "No se pudo reanudar la generación: {{message}}",
+      "reconnectFailed": "No se pudo reconectar con la generación: {{message}}"
     }
   },
   "deploy": {
