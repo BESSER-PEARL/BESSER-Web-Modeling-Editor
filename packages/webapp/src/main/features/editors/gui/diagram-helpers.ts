@@ -417,6 +417,8 @@ export interface FormField {
   defaultValue?: unknown;
   /** Whether a new form of the class gets it: not an optional end whose records are usually chosen on their own form. */
   isUsual: boolean;
+  /** Whether its records can each belong to several records of the class: the end of a many-to-many relation. */
+  isShared?: boolean;
 }
 
 /** Whether a one-to-one relation is stored with the records at this end: only their form can set it (`get_foreign_keys`). */
@@ -458,6 +460,7 @@ export function getFormFields(classId: string): FormField[] {
     edges.some((edge) => edge?.type === 'ClassLinkRel' && [edge.source, edge.target].includes(id));
   const linked = getLinkedEnds(classId);
   const joinsOneClass = new Set(linked.map(({ value }) => value)).size < linked.length;
+  const roles = getEndRoles(model?.nodes ?? [], edges);
   return [
     ...attributes.filter((attribute) => !isServerOwned(attribute)).map(({ id, name, type, isOptional, defaultValue }) => ({
       id, name, type, isEnd: false, isMany: false, isUsual: true, defaultValue,
@@ -468,7 +471,9 @@ export function getFormFields(classId: string): FormField[] {
     ].filter((end) => (hasLinkClass(end.associationId)
       ? !end.isMany : !isStoredAtOtherEnd(edges.find(({ id }) => id === end.associationId), end))).map((end) => {
       const edge = edges.find(({ id }) => id === end.associationId);
-      const near = edge?.data?.[edge.target === end.value ? 'sourceMultiplicity' : 'targetMultiplicity'];
+      // The two ends of a class linked to itself lead to the same class: its role says which one this is
+      const isSourceEnd = edge?.source === edge?.target ? roles.get(end.associationId)?.source === end.role : edge?.target !== end.value;
+      const near = edge?.data?.[isSourceEnd ? 'targetMultiplicity' : 'sourceMultiplicity'];
       const nearMax = parseMultiplicity(near?.trim() || '1')?.max;
       const isRequired = Number(parseMultiplicity(end.multiplicity)?.min) > 0;
       return {
@@ -477,6 +482,7 @@ export function getFormFields(classId: string): FormField[] {
           && { label: getElementNameById(end.value) ?? undefined }),
         isMany: end.isMany, isRequired,
         isUsual: isRequired || nearMax === '*' || Number(nearMax) > 1,
+        isShared: end.isMany && (nearMax === '*' || Number(nearMax) > 1),
       };
     }),
   ];

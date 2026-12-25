@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
 import { buildDefaultScreens, descendants } from '../defaultScreens';
-import { setProjectWithClasses } from './projectWithClasses';
+import { setProjectWithClasses, type ClassSpec } from './projectWithClasses';
 import { contentOf, headlessEditor, menuOf, ofType, pageNamed, pageNames, shopEditor, texts, withClass } from './screens';
 
 // react-toastify is pulled in transitively via localStorageQuota; stub it.
@@ -11,6 +11,10 @@ const PHONE = { atRuleType: 'media', atRuleParams: '(max-width: 768px)' };
 
 let editor: Editor;
 afterEach(() => editor.destroy());
+
+/** Classes that have a name and nothing else. */
+const named = (names: string[]): Record<string, ClassSpec> =>
+  Object.fromEntries(names.map((name): [string, ClassSpec] => [name, { attributes: [['name', 'str']] }]));
 
 const attributesOf = (page: string, type: string) => ofType(contentOf(editor, page), type).map((component) => component.getAttributes());
 
@@ -135,6 +139,102 @@ describe('default screens', () => {
     expect(fieldsOf('Employee')).toEqual([...texts, 'team']);
     expect(fieldsOf('Contract')).toEqual(['number', 'employee']);
     expect(fieldsOf('Badge')).toEqual(['code', 'holder']);
+  });
+
+  it('ask first for what a record cannot be saved without', async () => {
+    setProjectWithClasses({
+      Ticket: { attributes: [['subject', 'str'], ['body', 'str', { isOptional: true }], ['votes', 'int', { defaultValue: '0' }], ['opened', 'date']] },
+      Queue: { attributes: [['name', 'str']] }, Agent: { attributes: [['name', 'str']] },
+    }, [
+      [['Ticket', 'tickets', '0..*'], ['Agent', 'assignee', '0..1']],
+      [['Ticket', 'tickets', '0..*'], ['Queue', 'queue', '1']],
+    ]);
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Helpdesk');
+    const fields = descendants(ofType(contentOf(editor, 'Ticket'), 'gui-form')[0]).filter((field) => field.getAttributes()['data-field-name']);
+    expect(fields.map((field) => [field.getAttributes()['data-field-name'], Boolean(field.get('required' as any))])).toEqual([
+      ['subject', true], ['opened', true], ['queue', true], ['body', false], ['votes', false], ['assignee', false],
+    ]);
+  });
+
+  it('let the edit form choose the records of a many-to-many relation, and lay its fields out beside each other', async () => {
+    // The authors of a book could be added as new authors only, and 25 fields stood one below the other
+    setProjectWithClasses({ Book: { attributes: [['title', 'str']] }, Author: { attributes: [['name', 'str']] }, Copy: { attributes: [['code', 'str']] } }, [
+      [['Book', 'books', '0..*'], ['Author', 'authors', '1..*']],
+      [['Copy', 'copies', '1..*'], ['Book', 'book', '1']],
+    ]);
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Library');
+    const fieldsOf = (page: string) => descendants(ofType(contentOf(editor, page), 'gui-form')[0])
+      .filter((field) => field.getAttributes()['data-field-name'])
+      .map((field) => [field.getAttributes()['data-field-name'], field.get('type'), Boolean(field.get('required' as any))]);
+    // A copy belongs to one book: the copies of a book are made in their table on its page, not chosen
+    expect(fieldsOf('Book')).toEqual([['title', 'gui-input-text', true], ['authors', 'gui-input-multi-select', true]]);
+    expect(fieldsOf('Author')).toEqual([['name', 'gui-input-text', true], ['books', 'gui-input-multi-select', false]]);
+    // The subcategories of a category each have one parent: they are not a choice either, also not of the category itself
+    setProjectWithClasses({ Category: { attributes: [['name', 'str']] } }, [[['Category', 'children', '0..*'], ['Category', 'parent', '0..1']]]);
+    await buildDefaultScreens(editor, 'Shop');
+    expect(fieldsOf('Category')).toEqual([['name', 'gui-input-text', true], ['parent', 'gui-input-dropdown', false]]);
+    const css = editor.getCss({ keepUnusedStyles: true })!;
+    expect(css).toMatch(/\.screen-edit \.gui-form\s*\{[^}]*display:\s*grid/);
+    // A list to choose several records from, the button and the message of the form take the whole width
+    expect(css).toMatch(/\.screen-edit \.gui-form\s*>\s*\.gui-multi-select\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+    expect(css).toMatch(/\.screen-edit \.gui-form\s*>\s*:not\(\.gui-input-field\)\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+  });
+
+  it('keep a menu of up to eight lists in the order of the classes', async () => {
+    const names = ['Country', 'Region', 'City', 'Venue', 'Event', 'Artist', 'Ticket', 'Sponsor'];
+    setProjectWithClasses(
+      named(names),
+      [[['Region', 'regions', '0..*'], ['Country', 'country', '1']]]);
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Events');
+    expect(menuOf(editor, 'Overview')).toEqual(['Overview', 'Countries', 'Regions', 'Cities', 'Venues', 'Events', 'Artists', 'Tickets', 'Sponsors']);
+    expect(withClass(contentOf(editor, 'Overview'), 'screen-link-below')).toEqual([]);
+  });
+
+  it('group a longer menu: a class that needs one other class is listed below it', async () => {
+    // Twenty classes gave twenty links in the order they were drawn
+    const names = ['Payment', 'Label', 'Invoice', 'Client', 'Contract', 'Project', 'Sprint', 'Loan', 'Book', 'Member', 'Left', 'Right'];
+    setProjectWithClasses(named(names), [
+      [['Payment', 'payments', '0..*'], ['Invoice', 'invoice', '1']],
+      [['Invoice', 'invoices', '0..*'], ['Contract', 'contract', '1']],
+      [['Contract', 'contracts', '0..*'], ['Client', 'client', '1']],
+      [['Sprint', 'sprints', '0..*'], ['Project', 'project', '1']],
+      // May be missing: no reason to list the projects below the clients
+      [['Project', 'projects', '0..*'], ['Client', 'client', '0..1']],
+      // Needs two classes: belongs below neither
+      [['Loan', 'loans', '0..*'], ['Book', 'book', '1']], [['Loan', 'loans', '0..*'], ['Member', 'member', '1']],
+      // Need each other: both stay on the first level
+      [['Left', 'left', '1'], ['Right', 'right', '1']],
+    ]);
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Office');
+    const links = withClass(contentOf(editor, 'Overview'), 'screen-link');
+    expect(links.map((link) => `${link.getClasses().includes('screen-link-below') ? '- ' : ''}${texts([link])[0]}`)).toEqual([
+      'Overview', 'Labels', 'Clients', '- Contracts', '- Invoices', '- Payments', 'Projects', '- Sprints', 'Loans', 'Books', 'Members', 'Lefts', 'Rights',
+    ]);
+    // The pages are in the order of the menu, each list before the page of one of its records
+    expect(pageNames(editor).slice(0, 7)).toEqual(['Overview', 'Labels', 'Label', 'Clients', 'Client', 'Contracts', 'Contract']);
+    expect(pageNames(editor).filter((name) => menuOf(editor, 'Overview').includes(name))).toEqual(menuOf(editor, 'Overview'));
+    // Every page has the same menu, and a list below another is still marked when it is open
+    expect(menuOf(editor, 'Invoice')).toEqual(menuOf(editor, 'Overview'));
+    expect(withClass(contentOf(editor, 'Invoices'), 'screen-link-current').map((link) => link.getClasses())).toEqual([
+      ['screen-link', 'screen-link-below', 'screen-link-current'],
+    ]);
+    expect(editor.Css.getRule('.screen-link-below')?.getStyle()).toMatchObject({ 'margin-left': '16px' });
+  }, 30_000);
+
+  it('chart an enumeration a class inherits once, for the first class that has it', async () => {
+    // The overview showed "Employees by kind" and "Managers by kind", and no chart of the teams
+    setProjectWithClasses({
+      Employee: { attributes: [['name', 'str'], ['kind', 'Kind']] },
+      Manager: { attributes: [['level', 'int']], extends: 'Employee' },
+      Team: { attributes: [['name', 'str'], ['size', 'Size']] },
+    }, [], { Kind: ['permanent', 'freelance'], Size: ['small', 'large'] });
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Staff');
+    expect(attributesOf('Overview', 'bar-chart').map((chart) => chart['chart-title'])).toEqual(['Employees by kind', 'Teams by size']);
   });
 
   it('call the records of a relation without a role by their class, several of them in the plural', async () => {
