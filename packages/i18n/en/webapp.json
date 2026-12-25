@@ -431,54 +431,6 @@
     "generate": "Generate",
     "deploy": "Deploy",
     "defaultDiagramTitle": "Diagram",
-    "django": {
-      "title": "Django Project Configuration",
-      "description": "Configure names and containerization options for Django generation.",
-      "projectName": "Project Name",
-      "appName": "App Name",
-      "includeDocker": "Include Docker containerization"
-    },
-    "spring": {
-      "title": "Spring Boot Project Configuration",
-      "description": "Configure names and versions for Spring Boot backend generation.",
-      "projectName": "Project Name",
-      "appName": "Application Name",
-      "appNameHint": "Becomes the generated Java application class, e.g. MyApplication.java.",
-      "packageName": "Package Name",
-      "packageNameHint": "Base Java package, e.g. com.example. It also becomes the source directory path.",
-      "bootVersion": "Spring Boot Version",
-      "selectBootVersion": "Select a Spring Boot version",
-      "javaVersion": "Java Version",
-      "selectJavaVersion": "Select a Java version",
-      "javaVersionOption": "Java {{version}}"
-    },
-    "sql": {
-      "title": "SQL Dialect Selection",
-      "description": "Choose the SQL dialect for generated DDL statements.",
-      "dialect": "Dialect",
-      "selectDialect": "Select SQL dialect"
-    },
-    "sqlAlchemy": {
-      "title": "SQLAlchemy DBMS Selection",
-      "description": "Choose the database system for generated SQLAlchemy code.",
-      "dbms": "DBMS",
-      "selectDbms": "Select DBMS"
-    },
-    "supabase": {
-      "title": "Supabase Configuration",
-      "descriptionBefore": "Generates Postgres DDL with UUID PKs,",
-      "descriptionAfter": "mirroring, and Row Level Security. Specify which class in your diagram maps to auth.users.",
-      "userRootLabel": "User-root class name",
-      "hintBefore": "Leave blank to skip auth integration (no",
-      "hintMiddle": "mirror, no RLS). Default:"
-    },
-    "jsonSchema": {
-      "title": "JSON Schema Mode",
-      "description": "Pick regular JSON schema or NGSI-LD smart data mode.",
-      "mode": "Mode",
-      "selectMode": "Select mode",
-      "regular": "Regular JSON Schema"
-    },
     "agent": {
       "title": "Generate Agent",
       "description": "Review the agent configuration and choose which personalized variants to generate.",
@@ -643,29 +595,18 @@
       "comingSoon": "coming soon",
       "noDiagramToValidate": "No diagram available to validate",
       "qualityCheckFailed": "Quality check failed: {{error}}",
-      "namesRequired": "Project and app names are required.",
-      "namesMustDiffer": "Project and app names must be different.",
-      "namesInvalid": "Names must start with a letter/underscore and contain only letters, numbers, and underscores.",
-      "springFieldsRequired": "Project, application, and package names are required.",
-      "springAppNameInvalid": "Application name must be a valid Java class name.",
-      "springPackageNameInvalid": "Package name must be a valid Java package, e.g. com.example.",
       "openUmlBeforeDeploy": "Open a UML diagram before deploying.",
       "noValidPersonalizationMappings": "No valid personalization mappings found. Create mappings and save personalized variants first.",
       "qualityCheckUnavailable": "Quality check is not available for this editor yet.",
       "traceNotRecorded": "The code was generated, but its trace was not recorded: the backend could not trace this generation."
     },
     "context": {
-      "djangoGeneration": "Django generation",
       "djangoDeployment": "Django deployment",
-      "springGeneration": "Spring generation",
-      "sqlGeneration": "SQL generation",
-      "supabaseGeneration": "Supabase generation",
-      "sqlAlchemyGeneration": "SQLAlchemy generation",
-      "jsonSchemaGeneration": "JSON Schema generation",
       "agentGeneration": "Agent generation",
       "qiskitGeneration": "Qiskit generation",
       "forecasterGeneration": "Forecaster generation",
-      "webAppGeneration": "Web App generation"
+      "webAppGeneration": "Web App generation",
+      "codeGeneration": "Code generation"
     },
     "overlay": {
       "subtitle": "Please wait while your code is being generated",
@@ -683,6 +624,11 @@
       "title": "Generate without audio?",
       "description": "The audio for the read-aloud texts could not be created: {{reason}} Generate the web app anyway, without the audio? The texts stay as plain text.",
       "confirm": "Generate without audio"
+    },
+    "options": {
+      "title": "Options",
+      "description": "What you choose is kept with this project.",
+      "none": "None"
     }
   },
   "project": {
@@ -5006,7 +4952,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "The server could not use this model. Open Details to see what to change, then try again.",
+      "rejected": "The server could not use this model or its options. Open Details to see what to change, then try again.",
       "tooLarge": "The request is too large for the server. Use a smaller model or file, then try again.",
       "tooMany": "There are too many requests right now. Wait a minute, then try again.",
       "refused": "The server refused this request. Open Details to see why.",

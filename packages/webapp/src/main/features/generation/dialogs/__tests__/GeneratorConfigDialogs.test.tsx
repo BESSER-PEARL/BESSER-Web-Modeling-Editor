@@ -22,31 +22,34 @@ afterEach(() => { cleanup(); projectState.currentProject = null; });
 const CurrentPath = () => <span data-testid="current-path">{useLocation().pathname}</span>;
 
 const handlerNames = [
-  'setConfigDialog', 'onDjangoProjectNameChange', 'onDjangoAppNameChange', 'onUseDockerChange',
-  'onSpringProjectNameChange', 'onSpringAppNameChange', 'onSpringPackageNameChange', 'onSpringBootVersionChange',
-  'onSpringJavaVersionChange', 'onSqlDialectChange', 'onSupabaseUserRootChange', 'onSqlAlchemyDbmsChange',
-  'onJsonSchemaModeChange',
+  'setConfigDialog', 'onOptionChange', 'onOptionsGenerate',
   'onQiskitProviderChange', 'onQiskitBackendChange', 'onQiskitShotsChange', 'onAgentModeChange', 'onStoredAgentConfigToggle',
   'onSelectedAgentVariantIdChange', 'onAgentGenerationModeChange', 'onWebAppVersionModeChange',
-  'onWebAppSelectedProfileIdChange', 'onDjangoGenerate', 'onDjangoDeploy', 'onSpringGenerate', 'onSqlGenerate',
-  'onSupabaseGenerate', 'onSqlAlchemyGenerate', 'onJsonSchemaGenerate', 'onAgentGenerate', 'onQiskitGenerate',
+  'onWebAppSelectedProfileIdChange', 'onDjangoDeploy', 'onAgentGenerate', 'onQiskitGenerate',
   'onWebAppGenerate', 'onForecasterConfigChange', 'onForecasterGenerate',
 ] as const;
+
+/** An option as the backend declares it. */
+const option = (name: string, declared: Record<string, unknown> = {}) => ({
+  name, label: `${name} label`, description: `${name} description`, type: 'string', choices: [], suggestions: [],
+  default: '', names: null, optional: false, needs: null, ...declared,
+});
 
 const renderDialogs = (overrides: Record<string, unknown> = {}) => {
   const handlers = Object.fromEntries(handlerNames.map((name) => [name, vi.fn()]));
   const props = {
     ...handlers,
-    configDialog: 'django',
+    configDialog: 'options',
     isLocalEnvironment: true,
     isGenerating: false,
-    djangoProjectName: 'my_project',
-    djangoAppName: 'my_app',
-    useDocker: false,
     isDeploying: false,
-    springProjectName: 'p', springAppName: 'App', springPackageName: 'com.example',
-    springBootVersion: '3.4.5', springJavaVersion: '21',
-    sqlDialect: 'sqlite', supabaseUserRoot: 'User', sqlAlchemyDbms: 'sqlite', jsonSchemaMode: 'regular',
+    optionsGenerator: 'django',
+    generatorOptions: [
+      option('project_name', { default: 'my_project' }), option('app_name', { default: 'core_app' }),
+      option('containerization', { type: 'boolean', default: false }),
+    ],
+    optionValues: { project_name: 'my_project', app_name: 'my_app', containerization: false },
+    optionClassNames: [],
     agentMode: 'original', storedAgentConfigurations: [], storedAgentMappings: [],
     selectedStoredAgentConfigIds: [], agentVariantOptions: [], selectedAgentVariantId: '', agentGenerationMode: 'none',
     qiskitProvider: 'ibm', qiskitBackend: 'aer_simulator', qiskitShots: 1024,
@@ -123,27 +126,87 @@ describe('GeneratorConfigDialogs — Django', () => {
 
   it('submits on Enter in a field, and does not deploy', () => {
     const handlers = renderDialogs();
-    fireEvent.submit(screen.getByLabelText(new RegExp(i18n.t('generation.django.projectName'))).closest('form')!);
-    expect(handlers.onDjangoGenerate).toHaveBeenCalledTimes(1);
+    fireEvent.submit(screen.getByLabelText('project_name label').closest('form')!);
+    expect(handlers.onOptionsGenerate).toHaveBeenCalledTimes(1);
     expect(handlers.onDjangoDeploy).not.toHaveBeenCalled();
   });
 
-  it('does not submit while the names are invalid', () => {
-    const handlers = renderDialogs({ djangoAppName: 'my_project' });
-    fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
-    expect(handlers.onDjangoGenerate).not.toHaveBeenCalled();
+  it('offers Deploy for Django only', () => {
+    renderDialogs({ optionsGenerator: 'sql' });
+    expect(screen.queryByRole('button', { name: i18n.t('generation.deploy') })).not.toBeInTheDocument();
+  });
+});
+
+describe('GeneratorConfigDialogs — options the backend declares', () => {
+  // Radix renders a hidden native <select> per Select inside a form; changing it is how a test picks a value.
+  const pick = (value: string) => fireEvent.change(screen.getByRole('dialog').querySelector('select')!, { target: { value } });
+  const picks = () => Array.from(screen.getByRole('dialog').querySelectorAll('option')).map((o) => o.textContent);
+
+  it('names the generator as the menu does, and describes each option', () => {
+    renderDialogs();
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Django Project' })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('app_name label')).toHaveAccessibleDescription('app_name description');
   });
 
-  it('uses a real labelled checkbox for Docker', () => {
-    const handlers = renderDialogs();
-    fireEvent.click(screen.getByRole('checkbox', { name: i18n.t('generation.django.includeDocker') }));
-    expect(handlers.onUseDockerChange).toHaveBeenCalledWith(true);
+  it('reports a text, a number and a yes or no', () => {
+    const handlers = renderDialogs({
+      generatorOptions: [option('name'), option('size', { type: 'integer', default: 1 }), option('docker', { type: 'boolean', default: false })],
+      optionValues: { name: 'a', size: 1, docker: false },
+    });
+    fireEvent.change(screen.getByLabelText('name label'), { target: { value: 'b' } });
+    fireEvent.change(screen.getByLabelText('size label'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'docker label' }));
+    expect(handlers.onOptionChange.mock.calls).toEqual([['name', 'b'], ['size', 3], ['docker', true]]);
+  });
+
+  it('offers the declared choices by their names', () => {
+    const handlers = renderDialogs({
+      optionsGenerator: 'sql', optionValues: { db: 'sqlite' },
+      generatorOptions: [option('db', { default: 'sqlite', choices: [{ value: 'sqlite', label: 'SQLite' }, { value: 'mssql', label: 'SQL Server' }] })],
+    });
+    expect(picks()).toEqual(['SQLite', 'SQL Server']);
+    pick('mssql');
+    expect(handlers.onOptionChange).toHaveBeenCalledWith('db', 'mssql');
+  });
+
+  it('keeps one of several choices, in the declared order', () => {
+    const methods = option('methods', { type: 'array', default: ['GET', 'POST'], choices: [{ value: 'GET', label: 'GET' }, { value: 'POST', label: 'POST' }] });
+    const handlers = renderDialogs({ generatorOptions: [methods], optionValues: { methods: ['POST'] } });
+    expect(screen.getByRole('checkbox', { name: 'POST' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'GET' }));
+    expect(handlers.onOptionChange).toHaveBeenCalledWith('methods', ['GET', 'POST']);
+  });
+
+  it('offers the classes of the model where an option names one, and none', () => {
+    const handlers = renderDialogs({
+      optionsGenerator: 'supabase', optionClassNames: ['Note', 'Member'], optionValues: { root: 'User' },
+      generatorOptions: [option('root', { default: 'User', names: 'class', optional: true })],
+    });
+    // The default names a class this model does not have
+    expect(screen.getByRole('combobox', { name: 'root label' })).toHaveTextContent('None');
+    expect(picks()).toEqual(['None', 'Note', 'Member']);
+    pick('Member');
+    expect(handlers.onOptionChange).toHaveBeenCalledWith('root', 'Member');
+  });
+
+  it('shows the options of the web app in its checklist', () => {
+    const diagram = { label: 'Class Diagram', title: 'Shop', exists: true, hasContent: true, required: true };
+    renderDialogs({
+      webAppChecklist: {
+        classDiagram: diagram, guiDiagram: diagram, agentDiagram: { ...diagram, required: false }, canGenerate: true,
+        createsScreens: false, needsClasses: false, classesWithoutPages: [], expectsPages: false, variantProfiles: [], hasAnyVariant: false,
+      },
+      configDialog: 'web_app_checklist', optionsGenerator: 'web_app', optionValues: { more: false },
+      generatorOptions: [option('more', { type: 'boolean', default: false })],
+    });
+    expect(screen.getByRole('checkbox', { name: 'more label' })).not.toBeChecked();
   });
 });
 
 describe('GeneratorConfigDialogs — while a generation runs', () => {
   it.each([
-    ['django'], ['spring'], ['sql'], ['supabase'], ['sqlalchemy'], ['jsonschema'], ['agent'], ['qiskit'], ['forecaster'],
+    ['options'], ['agent'], ['qiskit'], ['forecaster'],
     ['web_app_checklist'],
   ])('%s shows a busy button that takes no click', (configDialog) => {
     renderDialogs({ configDialog, isGenerating: true });
@@ -165,7 +228,7 @@ describe('GeneratorConfigDialogs — while the app is deployed', () => {
     expect(deploy).toHaveAttribute('aria-busy', 'true');
     expect(within(dialog).queryByRole('button', { name: i18n.t('menu.generate.generating') })).not.toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: i18n.t('generation.generate') }));
-    expect(handlers.onDjangoGenerate).toHaveBeenCalledTimes(1);
+    expect(handlers.onOptionsGenerate).toHaveBeenCalledTimes(1);
     // Closing the dialog does not stop the deployment, so nothing says "Cancel".
     expect(within(dialog).queryByRole('button', { name: i18n.t('common.cancel') })).not.toBeInTheDocument();
   });

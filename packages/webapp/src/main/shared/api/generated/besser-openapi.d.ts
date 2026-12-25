@@ -572,6 +572,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/generators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Generator Options
+         * @description List the generators with the options each one takes.
+         *
+         *     An option is sent by its name in the ``config`` of a generation request.
+         */
+        get: operations["list_generator_options_besser_api_generators_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/recommend-agent-config-llm": {
         parameters: {
             query?: never;
@@ -2555,6 +2577,55 @@ export interface components {
             pilot_model: string | null;
         };
         /**
+         * GeneratorOptionInfo
+         * @description One option of a generator, as ``besser/generators/registry.py`` declares it.
+         */
+        GeneratorOptionInfo: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "boolean" | "integer" | "string" | "array";
+            /** Choices */
+            choices: components["schemas"]["OptionChoice"][];
+            /** Suggestions */
+            suggestions: string[];
+            /** Default */
+            default: boolean | number | string | (string | number)[] | null;
+            /** Names */
+            names: "class" | null;
+            /** Optional */
+            optional: boolean;
+            /** Needs */
+            needs: string | null;
+        };
+        /**
+         * GeneratorOptions
+         * @description A generator and what can be chosen for it.
+         */
+        GeneratorOptions: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Options */
+            options: components["schemas"]["GeneratorOptionInfo"][];
+        };
+        /**
+         * GeneratorOptionsResponse
+         * @description Response model of ``GET /generators``.
+         */
+        GeneratorOptionsResponse: {
+            /** Generators */
+            generators: components["schemas"]["GeneratorOptions"][];
+        };
+        /**
          * GitHubBranchesListResponse
          * @description Response for list of branches.
          */
@@ -3230,6 +3301,16 @@ export interface components {
         ModelHistoryResponse: {
             /** Commits */
             commits: components["schemas"]["ModelHistoryEntry"][];
+        };
+        /**
+         * OptionChoice
+         * @description One allowed value of a generator option.
+         */
+        OptionChoice: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
         };
         /**
          * PendingChangeStatus
@@ -5248,6 +5329,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_generator_options_besser_api_generators_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeneratorOptionsResponse"];
                 };
             };
         };

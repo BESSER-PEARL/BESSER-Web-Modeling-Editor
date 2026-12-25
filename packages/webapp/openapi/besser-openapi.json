@@ -1756,6 +1756,28 @@
         }
       }
     },
+    "/besser_api/generators": {
+      "get": {
+        "tags": [
+          "generation"
+        ],
+        "summary": "List Generator Options",
+        "description": "List the generators with the options each one takes.\n\nAn option is sent by its name in the ``config`` of a generation request.",
+        "operationId": "list_generator_options_besser_api_generators_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratorOptionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/recommend-agent-config-llm": {
       "post": {
         "tags": [
@@ -5725,6 +5747,162 @@
         ],
         "title": "FreeTierResponse"
       },
+      "GeneratorOptionInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "integer",
+              "string",
+              "array"
+            ],
+            "title": "Type"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/OptionChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "class"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Names"
+          },
+          "optional": {
+            "type": "boolean",
+            "title": "Optional"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "description",
+          "type",
+          "choices",
+          "suggestions",
+          "default",
+          "names",
+          "optional",
+          "needs"
+        ],
+        "title": "GeneratorOptionInfo",
+        "description": "One option of a generator, as ``besser/generators/registry.py`` declares it."
+      },
+      "GeneratorOptions": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/GeneratorOptionInfo"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "options"
+        ],
+        "title": "GeneratorOptions",
+        "description": "A generator and what can be chosen for it."
+      },
+      "GeneratorOptionsResponse": {
+        "properties": {
+          "generators": {
+            "items": {
+              "$ref": "#/components/schemas/GeneratorOptions"
+            },
+            "type": "array",
+            "title": "Generators"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generators"
+        ],
+        "title": "GeneratorOptionsResponse",
+        "description": "Response model of ``GET /generators``."
+      },
       "GitHubBranchesListResponse": {
         "properties": {
           "branches": {
@@ -7343,6 +7521,25 @@
           "commits"
         ],
         "title": "ModelHistoryResponse"
+      },
+      "OptionChoice": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "OptionChoice",
+        "description": "One allowed value of a generator option."
       },
       "PendingChangeStatus": {
         "properties": {

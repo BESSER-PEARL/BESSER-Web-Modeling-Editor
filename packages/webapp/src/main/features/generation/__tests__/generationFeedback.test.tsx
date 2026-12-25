@@ -13,12 +13,11 @@ import { createDefaultProject, type SupportedDiagramType } from '../../../shared
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GeneratorConfigDialogs } from '../dialogs/GeneratorConfigDialogs';
 import { useGeneratorExecution, type UseGeneratorExecutionReturn } from '../useGeneratorExecution';
-import type { ConfigDialog } from '../generator-dialog-config';
 
 const project = vi.hoisted(() => ({ current: null as unknown }));
 
 vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => () => ({ unwrap: () => Promise.resolve() }), useAppSelector: vi.fn() }));
-vi.mock('../../../app/store/workspaceSlice', () => ({ switchDiagramTypeThunk: vi.fn() }));
+vi.mock('../../../app/store/workspaceSlice', () => ({ switchDiagramTypeThunk: vi.fn(), setGeneratorOptionsThunk: vi.fn() }));
 vi.mock('../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: project.current }) }));
 vi.mock('../../../shared/services/file-download/useFileDownload', () => ({ useFileDownload: () => vi.fn() }));
 vi.mock('../../../shared/services/githubStarPrompt', () => ({ promptForGitHubStarOnce: vi.fn() }));
@@ -32,9 +31,19 @@ const guiModel = (components: unknown[]) => ({ pages: [{ id: 'p', name: 'Home', 
 const VALID = { isValid: true, message: 'ok', errors: [], warnings: [], valid_constraints: [], invalid_constraints: [], failure: null };
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 
+const DECLARED = {
+  generators: ['django', 'sql'].map((id) => ({
+    id, label: id,
+    options: [{ name: 'flag', label: 'Flag', description: 'A flag', type: 'boolean', choices: [], suggestions: [], default: false, names: null, optional: false, needs: null }],
+  })),
+};
+
 /** The server: `check` answers the model check, `generate` the generation and the local deployment. */
 function serve({ check = () => json(VALID), generate }: { check?: () => Promise<Response>; generate: () => Promise<Response> }) {
-  const fetchMock = vi.fn((url: string) => (url.includes('/validate-diagram') ? check() : generate()));
+  const fetchMock = vi.fn((url: string) => {
+    if (url.endsWith('/generators')) return json(DECLARED);
+    return url.includes('/validate-diagram') ? check() : generate();
+  });
   vi.stubGlobal('fetch', fetchMock);
   return () => fetchMock.mock.calls.filter(([url]) => /\/(generate-output|deploy-app)/.test(String(url))).length;
 }
@@ -60,7 +69,9 @@ function openEditor({ screens = true, tab = 'ClassDiagram' as SupportedDiagramTy
   };
   render(<MemoryRouter><Harness /></MemoryRouter>);
 }
-const open = (dialog: ConfigDialog) => act(() => hook.configState.setConfigDialog(dialog));
+/** SQL and Django open their options as from the menu; a dialog of its own opens directly. */
+const open = (dialog: 'sql' | 'django' | 'qiskit' | 'web_app_checklist') =>
+  act(async () => (dialog === 'sql' || dialog === 'django' ? hook.handleGenerateRequest(dialog) : hook.configState.setConfigDialog(dialog)));
 const submit = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /generate/i }));
 const errorToasts = () => [...document.querySelectorAll<HTMLElement>('.Toastify__toast--error')];
 
@@ -75,14 +86,14 @@ afterEach(() => {
 });
 
 describe('Generate, clicked more than once', () => {
-  it.each<[string, ConfigDialog, () => void]>([
-    ['SQL', 'sql', () => hook.configState.onSqlGenerate()],
+  it.each<[string, 'sql' | 'web_app_checklist', () => void]>([
+    ['SQL', 'sql', () => hook.configState.onOptionsGenerate()],
     ['Web Application', 'web_app_checklist', () => hook.configState.onWebAppGenerate()],
   ])('sends one %s request for ten clicks and shows the run on the button', async (_name, dialog, click) => {
     let answer!: (response: Response) => void;
     const requests = serve({ generate: () => new Promise((resolve) => { answer = resolve; }) });
     openEditor();
-    open(dialog);
+    await open(dialog);
 
     // Ten clicks before React has rendered the busy button.
     act(() => { for (let i = 0; i < 10; i++) click(); });
@@ -121,7 +132,7 @@ describe('Generate, clicked more than once', () => {
     window.addEventListener('wme:assistant-auto-generate-gui', createScreens);
     window.addEventListener('wme:flush-gui-for-generation', flushed);
     try {
-      open('web_app_checklist');
+      await open('web_app_checklist');
       act(() => { for (let i = 0; i < 10; i++) hook.configState.onWebAppGenerate(); });
       await waitFor(() => expect(requests()).toBe(1));
       expect(createScreens).toHaveBeenCalledTimes(1);
@@ -141,7 +152,7 @@ describe('Deploy, clicked more than once', () => {
     let answer!: (response: Response) => void;
     const requests = serve({ generate: () => new Promise((resolve) => { answer = resolve; }) });
     openEditor();
-    open('django');
+    await open('django');
     act(() => { for (let i = 0; i < 10; i++) hook.configState.onDjangoDeploy(); });
     await waitFor(() => expect(requests()).toBe(1));
 
@@ -162,7 +173,7 @@ describe('Generate, when it fails', () => {
   const timedOut = () => Promise.reject(new DOMException('Request timed out after 300000ms', 'TimeoutError'));
   const failures: [string, () => Promise<Response>, RegExp, string | null][] = [
     ['the server is stopped', stopped, /^Couldn.t reach the server\. Check your connection and try again\.$/, null],
-    ['a 422', () => json({ detail: [{ loc: ['body', 'model'], msg: 'Field required' }] }, 422), /^The server could not use this model\. Open Details to see what to change, then try again\./, 'model: Field required'],
+    ['a 422', () => json({ detail: [{ loc: ['body', 'model'], msg: 'Field required' }] }, 422), /^The server could not use this model or its options\. Open Details to see what to change, then try again\./, 'model: Field required'],
     ['a 500', () => json({ detail: RAW }, 500), /^Something went wrong on the server\. Try again\./, RAW],
     ['a 502 without an explanation', () => Promise.resolve(new Response('<html>', { status: 502 })), /^Something went wrong on the server\. Try again\./, '502'],
     ['a time-out', timedOut, /[Tt]ry again/, null],
@@ -187,7 +198,7 @@ describe('Generate, when it fails', () => {
   it.each(failures)('says one plain thing when the generation meets %s', async (_name, generate, plain, technical) => {
     serve({ generate });
     openEditor();
-    open('web_app_checklist');
+    await open('web_app_checklist');
     submit();
     await expectOneMessage(plain, technical);
   });
@@ -195,7 +206,7 @@ describe('Generate, when it fails', () => {
   it.each(failures)('says one plain thing when the model check before it meets %s', async (_name, check, plain, technical) => {
     const requests = serve({ check, generate: () => Promise.resolve(new Response('code')) });
     openEditor();
-    open('sql');
+    await open('sql');
     submit();
     await expectOneMessage(plain, technical);
     expect(requests()).toBe(0);
@@ -204,7 +215,7 @@ describe('Generate, when it fails', () => {
   it.each(failures)('says one plain thing when Deploy meets %s', async (_name, generate, plain, technical) => {
     serve({ generate });
     openEditor();
-    open('django');
+    await open('django');
     deploy();
     await expectOneMessage(plain, technical);
     // The model check before it passed: that is no news either.
@@ -214,7 +225,7 @@ describe('Generate, when it fails', () => {
   it.each(failures)('says one plain thing when the model check before Deploy meets %s', async (_name, check, plain, technical) => {
     const requests = serve({ check, generate: () => Promise.resolve(new Response(null, { status: 204 })) });
     openEditor();
-    open('django');
+    await open('django');
     deploy();
     await expectOneMessage(plain, technical);
     expect(requests()).toBe(0);
@@ -229,7 +240,7 @@ describe('Generate, when it fails', () => {
     window.addEventListener('wme:assistant-auto-generate-gui', refuse);
     window.addEventListener('wme:flush-gui-for-generation', flushed);
     try {
-      open('web_app_checklist');
+      await open('web_app_checklist');
       submit();
       await expectOneMessage(/^The screens could not be created from your classes\. Open Details to see why, then try again\.$/, 'model: Field required');
     } finally {
@@ -242,7 +253,7 @@ describe('Generate, when it fails', () => {
   it('shows the errors of an invalid model once', async () => {
     serve({ check: () => json({ ...VALID, isValid: false, message: '❌ Validation failed', errors: ['Duplicate class name: Cake'] }), generate: () => Promise.resolve(new Response('code')) });
     openEditor();
-    open('sql');
+    await open('sql');
     submit();
     await waitFor(() => expect(errorToasts()).toHaveLength(1));
     await waitFor(() => expect(hook.isGenerating).toBe(false));
@@ -253,7 +264,7 @@ describe('Generate, when it fails', () => {
   it('keeps the message open while its details are read', async () => {
     serve({ generate: () => json({ detail: RAW }, 500) });
     openEditor();
-    open('web_app_checklist');
+    await open('web_app_checklist');
     submit();
     await waitFor(() => expect(errorToasts()).toHaveLength(1));
     const details = errorToasts()[0].querySelector('details')!;
@@ -267,7 +278,7 @@ describe('Generate, when it fails', () => {
   it('keeps the dialog whose settings have to be corrected open while the details are read', async () => {
     serve({ generate: () => json({ detail: 'Unknown backend' }, 400) });
     openEditor({ tab: 'QuantumCircuitDiagram' });
-    open('qiskit');
+    await open('qiskit');
     submit();
     await waitFor(() => expect(hook.isGenerating).toBe(false));
     await waitFor(() => expect(errorToasts()).toHaveLength(1));

@@ -9,6 +9,12 @@ import type { components, operations } from './generated/besser-openapi';
 
 export type DiagramInput = components['schemas']['DiagramInput'];
 
+export type GeneratorOption = components['schemas']['GeneratorOptionInfo'];
+
+/** `GET /generators`: every generator with the options it takes. */
+export const listGeneratorOptions = () =>
+  apiClient.get<components['schemas']['GeneratorOptionsResponse']>('/generators', { timeout: 10_000 });
+
 /** `docker compose up` builds the app's images first: a hung request is the only thing this stops. */
 const DEPLOY_TIMEOUT_MS = 30 * 60_000;
 

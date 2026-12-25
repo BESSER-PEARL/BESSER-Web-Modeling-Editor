@@ -33,23 +33,23 @@ import { elapsedMs, errorProperties, track, type ModelMetrics } from '../../shar
 import { BACKEND_URL, SHOW_FULL_AGENT_CONFIGURATION } from '../../shared/constants/constant';
 import {
   useGenerateCode,
-  DjangoConfig,
-  SQLConfig,
-  SupabaseConfig,
-  SQLAlchemyConfig,
-  JSONSchemaConfig,
   AgentConfig,
   QiskitConfig,
   QiskitProvider,
   ForecasterConfig,
   DEFAULT_FORECASTER_CONFIG,
-  SpringConfig,
-  DEFAULT_SPRING_BOOT_VERSION,
-  DEFAULT_SPRING_JAVA_VERSION,
-  DEFAULT_SPRING_PACKAGE_NAME,
-  type SpringBootVersion,
-  type SpringJavaVersion,
 } from './hooks/useGenerateCode';
+import {
+  chosenValues,
+  classNamesOf,
+  initialValues,
+  optionsOf,
+  projectDefaults,
+  requestConfig,
+  type GeneratorOption,
+  type OptionValue,
+  type OptionValues,
+} from './generatorOptions';
 import type { GenerationResult } from './types';
 import type { QualityCheckResult } from '../../shared/types/quality-check';
 import { useDeployLocally } from './hooks/useDeployLocally';
@@ -62,12 +62,7 @@ import {
 } from '../../shared/services/storage/local-storage-repository';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
-import {
-  validateJavaClassName,
-  validateJavaPackageName,
-  validateProjectName,
-} from '../../shared/utils/validation';
-import { switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
+import { setGeneratorOptionsThunk, switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
 import { confirmValidationWarnings } from '../../shared/services/validation/confirmValidationWarnings';
 import { validateDiagram, type ValidateDiagramResult } from '../../shared/services/validation/validateDiagram';
 import {
@@ -96,45 +91,6 @@ import {
 } from '../../shared/utils/buildWebAppVersions';
 
 // ─── Pure helpers ──────────────────────────────────────────────────────────────
-
-const toIdentifier = (value: string, fallback: string): string => {
-  const normalized = value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  if (!normalized) return fallback;
-  if (/^[0-9]/.test(normalized)) return `p_${normalized}`;
-  return normalized;
-};
-
-const validateDjangoName = (name: string): boolean =>
-  /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
-
-/**
- * Turns a free-form title into a PascalCase Java identifier.
- *
- * The Spring generator writes `<AppName>.java`, so the derived default has to
- * be a legal class name rather than the snake_case form Django wants.
- */
-const toJavaClassName = (value: string, fallback: string): string => {
-  const parts = value
-    .trim()
-    .replace(/[^A-Za-z0-9]+/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  const pascal = parts.map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('');
-  if (!pascal) return fallback;
-  return /^[0-9]/.test(pascal) ? `App${pascal}` : pascal;
-};
-
-/** Lower-cases a title into a single Java package segment. */
-const toPackageSegment = (value: string, fallback: string): string => {
-  const normalized = value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
-  if (!normalized) return fallback;
-  return /^[0-9]/.test(normalized) ? `p${normalized}` : normalized;
-};
 
 function isUMLModelEmpty(diagram: ProjectDiagram | undefined): boolean {
   if (!diagram || !diagram.model) return true;
@@ -493,10 +449,7 @@ function flushGuiForGeneration(timeoutMs = 8000): Promise<{ ok: boolean; error?:
  *
  * Grouped by generator:
  *  - Dialog control          – which modal is open
- *  - Django                  – project/app names, Docker flag
- *  - Spring                  – project/app/package names, Boot & Java versions
- *  - SQL / SQLAlchemy        – dialect / DBMS selection
- *  - JSON Schema             – regular vs smart-data mode
+ *  - Options                 – those the backend declares for the chosen generator
  *  - Agent                   – spoken languages, advanced config & personalization
  *  - Qiskit                  – backend type and shot count
  *  - Forecaster              – window, horizon, season and transforms
@@ -600,32 +553,16 @@ export interface GeneratorConfigState {
   /** Open or close a config dialog by key. */
   setConfigDialog: (d: ConfigDialog) => void;
 
-  // ── Django ───────────────────────────────────────────────────────────────
-  djangoProjectName: string;
-  djangoAppName: string;
-  useDocker: boolean;
+  // ── Options the backend declares ─────────────────────────────────────────
+  /** The generator whose options are shown: in the `options` dialog, or in the web app's checklist. */
+  optionsGenerator: GeneratorType | null;
+  generatorOptions: GeneratorOption[];
+  optionValues: OptionValues;
+  /** The classes of the model, for an option that names one. */
+  optionClassNames: string[];
+  onOptionChange: (name: string, value: OptionValue) => void;
   /** The app is being deployed on this computer. */
   isDeploying: boolean;
-
-  // ── Spring ───────────────────────────────────────────────────────────────
-  springProjectName: string;
-  springAppName: string;
-  springPackageName: string;
-  springBootVersion: SpringBootVersion;
-  springJavaVersion: SpringJavaVersion;
-
-  // ── SQL ──────────────────────────────────────────────────────────────────
-  sqlDialect: SQLConfig['dialect'];
-
-  // ── Supabase ─────────────────────────────────────────────────────────────
-  /** Class name that maps to auth.users (default: "User"). Empty = no auth. */
-  supabaseUserRoot: string;
-
-  // ── SQLAlchemy ───────────────────────────────────────────────────────────
-  sqlAlchemyDbms: SQLAlchemyConfig['dbms'];
-
-  // ── JSON Schema ──────────────────────────────────────────────────────────
-  jsonSchemaMode: JSONSchemaConfig['mode'];
 
   // ── Agent ────────────────────────────────────────────────────────────────
   /** Advanced mode selector (visible only when SHOW_FULL_AGENT_CONFIGURATION). */
@@ -652,18 +589,6 @@ export interface GeneratorConfigState {
   forecasterConfig: ForecasterConfig;
 
   // ── Field change handlers ────────────────────────────────────────────────
-  onDjangoProjectNameChange: (v: string) => void;
-  onDjangoAppNameChange: (v: string) => void;
-  onUseDockerChange: (v: boolean) => void;
-  onSpringProjectNameChange: (v: string) => void;
-  onSpringAppNameChange: (v: string) => void;
-  onSpringPackageNameChange: (v: string) => void;
-  onSpringBootVersionChange: (v: SpringBootVersion) => void;
-  onSpringJavaVersionChange: (v: SpringJavaVersion) => void;
-  onSqlDialectChange: (v: SQLConfig['dialect']) => void;
-  onSupabaseUserRootChange: (v: string) => void;
-  onSqlAlchemyDbmsChange: (v: SQLAlchemyConfig['dbms']) => void;
-  onJsonSchemaModeChange: (v: JSONSchemaConfig['mode']) => void;
   onQiskitProviderChange: (v: QiskitProvider) => void;
   onQiskitBackendChange: (v: QiskitConfig['backend']) => void;
   onQiskitShotsChange: (v: number) => void;
@@ -688,14 +613,9 @@ export interface GeneratorConfigState {
   onWebAppAddPagesChange: (v: boolean) => void;
 
   // ── Execution callbacks (one per generator) ──────────────────────────────
-  /** Validate inputs, call the backend, and close the dialog on success. */
-  onDjangoGenerate: () => void;
+  /** Generate with the shown options, and keep them with the project. */
+  onOptionsGenerate: () => void;
   onDjangoDeploy: () => void;
-  onSpringGenerate: () => void;
-  onSqlGenerate: () => void;
-  onSupabaseGenerate: () => void;
-  onSqlAlchemyGenerate: () => void;
-  onJsonSchemaGenerate: () => void;
   onAgentGenerate: () => void;
   onQiskitGenerate: () => void;
   onForecasterGenerate: () => void;
@@ -774,18 +694,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   const deployments = useRuns();
   const [configDialog, setConfigDialog] = useState<ConfigDialog>('none');
 
-  const [djangoProjectName, setDjangoProjectName] = useState('');
-  const [djangoAppName, setDjangoAppName] = useState('');
-  const [useDocker, setUseDocker] = useState(false);
-  const [springProjectName, setSpringProjectName] = useState('');
-  const [springAppName, setSpringAppName] = useState('');
-  const [springPackageName, setSpringPackageName] = useState(DEFAULT_SPRING_PACKAGE_NAME);
-  const [springBootVersion, setSpringBootVersion] = useState<SpringBootVersion>(DEFAULT_SPRING_BOOT_VERSION);
-  const [springJavaVersion, setSpringJavaVersion] = useState<SpringJavaVersion>(DEFAULT_SPRING_JAVA_VERSION);
-  const [sqlDialect, setSqlDialect] = useState<SQLConfig['dialect']>('sqlite');
-  const [supabaseUserRoot, setSupabaseUserRoot] = useState<string>('User');
-  const [sqlAlchemyDbms, setSqlAlchemyDbms] = useState<SQLAlchemyConfig['dbms']>('sqlite');
-  const [jsonSchemaMode, setJsonSchemaMode] = useState<JSONSchemaConfig['mode']>('regular');
+  /** The generator the open dialog shows options of, and those options. */
+  const [shownOptions, setShownOptions] = useState<{ generator: GeneratorType; options: GeneratorOption[] } | null>(null);
+  const [optionValues, setOptionValues] = useState<OptionValues>({});
   const [qiskitProvider, setQiskitProvider] = useState<QiskitProvider>('ibm');
   const [qiskitBackend, setQiskitBackend] = useState<QiskitConfig['backend']>('aer_simulator');
   const [qiskitShots, setQiskitShots] = useState<number>(1024);
@@ -821,31 +732,6 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       setWebAppSelectedProfileId(profiles[0].profileId);
     }
   }, [webAppChecklist, webAppSelectedProfileId]);
-
-  // Auto-derive Django project/app names from current project
-  useEffect(() => {
-    if (!currentProject) return;
-    const projectName = toIdentifier(currentProject.name || 'besser_project', 'besser_project');
-    const appName = toIdentifier(activeDiagram?.title || 'core_app', 'core_app');
-    setDjangoProjectName(projectName);
-    setDjangoAppName(appName === projectName ? `${appName}_app` : appName);
-  }, [currentProject?.id, currentProject?.name, activeDiagram?.title]);
-
-  // Auto-derive Spring project/app/package names from current project.
-  // Kept separate from the Django derivation because Spring needs Java-shaped
-  // defaults: a PascalCase class name and a dotted package.
-  useEffect(() => {
-    if (!currentProject) return;
-    const projectName = toIdentifier(currentProject.name || 'besser_project', 'besser_project');
-    setSpringProjectName(projectName);
-    setSpringAppName(toJavaClassName(activeDiagram?.title || currentProject.name || 'Application', 'Application'));
-    // A project named e.g. "package" would derive a reserved-word segment and
-    // leave the dialog permanently invalid, so fall back to the plain default.
-    const derivedPackage = `${DEFAULT_SPRING_PACKAGE_NAME}.${toPackageSegment(currentProject.name || 'app', 'app')}`;
-    setSpringPackageName(
-      validateJavaPackageName(derivedPackage) ? DEFAULT_SPRING_PACKAGE_NAME : derivedPackage,
-    );
-  }, [currentProject?.id, currentProject?.name, activeDiagram?.title]);
 
   // Load agent configurations when dialog opens
   useEffect(() => {
@@ -1126,24 +1012,6 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           case 'smartdata':
             result = await runGen(editor, 'jsonschema', activeDiagramTitle, { mode: 'smart_data' });
             break;
-          case 'django':
-            result = await runGen(editor, 'django', activeDiagramTitle, config as DjangoConfig);
-            break;
-          case 'spring':
-            result = await runGen(editor, 'spring', activeDiagramTitle, config as SpringConfig);
-            break;
-          case 'sql':
-            result = await runGen(editor, 'sql', activeDiagramTitle, config as SQLConfig);
-            break;
-          case 'supabase':
-            result = await runGen(editor, 'supabase', activeDiagramTitle, config as SupabaseConfig);
-            break;
-          case 'sqlalchemy':
-            result = await runGen(editor, 'sqlalchemy', activeDiagramTitle, config as SQLAlchemyConfig);
-            break;
-          case 'jsonschema':
-            result = await runGen(editor, 'jsonschema', activeDiagramTitle, config as JSONSchemaConfig);
-            break;
           case 'agent':
             result = await runGen(
               editor,
@@ -1213,6 +1081,33 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     [currentProject, executeGeneratorUntracked, whileGenerating],
   );
 
+  // ── Options the backend declares ───────────────────────────────────────────
+
+  const keptOptions = useCallback(
+    (generatorType: GeneratorType) => currentProject?.settings?.generatorOptions?.[generatorType],
+    [currentProject],
+  );
+
+  const showOptions = useCallback((generator: GeneratorType, options: GeneratorOption[]) => {
+    if (!currentProject || !mountedRef.current) return;
+    setShownOptions({ generator, options });
+    setOptionValues(initialValues(options, projectDefaults(generator, currentProject, activeDiagram?.title), keptOptions(generator), classNamesOf(currentProject)));
+  }, [currentProject, activeDiagram?.title, keptOptions]);
+
+  /** Keeps what the dialog shows for `generator` with the project, and returns the `config` of its request. */
+  const keepShownOptions = useCallback(async (generator: GeneratorType): Promise<Record<string, unknown> | undefined> => {
+    if (!currentProject) return undefined;
+    const defaults = projectDefaults(generator, currentProject, activeDiagram?.title);
+    const kept = keptOptions(generator) ?? {};
+    // Options that could not be loaded leave what the project keeps
+    if (shownOptions?.generator !== generator || shownOptions.options.length === 0) return requestConfig(defaults, kept);
+    const chosen = chosenValues(shownOptions.options, defaults, optionValues);
+    if (JSON.stringify(chosen) !== JSON.stringify(kept)) {
+      await dispatch(setGeneratorOptionsThunk({ generator, options: chosen })).unwrap();
+    }
+    return requestConfig(defaults, chosen);
+  }, [currentProject, activeDiagram?.title, keptOptions, shownOptions, optionValues, dispatch]);
+
   // ── Public handlers ────────────────────────────────────────────────────────
 
   const handleGenerateRequest = useCallback(
@@ -1225,23 +1120,34 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       const requiredDialog = getConfigDialogForGenerator(generatorType);
       if (requiredDialog !== 'none') {
         setConfigDialog(requiredDialog);
+        // The checklist opens at once and shows the options when they are there
+        if (generatorType === 'web_app') showOptions('web_app', await optionsOf('web_app'));
+        return;
+      }
+      // A menu entry with settings of its own has made the choice
+      const options = menuConfig ? [] : await optionsOf(generatorType);
+      if (options.length > 0) {
+        showOptions(generatorType, options);
+        setConfigDialog('options');
         return;
       }
       if (activeRuns.current > 0) return;
-      await executeGenerator(generatorType, menuConfig);
+      const defaults = projectDefaults(generatorType, currentProject, activeDiagram?.title);
+      await executeGenerator(generatorType, menuConfig ?? requestConfig(defaults, keptOptions(generatorType)));
     },
-    [currentProject, executeGenerator, t],
+    [currentProject, activeDiagram?.title, executeGenerator, showOptions, keptOptions, t],
   );
 
   const handleAssistantGenerate = useCallback(
     async (generatorType: GeneratorType, config?: unknown): Promise<GenerationResult> =>
-      executeGenerator(generatorType, config, {
+      // What the chat states wins over what the project keeps
+      executeGenerator(generatorType, config && Object.keys(config).length > 0 ? config : keptOptions(generatorType) ?? config, {
         autoGenerateGuiIfEmpty: generatorType === 'web_app',
         // Defer the download so the assistant renders a result card with a
         // manual Download button instead of auto-saving.
         deferDownload: true,
       }),
-    [executeGenerator],
+    [executeGenerator, keptOptions],
   );
 
   const handleQualityCheck = useCallback(async (): Promise<QualityCheckResult> => {
@@ -1326,29 +1232,13 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
   // ── Config-dialog handlers ─────────────────────────────────────────────────
 
-  const handleDjangoGenerate = useCallback(async () => {
-    if (!djangoProjectName || !djangoAppName) {
-      reportError(t('generation.toasts.namesRequired'));
-      trackInvalidGeneratorInput('django');
-      return;
-    }
-    if (djangoProjectName === djangoAppName) {
-      reportError(t('generation.toasts.namesMustDiffer'));
-      trackInvalidGeneratorInput('django');
-      return;
-    }
-    if (!validateDjangoName(djangoProjectName) || !validateDjangoName(djangoAppName)) {
-      reportError(t('generation.toasts.namesInvalid'));
-      trackInvalidGeneratorInput('django');
-      return;
-    }
-    await executeGenerator('django', {
-      project_name: djangoProjectName,
-      app_name: djangoAppName,
-      containerization: useDocker,
-    } as DjangoConfig);
-    setConfigDialog('none');
-  }, [djangoProjectName, djangoAppName, useDocker, executeGenerator, t]);
+  const handleOptionsGenerate = useCallback(async () => {
+    if (!shownOptions) return;
+    const result = await executeGenerator(shownOptions.generator, await keepShownOptions(shownOptions.generator));
+    // The backend checks the values and says what to change: the dialog stays for that.
+    const refused = !result.ok && result.cause instanceof ApiError && result.cause.status === 400;
+    if (!refused) setConfigDialog('none');
+  }, [shownOptions, keepShownOptions, executeGenerator]);
 
   const handleDjangoDeploy = useCallback(async () => {
     if (!editor || !currentProject) {
@@ -1356,89 +1246,8 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       track('local_deploy_blocked', { generator_type: 'django', reason: 'no_diagram' });
       return;
     }
-    if (!djangoProjectName || !djangoAppName) {
-      reportError(t('generation.toasts.namesRequired'));
-      track('local_deploy_blocked', { generator_type: 'django', reason: 'invalid_input' });
-      return;
-    }
-    if (djangoProjectName === djangoAppName) {
-      reportError(t('generation.toasts.namesMustDiffer'));
-      track('local_deploy_blocked', { generator_type: 'django', reason: 'invalid_input' });
-      return;
-    }
-    if (!validateDjangoName(djangoProjectName) || !validateDjangoName(djangoAppName)) {
-      reportError(t('generation.toasts.namesInvalid'));
-      track('local_deploy_blocked', { generator_type: 'django', reason: 'invalid_input' });
-      return;
-    }
-    await deployLocally(editor, 'django', activeDiagramTitle, {
-      project_name: djangoProjectName,
-      app_name: djangoAppName,
-      containerization: useDocker,
-    } as DjangoConfig);
-  }, [editor, currentProject, djangoProjectName, djangoAppName, useDocker, deployLocally, activeDiagramTitle, t]);
-
-  const handleSpringGenerate = useCallback(async () => {
-    // `app_name` becomes the generated Java class and `package_name` becomes a
-    // source directory path, so invalid identifiers here produce a project that
-    // does not compile. Guard with the same validators the dialog shows inline.
-    if (!springProjectName || !springAppName || !springPackageName) {
-      reportError(t('generation.toasts.springFieldsRequired'));
-      trackInvalidGeneratorInput('spring');
-      return;
-    }
-    if (validateProjectName(springProjectName)) {
-      reportError(t('generation.toasts.namesInvalid'));
-      trackInvalidGeneratorInput('spring');
-      return;
-    }
-    if (validateJavaClassName(springAppName)) {
-      reportError(t('generation.toasts.springAppNameInvalid'));
-      trackInvalidGeneratorInput('spring');
-      return;
-    }
-    if (validateJavaPackageName(springPackageName)) {
-      reportError(t('generation.toasts.springPackageNameInvalid'));
-      trackInvalidGeneratorInput('spring');
-      return;
-    }
-    await executeGenerator('spring', {
-      project_name: springProjectName.trim(),
-      app_name: springAppName.trim(),
-      spring_boot_version: springBootVersion,
-      java_version: springJavaVersion,
-      package_name: springPackageName.trim(),
-    } as SpringConfig);
-    setConfigDialog('none');
-  }, [
-    springProjectName,
-    springAppName,
-    springPackageName,
-    springBootVersion,
-    springJavaVersion,
-    executeGenerator,
-    t,
-  ]);
-
-  const handleSqlGenerate = useCallback(async () => {
-    await executeGenerator('sql', { dialect: sqlDialect } as SQLConfig);
-    setConfigDialog('none');
-  }, [sqlDialect, executeGenerator]);
-
-  const handleSupabaseGenerate = useCallback(async () => {
-    await executeGenerator('supabase', { user_root: supabaseUserRoot.trim() } as SupabaseConfig);
-    setConfigDialog('none');
-  }, [supabaseUserRoot, executeGenerator]);
-
-  const handleSqlAlchemyGenerate = useCallback(async () => {
-    await executeGenerator('sqlalchemy', { dbms: sqlAlchemyDbms } as SQLAlchemyConfig);
-    setConfigDialog('none');
-  }, [sqlAlchemyDbms, executeGenerator]);
-
-  const handleJsonSchemaGenerate = useCallback(async () => {
-    await executeGenerator('jsonschema', { mode: jsonSchemaMode } as JSONSchemaConfig);
-    setConfigDialog('none');
-  }, [jsonSchemaMode, executeGenerator]);
+    await deployLocally(editor, 'django', activeDiagramTitle, await keepShownOptions('django'));
+  }, [editor, currentProject, keepShownOptions, deployLocally, activeDiagramTitle, t]);
 
   const handleAgentGenerate = useCallback(async () => {
     // Read agent runtime config from the active AgentDiagram's `config` block —
@@ -1690,16 +1499,17 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   }, []);
 
   const handleWebAppGenerate = useCallback(async () => {
+    const options = await keepShownOptions('web_app');
     // Flush the live GUI canvas (active page) into its snapshot and persist to
     // storage first, so the version builder below reads the freshest content.
     if (typeof window !== 'undefined' && (window as any).__WME_GUI_EDITOR_READY__) {
       await flushGuiForGeneration();
     }
 
-    // When the GUI has no page variants there are no versions: the single app (config undefined).
-    const versionsOf = (guiModel: GrapesJSProjectData): { webAppVersions: WebAppVersion[] } | undefined => {
+    // When the GUI has no page variants there are no versions: the single app, with the options the user chose.
+    const versionsOf = (guiModel: GrapesJSProjectData): { webAppVersions?: WebAppVersion[] } | undefined => {
       const versions = buildAllWebAppVersions(guiModel, webAppVersionMode, webAppSelectedProfileId || null);
-      return versions.length > 0 ? { webAppVersions: versions } : undefined;
+      return versions.length > 0 ? { ...options, webAppVersions: versions } : options;
     };
 
     // Creating the screens opens the GUI editor behind the dialog, which stays: it shows that the run goes on and
@@ -1709,7 +1519,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       addMissingPages: webAppAddPages,
     });
     setConfigDialog('none');
-  }, [executeGenerator, webAppChecklist, webAppVersionMode, webAppSelectedProfileId, webAppAddPages]);
+  }, [executeGenerator, keepShownOptions, webAppChecklist, webAppVersionMode, webAppSelectedProfileId, webAppAddPages]);
 
   const handleOpenClassEditor = useCallback(async () => {
     setConfigDialog('none');
@@ -1731,22 +1541,17 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     );
   }, []);
 
+  const optionClassNames = useMemo(() => classNamesOf(currentProject), [currentProject]);
+
   const configState: GeneratorConfigState = {
     configDialog,
     setConfigDialog,
-    djangoProjectName,
-    djangoAppName,
-    useDocker,
+    optionsGenerator: shownOptions?.generator ?? null,
+    generatorOptions: shownOptions?.options ?? [],
+    optionValues,
+    optionClassNames,
+    onOptionChange: (name, value) => setOptionValues((values) => ({ ...values, [name]: value })),
     isDeploying: deployments.isRunning,
-    springProjectName,
-    springAppName,
-    springPackageName,
-    springBootVersion,
-    springJavaVersion,
-    sqlDialect,
-    supabaseUserRoot,
-    sqlAlchemyDbms,
-    jsonSchemaMode,
     qiskitProvider,
     qiskitBackend,
     qiskitShots,
@@ -1765,18 +1570,6 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     onWebAppAddPagesChange: setWebAppAddPages,
     onWebAppVersionModeChange: setWebAppVersionMode,
     onWebAppSelectedProfileIdChange: setWebAppSelectedProfileId,
-    onDjangoProjectNameChange: setDjangoProjectName,
-    onDjangoAppNameChange: setDjangoAppName,
-    onUseDockerChange: setUseDocker,
-    onSpringProjectNameChange: setSpringProjectName,
-    onSpringAppNameChange: setSpringAppName,
-    onSpringPackageNameChange: setSpringPackageName,
-    onSpringBootVersionChange: setSpringBootVersion,
-    onSpringJavaVersionChange: setSpringJavaVersion,
-    onSqlDialectChange: setSqlDialect,
-    onSupabaseUserRootChange: setSupabaseUserRoot,
-    onSqlAlchemyDbmsChange: setSqlAlchemyDbms,
-    onJsonSchemaModeChange: setJsonSchemaMode,
     onQiskitProviderChange: setQiskitProvider,
     onQiskitBackendChange: setQiskitBackend,
     onQiskitShotsChange: setQiskitShots,
@@ -1785,13 +1578,8 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     onStoredAgentConfigToggle: handleStoredAgentConfigToggle,
     onSelectedAgentVariantIdChange: setSelectedAgentVariantId,
     onAgentGenerationModeChange: setAgentGenerationMode,
-    onDjangoGenerate: () => startRun(t('generation.context.djangoGeneration'), handleDjangoGenerate),
+    onOptionsGenerate: () => startRun(t('generation.context.codeGeneration'), handleOptionsGenerate),
     onDjangoDeploy: () => startRun(t('generation.context.djangoDeployment'), handleDjangoDeploy, deployments),
-    onSpringGenerate: () => startRun(t('generation.context.springGeneration'), handleSpringGenerate),
-    onSqlGenerate: () => startRun(t('generation.context.sqlGeneration'), handleSqlGenerate),
-    onSupabaseGenerate: () => startRun(t('generation.context.supabaseGeneration'), handleSupabaseGenerate),
-    onSqlAlchemyGenerate: () => startRun(t('generation.context.sqlAlchemyGeneration'), handleSqlAlchemyGenerate),
-    onJsonSchemaGenerate: () => startRun(t('generation.context.jsonSchemaGeneration'), handleJsonSchemaGenerate),
     onAgentGenerate: () => startRun(t('generation.context.agentGeneration'), handleAgentGenerate),
     onQiskitGenerate: () => startRun(t('generation.context.qiskitGeneration'), handleQiskitGenerate),
     onForecasterGenerate: () => startRun(t('generation.context.forecasterGeneration'), handleForecasterGenerate),
