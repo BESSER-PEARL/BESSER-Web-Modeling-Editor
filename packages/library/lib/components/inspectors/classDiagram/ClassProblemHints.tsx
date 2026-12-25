@@ -19,6 +19,10 @@ const MESSAGES: Record<ClassProblem["kind"], { key: string; fallback: string }> 
     key: "popup.problem.duplicateName",
     fallback: "Another class or enumeration is named {{subject}}.",
   },
+  primitiveName: {
+    key: "popup.problem.primitiveName",
+    fallback: "{{subject}} is the name of a basic type.",
+  },
 }
 
 /** What is wrong with a class, in one line for each problem. */

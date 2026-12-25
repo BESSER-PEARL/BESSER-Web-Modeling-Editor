@@ -447,6 +447,7 @@
       "duplicateAttribute": "Ein anderes Attribut dieser Klasse heißt auch {{subject}}.",
       "duplicateLiteral": "Ein anderes Literal dieser Aufzählung heißt auch {{subject}}.",
       "duplicateName": "Eine andere Klasse oder Aufzählung heißt auch {{subject}}.",
+      "primitiveName": "{{subject}} ist der Name eines Grundtyps.",
       "useType": "{{type}} verwenden"
     },
     "multiplicityWords": {

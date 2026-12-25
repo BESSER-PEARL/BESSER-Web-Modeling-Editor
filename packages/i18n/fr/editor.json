@@ -447,6 +447,7 @@
       "duplicateAttribute": "Un autre attribut de cette classe s’appelle {{subject}}.",
       "duplicateLiteral": "Un autre littéral de cette énumération s’appelle {{subject}}.",
       "duplicateName": "Une autre classe ou énumération s’appelle {{subject}}.",
+      "primitiveName": "{{subject}} est le nom d’un type de base.",
       "useType": "Utiliser {{type}}"
     },
     "multiplicityWords": {

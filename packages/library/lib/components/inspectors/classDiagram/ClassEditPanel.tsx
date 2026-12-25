@@ -48,7 +48,9 @@ import {
   ClassProblem,
   ModelTypes,
   classProblems,
+  completedType,
   modelTypes,
+  onlyPrimitive,
   typeSuggestions,
 } from "@/utils/classProblems"
 import {
@@ -544,6 +546,17 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
     })
   }
 
+  // Enter after `price: fl` completes the type, as in the field that adds an
+  // attribute. There is no list here, so only where one type can be meant.
+  const completeTypedType = () => {
+    if (isEnumerationParent || !nameDraft?.includes(":") || nameDraft.includes("=")) return
+    const type = onlyPrimitive(nameDraft.slice(nameDraft.indexOf(":") + 1), {
+      enumerations: enumerationNames,
+      classes: classNames,
+    })
+    if (type && type !== attributeType) commitAttributeType(type)
+  }
+
   // The shorthand passes through transient types ("i" on the way to "int"),
   // so the range and the length are matched to the type typed in the end.
   const matchLimitsToType = () => {
@@ -741,7 +754,13 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               autoComplete: "off",
               spellCheck: false,
             }}
-            onKeyDown={submitOnEnter(onSubmitKeyUp)}
+            onKeyDown={submitOnEnter(
+              onSubmitKeyUp &&
+                (() => {
+                  completeTypedType()
+                  onSubmitKeyUp()
+                })
+            )}
             onChange={(e) => {
               const raw = e.target.value
               setNameDraft(raw)
@@ -1030,7 +1049,8 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
             </div>
           )}
           {/* The attribute itself goes to the other class: its id, flags,
-              default and limits stay, and what refers to it still does. */}
+              default and limits stay. An OCL rule that names it is not
+              rewritten: only its author knows the way to the other class. */}
           {onMoveTo && otherClasses.length > 0 && (
             <div className="bp-detail-row">
               <Select
@@ -1732,8 +1752,8 @@ interface NewAttributeFieldProps {
  * The field that adds an attribute. While a name is typed it lists the types
  * the attribute can have: the primitives, the enumerations and the classes
  * of the diagram, narrowed by what follows the colon of `name: type`. Enter
- * takes the first type that fits what was typed after the colon; without a
- * colon it adds the attribute as before, and the arrow keys or a tap pick a
+ * takes the first type that begins with what was typed after the colon; without
+ * a colon it adds the attribute as before, and the arrow keys or a tap pick a
  * type from the list.
  */
 const NewAttributeField: React.FC<NewAttributeFieldProps> = ({
@@ -1765,8 +1785,9 @@ const NewAttributeField: React.FC<NewAttributeFieldProps> = ({
       freeSolo
       disableClearable
       fullWidth
-      // A type typed after the colon is completed by Enter; a bare name is not.
-      autoHighlight={!!typedType?.trim()}
+      // Enter completes a type begun after the colon. A type that only contains
+      // the text is offered, not taken: `Line` may be a class still to come.
+      autoHighlight={!!types && !!typedType && completedType(typedType, types) !== undefined}
       options={options}
       filterOptions={(all) => all}
       value={null as unknown as string}
@@ -2060,7 +2081,8 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   }
 
   // One store update: the move is one undo step, and nobody sees the
-  // attribute in neither class or in both.
+  // attribute in neither class or in both. A class has one identifier, so the
+  // moved attribute is none where the other class has its own.
   const moveAttributeTo = (attrId: string, classId: string) => {
     setNodes((nodes) => {
       const row = (
@@ -2078,7 +2100,10 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
       return nodes.map((n) => {
         const attributes = (n.data as ClassNodeProps).attributes ?? []
         if (n.id === elementId) return withRows(n, attributes.filter((a) => a.id !== attrId), -30)
-        if (n.id === classId) return withRows(n, [...attributes, row], 30)
+        if (n.id === classId) {
+          const moved = row.isId && attributes.some((a) => a.isId) ? { ...row, isId: false } : row
+          return withRows(n, [...attributes, moved], 30)
+        }
         return n
       })
     })

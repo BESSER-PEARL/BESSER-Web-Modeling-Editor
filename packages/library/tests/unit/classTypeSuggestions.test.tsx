@@ -90,6 +90,28 @@ describe("adding an attribute", () => {
     expect(typed()).toEqual(["title: str"])
   })
 
+  it("keeps a type that others only contain", async () => {
+    const { typed } = open("Book", [], [cls("OrderLine")])
+    await user.type(addField(), "row: Line{Enter}size: ock{Enter}")
+    expect(typed()).toEqual(["row: Line", "size: ock"])
+  })
+
+  it("completes a primitive type in the row a class starts with", async () => {
+    const { typed } = open("Book", [
+      { id: "a1", name: "attribute1", attributeType: "str" },
+      { id: "a2", name: "attribute2", attributeType: "str" },
+      { id: "a3", name: "attribute3", attributeType: "str" },
+    ])
+    const names = screen.getAllByRole("textbox", { name: "Attribute name" })
+    const texts = ["price: fl{Enter}", "born: da{Enter}", "writer: Aut{Enter}"]
+    for (const [i, text] of texts.entries()) {
+      await user.clear(names[i])
+      await user.type(names[i], text)
+    }
+    // `da` may be a date or a datetime, and a class is not guessed without a list to see it in.
+    expect(typed()).toEqual(["price: float", "born: da", "writer: Aut"])
+  })
+
   it("takes a type picked with the arrow keys, without a colon", async () => {
     const { typed } = open("Book")
     await user.type(addField(), "- pages{ArrowDown}{ArrowDown}{Enter}")
@@ -256,6 +278,29 @@ describe("moving an attribute to another class", () => {
     act(() => store.getState().undo())
     expect(attributes().map((a) => a.id)).toEqual(["a1", "a2"])
     expect(of("Author")).toEqual([])
+  })
+})
+
+describe("moving an identifier", () => {
+  const move = async (target: ClassNodeElement[]) => {
+    const { store } = open(
+      "Book",
+      [{ id: "a1", name: "isbn", attributeType: "str", isId: true }],
+      [cls("Shelf", { attributes: target })]
+    )
+    const menu = document.querySelector('[aria-label="Move to class…"]')!
+    fireEvent.mouseDown(menu.closest(".MuiInputBase-root")!.querySelector('[role="combobox"]')!)
+    await user.click(screen.getByRole("option", { name: "Shelf" }))
+    const shelf = store.getState().nodes.find((n) => n.id === "Shelf")!.data as unknown as ClassNodeProps
+    return shelf.attributes.filter((a) => a.isId).map((a) => a.name)
+  }
+
+  it("keeps the identifier the other class has", async () => {
+    expect(await move([{ id: "s1", name: "code", attributeType: "str", isId: true }])).toEqual(["code"])
+  })
+
+  it("stays the identifier in a class without one", async () => {
+    expect(await move([])).toEqual(["isbn"])
   })
 })
 
