@@ -93,7 +93,9 @@ describe("adding an attribute", () => {
   it("keeps a type that others only contain", async () => {
     const { typed } = open("Book", [], [cls("OrderLine")])
     await user.type(addField(), "row: Line{Enter}size: ock{Enter}")
-    expect(typed()).toEqual(["row: Line", "size: ock"])
+    // `d` begins `date`; with `de` only `timedelta` is left, which contains it
+    await user.type(addField(), "gap: de{Enter}")
+    expect(typed()).toEqual(["row: Line", "size: ock", "gap: de"])
   })
 
   it("completes a primitive type in the row a class starts with", async () => {
