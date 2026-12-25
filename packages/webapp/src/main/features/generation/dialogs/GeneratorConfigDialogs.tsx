@@ -1136,7 +1136,7 @@ const shortList = (names: string[], shown = 4): string =>
 
 const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagram }) => {
   const { t } = useTranslation();
-  const { label, title, exists, hasContent, required, emptyHint, referencedFrom, problems = [] } = diagram;
+  const { label, title, exists, hasContent, required, emptyHint, referencedFrom, problems = [], news = [] } = diagram;
 
   let Icon: typeof CheckCircle2;
   let iconClass: string;
@@ -1196,6 +1196,12 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
         <ul className="ml-6 list-disc pl-4 text-xs text-warning">
           {problems.slice(0, 5).map((problem, index) => <li key={index}>{problem}</li>)}
           {problems.length > 5 && <li>{t('editors.gui.problems.andMore', { count: problems.length - 5 })}</li>}
+        </ul>
+      )}
+      {news.length > 0 && (
+        <ul className="ml-6 list-disc pl-4 text-xs text-muted-foreground">
+          {news.slice(0, 5).map((one, index) => <li key={index}>{one}</li>)}
+          {news.length > 5 && <li>{t('editors.gui.problems.andMore', { count: news.length - 5 })}</li>}
         </ul>
       )}
     </div>

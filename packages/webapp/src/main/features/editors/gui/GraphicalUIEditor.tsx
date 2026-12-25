@@ -52,7 +52,8 @@ import { buildDefaultScreens, followAppName } from './defaultScreens';
 import { addMissingPages, applyAdditions, fillPage, hasContent } from './screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from './screensBackup';
 import { GuiProblems, liveModel } from './GuiProblems';
-import { followRenames } from './followRenames';
+import { followModel, followModelInData } from './followModel';
+import { followModelWhileOpen } from './followModelInProject';
 import { matchDarkTheme } from './theme/theme';
 import { dropFormerTableHeight } from './component-registrars/registerTableComponent';
 import { GenerateScreensDialog, type ScreensRequest } from './GenerateScreensDialog';
@@ -105,7 +106,7 @@ const currentGui = (editor: Editor): GrapesJSProjectData => projectForStorage(ed
  * The GUI opens without a step that fails.
  */
 function prepareLoadedGui(editor: Editor): void {
-  [ensureDesignSystemStyles, listEmbeddedImages, followRenames, matchDarkTheme, dropFormerTableHeight].forEach((step) => {
+  [ensureDesignSystemStyles, listEmbeddedImages, followModel, matchDarkTheme, dropFormerTableHeight].forEach((step) => {
     try {
       step(editor);
     } catch (error) {
@@ -162,8 +163,11 @@ export async function loadAssistantGui(
   request: GuiLoadRequest,
   loaded: LoadedGui,
 ): Promise<GuiLoadResult> {
-  const { model: reply, base } = request;
-  if (!reply || !isGrapesJSProjectData(reply)) throw new Error('Invalid GrapesJS model data');
+  if (!request.model || !isGrapesJSProjectData(request.model)) throw new Error('Invalid GrapesJS model data');
+  // Written with the names the class diagram had when the assistant was asked, or before the edit that is undone
+  const modelNames = request.model.modelNames ?? request.base?.modelNames;
+  const reply = followModelInData({ ...request.model, ...(modelNames && { modelNames }) });
+  const base = request.base && followModelInData(request.base);
   // A load still under way would replace the model put here.
   await new Promise<void>((resolve) => editor.onReady(() => resolve()));
   // The answer would be merged with a part of the pages, and stored
@@ -408,6 +412,7 @@ export const GraphicalUIEditor: React.FC = () => {
       window.addEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
       window.addEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
       const stopFollowingAppName = followAppName(editor, mountDiagramId);
+      const stopFollowingModel = followModelWhileOpen(editor, mountDiagramId);
 
       // Empty-page state: re-check after anything that can add/remove components or switch pages.
       const updateEmptyState = () => {
@@ -484,6 +489,7 @@ export const GraphicalUIEditor: React.FC = () => {
         window.removeEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
         editor.off('load page:select component:add component:remove undo redo', deferEmptyCheck);
         stopFollowingAppName();
+        stopFollowingModel();
         editor.off('block:drag:start', onBlockDragStart);
         editor.off('block:drag:stop', onBlockDragStop);
         document.body.classList.remove('gui-dragging-block');
@@ -1393,7 +1399,7 @@ async function changeScreensFromClassDiagram(editor: Editor, change: (appName: s
     const current = ProjectStorageRepository.loadProject(project.id) ?? project;
     const pagesCount = await change(appNameOf(current, current.diagrams.GUINoCodeDiagram.find(({ id }) => id === activeGUI?.id)));
     // The new fields get the ids of their attributes
-    followRenames(editor);
+    followModel(editor);
     return pagesCount;
   } finally {
     traceRecorder.endDerivation();

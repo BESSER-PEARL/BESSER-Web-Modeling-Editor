@@ -1,0 +1,13 @@
+import { getModelNames } from '../diagram-helpers';
+import type { ModelNames } from '../../../../shared/types/project';
+
+/** "email" of "Customer.email". */
+export const ownName = (name: string): string => name.slice(name.indexOf('.') + 1);
+
+export const isEndId = (id: string): boolean => /:(source|target)$/.test(id);
+
+/** Whether the pages knew an association end by this name that the class diagram does not have any more. */
+export function isGoneEnd(known: ModelNames | undefined, role: string): boolean {
+  const current = getModelNames();
+  return Object.entries(known?.names ?? {}).some(([id, name]) => isEndId(id) && !(id in current) && ownName(name) === role);
+}

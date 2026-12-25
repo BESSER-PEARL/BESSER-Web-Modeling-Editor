@@ -115,6 +115,16 @@ export interface GrapesJSProjectData {
   version: string;
   /** ISO 4217 code of the amounts shown in the generated app; absent = USD. */
   currency?: string;
+  /** What the pages call the parts of the class diagram; absent until they are opened, or the diagram changes. */
+  modelNames?: ModelNames;
+}
+
+/** The names of the class diagram the pages were written with: what tells a renamed attribute from a deleted one. */
+export interface ModelNames {
+  /** By id: "Customer", "Customer.email"; the id of an association end is that of its association with ":source" or ":target". */
+  names: Record<string, string>;
+  /** Ids of what the class diagram got since, until the user says what to do with it. */
+  news: string[];
 }
 
 // Quantum Circuit data structure
@@ -1473,5 +1483,6 @@ export const normalizeToGrapesJSProjectData = (data: unknown): GrapesJSProjectDa
     symbols: Array.isArray(candidate.symbols) ? candidate.symbols : [],
     version: typeof candidate.version === 'string' ? candidate.version : '0.21.13',
     ...(typeof candidate.currency === 'string' && candidate.currency ? { currency: candidate.currency } : {}),
+    ...(candidate.modelNames?.names && Array.isArray(candidate.modelNames.news) ? { modelNames: candidate.modelNames } : {}),
   };
 };

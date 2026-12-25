@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { Component, Editor, Page } from 'grapesjs';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -10,17 +10,21 @@ import { nodeOf, pointLinkAt } from './navigation/pageLinks';
 import { getClassMetadata, getScreenClasses } from './diagram-helpers';
 import { listPageOf, removePage } from './screenAdditions';
 import { parseSeries, type SeriesItem } from './traits/registerSeriesManagerTrait';
-import { checkGuiModel, lostInColumn, lostInFilter, OPTIONAL_FIELDS, type GuiProblem } from './utils/checkGuiModel';
+import { changeReferences, MODEL_FOLLOWED, modelNamesOf } from './followModel';
+import { dismissNews, findNews, pagesOf, showNews, type ModelNews } from './modelNews';
+import { checkGuiModel, type GuiProblem } from './utils/checkGuiModel';
 import { storeSetting } from './utils/componentSettings';
 import { formatConditions, parseConditions } from './utils/conditions';
 import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { pageRoute } from './utils/pageUtils';
-import { problemText } from './utils/problemText';
+import { attributeAt, OPTIONAL_FIELDS, readOptions, writeOptions, type Place } from './utils/references';
+import { newsText, problemText } from './utils/problemText';
 import { defaultTableColumns } from './utils/tableColumns';
 import { readList } from './utils/traitValues';
 
 /** The pages as they are saved, with the id of every component: a saved page leaves out the ids that no rule uses. */
 export const liveModel = (editor: Editor) => ({
+  modelNames: modelNamesOf(editor),
   pages: editor.Pages.getAll().map((page) => ({
     id: page.getId(), name: page.getName(), route_path: pageRoute(page), record_class: page.get('record_class' as any),
     frames: [{ component: withIds(page.getMainComponent()) }],
@@ -72,30 +76,62 @@ function repairSetting(editor: Editor, component: Component, setting: string, va
   else storeSetting(component, setting, value);
 }
 
-/** The conditions without those on a lost field. A text that rows cannot show stays whole: its conditions are not known. */
-function withoutField(source: unknown, filter: string, name: string): string {
-  const conditions = parseConditions(filter);
-  return conditions && lostInFilter(source, filter).includes(name) ? formatConditions(conditions.filter(({ field }) => field !== name)) : filter;
+/** Puts a choice in the place of what is lost, wherever the component names it in that setting. */
+function replaceLost(component: Component, page: Page, { setting, item, missing, lost }: GuiProblem, choice: string): void {
+  const isIt = (reference: string | undefined, at: Place) => reference === lost
+    && (setting === 'filter' ? at.setting === setting || at.key === setting : at.setting === setting && at.item === item);
+  changeReferences(component, page, {
+    source: (reference) => reference,
+    field: (classId, field, at) => {
+      if (missing !== 'field' || !isIt(field.id ?? field.name, at)) return field;
+      const holdsBoth = ['columns', 'fields', 'data-field-name'].includes(at.setting) && at.key !== 'expression';
+      const attribute = holdsBoth ? attributeAt(classId, choice) : undefined;
+      return attribute ? { id: attribute.id, name: attribute.name } : { name: choice };
+    },
+    end: (_, role, at) => (isIt(role, at) ? choice : role),
+    method: (_, method, at) => (isIt(method, at) ? choice : method),
+    value: (_, field, value, at) => (missing === 'value' && isIt(value, at) ? choice : value),
+  });
 }
 
-/** Take out the lost column, condition or setting, or else the whole component, with the link it leaves empty. */
-function removeLost(component: Component, { setting = '', name }: GuiProblem): void {
-  const { 'data-source': source, filter, series, [setting]: stored } = component.getAttributes();
-  if (setting === 'columns' || setting === 'fields') {
-    return storeSetting(component, setting, readList(stored).filter((column) => lostInColumn(source, column) !== name));
-  }
+/** The conditions without those on what is lost; undefined when there are none, or when rows cannot show the filter. */
+function withoutLost(filter: unknown, { missing, lost }: GuiProblem): string | undefined {
+  const conditions = parseConditions(filter);
+  const kept = conditions?.filter(({ field, value }) => (missing === 'value' ? value : field) !== lost);
+  // One without it stays as it was written
+  return kept && kept.length < conditions!.length ? formatConditions(kept) : undefined;
+}
+
+/** Whether the lost name can be taken out: not out of a filter that rows cannot show. */
+function canRemove(component: Component, { setting, lost }: GuiProblem): boolean {
+  if (setting !== 'filter' || !component) return true;
+  const { filter, series } = component.getAttributes();
+  return [filter, ...parseSeries(series).map((one) => one.filter)].every((one) => parseConditions(one) !== null || !String(one).includes(lost!));
+}
+
+/** Take out the lost column, condition, choice, layer or setting, or else the whole component, with the link it leaves empty. */
+function removeLost(component: Component, problem: GuiProblem): void {
+  const { setting = '', item, lost } = problem;
+  const { filter, series, [setting]: stored } = component.getAttributes();
   if (setting === 'filter') {
-    if (filter) storeSetting(component, setting, withoutField(source, filter, name));
-    if (series) changeSeries(component, (one) => (one.filter ? { ...one, filter: withoutField(one['data-source'], one.filter, name) } : one));
+    if (filter) storeSetting(component, setting, withoutLost(filter, problem) ?? filter);
+    if (series) changeSeries(component, (one) => (one.filter ? { ...one, filter: withoutLost(one.filter, problem) ?? one.filter } : one));
     return;
   }
+  if (setting === 'data-options') return void component.set('select-options' as any, writeOptions(readOptions(stored).filter((option) => option !== lost)));
+  if (setting === 'data-default-value') return void component.set('default-value' as any, '');
   if (OPTIONAL_FIELDS.includes(setting)) return storeSetting(component, setting, '');
+  const rest = readList(stored).filter((_, index) => index !== item);
+  if (setting === 'columns' || setting === 'fields') return storeSetting(component, setting, rest);
+  // A chart or a map shows its other series or layers
+  if (['series', 'map-layers'].includes(setting) && rest.length > 0) return storeSetting(component, setting, JSON.stringify(rest));
   const parent = component.parent();
   component.remove();
   if (parent?.get('type') === 'link' && parent.components().length === 0) parent.remove();
 }
 
 const CHOOSE: Partial<Record<GuiProblem['missing'], string>> = {
+  field: 'editors.gui.problems.chooseField', method: 'editors.gui.problems.chooseMethod', value: 'editors.gui.problems.chooseValue',
   relation: 'editors.gui.problems.chooseRelation', page: 'editors.gui.problems.choosePage', agent: 'editors.gui.problems.chooseAgent',
 };
 
@@ -104,34 +140,36 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
   const { t } = useTranslation();
   const [problems, setProblems] = useState<GuiProblem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const check = useCallback(() => setProblems(checkGuiModel(liveModel(editor))), [editor]);
+  const [news, setNews] = useState<ModelNews[]>([]);
+  const check = useCallback(() => {
+    const model = liveModel(editor);
+    setProblems(checkGuiModel(model));
+    setNews(findNews(model));
+  }, [editor]);
   const hasProblems = problems.length > 0;
+  const hasNotice = hasProblems || news.length > 0;
 
   useEffect(() => {
     check();
-    editor.on('load', check);
-    return () => void editor.off('load', check);
+    editor.on(`load ${MODEL_FOLLOWED}`, check);
+    return () => void editor.off(`load ${MODEL_FOLLOWED}`, check);
   }, [editor, check]);
 
   // Editing the pages makes no new problem, but it solves one
   useEffect(() => {
-    if (!hasProblems) return;
+    if (!hasNotice) return;
     editor.on('storage:end:store', check);
     return () => void editor.off('storage:end:store', check);
-  }, [editor, check, hasProblems]);
+  }, [editor, check, hasNotice]);
 
-  if (!hasProblems) return null;
+  if (!hasNotice) return null;
 
   const componentOf = ({ componentId }: GuiProblem, page: Page): Component | undefined =>
     descendants(page.getMainComponent()).find((component) => component.getId() === componentId);
-  /** Whether the lost name can be taken out: not out of a filter that rows cannot show. */
-  const canRemove = (problem: GuiProblem): boolean => {
+  const canRemoveNow = (problem: GuiProblem): boolean => {
     const page = editor.Pages.get(problem.pageId);
     const component = page && componentOf(problem, page);
-    if (problem.setting !== 'filter' || !component) return true;
-    const { 'data-source': source, filter, series } = component.getAttributes();
-    return [{ 'data-source': source, filter }, ...parseSeries(series)]
-      .every((one) => parseConditions(one.filter) !== null || !lostInFilter(one['data-source'], one.filter).includes(problem.name));
+    return !component || canRemove(component, problem);
   };
   const show = (problem: GuiProblem) => {
     const page = editor.Pages.get(problem.pageId)!;
@@ -146,6 +184,18 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
     check();
   };
 
+  const answer = async (one: ModelNews, isShown: boolean) => {
+    if (isShown) await showNews(editor, one);
+    else {
+      dismissNews(editor, one);
+      await editor.store();
+    }
+    check();
+  };
+
+  const choose = (component: Component, page: Page, problem: GuiProblem, value: string) => (problem.lost === undefined
+    ? repairSetting(editor, component, problem.setting!, value) : replaceLost(component, page, problem, value));
+
   // A table or a form without a page to open is of use; a link or a button is not
   const opensNothing = ({ setting }: GuiProblem) => setting === 'row-screen' || setting === 'data-success-screen';
   const choice = (label: string, options: { value: string; label: string }[], onChoose: (value: string) => void) => (
@@ -159,9 +209,9 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
 
   return (
     <>
-      <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-full border border-warning/50 bg-background/95 py-1 pl-3 pr-1 text-xs shadow-sm" role="status">
-        <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" />
-        <span>{t('editors.gui.problems.notice', { count: problems.length })}</span>
+      <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-full border bg-background/95 py-1 pl-3 pr-1 text-xs shadow-sm" role="status">
+        {hasProblems ? <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" /> : <Sparkles className="size-3.5 text-muted-foreground" aria-hidden="true" />}
+        <span>{hasProblems ? t('editors.gui.problems.notice', { count: problems.length }) : t('editors.gui.news.notice', { count: news.length })}</span>
         <Button variant="ghost" size="sm" className="h-6 rounded-full px-2 text-xs" onClick={() => setIsOpen(true)}>
           {t('editors.gui.problems.review')}
         </Button>
@@ -169,12 +219,12 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('editors.gui.problems.title')}</DialogTitle>
-            <DialogDescription>{t('editors.gui.problems.intro')}</DialogDescription>
+            <DialogTitle>{t(hasProblems ? 'editors.gui.problems.title' : 'editors.gui.news.title')}</DialogTitle>
+            <DialogDescription>{t(hasProblems ? 'editors.gui.problems.intro' : 'editors.gui.news.intro')}</DialogDescription>
           </DialogHeader>
           <ul className="max-h-[55vh] divide-y overflow-y-auto">
             {problems.map((problem) => (
-              <li key={`${problem.pageId} ${problem.componentId} ${problem.missing} ${problem.setting} ${problem.name}`} className="space-y-2 py-3 text-sm">
+              <li key={`${problem.pageId} ${problem.componentId} ${problem.missing} ${problem.setting} ${problem.item} ${problem.lost ?? problem.name}`} className="space-y-2 py-3 text-sm">
                 <p>{problemText(problem)}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {problem.reference && choice(t('editors.gui.problems.chooseClass'),
@@ -182,13 +232,13 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
                     (classId) => void repair((page) => replaceClass(editor, page, problem.reference!, classId), problem))}
                   {problem.choices && problem.choices.length > 0 && choice(
                     t(CHOOSE[problem.missing]!), problem.choices,
-                    (value) => void repair((page) => repairSetting(editor, componentOf(problem, page)!, problem.setting!, value), problem))}
+                    (value) => void repair((page) => choose(componentOf(problem, page)!, page, problem, value), problem))}
                   <Button variant="outline" size="sm" onClick={() => show(problem)}>{t('editors.gui.problems.show')}</Button>
                   {opensNothing(problem) ? (
                     <Button variant="outline" size="sm" onClick={() => void repair((page) => repairSetting(editor, componentOf(problem, page)!, problem.setting!, ''), problem)}>
                       {t('editors.gui.problems.openNoPage')}
                     </Button>
-                  ) : !problem.isPage && canRemove(problem) && (
+                  ) : !problem.isPage && canRemoveNow(problem) && (
                     <Button variant="outline" size="sm" onClick={() => void repair((page) => removeLost(componentOf(problem, page)!, problem), problem)}>
                       {t('editors.gui.problems.remove')}
                     </Button>
@@ -198,6 +248,17 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
                       {t('editors.gui.problems.removePage', { page: problem.page })}
                     </Button>
                   )}
+                </div>
+              </li>
+            ))}
+            {news.map((one) => (
+              <li key={one.id} className="space-y-2 py-3 text-sm">
+                <p>{newsText(one)}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal text-left" onClick={() => void answer(one, true)}>
+                    {one.kind === 'class' ? t('editors.gui.news.addPages') : t('editors.gui.news.show', { pages: pagesOf(one) })}
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => void answer(one, false)}>{t('editors.gui.news.notNow')}</Button>
                 </div>
               </li>
             ))}

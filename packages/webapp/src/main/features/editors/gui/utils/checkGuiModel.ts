@@ -1,12 +1,15 @@
 import {
-  findAgent, getAgentOptions, getClassMetadata, getClassOptions, getEndsByClassId, getFormFields, getMethodsByClassId,
+  findAgent, getAgentOptions, getClassMetadata, getClassOptions, getEndsByClassId, getEnumerationLiterals, getFormFields, getMethodsByClassId,
+  withOneClassDiagram,
 } from '../diagram-helpers';
 import { pageKey, routeKey } from '../navigation/pageLinks';
-import { FORMULA_NAME } from './columnEdits';
-import { namedFields } from './conditions';
+import type { ModelNames } from '../../../../shared/types/project';
 import { readableLabel } from '../../../../shared/utils/displayNames';
+import { resolveClassId } from './chartBinding';
 import { getFieldOptions } from './fieldOptions';
+import { isGoneEnd, ownName } from './modelNames';
 import { endNamed, isRelation, relationsTo } from './recordRelations';
+import { attributeAt, mapReferences, type Context, type FieldRef, type Names, type Place } from './references';
 import { readList } from './traitValues';
 
 /** A component, or a whole page, whose settings name something the class diagram or the project no longer has. */
@@ -20,154 +23,140 @@ export interface GuiProblem {
   componentId?: string;
   /** What the user calls it: its title or its text. */
   widget: string;
-  missing: 'class' | 'field' | 'method' | 'relation' | 'page' | 'agent';
-  /** Name of the field; empty when only its id was stored. */
+  missing: 'class' | 'field' | 'method' | 'value' | 'relation' | 'page' | 'agent';
+  /** What the user called it; empty when only its id is known. */
   name: string;
+  /** The name or id that leads nowhere, as the setting has it. */
+  lost?: string;
   /** What the page still says of the lost class, where another class can take its place. */
   reference?: string;
-  /** The setting that names what is lost, unless the component is nothing without it. */
+  /** The setting that names what is lost, and which entry of it when it is a list. */
   setting?: string;
+  item?: number;
   /** What the setting can name instead. */
   choices?: { value: string; label: string }[];
 }
 
 /** The class that a setting names by its id or, in imported projects, by its name. */
-const classIdOf = (reference: unknown): string | undefined => {
-  const options = getClassOptions();
-  return (options.find(({ value }) => value === reference) ?? options.find(({ label }) => label === reference))?.value;
-};
-
-const names = (value: string, { id, name }: { id: string; name: string }): boolean => value === id || value === name;
+const classIdOf = (reference: unknown): string | undefined => resolveClassId(reference as string | undefined);
 
 /** Whether `field` is an attribute or an association end of the class, or an attribute of a related one ("customer.name"). */
 function hasField(classId: string, field: string): boolean {
-  if (getClassMetadata(classId)?.attributes.some((attribute) => names(field, attribute))) return true;
+  if (attributeAt(classId, field)) return true;
   const ends = getEndsByClassId(classId);
   if (endNamed(ends, field) || ends.some((end) => end.value === field)) return true;
   const dot = field.indexOf('.');
-  return dot > 0 && ends.some((end) => [end.role, end.value].includes(field.slice(0, dot)) && hasField(end.value, field.slice(dot + 1)));
+  return dot > 0 && ends.some((end) => end.value === field.slice(0, dot) && hasField(end.value, field.slice(dot + 1)));
 }
 
-type Finding = Pick<GuiProblem, 'missing' | 'name' | 'reference' | 'setting' | 'choices'>;
+type Finding = Pick<GuiProblem, 'missing' | 'name' | 'lost' | 'reference' | 'setting' | 'item' | 'choices'>;
 
-/** Settings with the id of an attribute that a component can do without. */
-export const OPTIONAL_FIELDS = ['sort-field', 'title-field', 'subtitle-field', 'badge-field', 'image-field'];
+/** The value of an enumeration as people type it: "in progress" for IN_PROGRESS. */
+const plain = (value: string): string => value.toLowerCase().replace(/[\s_-]+/g, '');
 
-/** What is missing from one source of records and the settings that name a field of it. */
-function checkSource(source: unknown, fields: Record<string, unknown> = {}): Finding[] {
-  if (!source) return [];
-  const classId = classIdOf(source);
-  if (!classId) return [{ missing: 'class', name: '', reference: String(source) }];
-  return Object.entries(fields).filter(([, field]) => typeof field === 'string' && field !== '' && !hasField(classId, field))
-    // Such a setting holds the id of the field, which says nothing to a reader
-    .map(([setting]) => ({ missing: 'field', name: '', ...(OPTIONAL_FIELDS.includes(setting) && { setting }) }));
-}
+/** Collects what is gone among the references of a component; changes none. */
+class Checker implements Names {
+  readonly found: Finding[] = [];
 
-/** The fields that the conditions of a component name and its class does not have, as the records of the app call them. */
-export function lostInFilter(source: unknown, filter: unknown): string[] {
-  const classId = classIdOf(source);
-  if (!classId) return [];
-  // Every record has an id, also when the class does not say so
-  const paths = ['id', ...getFieldOptions(classId).map(({ path }) => path)];
-  return namedFields(filter)
-    .filter((field) => !paths.includes(field) && !hasField(classId, field.replace(/_id$/, '')));
-}
+  constructor(private readonly known: ModelNames | undefined) {}
 
-/** What a column of a table, or a field of a record, names that the class does not have; undefined when it has all. */
-export function lostInColumn(source: unknown, column: any): string | undefined {
-  const classId = classIdOf(source);
-  if (!classId) return undefined;
-  if (column.columnType === 'expression') {
-    const names = ['id', ...getClassMetadata(classId)!.attributes.map(({ name }) => name)];
-    return String(column.expression ?? '').match(FORMULA_NAME)?.find((name) => !names.includes(name));
+  private lose({ setting, item, key }: Place, lost: string, finding: Omit<Finding, 'lost' | 'setting' | 'item'>): void {
+    // The conditions of two series say the same
+    const place = key === 'filter' ? { setting: key } : { setting, item };
+    // One column is one problem, however many names of its formula are gone
+    if (['columns', 'fields'].includes(setting) && this.found.some((other) => other.setting === setting && other.item === item)) return;
+    this.found.push({ ...finding, ...place, lost });
   }
-  const { label, field, fieldId, path, lookupEntity } = column;
-  const references = [fieldId, path, String(field ?? '').replace(/^\+\s*/, ''), lookupEntity].filter(Boolean);
-  // A new column names nothing yet
-  return references.length === 0 || references.some((reference) => hasField(classId, reference)) ? undefined : label || field;
+
+  /** The name of something that is gone, by the id a setting has of it. */
+  private nameOf = (id: string): string => ownName(this.known?.names[id.slice(id.lastIndexOf('.') + 1)] ?? this.known?.names[id] ?? '');
+
+  source(reference: string, at: Place): string {
+    if (resolveClassId(reference) || at.key === 'lookupEntity') return reference;
+    const name = this.known?.names[reference] ?? '';
+    // Another class has other methods: this is repaired in the settings of the button
+    if (at.setting === 'data-method-class') this.lose(at, reference, { missing: 'method', name: '' });
+    // Nor can another class take the place of a lost one in a layer of a map
+    else this.lose(at, reference, { missing: 'class', name, ...(at.setting !== 'map-layers' && { reference }) });
+    return reference;
+  }
+
+  field(classId: string, field: FieldRef, at: Place): FieldRef {
+    const { id, name = '' } = field;
+    if (isKnownField(classId, field, at)) return field;
+    const isOwn = ['columns', 'fields', 'sort-field'].includes(at.setting);
+    const isFormula = at.key === 'expression';
+    const options = getFieldOptions(classId, { related: !isOwn && !isFormula });
+    const choices = at.setting === 'data-field-name'
+      ? getFormFields(classId).map((one) => ({ value: one.name, label: one.label ?? readableLabel(one.name) }))
+      : options.filter(({ isNumeric }) => !isFormula || isNumeric)
+        .map(({ value, path, label }) => ({ value: isFormula || at.key === 'filter' || at.setting === 'filter' ? path : value, label }));
+    const isShownByName = isFormula || at.key === 'filter' || at.setting === 'filter';
+    this.lose(at, id ?? name, { missing: 'field', choices, name: isShownByName ? name : at.label || this.nameOf(id ?? name) || (isOwn ? name : '') });
+    return field;
+  }
+
+  end(classId: string, role: string, at: Place, to?: string): string {
+    if (at.setting === 'context-end') {
+      const relations = relationsTo(classId, to!);
+      if (!relations.some((end) => isRelation(role, end))) {
+        this.lose(at, role, { missing: 'relation', name: '', choices: relations.map((end) => ({ value: end.role, label: readableLabel(end.role) })) });
+      }
+      return role;
+    }
+    const ends = getEndsByClassId(classId);
+    const sameClass = ends.filter(({ value }) => value === to);
+    // The app follows the class when a column of an older project has no end of its name, which is only sure with one
+    const isFound = endNamed(ends, role.replace(/^\+\s*/, '')) || ends.some(({ value }) => value === role)
+      || (role ? sameClass.length === 1 && !isGoneEnd(this.known, role) : sameClass.length > 0);
+    if (!isFound) {
+      this.lose(at, role, { missing: 'field', name: at.label || role, choices: ends.map((end) => ({ value: end.role, label: readableLabel(end.role) })) });
+    }
+    return role;
+  }
+
+  method(classId: string, method: string, at: Place): string {
+    const methods = getMethodsByClassId(classId);
+    if (!methods.some(({ id, name }) => [id, name].includes(method))) {
+      this.lose(at, method, { missing: 'method', name: this.nameOf(method), choices: methods.map(({ id, name }) => ({ value: id, label: readableLabel(name) })) });
+    }
+    return method;
+  }
+
+  value(classId: string, field: string, value: string, at: Place): string {
+    const attribute = attributeAt(classId, field);
+    const literals = attribute && getEnumerationLiterals(attribute.type);
+    if (literals && !literals.some(({ name }) => plain(name) === plain(value))) {
+      this.lose(at, value, { missing: 'value', name: value, choices: literals.map(({ name }) => ({ value: name, label: readableLabel(name) })) });
+    }
+    return value;
+  }
 }
 
-const checkFilter = (source: unknown, filter: unknown): Finding[] =>
-  lostInFilter(source, filter).map((name) => ({ missing: 'field', name, setting: 'filter' }));
-
-const checkColumns = (source: unknown, setting: string, columns: unknown): Finding[] =>
-  readList(columns).map((column) => lostInColumn(source, column)).filter((name) => name !== undefined)
-    .map((name) => ({ missing: 'field', name, setting }));
-
-/** The settings that hold a field of a related record as text ("customer.name") once a project went through B-UML. */
-const PATH_FIELDS = ['label-field-path', 'data-field-path'];
-
-const LAYER_FIELDS = ['latitudeField', 'longitudeField', 'labelField', 'weightField', 'geojsonField', 'valueField'];
-
-/** The layers of a map have a class and fields of their own. Another class cannot take the place of a lost one here. */
-const checkLayers = (layers: unknown): Finding[] => readList(layers)
-  .flatMap((layer) => checkSource(layer?.dataSource, Object.fromEntries(LAYER_FIELDS.map((name) => [name, layer[name]]))))
-  .map(({ reference: _, ...finding }) => finding);
-
-function checkSeries(series: any): Finding[] {
-  const source = series['data-source'] ?? series.dataSource;
-  return [
-    ...checkSource(source, {
-      'label-field': series['label-field'] ?? series.labelField, 'data-field': series['data-field'] ?? series.dataField,
-      features: series.features, values: series.values, ...Object.fromEntries(PATH_FIELDS.map((name) => [name, series[name]])),
-    }),
-    // The rows of an endpoint have fields of their own
-    ...(series['data-endpoint'] ? [] : checkFilter(source, series.filter)),
-  ];
+function isKnownField(classId: string, { id, name = '' }: FieldRef, { setting, key }: Place): boolean {
+  const attributes = getClassMetadata(classId)?.attributes ?? [];
+  // Every record has an id, also when the class does not say so
+  if (key === 'expression') return name === 'id' || attributes.some((attribute) => attribute.name === name);
+  if (key === 'lookupField') return attributes.some((attribute) => attribute.id === id || attribute.name === name);
+  const references = [id, name.replace(/^\+\s*/, '')].filter(Boolean) as string[];
+  if (references.some((reference) => hasField(classId, reference))) return true;
+  if (setting === 'filter' || key === 'filter') {
+    return name === 'id' || getFieldOptions(classId).some(({ path }) => path === name) || hasField(classId, name.replace(/_id$/, ''));
+  }
+  return setting === 'data-field-name'
+    // A mandatory end that is not navigable, which only a form asks for
+    && (hasField(classId, name.replace(/_id$/, '')) || getFormFields(classId).some((field) => field.name === name));
 }
 
-/** What a component names that is lost. Settings that cannot be read hide no problem of the other components. */
-function findLost(component: any, check: () => Finding[]): Finding[] {
+/** What a component names of the class diagram and is lost. Settings that cannot be read hide no problem of the other components. */
+function findLost(component: any, context: Context, known: ModelNames | undefined): Finding[] {
+  const checker = new Checker(known);
   try {
-    return withoutRepeats(check());
+    mapReferences(component.attributes ?? {}, { ...context, runsMethod: component['action-type'] === 'run-method' }, checker);
   } catch (error) {
     console.error('[GUI check] The settings of a component could not be read:', component, error);
-    return [];
   }
-}
-
-function checkComponent(component: any, formSource: unknown): Finding[] {
-  const attrs = component.attributes ?? {};
-  const source = attrs['data-source'];
-  if (attrs['data-field-name'] && formSource) {
-    const classId = classIdOf(formSource);
-    const fieldName = String(attrs['data-field-name']);
-    const isKnown = !classId || [attrs['data-field-id'], fieldName, fieldName.replace(/_id$/, '')]
-      .some((reference) => reference && hasField(classId, reference))
-      // A mandatory end that is not navigable, which only a form asks for
-      || getFormFields(classId).some(({ name }) => name === fieldName);
-    return isKnown ? [] : [{ missing: 'field', name: attrs['data-label'] || fieldName }];
-  }
-  if (attrs['data-action-type'] === 'run-method' || component['action-type'] === 'run-method') {
-    // Another class has other methods: this is repaired in the settings of the button
-    if (attrs['data-method-class'] && !classIdOf(attrs['data-method-class'])) return [{ missing: 'method', name: '' }];
-    // The settings of a button write "data-method-name", the default screens and the assistant "data-method"
-    const chosen = attrs['data-method-name'] ?? attrs['data-method'];
-    if (!attrs['data-method-class'] || !chosen) return [];
-    const isKnown = getMethodsByClassId(attrs['data-method-class']).some((method) => names(chosen, method));
-    return isKnown ? [] : [{ missing: 'method', name: '' }];
-  }
-  return [
-    ...checkSource(source, Object.fromEntries(['data-field', 'label-field', ...PATH_FIELDS, ...OPTIONAL_FIELDS].map((name) => [name, attrs[name]]))),
-    ...checkLayers(attrs['map-layers']),
-    ...(attrs['data-endpoint'] ? [] : checkFilter(source, attrs.filter)),
-    ...checkSource(attrs['data-entity-class']),
-    ...checkColumns(source, 'columns', attrs.columns),
-    ...checkColumns(source, 'fields', attrs.fields),
-    ...readList(attrs.series).flatMap(checkSeries),
-  ];
-}
-
-/** The relation that keeps a component to the records of the open one: without it the component stays empty. */
-function checkRelation(attrs: Record<string, any>, recordClass: unknown): Finding[] {
-  const [stored, recordId, classId] = [attrs['context-end'], classIdOf(recordClass), classIdOf(attrs['data-source'])];
-  if (!stored || !recordId || !classId) return [];
-  const relations = relationsTo(recordId, classId);
-  if (relations.some((end) => isRelation(stored, end))) return [];
-  return [{
-    missing: 'relation', name: '', setting: 'context-end',
-    choices: relations.map(({ role }) => ({ value: role, label: readableLabel(role) })),
-  }];
+  return withoutRepeats(checker.found);
 }
 
 /** A chat widget whose agent was deleted or renamed. */
@@ -217,7 +206,10 @@ const titleOf = (component: any): string => {
  * What the pages of a GUI (GrapesJS project data) name of classes, fields, relations and methods that its class diagram
  * does not have any more, and of pages and agents that were deleted. A setting that is still empty is not a problem of this kind.
  */
-export function checkGuiModel(gui: { pages?: any[] } | undefined): GuiProblem[] {
+export const checkGuiModel = (gui: { pages?: any[]; modelNames?: ModelNames } | undefined): GuiProblem[] =>
+  withOneClassDiagram(() => checkPagesOf(gui));
+
+function checkPagesOf(gui: { pages?: any[]; modelNames?: ModelNames } | undefined): GuiProblem[] {
   const hasClasses = getClassOptions().length > 0;
   const checkPages = pageCheck(gui?.pages ?? []);
   return (gui?.pages ?? []).flatMap((page) => {
@@ -228,17 +220,20 @@ export function checkGuiModel(gui: { pages?: any[] } | undefined): GuiProblem[] 
       pageId: page.id, page: page.name || page.id, isPage: !component, componentId: component?.attributes?.id,
       isWholePage: !component, widget: component ? titleOf(component) : '', ...finding,
     }));
-    if (hasClasses) report(undefined, checkSource(page.record_class));
+    if (hasClasses && page.record_class && !classIdOf(page.record_class)) {
+      const reference = String(page.record_class);
+      report(undefined, [{ missing: 'class', name: gui?.modelNames?.names[reference] ?? '', reference }]);
+    }
     const sources = new Set<unknown>();
     const visit = (component: any, formSource?: unknown) => {
       if (!component || typeof component !== 'object') return;
       const { 'data-source': source, series } = component.attributes ?? {};
       [source, ...readList(series).map((entry) => entry['data-source'])].filter(Boolean).forEach((shown) => sources.add(shown));
       const attrs = component.attributes ?? {};
-      report(component, findLost(component, () => [
-        ...(hasClasses ? [...checkComponent(component, formSource), ...checkRelation(attrs, page.record_class)] : []),
-        ...checkPages(attrs), ...checkAgent(attrs),
-      ]));
+      report(component, [
+        ...(hasClasses ? findLost(component, { formClass: formSource, recordClass: page.record_class }, gui?.modelNames) : []),
+        ...withoutRepeats([...checkPages(attrs), ...checkAgent(attrs)]),
+      ]);
       const isForm = component.tagName === 'form' || component.attributes?.['data-gui-type'] === 'Form';
       (Array.isArray(component.components) ? component.components : [])
         .forEach((child: any) => visit(child, isForm ? component.attributes?.['data-source'] : formSource));
