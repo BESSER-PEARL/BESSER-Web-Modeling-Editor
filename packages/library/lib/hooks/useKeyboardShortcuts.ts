@@ -40,7 +40,12 @@ const CANVAS_ELEMENT_SELECTOR =
   ".react-flow__node, .react-flow__edge, .react-flow__nodesselection-rect"
 
 // The properties panel and popovers own every key pressed inside them.
-const POPUP_SELECTOR = '.besser-properties-panel, .MuiPopover-root, [role="dialog"]'
+const POPUP_SELECTOR =
+  '.besser-properties-panel, .MuiPopover-root, [role="dialog"], [role="alertdialog"]'
+// A dialog lies over the diagram: nothing behind it is changed, undo included.
+const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]'
+// The editor's own surface: canvas, palette, toolbars and controls.
+const EDITOR_SELECTOR = ".besser-editor"
 // Pointer travel (px) after which a repeated paste starts a new cascade.
 const PASTE_POINTER_MOVE_PX = 4
 
@@ -57,6 +62,19 @@ export const isControlTarget = (target: HTMLElement): boolean => {
   if (isInPopup(target)) return true
   const control = target.closest?.(CONTROL_SELECTOR)
   return !!control && !control.matches(CANVAS_ELEMENT_SELECTOR)
+}
+
+/**
+ * Whether an editing shortcut belongs to what has the focus and not to the
+ * diagram. In the properties panel, a popover or a dialog that is cut, paste,
+ * duplicate and select all: the diagram is not what the user is working on
+ * there. On a control of the host application (header, tabs, drawer) it is
+ * cut alone, which removes; paste after a click on a diagram tab still
+ * pastes. A button of the editor itself (palette, toolbar, zoom) keeps all.
+ */
+export const keepsEditKey = (target: HTMLElement, key: string): boolean => {
+  if (isInPopup(target)) return ["a", "x", "v", "d"].includes(key)
+  return key === "x" && isControlTarget(target) && !target.closest?.(EDITOR_SELECTOR)
 }
 
 export const useKeyboardShortcuts = () => {
@@ -311,6 +329,12 @@ export const useKeyboardShortcuts = () => {
       if (!modifier) return
 
       if (!modellingView) return
+
+      // Undo stays the next key after a click in the panel; under a dialog
+      // nobody would see what it takes back.
+      const underDialog = !!target.closest?.(DIALOG_SELECTOR)
+      if (underDialog && (key === "z" || key === "y")) return
+      if (keepsEditKey(target, key)) return
 
       switch (key) {
         case "z":
