@@ -279,6 +279,8 @@ export interface DoneEvent {
   incompleteReason?: string;
   /** True exactly when a request to stop the run was honoured; absent from older backends. */
   cancelled?: boolean;
+  /** `abandoned` on a cancelled run: the server stopped it because nobody was connected to it any more. */
+  reason?: 'user' | 'abandoned' | null;
   /** How the run ended (`completed`, `completed_with_blockers`, `completed_unverified`, `cancelled`,
    * `budget_stop`, `failed`). A run stopped because the request does not fit the model's context window
    * arrives as `incomplete` with the backend's sentence in `incompleteReason`, not as its own value;
@@ -484,6 +486,8 @@ export interface SpecDrivenPhaseView {
   phase: string;
   label: string;
   message: string;
+  /** On the row of a model switch: what the card needs to say it in the user's language. */
+  modelSwitch?: { model: string; reason?: string };
   toolCalls: SpecDrivenToolCallView[];
   /** Run totals when the phase started; absent from older backends. */
   startedAt?: SpecDrivenRunTotals;
@@ -589,6 +593,8 @@ export interface SpecDrivenMessageState {
   status: 'running' | 'done' | 'error';
   /** The server kept a checkpoint of this interrupted run (`resumeAvailable`): it can be resumed. */
   resumable?: boolean;
+  /** The page lost the run's events, not the run: it may still work on the server, so it is followed again, not repeated. */
+  connectionLost?: boolean;
   /** Finished transport/artifact does not imply the generated app passed validation. */
   incomplete?: boolean;
   incompleteReason?: string;
@@ -683,6 +689,8 @@ export interface SpecDrivenMessageState {
   finishedAt?: number;
   /** The user's Stop ended the run; its files are kept and are the base of the next edit. */
   stoppedByUser?: boolean;
+  /** The server stopped the run because nobody was connected to it; it is `incomplete` and its files are kept. */
+  stoppedUnattended?: boolean;
   /** The user's "Finish now" ended its work; its final checks ran on what it had. */
   finishedEarly?: boolean;
   /**

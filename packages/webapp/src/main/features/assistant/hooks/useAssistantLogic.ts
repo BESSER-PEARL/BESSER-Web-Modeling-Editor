@@ -27,7 +27,7 @@ import { getSpecDrivenConfig } from '../../../shared/services/specDrivenConfig';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { countModelElements } from '../../../shared/utils/modelElementCount';
-import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
+import type { ChatMessageProps, Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
 import { readAssistantAutoScroll, writeAssistantAutoScroll } from '../../../shared/services/storage/preferencesStorage';
@@ -115,6 +115,9 @@ import {
   setLastRunForProject,
   selectHasLiveSpecDrivenRun,
   unresolvedBlockerCount,
+  userKeepsRun,
+  canResumeSpecDrivenRun,
+  requestOfRunCard,
 } from '../../spec-driven';
 import type { TriggerSpecDrivenPayload } from '../../spec-driven';
 import { openSaveToGitHub } from '../../github';
@@ -138,6 +141,13 @@ import {
 /* ------------------------------------------------------------------ */
 
 export type { ConnectionStatus } from './useWebSocketConnection';
+
+/** The card of the conversation's latest Spec-Driven run. */
+const latestRunCard = (messages: ChatKitMessage[]): ChatKitMessage | undefined =>
+  messages.reduce<ChatKitMessage | undefined>(
+    (latest, m) => (m.specDriven && !m.specDriven.deterministic ? m : latest),
+    undefined,
+  );
 
 /** What the agent's "Generate the application" chip sends. */
 export const GENERATE_AGAIN_PROMPT = 'generate the application';
@@ -247,12 +257,8 @@ export interface UseAssistantLogicReturn {
     event?: { preventDefault?: () => void },
     options?: { experimental_attachments?: FileList; overrideText?: string },
   ) => Promise<void>;
-  /** New run for the project after its result expired (the run card's "Generate again"), after a confirmation. */
-  generateAgain: () => void;
-  /** Run id of the conversation's latest run card. */
-  latestRunId: string | undefined;
-  /** Resume an interrupted run (the run card's "Resume"); offered when `canResumeSpecDrivenRun`. */
-  resumeRun: (runId: string) => void;
+  /** What the card of a Spec-Driven run offers to go on with. */
+  runCardActions: (message: ChatKitMessage) => Pick<ChatMessageProps, 'onGenerateAgain' | 'onResume'>;
   sendVoiceMessage: (audioBlob: Blob) => Promise<void>;
   stopGenerating: () => void;
   clearConversation: () => void;
@@ -1230,6 +1236,7 @@ export function useAssistantLogic({
         return;
       }
       void (async () => {
+        if (await dispatch(userKeepsRun({ repo: { owner: ghOwner, repo: ghRepo } }))) return;
         const result = await continueFromGithubRepo({
           owner: ghOwner,
           repo: ghRepo,
@@ -1851,9 +1858,9 @@ export function useAssistantLogic({
   };
 
   const stopGenerating = () => {
-    // Also abort any in-flight spec-driven run so the SSE stream
-    // disconnects and the user stops paying for LLM tokens.
-    specDriven.abortActive();
+    // Only the preparation of a Spec-Driven run belongs to this Stop: it has no
+    // card yet. A working run has the Stop of its card and goes on.
+    if (store.getState().specDriven.runStatus === 'preparing') specDriven.abortActive();
     // Reliably tear down the whole "generating/processing" UI state so a
     // stuck modeling-agent op (e.g. lingering "Updating model…") can be
     // dismissed by the user. We can't truly cancel an in-flight WebSocket
@@ -1867,14 +1874,14 @@ export function useAssistantLogic({
   };
 
   // Stop this tab's turn: shared by a new chat and a project switch.
-  const resetTurnState = () => {
-    // Abort any in-flight spec-driven run first so the user's BYOK
-    // budget stops draining. NOTE: this only aborts a run owned by THIS
+  const resetTurnState = (stopRun: () => void) => {
+    // Stop any in-flight spec-driven run first so the user's BYOK
+    // budget stops draining. NOTE: this only stops a run owned by THIS
     // hook instance — a run owned by the other mounted surface keeps
     // streaming, and its next SSE event deliberately UPSERTS its card
     // back into the cleared list (see useSpecDrivenTrigger) so live
     // progress is never silently dropped.
-    specDriven.abortActive();
+    stopRun();
     // Drop any pending voice placeholder tracking — the bubble is wiped with
     // the rest of the list, so a late transcription echo should append fresh
     // rather than try to replace a now-gone id.
@@ -1893,7 +1900,7 @@ export function useAssistantLogic({
   const clearConversation = () => {
     // A new chat ends the conversation in the project trace too (a project switch keeps it).
     endAssistantConversation(currentProjectRef.current);
-    resetTurnState();
+    resetTurnState(specDriven.abortActive);
     conversationStore.clear();
   };
 
@@ -2054,14 +2061,15 @@ export function useAssistantLogic({
   // The widget and the drawer each stop their own turn (a Spec-Driven run, the
   // streaming state) on a project switch, so each keeps the project it last
   // saw; the conversation store they share is opened once. Stopping is a layout
-  // effect: every surface writes the end of its run into the old project's chat
-  // before the effect below opens the new one.
+  // effect: every surface takes its run's card out of the old project's chat
+  // before the effect below opens the new one; opening the old project again
+  // follows the run to its end.
   const surfaceProjectIdRef = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     if (currentProjectId === undefined) return;
     const previousHere = surfaceProjectIdRef.current;
     surfaceProjectIdRef.current = currentProjectId;
-    if (previousHere !== undefined && previousHere !== currentProjectId) resetTurnState();
+    if (previousHere !== undefined && previousHere !== currentProjectId) resetTurnState(specDriven.leaveActive);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProjectId]);
   useEffect(() => {
@@ -2112,10 +2120,11 @@ export function useAssistantLogic({
     };
   }, [dispatch, store]);
 
-  // "Generate again" on a run card whose result expired, once the user agreed
-  // to what it uses: the project's last request through the normal run start
-  // (the user's key and tier apply), else the generate request the agent's
-  // suggestion chips send.
+  // "Generate again" on a run card whose result expired, and "Try again" on one
+  // that failed, once the user agreed to what it uses: the failed run's own
+  // request while this page has it, else the project's last request, through the
+  // normal run start (the user's key and tier apply), else the generate request
+  // the agent's suggestion chips send.
   const handleSubmitRef = useRef(handleSubmit);
   handleSubmitRef.current = handleSubmit;
   const handleTriggerRef = useRef(specDriven.handleTrigger);
@@ -2124,32 +2133,43 @@ export function useAssistantLogic({
     void (async () => {
       await getSpecDrivenConfig();
       const key = readGenerationKey();
-      const request = readLastGeneration(currentProjectRef.current?.id)?.request;
+      const projectId = currentProjectRef.current?.id;
+      const card = latestRunCard(conversationStore.getMessages());
+      const failed = card?.specDriven?.status === 'error' ? requestOfRunCard(card.id, projectId) : undefined;
+      const request = readLastGeneration(projectId)?.request;
+      const text = failed ? 'retry' : request ? 'fromRequest' : 'askAssistant';
       const confirmed = await globalConfirm({
-        title: t('assistant.generateAgain.title'),
-        description: t(request ? 'assistant.generateAgain.fromRequest' : 'assistant.generateAgain.askAssistant', {
+        title: t(failed ? 'assistant.generateAgain.retryTitle' : 'assistant.generateAgain.title'),
+        description: t(`assistant.generateAgain.${text}`, {
           key: key ? generationKeyLabel(key, t) : t('assistant.generateAgain.unknownKey'),
         }),
-        confirmLabel: t('assistant.runCard.generateAgain'),
+        confirmLabel: t(failed ? 'assistant.runCard.tryAgain' : 'assistant.runCard.generateAgain'),
       });
       if (!confirmed) return;
-      if (request) {
-        await handleTriggerRef.current({ action: 'trigger_smart_generator', instructions: request });
+      if (failed || request) {
+        await handleTriggerRef.current(failed ?? { action: 'trigger_smart_generator', instructions: request! });
         return;
       }
       await handleSubmitRef.current(undefined, { overrideText: GENERATE_AGAIN_PROMPT });
     })();
   }, [currentProjectRef, t]);
 
-  // Only the latest run's card offers "Generate again": on an older card it
-  // would rebuild over the newer result.
-  const latestRunId = (() => {
-    for (let index = messages.length - 1; index >= 0; index -= 1) {
-      const runId = messages[index].specDriven?.runId;
-      if (runId) return runId;
-    }
-    return undefined;
-  })();
+  // Only the latest run's card starts another one: on an older card it would
+  // rebuild over the newer result. A run that never got an id has a card too.
+  const latestRunCardId = latestRunCard(messages)?.id;
+  const { resumeRun, reconnectRun } = specDriven;
+  const runCardActions = useCallback(
+    ({ id, specDriven: run }: ChatKitMessage) => {
+      const latest = id === latestRunCardId;
+      return {
+        onGenerateAgain: latest ? generateAgain : undefined,
+        onResume: run?.connectionLost
+          ? latest ? reconnectRun : undefined
+          : canResumeSpecDrivenRun(run?.runId) ? resumeRun : undefined,
+      };
+    },
+    [generateAgain, latestRunCardId, reconnectRun, resumeRun],
+  );
 
   /* ================================================================ */
   /*  Public API (unchanged)                                           */
@@ -2173,9 +2193,7 @@ export function useAssistantLogic({
     autoScroll,
     toggleAutoScroll,
     handleSubmit,
-    generateAgain,
-    latestRunId,
-    resumeRun: specDriven.resumeRun,
+    runCardActions,
     sendVoiceMessage,
     stopGenerating,
     clearConversation,

@@ -141,6 +141,15 @@ the card says so explicitly rather than silently changing.
 When something goes wrong
 -------------------------
 
+The card of the latest run says what you can do next. **Try again** sends the
+same request again, after a question that names the key the run uses.
+**Reconnect** follows a run whose connection was lost: it may still be working
+on the server. **Resume** continues an interrupted run (see below).
+
+The card, the summary in the chat and the notices use the language of the
+editor. What the run itself writes (its steps, notes, findings and error
+messages) is in English.
+
 Errors are reported on the card with a code:
 
 ``COST_CAP`` / ``TIMEOUT`` / ``INCOMPLETE``
@@ -148,7 +157,9 @@ Errors are reported on the card with a code:
    usually have partial output and can ask the agent to continue.
 
 ``INVALID_KEY``
-   The stored key was rejected. It is cleared so the next run asks again.
+   The model provider refused the key. Your own key is removed, and the next
+   run uses the free model, or asks for a key when the server offers none. A
+   refused key of the server never removes yours.
 
 ``UPSTREAM_LLM`` / ``INTERNAL`` / ``BAD_REQUEST``
    The model provider or the backend failed. Retry.
@@ -212,7 +223,8 @@ the run had written files, they are kept: the card reads **Stopped — files
 kept**, offers **Download**, and says whether the run had reached its final
 checks (if not, nothing was built, started or checked). A follow-up request
 edits these files, as it would after a finished run. A stopped run is never
-pushed to GitHub on its own.
+pushed to GitHub on its own. The stop button of the message box ends the
+assistant's reply only: a run that is working goes on.
 
 **If the progress stream goes quiet** for 60 seconds the editor closes it and
 tells you the run may still be finishing on the server — it does not pretend the
@@ -222,6 +234,16 @@ up.
 **Reloading the page does not cancel a run.** A small pointer (run id and
 project id only — no key, prompt or content) is kept so the editor can reattach
 to a run in progress and replay the events you missed.
+
+**Closing the page can stop a run.** A server may stop a run when nobody has
+been connected to it for a while. The running card then says for how long. The
+card of a run stopped this way says that nobody was connected; its files are
+kept, as after a Stop.
+
+**Opening another project stops a run.** The editor asks first, and *Keep it
+running* leaves everything as it is. The run belongs to its own project: open
+that project again and its card comes back with the files the run had written.
+Deleting the project stops the run too, and its files are lost.
 
 **Resuming an interrupted run.** When the server restarts during a run, or stops
 it because no browser reconnected in time, it keeps the run's last saved step

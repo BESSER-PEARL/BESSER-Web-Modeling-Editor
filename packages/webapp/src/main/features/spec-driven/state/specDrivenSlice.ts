@@ -43,7 +43,7 @@ import type {
 /** `preparing`: the run mode is being settled (model check, question), no run card yet. */
 export type SpecDrivenRunStatus = 'idle' | 'preparing' | 'running';
 
-/** Human-readable labels for the backend's run phases. */
+/** The backend's own names of its run phases; the card shows them translated (`assistant.runCard.phase`). */
 export const SPEC_DRIVEN_PHASE_LABELS: Record<SpecDrivenPhase, string> = {
   select: 'Selecting generator',
   generate: 'Running deterministic generator',
@@ -441,7 +441,13 @@ export function applySpecDrivenEvent(
         model: event.model,
         phases: [
           ...card.phases,
-          { phase: 'model', label: `Switched to ${event.model}`, message: note, toolCalls: [] },
+          {
+            phase: 'model',
+            label: `Switched to ${event.model}`,
+            message: note,
+            modelSwitch: { model: event.model, reason: event.reason },
+            toolCalls: [],
+          },
         ],
       };
     }
@@ -506,9 +512,11 @@ export function applySpecDrivenEvent(
         // The backend's flag is authoritative: blockerCount also counts
         // unverified findings, which do not make a run incomplete. Derive
         // only when an older backend omitted the flag.
-        incomplete: event.incomplete ?? ((event.blockerCount ?? 0) > 0 || card.warnings.some(
+        // A run stopped because nobody was connected is never a whole result.
+        ...(event.reason === 'abandoned' && { stoppedUnattended: true }),
+        incomplete: event.reason === 'abandoned' || (event.incomplete ?? ((event.blockerCount ?? 0) > 0 || card.warnings.some(
           (warning) => warning.code === 'INCOMPLETE' && warning.severity !== 'info',
-        )),
+        ))),
         incompleteReason: event.incompleteReason ?? undefined,
         blockerCount: event.blockerCount,
         // Additive: an older backend sends none of these, and its card keeps none.

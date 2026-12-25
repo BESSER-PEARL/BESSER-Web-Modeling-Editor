@@ -10,6 +10,7 @@
  *   apart from the capped seed list for as long as the server keeps the run.
  */
 import {
+  localStorageSpecDrivenActiveRunV2Prefix,
   localStorageSpecDrivenLastRunPrefix,
   localStorageSpecDrivenRunModelOutcomes,
   localStorageSpecDrivenRunRequestPrefix,
@@ -125,12 +126,16 @@ export function writeProjectLastRun(projectId: string, runId: string, at: number
   }
 }
 
-/** Forget a deleted project's last run and request (the request is the user's content). */
+/** Forget a deleted project's last run, request (the user's content) and runs left to follow. */
 export function clearProjectRunRecords(projectId: string): void {
   if (!projectId) return;
   try {
     window.localStorage.removeItem(lastRunKey(projectId));
     window.localStorage.removeItem(runRequestKey(projectId));
+    Object.keys(window.localStorage)
+      .filter((key) => key.startsWith(localStorageSpecDrivenActiveRunV2Prefix))
+      .filter((key) => window.localStorage.getItem(key)?.includes(JSON.stringify(projectId)))
+      .forEach((key) => window.localStorage.removeItem(key));
   } catch {
     /* ignore */
   }

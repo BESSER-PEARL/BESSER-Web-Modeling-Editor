@@ -22,7 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
+import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { readLlmKey } from '../../../shared/services/llmKeyStorage';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
@@ -154,9 +154,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     showScrollToBottom,
     scrollMessagesToBottom,
     handleSubmit,
-    generateAgain,
-    latestRunId,
-    resumeRun,
+    runCardActions,
     sendVoiceMessage,
     stopGenerating,
     reportIssue,
@@ -259,16 +257,13 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // the status badge is added only when the message has one.
     // Opening the push dialog is a pure dispatch — it's mounted
     // app-level (SpecDrivenPushDialogHost) and Redux-driven.
-    const onGenerateAgain = message.specDriven?.runId === latestRunId ? generateAgain : undefined;
-    const onResume = canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined;
-    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain, onResume };
+    const actions = { onPushToGithub: handlePushToGithub, ...runCardActions(message) };
+    if (!meta?.badge) return actions;
     return {
-      onPushToGithub: handlePushToGithub,
-      onGenerateAgain,
-      onResume,
+      ...actions,
       status: <MessageBadge badge={meta.badge} label={meta.badgeLabel} />,
     };
-  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId, resumeRun]);
+  }, [messageMeta, handlePushToGithub, runCardActions]);
 
   /* ---- Compute last assistant message for QuickActions ---- */
   const lastAssistantMsg = messages.length > 0

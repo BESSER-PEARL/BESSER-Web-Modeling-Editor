@@ -1706,7 +1706,41 @@
         },
         "checksOff": "Not checked on this server: {{checks}}",
         "verifiedBlurb": "Exercised by a call to the running app, with the evidence.",
-        "footer": "Verified means a call to the running app exercised it. Found in the code means its source is cited, but nothing ran it. Could not verify means there is no evidence either way — it is not a pass."
+        "footer": "Verified means a call to the running app exercised it. Found in the code means its source is cited, but nothing ran it. Could not verify means there is no evidence either way — it is not a pass.",
+        "title": "Verification",
+        "kind": {
+          "requirement": "Requirement",
+          "ocl_constraint": "Model constraint",
+          "api_workflow": "API workflow",
+          "check": "Check"
+        },
+        "why": "Why:",
+        "how": "Checked by:",
+        "capped": "Showing {{shown}} of {{total}}. The full list is in the run report inside the downloaded project.",
+        "noDetail": "The run counted {{total}} of these but sent no detail for them.",
+        "summaryVerified_one": "{{count}} verified",
+        "summaryVerified_other": "{{count}} verified",
+        "summaryUnverified_one": "{{count}} unverified",
+        "summaryUnverified_other": "{{count}} unverified",
+        "unenforced": {
+          "title_one": "Delivered, but {{count}} rule you asked for is not enforced",
+          "title_other": "Delivered, but {{count}} rules you asked for are not enforced",
+          "text_one": "The application was generated and can be downloaded. Nothing in the delivered code enforces the following, so any behaviour that depends on it is unprotected.",
+          "text_other": "The application was generated and can be downloaded. Nothing in the delivered code enforces the following, so any behaviour that depends on them is unprotected.",
+          "label": "Not enforced",
+          "empty": "Nothing we checked was found missing from the delivered code."
+        },
+        "unchecked": {
+          "label": "Could not verify",
+          "blurb": "Unknown, not absent — no evidence either way.",
+          "empty": "Everything in scope reached a verdict."
+        },
+        "checked": {
+          "label": "Verified",
+          "blurbLegacy": "Checked against the delivered code, with the evidence.",
+          "empty": "Nothing was confirmed working in this run."
+        },
+        "footerLegacy": "Verified means we ran or re-checked it against the delivered code. Could not verify means there is no evidence either way — it is not a pass."
       }
     },
     "modelOverview": {
@@ -1820,7 +1854,115 @@
         "loadFailed": "Could not load the planned diagram."
       },
       "productBuilt": "What was built: **{{product}}**.",
-      "productReadme": "`{{readme}}` in the download says how to install and use it."
+      "productReadme": "`{{readme}}` in the download says how to install and use it.",
+      "stoppedNoFilesTitle": "Stopped",
+      "stoppedNoFiles": "You stopped this run before it handed over any files: there is nothing to download, and a follow-up edit does not build on it.",
+      "resultGone": "The server no longer keeps the result of this generation, so it cannot be shown.",
+      "failed": "The generation did not finish.",
+      "keyRefused": "The model provider refused your API key, so it was removed from this browser.",
+      "keyRefusedNextFree": "The next run uses the free model unless you enter another key.",
+      "keyRefusedNextAsk": "The next run asks for another key.",
+      "tryAgain": "Try again",
+      "tryAgainHint": "This run ended without a result. You can send the same request again.",
+      "reconnect": "Reconnect",
+      "reconnectHint": "The connection to this run was lost. It may still be working on the server.",
+      "stoppedUnattended": "Nobody was connected to this run any more, so the server stopped it before it finished. The files it wrote are kept, and a follow-up edit builds on them.",
+      "keepOpen": "Keep this page open: the run is stopped when nobody is connected to it for {{time}}.",
+      "status": {
+        "running": "Running",
+        "done": "Done",
+        "error": "Error"
+      },
+      "working": "Working…",
+      "waiting": "Waiting for the first event…",
+      "longStep": "Big steps can take a few minutes — the timer keeps moving while it's running.",
+      "stop": "Stop",
+      "stopping": "Stopping…",
+      "download": "Download",
+      "downloadAgain": "Download again",
+      "downloadFailed": "Download failed",
+      "viewFiles": "View files",
+      "saveToGithub": "Save to GitHub",
+      "showSteps": "Show steps",
+      "hideSteps": "Hide steps",
+      "title": {
+        "unenforced": "Delivered — rules not enforced",
+        "incomplete": "Generated — incomplete",
+        "unverified": "Generated — not verified",
+        "unverifiedEdit": "Updated — not verified",
+        "blockers": "Generated — blockers remain",
+        "blockersEdit": "Updated — blockers remain",
+        "deterministic": "Generated deterministically",
+        "ready": "Application ready"
+      },
+      "count": {
+        "unenforced_one": "{{count}} rule not enforced",
+        "unenforced_other": "{{count}} rules not enforced",
+        "blockers_one": "{{count}} unresolved blocker",
+        "blockers_other": "{{count}} unresolved blockers",
+        "unverified_one": "{{count}} could not be verified",
+        "unverified_other": "{{count}} could not be verified",
+        "unconfirmed_one": "{{count}} could not be confirmed",
+        "unconfirmed_other": "{{count}} could not be confirmed",
+        "files_one": "{{count}} file",
+        "files_other": "{{count}} files"
+      },
+      "origin": {
+        "badgeHint": "File provenance for this run, not requirements coverage or correctness. Click for details.",
+        "badge": "{{percent}}% files unchanged from scaffold",
+        "badgeNoShare": "file & token breakdown",
+        "title": "How this was built",
+        "untouched": "scaffold files not edited in this run.",
+        "refined": "generated by BESSER, then edited in this run.",
+        "added": "additional files outside the scaffold (including harness-created files).",
+        "note": "File counts, not requirements coverage or correctness. Earlier-run edits may be included in the scaffold.",
+        "noTokenSavings": "File provenance does not measure token savings; unchanged files may still have been read by the agent."
+      },
+      "tokens": {
+        "none": "0 tokens",
+        "noneHint": "Built by BESSER's deterministic generator — no LLM, no tokens, exact output.",
+        "amount": "{{amount}} tokens",
+        "amountHint": "Fresh input + output — the tokens this run actually paid for. Re-sent context is counted separately in the breakdown.",
+        "active": "active tokens",
+        "split": "({{input}} fresh input · {{output}} output)",
+        "cached": "{{amount}} cached context (re-read, not new work — {{percent}}% served from cache)"
+      },
+      "cost": {
+        "free": "No cost — this run used the free tier.",
+        "estimate": "estimated cost",
+        "hint": "Estimated from token counts at list prices. Approximate — not a bill."
+      },
+      "row": {
+        "actions_one": "{{count}} action",
+        "actions_other": "{{count}} actions",
+        "details": "details",
+        "show": "Show details",
+        "hide": "Hide details",
+        "turn": "turn {{turn}}"
+      },
+      "phase": {
+        "select": "Selecting generator",
+        "generate": "Running deterministic generator",
+        "gap": "Analysing gaps",
+        "customize": "Customising output",
+        "validate": "Validating",
+        "working": "Working"
+      },
+      "phaseTag": {
+        "select": "select",
+        "generate": "generate",
+        "gap": "gap",
+        "customize": "customize",
+        "validate": "validate",
+        "working": "working",
+        "model": "model"
+      },
+      "modelSwitch": {
+        "title": "Switched to {{model}}",
+        "quota_exhausted": "The free model's usage limit was reached, so the run continued on the fallback model.",
+        "primary_unavailable": "The primary model was unavailable.",
+        "other": "The serving model changed mid-run."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1847,7 +1989,9 @@
       "title": "Generate the application again?",
       "fromRequest": "It is built again from the model and the original request. The run uses: {{key}}.",
       "askAssistant": "The assistant is asked to generate it again. The run uses: {{key}}.",
-      "unknownKey": "the key or free tier set up for generations"
+      "unknownKey": "the key or free tier set up for generations",
+      "retryTitle": "Send the request again?",
+      "retry": "The request of the run that did not finish is sent again. The run uses: {{key}}."
     },
     "runTrace": {
       "toolStatus": {
@@ -1898,6 +2042,101 @@
       "linkNotFound": "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}.",
       "linkGone": "That connection is no longer in the diagram.",
       "sameNameLinks": "Several connections fit and look the same: {{name}}. Change the one you mean on the canvas."
+    },
+    "leaveRun": {
+      "title": "Stop the running generation?",
+      "stay": "Keep it running",
+      "switching": {
+        "description": "Opening another project stops the generation running in \"{{project}}\". What it has written so far is kept: open \"{{project}}\" again to get it.",
+        "confirm": "Stop and open"
+      },
+      "deleting": {
+        "description": "Deleting \"{{project}}\" stops the generation running in it, and what it has written is lost.",
+        "confirm": "Stop and delete"
+      }
+    },
+    "runKeyDialog": {
+      "title": "Spec-Driven Agent — Run",
+      "description": "This run needs a model to power it — the included free tier where offered, or your own API key. Your key stays in this browser tab only and is never stored on our servers.",
+      "save": "Save & run"
+    },
+    "runChat": {
+      "generatedFiles_one": "Generated **{{count}}** file",
+      "generatedFiles_other": "Generated **{{count}}** files",
+      "generatedApp": "Generated your application code",
+      "generatedCode": "Generated your code",
+      "withGenerator": " with BESSER's `{{generator}}` generator",
+      "updatedApp": "Updated your application",
+      "updatedProject": "Updated your project",
+      "unchangedApp": "Changed no files of your application",
+      "unchangedProject": "Changed no files of your project",
+      "updatedFilesApp_one": "Updated **{{count}}** file of your application",
+      "updatedFilesApp_other": "Updated **{{count}}** files of your application",
+      "updatedFilesProject_one": "Updated **{{count}}** file of your project",
+      "updatedFilesProject_other": "Updated **{{count}}** files of your project",
+      "topLevel": "Top level: {{entries}}.",
+      "untouched": "**{{percent}}%** of files were unchanged from the scaffold in this run. This measures file provenance, not correctness or requirements coverage.",
+      "result": {
+        "generatedApp": "generated app",
+        "updatedApp": "updated app",
+        "generatedCode": "generated code",
+        "updatedCode": "updated code"
+      },
+      "nextRun": {
+        "create": "generation",
+        "modify": "run"
+      },
+      "withBlockers_one": "⚠️ {{what}}, but the run **finished with {{count}} unresolved implementation or verification issue**. The {{result}} is **not verified complete**.{{details}} Start a follow-up {{run}} to address it, or use the **Download** button on the run card to save the code as-is.",
+      "withBlockers_other": "⚠️ {{what}}, but the run **finished with {{count}} unresolved implementation or verification issues**. The {{result}} is **not verified complete**.{{details}} Start a follow-up {{run}} to address them, or use the **Download** button on the run card to save the code as-is.",
+      "stoppedEarly": "⚠️ {{what}}, but the run **stopped early — the output may be incomplete**.{{details}} Start another {{run}} to finish the remaining changes, or use the **Download** button on the run card to save it.",
+      "withFinding": "⚠️ {{what}}, but {{finding}}{{details}} Use the **Download** button on the run card to save the code as-is.",
+      "success": "✅ {{what}}.{{details}} Use the **Download** button on the run card to save it.",
+      "unenforced_one": "**{{count}} rule you asked for is not enforced in the delivered code** — the run card lists it and why.",
+      "unenforced_other": "**{{count}} rules you asked for are not enforced in the delivered code** — the run card lists each of them and why.",
+      "notVerified": "the {{result}} is **not verified**.",
+      "alsoNotVerified": "The {{result}} is also **not verified**.",
+      "unresolved_one": "**{{count}} unresolved implementation or verification issue** remains.",
+      "unresolved_other": "**{{count}} unresolved implementation or verification issues** remain.",
+      "notConfirmed_one": "{{count}} check could not be confirmed.",
+      "notConfirmed_other": "{{count}} checks could not be confirmed.",
+      "notChecked_one": "{{count}} check could not be verified.",
+      "notChecked_other": "{{count}} checks could not be verified.",
+      "toast": {
+        "unenforced_one": "Delivered — {{count}} rule not enforced",
+        "unenforced_other": "Delivered — {{count}} rules not enforced",
+        "create": {
+          "unverified": "Generation not verified — output available to inspect",
+          "incomplete": "Generation incomplete — output available to inspect",
+          "blockers_one": "Generation finished with {{count}} unresolved blocker — output available to inspect",
+          "blockers_other": "Generation finished with {{count}} unresolved blockers — output available to inspect"
+        },
+        "modify": {
+          "unverified": "Update not verified — output available to inspect",
+          "incomplete": "Update incomplete — output available to inspect",
+          "blockers_one": "Update finished with {{count}} unresolved blocker — output available to inspect",
+          "blockers_other": "Update finished with {{count}} unresolved blockers — output available to inspect"
+        },
+        "success": "Spec-Driven Agent finished -- ready to download"
+      },
+      "noResult": "The run ended unexpectedly before reporting a result. If this keeps happening, the model provider may be temporarily unavailable.",
+      "unattended": {
+        "create": "Generation stopped after disconnect: nobody was connected to it any more.",
+        "modify": "Update stopped after disconnect: nobody was connected to it any more."
+      },
+      "stopped": "⏹ Spec-Driven Agent run stopped by user.",
+      "alreadyRunning": "Spec-Driven Agent is already running — please wait for it to finish or click Stop.",
+      "runningElsewhere": "Spec-Driven Agent is already running on this project in another tab — please wait for it to finish there.",
+      "needsProject": "Spec-Driven Agent needs an open project.",
+      "unknownProvider": "Spec-Driven Agent: unknown provider {{provider}}. Please save a valid key.",
+      "startFailed": "Spec-Driven Agent failed to start: {{message}}",
+      "streamClosed": {
+        "create": "The generation stream closed before reporting a final result.",
+        "modify": "The update stream closed before reporting a final result."
+      },
+      "streamQuiet": "The live progress stream went quiet (no events for {{seconds}} s) and was closed.",
+      "streamError": "The connection to the run failed: {{message}}",
+      "resumeFailed": "Could not resume the generation: {{message}}",
+      "reconnectFailed": "Could not reconnect to the generation: {{message}}"
     }
   },
   "deploy": {

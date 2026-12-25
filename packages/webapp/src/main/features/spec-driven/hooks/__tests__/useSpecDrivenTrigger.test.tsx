@@ -848,6 +848,38 @@ describe('useSpecDrivenTrigger — invalid key error handling', () => {
     expect(window.sessionStorage.getItem(sessionStorageLlmApiKey)).toBeNull();
   });
 
+  it('says what became of the refused key, without an error code', async () => {
+    setSessionKey('sk-ant-bogus');
+    _mockController.events = [
+      { event: 'start', runId: 'a'.repeat(32), provider: 'anthropic', llmModel: 'claude-sonnet-4-6', maxCost: 1.0, maxRuntime: 600 },
+      { event: 'error', code: 'INVALID_KEY', message: 'HTTP 401' },
+    ];
+    const { apiRef } = renderHarness();
+    await act(async () => {
+      await apiRef.current!.handleTrigger(PAYLOAD);
+    });
+    const said = (apiRef.current!.getMessages() as any[]).map((m) => m.content).join('\n');
+    expect(said).toContain('refused your API key, so it was removed from this browser');
+    expect(said).not.toMatch(/INVALID_KEY|401/);
+  });
+
+  it.each(['free', 'sponsored'] as const)("keeps the user's key when the server's own key is refused (%s run)", async (provider) => {
+    setSessionKey('sk-ant-mine');
+    window.sessionStorage.setItem(sessionStorageSpecDrivenFreeTier, '1');
+    _mockController.events = [
+      { event: 'start', runId: 'a'.repeat(32), provider, llmModel: 'm', maxCost: 1.0, maxRuntime: 600 },
+      { event: 'error', code: 'INVALID_KEY', message: 'The free model is not available right now.' },
+    ];
+    const { apiRef } = renderHarness();
+    await act(async () => {
+      await apiRef.current!.handleTrigger(PAYLOAD);
+    });
+    expect(window.sessionStorage.getItem(sessionStorageLlmApiKey)).toBe('sk-ant-mine');
+    const said = (apiRef.current!.getMessages() as any[]).map((m) => m.content).join('\n');
+    expect(said).toContain('The free model is not available right now.');
+    expect(said).not.toContain('your API key');
+  });
+
   it('clears the base URL with the key, so no orphan of a rejected local key survives', async () => {
     window.sessionStorage.setItem(sessionStorageLlmApiKey, 'ollama');
     window.sessionStorage.setItem(sessionStorageLlmProvider, 'local');
@@ -1350,7 +1382,7 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     ).toBe(true);
     expect(
       messages.some((message) =>
-        message.content?.includes('Spec-Driven Agent error (CANCELLED)'),
+        message.content?.includes('The generation did not finish'),
       ),
     ).toBe(false);
   });
@@ -1374,7 +1406,7 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     );
     const messages = apiRef.current!.getMessages() as any[];
     expect(messages.some((message) => message.specDriven?.status === 'error')).toBe(true);
-    expect(messages.some((message) => message.content?.includes('ended early'))).toBe(true);
+    expect(messages.some((message) => message.content?.includes('stream closed before reporting a final result'))).toBe(true);
     expect(store.getState().specDriven.runStatus).toBe('idle');
   });
 
