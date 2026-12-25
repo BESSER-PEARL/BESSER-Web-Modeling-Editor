@@ -41,6 +41,7 @@ import {
 } from './hooks/useGenerateCode';
 import {
   chosenValues,
+  keptNames,
   classNamesOf,
   initialValues,
   optionsOf,
@@ -1147,7 +1148,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     // Options that could not be loaded leave what the project keeps
     if (shownOptions?.generator !== generator || shownOptions.options.length === 0) return requestConfig(defaults, kept);
     // What the user set in this dialog or an earlier one stays, also when it is the default again
-    const changed = new Set([...changedOptionsRef.current, ...Object.keys(kept)]);
+    const changed = new Set([
+      ...changedOptionsRef.current, ...keptNames(shownOptions.options, defaults, kept, classNamesOf(currentProject)),
+    ]);
     const chosen = chosenValues(shownOptions.options, defaults, optionValues, changed);
     if (JSON.stringify(chosen) !== JSON.stringify(kept)) {
       await dispatch(setGeneratorOptionsThunk({ generator, options: chosen })).unwrap();
