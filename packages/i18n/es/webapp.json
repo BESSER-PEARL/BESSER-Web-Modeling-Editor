@@ -557,8 +557,8 @@
       "noScreensHint": "Aún no hay pantallas. La aplicación web necesita al menos una página con contenido.",
       "addPages_one": "Añadir una página para {{names}}",
       "addPages_other": "Añadir páginas para {{names}}",
-      "addPagesHint_one": "Esta clase aún no tiene página. El menú que lista tus páginas recibe un enlace a ella; si ninguna página tiene un menú o una fila de enlaces, cada página recibe un menú arriba. Nada más cambia en tus otras páginas.",
-      "addPagesHint_other": "Estas clases aún no tienen página. El menú que lista tus páginas recibe enlaces a ellas; si ninguna página tiene un menú o una fila de enlaces, cada página recibe un menú arriba. Nada más cambia en tus otras páginas.",
+      "addPagesHint_one": "Esta clase aún no tiene página. El menú que lista tus páginas recibe un enlace a ella; si ninguna página tiene un menú o una fila de enlaces, cada página recibe un menú arriba, salvo una página vacía o dispuesta en columnas. Nada más cambia en tus otras páginas.",
+      "addPagesHint_other": "Estas clases aún no tienen página. El menú que lista tus páginas recibe enlaces a ellas; si ninguna página tiene un menú o una fila de enlaces, cada página recibe un menú arriba, salvo una página vacía o dispuesta en columnas. Nada más cambia en tus otras páginas.",
       "openClassEditor": "Abrir el editor de clases",
       "createScreensAndGenerate": "Crear pantallas y generar",
       "emptyNote": "(vacío)"
@@ -3618,7 +3618,7 @@
         },
         "intro": {
           "create": "Obtendrá una página de inicio con cifras y, para cada clase que elija, una tabla y una página para un registro. Las partes de una clase se muestran en la página de su registro. Una tabla empieza con seis campos como máximo; puede añadir otros en sus ajustes.",
-          "add": "Elija qué añadir. El contenido de sus páginas se conserva. El menú que lista sus páginas recibe un enlace a una página nueva; si ninguna página tiene un menú o una fila de enlaces, cada página recibe un menú.",
+          "add": "Elija qué añadir. El contenido de sus páginas se conserva. El menú que lista sus páginas recibe un enlace a una página nueva; si ninguna página tiene un menú o una fila de enlaces, cada página recibe un menú, salvo una página vacía o dispuesta en columnas.",
           "fill": "Elija la clase cuyos registros muestra esta página. Sus otras páginas no cambian.",
           "none": "Añada primero una clase con atributos en el editor de clases. Una clase abstracta no tiene registros propios, por eso las páginas son para sus subclases."
         },

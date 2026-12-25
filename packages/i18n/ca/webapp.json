@@ -557,8 +557,8 @@
       "noScreensHint": "Encara no hi ha pantalles. L'aplicació web necessita com a mínim una pàgina amb contingut.",
       "addPages_one": "Afegeix una pàgina per a {{names}}",
       "addPages_other": "Afegeix pàgines per a {{names}}",
-      "addPagesHint_one": "Aquesta classe encara no té pàgina. El menú que llista les teves pàgines rep un enllaç a ella; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú a dalt. Res més no canvia a les teves altres pàgines.",
-      "addPagesHint_other": "Aquestes classes encara no tenen pàgina. El menú que llista les teves pàgines rep enllaços a elles; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú a dalt. Res més no canvia a les teves altres pàgines.",
+      "addPagesHint_one": "Aquesta classe encara no té pàgina. El menú que llista les teves pàgines rep un enllaç a ella; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú a dalt, excepte una pàgina buida o disposada en columnes. Res més no canvia a les teves altres pàgines.",
+      "addPagesHint_other": "Aquestes classes encara no tenen pàgina. El menú que llista les teves pàgines rep enllaços a elles; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú a dalt, excepte una pàgina buida o disposada en columnes. Res més no canvia a les teves altres pàgines.",
       "openClassEditor": "Obre l'editor de classes",
       "createScreensAndGenerate": "Crea les pantalles i genera",
       "emptyNote": "(buit)"
@@ -3618,7 +3618,7 @@
         },
         "intro": {
           "create": "Obtindràs una pàgina d'inici amb xifres i, per a cada classe que triïs, una taula i una pàgina per a un registre. Les parts d'una classe es mostren a la pàgina del seu registre. Una taula comença amb sis camps com a màxim; pots afegir-ne d'altres als seus paràmetres.",
-          "add": "Tria què vols afegir. El contingut de les teves pàgines es conserva. El menú que llista les teves pàgines rep un enllaç a una pàgina nova; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú.",
+          "add": "Tria què vols afegir. El contingut de les teves pàgines es conserva. El menú que llista les teves pàgines rep un enllaç a una pàgina nova; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú, excepte una pàgina buida o disposada en columnes.",
           "fill": "Tria la classe de la qual aquesta pàgina mostra els registres. Les altres pàgines no canvien.",
           "none": "Afegeix primer una classe amb atributs a l'editor de classes. Una classe abstracta no té registres propis, per això les pàgines són per a les seves subclasses."
         },

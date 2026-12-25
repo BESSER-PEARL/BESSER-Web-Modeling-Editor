@@ -10,7 +10,7 @@ import { registerTableComponent } from '../component-registrars/registerTableCom
 import { getTableConfig } from '../configs/tableConfig';
 import { classesWithoutPage } from '../defaultScreens';
 import { autoGenerateGUIFromClassDiagram } from '../GraphicalUIEditor';
-import { addMissingPages } from '../screenAdditions';
+import { addMissingPages, applyAdditions, findAdditions } from '../screenAdditions';
 import { setProjectWithClasses } from './projectWithClasses';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
@@ -251,6 +251,42 @@ describe('beside pages made by hand without a menu', () => {
     }
   });
 
+  const styled = (style: object, more: object = {}) => {
+    const home = page('home', 'Home', [greeting, books]);
+    Object.assign(home.frames[0].component, { style, ...more });
+    return home;
+  };
+  const row = [{ selectors: ['.row'], style: { display: 'flex' } }];
+  it.each([
+    ['in a row', { pages: [styled({ display: 'flex', 'align-items': 'center' })] }],
+    ['in a grid', { pages: [styled({ display: 'grid', 'grid-template-columns': '1fr 1fr' })] }],
+    ['in a row by a class', { pages: [styled({}, { classes: ['row'] })], styles: row }],
+  ])('leaves a page alone that has its content %s, where a menu would be one more column, and names it', async (_layout, gui) => {
+    editor.loadProjectData(structuredClone(gui));
+    const [before] = dataOf(editor).pages;
+    const { pagesWithoutMenu } = await applyAdditions(editor, findAdditions(editor).filter(({ kind }) => kind === 'screens'));
+    const { pages } = dataOf(editor);
+    expect(pagesWithoutMenu).toEqual(['Home']);
+    expect(pages[0]).toEqual(before);
+    expect(menuOf(rootOf(pageAt({ pages }, '/loans'))).slice(0, 3)).toEqual(MENU);
+  });
+
+  it.each([
+    ['one below the other', { pages: [styled({ display: 'flex', 'flex-direction': 'column' })] }],
+    ['so on top of a class that has it in a row', { pages: [styled({ 'flex-direction': 'column' }, { classes: ['row'] })], styles: row }],
+  ])('puts the menu on a page that has its content %s', async (_layout, gui) => {
+    editor.loadProjectData(structuredClone(gui));
+    const { pagesWithoutMenu } = await applyAdditions(editor, findAdditions(editor).filter(({ kind }) => kind === 'screens'));
+    expect(pagesWithoutMenu).toEqual([]);
+    expect(menuOf(rootOf(dataOf(editor).pages[0]))).toEqual(MENU);
+  });
+
+  it('does not list an empty page: it gets no menu, so nothing there would lead back', async () => {
+    const { before, after } = await add({ pages: [page('home', 'Home', [books]), page('blank', 'Blank', [])] });
+    expect(after.pages[1]).toEqual(before.pages[1]);
+    for (const route of ['/home', '/loans', '/member']) expect(menuOf(rootOf(pageAt(after, route))).slice(0, 3), route).toEqual(MENU);
+  });
+
   it('fills an empty page of the class with that menu', async () => {
     const { after } = await add({ pages: [page('home', 'Home', [books]), page('loan', 'Loan', [])] });
     const menu = [MENU[0], ['/loan', 'Loan'], MENU[2]];
@@ -264,12 +300,12 @@ describe('beside pages made by hand without a menu', () => {
     tagName: 'nav', classes: ['ds-nav'],
     components: [{ tagName: 'strong', type: 'text', components: [{ type: 'textnode', content: 'Your App' }] }, { components: nav(['#', 'Home'], ['#', 'Sign in']).components }],
   };
-  const row = { classes: ['links'], components: nav(['/home', 'Start here'], ['/about', 'Who we are']).components };
+  const linkRow = { classes: ['links'], components: nav(['/home', 'Start here'], ['/about', 'Who we are']).components };
   const personalized = { type: 'wrapper', components: [barBlock], css: [] };
   it.each([
     ['the Navigation Bar block', [barBlock], {}],
     ['a menu that lists no pages', [nav(['/home', 'Start here'], ['#', 'Sign in'])], {}],
-    ['a row of links to pages', [row], {}],
+    ['a row of links to pages', [linkRow], {}],
     ['a menu in a personalized version only', [], { besserPageVariants: JSON.stringify([{ id: 'v1', snapshot: personalized }]) }],
   ])('leaves %s the only menu, and the pages as they are', async (_menu, components, fields) => {
     const pages = [{ ...page('home', 'Home', [...components, books]), ...fields }, page('about', 'About', [greeting])];

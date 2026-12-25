@@ -5,7 +5,7 @@ import {
 } from './defaultScreens';
 import { addStylesheet } from './designSystem';
 import { getScreenClasses, type ScreenClass } from './diagram-helpers';
-import { editPages, hasMenu, liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks';
+import { editPages, hasMenu, liveContent, moveCurrentLook, pageLists, type PageContent } from './navigation/pageLinks';
 import { deletePage, fillInShell, hasShell, listNewPage } from './navigation/pageOperations';
 import { addMissingFields } from './setup/formTypes';
 import { storeSetting } from './utils/componentSettings';
@@ -104,8 +104,8 @@ export function findAdditions(editor: Editor): Addition[] {
   return additions;
 }
 
-/** A menu across the top of a page: the links side by side, where those of the default screens are in a side panel. */
-const TOP_MENU_CSS = '.ds-nav .screen-links { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; }';
+/** A menu across the top of a page: the links side by side, where those of the default screens are in a side panel. Past five rows they scroll. */
+const TOP_MENU_CSS = '.ds-nav .screen-links { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; max-height: 172px; overflow-y: auto; }';
 
 /** Whether a page, or a personalized version of it, has a menu. One of the user's own stays the only one. */
 function hasAnyMenu(editor: Editor): boolean {
@@ -116,13 +116,21 @@ function hasAnyMenu(editor: Editor): boolean {
   return isThere;
 }
 
-/** Where no page has a menu nothing would lead to an added one: puts one on top of each page. */
+/** Whether a page has its content side by side: a menu would be one more column there, not a bar across the top. */
+function isInColumns(editor: Editor, page: Page): boolean {
+  const root = page.getMainComponent();
+  const classStyles = root.getClasses().map((name: string) => editor.Css.getRule(`.${name}`)?.getStyle());
+  const { display = '', 'flex-direction': direction = '' }: Record<string, any> = Object.assign({}, ...classStyles, root.getStyle());
+  return display.includes('grid') || (display.includes('flex') && !direction.startsWith('column'));
+}
+
+/** Where no page has a menu nothing would lead to an added one: puts one on top of each page that has room for it there. */
 function addTopMenus(editor: Editor): void {
   addStylesheet(editor, TOP_MENU_CSS);
   const pages = editor.Pages.getAll();
-  const listed = pages.filter((page) => !isRecordPage(page));
+  const listed = pages.filter((page) => !isRecordPage(page) && hasContent(page));
   const marked = new Map(pages.map((page) => [page, isRecordPage(page) ? listPageOf(pages, String(page.get('record_class' as any))) : page]));
-  editPages(editor, (contents) => contents.filter(({ root }) => root.children.length > 0).forEach(({ page, root, isStored }) => {
+  editPages(editor, (contents) => contents.filter(({ page, root }) => root.children.length > 0 && !isInColumns(editor, page)).forEach(({ page, root, isStored }) => {
     const menu = box('ds-nav', [box('screen-links', listed.map((other) => ({
       tagName: 'a',
       type: 'link',
@@ -155,9 +163,6 @@ export async function applyAdditions(editor: Editor, chosen: Addition[]): Promis
   });
   const isListed = classes.some(({ list }) => list && isNew.has(list));
   const needsMenus = isListed && !hasAnyMenu(editor);
-  const pagesWithoutMenu = before
-    .filter((page) => isListed && !needsMenus && hasContent(page) && pageLists(liveContent(page).root, before).length === 0)
-    .map((page) => page.getName());
   const source = before.find(hasShell);
   const fill = (page: Page, current: PageRef, content: object[]) => {
     fillLike(editor, source, page, content);
@@ -166,6 +171,10 @@ export async function applyAdditions(editor: Editor, chosen: Addition[]): Promis
   };
   classes.forEach((cls) => addClassPages(editor, cls, classes, fill, (ref) => isNew.has(ref)));
   if (needsMenus) addTopMenus(editor);
+  const lacksMenu = ({ root }: PageContent) => (needsMenus ? !hasMenu(root, before) : pageLists(root, before).length === 0);
+  const pagesWithoutMenu = before
+    .filter((page) => isListed && hasContent(page) && lacksMenu(liveContent(page)))
+    .map((page) => page.getName());
 
   // The rows of the tables that were there open the new record pages
   classes.filter(({ record }) => record && isNew.has(record)).forEach((cls) => before.flatMap(contentOf)
