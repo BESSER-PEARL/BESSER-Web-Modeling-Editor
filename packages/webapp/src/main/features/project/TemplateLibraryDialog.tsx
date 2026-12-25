@@ -33,6 +33,7 @@ import {
 import { QuantumCircuitData } from '../../shared/types/project';
 import { centerModelOnOrigin } from './centerModelOnOrigin';
 import { openTemplateAsProject } from './openTemplateAsProject';
+import { userKeepsRun } from '../spec-driven';
 import { reportTemplateError } from './reportTemplateError';
 import { TemplateFactory } from './create-diagram-from-template-modal/template-factory';
 import {
@@ -180,6 +181,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
   const doLoadTemplate = async (mode: 'replace' | 'new_tab' = 'replace') => {
     if (!selectedTemplate) return;
     setShowConfirm(false);
+    if (opensAsProject && (await dispatch(userKeepsRun()))) return;
 
     try {
       setIsLoading(true);

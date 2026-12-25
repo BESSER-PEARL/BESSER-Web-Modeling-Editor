@@ -1953,6 +1953,18 @@
       "linkNotFound": "No hay ninguna conexión «{{wanted}}» entre «{{source}}» y «{{target}}», solo: {{names}}.",
       "linkGone": "Esa conexión ya no está en el diagrama.",
       "sameNameLinks": "Hay varias conexiones que coinciden y son iguales: {{name}}. Cambia la que quieras en el lienzo."
+    },
+    "leaveRun": {
+      "title": "¿Detener la generación en curso?",
+      "stay": "Dejarla continuar",
+      "switching": {
+        "description": "Al abrir otro proyecto se detiene la generación en curso en «{{project}}». Lo que ha escrito hasta ahora se conserva: vuelve a abrir «{{project}}» para obtenerlo.",
+        "confirm": "Detener y abrir"
+      },
+      "deleting": {
+        "description": "Al eliminar «{{project}}» se detiene la generación en curso en ese proyecto y se pierde lo que ha escrito.",
+        "confirm": "Detener y eliminar"
+      }
     }
   },
   "deploy": {

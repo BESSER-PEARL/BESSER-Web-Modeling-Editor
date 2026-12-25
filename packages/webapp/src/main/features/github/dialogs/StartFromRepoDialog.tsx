@@ -18,7 +18,7 @@ import { writeContinueFromGithubIntent } from '../../../shared/services/storage/
 import { useGitHubAuth } from '../../../shared/hooks/useGitHubAuth';
 import { RepoBrowser, type RepoChoice } from '../../../shared/components/github/RepoBrowser';
 import { continueFromGithubRepo, describeOpenedRepo } from '../../../shared/services/github/continueFromGithub';
-import { setLastRunForProject } from '../../spec-driven';
+import { setLastRunForProject, userKeepsRun } from '../../spec-driven';
 import { track } from '../../../shared/services/analytics/events';
 
 const GITHUB_URL_RE = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/tree\/([\w./-]+))?\/?$/i;
@@ -50,6 +50,7 @@ export const StartFromRepoDialog: React.FC<StartFromRepoDialogProps> = ({ open, 
 
   const openRepo = async (owner: string, repo: string, branch?: string) => {
     if (!githubSession) return;
+    if (await dispatch(userKeepsRun({ repo: { owner, repo } }))) return;
     setBusy(true);
     setError(null);
     try {

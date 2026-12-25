@@ -1953,6 +1953,18 @@
       "linkNotFound": "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}.",
       "linkGone": "That connection is no longer in the diagram.",
       "sameNameLinks": "Several connections fit and look the same: {{name}}. Change the one you mean on the canvas."
+    },
+    "leaveRun": {
+      "title": "Stop the running generation?",
+      "stay": "Keep it running",
+      "switching": {
+        "description": "Opening another project stops the generation running in \"{{project}}\". What it has written so far is kept: open \"{{project}}\" again to get it.",
+        "confirm": "Stop and open"
+      },
+      "deleting": {
+        "description": "Deleting \"{{project}}\" stops the generation running in it, and what it has written is lost.",
+        "confirm": "Stop and delete"
+      }
     }
   },
   "deploy": {

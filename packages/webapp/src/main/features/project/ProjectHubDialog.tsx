@@ -46,6 +46,8 @@ import {
 } from './SdmxSourceFields';
 import { PERSPECTIVES, perspectivesFromDiagramList } from '../../shared/perspectives';
 import { useProject } from '../../app/hooks/useProject';
+import { useAppDispatch } from '../../app/store/hooks';
+import { userKeepsRun } from '../spec-driven';
 import { LanguageSelector } from '../../app/shell/LanguageSelector';
 import { useConfirmDialog } from '../../shared/hooks/useConfirmDialog';
 import { useFieldValidation } from '../../shared/hooks/useFieldValidation';
@@ -193,6 +195,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
 
   const { currentProject, createProject, loadProject, deleteProject } = useProject();
   const importDiagramToProject = useImportDiagramToProject();
+  const dispatch = useAppDispatch();
   const { confirm, dialogState, handleConfirm, handleCancel } = useConfirmDialog();
   const canClose = Boolean(currentProject);
 
@@ -396,6 +399,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
 
   // One click on an example: it opens as a new project, with nothing to fill in.
   const handleOpenExample = async (type: SoftwarePatternType) => {
+    if (await dispatch(userKeepsRun())) return;
     setOpeningExample(type);
     try {
       const { openTemplateAsProject } = await import('./openTemplateAsProject');
@@ -494,6 +498,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     const owner = form.owner.trim();
     const githubTarget = saveOnGithub && isGithubAuthenticated ? githubSession : null;
 
+    if (await dispatch(userKeepsRun())) return;
     try {
       setIsBusy(true);
       // Arm the drawer-open flag BEFORE creating the project. createProject
@@ -530,6 +535,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   };
 
   const handleOpenProject = async (projectId: string) => {
+    if (await dispatch(userKeepsRun({ projectId }))) return;
     try {
       setIsBusy(true);
       await loadProject(projectId);
@@ -554,6 +560,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     if (!confirmed) {
       return;
     }
+    if (projectId === currentProject?.id && (await dispatch(userKeepsRun({ deleting: true })))) return;
 
     try {
       setIsBusy(true);
@@ -570,8 +577,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   };
 
   const handleImportProjectFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const input = event.target;
+    const file = input.files?.[0];
     if (!file) {
+      return;
+    }
+    if (await dispatch(userKeepsRun())) {
+      input.value = '';
       return;
     }
 
@@ -588,7 +600,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       reportError(t('project.hub.toasts.importFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
     } finally {
       setIsBusy(false);
-      event.target.value = '';
+      input.value = '';
     }
   };
 
@@ -606,6 +618,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       reportError(t('project.hub.toasts.unsupportedFileType'));
       return;
     }
+    if (await dispatch(userKeepsRun())) return;
     try {
       setIsBusy(true);
       const importedProject = await importProject(file);
@@ -643,6 +656,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     // Which half failed: the backend request, or creating the project from its diagram.
     let stage: 'request' | 'import' = 'request';
 
+    if (await dispatch(userKeepsRun())) return;
     try {
       setIsBusy(true);
       const diagramJson = await requestDiagram();
@@ -748,6 +762,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       setGithubError(t('project.hub.github.errors.noSession', { defaultValue: 'GitHub session not found. Please reconnect.' }));
       return;
     }
+    if (await dispatch(userKeepsRun({ repo: { owner, repo } }))) return;
     try {
       setIsBusy(true);
       const result = await continueFromGithubRepo({ owner, repo, branch, githubSession, source: 'hub', primeNextRun: false });

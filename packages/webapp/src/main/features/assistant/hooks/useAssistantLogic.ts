@@ -115,6 +115,7 @@ import {
   setLastRunForProject,
   selectHasLiveSpecDrivenRun,
   unresolvedBlockerCount,
+  userKeepsRun,
 } from '../../spec-driven';
 import type { TriggerSpecDrivenPayload } from '../../spec-driven';
 import { openSaveToGitHub } from '../../github';
@@ -1230,6 +1231,7 @@ export function useAssistantLogic({
         return;
       }
       void (async () => {
+        if (await dispatch(userKeepsRun({ repo: { owner: ghOwner, repo: ghRepo } }))) return;
         const result = await continueFromGithubRepo({
           owner: ghOwner,
           repo: ghRepo,

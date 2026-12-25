@@ -1953,6 +1953,18 @@
       "linkNotFound": "Zwischen „{{source}}“ und „{{target}}“ gibt es keine Verbindung „{{wanted}}“, nur: {{names}}.",
       "linkGone": "Diese Verbindung ist nicht mehr im Diagramm.",
       "sameNameLinks": "Mehrere Verbindungen passen und sehen gleich aus: {{name}}. Ändern Sie die gemeinte auf der Zeichenfläche."
+    },
+    "leaveRun": {
+      "title": "Laufende Generierung stoppen?",
+      "stay": "Weiterlaufen lassen",
+      "switching": {
+        "description": "Wenn Sie ein anderes Projekt öffnen, wird die laufende Generierung in „{{project}}“ gestoppt. Was sie bisher geschrieben hat, bleibt erhalten: Öffnen Sie „{{project}}“ wieder, um es abzurufen.",
+        "confirm": "Stoppen und öffnen"
+      },
+      "deleting": {
+        "description": "Wenn Sie „{{project}}“ löschen, wird die darin laufende Generierung gestoppt, und was sie geschrieben hat, geht verloren.",
+        "confirm": "Stoppen und löschen"
+      }
     }
   },
   "deploy": {
