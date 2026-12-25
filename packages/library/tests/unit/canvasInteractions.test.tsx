@@ -230,8 +230,10 @@ describe("getClickInsertPosition", () => {
   })
 
   it("cascades down-right past existing root elements", () => {
-    const first = getClickInsertPosition(view, size, [])
-    const second = getClickInsertPosition(view, size, [
+    // High enough for the second one to stay clear of the bottom edge.
+    const high = { ...view, height: 700 }
+    const first = getClickInsertPosition(high, size, [])
+    const second = getClickInsertPosition(high, size, [
       classNode("A", first.x, first.y),
     ])
     expect(second.x).toBeGreaterThan(first.x)

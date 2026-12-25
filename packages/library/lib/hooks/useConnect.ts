@@ -187,6 +187,27 @@ export const useAddConnectedClass = () => {
   )
 }
 
+/** Selects a relation that was just drawn between two classes: its toolbar says what it means. */
+const useSelectNewRelation = () => {
+  const diagramStoreApi = useDiagramStoreApi()
+  return useCallback(
+    ({ id, data }: Edge) => {
+      if (!data?.multiplicitiesAsDrawn) return
+      // After the click that follows the release, which clears the selection.
+      setTimeout(() => {
+        const { nodes, edges, onNodesChange, onEdgesChange, setSelectedElementsId } = diagramStoreApi.getState()
+        if (!edges.some((e) => e.id === id)) return
+        const deselect = (elements: (Node | Edge)[]) =>
+          elements.filter((e) => e.selected).map((e) => ({ type: "select" as const, id: e.id, selected: false }))
+        onNodesChange(deselect(nodes))
+        onEdgesChange([...deselect(edges), { type: "select", id, selected: true }])
+        setSelectedElementsId([id])
+      })
+    },
+    [diagramStoreApi]
+  )
+}
+
 /** A line dropped this close to a class was meant for it; at least as many screen pixels. */
 const NEAR_MISS = 20
 /** Screen pixels a pointer may move during a click (as in `PortBand`). */
@@ -219,6 +240,7 @@ export const useConnect = () => {
   const diagramType = useMetadataStore(useShallow((state) => state.diagramType))
   const { t } = useTranslation()
   const addConnectedClass = useAddConnectedClass()
+  const selectNewRelation = useSelectNewRelation()
 
   /** Tells the user why the connection they just dropped was refused. */
   const noticeRefusal = useCallback(
@@ -449,6 +471,7 @@ export const useConnect = () => {
       if (diagramType === "ComponentDiagram") componentEdits.applyEdit({ edges: [newEdge] })
       else addEdge(newEdge)
       clearConnectionNotice()
+      selectNewRelation(newEdge)
 
       // OCL context auto-fill (v3 parity): linking a
       // constraint to a class rewrites the constraint's context clause
@@ -473,6 +496,7 @@ export const useConnect = () => {
       edges,
       floatingPorts,
       facingHandles,
+      selectNewRelation,
     ]
   )
 
@@ -652,6 +676,7 @@ export const useConnect = () => {
           if (diagramType === "ComponentDiagram") componentEdits.applyEdit({ edges: [edgeOnEnd] })
           else setEdges((eds) => eds.concat(edgeOnEnd))
           clearConnectionNotice()
+          selectNewRelation(edgeOnEnd)
 
           // Same OCL context auto-fill as `onConnect`.
           if (resolvedTypeOnEnd === "ClassOCLLink") {
@@ -678,6 +703,7 @@ export const useConnect = () => {
       nodes,
       noticeRefusal,
       rectOf,
+      selectNewRelation,
       setEdges,
       componentEdits,
       setNodes,

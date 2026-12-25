@@ -11,9 +11,13 @@ This uses the **Generate** menu and does not need an AI key.
 4. Complete any generator settings and download the result. A message names the
    downloaded file.
 5. Read the generated project's run instructions before starting it locally. A
-   web application comes as a ZIP file: unzip it on a computer and follow the
-   README inside. A phone can download the file but not start the app; it can
-   open the running app in the same network.
+   web application comes as a ZIP file, and the message gives one command that
+   unpacks it and starts the app: copy it, paste it in Terminal (macOS and
+   Linux) or PowerShell (Windows) and press Enter. The computer needs Python
+   3.11 or later and Node.js 22 or later. The command looks for the file in
+   your Downloads folder; if it is somewhere else, change the command, or unzip
+   the file yourself and follow the README inside. A phone can download the
+   file but not start the app; it can open the running app in the same network.
 
 .. figure:: ../images/wme/v8/generate-python.png
    :width: 700
@@ -41,7 +45,7 @@ Choose a target
      - Web > Full Backend
      - Class
    * - Web application
-     - Web > Web Application
+     - Web Application
      - Class and a linked GUI No-Code diagram
    * - Conversational agent
      - BESSER Agent

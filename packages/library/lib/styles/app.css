@@ -252,6 +252,110 @@
   }
 }
 
+/* A button that says what it does. */
+.besser-toolbar-button--text {
+  width: auto;
+  gap: 6px;
+  padding: 0 10px 0 8px;
+  color: var(--besser-chrome-fg);
+  font: inherit;
+  font-size: var(--besser-font-size-sm, 0.8125rem);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.besser-toolbar-button.besser-toolbar-button--text svg {
+  /* React Flow lays every svg in a line on top of the others. */
+  position: static;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  fill: none;
+}
+/* The toolbar of a relation between two classes: what it says, above the buttons. */
+.besser-relation-toolbar {
+  flex-wrap: wrap;
+}
+.besser-relation-words {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 5px 8px 4px;
+  color: var(--besser-chrome-fg);
+  font-size: var(--besser-font-size-sm, 0.8125rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.besser-relation-words p {
+  margin: 0;
+}
+.besser-relation-words p + p {
+  margin-top: 2px;
+}
+.besser-relation-words b {
+  font-weight: 600;
+}
+.besser-relation-toolbar .besser-toolbar-button--text {
+  margin-right: auto;
+}
+@media (pointer: coarse) {
+  /* The larger buttons do not fit beside it on a phone. */
+  .besser-relation-toolbar .besser-toolbar-button--text {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+}
+/* Linking two classes with two taps: which one comes next. */
+.react-flow__panel.besser-link-notice {
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.besser-link-notice .besser-canvas-toolbar {
+  gap: 4px;
+  padding-left: 12px;
+  color: var(--besser-chrome-fg);
+  font-size: var(--besser-font-size-sm, 0.8125rem);
+  line-height: 1.35;
+  pointer-events: auto;
+}
+.besser-link-notice span {
+  min-width: 0;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.besser-link-notice .besser-toolbar-button--text {
+  padding: 0 10px;
+  color: var(--besser-accent);
+}
+/* On an empty canvas; not while a stored diagram is still being drawn. */
+.besser-empty-canvas-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 64px;
+  transform: translate(-50%, -50%);
+  color: var(--besser-chrome-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+  animation: besser-hint-in 200ms ease-out 400ms backwards;
+}
+@keyframes besser-hint-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Floating controls bar, vertical on the canvas's right edge: zoom in/out,
    fit-view, undo, redo, auto-layout, a zoom-% readout and the minimap toggle.

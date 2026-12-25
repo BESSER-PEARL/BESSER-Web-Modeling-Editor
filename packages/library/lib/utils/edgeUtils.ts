@@ -1390,17 +1390,22 @@ const TOOLBAR_GAP = 16
  * Top-left of an edge toolbar (`w` × `h`) beside `mid`: below-right when
  * that is clear, otherwise the candidate around `mid` that covers the least
  * of the route (`points`), of node boxes and of where the middle label sits
- * (above a horizontal line, left of a vertical one).
+ * (above a horizontal line, left of a vertical one). A toolbar too large for
+ * the gap between two nodes goes below or above them. It stays inside `view`,
+ * the part of the canvas that nothing floats over, as long as some of the
+ * route can be seen on the `canvas`.
  */
 export const placeEdgeToolbar = (
   mid: IPoint,
   w: number,
   h: number,
   points: readonly IPoint[],
-  rects: readonly ToolbarRect[]
+  rects: readonly ToolbarRect[],
+  view?: ToolbarRect,
+  canvas = view
 ): IPoint => {
   const g = TOOLBAR_GAP
-  const candidates: IPoint[] = [
+  const around: IPoint[] = [
     { x: mid.x + g, y: mid.y + g },
     { x: mid.x - w - g, y: mid.y + g },
     { x: mid.x - w / 2, y: mid.y + g },
@@ -1428,11 +1433,32 @@ export const placeEdgeToolbar = (
   const blockers = rects.filter(
     (r) => !(mid.x > r.x && mid.x < r.x + r.width && mid.y > r.y && mid.y < r.y + r.height)
   )
-  let best = candidates[0]
+  const x = mid.x - w / 2
+  const beyond = blockers
+    .filter((r) => r.x < x + w && r.x + r.width > x && r.y < mid.y + g + h && r.y + r.height > mid.y - g - h)
+    .flatMap((r) => [
+      { x, y: r.y + r.height + g / 2 },
+      { x, y: r.y - h - g / 2 },
+    ])
+  const isInside = (r: ToolbarRect, p: IPoint) =>
+    p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height
+  const isSeen =
+    !!canvas &&
+    (isInside(canvas, mid) ||
+      points.some((from, i) => segmentLengthInside(from, points[i + 1] ?? from, canvas) > 0))
+  const keepInView =
+    view && isSeen
+      ? (c: IPoint): IPoint => ({
+          x: Math.max(view.x, Math.min(c.x, view.x + view.width - w)),
+          y: Math.max(view.y, Math.min(c.y, view.y + view.height - h)),
+        })
+      : (c: IPoint) => c
+  let best = around[0]
   let bestCost = Infinity
-  candidates.forEach((c, i) => {
+  ;[...around, ...beyond].map(keepInView).forEach((c, i) => {
     const box = { x: c.x - 4, y: c.y - 4, width: w + 8, height: h + 8 }
-    let cost = i * 0.01
+    // Farther away only when it is in the way nearby.
+    let cost = i < around.length ? i * 0.01 : 1 + 0.01 * Math.max(c.y - mid.y, mid.y - c.y - h)
     for (let k = 0; k + 1 < points.length; k++) cost += 10 * segmentLengthInside(points[k], points[k + 1], box)
     for (const r of blockers) {
       const ox = Math.min(box.x + box.width, r.x + r.width) - Math.max(box.x, r.x)

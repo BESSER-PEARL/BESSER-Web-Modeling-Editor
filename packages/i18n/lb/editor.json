@@ -1172,10 +1172,14 @@
   },
   "sidebar": {
     "resize": "Palette upassen",
-    "palette": "Elementpalette"
+    "palette": "Elementpalette",
+    "start": "Wielt lénks eng Form fir unzefänken"
   },
   "connection": {
     "add": "Klickt fir eng verbonne Klass dobäizesetzen, oder zitt fir ze verbannen",
+    "link": "Verbannen",
+    "linkTarget": "Tippt op d'Klass, déi Dir mat {{name}} verbanne wëllt",
+    "cancel": "Ofbriechen",
     "refused": {
       "enumeration": "Enumeratioune kënnen net verbonne ginn; benotzt se amplaz als Attributtypen.",
       "objectNoAssociation": "D'Klasse vun dësen Objeten hunn am Klassendiagramm keng Associatioun.",
@@ -1190,6 +1194,21 @@
       "generic": "Dës Elementer kënnen net verbonne ginn.",
       "edgeTypeMismatch": "Dës Verbindung kann dës Elementer net verbannen. Zeechent amplaz eng nei tëscht hinnen."
     }
+  },
+  "relation": {
+    "any": "Pro {{from}}: beléiweg vill {{to}}",
+    "exactly": "Pro {{from}}: genee {{min}} {{to}}",
+    "optional": "Pro {{from}}: 0 oder 1 {{to}}",
+    "atLeast": "Pro {{from}}: {{min}} oder méi {{to}}",
+    "between": "Pro {{from}}: {{min}} bis {{max}} {{to}}",
+    "belongsTo": {
+      "any": "{{from}} gehéiert jeeweils zu beléiweg ville {{to}}",
+      "exactly": "{{from}} gehéiert jeeweils zu genee {{min}} {{to}}",
+      "optional": "{{from}} gehéiert jeeweils zu 0 oder 1 {{to}}",
+      "atLeast": "{{from}} gehéiert jeeweils zu {{min}} oder méi {{to}}",
+      "between": "{{from}} gehéiert jeeweils zu {{min}} bis {{max}} {{to}}"
+    },
+    "turnRound": "Ëmgedréint"
   },
   "personalizationEditor": {
     "defaultLabel": "Personaliséierung",

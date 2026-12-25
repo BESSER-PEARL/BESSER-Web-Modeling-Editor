@@ -28,6 +28,7 @@ import {
 } from "@/utils/elementNaming"
 import { withMandatoryNNDefaults } from "@/utils/nnMandatoryDefaults"
 import { orderParentsFirst } from "@/utils/bpmnContainment"
+import { clearOfOverlays, revealShift } from "@/utils/fitViewport"
 
 /**
  * Wire a lane just appended to `nodes` into its pool. The pool's first lane
@@ -139,6 +140,10 @@ type InsertRect = { x: number; y: number; width: number; height: number }
 
 const INSERT_GRID_PX = 10
 const INSERT_STEP_PX = 20
+/** What the toolbar above an element takes at every zoom: 10px to the element, and buttons of 36px for a finger. */
+const INSERT_TOOLBAR_PX = 50
+/** How many places are looked at for one with that space. */
+const INSERT_LOOKAHEAD = 20
 
 const rectsOverlap = (a: InsertRect, b: InsertRect) =>
   a.x < b.x + b.width &&
@@ -147,40 +152,15 @@ const rectsOverlap = (a: InsertRect, b: InsertRect) =>
   b.y < a.y + a.height
 
 /**
- * Top-left for a palette click/keyboard insert (develop parity,
- * `create-pane.tsx` getInsertPosition): the centre of the visible canvas,
- * cascaded down-right in 20 px steps until the spot (plus one step of
- * margin) is clear of root elements, so repeated inserts don't stack.
- * When the cascade leaves the view, the free grid spot nearest the centre
- * is used; only a view with no free spot falls back to the centre.
- * `view` and the result are flow coordinates. Exported for tests.
+ * The free place nearest the centre of `view` for one more element, or null
+ * without one: first down-right of the centre in 20 px steps, then on a grid.
  */
-export const getClickInsertPosition = (
+const findFreePlace = (
   view: InsertRect,
   size: { width: number; height: number },
-  nodes: readonly Node[]
-): { x: number; y: number } => {
-  const snap = (v: number) => Math.round(v / INSERT_GRID_PX) * INSERT_GRID_PX
-  const start = {
-    x: snap(view.x + (view.width - size.width) / 2),
-    y: snap(view.y + (view.height - size.height) / 2),
-  }
-  const siblings = nodes.flatMap((n) => {
-    const width = n.width ?? n.measured?.width ?? 0
-    const height = n.height ?? n.measured?.height ?? 0
-    return !n.parentId && !n.hidden && width > 0 && height > 0
-      ? [{ x: n.position.x, y: n.position.y, width, height }]
-      : []
-  })
-  const isFree = (x: number, y: number) => {
-    const spot = {
-      x: x - INSERT_STEP_PX,
-      y: y - INSERT_STEP_PX,
-      width: size.width + 2 * INSERT_STEP_PX,
-      height: size.height + 2 * INSERT_STEP_PX,
-    }
-    return !siblings.some((sib) => rectsOverlap(spot, sib))
-  }
+  start: { x: number; y: number },
+  isFree: (x: number, y: number) => boolean
+): { x: number; y: number } | null => {
   const right = view.x + view.width - size.width
   const bottom = view.y + view.height - size.height
   for (
@@ -196,7 +176,7 @@ export const getClickInsertPosition = (
       INSERT_STEP_PX / INSERT_GRID_PX,
       Math.ceil(Math.max(view.width, view.height) / 60 / INSERT_GRID_PX)
     ) * INSERT_GRID_PX
-  let best = start
+  let best: { x: number; y: number } | null = null
   let bestDistance = Infinity
   for (let x = start.x - Math.floor((start.x - view.x) / step) * step; x <= right; x += step) {
     for (let y = start.y - Math.floor((start.y - view.y) / step) * step; y <= bottom; y += step) {
@@ -208,6 +188,96 @@ export const getClickInsertPosition = (
     }
   }
   return best
+}
+
+/**
+ * Top-left for a palette click/keyboard insert, one step clear of the root
+ * elements and near the centre of the visible canvas. Repeated inserts would
+ * fill the free places one after the other; the first of these with room for a
+ * toolbar above and below, all of it in view, is taken before its turn, which
+ * costs none of the others, and without one it is the next in turn. The room
+ * below is for the element under it, or for what the host has floating at the
+ * bottom edge. In a view without a free place it is right outside, and the
+ * caller moves the canvas there; only inside one element that fills the view it
+ * is the centre.
+ * `view` and the result are flow coordinates of a canvas at `zoom`. Exported
+ * for tests.
+ */
+export const getClickInsertPosition = (
+  view: InsertRect,
+  size: { width: number; height: number },
+  nodes: readonly Node[],
+  zoom = 1
+): { x: number; y: number; isOutsideView?: true } => {
+  const snap = (v: number) => Math.round(v / INSERT_GRID_PX) * INSERT_GRID_PX
+  const start = {
+    x: snap(view.x + (view.width - size.width) / 2),
+    y: snap(view.y + (view.height - size.height) / 2),
+  }
+  const siblings = nodes.flatMap((n) => {
+    const width = n.width ?? n.measured?.width ?? 0
+    const height = n.height ?? n.measured?.height ?? 0
+    return !n.parentId && !n.hidden && width > 0 && height > 0
+      ? [{ x: n.position.x, y: n.position.y, width, height }]
+      : []
+  })
+  const isFree = (x: number, y: number, rects: InsertRect[], spaceY = INSERT_STEP_PX) => {
+    const spot = {
+      x: x - INSERT_STEP_PX,
+      y: y - spaceY,
+      width: size.width + 2 * INSERT_STEP_PX,
+      height: size.height + 2 * spaceY,
+    }
+    return !rects.some((rect) => rectsOverlap(spot, rect))
+  }
+  const toolbar = INSERT_TOOLBAR_PX / zoom
+  const hasRoom = ({ x, y }: { x: number; y: number }) =>
+    y - toolbar >= view.y &&
+    y + size.height + toolbar <= view.y + view.height &&
+    isFree(x, y, siblings, toolbar)
+  const placeAmong = (rects: InsertRect[], within = view) =>
+    findFreePlace(within, size, start, (x, y) => isFree(x, y, rects))
+
+  const next = placeAmong(siblings)
+  const taken = [...siblings]
+  for (let place = next, i = 0; place && i < INSERT_LOOKAHEAD; i++) {
+    if (hasRoom(place)) return place
+    taken.push({ ...place, ...size })
+    place = placeAmong(taken)
+  }
+  if (next) return next
+
+  const isInsideOne = siblings.some(
+    (r) =>
+      r.x <= view.x &&
+      r.y <= view.y &&
+      r.x + r.width >= view.x + view.width &&
+      r.y + r.height >= view.y + view.height
+  )
+  const [moreX, moreY] = [size.width + INSERT_STEP_PX, size.height + INSERT_STEP_PX]
+  const beside =
+    !isInsideOne &&
+    placeAmong(siblings, {
+      x: view.x - moreX,
+      y: view.y - moreY,
+      width: view.width + 2 * moreX,
+      height: view.height + 2 * moreY,
+    })
+  return beside && (beside.x !== start.x || beside.y !== start.y) ? { ...beside, isOutsideView: true } : start
+}
+
+/**
+ * Viewport shift (screen px) that brings a new element and its toolbar into the
+ * part of a `width` x `height` canvas that nothing floats over. Exported for tests.
+ */
+export const insertShift = (rect: InsertRect, width: number, height: number) => {
+  const clear = clearOfOverlays({ x: 0, y: 0, width, height }, 1)
+  return revealShift(
+    { ...rect, y: rect.y - INSERT_TOOLBAR_PX, height: rect.height + INSERT_TOOLBAR_PX },
+    clear.width,
+    clear.height,
+    INSERT_GRID_PX
+  )
 }
 
 /**
@@ -268,7 +338,7 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
   const disabled = useDiagramStore((state) => state.diagramLocked)
   const { locale } = useTranslation()
   // Hooks from react-flow and zustand store for node management
-  const { screenToFlowPosition, getIntersectingNodes } = useReactFlow()
+  const { screenToFlowPosition, getIntersectingNodes, getViewport, setViewport } = useReactFlow()
   const flowStoreApi = useStoreApi()
   // Live nodes are read on drop: subscribing to them would re-render every
   // palette item on every drag step.
@@ -423,8 +493,9 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
 
   /* ----------------------------------------------------------------------
      insertOnCanvas: palette click / Enter / Space. Creates the element on
-     the visible canvas (cascaded, see `getClickInsertPosition`) at the
-     canvas root and makes it the only selection (develop parity).
+     the visible canvas, or right beside a full one (see
+     `getClickInsertPosition`), at the canvas root and makes it the only
+     selection (develop parity).
      ---------------------------------------------------------------------- */
   const insertOnCanvas = useCallback(() => {
     // Lanes only exist inside a pool; a bare-canvas insert is a no-op, as a drop.
@@ -443,7 +514,8 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
     const width = dropElementConfig.dropWidth ?? dropElementConfig.width
     const height = dropElementConfig.dropHeight ?? dropElementConfig.height
     const state = diagramStoreApi.getState()
-    const position = getClickInsertPosition(
+    const { x, y, zoom } = getViewport()
+    const { isOutsideView, ...position } = getClickInsertPosition(
       {
         x: topLeft.x,
         y: topLeft.y,
@@ -451,7 +523,8 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
         height: bottomRight.y - topLeft.y,
       },
       { width, height },
-      state.nodes
+      state.nodes,
+      zoom
     )
 
     const newNode: Node = finalizeNewNode(
@@ -470,12 +543,28 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
     )
 
     selectOnly(state, [...state.nodes, newNode], newNode.id)
+
+    if (isOutsideView) {
+      const { dx, dy } = insertShift(
+        {
+          x: position.x * zoom + x,
+          y: position.y * zoom + y,
+          width: width * zoom,
+          height: height * zoom,
+        },
+        right - rect.left,
+        bottom - rect.top
+      )
+      void setViewport({ x: x + dx, y: y + dy, zoom }, { duration: 200 })
+    }
   }, [
     diagramId,
     diagramStoreApi,
     dropElementConfig,
+    getViewport,
     locale,
     screenToFlowPosition,
+    setViewport,
   ])
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {

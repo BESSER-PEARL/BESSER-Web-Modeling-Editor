@@ -1172,10 +1172,14 @@
   },
   "sidebar": {
     "resize": "Palette anpassen",
-    "palette": "Elementpalette"
+    "palette": "Elementpalette",
+    "start": "Wählen Sie links eine Form, um zu beginnen"
   },
   "connection": {
     "add": "Klicken, um eine verbundene Klasse hinzuzufügen, oder ziehen, um zu verbinden",
+    "link": "Verbinden",
+    "linkTarget": "Tippen Sie auf die Klasse, die Sie mit {{name}} verbinden möchten",
+    "cancel": "Abbrechen",
     "refused": {
       "enumeration": "Enumerationen können nicht verbunden werden; verwenden Sie sie stattdessen als Attributtypen.",
       "objectNoAssociation": "Die Klassen dieser Objekte haben im Klassendiagramm keine Assoziation.",
@@ -1190,6 +1194,21 @@
       "generic": "Diese Elemente können nicht verbunden werden.",
       "edgeTypeMismatch": "Diese Verbindung kann diese Elemente nicht verbinden. Zeichnen Sie stattdessen eine neue zwischen ihnen."
     }
+  },
+  "relation": {
+    "any": "Pro {{from}}: beliebig viele {{to}}",
+    "exactly": "Pro {{from}}: genau {{min}} {{to}}",
+    "optional": "Pro {{from}}: 0 oder 1 {{to}}",
+    "atLeast": "Pro {{from}}: {{min}} oder mehr {{to}}",
+    "between": "Pro {{from}}: {{min}} bis {{max}} {{to}}",
+    "belongsTo": {
+      "any": "{{from}} gehört jeweils zu beliebig vielen {{to}}",
+      "exactly": "{{from}} gehört jeweils zu genau {{min}} {{to}}",
+      "optional": "{{from}} gehört jeweils zu 0 oder 1 {{to}}",
+      "atLeast": "{{from}} gehört jeweils zu {{min}} oder mehr {{to}}",
+      "between": "{{from}} gehört jeweils zu {{min}} bis {{max}} {{to}}"
+    },
+    "turnRound": "Andersherum"
   },
   "personalizationEditor": {
     "defaultLabel": "Personalisierung",

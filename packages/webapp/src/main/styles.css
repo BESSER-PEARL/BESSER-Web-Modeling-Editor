@@ -396,8 +396,13 @@ select {
 
 /* Toastify pins phone toasts to the left edge; centre them in the container's 90vw. */
 @media only screen and (max-width: 480px) {
-  .Toastify .Toastify__toast-container--top-right {
+  .Toastify .Toastify__toast-container--top-right,
+  .Toastify .Toastify__toast-container--bottom-center {
     left: 5vw;
+  }
+
+  .Toastify .Toastify__toast-container--bottom-center {
+    bottom: calc(env(safe-area-inset-bottom) + 8px);
   }
 }
 

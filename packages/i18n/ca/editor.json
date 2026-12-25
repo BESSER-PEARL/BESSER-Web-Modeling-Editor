@@ -1172,10 +1172,14 @@
   },
   "sidebar": {
     "resize": "Canvia la mida de la paleta",
-    "palette": "Paleta d'elements"
+    "palette": "Paleta d'elements",
+    "start": "Trieu una forma a l'esquerra per començar"
   },
   "connection": {
     "add": "Feu clic per afegir una classe connectada o arrossegueu per connectar",
+    "link": "Connectar",
+    "linkTarget": "Toqueu la classe que voleu connectar amb {{name}}",
+    "cancel": "Cancel·lar",
     "refused": {
       "enumeration": "Les enumeracions no es poden connectar; feu-les servir com a tipus d'atribut.",
       "objectNoAssociation": "Les classes d'aquests objectes no tenen cap associació al diagrama de classes.",
@@ -1190,6 +1194,21 @@
       "generic": "Aquests elements no es poden connectar.",
       "edgeTypeMismatch": "Aquesta connexió no pot unir aquests elements. Dibuixeu-ne una de nova entre ells."
     }
+  },
+  "relation": {
+    "any": "Per cada {{from}}: 0 o més {{to}}",
+    "exactly": "Per cada {{from}}: exactament {{min}} {{to}}",
+    "optional": "Per cada {{from}}: 0 o 1 {{to}}",
+    "atLeast": "Per cada {{from}}: {{min}} o més {{to}}",
+    "between": "Per cada {{from}}: de {{min}} a {{max}} {{to}}",
+    "belongsTo": {
+      "any": "Cada {{from}} pertany a 0 o més {{to}}",
+      "exactly": "Cada {{from}} pertany a exactament {{min}} {{to}}",
+      "optional": "Cada {{from}} pertany a 0 o 1 {{to}}",
+      "atLeast": "Cada {{from}} pertany a {{min}} o més {{to}}",
+      "between": "Cada {{from}} pertany a entre {{min}} i {{max}} {{to}}"
+    },
+    "turnRound": "A l'inrevés"
   },
   "personalizationEditor": {
     "defaultLabel": "Personalització",

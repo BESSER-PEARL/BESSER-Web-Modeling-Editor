@@ -73,8 +73,8 @@ Generating a Web Application
 You can generate a full-stack web application from your GUI and Class diagrams:
 
 1.  Ensure your GUI elements are correctly bound to Class Diagram entities.
-2.  Click **Generate Code**.
-3.  Select **Web App**.
+2.  Open **Generate**.
+3.  Select **Web Application**.
 
 If the GUI diagram has no screens yet, the dialog offers **Create screens and generate**: the editor first creates an overview, and for each class a page with its records and a page for one record, and then generates the application from them. See *Default Screens* in :doc:`../../editor/gui_editor` for what these pages contain and how to extend them when the class diagram grows. Each page is headed with the name of your project, and on a phone its navigation moves above the content. Without classes and screens there is nothing to generate, and the dialog links to the class editor instead.
 

@@ -45,6 +45,8 @@ export const usePaneClicked = () => {
     useShallow((state) => state.setPopOverElementId)
   )
 
+  const setLinkFromId = usePopoverStore((state) => state.setLinkFromId)
+
   // Auto-enable assessment selection mode when in readonly assessment mode
   useEffect(() => {
     const shouldEnableAssessmentMode =
@@ -59,6 +61,7 @@ export const usePaneClicked = () => {
       clearSelection()
     }
     setPopOverElementId(null)
+    setLinkFromId(null)
     setSelectedElementsId([])
     const updatedExistingNodes = nodes.map((node) => ({
       ...node,
@@ -77,6 +80,7 @@ export const usePaneClicked = () => {
     isAssessmentSelectionMode,
     clearSelection,
     setPopOverElementId,
+    setLinkFromId,
     setSelectedElementsId,
     nodes,
     edges,

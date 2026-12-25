@@ -1006,7 +1006,16 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
       </Dialog>
 
       <Dialog open={configDialog === 'web_app_checklist'} onOpenChange={(open) => !open && closeDialog(setConfigDialog)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent
+          className="max-w-lg"
+          // Starts on the button that goes on. Its first control, which Radix takes, is Cancel.
+          onOpenAutoFocus={(event) => {
+            const goesOn = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-goes-on], [type="submit"]:enabled');
+            if (!goesOn) return;
+            event.preventDefault();
+            goesOn.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{t('generation.webApp.title')}</DialogTitle>
             <DialogDescription>{t('generation.webApp.description')}</DialogDescription>
@@ -1093,13 +1102,9 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                 </div>
               )}
 
-              {/* Hint */}
-              <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {t('generation.webApp.referencesHint')}
-                </span>
-              </div>
+              {webAppChecklist.hasOtherDiagrams && (
+                <p className="text-xs text-muted-foreground">{t('generation.webApp.referencesHint')}</p>
+              )}
             </div>
           ) : (
             <div className="p-3 text-sm text-destructive">
@@ -1108,18 +1113,19 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
           )}
           <DialogFooter>
             <CloseButton isBusy={isGenerating} onClick={() => closeDialog(setConfigDialog)} />
-            {webAppChecklist?.needsClasses && (
-              <Button type="button" variant="outline" onClick={onWebAppOpenClassEditor}>
+            {webAppChecklist?.needsClasses ? (
+              <Button type="button" data-goes-on onClick={onWebAppOpenClassEditor}>
                 {t('generation.webApp.openClassEditor', 'Open the class editor')}
               </Button>
+            ) : (
+              <GenerateButton
+                isGenerating={isGenerating}
+                disabled={!webAppChecklist?.canGenerate}
+                label={webAppChecklist?.createsScreens
+                  ? t('generation.webApp.createScreensAndGenerate', 'Create screens and generate')
+                  : undefined}
+              />
             )}
-            <GenerateButton
-              isGenerating={isGenerating}
-              disabled={!webAppChecklist?.canGenerate}
-              label={webAppChecklist?.createsScreens
-                ? t('generation.webApp.createScreensAndGenerate', 'Create screens and generate')
-                : undefined}
-            />
           </DialogFooter>
           </form>
         </DialogContent>
@@ -1136,7 +1142,7 @@ const shortList = (names: string[], shown = 4): string =>
 
 const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagram }) => {
   const { t } = useTranslation();
-  const { label, title, exists, hasContent, required, emptyHint, referencedFrom, problems = [] } = diagram;
+  const { label, title, exists, hasContent, required, emptyHint, isCreated, referencedFrom, problems = [] } = diagram;
 
   let Icon: typeof CheckCircle2;
   let iconClass: string;
@@ -1148,7 +1154,7 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
     iconClass = 'text-destructive';
     status = t('generation.webApp.status.missing');
     textClass = 'text-destructive';
-  } else if (exists && hasContent) {
+  } else if (exists && (hasContent || isCreated)) {
     Icon = CheckCircle2;
     iconClass = 'text-success';
     status = t('generation.webApp.status.ready');
@@ -1167,7 +1173,7 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
   }
 
   const displayTitle = title || (exists ? t('generation.webApp.untitled') : t('generation.webApp.missing'));
-  const emptyNote = exists && !hasContent ? ` ${t('generation.webApp.emptyNote', '(empty)')}` : '';
+  const emptyNote = exists && !hasContent && !isCreated ? ` ${t('generation.webApp.emptyNote', '(empty)')}` : '';
 
   return (
     <div className={`flex flex-col gap-0.5 rounded-md border border-border/60 px-3 py-2 text-sm ${textClass}`}>
@@ -1188,7 +1194,7 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
         </div>
       )}
       {exists && !hasContent && required && (
-        <div className="ml-6 text-xs text-warning">
+        <div className={`ml-6 text-xs ${isCreated ? 'text-muted-foreground' : 'text-warning'}`}>
           {emptyHint}
         </div>
       )}
