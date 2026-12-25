@@ -46,9 +46,9 @@ export const useImportTextToProject = () => {
         const arranged = await layoutModel(model);
 
         reason = 'exception';
-        // As it is stored now: the project can have changed while the file was read.
+        // As it is stored now: the project can have changed while the file was read. It opens on the new diagram.
         const project = ProjectStorageRepository.loadProject(opened.id) ?? opened;
-        await addImportedDiagram(dispatch, project, diagramType, {
+        await addImportedDiagram(dispatch, { ...project, currentDiagramType: diagramType }, diagramType, {
           title,
           model: arranged,
           description: t('import.descriptions.imported', { diagramType }),

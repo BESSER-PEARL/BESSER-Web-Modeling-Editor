@@ -884,8 +884,8 @@ export interface paths {
         /**
          * Text To Domain Model Endpoint
          * @description Reads a SQL script (``CREATE TABLE``), a PlantUML class diagram or a draw.io class diagram, and returns its B-UML
-         *     domain model as JSON, in the same shape as ``/csv-to-domain-model``. The extension of the file says the format; of a ``.txt`` file,
-         *     its content does. ``warnings`` names what the class diagram does not hold.
+         *     domain model as JSON, in the same shape as ``/csv-to-domain-model``. The extension of the file says the format; of
+         *     a ``.txt`` file, its content does. ``warnings`` names what the class diagram does not hold.
          */
         post: operations["text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"];
         delete?: never;

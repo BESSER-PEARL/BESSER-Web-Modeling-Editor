@@ -43,6 +43,7 @@ beforeEach(() => {
 describe('TextImportDialog', () => {
   it('adds a dropped file as a new, arranged class diagram and opens it', async () => {
     textToDomainModel.mockResolvedValue({ title: 'shop', model, warnings: null });
+    project.currentDiagramType = 'GUINoCodeDiagram';
     expect(button()).toBeDisabled();
     const file = new File(['CREATE TABLE a (n int);'], 'shop.sql');
     fireEvent.drop(screen.getByRole('dialog'), { dataTransfer: { files: [file] } });
@@ -55,7 +56,18 @@ describe('TextImportDialog', () => {
     expect(diagrams).toHaveLength(project.diagrams.ClassDiagram.length + 1);
     expect(diagrams.at(-1)).toMatchObject({ title: 'shop', model: { arranged: true, nodes: [{ id: 'a' }] } });
     expect(saved!.currentDiagramIndices.ClassDiagram).toBe(diagrams.length - 1);
+    expect(saved!.currentDiagramType).toBe('ClassDiagram');
     expect(success).toHaveBeenCalledWith('"shop" was imported.');
+  });
+
+  it('leaves the pages on the class diagram they used, also when they name none', async () => {
+    textToDomainModel.mockResolvedValue({ title: 'shop', model, warnings: null });
+    project.diagrams.GUINoCodeDiagram = [{ ...project.diagrams.GUINoCodeDiagram[0], references: undefined }];
+    paste('CREATE TABLE a (n int);');
+    fireEvent.click(button());
+
+    await waitFor(() => expect(saved).toBeDefined());
+    expect(saved!.diagrams.GUINoCodeDiagram[0].references?.ClassDiagram).toBe(project.diagrams.ClassDiagram[0].id);
   });
 
   it('sends a pasted text, and lists what the diagram does not hold until it is closed', async () => {

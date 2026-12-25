@@ -10,6 +10,7 @@ import {
   BesserProject,
   ProjectDiagram,
   SupportedDiagramType,
+  getReferencedDiagram,
   isUMLModel,
   toSupportedDiagramType,
   MAX_DIAGRAMS_PER_TYPE,
@@ -135,7 +136,25 @@ export const useImportDiagram = () => {
 export const hasRoomForDiagram = (project: BesserProject, diagramType: SupportedDiagramType): boolean =>
   (project.diagrams[diagramType] ?? []).length < MAX_DIAGRAMS_PER_TYPE;
 
-/** Add an imported diagram to the project as a new one, under a new id, and open it. */
+/** The diagrams that use one of another type: the current one, as long as they do not name theirs. */
+const USED_BY: Partial<Record<SupportedDiagramType, SupportedDiagramType[]>> = {
+  ClassDiagram: ['GUINoCodeDiagram', 'ObjectDiagram'],
+  AgentDiagram: ['GUINoCodeDiagram'],
+};
+
+/** The project's diagrams, where each names the diagram of this type it uses: another one can then become current. */
+const withNamedReferences = (project: BesserProject, diagramType: SupportedDiagramType): BesserProject['diagrams'] => {
+  const diagrams = { ...project.diagrams };
+  for (const user of USED_BY[diagramType] ?? []) {
+    diagrams[user] = (diagrams[user] ?? []).map((diagram) => {
+      const used = getReferencedDiagram(project, diagram, diagramType);
+      return used ? { ...diagram, references: { ...diagram.references, [diagramType]: used.id } } : diagram;
+    });
+  }
+  return diagrams;
+};
+
+/** Add an imported diagram to the project as a new one, under a new id, and make it the current one of its type. */
 export async function addImportedDiagram(
   dispatch: AppDispatch,
   project: BesserProject,
@@ -152,7 +171,7 @@ export async function addImportedDiagram(
   const updatedDiagrams = [...(project.diagrams[diagramType] ?? []), newDiagram];
   const updatedProject = {
     ...project,
-    diagrams: { ...project.diagrams, [diagramType]: updatedDiagrams },
+    diagrams: { ...withNamedReferences(project, diagramType), [diagramType]: updatedDiagrams },
     currentDiagramIndices: { ...project.currentDiagramIndices, [diagramType]: updatedDiagrams.length - 1 },
   };
 
