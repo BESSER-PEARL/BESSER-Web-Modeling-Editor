@@ -8,7 +8,7 @@ import { readableLabel } from '../../../../shared/utils/displayNames';
 import { resolveClassId } from './chartBinding';
 import { FORMULA_NAME } from './columnEdits';
 import { mapConditions } from './conditions';
-import { endNamed } from './recordRelations';
+import { endNamed, isRelation, relationsTo } from './recordRelations';
 import { readList } from './traitValues';
 
 /** Which setting of a component holds a reference: the entry of a list, and the key in that entry. */
@@ -173,20 +173,27 @@ function mapAll(attrs: Settings, { recordClass, formClass, runsMethod }: Context
     if (attrs.filter && !attrs['data-endpoint']) lists.filter = mapFilter(classId, attrs.filter, at('filter'), names);
   }
   // Stored as text, and read as text by the settings panel
-  const mapList = (setting: string, map: (entry: any, item: number, names: Names) => any) => {
+  const mapList = (setting: string, map: (entry: any, item: number, names: Names) => any): any[] => {
     const entries = readList(attrs[setting]);
     const mapped = entries.map((entry, item) => map(entry, item, names));
     if (!isSame(entries, mapped)) lists[setting] = JSON.stringify(mapped);
+    return mapped;
   };
-  mapList('series', mapSeries);
+  const series = mapList('series', mapSeries);
   mapList('map-layers', mapLayer);
+  // A chart has the classes of its records in its series
+  const shown = classId ? [classId] : series.flatMap((one) => resolveClassId(one['data-source'] ?? one.dataSource) ?? []);
   return {
     ...changed, ...(classId && mapFields(classId, attrs, FIELDS, at, names)), ...lists,
     ...mapSource(attrs, ['data-entity-class'], at, names).changed,
-    ...(attrs['context-end'] && recordClassId && classId
-      && { 'context-end': names.end(recordClassId, attrs['context-end'], at('context-end'), classId) }),
+    ...(attrs['context-end'] && recordClassId && shown.length > 0
+      && { 'context-end': names.end(recordClassId, attrs['context-end'], at('context-end'), relatedClass(recordClassId, attrs['context-end'], shown)) }),
   };
 }
+
+/** The class that the relation leads to, of those a component shows; the first one when it leads to none. */
+const relatedClass = (recordClassId: string, role: string, classIds: string[]): string =>
+  classIds.find((classId) => relationsTo(recordClassId, classId).some((end) => isRelation(role, end))) ?? classIds[0];
 
 /** The settings of a component whose references `names` changed, as they are stored. */
 export const mapReferences = (attributes: Settings, context: Context, names: Names): Settings =>

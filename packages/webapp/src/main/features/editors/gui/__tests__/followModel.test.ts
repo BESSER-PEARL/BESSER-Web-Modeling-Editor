@@ -91,6 +91,22 @@ describe('stored pages follow the class diagram', () => {
     expect(JSON.parse(after.pages[0][BASE_SNAPSHOT_FIELD]).components[0].attributes['sort-field']).toBe('amount');
   });
 
+  it('keeps "Which records" of a table, a key figure and a chart when the relation gets another name', () => {
+    shop();
+    const series = JSON.stringify([{ name: 'Series 1', 'data-source': 'Customer' }, { name: 'Series 2', 'data-source': 'Order' }]);
+    const page = gui(table({ 'context-end': 'paid' }), { type: 'metric-card', attributes: { 'data-source': 'Order', 'context-end': 'paid' } },
+      { type: 'pie-chart', attributes: { series, 'context-end': 'paid' } });
+    page.pages[0].record_class = 'Customer';
+    const before = followModelInData(page);
+    changeModel((find) => { find('edge-1').data.targetRole = 'settled'; });
+    const after = followModelInData(before);
+    expect([0, 1, 2].map((index) => attributesOf(after, index)['context-end'])).toEqual(['settled', 'settled', 'settled']);
+    expect(checkGuiModel(after)).toEqual([]);
+
+    changeModel((_find, model) => { model.edges = model.edges.filter(({ id }: any) => id !== 'edge-1'); });
+    expect(checkGuiModel(after).filter(({ setting }) => setting === 'context-end')).toHaveLength(3);
+  });
+
   it('finds a class that was deleted and drawn again by its name, with its fields', () => {
     shop();
     const before = followModelInData(gui(table({ 'sort-field': 'Order.total', columns: [{ field: 'total', fieldId: 'Order.total', label: 'Total', columnType: 'field' }] })));
