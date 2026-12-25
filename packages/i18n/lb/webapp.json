@@ -1869,7 +1869,9 @@
         "limit": "Dëse Projet huet schonn {{max}} Komponentendiagrammer. Läscht een, fir déi geplangt Architektur dobäizesetzen.",
         "expired": "De geplangten Diagramm ass net méi um Server.",
         "loadFailed": "De geplangten Diagramm konnt net geluede ginn."
-      }
+      },
+      "productBuilt": "Gebaut gouf: **{{product}}**.",
+      "productReadme": "`{{readme}}` am Download erkläert d’Installatioun an d’Benotzung."
     },
     "runFinished": {
       "titleMarker": {

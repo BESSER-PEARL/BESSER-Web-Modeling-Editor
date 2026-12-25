@@ -255,6 +255,13 @@ export interface SpecDrivenRunResult {
   };
 }
 
+/** What the run built, in the backend's words, when that is not a web app (a library, a bot, a command line tool). */
+const nonWebProduct = (recipe?: Record<string, unknown>): string | undefined => {
+  const target = recipe?.target as { kind?: unknown; description?: unknown } | null | undefined;
+  if (!target || target.kind === 'web_app' || typeof target.description !== 'string') return undefined;
+  return target.description.trim() || undefined;
+};
+
 /**
  * The backend's own sentence from a rejected run start (FastAPI `{"detail": "..."}`,
  * e.g. the 422 for an Idempotency-Key reused with a different request), or
@@ -711,6 +718,7 @@ export function useSpecDrivenTrigger(
               ? event.fileCount
               : undefined;
           const topLevel = Array.isArray(event.topLevel) ? event.topLevel : [];
+          const product = nonWebProduct(event.recipe);
           // Unresolved blocker-severity issues left by a run whose loop
           // COMPLETED. When > 0 the run did NOT "stop early" — it
           // finished, with issues — and the copy must say so.
@@ -793,20 +801,21 @@ export function useSpecDrivenTrigger(
             // compact run card — no big card, no "to your device" verbosity.
             const filesPhrase = fileCount
               ? `**${fileCount}** file${fileCount === 1 ? '' : 's'}`
-              : 'your application code';
+              : `your ${product ? 'code' : 'application code'}`;
             const withGen = generatorUsed
               ? ` with BESSER's \`${generatorUsed}\` generator`
               : '';
             // An edit of an existing app says what it changed, not what it generated.
             const edited = event.mode === 'modify';
+            const ownedNoun = product ? 'project' : 'application';
             const changed = event.changedFileCount;
             const whatPhrase = !edited
               ? `Generated ${filesPhrase}${withGen}`
               : typeof changed !== 'number'
-                ? 'Updated your application'
+                ? `Updated your ${ownedNoun}`
                 : changed === 0
-                  ? 'Changed no files of your application'
-                  : `Updated **${changed}** file${changed === 1 ? '' : 's'} of your application`;
+                  ? `Changed no files of your ${ownedNoun}`
+                  : `Updated **${changed}** file${changed === 1 ? '' : 's'} of your ${ownedNoun}`;
             // Only list top-level entries when they actually say something —
             // "Top level: .gitignore, web_app" is noise. Drop the phrase when it
             // would just echo a wrapper dir and dotfiles.
@@ -820,6 +829,12 @@ export function useSpecDrivenTrigger(
                     .map((e) => `\`${e}\``)
                     .join(', ')}${_informativeTop.length > 8 ? ', …' : ''}.`
                 : '';
+            const readme = topLevel.find((e) => typeof e === 'string' && /^readme(\.\w+)?$/i.test(e));
+            const productPhrase = product
+              ? ` ${i18n.t('assistant.runCard.productBuilt', { product })}${
+                  readme ? ` ${i18n.t('assistant.runCard.productReadme', { readme })}` : ''
+                }`
+              : '';
             // File provenance is separate from the validation verdict. A high
             // unchanged-scaffold share does not imply requirement coverage.
             const split = event.fileSplit;
@@ -831,6 +846,7 @@ export function useSpecDrivenTrigger(
               untouchedPct !== undefined && untouchedPct > 0
                 ? ` **${untouchedPct}%** of files were unchanged from the scaffold in this run. This measures file provenance, not correctness or requirements coverage.`
                 : '';
+            const appNoun = `${edited ? 'updated' : 'generated'} ${product ? 'code' : 'app'}`;
             // Three outcomes, three honest messages:
             //   - clean success;
             //   - the loop COMPLETED but left blocker-severity issues
@@ -840,8 +856,8 @@ export function useSpecDrivenTrigger(
             //     error, cancellation) — "stopped early" is accurate.
             const incompleteMessage =
               blockerCount > 0
-                ? `⚠️ ${whatPhrase}, but the run **finished with ${blockerCount} unresolved implementation or verification issue${blockerCount === 1 ? '' : 's'}**. The ${edited ? 'updated' : 'generated'} app is **not verified complete**.${topPhrase} Start a follow-up ${edited ? 'run' : 'generation'} to address ${blockerCount === 1 ? 'it' : 'them'}, or use the **Download** button on the run card to save the code as-is.`
-                : `⚠️ ${whatPhrase}, but the run **stopped early — the output may be incomplete**.${event.incompleteReason ? ` ${event.incompleteReason}` : ``}${topPhrase} Start another ${edited ? 'run' : 'generation'} to finish the remaining changes, or use the **Download** button on the run card to save it.`;
+                ? `⚠️ ${whatPhrase}, but the run **finished with ${blockerCount} unresolved implementation or verification issue${blockerCount === 1 ? '' : 's'}**. The ${appNoun} is **not verified complete**.${productPhrase}${topPhrase} Start a follow-up ${edited ? 'run' : 'generation'} to address ${blockerCount === 1 ? 'it' : 'them'}, or use the **Download** button on the run card to save the code as-is.`
+                : `⚠️ ${whatPhrase}, but the run **stopped early — the output may be incomplete**.${event.incompleteReason ? ` ${event.incompleteReason}` : ``}${productPhrase}${topPhrase} Start another ${edited ? 'run' : 'generation'} to finish the remaining changes, or use the **Download** button on the run card to save it.`;
             // Stated separately from the blocker count: the app was
             // delivered and these rules are NOT in it.
             const unenforcedPhrase =
@@ -862,18 +878,17 @@ export function useSpecDrivenTrigger(
                 ? ` ${notConfirmedCount} check${notConfirmedCount === 1 ? '' : 's'} could not be confirmed.`
                 : '';
             const checksPhrase = `${unresolved > 0 ? ` ${unresolvedPhrase}` : ''}${notConfirmedPhrase}${legacyPhrase}`;
-            const appNoun = `${edited ? 'updated' : 'generated'} app`;
             const reasonPhrase = unverifiedReason ? ` ${unverifiedReason}` : '';
             appendAssistantMessage(
               incomplete
                 ? `${incompleteMessage}${unenforcedPhrase ? ` ${unenforcedPhrase}` : ''}`
                 : unenforcedCount > 0
-                  ? `⚠️ ${whatPhrase}, but ${unenforcedPhrase}${checksPhrase}${unverified ? ` The ${appNoun} is also **not verified**.${reasonPhrase}` : ''}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
+                  ? `⚠️ ${whatPhrase}, but ${unenforcedPhrase}${checksPhrase}${unverified ? ` The ${appNoun} is also **not verified**.${reasonPhrase}` : ''}${productPhrase}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
                   : unverified
-                    ? `⚠️ ${whatPhrase}, but the ${appNoun} is **not verified**.${reasonPhrase}${unresolved > 0 ? ` ${unresolvedPhrase}` : ''}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
+                    ? `⚠️ ${whatPhrase}, but the ${appNoun} is **not verified**.${reasonPhrase}${unresolved > 0 ? ` ${unresolvedPhrase}` : ''}${productPhrase}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
                     : unresolved > 0
-                      ? `⚠️ ${whatPhrase}, but ${unresolvedPhrase}${notConfirmedPhrase}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
-                      : `✅ ${whatPhrase}.${checksPhrase}${splitPhrase}${topPhrase} Use the **Download** button on the run card to save it.`,
+                      ? `⚠️ ${whatPhrase}, but ${unresolvedPhrase}${notConfirmedPhrase}${productPhrase}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
+                      : `✅ ${whatPhrase}.${checksPhrase}${splitPhrase}${productPhrase}${topPhrase} Use the **Download** button on the run card to save it.`,
             );
             if (unenforcedCount > 0) {
               toast.warning(

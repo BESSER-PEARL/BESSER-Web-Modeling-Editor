@@ -1869,7 +1869,9 @@
         "limit": "Aquest projecte ja té {{max}} diagrames de components. Elimina'n un per afegir l'arquitectura planificada.",
         "expired": "El diagrama planificat ja no és al servidor.",
         "loadFailed": "No s'ha pogut carregar el diagrama planificat."
-      }
+      },
+      "productBuilt": "El que s’ha creat: **{{product}}**.",
+      "productReadme": "`{{readme}}`, dins la baixada, explica com instal·lar-ho i fer-ho servir."
     },
     "runFinished": {
       "titleMarker": {

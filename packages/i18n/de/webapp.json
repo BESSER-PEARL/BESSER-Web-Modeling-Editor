@@ -1869,7 +1869,9 @@
         "limit": "Dieses Projekt hat bereits {{max}} Komponentendiagramme. Löschen Sie eines, um die geplante Architektur hinzuzufügen.",
         "expired": "Das geplante Diagramm ist nicht mehr auf dem Server.",
         "loadFailed": "Das geplante Diagramm konnte nicht geladen werden."
-      }
+      },
+      "productBuilt": "Erstellt wurde: **{{product}}**.",
+      "productReadme": "`{{readme}}` im Download beschreibt Installation und Verwendung."
     },
     "runFinished": {
       "titleMarker": {

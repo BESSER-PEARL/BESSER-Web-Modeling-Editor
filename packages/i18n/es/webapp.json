@@ -1869,7 +1869,9 @@
         "limit": "Este proyecto ya tiene {{max}} diagramas de componentes. Elimina uno para añadir la arquitectura planificada.",
         "expired": "El diagrama planificado ya no está en el servidor.",
         "loadFailed": "No se pudo cargar el diagrama planificado."
-      }
+      },
+      "productBuilt": "Lo que se ha creado: **{{product}}**.",
+      "productReadme": "`{{readme}}`, en la descarga, explica cómo instalarlo y usarlo."
     },
     "runFinished": {
       "titleMarker": {

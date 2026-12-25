@@ -1869,7 +1869,9 @@
         "limit": "This project already has {{max}} component diagrams. Delete one to add the planned architecture.",
         "expired": "The planned diagram is no longer on the server.",
         "loadFailed": "Could not load the planned diagram."
-      }
+      },
+      "productBuilt": "What was built: **{{product}}**.",
+      "productReadme": "`{{readme}}` in the download says how to install and use it."
     },
     "runFinished": {
       "titleMarker": {
