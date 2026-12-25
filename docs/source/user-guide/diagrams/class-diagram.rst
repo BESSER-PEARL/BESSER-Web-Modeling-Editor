@@ -245,6 +245,14 @@ You can add Object Constraint Language (OCL) constraints to your model:
     Context "Person"
     inv: self.age >= 0 and self.age <= 120
 
+A constraint belongs to the class named in its text. When you rename that class,
+its name changes in the text of the constraints as well, in the first line and
+wherever the constraint names the class, as part of the same undo step. When
+you copy a class together with its constraint, the pasted constraint names the
+copy and its invariant gets a free name (``pagesPositive2``), because two
+constraints with the same name count as one when code is generated. Renaming an
+attribute does not change the constraints that use it.
+
 Association Classes
 ~~~~~~~~~~~~~~~~~~~
 
