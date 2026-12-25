@@ -3522,6 +3522,14 @@
         "comparison": "Comparació",
         "value": "Valor",
         "chooseValue": "Tria un valor",
+        "days": "Nombre de dies",
+        "comparedWith": "Comparat amb",
+        "day": {
+          "date": "una data",
+          "today": "avui",
+          "before": "dies abans d’avui",
+          "after": "dies després d’avui"
+        },
         "needsClass": "Tria primer una font de dades.",
         "textHint": "Aquest filtre es va escriure com a text i no es pot mostrar com a condicions. Esborra’l per tornar a començar.",
         "operators": {

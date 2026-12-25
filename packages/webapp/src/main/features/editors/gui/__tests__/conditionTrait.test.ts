@@ -96,9 +96,10 @@ describe('the rows', () => {
 
   it('ask for a date or a number with the matching input', () => {
     const { fields, options } = setUp("created >= '2026-01-02' and total < 5");
-    expect(fields()[2]).toMatchObject({ type: 'date', value: '2026-01-02' });
+    // A date has the choice of what it is compared with before it (relativeDay.test.ts)
+    expect(fields()[3]).toMatchObject({ type: 'date', value: '2026-01-02' });
     expect(options(1)).toContain('is on or after');
-    expect(fields()[5]).toMatchObject({ type: 'number', value: '5' });
+    expect(fields()[6]).toMatchObject({ type: 'number', value: '5' });
   });
 
   it('name the comparisons of a time by the clock, not by the day', () => {

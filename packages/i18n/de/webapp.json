@@ -3522,6 +3522,14 @@
         "comparison": "Vergleich",
         "value": "Wert",
         "chooseValue": "Wert wählen",
+        "days": "Anzahl Tage",
+        "comparedWith": "Verglichen mit",
+        "day": {
+          "date": "einem Datum",
+          "today": "heute",
+          "before": "Tagen vor heute",
+          "after": "Tagen nach heute"
+        },
         "needsClass": "Wählen Sie zuerst eine Datenquelle.",
         "textHint": "Dieser Filter wurde als Text geschrieben und kann nicht als Bedingungen angezeigt werden. Leeren Sie ihn, um neu zu beginnen.",
         "operators": {

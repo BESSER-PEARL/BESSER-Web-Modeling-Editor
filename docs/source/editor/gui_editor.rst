@@ -106,6 +106,8 @@ On a page that shows one record, **Which records** in the settings of a table, a
 
 **Search box** in the settings of a card list puts a search field above the cards, as a table has one. In the app it looks in the title, the text below it and the badge of each card. The canvas draws the field where the app has it.
 
+**Only show records where** takes conditions on the attributes of the class, joined with "and". A condition on a date is compared with a date of the calendar, with **today**, or with a number of **days before today** or **days after today**: "Due on is before today" lists what is overdue, "Starts on is on or after today" and "Starts on is on or before 7 days after today" the coming week, "Paid on is on or after 30 days before today" the last thirty days. The app takes the day from the device it is used on, each time it shows the records. A date with a time is compared with the whole day: it "is today" from midnight to midnight, and "is after today" from tomorrow on. The filter keeps the text ``due_on < 'today'``, ``'today-30'`` or ``'today+7'``.
+
 Every field of the settings panel carries the name of its label, so a screen reader says "Which records" and not only the value that is chosen.
 
 Navigation Map

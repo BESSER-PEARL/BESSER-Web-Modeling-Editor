@@ -3522,6 +3522,14 @@
         "comparison": "Verglach",
         "value": "Wäert",
         "chooseValue": "Wäert eraussichen",
+        "days": "Unzuel Deeg",
+        "comparedWith": "Verglach mat",
+        "day": {
+          "date": "engem Datum",
+          "today": "haut",
+          "before": "Deeg virun haut",
+          "after": "Deeg no haut"
+        },
         "needsClass": "Sicht als éischt eng Datequell eraus.",
         "textHint": "Dëse Filter gouf als Text geschriwwen a kann net als Bedéngunge gewise ginn. Maacht en eidel, fir nei unzefänken.",
         "operators": {
