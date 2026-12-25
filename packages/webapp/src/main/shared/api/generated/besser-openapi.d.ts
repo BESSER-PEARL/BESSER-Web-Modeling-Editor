@@ -539,8 +539,8 @@ export interface paths {
          *     The files are written for the repo's real layout (see
          *     ``render_blueprint.detect_layout``), so what goes live is exactly the code
          *     in the repo. Once the repo is connected to Render, every code save
-         *     redeploys; saves that only change the model do not. Answers 422 with the
-         *     reason when the repo holds no app BESSER can deploy.
+         *     redeploys; saves that only change the model do not. Answers 422 with a
+         *     ``code`` and a ``message`` when the repo holds no app BESSER can deploy.
          */
         post: operations["go_live_besser_api_github_app_go_live_post"];
         delete?: never;
@@ -1541,18 +1541,15 @@ export interface paths {
          * @description Return the plan spec-driven generate would run, without executing it.
          *
          *     The response lets the UI show a confirmation screen before the user
-         *     commits their API key and budget. Preview never calls an LLM — the
-         *     classifier is pure heuristics plus the project's model presence —
-         *     so no api_key is required and the response is instant.
+         *     commits their API key and budget. Preview never calls an LLM, so no
+         *     api_key is required and the response is instant.
          *
          *     Returns (simplified)::
          *
          *         {
          *           "primary_kind": "class",
          *           "auxiliary_kinds": ["gui", "agent"],
-         *           "target_generator": "generate_web_app",
-         *           "target_generator_confidence": 0.8,
-         *           "summary": "Generate full-stack web app from Class Diagram; "
+         *           "summary": "Generate code from Class Diagram; "
          *                      "also using GUI Model, Agent Model",
          *           "estimated_turns": 18,
          *           "estimated_cost_usd": 0.59,
@@ -4002,10 +3999,6 @@ export interface components {
             primary_kind: string;
             /** Auxiliary Kinds */
             auxiliary_kinds: string[];
-            /** Target Generator */
-            target_generator: string | null;
-            /** Target Generator Confidence */
-            target_generator_confidence: number;
             /** Summary */
             summary: string;
             /** Estimated Turns */
