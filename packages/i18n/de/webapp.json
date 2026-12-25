@@ -4991,7 +4991,7 @@
       "validateFailed": "Der Agent konnte nicht validiert werden.",
       "stopFailed": "Die Agentensimulation konnte nicht gestoppt werden.",
       "restartFailed": "Die Agentensimulation konnte nicht neu gestartet werden.",
-      "oldSessionNotStopped": "Die laufende Simulation konnte nicht gestoppt werden, deshalb wurde keine neue gestartet. Sie können sie weiter verwenden oder es mit „Neu starten“ noch einmal versuchen.",
+      "oldSessionNotStopped": "Die laufende Simulation konnte nicht gestoppt werden, deshalb wurde keine neue gestartet. Klicken Sie auf „Neu starten“, um es noch einmal zu versuchen.",
       "restartUnavailable": "Nichts neu zu starten: Starten Sie zuerst die Simulation.",
       "limitsFailed": "Die Simulationsgrenzen konnten nicht geladen werden.",
       "timeout": "Der Simulationsdienst hat nicht rechtzeitig geantwortet.",

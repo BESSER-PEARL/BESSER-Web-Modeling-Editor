@@ -9,6 +9,7 @@ import {
   agentSimulationReducer,
   appendStdoutLine,
   restartAgentSimulationThunk,
+  setError,
   startAgentSimulationThunk,
   stopAgentSimulationThunk,
 } from '@/main/features/agent-simulation/agentSimulationSlice';
@@ -28,7 +29,8 @@ const credentials = { openAiApiKey: 'sk-secret' };
 class OneSessionServer {
   sessions = new Set<string>();
   startedWith: unknown[] = [];
-  failStops = false;
+  /** Answer stops with this error instead. */
+  failStopsWith: number | null = null;
   private count = 0;
   private held: Partial<Record<'POST' | 'DELETE', Promise<void>>> = {};
 
@@ -60,7 +62,7 @@ class OneSessionServer {
     }
     await new Promise((resolve) => setTimeout(resolve, 5));
     await this.held.DELETE;
-    if (this.failStops) return answer(500, { detail: 'boom' });
+    if (this.failStopsWith) return answer(this.failStopsWith, { detail: 'boom' });
     return this.sessions.delete(url.split('/').pop()!)
       ? answer(200, { ok: true })
       : answer(404, { detail: 'Not found' });
@@ -124,22 +126,44 @@ describe('Restart on a server that allows one session per user', () => {
     expect(state(store)).toMatchObject({ status: 'running', sessionId: 'session-2' });
   });
 
-  it('says that the old session could not be stopped, keeps it usable, and works when pressed again', async () => {
+  it.each([
+    ['the server fails', 500, /could not be stopped, so no new one was started\. Press Restart to try again\.$/],
+    ['the sign-in is over', 401, /^GitHub authentication required.* sign in first\.$/],
+  ])('says what to do when %s, keeps the old session, and works when pressed again', async (_, status, message) => {
     const store = await runningStore();
     store.dispatch(appendStdoutLine('output of the old session'));
-    server.failStops = true;
+    server.failStopsWith = status;
     await store.dispatch(restartAgentSimulationThunk());
     expect(state(store)).toMatchObject({
       status: 'running',
-      error: expect.stringMatching(/could not be stopped.*keep using it.*Restart to try again/),
+      error: expect.stringMatching(message),
       sessionId: 'session-1',
       stdoutLines: ['output of the old session'],
     });
 
-    server.failStops = false;
+    server.failStopsWith = null;
     await store.dispatch(restartAgentSimulationThunk());
     expect(state(store)).toMatchObject({ status: 'running', error: null, sessionId: 'session-2' });
     expect([...server.sessions]).toEqual(['session-2']);
+  });
+
+  it('does not count a session as running again when its chat was refused and it cannot be stopped', async () => {
+    const store = await runningStore();
+    store.dispatch(setError('The chat connection was refused.'));
+    server.failStopsWith = 500;
+    await store.dispatch(restartAgentSimulationThunk());
+    expect(state(store)).toMatchObject({
+      status: 'error',
+      error: expect.stringMatching(/could not be stopped/),
+      sessionId: 'session-1',
+    });
+
+    // The next session has a chat of its own.
+    server.failStopsWith = null;
+    await store.dispatch(restartAgentSimulationThunk());
+    server.failStopsWith = 500;
+    await store.dispatch(restartAgentSimulationThunk());
+    expect(state(store)).toMatchObject({ status: 'running', sessionId: 'session-2' });
   });
 
   it('starts another agent while one is running', async () => {

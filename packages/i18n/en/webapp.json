@@ -4991,7 +4991,7 @@
       "validateFailed": "Failed to validate the agent.",
       "stopFailed": "Failed to stop the agent simulation.",
       "restartFailed": "Failed to restart the agent simulation.",
-      "oldSessionNotStopped": "The running simulation could not be stopped, so no new one was started. You can keep using it, or press Restart to try again.",
+      "oldSessionNotStopped": "The running simulation could not be stopped, so no new one was started. Press Restart to try again.",
       "restartUnavailable": "Nothing to restart: start the simulation first.",
       "limitsFailed": "Failed to load the simulation limits.",
       "timeout": "The simulation service did not respond in time.",

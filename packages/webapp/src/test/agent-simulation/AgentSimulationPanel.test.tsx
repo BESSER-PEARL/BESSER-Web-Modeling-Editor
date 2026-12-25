@@ -15,6 +15,12 @@ vi.mock('@/main/features/agent-simulation/TerminalPane', () => ({ TerminalPane: 
 vi.mock('@/main/features/agent-simulation/AgentFileExplorer', () => ({ AgentFileExplorer: () => null }));
 vi.mock('@/main/features/agent-simulation/AgentDiagramReadOnly', () => ({ AgentDiagramReadOnly: () => null }));
 
+const reportError = vi.hoisted(() => vi.fn());
+vi.mock('@/main/shared/services/errors/reportError', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/main/shared/services/errors/reportError')>()),
+  reportError,
+}));
+
 const fetchMock = vi.fn();
 
 async function openPanel() {
@@ -31,6 +37,7 @@ async function openPanel() {
 
 beforeEach(() => {
   fetchMock.mockReset();
+  reportError.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -64,5 +71,17 @@ describe('AgentSimulationPanel', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
     await vi.waitFor(() => expect(store.getState().agentSimulation).toMatchObject({ status: 'idle', sessionId: null }));
+  });
+
+  it('says so when Stop fails, and returns to the editor', async () => {
+    const store = await openPanel();
+    fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({ detail: 'boom' }) });
+    fireEvent.click(screen.getByRole('button', { name: 'Stop simulation' }));
+
+    await vi.waitFor(() => expect(store.getState().agentSimulation).toMatchObject({ status: 'idle', sessionId: null }));
+    expect(reportError).toHaveBeenCalledWith(
+      'Failed to stop the agent simulation.',
+      expect.objectContaining({ error: expect.objectContaining({ status: 500 }) }),
+    );
   });
 });

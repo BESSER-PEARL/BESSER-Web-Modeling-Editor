@@ -24,6 +24,7 @@ import {
 } from '@/main/shared/api/agentSimulation';
 import { agentSimulationCredentialStore } from './credentialStore';
 import { track, trackFailure } from '../../shared/services/analytics/events';
+import { reportError } from '../../shared/services/errors/reportError';
 
 export type { AgentSimulationLimits } from '@/main/shared/api/agentSimulation';
 
@@ -53,6 +54,8 @@ export interface AgentSimulationState {
   validationErrors: string[];
   /** requestId of the start/restart whose result is still wanted; Stop clears it. */
   pendingStartId: string | null;
+  /** The session has no chat (`setError`): even if the server still runs it, nobody can go on with it. */
+  sessionUnusable: boolean;
 }
 
 /**
@@ -86,6 +89,7 @@ export const initialAgentSimulationState: AgentSimulationState = {
   agentCode: null,
   validationErrors: [],
   pendingStartId: null,
+  sessionUnusable: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -172,9 +176,12 @@ async function replaceSession(
     try {
       await closeSession(oldSessionId);
     } catch (err) {
-      // It may still run, and may be the only one allowed, so leave it usable.
+      // It may still run, and may be the only one allowed, so leave it as it is.
       trackFailure('agent_simulation_start_failed', err, { reason: `${reason}_stop` });
-      return rejectWithValue(i18n.t('agentSimulation.errors.oldSessionNotStopped'));
+      const signInIsOver = err instanceof ApiError && err.status === 401;
+      return rejectWithValue(
+        i18n.t(signInIsOver ? 'agentSimulation.chat.authRequired' : 'agentSimulation.errors.oldSessionNotStopped'),
+      );
     }
   }
   while (openRequests.size > 0) await Promise.allSettled(openRequests);
@@ -227,7 +234,10 @@ export const stopAgentSimulationThunk = createAsyncThunk<void, AgentSimulationSt
     try {
       await closeSession(sessionId);
     } catch (err) {
-      return rejectWithValue(toErrorMessage(err, 'agentSimulation.errors.stopFailed'));
+      const message = i18n.t('agentSimulation.errors.stopFailed');
+      // A toast, because the simulator page closes either way. Only somebody who pressed the button waits for an answer.
+      if (source === 'stop_button') reportError(message, { error: err });
+      return rejectWithValue(message);
     }
   },
 );
@@ -273,9 +283,9 @@ function endSession(state: AgentSimulationState) {
   state.startPayload = null;
 }
 
-/** A session is left only when it could not be stopped: it goes on, and the error is just a message. */
+/** A session is left only when it could not be stopped: if it has a chat it goes on, and the error is just a message. */
 function statusAfterFailedStart(state: AgentSimulationState): AgentSimulationStatus {
-  return state.sessionId ? 'running' : 'error';
+  return state.sessionId && !state.sessionUnusable ? 'running' : 'error';
 }
 
 const agentSimulationSlice = createSlice({
@@ -287,6 +297,7 @@ const agentSimulationSlice = createSlice({
       state.error = action.payload;
       if (action.payload) {
         state.status = 'error';
+        state.sessionUnusable = true;
       }
     },
     /** Runtime error reported by the running agent — shown in the terminal, lifecycle untouched. */
@@ -308,6 +319,7 @@ const agentSimulationSlice = createSlice({
     /** No old session is left on the server, and the new one is not there yet. */
     oldSessionClosed(state) {
       state.sessionId = null;
+      state.sessionUnusable = false;
       state.stdoutLines = [];
       state.currentState = null;
       state.lastTransition = null;

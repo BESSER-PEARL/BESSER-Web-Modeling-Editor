@@ -105,7 +105,7 @@ Simulation Controls
 - **Stop simulation** (the close button at the right of the header): ends the session and
   returns to the editor. Leaving the simulator page or switching project also stops the session.
 - **Restart** (in the header, next to **Stop simulation**): stops the session and starts a new one with the
-  same agent and the same API keys. If the session cannot be stopped, a message says so and you can keep using it.
+  same agent and the same API keys. If the session cannot be stopped, no new one starts and a message says what to do.
 
 .. note::
 
@@ -119,8 +119,11 @@ Status and errors
   in the tab bar, and the banner **The agent is loading, please wait.** is shown above the
   terminal until the agent produces its first output.
 - If the session cannot be started or fails, a **Simulation error** banner shows the reason.
-  Click **Close** to end the session. Errors raised by the agent code itself are shown in
-  **Agent Output**.
+  Click **Close** to end the session and return to the editor.
+- If **Restart** cannot stop the running session, the same banner says whether to try again or to
+  sign in with GitHub first. **Close** then only removes the message, and the session goes on. If
+  the chat could not connect either, **Close** ends the session as above.
+- Errors raised by the agent code itself are shown in **Agent Output**.
 
 .. seealso::
 
