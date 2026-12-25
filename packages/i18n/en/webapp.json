@@ -1875,7 +1875,11 @@
       "productReadme": "`{{readme}}` in the download says how to install and use it.",
       "stoppedNoFilesTitle": "Stopped",
       "stoppedNoFiles": "You stopped this run before it handed over any files: there is nothing to download, and a follow-up edit does not build on it.",
-      "resultGone": "The server no longer keeps the result of this generation, so it cannot be shown."
+      "resultGone": "The server no longer keeps the result of this generation, so it cannot be shown.",
+      "failed": "The generation did not finish.",
+      "keyRefused": "The model provider refused your API key, so it was removed from this browser.",
+      "keyRefusedNextFree": "The next run uses the free model unless you enter another key.",
+      "keyRefusedNextAsk": "The next run asks for another key."
     },
     "runFinished": {
       "titleMarker": {

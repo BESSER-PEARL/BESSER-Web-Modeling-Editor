@@ -1875,7 +1875,11 @@
       "productReadme": "`{{readme}}` am Download erkläert d’Installatioun an d’Benotzung.",
       "stoppedNoFilesTitle": "Gestoppt",
       "stoppedNoFiles": "Dir hutt dëse Laf gestoppt, ier en Fichieren ofginn huet: et gëtt näischt erofzelueden, an eng nächst Ännerung baut net op him op.",
-      "resultGone": "De Server hält d'Resultat vun dëser Generatioun net méi, dofir kann et net gewise ginn."
+      "resultGone": "De Server hält d'Resultat vun dëser Generatioun net méi, dofir kann et net gewise ginn.",
+      "failed": "D'Generatioun ass net fäerdeg ginn.",
+      "keyRefused": "De Modell-Ubidder huet Ären API-Schlëssel refuséiert, dofir gouf en aus dësem Browser geläscht.",
+      "keyRefusedNextFree": "Deen nächste Laf benotzt de gratis Modell, ausser Dir gitt en anere Schlëssel an.",
+      "keyRefusedNextAsk": "Deen nächste Laf freet no engem anere Schlëssel."
     },
     "runFinished": {
       "titleMarker": {

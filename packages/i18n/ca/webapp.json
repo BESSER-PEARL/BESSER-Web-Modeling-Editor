@@ -1875,7 +1875,11 @@
       "productReadme": "`{{readme}}`, dins la baixada, explica com instal·lar-ho i fer-ho servir.",
       "stoppedNoFilesTitle": "Aturat",
       "stoppedNoFiles": "Has aturat aquesta execució abans que lliurés cap fitxer: no hi ha res per baixar i una edició posterior no parteix d'ella.",
-      "resultGone": "El servidor ja no conserva el resultat d'aquesta generació, per això no es pot mostrar."
+      "resultGone": "El servidor ja no conserva el resultat d'aquesta generació, per això no es pot mostrar.",
+      "failed": "La generació no ha acabat.",
+      "keyRefused": "El proveïdor del model ha rebutjat la teva clau d'API, per això s'ha eliminat d'aquest navegador.",
+      "keyRefusedNextFree": "La propera execució fa servir el model gratuït, tret que introdueixis una altra clau.",
+      "keyRefusedNextAsk": "La propera execució demana una altra clau."
     },
     "runFinished": {
       "titleMarker": {

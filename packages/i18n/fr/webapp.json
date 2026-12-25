@@ -1875,7 +1875,11 @@
       "productReadme": "`{{readme}}`, dans le téléchargement, explique comment l’installer et l’utiliser.",
       "stoppedNoFilesTitle": "Arrêté",
       "stoppedNoFiles": "Vous avez arrêté cette exécution avant qu'elle ne remette des fichiers : il n'y a rien à télécharger, et une modification suivante ne part pas d'elle.",
-      "resultGone": "Le serveur ne conserve plus le résultat de cette génération : il ne peut pas être affiché."
+      "resultGone": "Le serveur ne conserve plus le résultat de cette génération : il ne peut pas être affiché.",
+      "failed": "La génération ne s'est pas terminée.",
+      "keyRefused": "Le fournisseur du modèle a refusé votre clé API ; elle a été supprimée de ce navigateur.",
+      "keyRefusedNextFree": "La prochaine exécution utilise le modèle gratuit, sauf si vous saisissez une autre clé.",
+      "keyRefusedNextAsk": "La prochaine exécution demande une autre clé."
     },
     "runFinished": {
       "titleMarker": {

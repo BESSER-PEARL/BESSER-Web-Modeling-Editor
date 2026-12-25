@@ -1875,7 +1875,11 @@
       "productReadme": "`{{readme}}` im Download beschreibt Installation und Verwendung.",
       "stoppedNoFilesTitle": "Gestoppt",
       "stoppedNoFiles": "Sie haben diesen Lauf gestoppt, bevor er Dateien übergeben hat: Es gibt nichts herunterzuladen, und eine weitere Änderung baut nicht auf ihm auf.",
-      "resultGone": "Der Server hält das Ergebnis dieser Generierung nicht mehr vor, deshalb kann es nicht angezeigt werden."
+      "resultGone": "Der Server hält das Ergebnis dieser Generierung nicht mehr vor, deshalb kann es nicht angezeigt werden.",
+      "failed": "Die Generierung wurde nicht abgeschlossen.",
+      "keyRefused": "Der Modellanbieter hat Ihren API-Schlüssel abgelehnt, deshalb wurde er aus diesem Browser entfernt.",
+      "keyRefusedNextFree": "Der nächste Lauf nutzt das kostenlose Modell, wenn Sie keinen anderen Schlüssel eingeben.",
+      "keyRefusedNextAsk": "Der nächste Lauf fragt nach einem anderen Schlüssel."
     },
     "runFinished": {
       "titleMarker": {

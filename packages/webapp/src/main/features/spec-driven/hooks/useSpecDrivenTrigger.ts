@@ -123,6 +123,7 @@ import {
 import {
   archiveTtlSeconds,
   getSpecDrivenConfig,
+  peekServerSpecDrivenConfig,
   resolveFreeRunModel,
 } from '../../../shared/services/specDrivenConfig';
 import { resolveRunMode } from '../runModeDecision';
@@ -986,7 +987,11 @@ export function useSpecDrivenTrigger(
             }
             return;
           }
-          if (event.code === 'INVALID_KEY') {
+          // A key of the server (free tier, demo link) is not the user's to lose.
+          const usedProvider = dispatch(readLiveSpecDrivenRun(run.liveKey))?.provider;
+          const ownKeyRefused =
+            event.code === 'INVALID_KEY' && usedProvider !== 'free' && usedProvider !== 'sponsored';
+          if (ownKeyRefused) {
             clearLlmKey();
             dispatch(setApiKeyPresent(false));
           }
@@ -1001,10 +1006,15 @@ export function useSpecDrivenTrigger(
             appendAssistantMessage(`⏹ ${what} stopped after disconnect. ${event.message}`);
             toast.warning(`${what} stopped after the disconnect grace period`);
           } else {
+            const nextRun = peekServerSpecDrivenConfig()?.free_tier.available ? 'keyRefusedNextFree' : 'keyRefusedNextAsk';
             appendErrorToChat(
-              `❌ Spec-Driven Agent error (${event.code}): ${event.message}`,
+              `❌ ${i18n.t('assistant.runCard.failed')} ${
+                ownKeyRefused
+                  ? `${i18n.t('assistant.runCard.keyRefused')} ${i18n.t(`assistant.runCard.${nextRun}`)}`
+                  : event.message
+              }`,
             );
-            reportError(`Spec-Driven Agent: ${event.code}`);
+            reportError(i18n.t('assistant.runCard.failed'));
           }
           reportRunFinished({
             ok: false,
