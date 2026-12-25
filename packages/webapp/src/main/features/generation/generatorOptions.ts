@@ -116,6 +116,15 @@ export function chosenValues(
   return chosen;
 }
 
+/** The options the project keeps a value for that the dialog opened with: not one whose class is gone from the model. */
+export function keptNames(
+  options: GeneratorOption[], defaults: OptionValues, kept: Record<string, unknown> = {}, classNames: string[] = [],
+): string[] {
+  const opened = initialValues(options, defaults, kept, classNames);
+  return options.map((option) => option.name)
+    .filter((name) => name in kept && same(opened[name], kept[name] as OptionValue));
+}
+
 /** The `config` of a request: the project's own defaults and what the user chose, or undefined for neither. */
 export function requestConfig(defaults: OptionValues, chosen: Record<string, unknown> = {}): Record<string, unknown> | undefined {
   const config = { ...defaults, ...chosen };
