@@ -686,6 +686,10 @@
           "label": "Tests de l'API",
           "description": "Écrit aussi des tests qui créent, lisent, modifient et suppriment un enregistrement de chaque classe (pytest, dans tests/)"
         },
+        "accounts": {
+          "label": "Avec connexion",
+          "description": "Chaque route demande un compte connecté (le premier compte créé est celui de l'administrateur, qui ajoute les autres) ; une application web affiche la connexion, le menu du compte et les comptes"
+        },
         "dbms": {
           "label": "Base de données",
           "description": "Base de données pour laquelle les tables sont écrites et à laquelle le fichier se connecte"

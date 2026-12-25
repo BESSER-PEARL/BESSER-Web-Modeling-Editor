@@ -686,6 +686,10 @@
           "label": "API-Tester",
           "description": "Schreift och Tester, déi en Datesaz vun all Klass uleeën, liesen, änneren a läschen (pytest, an tests/)"
         },
+        "accounts": {
+          "label": "Mat Umeldung",
+          "description": "All Route verlaangt en ugemellte Kont (deen éischte Kont, deen ugeluecht gëtt, ass dee vum Administrateur, deen déi aner derbäisetzt); eng Web-App weist d'Umeldung, de Kontmenü an d'Konten"
+        },
         "dbms": {
           "label": "Datebank",
           "description": "Datebank, fir déi d'Tabelle geschriwwe sinn a mat där de Fichier sech verbënnt"

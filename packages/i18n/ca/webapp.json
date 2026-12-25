@@ -686,6 +686,10 @@
           "label": "Proves de l'API",
           "description": "Escriu també proves que creen, llegeixen, modifiquen i eliminen un registre de cada classe (pytest, a tests/)"
         },
+        "accounts": {
+          "label": "Amb inici de sessió",
+          "description": "Cada ruta exigeix un compte amb la sessió iniciada (el primer que es crea és el de l'administrador, que afegeix els altres); una aplicació web mostra l'inici de sessió, el menú del compte i els comptes"
+        },
         "dbms": {
           "label": "Base de dades",
           "description": "Base de dades per a la qual s'escriuen les taules i a la qual es connecta el fitxer"

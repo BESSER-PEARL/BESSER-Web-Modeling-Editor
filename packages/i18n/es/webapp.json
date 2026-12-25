@@ -686,6 +686,10 @@
           "label": "Pruebas de la API",
           "description": "Escribe también pruebas que crean, leen, modifican y eliminan un registro de cada clase (pytest, en tests/)"
         },
+        "accounts": {
+          "label": "Con inicio de sesión",
+          "description": "Cada ruta exige una cuenta con sesión iniciada (la primera que se crea es la del administrador, que añade las demás); una aplicación web muestra el inicio de sesión, el menú de la cuenta y las cuentas"
+        },
         "dbms": {
           "label": "Base de datos",
           "description": "Base de datos para la que se escriben las tablas y a la que se conecta el archivo"

@@ -686,6 +686,10 @@
           "label": "API-Tests",
           "description": "Schreibt auch Tests, die einen Datensatz jeder Klasse anlegen, lesen, ändern und löschen (pytest, in tests/)"
         },
+        "accounts": {
+          "label": "Mit Anmeldung",
+          "description": "Jede Route verlangt ein angemeldetes Konto (das erste angelegte Konto ist das Administratorkonto und legt die anderen an); eine Web-App zeigt die Anmeldung, das Kontomenü und die Konten"
+        },
         "dbms": {
           "label": "Datenbank",
           "description": "Datenbank, für die die Tabellen geschrieben sind und mit der sich die Datei verbindet"
