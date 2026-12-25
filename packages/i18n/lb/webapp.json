@@ -1994,7 +1994,7 @@
       },
       "origin": {
         "badgeHint": "Hierkonft vun de Fichiere vun dësem Laf, net Ofdeckung vun den Ufuerderungen oder Richtegkeet. Klickt fir Detailer.",
-        "badge": "{{percent}} % Fichieren onverännert vum Grondgerüst",
+        "badge": "{{percent}} % vun de Fichieren onverännert",
         "badgeNoShare": "Opschlësselung vu Fichieren an Tokens",
         "title": "Wéi dëst entstanen ass",
         "untouched": "Fichiere vum Grondgerüst, déi an dësem Laf net beaarbecht goufen.",

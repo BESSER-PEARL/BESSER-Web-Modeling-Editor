@@ -1994,7 +1994,7 @@
       },
       "origin": {
         "badgeHint": "Herkunft der Dateien dieses Laufs, nicht Abdeckung der Anforderungen oder Korrektheit. Klicken Sie für Details.",
-        "badge": "{{percent}} % Dateien unverändert vom Gerüst",
+        "badge": "{{percent}} % der Dateien unverändert",
         "badgeNoShare": "Aufschlüsselung von Dateien und Tokens",
         "title": "Wie dies entstanden ist",
         "untouched": "Gerüstdateien, die in diesem Lauf nicht bearbeitet wurden.",
