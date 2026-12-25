@@ -54,6 +54,14 @@ describe('the check for lost classes and fields', () => {
     )).toEqual([['All', 'field', 'Age'], ['All', 'field', 'Spouse'], ['All', 'field', 'a'], ['Ages', 'field', ''], ['Age', 'field', 'Age'], ['Ship', 'method', '']]);
   });
 
+  it('finds a button whose class was deleted before a method of it was chosen', () => {
+    setShop();
+    expect(check(
+      { type: 'action-button', attributes: { 'data-button-label': 'Refund', 'data-action-type': 'run-method', 'data-method-class': 'Refund' } },
+      { type: 'action-button', attributes: { 'data-button-label': 'Later', 'data-action-type': 'run-method', 'data-method-class': 'PurchaseOrder' } },
+    )).toEqual([['Refund', 'method', '']]);
+  });
+
   it('finds a lost attribute in the conditions of tables, cards and series, and in a formula', () => {
     setShop();
     const filter = 'price > 10 and status = OPEN';
