@@ -148,7 +148,9 @@ Errors are reported on the card with a code:
    usually have partial output and can ask the agent to continue.
 
 ``INVALID_KEY``
-   The stored key was rejected. It is cleared so the next run asks again.
+   The model provider refused the key. Your own key is removed, and the next
+   run uses the free model, or asks for a key when the server offers none. A
+   refused key of the server never removes yours.
 
 ``UPSTREAM_LLM`` / ``INTERNAL`` / ``BAD_REQUEST``
    The model provider or the backend failed. Retry.
