@@ -833,6 +833,8 @@ export function useModelInjection({
         }
 
         if (newModel && !applied) {
+          // Here, so that what is written, remembered for an undo and checked afterwards is the same model.
+          newModel = withCanvasMultiplicities(newModel);
           // Prefer the modeling service so the live editor stays in sync without
           // being destroyed and re-created. The editor-reinit path
           // (bumpEditorRevision) is only used as a fallback when the service
@@ -847,7 +849,7 @@ export function useModelInjection({
             await service.injectToEditor(
               snapshotUpdate ?? {
                 type: 'modification',
-                data: withCanvasMultiplicities(newModel),
+                data: newModel,
                 message:
                   typeof command.message === 'string' && command.message.trim()
                     ? command.message
@@ -864,16 +866,14 @@ export function useModelInjection({
               // The target is on the canvas: one undoable step (Ctrl+Z reverts it).
               await modelingServiceRef.current.injectToEditor({
                 type: 'modification',
-                data: withCanvasMultiplicities(newModel),
+                data: newModel,
                 message: typeof command.message === 'string' ? command.message : '',
               });
             } else {
               // Another diagram (the tab was just switched): the editor is
               // re-created from storage, which starts a fresh undo history.
               staleEditor = editorRef.current;
-              await dispatch(
-                updateDiagramModelThunk({ model: withCanvasMultiplicities(newModel), traceSource: 'assistant' }),
-              );
+              await dispatch(updateDiagramModelThunk({ model: newModel, traceSource: 'assistant' }));
               dispatch(bumpEditorRevision());
             }
           }

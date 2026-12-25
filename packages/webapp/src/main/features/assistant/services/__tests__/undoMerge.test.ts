@@ -101,6 +101,57 @@ describe('undoMerge', () => {
     }
   });
 
+  // The canvas sets them again after every change of the relations, by the type and the generalizations around it.
+  describe('the multiplicities of a relation nobody edited', () => {
+    const relation = (type: string, multiplicities = '', mark?: string, extra: object = {}) => {
+      const [sourceMultiplicity, targetMultiplicity] = multiplicities.split(' ');
+      return {
+        ...edge('e', 'l', 'b'), type: `Class${type}`,
+        data: { name: '', ...(targetMultiplicity && { sourceMultiplicity, targetMultiplicity }), ...(mark && { multiplicitiesAsDrawn: mark }), ...extra },
+      };
+    };
+    const association = (multiplicities: string, mark?: string, extra?: object) => relation('Bidirectional', multiplicities, mark, extra);
+    const [none, one, optional] = [relation('Inheritance'), association('1 0..*', 'source'), association('0..1 0..*', 'source')];
+    const undo = (before: unknown[], after: unknown, live: unknown, keep = false) => {
+      const undone = undoMerge(...([before, [after], [live]].map((edges) => model([book, loan], edges)) as [unknown, unknown, unknown]), { keep });
+      return { edges: (undone.model as { edges: unknown[] }).edges, clashes: undone.clashes };
+    };
+
+    it.each([
+      ['a generalization the assistant turned into an association', [none], one, optional, [none]],
+      ['the same, when the first one was remembered as optional', [none], optional, one, [none]],
+      ['a relation the assistant added', [], one, optional, []],
+      ['an association the assistant turned into a composition', [one], relation('Composition', '0..* 1', 'source'),
+        relation('Composition', '0..* 0..1', 'source'), [one]],
+      ['an association the assistant turned into a generalization, and the user back', [one], none, optional, [optional]],
+      ['a relation the assistant did not touch', [one], one, optional, [optional]],
+    ])('are no change by the user: %s', (_, before, after, live, expected) => {
+      expect(undo(before, after, live)).toEqual({ edges: expected, clashes: [] });
+    });
+
+    it.each([
+      ['typed a multiplicity', association('2..5 0..*')],
+      ['made it a composition', relation('Composition', '0..* 0..1', 'source')],
+      ['turned it around', { ...association('0..* 0..1', 'target'), source: 'b', target: 'l' }],
+    ])('are no change by the assistant, whose generalization made it optional: the user %s', (_, live) => {
+      expect(undo([one], optional, live)).toEqual({ edges: [live], clashes: [] });
+    });
+
+    it('do not replace one the user typed after the assistant gave another', () => {
+      const given = association('1 3');
+      expect(undo([one], given, given)).toEqual({ edges: [one], clashes: [] });
+      expect(undo([one], given, association('4 3'))).toEqual({ edges: [association('4 0..*')], clashes: [] });
+      expect(undo([one], given, association('1 5'))).toEqual({ edges: [one], clashes: ['Loan - Book'] });
+      expect(undo([one], given, association('1 5'), true)).toEqual({ edges: [association('1 5')], clashes: ['Loan - Book'] });
+    });
+
+    it('leave the name both changed to the user', () => {
+      const [named, renamed] = ['takes', 'borrows'].map((name) => association('1 0..*', 'source', { name }));
+      expect(undo([one], named, renamed)).toEqual({ edges: [one], clashes: ['borrows'] });
+      expect(undo([one], named, renamed, true)).toEqual({ edges: [renamed], clashes: ['borrows'] });
+    });
+  });
+
   it('changes neither of the models it was given', () => {
     const live = Object.freeze(model([book, loan], [edge('mine', 'b', 'l')]));
     undoMerge(Object.freeze(model([book])), model([book, loan]), live);

@@ -176,6 +176,7 @@ vi.mock('../../../../shared/services/analytics/events', () => ({
 }));
 
 import { useAssistantLogic } from '../useAssistantLogic';
+import { validateDiagram } from '../../../../shared/services/validation/validateDiagram';
 
 /* ---- the workspace: editor area + assistant ---- */
 
@@ -708,6 +709,73 @@ describe('"undo that" in the chat', () => {
     },
     10000,
   );
+
+  describe('after one request about generalizations', () => {
+    const optional = { sourceMultiplicity: '0..1', targetMultiplicity: '0..*' };
+    /** Managers and directors are employees, and an employee has any number of loans; then the assistant changes that. */
+    async function change(modifications: object[]) {
+      const project = libraryProject();
+      const model = project.diagrams.ClassDiagram[0].model as any;
+      const [{ ...book }] = model.nodes;
+      const names = ['Manager', 'Director', 'Employee', 'Loan'];
+      model.nodes = names.map((name, index) => ({ ...book, id: name, position: { x: index * 300, y: 0 }, data: { ...book.data, name } }));
+      const edge = (source: string, target: string, type: string, data: object = {}) =>
+        ({ id: `${source}-${target}`, source, target, type, sourceHandle: 'right', targetHandle: 'left', data: { points: [], ...data } });
+      model.edges = [
+        edge('Manager', 'Employee', 'ClassInheritance'),
+        edge('Director', 'Employee', 'ClassInheritance'),
+        edge('Employee', 'Loan', 'ClassBidirectional', { ...optional, multiplicitiesAsDrawn: 'source' }),
+      ];
+      const workspace = await open(project);
+      vi.mocked(validateDiagram).mockClear();
+      await act(async () => {
+        client.onInjection!({ action: 'modify_model', diagramType: 'ClassDiagram', message: 'Changed.', modifications });
+      });
+      await waitFor(() => expect(replies()).toContain('Changed.'), { timeout: 4000 });
+      const stored = () => Object.fromEntries((workspace.storedClassModel() as any).edges.map((e: any) =>
+        [e.id, [e.type.replace('Class', ''), e.data.sourceMultiplicity, e.data.targetMultiplicity].filter(Boolean).join(' ')]));
+      return { workspace, stored };
+    }
+    const link = (sourceClass: string, relationshipType = 'Association') => ({
+      action: 'modify_relationship', target: { sourceClass, targetClass: 'Employee' },
+      changes: { relationshipType, sourceMultiplicity: null, targetMultiplicity: null },
+    });
+    const asBefore = { 'Manager-Employee': 'Inheritance', 'Director-Employee': 'Inheritance', 'Employee-Loan': 'Bidirectional 0..1 0..*' };
+    const linked = 'Bidirectional 1 0..*';
+
+    it('undoes it without a question when the user changed nothing, and has checked what was stored', async () => {
+      const { workspace, stored } = await change([link('Manager'), link('Director')]);
+      expect(stored()).toEqual({ 'Manager-Employee': linked, 'Director-Employee': linked, 'Employee-Loan': linked });
+      await waitFor(() => expect(validateDiagram).toHaveBeenCalledTimes(1));
+      expect((vi.mocked(validateDiagram).mock.calls[0][2] as any).edges).toEqual((workspace.storedClassModel() as any).edges);
+
+      expect(await undo()).toMatch(/^Undone in/);
+      expect(question).not.toHaveBeenCalled();
+      expect(stored()).toEqual(asBefore);
+    });
+
+    it('undoes it without a question when a generalization the user drew since made it optional', async () => {
+      const { workspace, stored } = await change([link('Manager'), link('Director')]);
+      // What the canvas makes of the relations then.
+      await byHand(workspace, (model) => {
+        model.edges.forEach((edge: any) => Object.assign(edge.data, optional));
+        model.edges.push({ ...model.edges[0], id: 'mine', source: 'Loan', type: 'ClassInheritance', data: { points: [] } });
+      });
+      expect(await undo()).toMatch(/^Undone in/);
+      expect(question).not.toHaveBeenCalled();
+      expect(stored()).toEqual({ ...asBefore, mine: 'Inheritance' });
+    });
+
+    it('keeps a multiplicity the user typed at a relation the request did not name', async () => {
+      const { workspace, stored } = await change([link('Manager'), link('Director')]);
+      await byHand(workspace, (model) => {
+        Object.assign(model.edges.find((edge: any) => edge.id === 'Employee-Loan').data, { sourceMultiplicity: '2..5', multiplicitiesAsDrawn: undefined });
+      });
+      expect(await undo()).toMatch(/^Undone in/);
+      expect(question).not.toHaveBeenCalled();
+      expect(stored()).toEqual({ ...asBefore, 'Employee-Loan': 'Bidirectional 2..5 0..*' });
+    });
+  });
 
   it.each([false, true])('removes the tab a change made, unless the user added to it (%s)', async (isAddedTo) => {
     const project = libraryProject();
