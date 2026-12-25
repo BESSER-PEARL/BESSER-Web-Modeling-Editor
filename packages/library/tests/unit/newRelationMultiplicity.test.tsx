@@ -101,7 +101,8 @@ const inPanel = (id: string, action: () => void) => {
 }
 const retype = (id: string, type: "Association" | "Composition" | "Generalization") =>
   inPanel(id, () => {
-    fireEvent.mouseDown(screen.getByRole("combobox"))
+    // The menu of the kind of relation; the multiplicity fields are comboboxes too.
+    fireEvent.mouseDown(screen.getByText(/^(Association|Composition|Generalization)$/, { selector: "div[role=combobox]" }))
     fireEvent.click(screen.getByRole("option", { name: type }))
   })
 const flip = (id: string) =>
