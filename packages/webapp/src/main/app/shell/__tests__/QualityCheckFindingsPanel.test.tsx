@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { configureStore } from '@reduxjs/toolkit';
+import { Provider, useSelector } from 'react-redux';
 
 const trackMock = vi.hoisted(() => vi.fn());
 vi.mock('../../../shared/services/analytics/events', () => ({ track: trackMock }));
 
 import { BesserEditorContext } from '../../../features/editors';
+import { addDiagramThunk, createProjectThunk, openDiagramThunk, selectActiveDiagram, switchDiagramTypeThunk, workspaceReducer } from '../../store/workspaceSlice';
 import { QualityCheckFindingsPanel } from '../QualityCheckFindingsPanel';
 import {
   getValidationFindings,
@@ -69,6 +72,29 @@ describe('QualityCheckFindingsPanel', () => {
     expect(findingButton('Unknown type')).toBeEnabled();
     open('agent');
     expect(screen.queryByText('Unknown type')).toBeNull();
+  });
+
+  it('keeps them when another diagram of the type was the active one', async () => {
+    localStorage.clear();
+    const store = configureStore({ reducer: { workspace: workspaceReducer } });
+    await store.dispatch(createProjectThunk({ name: 'Hotel', description: '', owner: '' })).unwrap();
+    await store.dispatch(addDiagramThunk({ diagramType: 'ClassDiagram', title: 'Imported' })).unwrap();
+    await store.dispatch(switchDiagramTypeThunk({ diagramType: 'GUINoCodeDiagram' })).unwrap();
+    const used = store.getState().workspace.project!.diagrams.ClassDiagram[0].id;
+    const shown: (string | undefined)[] = [];
+    const Shell = () => {
+      const diagramKey = useSelector(selectActiveDiagram)?.id;
+      shown.push(diagramKey);
+      return <QualityCheckFindingsPanel diagramKey={diagramKey} />;
+    };
+    render(<Provider store={store}><Shell /></Provider>);
+    showFindings([{ message: 'Unknown type', severity: 'error', elementIds: ['a1'] }]);
+    act(() => keepValidationFindingsFor(used));
+
+    // Not in act(), which would render only the last diagram and hide the ones on the way.
+    void store.dispatch(openDiagramThunk({ diagramType: 'ClassDiagram', index: 0 }));
+    await waitFor(() => expect(shown[shown.length - 1]).toBe(used));
+    expect(screen.getByText('Unknown type')).toBeInTheDocument();
   });
 
   it('only uses the ids on the canvas, and an edge counts', () => {
