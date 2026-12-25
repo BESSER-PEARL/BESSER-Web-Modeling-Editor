@@ -5,13 +5,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useModelInjection } from '../useModelInjection';
-import { forgetGuiEdit, lastGuiEdit, rememberSentGui } from '../../services/guiEditor';
+import { rememberSentGui } from '../../services/guiEditor';
+import { clearUndoStack } from '../../services/undoStack';
 import { useUndoGuiChip } from '../useUndoGuiChip';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), warning: vi.fn(), success: vi.fn() } }));
 
 const gui = (title: string) => ({ pages: [{ id: 'p1', name: 'Home', title }], styles: [], assets: [], symbols: [], version: '1' });
-const project = { diagrams: { GUINoCodeDiagram: [{ id: 'gui-1', model: gui('now') }] }, currentDiagramIndices: { GUINoCodeDiagram: 0 } };
+const project = { diagrams: { GUINoCodeDiagram: [{ id: 'gui-1', title: 'My pages', model: gui('now') }] }, currentDiagramIndices: { GUINoCodeDiagram: 0 } };
 const reply = { action: 'modify_model' as const, diagramType: 'GUINoCodeDiagram', message: 'Renamed it.', model: gui('reply'), changedPages: ['p1'], turnId: 't1' };
 
 const state = { workspace: { project, activeDiagramType: 'GUINoCodeDiagram' } };
@@ -57,7 +58,7 @@ describe('useModelInjection of a GUI edit', () => {
   afterEach(() => {
     window.removeEventListener('wme:assistant-load-gui-model', editorOpen);
     delete (window as any).__WME_GUI_EDITOR_READY__;
-    while (lastGuiEdit('gui-1')) forgetGuiEdit(lastGuiEdit('gui-1')!);
+    clearUndoStack();
   });
 
   it('gives the editor what was sent, and offers to undo the edit until it is undone', async () => {
@@ -71,7 +72,7 @@ describe('useModelInjection of a GUI edit', () => {
 
     await act(() => result.current.handleUndoGui());
     expect(loads[1]).toMatchObject({ model: gui('before'), base: gui('after'), source: 'user' });
-    expect(messages().at(-1).content).toMatch(/^Undone\. The assistant's change is gone/);
+    expect(messages().at(-1).content).toBe('Undone in **My pages**:\n\n> Renamed it.');
     expect(chips()).toEqual([]);
     await act(() => result.current.handleUndoGui());
     expect(loads).toHaveLength(2);
@@ -95,13 +96,13 @@ describe('useModelInjection of a GUI edit', () => {
     await act(() => result.current.handleInjection(reply));
     answer = { keptPages: ['Home'] };
     await act(() => result.current.handleUndoGui());
-    expect(messages().at(-1).content).toBe('Nothing was undone: Home stays as you left it.');
+    expect(messages().at(-1).content).toBe('Nothing was undone in **My pages**, because you changed Home since:\n\n> Renamed it.');
     answer = { keptPages: ['Home'], undo: { model: gui('a'), base: gui('b') } };
     await act(() => result.current.handleUndoGui());
-    expect(messages().at(-1).content).toBe('Undone, except on Home: that stays as you left it.');
+    expect(messages().at(-1).content).toBe('Undone in **My pages**, except Home, which you changed since:\n\n> Renamed it.');
     answer = { ok: false, error: 'broken' };
     await act(() => result.current.handleUndoGui());
-    expect(messages().at(-1).content).toBe('I could not undo that change. Please try again.');
+    expect(messages().at(-1).content).toMatch(/^I could not undo this in \*\*My pages\*\*/);
     expect(chips()).toHaveLength(1);
     answer = {};
     await act(() => result.current.handleUndoGui());

@@ -1468,14 +1468,22 @@
       "partly": "Nur teilweise erledigt:",
       "left": "Nicht erledigt:"
     },
+    "undo": {
+      "done": "Rückgängig gemacht in {{diagram}}:",
+      "part": "Rückgängig gemacht in {{diagram}}, außer {{names}}, weil Sie das seitdem geändert haben:",
+      "kept": "In {{diagram}} wurde nichts rückgängig gemacht, weil Sie {{names}} seitdem geändert haben:",
+      "gone": "Diese Änderung ist nicht mehr in {{diagram}}, es gibt also nichts rückgängig zu machen:",
+      "failed": "Das konnte in {{diagram}} nicht rückgängig gemacht werden. Bitte versuchen Sie es noch einmal:",
+      "nothing": "Es gibt keine Änderung von mir mehr, die ich rückgängig machen kann. Für Ihre eigenen Änderungen nutzen Sie Strg+Z oder die Rückgängig-Schaltfläche in der Werkzeugleiste.",
+      "codeTitle": "Letzte Änderung an Ihren Diagrammen rückgängig machen?",
+      "codeDescription": "Danach wurde Code generiert, und dieser Code bleibt, wie er ist. Die letzte Änderung: {{change}}",
+      "codeConfirm": "Änderung rückgängig machen",
+      "codeKept": "Es wurde nichts rückgängig gemacht. Ihre Diagramme und der generierte Code bleiben, wie sie sind.",
+      "generating": "Die laufende Generierung berücksichtigt das nicht: Sie arbeitet mit dem Modell, wie es bei ihrem Start war."
+    },
     "guiEdit": {
       "undo": "Diese Änderung rückgängig machen",
       "undoLast": "Letzte Änderung des Assistenten rückgängig machen",
-      "undone": "Rückgängig gemacht. Die Änderung des Assistenten ist nicht mehr auf Ihren Seiten.",
-      "undonePart": "Rückgängig gemacht, außer auf {{pages}}: Dort bleibt alles, wie es ist.",
-      "undoGone": "Diese Änderung ist nicht mehr auf Ihren Seiten, es gibt also nichts rückgängig zu machen.",
-      "undoKept": "Es wurde nichts rückgängig gemacht: {{pages}} bleibt, wie es ist.",
-      "undoFailed": "Diese Änderung konnte nicht rückgängig gemacht werden. Bitte versuchen Sie es noch einmal.",
       "undoClashTitle": "Sie haben hier nach dem Assistenten etwas geändert",
       "undoClashDescription": "Sie haben {{pages}} nach dem Assistenten geändert. Das Rückgängigmachen entfernt dort auch Ihre späteren Änderungen.",
       "undoClashReplace": "Trotzdem rückgängig machen",

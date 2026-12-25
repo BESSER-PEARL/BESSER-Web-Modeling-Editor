@@ -1,5 +1,5 @@
 /**
- * The assistant's side of an edit of the GUI: what was sent, handing the answer to the open GUI editor, and undoing it.
+ * The assistant's side of an edit of the GUI: what was sent, and handing the answer to the open GUI editor.
  * The merge with what the user did meanwhile is the editor's (`shared/utils/guiAssistantEdit.ts`).
  */
 import type { GrapesJSProjectData } from '../../../shared/types/project';
@@ -24,48 +24,6 @@ export function rememberSentGui(turnId: string | null, sent: SentGui): void {
 /** What the turn sent; for a turn nobody knows, the newest of a diagram of the open project (`isOpen`). */
 export const sentGuiOf = (turnId: string | undefined, isOpen: (diagramId: string) => boolean): SentGui | undefined =>
   sentGuis.get(turnId ?? '') ?? [...sentGuis.values()].filter((sent) => isOpen(sent.diagramId)).pop();
-
-/** An edit of a GUI by the assistant: `model` before it and `base` after it. */
-export interface GuiUndo {
-  diagramId: string;
-  turnId?: string;
-  /** The message that reported it. */
-  messageId?: string;
-  model: GrapesJSProjectData;
-  base: GrapesJSProjectData;
-}
-
-/** The last edits, the newest at the end; replaced on every change, so that it is a snapshot for React. */
-let edits: readonly GuiUndo[] = [];
-const MAX_EDITS = 10;
-const editListeners = new Set<() => void>();
-
-function setEdits(next: readonly GuiUndo[]): void {
-  edits = next;
-  editListeners.forEach((listener) => listener());
-}
-
-export function onGuiEdits(listener: () => void): () => void {
-  editListeners.add(listener);
-  return () => void editListeners.delete(listener);
-}
-
-/** The newest edit of a GUI that is not undone. */
-export const lastGuiEdit = (diagramId?: string): GuiUndo | undefined =>
-  edits.filter((edit) => edit.diagramId === diagramId).pop();
-
-/**
- * All edits of the turn of `lastGuiEdit`, the newest first. They are undone together, but one after the other: the user
- * may have changed something between them.
- */
-export function lastGuiTurn(diagramId?: string): GuiUndo[] {
-  const last = lastGuiEdit(diagramId);
-  return edits.filter((edit) => edit === last || (last?.turnId && edit.diagramId === diagramId && edit.turnId === last.turnId)).reverse();
-}
-
-export const rememberGuiEdit = (edit: GuiUndo): void => setEdits([...edits, edit].slice(-MAX_EDITS));
-
-export const forgetGuiEdit = (edit: GuiUndo): void => setEdits(edits.filter((other) => other !== edit));
 
 export function waitForGuiEditor(ms = 8000): Promise<boolean> {
   const isReady = () => (window as any).__WME_GUI_EDITOR_READY__ === true;

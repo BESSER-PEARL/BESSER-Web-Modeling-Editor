@@ -4,7 +4,7 @@
  * Sub-hooks:
  *  - useWebSocketConnection -- connection lifecycle & status
  *  - useStreamingResponse   -- streaming state, chunk assembly, progress
- *  - useModelInjection      -- injection handling, undo/redo, diagram switching
+ *  - useModelInjection      -- injection handling, undo, diagram switching
  *
  * This orchestrator owns:
  *  - handleSubmit (sends user messages)
@@ -106,6 +106,8 @@ import { useWebSocketConnection, type ConnectionStatus } from './useWebSocketCon
 import { useStreamingResponse, startTimer, stopTimer } from './useStreamingResponse';
 import { useModelInjection } from './useModelInjection';
 import { rememberSentGui, waitForGuiEditor } from '../services/guiEditor';
+import { joinLastRequest, noteGeneration, rememberEdit } from '../services/undoStack';
+import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import {
   useSpecDrivenTrigger,
   openByokDialog,
@@ -271,12 +273,8 @@ export interface UseAssistantLogicReturn {
    * into the conversation instead. NEVER includes the BYOK API key.
    */
   reportIssue: () => Promise<void>;
-  /** Undo the last assistant-driven model change using the undo stack. */
-  handleUndo: () => void;
   /** Undo the last edit of the GUI by the assistant (the chip under its reply). */
   handleUndoGui: () => Promise<void>;
-  /** Whether an undo action is available. */
-  canUndo: boolean;
 
   /* services (exposed for edge cases) */
   assistantClient: AssistantClient;
@@ -785,6 +783,7 @@ export function useAssistantLogic({
         }
         void recordAssistantRequest(currentProjectRef.current, repairRequest);
         autoFixRef.current.turnId = sent === 'sent' ? assistantClient.turnId : null;
+        if (autoFixRef.current.turnId) joinLastRequest(currentProjectRef.current?.id, autoFixRef.current.turnId);
       } catch (loopError) {
         console.warn('[auto-fix] validation loop skipped:', loopError);
       }
@@ -916,6 +915,14 @@ export function useAssistantLogic({
     if (currentDiagramTypeRef.current === 'GUINoCodeDiagram') {
       window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation'));
     }
+  }
+
+  /** The open GUI, as it is on screen now. */
+  function savedPages() {
+    saveOpenGui();
+    const project = ProjectStorageRepository.getCurrentProject();
+    const gui = project && getActiveDiagram(project, 'GUINoCodeDiagram');
+    return gui && { projectId: project.id, id: gui.id, title: gui.title, model: gui.model };
   }
 
   /** Keep the GUI a request carried: its answer is merged with what the user does until it comes. */
@@ -1095,6 +1102,13 @@ export function useAssistantLogic({
       return;
     }
 
+    // The user asked in the chat to take back the assistant's last change.
+    if (payload.action === 'undo_last_change') {
+      const state = store.getState();
+      await injection.handleUndoLast({ isGenerating: state.specDriven.runStatus === 'running' || selectHasLiveSpecDrivenRun(state) });
+      return;
+    }
+
     if (payload.action === 'create_diagram_tab') {
       const diagramType = typeof payload.diagramType === 'string' ? payload.diagramType : '';
       if (!diagramType) return;
@@ -1135,6 +1149,8 @@ export function useAssistantLogic({
       }
       return;
     }
+
+    if (payload.action === 'trigger_generator' || payload.action === 'trigger_smart_generator') noteGeneration();
 
     if (payload.action === 'trigger_generator') {
       const generatorType = payload.generatorType;
@@ -1411,6 +1427,7 @@ export function useAssistantLogic({
         return;
       }
       setMessages((prev) => [...prev, toKitMessage('assistant', t('assistant.generatingGui'))]);
+      const pagesBefore = savedPages();
       const result = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
         const timeout = setTimeout(() => {
           window.removeEventListener('wme:assistant-auto-generate-gui-done', onDone);
@@ -1430,6 +1447,13 @@ export function useAssistantLogic({
             ? payload.message
             : t('assistant.guiGenerated'));
         setMessages((prev) => [...prev, guiMsg]);
+        const pages = savedPages();
+        if (pagesBefore && pages) {
+          rememberEdit({
+            projectId: pages.projectId, diagramType: 'GUINoCodeDiagram', diagramId: pages.id, title: pages.title,
+            turnId: payload.turnId, messageId: guiMsg.id, said: guiMsg.content, model: pagesBefore.model, base: pages.model,
+          });
+        }
         // Mirror inject_complete_system: render any suggestedActions from the
         // payload as quick-action buttons below the message.
         attachMetaFromPayload(guiMsg.id, payload as Record<string, unknown>);
@@ -2181,9 +2205,7 @@ export function useAssistantLogic({
     clearConversation,
     requestNewChat,
     reportIssue,
-    handleUndo: injection.handleUndo,
     handleUndoGui: injection.handleUndoGui,
-    canUndo: injection.undoAvailable,
     assistantClient,
   };
 }

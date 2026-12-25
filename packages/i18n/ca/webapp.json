@@ -1468,14 +1468,22 @@
       "partly": "Fet només en part:",
       "left": "No fet:"
     },
+    "undo": {
+      "done": "S'ha desfet a {{diagram}}:",
+      "part": "S'ha desfet a {{diagram}}, tret de {{names}}, que has canviat des d'aleshores:",
+      "kept": "No s'ha desfet res a {{diagram}}, perquè has canviat {{names}} des d'aleshores:",
+      "gone": "Aquest canvi ja no és a {{diagram}}, així que no hi ha res per desfer:",
+      "failed": "No he pogut desfer això a {{diagram}}. Torna-ho a provar:",
+      "nothing": "No queda cap canvi meu per desfer. Per als teus canvis, fes servir Ctrl+Z o el botó de desfer de la barra d'eines.",
+      "codeTitle": "Vols desfer l'últim canvi dels teus diagrames?",
+      "codeDescription": "Després s'ha generat codi, i aquest codi es queda com està. L'últim canvi: {{change}}",
+      "codeConfirm": "Desfés el canvi",
+      "codeKept": "No s'ha desfet res. Els teus diagrames i el codi generat es queden com estan.",
+      "generating": "La generació en curs no té en compte això: treballa amb el model tal com era quan va començar."
+    },
     "guiEdit": {
       "undo": "Desfés aquest canvi",
       "undoLast": "Desfés l'últim canvi de l'assistent",
-      "undone": "S'ha desfet. El canvi de l'assistent ja no és a les teves pantalles.",
-      "undonePart": "S'ha desfet, tret de {{pages}}, que es queda com ho has deixat.",
-      "undoGone": "Aquest canvi ja no és a les teves pantalles, així que no hi ha res per desfer.",
-      "undoKept": "No s'ha desfet res: {{pages}} es queda com ho has deixat.",
-      "undoFailed": "No he pogut desfer aquest canvi. Torna-ho a provar.",
       "undoClashTitle": "Has canviat això després de l'assistent",
       "undoClashDescription": "Has canviat {{pages}} després de l'assistent. En desfer-ho també es perden els teus canvis posteriors allà.",
       "undoClashReplace": "Desfés igualment",

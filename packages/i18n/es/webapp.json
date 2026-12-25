@@ -1468,14 +1468,22 @@
       "partly": "Hecho solo en parte:",
       "left": "No hecho:"
     },
+    "undo": {
+      "done": "Deshecho en {{diagram}}:",
+      "part": "Deshecho en {{diagram}}, salvo {{names}}, que has cambiado desde entonces:",
+      "kept": "No se ha deshecho nada en {{diagram}}, porque has cambiado {{names}} desde entonces:",
+      "gone": "Este cambio ya no está en {{diagram}}, así que no hay nada que deshacer:",
+      "failed": "No he podido deshacer esto en {{diagram}}. Inténtalo de nuevo:",
+      "nothing": "No queda ningún cambio mío por deshacer. Para tus propios cambios, usa Ctrl+Z o el botón de deshacer de la barra de herramientas.",
+      "codeTitle": "¿Deshacer el último cambio de tus diagramas?",
+      "codeDescription": "Después se generó código, y ese código se queda como está. El último cambio: {{change}}",
+      "codeConfirm": "Deshacer el cambio",
+      "codeKept": "No se ha deshecho nada. Tus diagramas y el código generado se quedan como están.",
+      "generating": "La generación en curso no tiene en cuenta esto: trabaja con el modelo tal como era cuando empezó."
+    },
     "guiEdit": {
       "undo": "Deshacer este cambio",
       "undoLast": "Deshacer el último cambio del asistente",
-      "undone": "Deshecho. El cambio del asistente ya no está en tus pantallas.",
-      "undonePart": "Deshecho, salvo en {{pages}}, que se queda como lo dejaste.",
-      "undoGone": "Ese cambio ya no está en tus pantallas, así que no hay nada que deshacer.",
-      "undoKept": "No se ha deshecho nada: {{pages}} se queda como lo dejaste.",
-      "undoFailed": "No he podido deshacer ese cambio. Inténtalo de nuevo.",
       "undoClashTitle": "Has cambiado esto después del asistente",
       "undoClashDescription": "Has cambiado {{pages}} después del asistente. Al deshacer también se pierden tus cambios posteriores ahí.",
       "undoClashReplace": "Deshacer igualmente",

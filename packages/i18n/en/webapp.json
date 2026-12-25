@@ -1468,14 +1468,22 @@
       "partly": "Only partly done:",
       "left": "Not done:"
     },
+    "undo": {
+      "done": "Undone in {{diagram}}:",
+      "part": "Undone in {{diagram}}, except {{names}}, which you changed since:",
+      "kept": "Nothing was undone in {{diagram}}, because you changed {{names}} since:",
+      "gone": "This change is no longer in {{diagram}}, so there is nothing to undo:",
+      "failed": "I could not undo this in {{diagram}}. Please try again:",
+      "nothing": "There is no change of mine left to undo. For your own changes, use Ctrl+Z or the undo button in the toolbar.",
+      "codeTitle": "Undo the last change to your diagrams?",
+      "codeDescription": "Code was generated after it, and that code stays as it is. The last change: {{change}}",
+      "codeConfirm": "Undo the change",
+      "codeKept": "Nothing was undone. Your diagrams and the generated code stay as they are.",
+      "generating": "The generation that is running does not see this undo: it works on the model as it was when it started."
+    },
     "guiEdit": {
       "undo": "Undo this change",
       "undoLast": "Undo the assistant's last change",
-      "undone": "Undone. The assistant's change is gone from your screens.",
-      "undonePart": "Undone, except on {{pages}}: that stays as you left it.",
-      "undoGone": "That change is no longer in your screens, so there is nothing to undo.",
-      "undoKept": "Nothing was undone: {{pages}} stays as you left it.",
-      "undoFailed": "I could not undo that change. Please try again.",
       "undoClashTitle": "You changed this after the assistant",
       "undoClashDescription": "You changed {{pages}} after the assistant did. Undoing also removes your later changes there.",
       "undoClashReplace": "Undo anyway",
