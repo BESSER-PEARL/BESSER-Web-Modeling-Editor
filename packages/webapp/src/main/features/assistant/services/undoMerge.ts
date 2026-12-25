@@ -134,7 +134,7 @@ export function undoMerge(before: unknown, after: unknown, live: unknown, option
     if (isItemList(model.edges)) model.edges = model.edges.flatMap(settle);
   }
   // The canvas needs a container before what is in it.
-  const placeInList = new Map(model.nodes.map((node: Item, index: number) => [node.id, index]));
+  const placeInList = new Map<string, number>(model.nodes.map((node: Item, index: number) => [node.id, index]));
   if (model.nodes.some((node: Item, index: number) => (placeInList.get(node.parentId) ?? -1) > index)) {
     const depth = (node: Item) => containersOf(node, there).length;
     model.nodes = [...model.nodes].sort((one, other) => depth(one) - depth(other));

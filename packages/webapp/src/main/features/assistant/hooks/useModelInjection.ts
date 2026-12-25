@@ -1094,7 +1094,8 @@ export function useModelInjection({
       setMessages((prev) => [...prev, toKitMessage('assistant', i18n.t('assistant.undo.nothing'))]);
       return;
     }
-    if (isCodeNewerThanEdits()) {
+    const isCodeNewer = isCodeNewerThanEdits();
+    if (isCodeNewer) {
       const change = edits.map((edit) => (edit.said ?? edit.title ?? '').split('\n\n')[0].replace(/\*\*/g, '')).reverse().join(' ');
       const isWanted = await globalConfirm({
         title: i18n.t('assistant.undo.codeTitle'),
@@ -1107,7 +1108,7 @@ export function useModelInjection({
         return;
       }
     }
-    await undoEdits(edits, isGenerating ? i18n.t('assistant.undo.generating') : '');
+    await undoEdits(edits, isGenerating ? i18n.t('assistant.undo.generating') : isCodeNewer ? i18n.t('assistant.undo.codeStays') : '');
   };
 
   const handleUndoGui = async () => {

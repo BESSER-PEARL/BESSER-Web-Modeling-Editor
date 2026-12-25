@@ -1526,6 +1526,7 @@
       "codeDescription": "Després s'ha generat codi, i aquest codi es queda com està. L'últim canvi: {{change}}",
       "codeConfirm": "Desfés el canvi",
       "codeKept": "No s'ha desfet res. Els teus diagrames i el codi generat es queden com estan.",
+      "codeStays": "El codi generat des d'aleshores es queda com està.",
       "generating": "La generació en curs no té en compte això: treballa amb el model tal com era quan va començar."
     },
     "guiEdit": {

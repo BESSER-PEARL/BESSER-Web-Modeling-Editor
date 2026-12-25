@@ -3,6 +3,7 @@
  * a change of the pages. The list is shared by both chat surfaces and lasts as long as the page.
  */
 
+import { generationCount } from '../../../shared/services/generatedCode';
 import { sameGuiPart } from '../../../shared/utils/guiAssistantEdit';
 
 export interface AssistantEdit {
@@ -22,12 +23,15 @@ export interface AssistantEdit {
   base: unknown;
 }
 
+const isSameRequest = (one: AssistantEdit, other: AssistantEdit): boolean =>
+  one === other || Boolean(one.turnId && one.turnId === other.turnId);
+
 /** The last edits, the newest at the end; replaced on every change, so that it is a snapshot for React. */
 let edits: readonly AssistantEdit[] = [];
 const MAX_EDITS = 10;
 const listeners = new Set<() => void>();
-/** Code was generated after the newest edit: "the last change" may mean the code. */
-let isCodeNewer = false;
+/** `generationCount()` at the newest edit. */
+let generationsAtEdit = 0;
 
 function setEdits(next: readonly AssistantEdit[]): void {
   edits = next;
@@ -42,19 +46,25 @@ export function onEdits(listener: () => void): () => void {
 /** A reply that changed nothing is no edit. */
 export function rememberEdit(edit: AssistantEdit): void {
   if (sameGuiPart(edit.model, edit.base)) return;
-  isCodeNewer = false;
-  setEdits([...edits, edit].slice(-MAX_EDITS));
+  generationsAtEdit = generationCount();
+  const next = [...edits, edit];
+  // Whole requests go, never a part of one: it is undone as a whole.
+  while (next.length > MAX_EDITS && !isSameRequest(next[0], edit)) {
+    const [oldest] = next;
+    next.splice(0, next.length, ...next.filter((other) => !isSameRequest(other, oldest)));
+  }
+  setEdits(next);
 }
 
 export const forgetEdit = (edit: AssistantEdit): void => setEdits(edits.filter((other) => other !== edit));
 
 export const clearUndoStack = (): void => {
-  isCodeNewer = false;
+  generationsAtEdit = generationCount();
   setEdits([]);
 };
 
-export const noteGeneration = (): void => void (isCodeNewer = true);
-export const isCodeNewerThanEdits = (): boolean => isCodeNewer;
+/** Code was generated after the newest edit: "the last change" may mean the code. */
+export const isCodeNewerThanEdits = (): boolean => generationCount() > generationsAtEdit;
 
 /** The newest edit of a project, or of one of its diagrams, that is not undone. */
 export const lastEdit = (projectId?: string, diagramId?: string): AssistantEdit | undefined =>
@@ -67,8 +77,8 @@ export const lastEdit = (projectId?: string, diagramId?: string): AssistantEdit 
 export function lastRequestEdits(projectId?: string, diagramId?: string): AssistantEdit[] {
   const last = lastEdit(projectId, diagramId);
   return edits
-    .filter((edit) => edit === last || (last?.turnId && edit.turnId === last.turnId && edit.projectId === projectId
-      && (!diagramId || edit.diagramId === diagramId)))
+    .filter((edit) => last && isSameRequest(edit, last) && edit.projectId === projectId
+      && (!diagramId || edit.diagramId === diagramId))
     .reverse();
 }
 
@@ -76,5 +86,5 @@ export function lastRequestEdits(projectId?: string, diagramId?: string): Assist
 export function joinLastRequest(projectId: string | undefined, turnId: string): void {
   const last = lastEdit(projectId);
   if (!last) return;
-  setEdits(edits.map((edit) => (edit === last || (last.turnId && edit.turnId === last.turnId) ? { ...edit, turnId } : edit)));
+  setEdits(edits.map((edit) => (isSameRequest(edit, last) ? { ...edit, turnId } : edit)));
 }

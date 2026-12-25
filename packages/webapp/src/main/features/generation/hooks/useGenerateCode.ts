@@ -12,6 +12,7 @@ import { confirmValidationWarnings } from '../../../shared/services/validation/c
 import { filenameFromContentDisposition } from '../../../shared/api/contentDisposition';
 import { generateFromDiagram, generateFromProject, type DiagramInput } from '../../../shared/api/generation';
 import { ApiError } from '../../../shared/api/api-client';
+import { noteGeneration } from '../../../shared/services/generatedCode';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { normalizeProjectName } from '../../../shared/utils/projectName';
 import { promptForGitHubStarOnce } from '../../../shared/services/githubStarPrompt';
@@ -451,6 +452,7 @@ export const useGenerateCode = () => {
       const result = await runGeneration(...args);
       const [, generatorType, , , , , opts] = args;
       const asksLater = generatorType === 'web_app' && opts?.autoDownload !== false;
+      if (result.ok) noteGeneration();
       if (result.ok && !asksLater) promptForGitHubStarOnce();
       return result;
     },

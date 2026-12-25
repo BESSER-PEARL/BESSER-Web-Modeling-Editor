@@ -1526,6 +1526,7 @@
       "codeDescription": "Después se generó código, y ese código se queda como está. El último cambio: {{change}}",
       "codeConfirm": "Deshacer el cambio",
       "codeKept": "No se ha deshecho nada. Tus diagramas y el código generado se quedan como están.",
+      "codeStays": "El código generado desde entonces se queda como está.",
       "generating": "La generación en curso no tiene en cuenta esto: trabaja con el modelo tal como era cuando empezó."
     },
     "guiEdit": {

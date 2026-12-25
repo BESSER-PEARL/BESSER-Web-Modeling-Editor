@@ -1526,6 +1526,7 @@
       "codeDescription": "Danach wurde Code generiert, und dieser Code bleibt, wie er ist. Die letzte Änderung: {{change}}",
       "codeConfirm": "Änderung rückgängig machen",
       "codeKept": "Es wurde nichts rückgängig gemacht. Ihre Diagramme und der generierte Code bleiben, wie sie sind.",
+      "codeStays": "Der seitdem generierte Code bleibt, wie er ist.",
       "generating": "Die laufende Generierung berücksichtigt das nicht: Sie arbeitet mit dem Modell, wie es bei ihrem Start war."
     },
     "guiEdit": {

@@ -155,11 +155,13 @@ Undoing a change
 Write *"undo that"*, in your own words and language, and the assistant takes back
 what it changed for your last request: in every diagram that request touched, also
 when another one is open. The reply names the diagram and repeats what is undone.
-Say it again to take back the request before, up to the last ten changes; reloading
-the editor ends this list.
+Say it again to take back the request before. The assistant remembers about ten
+changes, and always the whole last request; reloading the editor ends this list.
 
-What you did since stays. If you changed the very same element, the assistant asks
-before it undoes your change too. It also asks when code was generated after the
+What you did since stays. If you changed the very same element, or attached
+something to an element the assistant added, the assistant asks before it undoes
+your change too; an element that was there before goes back to its old place and is
+never removed. It also asks when code was generated after the
 change, because the undo leaves generated code as it is; a generation that is
 running goes on with the model it started with.
 
