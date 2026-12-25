@@ -236,9 +236,9 @@ describe('beside pages made by hand without a menu', () => {
   });
 
   it('lists all of them, and leads there from each', async () => {
-    const { after } = await add({ pages: [page('home', 'Home', [books]), page('about', 'About', [greeting])] });
-    const menu = [MENU[0], ['/about', 'About'], ...MENU.slice(1)];
-    expect(['/home', '/about', '/loans'].map((route) => menuOf(rootOf(pageAt(after, route))).slice(0, 4))).toEqual([menu, menu, menu]);
+    const { after } = await add({ pages: [page('home', 'Home', [books]), page('about', 'About', [greeting]), page('unnamed', '', [greeting])] });
+    const menu = [MENU[0], ['/about', 'About'], ['/unnamed', 'unnamed'], ...MENU.slice(1)];
+    expect(['/home', '/about', '/loans'].map((route) => menuOf(rootOf(pageAt(after, route))).slice(0, 5))).toEqual([menu, menu, menu]);
   });
 
   it('does so in the personalized versions of a page too', async () => {
