@@ -249,9 +249,13 @@ Association Classes
 
 To create an association class:
 
-1.  Drag a Class shape onto the canvas.
-2.  Link it to the center point of an existing association using a dotted line.
-3.  Define its attributes like a regular class.
+1.  Click the association (or composition) to select it.
+2.  Click **Add association class** in its toolbar. A class appears beside the
+    middle of the association, joined to it by a dotted line.
+3.  Name it and define its attributes like a regular class.
+
+An association has at most one association class; the button is not shown for
+one that already has it, nor for a generalization.
 
 .. image:: ../../images/wme/class_diagram/asso_class.png
   :width: 400
