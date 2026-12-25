@@ -1,6 +1,7 @@
 import type { ClassNodeElement, ClassNodeProps } from "@/types"
 import { deepEqual } from "./storeUtils"
 import { isPrimitiveType } from "./typeNormalization"
+import { renameOclClass } from "./oclText"
 
 interface ClassifierNode {
   id: string
@@ -61,6 +62,24 @@ const mapRows = <N extends ClassifierNode>(
     }
   })
 
+/** The text of a constraint box, or undefined for any other node. */
+const constraintText = (node: ClassifierNode): string | undefined =>
+  node.type === "ClassOCLConstraint" && typeof node.data.expression === "string"
+    ? node.data.expression
+    : undefined
+
+/** The constraint boxes with their text changed by `change`; a text that stays keeps its node. */
+const mapConstraints = <N extends ClassifierNode>(
+  nodes: N[],
+  change: (text: string, node: N) => string
+): N[] =>
+  nodes.map((node) => {
+    const text = constraintText(node)
+    if (text === undefined) return node
+    const next = change(text, node)
+    return next === text ? node : { ...node, data: { ...node.data, expression: next } }
+  })
+
 /** Whether rows typed `name` mean the class `classId` and nothing else. */
 const ownsTypeName = (
   nodes: ClassifierNode[],
@@ -75,8 +94,9 @@ const ownsTypeName = (
 
 /**
  * Carries the new name of a class or enumeration into the attribute, return
- * and parameter types that use it. Does nothing while another class has the
- * old name. The class node itself is not renamed.
+ * and parameter types that use it, and into the OCL constraints that name it:
+ * a constraint is tied to its class by the name in its text. Does nothing
+ * while another class has the old name. The class node itself is not renamed.
  */
 export const renameTypeReferences = <N extends ClassifierNode>(
   nodes: N[],
@@ -85,7 +105,10 @@ export const renameTypeReferences = <N extends ClassifierNode>(
   newName: string
 ): N[] =>
   newName !== "" && ownsTypeName(nodes, classId, oldName)
-    ? mapRows(nodes, (row) => retypeRow(row, oldName, newName))
+    ? mapConstraints(
+        mapRows(nodes, (row) => retypeRow(row, oldName, newName)),
+        (text) => renameOclClass(text, oldName, newName)
+      )
     : nodes
 
 /**
@@ -95,6 +118,8 @@ export const renameTypeReferences = <N extends ClassifierNode>(
  */
 export class ClassRename {
   private readonly before = new Map<string, ClassNodeElement>()
+  /** The text of each constraint box before the first key. */
+  private readonly textBefore = new Map<string, string>()
   private readonly oldName: string
   /** Name the class has now, and the type its references have now. */
   private name: string
@@ -107,6 +132,10 @@ export class ClassRename {
       mapRows(nodes, (row) => {
         this.before.set(row.id, row)
         return row
+      })
+      mapConstraints(nodes, (text, node) => {
+        this.textBefore.set(node.id, text)
+        return text
       })
     }
   }
@@ -128,13 +157,21 @@ export class ClassRename {
     const to = newName || this.oldName
     this.name = newName
     this.typeName = to
-    return mapRows(nodes, (row) => {
+    const retyped = mapRows(nodes, (row) => {
       const before = this.before.get(row.id)
       // A row changed since by someone else keeps that change.
       if (!before || !deepEqual(row, retypeRow(before, this.oldName, from))) {
         return row
       }
       return retypeRow(before, this.oldName, to)
+    })
+    return mapConstraints(retyped, (text, node) => {
+      const before = this.textBefore.get(node.id)
+      // A constraint edited since keeps that edit.
+      if (before === undefined || text !== renameOclClass(before, this.oldName, from)) {
+        return text
+      }
+      return renameOclClass(before, this.oldName, to)
     }).map((node) =>
       node.id === this.classId
         ? { ...node, data: { ...node.data, name: newName } }

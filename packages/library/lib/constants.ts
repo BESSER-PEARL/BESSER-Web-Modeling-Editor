@@ -99,6 +99,10 @@ import {
 } from "@/nodes/componentDiagram/stereotypeDefaults"
 import { DEFAULT_COMPONENT_AGENT_ROLE } from "@/utils/agenticTokens"
 import { ClassType, UMLDiagramType } from "@/types"
+import {
+  STARTER_ATTRIBUTE_NAMES,
+  STARTER_LITERAL_NAMES,
+} from "@/utils/classStarterRows"
 import { settingsService } from "@/services/settingsService"
 import { v4 as uuidv4 } from "uuid"
 
@@ -456,14 +460,12 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
       defaultData: {
         name: "Class",
         methods: [],
-        attributes: [
-          {
-            id: generateUUID(),
-            name: "attribute",
-            visibility: "public",
-            attributeType: "str",
-          },
-        ],
+        attributes: STARTER_ATTRIBUTE_NAMES.map((name) => ({
+          id: generateUUID(),
+          name,
+          visibility: "public",
+          attributeType: "str",
+        })),
       },
       svg: ClassSVG,
     },
@@ -488,14 +490,12 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
             implementationType: "none",
           },
         ],
-        attributes: [
-          {
-            id: generateUUID(),
-            name: "attribute",
-            visibility: "public",
-            attributeType: "str",
-          },
-        ],
+        attributes: STARTER_ATTRIBUTE_NAMES.map((name) => ({
+          id: generateUUID(),
+          name,
+          visibility: "public",
+          attributeType: "str",
+        })),
       },
       svg: ClassSVG,
     },
@@ -541,11 +541,10 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
         name: "Enumeration",
         stereotype: ClassType.Enumeration,
         methods: [],
-        attributes: [
-          { id: generateUUID(), name: "Enum_1" },
-          { id: generateUUID(), name: "Enum_2" },
-          { id: generateUUID(), name: "Enum_3" },
-        ],
+        attributes: STARTER_LITERAL_NAMES.map((name) => ({
+          id: generateUUID(),
+          name,
+        })),
       },
       svg: ClassSVG,
     },

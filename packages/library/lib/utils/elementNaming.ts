@@ -1,5 +1,6 @@
 import type { Edge, Node, XYPosition } from "@xyflow/react"
 import { CANVAS } from "@/constants"
+import { oclInvariantName, renameOclClass, withOclInvariantName } from "./oclText"
 
 /**
  * Node types whose names must be unique in a diagram (the backend resolves
@@ -174,6 +175,44 @@ export const withUniqueNNName = (node: Node, existing: readonly Node[]): Node =>
   )
 }
 
+const OCL_CONSTRAINT = "ClassOCLConstraint"
+
+const constraintText = (node: Node): string | undefined => {
+  const text = (node.data as { expression?: unknown } | undefined)?.expression
+  return node.type === OCL_CONSTRAINT && typeof text === "string" ? text : undefined
+}
+
+/**
+ * Pasted constraints follow the copies they came with: a class that got a new
+ * name in this paste gets it in their text too, and the invariant gets a free
+ * name, since the generators keep only the first constraint of a name.
+ */
+const withCopiedConstraints = (
+  before: readonly Node[],
+  after: Node[],
+  existing: readonly Node[]
+): Node[] => {
+  const renamed = before.flatMap((node, i) => {
+    const [from, to] = [nameOf(node), nameOf(after[i])]
+    return node.type === "class" && from && to && from !== to ? [[from, to] as const] : []
+  })
+  const invariants = new Set(
+    existing.flatMap((node) => oclInvariantName(constraintText(node) ?? "") ?? [])
+  )
+  return after.map((node) => {
+    const text = constraintText(node)
+    if (text === undefined) return node
+    let next = renamed.reduce((t, [from, to]) => renameOclClass(t, from, to), text)
+    const invariant = oclInvariantName(next)
+    if (invariant) {
+      const free = nextFreeCopyName(invariant, invariants)
+      invariants.add(free)
+      next = withOclInvariantName(next, free)
+    }
+    return next === text ? node : { ...node, data: { ...node.data, expression: next } }
+  })
+}
+
 /** Pasted copies get the next free name where theirs is already taken. */
 export const withUniqueCopyNames = (
   pasted: readonly Node[],
@@ -181,7 +220,7 @@ export const withUniqueCopyNames = (
 ): Node[] => {
   const taken = new Map<string, Set<string>>()
   const placed: Node[] = [...existing]
-  return pasted.map((node) => {
+  const named = pasted.map((node) => {
     if (node.type && NN_NAMED_TYPES.has(node.type)) {
       const renamed = withUniqueNNName(node, placed)
       placed.push(renamed)
@@ -198,6 +237,7 @@ export const withUniqueCopyNames = (
     names.add(unique)
     return withName(node, unique)
   })
+  return withCopiedConstraints(pasted, named, existing)
 }
 
 /**

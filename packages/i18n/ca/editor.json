@@ -289,7 +289,8 @@
       "literalName": "Nom del literal",
       "name": "Nom de l'atribut",
       "customType": "Tipus personalitzat",
-      "type": "Tipus de l'atribut"
+      "type": "Tipus de l'atribut",
+      "moveTo": "Mou a la classe…"
     },
     "associationNamePlaceholder": "Nom de l'associació",
     "literals": "Literals",
@@ -439,6 +440,21 @@
     "nameHint": {
       "savedAs": "Es desa com a {{name}}",
       "unusable": "Feu servir les lletres de la A a la Z, dígits i _ als noms."
+    },
+    "problem": {
+      "title": "Per corregir abans de generar:",
+      "unknownType": "Cap tipus es diu {{subject}}.",
+      "duplicateAttribute": "Un altre atribut d’aquesta classe es diu {{subject}}.",
+      "duplicateLiteral": "Un altre literal d’aquesta enumeració es diu {{subject}}.",
+      "duplicateName": "Una altra classe o enumeració es diu {{subject}}.",
+      "useType": "Fes servir {{type}}"
+    },
+    "multiplicityWords": {
+      "any": "0 o més",
+      "exactly": "exactament {{min}}",
+      "optional": "0 o 1",
+      "atLeast": "{{min}} o més",
+      "between": "de {{min}} a {{max}}"
     }
   },
   "assessment": {

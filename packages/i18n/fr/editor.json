@@ -289,7 +289,8 @@
       "literalName": "Nom du littéral",
       "name": "Nom de l'attribut",
       "customType": "Type personnalisé",
-      "type": "Type de l'attribut"
+      "type": "Type de l'attribut",
+      "moveTo": "Déplacer vers la classe…"
     },
     "associationNamePlaceholder": "Nom de l'association",
     "literals": "Littéraux",
@@ -439,6 +440,21 @@
     "nameHint": {
       "savedAs": "Enregistré sous {{name}}",
       "unusable": "Utilisez les lettres A à Z, des chiffres et _ dans les noms."
+    },
+    "problem": {
+      "title": "À corriger avant de générer :",
+      "unknownType": "Aucun type ne s’appelle {{subject}}.",
+      "duplicateAttribute": "Un autre attribut de cette classe s’appelle {{subject}}.",
+      "duplicateLiteral": "Un autre littéral de cette énumération s’appelle {{subject}}.",
+      "duplicateName": "Une autre classe ou énumération s’appelle {{subject}}.",
+      "useType": "Utiliser {{type}}"
+    },
+    "multiplicityWords": {
+      "any": "0 ou plusieurs",
+      "exactly": "exactement {{min}}",
+      "optional": "0 ou 1",
+      "atLeast": "au moins {{min}}",
+      "between": "de {{min}} à {{max}}"
     }
   },
   "assessment": {
