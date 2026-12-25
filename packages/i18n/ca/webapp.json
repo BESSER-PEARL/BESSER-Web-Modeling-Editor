@@ -1953,6 +1953,18 @@
       "linkNotFound": "No hi ha cap connexió «{{wanted}}» entre «{{source}}» i «{{target}}», només: {{names}}.",
       "linkGone": "Aquesta connexió ja no és al diagrama.",
       "sameNameLinks": "Hi ha diverses connexions que coincideixen i són iguals: {{name}}. Canvia la que vulguis al llenç."
+    },
+    "leaveRun": {
+      "title": "Vols aturar la generació en curs?",
+      "stay": "Deixa-la continuar",
+      "switching": {
+        "description": "Si obres un altre projecte, s'atura la generació en curs a «{{project}}». El que ha escrit fins ara es conserva: torna a obrir «{{project}}» per obtenir-ho.",
+        "confirm": "Atura i obre"
+      },
+      "deleting": {
+        "description": "Si suprimeixes «{{project}}», s'atura la generació en curs en aquest projecte i es perd el que ha escrit.",
+        "confirm": "Atura i suprimeix"
+      }
     }
   },
   "deploy": {

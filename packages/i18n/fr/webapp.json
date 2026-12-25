@@ -1953,6 +1953,18 @@
       "linkNotFound": "Il n'y a pas de connexion « {{wanted}} » entre « {{source}} » et « {{target}} », seulement : {{names}}.",
       "linkGone": "Cette connexion n'est plus dans le diagramme.",
       "sameNameLinks": "Plusieurs connexions correspondent et se ressemblent : {{name}}. Modifiez celle que vous voulez sur le canevas."
+    },
+    "leaveRun": {
+      "title": "Arrêter la génération en cours ?",
+      "stay": "La laisser continuer",
+      "switching": {
+        "description": "Ouvrir un autre projet arrête la génération en cours dans « {{project}} ». Ce qu'elle a déjà écrit est conservé : rouvrez « {{project}} » pour le récupérer.",
+        "confirm": "Arrêter et ouvrir"
+      },
+      "deleting": {
+        "description": "Supprimer « {{project}} » arrête la génération en cours dans ce projet, et ce qu'elle a écrit est perdu.",
+        "confirm": "Arrêter et supprimer"
+      }
     }
   },
   "deploy": {

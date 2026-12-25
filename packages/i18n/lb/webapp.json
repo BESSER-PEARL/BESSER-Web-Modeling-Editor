@@ -1953,6 +1953,18 @@
       "linkNotFound": "Et gëtt keng Verbindung '{{wanted}}' tëscht '{{source}}' an '{{target}}', nëmmen: {{names}}.",
       "linkGone": "Déi Verbindung ass net méi am Diagramm.",
       "sameNameLinks": "Méi Verbindunge passen a gesinn d'selwecht aus: {{name}}. Ännert déi, déi Dir mengt, op der Zeechefläch."
+    },
+    "leaveRun": {
+      "title": "Lafend Generatioun stoppen?",
+      "stay": "Weiderlafe loossen",
+      "switching": {
+        "description": "Wann Dir en anere Projet opmaacht, gëtt déi lafend Generatioun a „{{project}}“ gestoppt. Wat se bis elo geschriwwen huet, bleift: maacht „{{project}}“ nees op, fir et ze kréien.",
+        "confirm": "Stoppen an opmaachen"
+      },
+      "deleting": {
+        "description": "Wann Dir „{{project}}“ läscht, gëtt déi lafend Generatioun dran gestoppt, a wat se geschriwwen huet, geet verluer.",
+        "confirm": "Stoppen a läschen"
+      }
     }
   },
   "deploy": {
