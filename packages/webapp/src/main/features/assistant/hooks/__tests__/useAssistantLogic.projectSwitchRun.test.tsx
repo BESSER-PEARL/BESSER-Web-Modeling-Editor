@@ -92,7 +92,9 @@ vi.mock('../../../../shared/services/analytics/events', () => ({
 import { useAssistantLogic } from '../useAssistantLogic';
 import { conversationStore } from '../assistantConversationStore';
 import { FALLBACK_SMART_GEN_CONFIG, getSpecDrivenConfig } from '../../../../shared/services/specDrivenConfig';
+// eslint-disable-next-line no-restricted-imports -- mocked above, not in spec-driven/index.ts
 import { followSpecDrivenRun, startSpecDrivenRun } from '../../../spec-driven/services/specDrivenSseClient';
+// eslint-disable-next-line no-restricted-imports -- what the feature stores, not in its index.ts
 import { readProjectLastRun } from '../../../spec-driven/storage';
 import { SseHttpError } from '../../../../shared/api/sseClient';
 

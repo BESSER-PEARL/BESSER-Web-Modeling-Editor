@@ -14,4 +14,4 @@ export { readGenerationContext, readGenerationKey, useGenerationKey, type Genera
 export { userKeepsRun } from './userKeepsRun';
 export { readLastGeneration, type LastGeneration } from './lastGeneration';
 export { SPEC_DRIVEN_RUN_SUCCEEDED_EVENT, type SpecDrivenRunSucceededDetail } from './runSucceeded';
-export { isPlannedArchitecture, isPlannedDiagram, type TriggerSpecDrivenPayload } from './types';
+export { isPlannedArchitecture, isPlannedDiagram, type SpecDrivenMessageState, type TriggerSpecDrivenPayload } from './types';

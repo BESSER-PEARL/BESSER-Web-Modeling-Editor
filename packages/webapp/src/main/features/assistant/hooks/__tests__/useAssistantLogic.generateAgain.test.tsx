@@ -74,8 +74,7 @@ vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn() },
 }));
 
-import { specDrivenReducer } from '../../../../features/spec-driven';
-import type { SpecDrivenMessageState } from '../../../../features/spec-driven/types';
+import { specDrivenReducer, type SpecDrivenMessageState } from '../../../spec-driven';
 import { GENERATE_AGAIN_PROMPT, useAssistantLogic } from '../useAssistantLogic';
 import { conversationStore } from '../assistantConversationStore';
 
