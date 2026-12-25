@@ -8,6 +8,7 @@ import { BesserEditorContext } from '../../../features/editors';
 import { QualityCheckFindingsPanel } from '../QualityCheckFindingsPanel';
 import {
   getValidationFindings,
+  keepValidationFindingsFor,
   openValidationFindings,
   setValidationFindings,
 } from '../../../shared/services/validation/validationFindings';
@@ -53,6 +54,21 @@ describe('QualityCheckFindingsPanel', () => {
     expect(editor.select).toHaveBeenCalledWith(['a2', 'c1']);
     expect(editor.scrollToElement).toHaveBeenCalledWith('a2');
     expect(trackMock).toHaveBeenCalledWith('quality_check_finding_focused', { severity: 'error', element_count: 2 });
+  });
+
+  it('keeps the findings of a diagram that opens because of them, until another one opens', () => {
+    const { rerender } = renderPanel('pages');
+    const open = (diagramKey: string) => rerender(
+      <BesserEditorContext.Provider value={{ editor: editor as any, setEditor: () => {} }}>
+        <QualityCheckFindingsPanel diagramKey={diagramKey} />
+      </BesserEditorContext.Provider>,
+    );
+    showFindings([{ message: 'Unknown type', severity: 'error', elementIds: ['a1'] }]);
+    act(() => keepValidationFindingsFor('classes'));
+    open('classes');
+    expect(findingButton('Unknown type')).toBeEnabled();
+    open('agent');
+    expect(screen.queryByText('Unknown type')).toBeNull();
   });
 
   it('only uses the ids on the canvas, and an edge counts', () => {

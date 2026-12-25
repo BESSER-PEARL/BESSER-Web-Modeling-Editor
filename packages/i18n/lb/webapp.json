@@ -588,6 +588,7 @@
       "openQuantumEditor": "Maacht de Quantum-Editor op ier Dir Qiskit-Code generéiert.",
       "openNnEditor": "Maacht den NN-Diagramm-Editor op ier Dir neuronalen Netzwierk-Code generéiert.",
       "switchToUmlDiagram": "Wiesselt op en UML-Diagramm fir dëse Generator ze benotzen.",
+      "noClasses": "Dëse Generator liest de Klassendiagramm, an Ären huet nach keng Klassen. Zeechent fir d'éischt Är Klassen.",
       "noUmlEditor": "Keng UML-Editor-Instanz verfügbar. Maacht fir d'éischt e UML-Diagramm op.",
       "switchToObjectOrUserDiagram": "Wiesselt op en Object-Diagramm oder User-Diagramm fir de JSON-Object-Generator ze benotzen.",
       "generationFailed": "De Code konnt net generéiert ginn. Probéiert w.e.g. nach eng Kéier.",
