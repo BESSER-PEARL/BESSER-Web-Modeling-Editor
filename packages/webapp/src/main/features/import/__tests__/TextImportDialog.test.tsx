@@ -2,6 +2,7 @@
  * A class diagram from a SQL script or a UML drawing: the file or the pasted text goes to the backend, and what it
  * answers becomes a new, arranged diagram of the open project. What the backend left out is shown in the dialog.
  */
+import type { UMLModel } from '@besser/wme';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +17,12 @@ vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn(async (
 
 import { ApiError } from '../../../shared/api/api-client';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { createDefaultProject, MAX_DIAGRAMS_PER_TYPE, type BesserProject } from '../../../shared/types/project';
+import {
+  createDefaultProject,
+  getReferencedDiagram,
+  MAX_DIAGRAMS_PER_TYPE,
+  type BesserProject,
+} from '../../../shared/types/project';
 import { TextImportDialog } from '../TextImportDialog';
 
 const model = { version: '4.0.0', type: 'ClassDiagram', nodes: [{ id: 'a' }], edges: [], assessments: {} };
@@ -63,11 +69,36 @@ describe('TextImportDialog', () => {
   it('leaves the pages on the class diagram they used, also when they name none', async () => {
     textToDomainModel.mockResolvedValue({ title: 'shop', model, warnings: null });
     project.diagrams.GUINoCodeDiagram = [{ ...project.diagrams.GUINoCodeDiagram[0], references: undefined }];
+    project.diagrams.ClassDiagram[0].model = {
+      ...project.diagrams.ClassDiagram[0].model,
+      ...model,
+    } as unknown as UMLModel;
     paste('CREATE TABLE a (n int);');
     fireEvent.click(button());
 
     await waitFor(() => expect(saved).toBeDefined());
     expect(saved!.diagrams.GUINoCodeDiagram[0].references?.ClassDiagram).toBe(project.diagrams.ClassDiagram[0].id);
+  });
+
+  it('lets the pages of a new project use the imported diagram, not the empty one it came with', async () => {
+    textToDomainModel.mockResolvedValue({ title: 'shop', model, warnings: null });
+    paste('CREATE TABLE a (n int);');
+    fireEvent.click(button());
+
+    await waitFor(() => expect(saved).toBeDefined());
+    for (const user of [saved!.diagrams.GUINoCodeDiagram[0], saved!.diagrams.ObjectDiagram[0]]) {
+      expect(getReferencedDiagram(saved!, user, 'ClassDiagram')?.title).toBe('shop');
+    }
+  });
+
+  it('gives a second pasted text a name of its own', async () => {
+    textToDomainModel.mockResolvedValue({ title: 'Imported diagram', model, warnings: null });
+    project.diagrams.ClassDiagram[0].title = 'Imported diagram';
+    paste('CREATE TABLE a (n int);');
+    fireEvent.click(button());
+
+    await waitFor(() => expect(saved).toBeDefined());
+    expect(saved!.diagrams.ClassDiagram.at(-1)?.title).toBe('Imported diagram 2');
   });
 
   it('sends a pasted text, and lists what the diagram does not hold until it is closed', async () => {

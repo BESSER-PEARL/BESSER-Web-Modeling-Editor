@@ -6,11 +6,18 @@ import { ApiError } from '../../shared/api/api-client';
 import { textToDomainModel } from '../../shared/api/conversion';
 import { errorProperties, track } from '../../shared/services/analytics/events';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { MAX_DIAGRAMS_PER_TYPE, isUMLModel } from '../../shared/types/project';
+import { MAX_DIAGRAMS_PER_TYPE, isUMLModel, type ProjectDiagram } from '../../shared/types/project';
 import { addImportedDiagram, hasRoomForDiagram } from './useImportDiagram';
 
 /** The files the backend reads a class diagram from (`/text-to-domain-model`). */
 export const TEXT_IMPORT_EXTENSIONS = ['.sql', '.ddl', '.puml', '.plantuml', '.pu', '.drawio', '.xml', '.txt'];
+
+/** Every pasted text comes as "Imported diagram": the second one is "Imported diagram 2". */
+const untakenTitle = (title: string, diagrams: ProjectDiagram[]): string => {
+  let free = title;
+  for (let number = 2; diagrams.some((diagram) => diagram.title === free); number += 1) free = `${title} ${number}`;
+  return free;
+};
 
 export interface TextImportResult {
   title: string;
@@ -49,7 +56,7 @@ export const useImportTextToProject = () => {
         // As it is stored now: the project can have changed while the file was read. It opens on the new diagram.
         const project = ProjectStorageRepository.loadProject(opened.id) ?? opened;
         await addImportedDiagram(dispatch, { ...project, currentDiagramType: diagramType }, diagramType, {
-          title,
+          title: untakenTitle(title, project.diagrams[diagramType]),
           model: arranged,
           description: t('import.descriptions.imported', { diagramType }),
         });
