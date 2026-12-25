@@ -5033,7 +5033,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "El servidor no puede usar este modelo tal como está. Abre «Detalles» para ver qué cambiar e inténtalo de nuevo.",
+      "rejected": "El servidor no puede usar este modelo o sus opciones tal como están. Abre «Detalles» para ver qué cambiar e inténtalo de nuevo.",
       "tooLarge": "La solicitud es demasiado grande para el servidor. Usa un modelo o un archivo más pequeño e inténtalo de nuevo.",
       "tooMany": "Hay demasiadas solicitudes en este momento. Espera un minuto e inténtalo de nuevo.",
       "refused": "El servidor ha rechazado esta solicitud. Abre «Detalles» para ver por qué.",

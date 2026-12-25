@@ -5033,7 +5033,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "Der Server kann dieses Modell so nicht verwenden. Öffnen Sie „Details“, um zu sehen, was zu ändern ist, und versuchen Sie es erneut.",
+      "rejected": "Der Server kann dieses Modell oder seine Optionen so nicht verwenden. Öffnen Sie „Details“, um zu sehen, was zu ändern ist, und versuchen Sie es erneut.",
       "tooLarge": "Die Anfrage ist zu groß für den Server. Verwenden Sie ein kleineres Modell oder eine kleinere Datei und versuchen Sie es erneut.",
       "tooMany": "Zurzeit gibt es zu viele Anfragen. Warten Sie eine Minute und versuchen Sie es erneut.",
       "refused": "Der Server hat diese Anfrage abgelehnt. Öffnen Sie „Details“, um den Grund zu sehen.",

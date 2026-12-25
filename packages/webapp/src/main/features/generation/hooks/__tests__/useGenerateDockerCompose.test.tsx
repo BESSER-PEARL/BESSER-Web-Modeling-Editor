@@ -134,8 +134,8 @@ describe('useGenerateDockerCompose', () => {
   });
 
   it.each([
-    [400, /^The server could not use this model\. Open Details to see what to change, then try again\.$/],
-    [422, /^The server could not use this model\. Open Details to see what to change, then try again\.$/],
+    [400, /^The server could not use this model or its options\. Open Details to see what to change, then try again\.$/],
+    [422, /^The server could not use this model or its options\. Open Details to see what to change, then try again\.$/],
     [500, /^Something went wrong on the server\. Try again\./],
   ])('says in plain words what to do on any other %i, with the server text under Details', async (status, plain) => {
     const raw = "'NoneType' object has no attribute 'name'";

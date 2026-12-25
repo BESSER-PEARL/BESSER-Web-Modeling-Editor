@@ -4949,7 +4949,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "The server could not use this model. Open Details to see what to change, then try again.",
+      "rejected": "The server could not use this model or its options. Open Details to see what to change, then try again.",
       "tooLarge": "The request is too large for the server. Use a smaller model or file, then try again.",
       "tooMany": "There are too many requests right now. Wait a minute, then try again.",
       "refused": "The server refused this request. Open Details to see why.",
