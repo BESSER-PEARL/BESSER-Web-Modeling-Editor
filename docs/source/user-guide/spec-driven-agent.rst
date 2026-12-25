@@ -224,6 +224,10 @@ up.
 project id only — no key, prompt or content) is kept so the editor can reattach
 to a run in progress and replay the events you missed.
 
+**Opening another project stops a run.** The run belongs to its own project: open
+that project again and its card comes back with the files the run had written.
+Deleting the project stops the run too, and its files are lost.
+
 **Resuming an interrupted run.** When the server restarts during a run, or stops
 it because no browser reconnected in time, it keeps the run's last saved step
 when it can. The run card then offers **Resume**: the run continues from that

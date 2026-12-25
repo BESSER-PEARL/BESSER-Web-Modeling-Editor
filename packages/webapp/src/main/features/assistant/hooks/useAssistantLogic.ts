@@ -1867,14 +1867,14 @@ export function useAssistantLogic({
   };
 
   // Stop this tab's turn: shared by a new chat and a project switch.
-  const resetTurnState = () => {
-    // Abort any in-flight spec-driven run first so the user's BYOK
-    // budget stops draining. NOTE: this only aborts a run owned by THIS
+  const resetTurnState = (stopRun: () => void) => {
+    // Stop any in-flight spec-driven run first so the user's BYOK
+    // budget stops draining. NOTE: this only stops a run owned by THIS
     // hook instance — a run owned by the other mounted surface keeps
     // streaming, and its next SSE event deliberately UPSERTS its card
     // back into the cleared list (see useSpecDrivenTrigger) so live
     // progress is never silently dropped.
-    specDriven.abortActive();
+    stopRun();
     // Drop any pending voice placeholder tracking — the bubble is wiped with
     // the rest of the list, so a late transcription echo should append fresh
     // rather than try to replace a now-gone id.
@@ -1893,7 +1893,7 @@ export function useAssistantLogic({
   const clearConversation = () => {
     // A new chat ends the conversation in the project trace too (a project switch keeps it).
     endAssistantConversation(currentProjectRef.current);
-    resetTurnState();
+    resetTurnState(specDriven.abortActive);
     conversationStore.clear();
   };
 
@@ -2054,14 +2054,15 @@ export function useAssistantLogic({
   // The widget and the drawer each stop their own turn (a Spec-Driven run, the
   // streaming state) on a project switch, so each keeps the project it last
   // saw; the conversation store they share is opened once. Stopping is a layout
-  // effect: every surface writes the end of its run into the old project's chat
-  // before the effect below opens the new one.
+  // effect: every surface takes its run's card out of the old project's chat
+  // before the effect below opens the new one; opening the old project again
+  // follows the run to its end.
   const surfaceProjectIdRef = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     if (currentProjectId === undefined) return;
     const previousHere = surfaceProjectIdRef.current;
     surfaceProjectIdRef.current = currentProjectId;
-    if (previousHere !== undefined && previousHere !== currentProjectId) resetTurnState();
+    if (previousHere !== undefined && previousHere !== currentProjectId) resetTurnState(specDriven.leaveActive);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProjectId]);
   useEffect(() => {

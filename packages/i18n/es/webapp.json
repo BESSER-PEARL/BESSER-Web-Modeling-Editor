@@ -1872,7 +1872,10 @@
         "loadFailed": "No se pudo cargar el diagrama planificado."
       },
       "productBuilt": "Lo que se ha creado: **{{product}}**.",
-      "productReadme": "`{{readme}}`, en la descarga, explica cómo instalarlo y usarlo."
+      "productReadme": "`{{readme}}`, en la descarga, explica cómo instalarlo y usarlo.",
+      "stoppedNoFilesTitle": "Detenido",
+      "stoppedNoFiles": "Detuviste esta ejecución antes de que entregara archivos: no hay nada que descargar y una edición posterior no parte de ella.",
+      "resultGone": "El servidor ya no conserva el resultado de esta generación, por lo que no se puede mostrar."
     },
     "runFinished": {
       "titleMarker": {

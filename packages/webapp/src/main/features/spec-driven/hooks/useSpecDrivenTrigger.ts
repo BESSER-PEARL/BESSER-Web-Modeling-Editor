@@ -297,6 +297,8 @@ export interface UseSpecDrivenTriggerOptions {
 export interface UseSpecDrivenTriggerReturn {
   handleTrigger: (payload: TriggerSpecDrivenPayload) => Promise<void>;
   abortActive: () => void;
+  /** Stop the run because its project is left; its end is shown when the project is opened again. */
+  leaveActive: () => void;
   /** Resume an interrupted run this page started; offered when `canResumeSpecDrivenRun`. */
   resumeRun: (runId: string) => void;
 }
@@ -1108,9 +1110,9 @@ export function useSpecDrivenTrigger(
         properties: runProperties({ ...tier, explicitMode: false, reattached: true }),
         startedAt: saved.startedAt,
       };
-      if (resumed) {
-        runTraceRef.current = newRunTraceState((resumed.requirements ?? []).map((r) => r.id));
-      } else {
+      runTraceRef.current = newRunTraceState((resumed?.requirements ?? []).map((r) => r.id));
+      lastCostRef.current = undefined;
+      if (!resumed) {
         track('spec_run_reattached', { ...runAnalyticsRef.current.properties, age_ms: Date.now() - saved.startedAt });
       }
       // The running card itself is intentionally not persisted. Replay from the
@@ -1157,13 +1159,11 @@ export function useSpecDrivenTrigger(
       } catch (error) {
         const isAbort = error instanceof DOMException && error.name === 'AbortError';
         if (!isAbort) {
-          if (
-            error instanceof SseHttpError &&
-            (error.status === 404 || error.status === 410)
-          ) {
-            clearActiveSpecDrivenRun(saved.runId);
-          }
-          const message = error instanceof Error ? error.message : String(error);
+          const unknownToServer = error instanceof SseHttpError && (error.status === 404 || error.status === 410);
+          if (unknownToServer) clearActiveSpecDrivenRun(saved.runId);
+          const gone = unknownToServer && !resumed;
+          const reason = error instanceof Error ? error.message : String(error);
+          const message = gone ? i18n.t('assistant.runCard.resultGone') : reason;
           dispatch(
             liveRunEvent({
               key: liveKey,
@@ -1171,7 +1171,9 @@ export function useSpecDrivenTrigger(
             }),
           );
           finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
-          appendErrorToChat(`Could not ${resumed ? 'resume' : 'reconnect to'} generation ${saved.runId.slice(0, 8)}: ${message}`);
+          appendErrorToChat(
+            gone ? message : `Could not ${resumed ? 'resume' : 'reconnect to'} generation ${saved.runId.slice(0, 8)}: ${message}`,
+          );
           reportError(resumed ? 'Could not resume the generation' : 'Could not reconnect to the active generation', { error });
           reportRunFinished({
             ok: false,
@@ -1208,7 +1210,8 @@ export function useSpecDrivenTrigger(
   const recoveryProjectId = currentProjectRef.current?.id;
 
   // A page reload destroys React state and the old fetch reader, but the
-  // backend worker now continues independently. Recreate a live card and
+  // backend worker now continues independently; a project switch stops the run
+  // and leaves its end unread (`leaveActive`). Recreate a live card and
   // replay its durable event log. Two assistant surfaces mount this hook;
   // the global run-slot claim ensures exactly one becomes the subscriber.
   // The pointer is shared by every tab, so the run is adopted only when no
@@ -1833,17 +1836,20 @@ export function useSpecDrivenTrigger(
     void startRun(trigger);
   }, [pendingTrigger, apiKeyInStore, byokDialogOpen, dispatch, startRun]);
 
-  const abortActive = useCallback(() => {
+  /** Close this page's stream of the run; what `abortActive` and `leaveActive` share. */
+  const closeStream = useCallback(() => {
     abortRequestedRef.current = true;
     clearFailsafeTimer();
-    if (abortRef.current) {
-      try {
-        abortRef.current();
-      } catch {
-        /* ignore */
-      }
-      abortRef.current = null;
+    try {
+      abortRef.current?.();
+    } catch {
+      /* ignore */
     }
+    abortRef.current = null;
+  }, [clearFailsafeTimer]);
+
+  const abortActive = useCallback(() => {
+    closeStream();
     // Only reset run state if a run was actually in progress. We
     // intentionally do NOT close the BYOK dialog here — the user may
     // have it open for a different future run, and forcibly closing
@@ -1881,11 +1887,37 @@ export function useSpecDrivenTrigger(
         costUsd: lastCostRef.current,
       }, { stage: 'stream' });
     }
-  }, [appendAssistantMessage, cancelRunOnServer, clearFailsafeTimer, dispatch, finalizeLiveRun, reportRunFinished, setIsGenerating]);
+  }, [appendAssistantMessage, cancelRunOnServer, closeStream, dispatch, finalizeLiveRun, reportRunFinished, setIsGenerating]);
+
+  /**
+   * The project of the running run is being replaced: stop the run on the server, but do not guess
+   * its end. The card leaves the chat and the saved pointer stays, so opening the project again
+   * follows the run to its real end (the effect above), with its files and as the next edit's base.
+   */
+  const leaveActive = useCallback(() => {
+    const runId = currentRunIdRef.current;
+    const card = activeCardRef.current;
+    // Before the server named the run there is nothing to come back to.
+    if (!isRunningRef.current || !runId || !card) {
+      abortActive();
+      return;
+    }
+    closeStream();
+    cancelRunOnServer(runId);
+    isRunningRef.current = false;
+    // Told when the end is read, as after a reload.
+    runFinishedReportedRef.current = true;
+    runAnalyticsRef.current = null;
+    activeCardRef.current = null;
+    setMessages((prev) => prev.filter((m) => m.id !== card.streamingId));
+    dispatch(liveRunEnded({ key: card.liveKey }));
+    dispatch(resetRun());
+    setIsGenerating(false);
+  }, [abortActive, cancelRunOnServer, closeStream, dispatch, setIsGenerating, setMessages]);
 
   // Wire up the internal ref so the failsafe timer callback can
   // invoke the same abort logic without circular deps.
   abortActiveInternalRef.current = abortActive;
 
-  return { handleTrigger, abortActive, resumeRun };
+  return { handleTrigger, abortActive, leaveActive, resumeRun };
 }

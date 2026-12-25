@@ -1872,7 +1872,10 @@
         "loadFailed": "No s'ha pogut carregar el diagrama planificat."
       },
       "productBuilt": "El que s’ha creat: **{{product}}**.",
-      "productReadme": "`{{readme}}`, dins la baixada, explica com instal·lar-ho i fer-ho servir."
+      "productReadme": "`{{readme}}`, dins la baixada, explica com instal·lar-ho i fer-ho servir.",
+      "stoppedNoFilesTitle": "Aturat",
+      "stoppedNoFiles": "Has aturat aquesta execució abans que lliurés cap fitxer: no hi ha res per baixar i una edició posterior no parteix d'ella.",
+      "resultGone": "El servidor ja no conserva el resultat d'aquesta generació, per això no es pot mostrar."
     },
     "runFinished": {
       "titleMarker": {

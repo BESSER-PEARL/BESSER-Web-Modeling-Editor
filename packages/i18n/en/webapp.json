@@ -1872,7 +1872,10 @@
         "loadFailed": "Could not load the planned diagram."
       },
       "productBuilt": "What was built: **{{product}}**.",
-      "productReadme": "`{{readme}}` in the download says how to install and use it."
+      "productReadme": "`{{readme}}` in the download says how to install and use it.",
+      "stoppedNoFilesTitle": "Stopped",
+      "stoppedNoFiles": "You stopped this run before it handed over any files: there is nothing to download, and a follow-up edit does not build on it.",
+      "resultGone": "The server no longer keeps the result of this generation, so it cannot be shown."
     },
     "runFinished": {
       "titleMarker": {

@@ -1872,7 +1872,10 @@
         "loadFailed": "De geplangten Diagramm konnt net geluede ginn."
       },
       "productBuilt": "Gebaut gouf: **{{product}}**.",
-      "productReadme": "`{{readme}}` am Download erkläert d’Installatioun an d’Benotzung."
+      "productReadme": "`{{readme}}` am Download erkläert d’Installatioun an d’Benotzung.",
+      "stoppedNoFilesTitle": "Gestoppt",
+      "stoppedNoFiles": "Dir hutt dëse Laf gestoppt, ier en Fichieren ofginn huet: et gëtt näischt erofzelueden, an eng nächst Ännerung baut net op him op.",
+      "resultGone": "De Server hält d'Resultat vun dëser Generatioun net méi, dofir kann et net gewise ginn."
     },
     "runFinished": {
       "titleMarker": {

@@ -2127,6 +2127,8 @@ function SpecDrivenCard({
       !isIncomplete && !isUnverified && (specDriven.unresolvedBlockerCount ?? 0) > 0
     // A stopped run's checks ran only if it had reached them.
     const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === "validate")
+    // Its end was never read (stopped before the server answered): promise no files.
+    const stoppedWithFiles = stoppedByUser === true && typeof fileName === "string"
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
@@ -2141,7 +2143,7 @@ function SpecDrivenCard({
           )}
           <span className="text-sm font-medium text-foreground">
             {stoppedByUser
-              ? t("assistant.runCard.stoppedTitle")
+              ? t(stoppedWithFiles ? "assistant.runCard.stoppedTitle" : "assistant.runCard.stoppedNoFilesTitle")
               : unenforcedCount > 0
                 ? "Delivered — rules not enforced"
                 : isIncomplete
@@ -2318,7 +2320,9 @@ function SpecDrivenCard({
         </div>
         {stoppedByUser ? (
           <p className="border-t border-border/40 px-3 py-2 text-xs text-foreground">
-            {t(stoppedDuringChecks ? "assistant.runCard.stoppedDuringChecks" : "assistant.runCard.stoppedBeforeChecks")}
+            {t(!stoppedWithFiles
+              ? "assistant.runCard.stoppedNoFiles"
+              : stoppedDuringChecks ? "assistant.runCard.stoppedDuringChecks" : "assistant.runCard.stoppedBeforeChecks")}
           </p>
         ) : null}
         {finishedEarly && !stoppedByUser ? (

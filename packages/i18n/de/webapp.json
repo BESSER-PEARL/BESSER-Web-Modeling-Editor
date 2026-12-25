@@ -1872,7 +1872,10 @@
         "loadFailed": "Das geplante Diagramm konnte nicht geladen werden."
       },
       "productBuilt": "Erstellt wurde: **{{product}}**.",
-      "productReadme": "`{{readme}}` im Download beschreibt Installation und Verwendung."
+      "productReadme": "`{{readme}}` im Download beschreibt Installation und Verwendung.",
+      "stoppedNoFilesTitle": "Gestoppt",
+      "stoppedNoFiles": "Sie haben diesen Lauf gestoppt, bevor er Dateien übergeben hat: Es gibt nichts herunterzuladen, und eine weitere Änderung baut nicht auf ihm auf.",
+      "resultGone": "Der Server hält das Ergebnis dieser Generierung nicht mehr vor, deshalb kann es nicht angezeigt werden."
     },
     "runFinished": {
       "titleMarker": {
