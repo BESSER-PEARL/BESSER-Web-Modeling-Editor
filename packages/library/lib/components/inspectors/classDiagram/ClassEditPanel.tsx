@@ -467,6 +467,9 @@ interface AttributeRowProps {
   onSubmitKeyUp?: () => void
   /** What the generators refuse about this row. */
   problems?: ClassProblem[]
+  /** The other classes of the diagram, to which the attribute can be moved. */
+  otherClasses?: { id: string; name: string }[]
+  onMoveTo?: (classId: string) => void
 }
 
 const NO_PROBLEMS: ClassProblem[] = []
@@ -490,6 +493,8 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   nameInputRef,
   onSubmitKeyUp,
   problems = NO_PROBLEMS,
+  otherClasses = [],
+  onMoveTo,
 }) => {
   const { t } = useTranslation()
   const visibility = row.visibility ?? "public"
@@ -1021,6 +1026,30 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                 "maxValue",
                 t("popup.attribute.maxValue", "Max")
               )}
+            </div>
+          )}
+          {/* The attribute itself goes to the other class: its id, flags,
+              default and limits stay, and what refers to it still does. */}
+          {onMoveTo && otherClasses.length > 0 && (
+            <div className="bp-detail-row">
+              <Select
+                size="small"
+                fullWidth
+                displayEmpty
+                value=""
+                onChange={(e) => onMoveTo(String(e.target.value))}
+                renderValue={() => t("popup.attribute.moveTo", "Move to class…")}
+                inputProps={{
+                  "aria-label": t("popup.attribute.moveTo", "Move to class…"),
+                }}
+                MenuProps={FIELD_MENU_PROPS}
+              >
+                {otherClasses.map(({ id, name }) => (
+                  <MenuItem key={id} value={id}>
+                    {name}
+                  </MenuItem>
+                ))}
+              </Select>
             </div>
           )}
           </>
@@ -1901,6 +1930,16 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   if (!node) return null
   const nodeData = node.data as ClassNodeProps
   const problems = classProblems(nodes).get(elementId) ?? NO_PROBLEMS
+  const otherClasses = nodes
+    .filter(
+      (n) =>
+        n.type === "class" &&
+        n.id !== elementId &&
+        (n.data as ClassNodeProps).stereotype !== "Enumeration"
+    )
+    .map((n) => ({ id: n.id, name: String((n.data as ClassNodeProps).name ?? "") }))
+    .filter(({ name }) => name)
+    .sort((a, b) => a.name.localeCompare(b.name))
 
   /* ----- Top-level node update helpers ----------------------------------- */
 
@@ -2017,6 +2056,31 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         }
       })
     )
+  }
+
+  // One store update: the move is one undo step, and nobody sees the
+  // attribute in neither class or in both.
+  const moveAttributeTo = (attrId: string, classId: string) => {
+    setNodes((nodes) => {
+      const row = (
+        nodes.find((n) => n.id === elementId)?.data as ClassNodeProps | undefined
+      )?.attributes.find((a) => a.id === attrId)
+      if (!row || !nodes.some((n) => n.id === classId)) return nodes
+      const withRows = (n: (typeof nodes)[number], attributes: ClassNodeElement[], grow: number) => ({
+        ...n,
+        data: { ...n.data, attributes },
+        height: n.height ? n.height + grow : n.height,
+        measured: n.measured
+          ? { ...n.measured, height: (n.measured.height ?? 0) + grow }
+          : n.measured,
+      })
+      return nodes.map((n) => {
+        const attributes = (n.data as ClassNodeProps).attributes ?? []
+        if (n.id === elementId) return withRows(n, attributes.filter((a) => a.id !== attrId), -30)
+        if (n.id === classId) return withRows(n, [...attributes, row], 30)
+        return n
+      })
+    })
   }
 
   /* ----- Method helpers -------------------------------------------------- */
@@ -2312,6 +2376,10 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
               /* Hide visibility + type columns for Enumeration literals. */
               isEnumerationParent={isEnumeration}
               problems={problems.filter((p) => p.rowId === row.id)}
+              otherClasses={otherClasses}
+              onMoveTo={
+                isEnumeration ? undefined : (classId) => moveAttributeTo(row.id, classId)
+              }
               nameInputRef={(el) => {
                 attributeInputRefs.current[idx] = el
               }}

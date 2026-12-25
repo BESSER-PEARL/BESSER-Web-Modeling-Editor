@@ -289,7 +289,8 @@
       "literalName": "Literal name",
       "name": "Attribute name",
       "customType": "Custom type",
-      "type": "Attribute type"
+      "type": "Attribute type",
+      "moveTo": "Move to class…"
     },
     "associationNamePlaceholder": "Association name",
     "literals": "Literals",

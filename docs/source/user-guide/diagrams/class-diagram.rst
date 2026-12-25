@@ -78,6 +78,13 @@ goes to that row with its text selected, so that what you type replaces it; in
 any other class it goes to the field that adds an attribute. An enumeration
 works the same way with ``Enum_1``, ``Enum_2`` and ``Enum_3``.
 
+**Moving an attribute to another class:**
+
+Open the attribute's options (the sliders button on its row) and choose the
+class under **Move to class…**. The attribute itself moves, with its type,
+flags, default value and limits, and it is one step for undo. An attribute that
+gets the name of one the other class already has is shown as a problem there.
+
 Problems shown while you draw
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

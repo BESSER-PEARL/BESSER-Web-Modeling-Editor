@@ -289,7 +289,8 @@
       "literalName": "Nom del literal",
       "name": "Nom de l'atribut",
       "customType": "Tipus personalitzat",
-      "type": "Tipus de l'atribut"
+      "type": "Tipus de l'atribut",
+      "moveTo": "Mou a la classe…"
     },
     "associationNamePlaceholder": "Nom de l'associació",
     "literals": "Literals",

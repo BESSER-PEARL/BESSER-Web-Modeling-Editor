@@ -289,7 +289,8 @@
       "literalName": "Nombre del literal",
       "name": "Nombre del atributo",
       "customType": "Tipo personalizado",
-      "type": "Tipo del atributo"
+      "type": "Tipo del atributo",
+      "moveTo": "Mover a la clase…"
     },
     "associationNamePlaceholder": "Nombre de la asociación",
     "literals": "Literales",

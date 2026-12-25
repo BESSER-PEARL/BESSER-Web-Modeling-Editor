@@ -289,7 +289,8 @@
       "literalName": "Literalname",
       "name": "Attributname",
       "customType": "Eigener Typ",
-      "type": "Attributtyp"
+      "type": "Attributtyp",
+      "moveTo": "In Klasse verschieben…"
     },
     "associationNamePlaceholder": "Assoziationsname",
     "literals": "Literale",

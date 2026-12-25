@@ -232,3 +232,29 @@ describe("from the name of a class to its rows, by Enter", () => {
     expect(screen.getByRole("combobox", { name: "add literal" })).toHaveFocus()
   })
 })
+
+describe("moving an attribute to another class", () => {
+  it("takes the attribute itself there, as one undo step", async () => {
+    const { store, attributes } = open("Book", [
+      { id: "a1", name: "title", attributeType: "str" },
+      { id: "a2", name: "born", attributeType: "date", isOptional: true, defaultValue: "2000-01-01" },
+    ])
+    const of = (id: string) =>
+      (store.getState().nodes.find((n) => n.id === id)!.data as unknown as ClassNodeProps).attributes
+    // The options of the second row are open, because it has a default; they hold the menu.
+    const menu = document.querySelector('[aria-label="Move to class…"]')!
+    fireEvent.mouseDown(menu.closest(".MuiInputBase-root")!.querySelector('[role="combobox"]')!)
+    // Classes only: an enumeration has no attributes.
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Author"])
+    await user.click(screen.getByRole("option", { name: "Author" }))
+
+    expect(attributes().map((a) => a.id)).toEqual(["a1"])
+    expect(of("Author")).toEqual([
+      { id: "a2", name: "born", attributeType: "date", isOptional: true, defaultValue: "2000-01-01" },
+    ])
+
+    act(() => store.getState().undo())
+    expect(attributes().map((a) => a.id)).toEqual(["a1", "a2"])
+    expect(of("Author")).toEqual([])
+  })
+})
