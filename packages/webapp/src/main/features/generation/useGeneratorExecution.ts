@@ -175,8 +175,8 @@ export function getModelMetrics(project: BesserProject | undefined): ModelMetric
 
 interface ExecuteGeneratorOptions {
   autoGenerateGuiIfEmpty?: boolean;
-  /** Add a page for each class that has none to a GUI with content. */
-  addMissingPages?: boolean;
+  /** Add a page for each class that has none to a GUI with content; 'ask' leaves it to the user, where pages are expected. */
+  addMissingPages?: boolean | 'ask';
   agentModelOverride?: UMLModel;
   deferDownload?: boolean;
 }
@@ -205,6 +205,17 @@ async function checkModel(editor: BesserEditor | null, title: string, override?:
     return { ok: false, error: 'Generation cancelled to fix the validation warnings', reason: 'warnings_declined' };
   }
   return null;
+}
+
+/** The question of the web app dialog, for a generation that has no dialog. A page can have been removed on purpose. */
+async function wantsMissingPages(guiModel: GrapesJSProjectData | undefined): Promise<boolean> {
+  const names = classesWithoutPage(guiModel).map(({ label }) => label);
+  // As in the dialog: a GUI in which no class has a page is not about records
+  return names.length > 0 && names.length < classesWithoutPage(undefined).length && globalConfirm({
+    title: i18n.t('generation.webApp.addPages', { count: names.length, names: names.join(', ') }),
+    description: i18n.t('generation.webApp.addPagesHint', { count: names.length }),
+    cancelLabel: i18n.t('validation.warningsConfirm.confirm'),
+  });
 }
 
 /** The generator's config dialog rejected the input, so it never ran. */
@@ -888,7 +899,10 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           }
 
           const guiIsEmpty = isGuiModelEmpty(guiModel);
-          if (guiIsEmpty ? options?.autoGenerateGuiIfEmpty : options?.addMissingPages) {
+          const addsPages = guiIsEmpty
+            ? options?.autoGenerateGuiIfEmpty
+            : options?.addMissingPages === 'ask' ? await wantsMissingPages(guiModel) : options?.addMissingPages;
+          if (addsPages) {
             const autoGenerateError = await ensureGuiForAssistantWebAppGeneration(!guiIsEmpty);
             if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
             if (autoGenerateError) {
@@ -1165,6 +1179,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       // What the chat states wins over what the project keeps
       executeGenerator(generatorType, config && Object.keys(config).length > 0 ? config : keptOptions(generatorType) ?? config, {
         autoGenerateGuiIfEmpty: generatorType === 'web_app',
+        addMissingPages: 'ask',
         // Defer the download so the assistant renders a result card with a
         // manual Download button instead of auto-saving.
         deferDownload: true,

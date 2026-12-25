@@ -103,6 +103,13 @@ describe('the web app', () => {
     expect(await generate('web_app')).toMatchObject({ ok: true });
     expect(postValidateDiagram).not.toHaveBeenCalled();
   });
+
+  it('asked for in the chat names a class that has no page yet, as the dialog does', async () => {
+    project.diagrams.GUINoCodeDiagram[0].model = pagesFor('Guest') as never;
+    vi.mocked(globalConfirm).mockResolvedValue(false);
+    expect(await generate('web_app')).toMatchObject({ ok: true });
+    expect(vi.mocked(globalConfirm).mock.calls.map(([question]) => question.title)).toEqual(['Add a page for Room']);
+  });
 });
 
 describe('a generator of the class diagram', () => {
