@@ -8,6 +8,7 @@ import { CURRENCY_CHANGED, getGuiCurrency } from '../setup/setupGuiCurrency';
 import { currencyTrait, registerCurrencyTrait } from '../traits/currencyTrait';
 import { describeBinding, findField, resolveClassId } from '../utils/chartBinding';
 import { getFieldOptions } from '../utils/fieldOptions';
+import { addRelationSetting } from '../utils/recordSettings';
 import { traitValue } from '../utils/traitValues';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
@@ -18,7 +19,7 @@ export const buildMetricCardProps = (attrs: Record<string, any>, config: MetricC
   const classId = resolveClassId(attrs['data-source']);
   const data = findField(getFieldOptions(classId), classId, attrs['data-field']);
   const { aggregation, filter } = attrs;
-  const binding = describeBinding({ classId, data, aggregation, filter });
+  const binding = describeBinding({ classId, data, aggregation, filter, relation: attrs['context-end'] });
   return {
     'metric-title': attrs['metric-title'] || config.defaultTitle,
     // The default, which every card stores, leaves the colour to the theme.
@@ -39,6 +40,9 @@ export const buildMetricCardProps = (attrs: Record<string, any>, config: MetricC
  */
 export const registerMetricCardComponent = (editor: any, config: MetricCardConfig) => {
   registerCurrencyTrait(editor);
+  editor.on('component:selected', (component: any) => {
+    if (component?.get('type') === config.id) component.offerRelations?.();
+  });
   editor.on(CURRENCY_CHANGED, () =>
     editor.Pages.getAll().forEach((page: any) =>
       page.getMainComponent().findType(config.id).forEach((card: any) => card.renderMetricCard())));
@@ -160,6 +164,11 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
             updateFieldOptions(classId);
           }
         });
+
+        // On the page of a record: the figure of that record (the total of this order)
+        this.offerRelations = addRelationSetting(
+          editor, this, () => [resolveClassId(this.get('attributes')?.['data-source']) ?? ''], 'filter');
+        this.on('change:context-end', () => this.renderMetricCard());
       },
       
       renderMetricCard(this: any) {

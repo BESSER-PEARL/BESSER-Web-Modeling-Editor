@@ -42,7 +42,8 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
   const radius = outsideLabels ? outside.radius : Math.min(HEIGHT, width) / 2 - 8;
 
   const renderInsideLabel = ({ cx, cy, midAngle, outerRadius, percent: share, index }: any) => {
-    if (share < 0.04) return null;
+    // While a pie goes from five slices to three, the two that leave are still asked for a label
+    if (share < 0.04 || !colors[index]) return null;
     const angle = (-midAngle * Math.PI) / 180;
     return (
       <Label

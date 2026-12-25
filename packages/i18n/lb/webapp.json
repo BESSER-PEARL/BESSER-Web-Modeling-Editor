@@ -3557,6 +3557,14 @@
         "comparison": "Verglach",
         "value": "Wäert",
         "chooseValue": "Wäert eraussichen",
+        "days": "Unzuel Deeg",
+        "comparedWith": "Verglach mat",
+        "day": {
+          "date": "engem Datum",
+          "today": "haut",
+          "before": "Deeg virun haut",
+          "after": "Deeg no haut"
+        },
         "needsClass": "Sicht als éischt eng Datequell eraus.",
         "textHint": "Dëse Filter gouf als Text geschriwwen a kann net als Bedéngunge gewise ginn. Maacht en eidel, fir nei unzefänken.",
         "operators": {
@@ -3593,7 +3601,8 @@
         "notConnected": "Net mat Daten verbonnen",
         "fieldOf": "{{aggregation}} vun {{field}}",
         "by": "no {{label}}",
-        "where": "mat {{filter}}"
+        "where": "mat {{filter}}",
+        "related": "just déi vum opgemaachten Datesaz ({{relation}})"
       },
       "forms": {
         "noField": "Gëtt net gespäichert",

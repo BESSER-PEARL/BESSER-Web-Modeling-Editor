@@ -3557,6 +3557,14 @@
         "comparison": "Comparaison",
         "value": "Valeur",
         "chooseValue": "Choisir une valeur",
+        "days": "Nombre de jours",
+        "comparedWith": "Comparé à",
+        "day": {
+          "date": "une date",
+          "today": "aujourd’hui",
+          "before": "jours avant aujourd’hui",
+          "after": "jours après aujourd’hui"
+        },
         "needsClass": "Choisissez d’abord une source de données.",
         "textHint": "Ce filtre a été écrit sous forme de texte et ne peut pas être affiché en conditions. Effacez-le pour recommencer.",
         "operators": {
@@ -3593,7 +3601,8 @@
         "notConnected": "Non relié à des données",
         "fieldOf": "{{aggregation}} de {{field}}",
         "by": "par {{label}}",
-        "where": "où {{filter}}"
+        "where": "où {{filter}}",
+        "related": "seulement ceux de l’enregistrement ouvert ({{relation}})"
       },
       "forms": {
         "noField": "Non enregistré",
