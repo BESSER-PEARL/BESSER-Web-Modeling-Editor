@@ -67,6 +67,12 @@ export const csvToDomainModel = (files: File[]) =>
     timeout: CONVERSION_TIMEOUT_MS,
   });
 
+/** `POST /text-to-domain-model`: a SQL script or a UML drawing to a class diagram; `warnings` names what is left out. */
+export const textToDomainModel = (file: File) =>
+  apiClient.upload<DiagramExportResponse>('/text-to-domain-model', formData([['file', file]]), {
+    timeout: CONVERSION_TIMEOUT_MS,
+  });
+
 /**
  * `POST /get-json-model-from-image`: a picture of a diagram to a class diagram.
  * `existingModel` (the active class diagram) is merged with the picture instead of replaced.

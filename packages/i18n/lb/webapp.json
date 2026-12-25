@@ -129,6 +129,7 @@
       "importBpmnDiagram": "BPMN-Diagramm importéieren (.bpmn / .xml)…",
       "importGroupProject": "Projet",
       "importGroupClassDiagram": "Klassendiagramm aus",
+      "importText": "SQL, PlantUML oder draw.io…",
       "importImage": "Bild…",
       "importKnowledgeGraph": "Wëssensgraph…",
       "newProject": "Neie Projet…",
@@ -4442,6 +4443,17 @@
     }
   },
   "import": {
+    "text": {
+      "title": "Klassendiagramm importéieren",
+      "description": "Aus den CREATE-TABLE-Instruktioune vun enger Datebank oder aus engem Klassendiagramm, dat mat PlantUML oder draw.io gezeechent ass. Et gëtt en neit Diagramm vun dësem Projet.",
+      "drop": "Fichier hei ofleeën oder een auswielen",
+      "paste": "Oder den Text apechen",
+      "removeFile": "Fichier ewechhuelen",
+      "pastedTitle": "Importéiert Diagramm",
+      "imported": "„{{title}}“ gouf importéiert.",
+      "leftOut": "Am Diagramm ass net alles aus dem Fichier. Dëst gouf ewechgelooss oder geännert:",
+      "unknownFile": "„{{name}}“ ass kee SQL-, PlantUML- oder draw.io-Fichier."
+    },
     "success": {
       "diagram": "{{diagramType}}-Diagramm erfollegräich importéiert an zum Projet \"{{projectName}}\" derbäigesat. Dësen Diagramm gouf vum {{fileType}}-Format an dat neit Projetformat ëmgewandelt.",
       "kg": "{{diagramType}}-Diagramm erfollegräich vum Knowledge Graph importéiert an zum Projet \"{{projectName}}\" derbäigesat.",

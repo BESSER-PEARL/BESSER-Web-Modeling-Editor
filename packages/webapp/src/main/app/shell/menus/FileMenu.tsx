@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronDown,
+  Database,
   Download,
   FileInput,
   FileJson,
@@ -46,6 +47,7 @@ interface FileMenuProps {
   onImportBpmnDiagram: () => void;
   onOpenAssistantImportImage: () => void;
   onOpenAssistantImportKg: () => void;
+  onOpenTextImport: () => void;
   onImportOwl: () => void;
 }
 
@@ -66,6 +68,7 @@ export const FileMenu: React.FC<FileMenuProps> = ({
   onImportBpmnDiagram,
   onOpenAssistantImportImage,
   onOpenAssistantImportKg,
+  onOpenTextImport,
   onImportOwl,
 }) => {
   const { t } = useTranslation();
@@ -126,6 +129,10 @@ export const FileMenu: React.FC<FileMenuProps> = ({
               <DropdownMenuLabel className={menuGroupLabelClass}>
                 {t('menu.file.importGroupClassDiagram', { defaultValue: 'Class Diagram from' })}
               </DropdownMenuLabel>
+              <DropdownMenuItem onClick={onOpenTextImport} disabled={!hasProject}>
+                <Database className="mr-2 size-4" />
+                {t('menu.file.importText')}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={onOpenAssistantImportImage} disabled={!hasProject}>
                 <Image className="mr-2 size-4" />
                 {t('menu.file.importImage', { defaultValue: 'Image…' })}
