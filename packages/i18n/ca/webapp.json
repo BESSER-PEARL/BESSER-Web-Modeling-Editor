@@ -129,6 +129,7 @@
       "importBpmnDiagram": "Importa un diagrama BPMN (.bpmn / .xml)…",
       "importGroupProject": "Projecte",
       "importGroupClassDiagram": "Diagrama de classes des de",
+      "importText": "SQL, PlantUML o draw.io…",
       "importImage": "Imatge…",
       "importKnowledgeGraph": "Graf de coneixement…",
       "newProject": "Projecte nou…",
@@ -4475,6 +4476,17 @@
     }
   },
   "import": {
+    "text": {
+      "title": "Importar un diagrama de classes",
+      "description": "A partir de les sentències CREATE TABLE d’una base de dades, o d’un diagrama de classes dibuixat amb PlantUML o draw.io. S’afegeix com un diagrama nou d’aquest projecte.",
+      "drop": "Deixa anar un fitxer aquí o tria’n un",
+      "paste": "O enganxa el text",
+      "removeFile": "Treure el fitxer",
+      "pastedTitle": "Diagrama importat",
+      "imported": "S’ha importat «{{title}}».",
+      "leftOut": "El diagrama no conté tot el fitxer. Això s’ha omès o canviat:",
+      "unknownFile": "«{{name}}» no és un fitxer SQL, PlantUML ni draw.io."
+    },
     "success": {
       "diagram": "Diagrama {{diagramType}} importat correctament i afegit al projecte «{{projectName}}». Aquest diagrama s'ha convertit del format {{fileType}} al nou format de projecte.",
       "kg": "Diagrama {{diagramType}} importat correctament des de graf de coneixement i afegit al projecte «{{projectName}}».",

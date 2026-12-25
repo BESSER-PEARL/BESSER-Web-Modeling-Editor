@@ -2354,6 +2354,48 @@
         }
       }
     },
+    "/besser_api/text-to-domain-model": {
+      "post": {
+        "tags": [
+          "conversion"
+        ],
+        "summary": "Text To Domain Model Endpoint",
+        "description": "Reads a SQL script (``CREATE TABLE``), a PlantUML class diagram or a draw.io class diagram, and returns its B-UML\ndomain model as JSON, in the same shape as ``/csv-to-domain-model``. The extension of the file says the format; of\na ``.txt`` file, its content does. ``warnings`` names what the class diagram does not hold.",
+        "operationId": "text_to_domain_model_endpoint_besser_api_text_to_domain_model_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramExportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/sdmx-providers": {
       "get": {
         "tags": [
@@ -4926,6 +4968,20 @@
           "owl_file"
         ],
         "title": "Body_import_owl_besser_api_kg_import_owl_post"
+      },
+      "Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"
       },
       "CatalogModelResponse": {
         "properties": {

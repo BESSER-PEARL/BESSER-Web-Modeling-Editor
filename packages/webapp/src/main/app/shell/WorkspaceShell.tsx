@@ -122,6 +122,9 @@ const GoLiveDialog = React.lazy(() =>
 const KgImportTargetModal = React.lazy(() =>
   import('../../features/import/KgImportTargetModal').then((m) => ({ default: m.KgImportTargetModal })),
 );
+const TextImportDialog = React.lazy(() =>
+  import('../../features/import/TextImportDialog').then((m) => ({ default: m.TextImportDialog })),
+);
 // The keyboard toggle hook must be imported eagerly (it registers a global listener).
 // KeyboardShortcutsDialog is imported statically alongside the hook to avoid Vite's
 // mixed static/dynamic import warning (the module is already in this chunk).
@@ -1187,6 +1190,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const feedbackDialogMounted = useHasOpened(isFeedbackDialogOpen);
   const helpDialogMounted = useHasOpened(isHelpDialogOpen);
   const goLiveDialogMounted = useHasOpened(isGoLiveOpen);
+  const [isTextImportOpen, setIsTextImportOpen] = useState(false);
+  const openTextImport = useCallback(() => setIsTextImportOpen(true), []);
+  const textImportMounted = useHasOpened(isTextImportOpen);
   const kgImportTargetMounted = useHasOpened(kgImportTargetModalProps.open);
 
   return (
@@ -1221,6 +1227,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         onImportBpmnDiagram={handleImportBpmnDiagram}
         onOpenAssistantImportImage={openAssistantImportImage}
         onOpenAssistantImportKg={openAssistantImportKg}
+        onOpenTextImport={openTextImport}
         onImportOwl={openImportOwlPicker}
         onGenerate={onGenerate}
         onOpenRecommendPersonalizationDialog={onOpenRecommendPersonalizationDialog}
@@ -1426,6 +1433,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       {kgImportTargetMounted && (
         <LazyOverlay>
           <KgImportTargetModal {...kgImportTargetModalProps} />
+        </LazyOverlay>
+      )}
+
+      {textImportMounted && (
+        <LazyOverlay>
+          <TextImportDialog open={isTextImportOpen} onOpenChange={setIsTextImportOpen} />
         </LazyOverlay>
       )}
 

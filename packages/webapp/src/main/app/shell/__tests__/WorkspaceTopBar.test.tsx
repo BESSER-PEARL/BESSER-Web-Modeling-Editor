@@ -45,6 +45,7 @@ const renderTopBar = (activeDiagramType: SupportedDiagramType, overrides: Partia
     onImportBpmnDiagram: vi.fn(),
     onOpenAssistantImportImage: vi.fn(),
     onOpenAssistantImportKg: vi.fn(),
+    onOpenTextImport: vi.fn(),
     onImportOwl: vi.fn(),
     onGenerate: vi.fn(),
     onQualityCheck: vi.fn(),

@@ -44,6 +44,7 @@ describe('GenerateMenu', () => {
 
 describe('FileMenu', () => {
   const onImportSingleDiagram = vi.fn();
+  const onOpenTextImport = vi.fn();
   const renderOpen = (hasProject = true, activeDiagramType: SupportedDiagramType = 'ClassDiagram') => {
     withTooltips(
       <FileMenu
@@ -57,6 +58,7 @@ describe('FileMenu', () => {
         onImportBpmnDiagram={vi.fn()}
         onOpenAssistantImportImage={vi.fn()}
         onOpenAssistantImportKg={vi.fn()}
+        onOpenTextImport={onOpenTextImport}
         onImportOwl={vi.fn()}
       />,
     );
@@ -84,6 +86,16 @@ describe('FileMenu', () => {
     }
     fireEvent.click(item);
     expect(onImportSingleDiagram).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('offers a class diagram from SQL, PlantUML or draw.io (project open: %s)', (hasProject) => {
+    onOpenTextImport.mockClear();
+    renderOpen(hasProject);
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Import' }), { key: 'ArrowRight' });
+    const item = screen.getByRole('menuitem', { name: 'SQL, PlantUML or draw.io…' });
+    if (hasProject) fireEvent.click(item);
+    else expect(item).toHaveAttribute('data-disabled');
+    expect(onOpenTextImport).toHaveBeenCalledTimes(hasProject ? 1 : 0);
   });
 
   // BESSER-PEARL/BESSER#749: Export covers the preview, and the GitHub menu covers sharing.

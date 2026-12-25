@@ -129,6 +129,7 @@
       "importBpmnDiagram": "Importer un diagramme BPMN (.bpmn / .xml)…",
       "importGroupProject": "Projet",
       "importGroupClassDiagram": "Diagramme de classes depuis",
+      "importText": "SQL, PlantUML ou draw.io…",
       "importImage": "Image…",
       "importKnowledgeGraph": "Graphe de connaissances…",
       "newProject": "Nouveau projet…",
@@ -4475,6 +4476,17 @@
     }
   },
   "import": {
+    "text": {
+      "title": "Importer un diagramme de classes",
+      "description": "À partir des instructions CREATE TABLE d’une base de données, ou d’un diagramme de classes dessiné avec PlantUML ou draw.io. Il devient un nouveau diagramme de ce projet.",
+      "drop": "Déposez un fichier ici ou choisissez-en un",
+      "paste": "Ou collez le texte",
+      "removeFile": "Retirer le fichier",
+      "pastedTitle": "Diagramme importé",
+      "imported": "« {{title}} » a été importé.",
+      "leftOut": "Le diagramme ne contient pas tout le fichier. Voici ce qui a été omis ou modifié :",
+      "unknownFile": "« {{name}} » n’est pas un fichier SQL, PlantUML ou draw.io."
+    },
     "success": {
       "diagram": "Diagramme {{diagramType}} importé avec succès et ajouté au projet « {{projectName}} ». Ce diagramme a été converti du format {{fileType}} vers le nouveau format de projet.",
       "kg": "Diagramme {{diagramType}} importé avec succès depuis Knowledge Graph et ajouté au projet « {{projectName}} ».",
