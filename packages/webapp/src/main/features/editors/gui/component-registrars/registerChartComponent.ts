@@ -7,7 +7,7 @@ import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions, getCla
 
 import registerSeriesManagerTrait, { parseSeries } from '../traits/registerSeriesManagerTrait';
 import { previewSeries, resolveClassId } from '../utils/chartBinding';
-import { addRelationSetting } from '../utils/recordSettings';
+import { addRelationSetting, keptRelation } from '../utils/recordSettings';
 import { traitValue } from '../utils/traitValues';
 import { PreviewCaption } from '../widgets/PreviewCaption';
 import { unmountReactRootLater } from './unmountReactRootLater';
@@ -63,6 +63,11 @@ const redrawWithTheme = (editor: any, type: string) =>
     if (rules) observer.observe(rules, { childList: true, characterData: true, subtree: true });
     editor.on('destroy', () => observer.disconnect());
   });
+
+/** The classes whose records a chart shows: its own, and those of its series. */
+const classesOf = ({ 'data-source': own, series }: Record<string, any>): string[] =>
+  [own, ...parseSeries(series || '[]').map((one) => one['data-source'])]
+    .map((stored) => resolveClassId(stored) ?? '').filter(Boolean);
 
 /**
  * Register a chart component in the GrapesJS editor
@@ -187,11 +192,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         });
 
         // On the page of a record: a chart of the records of that record (the tasks of this project by status)
-        this.offerRelations = addRelationSetting(editor, this, () => {
-          const { 'data-source': own, series } = this.get('attributes') ?? {};
-          return [own, ...parseSeries(series || '[]').map((one) => one['data-source'])]
-            .map((stored) => resolveClassId(stored) ?? '').filter(Boolean);
-        }, 'series');
+        this.offerRelations = addRelationSetting(editor, this, () => classesOf(this.get('attributes') ?? {}), 'series');
         this.on('change:context-end', () => this.renderReactChart());
       },
       renderReactChart(this: any) {
@@ -203,7 +204,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
             container.innerHTML = '';
             view.__reactRoot = ReactDOM.createRoot(container);
           }
-          view.__reactRoot.render(renderChart(attrs, config));
+          view.__reactRoot.render(renderChart(attrs, config, keptRelation(editor, this, classesOf(attrs))));
         }
       },
     },
@@ -213,7 +214,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         if (!(this as any).__reactRoot) {
           (this as any).__reactRoot = ReactDOM.createRoot(el);
         }
-        (this as any).__reactRoot.render(renderChart(attrs, config));
+        (this as any).__reactRoot.render(renderChart(attrs, config, keptRelation(editor, model, classesOf(attrs))));
       },
       removed() {
         unmountReactRootLater(this as any);
@@ -227,9 +228,8 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
   });
 
   // The chart with sample values under the real labels, and what it is connected to.
-  const renderChart = (attrs: Record<string, any>, config: ChartConfig) => {
-    const { series, caption, unnamed } = previewSeries(
-      parseSeries(attrs['series'] || '[]'), attrs['aggregation'], attrs['context-end']);
+  const renderChart = (attrs: Record<string, any>, config: ChartConfig, relation?: string) => {
+    const { series, caption, unnamed } = previewSeries(parseSeries(attrs['series'] || '[]'), attrs['aggregation'], relation);
     const props = buildChartProps(attrs, config);
     // The legend of a pie or radial chart names its labels.
     if (unnamed && ['line-chart', 'bar-chart', 'radar-chart'].includes(config.id)) props.showLegend = false;

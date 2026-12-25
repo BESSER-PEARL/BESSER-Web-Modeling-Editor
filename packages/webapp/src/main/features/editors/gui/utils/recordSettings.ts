@@ -138,6 +138,16 @@ export function addRelationSetting(editor: Editor, component: Component, classId
   return refresh;
 }
 
+/**
+ * The stored "Which records" of a component, when its page shows a record the relation leads from: only then does the
+ * app keep the component to the records of the open one. On another page it shows all records.
+ */
+export function keptRelation(editor: Editor, component: Component, classIds: string[]): string | undefined {
+  const stored: string | undefined = component.getAttributes()['context-end'];
+  const leads = classIds.some((classId) => relationsToRecord(component, editor, classId).some(({ id }) => id === stored));
+  return stored && leads ? stored : undefined;
+}
+
 interface SettingTrait {
   type: string;
   name: string;

@@ -102,13 +102,13 @@ Records and amounts
 
 Amounts are shown in one currency for the whole app. It is chosen at any table column or metric card with the currency format.
 
-On a page that shows one record, **Which records** in the settings of a table, a card list, a key figure or a chart chooses between all records and those of the open record: the tasks of this project, the total of this order's lines, this project's tasks by status. The choices are the relations of the class diagram that lead from the class of the page to the class of the component; a chart's choice holds for all its series. The line under the sample on the canvas names the choice. On other pages there is no open record, and all records are shown.
+On a page that shows one record, **Which records** in the settings of a table, a card list, a key figure or a chart chooses between all records and those of the open record: the tasks of this project, the total of this order's lines, this project's tasks by status. The choices are the relations of the class diagram that lead from the class of the page to the class of the component; a chart's choice holds for all its series. The line under the sample on the canvas names the choice where it holds. On other pages there is no open record and all records are shown, whatever was chosen.
 
 **Search box** in the settings of a card list puts a search field above the cards, as a table has one. In the app it looks in the title, the text below it and the badge of each card. The canvas draws the field where the app has it.
 
 **Only show records where** takes conditions on the attributes of the class, joined with "and". A condition on a date is compared with a date of the calendar, with **today**, or with a number of **days before today** or **days after today**: "Due on is before today" lists what is overdue, "Starts on is on or after today" and "Starts on is on or before 7 days after today" the coming week, "Paid on is on or after 30 days before today" the last thirty days. The app takes the day from the device it is used on, each time it shows the records. A date with a time is compared with the whole day: it "is today" from midnight to midnight, and "is after today" from tomorrow on. The filter keeps the text ``due_on < 'today'``, ``'today-30'`` or ``'today+7'``.
 
-Every field of the settings panel carries the name of its label, so a screen reader says "Which records" and not only the value that is chosen.
+Each setting that is one field carries the name of its label, so a screen reader says "Which records" and not only the value that is chosen. Settings with several fields, such as the conditions, name each field themselves.
 
 Navigation Map
 --------------

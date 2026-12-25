@@ -9,8 +9,12 @@ import { buildMetricCardProps, registerMetricCardComponent } from '../component-
 import { nameSettingFields } from '../setup/setupPanels';
 import { registerConditionTrait } from '../traits/conditionTrait';
 import { previewSeries } from '../utils/chartBinding';
+import { keptRelation } from '../utils/recordSettings';
 import { checkGuiModel } from '../utils/checkGuiModel';
+import { descendants } from '../defaultScreens';
+import { findAdditions } from '../screenAdditions';
 import { setProjectWithClasses } from './projectWithClasses';
+import { ofType, shopEditor } from './screens';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
 
@@ -117,17 +121,44 @@ describe('Which records, on a key figure and a chart', () => {
 
   it('is said under the sample on the canvas', () => {
     const config = getMetricCardConfig();
-    expect(buildMetricCardProps({ 'data-source': 'Task', 'context-end': 'tasks' }, config, 'USD').caption)
+    expect(buildMetricCardProps({ 'data-source': 'Task' }, config, 'USD', 'tasks').caption)
       .toMatch(/only the tasks of the open record$/);
-    expect(buildMetricCardProps({ 'data-source': 'Task' }, config, 'USD').caption).not.toMatch(/open record/);
+    expect(buildMetricCardProps({ 'data-source': 'Task', 'context-end': 'tasks' }, config, 'USD').caption).not.toMatch(/open record/);
     expect(previewSeries(JSON.parse(TASK_SERIES), undefined, 'tasks').caption).toMatch(/only the tasks of the open record$/);
     expect(previewSeries(JSON.parse(TASK_SERIES)).caption).not.toMatch(/open record/);
+  });
+
+  it('is promised on the canvas only where the page shows a record the relation leads from', () => {
+    // The app counts all records on a page without a record: the canvas said "only the tasks of the open record"
+    ['count', 'pie', 'all', 'all-pie'].forEach((id) => part(id).set('context-end', 'tasks'));
+    expect(keptRelation(editor, part('count'), ['Task'])).toBe('tasks');
+    expect(keptRelation(editor, part('pie'), ['Task'])).toBe('tasks');
+    expect(keptRelation(editor, part('all'), ['Task'])).toBeUndefined();
+    expect(keptRelation(editor, part('all-pie'), ['Task'])).toBeUndefined();
+    expect(keptRelation(editor, part('count'), ['Person'])).toBeUndefined();
   });
 
   it('is reported when the relation is gone from the class diagram', () => {
     part('count').set('context-end', 'chores');
     const lost = checkGuiModel(saved()).filter(({ setting }: { setting?: string }) => setting === 'context-end');
     expect(lost).toHaveLength(1);
+  });
+});
+
+describe('the related lists a record page can still get', () => {
+  it('do not count a key figure about the related records as their list', async () => {
+    const shop = await shopEditor();
+    const related = () => findAdditions(shop).filter(({ kind }) => kind === 'related').length;
+    const table = shop.Pages.getAll().flatMap((page) => ofType(descendants(page.getMainComponent()), 'table'))
+      .find((one) => one.getAttributes()['context-end'])!;
+    const { 'context-end': end, 'data-source': source } = table.getAttributes();
+    const offered = related();
+    // The figure stays, its table goes: the table is what the page lacks again
+    table.parent()!.append({ type: 'metric-card', attributes: { 'data-source': source, 'context-end': end } });
+    expect(related()).toBe(offered);
+    table.remove();
+    expect(related()).toBe(offered + 1);
+    shop.destroy();
   });
 });
 

@@ -90,7 +90,8 @@ export function findAdditions(editor: Editor): Addition[] {
   classes.forEach((cls) => {
     const page = recordPageOf(pages, cls);
     const ends = page ? toManyEnds(cls.value).filter((end) =>
-      !contentOf(page).some((component) => component.getAttributes()['context-end'] === end.role)) : [];
+      !contentOf(page).some((component) => ['table', 'card-list'].includes(component.get('type') ?? '')
+        && component.getAttributes()['context-end'] === end.role)) : [];
     ends.forEach((end) => additions.push({
       id: `related:${cls.value}:${end.role}`, kind: 'related', label: page!.getName(), names: [relationTitle(end)], suggested: false,
       apply: () => {
