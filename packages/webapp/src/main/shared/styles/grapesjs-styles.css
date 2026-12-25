@@ -591,6 +591,15 @@
   color: hsl(var(--destructive)) !important;
 }
 
+/* The browser looks up to 16px around a finger for something that reacts to it: without a :hover of their own, a tap on
+   the tick box or the name of a class would go to the × that removes it. */
+.gjs-clm-tag-status:hover {
+  cursor: pointer;
+}
+.gjs-clm-tag [data-tag-name]:hover {
+  cursor: text;
+}
+
 .gjs-clm-tags .gjs-clm-sels-ctn,
 .gjs-clm-tags .gjs-clm-header {
   color: hsl(var(--foreground)) !important;

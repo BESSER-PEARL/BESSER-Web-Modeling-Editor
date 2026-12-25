@@ -189,6 +189,18 @@ const freeSpot = (element: Locator) => element.evaluate((el) => {
   return el.contains(document.elementFromPoint(x, y)) ? { x, y } : undefined;
 });
 
+/** Taps an element at a part of its width and height. The browser also looks for a target around a finger, up to 16px. */
+async function fingerOn(page: Page) {
+  const touch = await page.context().newCDPSession(page);
+  return async (element: Locator, across: number, down: number, radius: number) => {
+    await element.scrollIntoViewIfNeeded();
+    const box = (await element.boundingBox())!;
+    const point = { x: box.x + box.width * across, y: box.y + box.height * down, radiusX: radius, radiusY: radius };
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+}
+
 test.describe('with a finger', () => {
   test.use({ hasTouch: true });
 
@@ -261,15 +273,7 @@ test.describe('with a finger', () => {
     await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
     await openGroup(page, 'background');
     const editor = await pageEditor(page);
-    const touch = await page.context().newCDPSession(page);
-    /** Tap an element at a part of its width and height. The browser also looks for a target around a finger, up to 16px. */
-    const tapAt = async (element: Locator, across: number, down: number, radius: number) => {
-      await element.scrollIntoViewIfNeeded();
-      const box = (await element.boundingBox())!;
-      const point = { x: box.x + box.width * across, y: box.y + box.height * down, radiusX: radius, radiusY: radius };
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    };
+    const tapAt = await fingerOn(page);
     for (const [name, target] of [['box-shadow', '.gjs-sm-layer-preview'], ['background', '.gjs-sm-layer-preview']]) {
       const rows = rowsOf(page, name);
       const count = await rows.count();
@@ -306,6 +310,37 @@ test.describe('with a finger', () => {
           await closeRow();
         }
       }
+    }
+  });
+
+  test('a tap on the tick box of a class switches it, one on its name changes nothing, and one on its × removes it, at 344 and 390px', async ({ page }) => {
+    await openEditor(page, { type: 'text' });
+    await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
+    const editor = await pageEditor(page);
+    const classes = () => editor.evaluate((gui) => gui.getSelected().getSelectors().map((one: any) => `${one.get('name')} ${one.get('active') !== false}`));
+    await editor.evaluate((gui) => { gui.getSelected().setClass(['title', 'lead']); });
+    const tapAt = await fingerOn(page);
+    const tag = panelOf(page).locator('.gjs-clm-tag').filter({ hasText: 'title' });
+    const tap = async (part: string, across: number, radius: number) => {
+      await page.waitForTimeout(400); // the classes are drawn again shortly after a change
+      await tapAt(tag.locator(part), across, 0.5, radius);
+    };
+    for (const width of [344, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      let isOn = true;
+      for (const radius of [1, 16]) {
+        for (const across of [0.05, 0.5, 0.95]) {
+          await tap('[data-tag-status]', across, radius);
+          isOn = !isOn;
+          await expect.poll(classes, `tick box tapped at ${across} by a finger of ${radius}px, at ${width}px`).toEqual([`title ${isOn}`, 'lead true']);
+        }
+        await tap('[data-tag-name]', 0.5, radius);
+        await page.waitForTimeout(100);
+        expect(await classes(), `name tapped by a finger of ${radius}px, at ${width}px`).toEqual([`title ${isOn}`, 'lead true']);
+      }
+      await tap('[data-tag-remove]', 0.5, 16);
+      await expect.poll(classes).toEqual(['lead true']);
+      await editor.evaluate((gui) => { gui.getSelected().setClass(['title', 'lead']); });
     }
   });
 
