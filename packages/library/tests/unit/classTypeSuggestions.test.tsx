@@ -258,3 +258,39 @@ describe("moving an attribute to another class", () => {
     expect(of("Author")).toEqual([])
   })
 })
+
+describe("with the keyboard alone, and with other people in the diagram", () => {
+  it("repairs a type from the keyboard", async () => {
+    const { typed } = open("Book", [{ id: "a1", name: "price", attributeType: "flaot" }])
+    screen.getByRole("button", { name: "Use float" }).focus()
+    await user.keyboard("{Enter}")
+    expect(typed()).toEqual(["price: float"])
+  })
+
+  it("moves an attribute from the keyboard", async () => {
+    const { store, attributes } = open("Book", [
+      { id: "a2", name: "born", attributeType: "date", isOptional: true },
+    ])
+    const menu = document.querySelector('[aria-label="Move to class…"]')!
+    const trigger = menu.closest(".MuiInputBase-root")!.querySelector<HTMLElement>('[role="combobox"]')!
+    trigger.focus()
+    await user.keyboard("{Enter}")
+    await user.keyboard("{Enter}")
+    expect(attributes()).toEqual([])
+    expect(
+      (store.getState().nodes.find((n) => n.id === "Author")!.data as unknown as ClassNodeProps).attributes
+    ).toHaveLength(1)
+  })
+
+  it("keeps what is being typed when the diagram is changed from elsewhere", async () => {
+    const { store, typed } = open("Book")
+    await user.type(addField(), "pri")
+    act(() =>
+      store.getState().setNodes((nodes) => [...nodes, cls("Shelf")])
+    )
+    expect(addField()).toHaveValue("pri")
+    // The class added elsewhere is offered as a type at once.
+    await user.type(addField(), "ce: she{Enter}")
+    expect(typed()).toEqual(["price: Shelf"])
+  })
+})

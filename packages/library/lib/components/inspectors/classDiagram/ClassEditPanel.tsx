@@ -48,6 +48,7 @@ import {
   ClassProblem,
   ModelTypes,
   classProblems,
+  modelTypes,
   typeSuggestions,
 } from "@/utils/classProblems"
 import {
@@ -2400,11 +2401,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
               onChange={setNewAttrName}
               onSubmit={submitNewAttribute}
               onPick={addAttributeOfType}
-              types={
-                isEnumeration
-                  ? null
-                  : { enumerations: enumerationNames, classes: availableClassNames }
-              }
+              types={isEnumeration ? null : modelTypes(nodes)}
               // Syntax hint (develop's wording); the header button is the
               // one-click auto-named add.
               placeholder={

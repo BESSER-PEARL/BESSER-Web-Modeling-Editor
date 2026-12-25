@@ -86,26 +86,6 @@ class under **Move to class…**. The attribute itself moves, with its type,
 flags, default value and limits, and it is one step for undo. An attribute that
 gets the name of one the other class already has is shown as a problem there.
 
-Problems shown while you draw
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Some diagrams cannot be turned into code. The editor shows these cases at once,
-without a quality check:
-
-*   an attribute whose type is not a data type, an enumeration or a class of the
-    diagram, such as ``flaot`` or the name of a class that was deleted;
-*   two attributes of a class, or two literals of an enumeration, with the same
-    name;
-*   two classes or enumerations with the same name.
-
-Such a class has an amber sign above its top left corner; with several problems
-the sign shows how many. Point at the sign to read them, or click it to open the
-class, where each problem is written under the field it is about. When only one
-type can have been meant (``float`` for ``flaot``, the enumeration ``Status``
-for ``status``, ``int`` for ``Integer``), a button such as **Use float** corrects
-the attribute in one click. When no type or more than one is that close, the
-editor does not guess. The sign is not part of an exported image.
-
 **Value range (int and float only):**
 
 An ``int`` or ``float`` attribute can have an optional value range, such as an
@@ -138,6 +118,26 @@ clears the length.
 The length is shown in the type on the attribute row: ``+ name: str(50)``. The
 SQL, SQLAlchemy, Django, Pydantic, FastAPI backend, Spring, Supabase and JSON
 Schema generators enforce it (for example ``VARCHAR(50)`` in SQL).
+
+Problems shown while you draw
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Some diagrams cannot be turned into code. The editor shows these cases at once,
+without a quality check:
+
+*   an attribute whose type is not a data type, an enumeration or a class of the
+    diagram, such as ``flaot`` or the name of a class that was deleted;
+*   two attributes of a class, or two literals of an enumeration, with the same
+    name;
+*   two classes or enumerations with the same name.
+
+Such a class has an amber sign above its top left corner; with several problems
+the sign shows how many. Point at the sign to read them, or click it to open the
+class, where each problem is written under the field it is about. When only one
+type can have been meant (``float`` for ``flaot``, the enumeration ``Status``
+for ``status``, ``int`` for ``Integer``), a button such as **Use float** corrects
+the attribute in one click. When no type or more than one is that close, the
+editor does not guess. The sign is not part of an exported image.
 
 Method Format
 ~~~~~~~~~~~~~

@@ -115,7 +115,28 @@ describe("classProblems", () => {
     expect(classProblems(sound).size).toBe(0)
   })
 
-  it("computes a list of nodes once", () => {
-    expect(classProblems(nodes)).toBe(classProblems(nodes))
+  it("leaves alone what the generators accept: the placeholder name and a row without a name", () => {
+    const accepted = [
+      cls("p1", "..."),
+      cls("p2", "..."),
+      cls("a", "A", [
+        { id: "x", name: "", attributeType: "nothing" },
+        { id: "y", name: "", attributeType: "str" },
+      ]),
+    ]
+    expect(classProblems(accepted).size).toBe(0)
+  })
+
+  it("computes a list of nodes once, and not again when the nodes only moved", () => {
+    const drawn = [...nodes, cls("shelf", "Shelf")]
+    const read = classProblems(drawn)
+    expect(classProblems(drawn)).toBe(read)
+    // A drag step: new node objects, the same data.
+    const moved = drawn.map((n) => ({ ...n, position: { x: n.position.x + 5, y: 0 }, selected: true }))
+    expect(classProblems(moved)).toBe(read)
+    // A change of content is read again.
+    const renamed = moved.map((n) => (n.id === "author2" ? { ...n, data: { ...n.data, name: "Editor" } } : n))
+    expect(classProblems(renamed)).not.toBe(read)
+    expect(classProblems(renamed).has("author")).toBe(false)
   })
 })

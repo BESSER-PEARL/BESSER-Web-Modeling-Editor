@@ -23,6 +23,8 @@ const isClassifier = (node: Node) => node.type === "class"
 const isEnumeration = (node: Node) => dataOf(node).stereotype === "Enumeration"
 const nameOf = (node: Node) => (dataOf(node).name ?? "").trim()
 const unique = (names: string[]) => [...new Set(names.filter(Boolean))]
+/** The name of an element that stands for hidden ones; several may share it. */
+const PLACEHOLDER_NAME = "..."
 
 /** The enumerations and classes of a diagram, by name: what an attribute can have as its type besides a primitive. */
 export interface ModelTypes {
@@ -117,14 +119,23 @@ export interface ClassProblem {
 }
 
 const problemsByNodes = new WeakMap<readonly Node[], Map<string, ClassProblem[]>>()
+/** What the last list of nodes said, to tell a move or a selection from a change of content. */
+let lastRead: { content: readonly unknown[]; problems: Map<string, ClassProblem[]> } | undefined
 
 /**
  * The problems of each class and enumeration of a diagram, by node id; a node
- * without problems has no entry. Computed once for a list of nodes.
+ * without problems has no entry. Computed once for a list of nodes, and not
+ * again while the nodes only move or change their selection: a drag gives a
+ * new list on every step, with the same `data` in each node.
  */
 export const classProblems = (nodes: readonly Node[]): Map<string, ClassProblem[]> => {
   const cached = problemsByNodes.get(nodes)
   if (cached) return cached
+  const content = nodes.flatMap((node) => [node.id, node.type, node.data])
+  if (lastRead?.content.length === content.length && content.every((part, i) => part === lastRead!.content[i])) {
+    problemsByNodes.set(nodes, lastRead.problems)
+    return lastRead.problems
+  }
 
   const types = modelTypes(nodes)
   const known = new Set(allTypes(types))
@@ -137,11 +148,15 @@ export const classProblems = (nodes: readonly Node[]): Map<string, ClassProblem[
   for (const node of nodes) {
     if (!isClassifier(node)) continue
     const problems: ClassProblem[] = []
-    if ((timesNamed.get(nameOf(node)) ?? 0) > 1) problems.push({ kind: "duplicateName", subject: nameOf(node) })
+    if ((timesNamed.get(nameOf(node)) ?? 0) > 1 && nameOf(node) !== PLACEHOLDER_NAME) {
+      problems.push({ kind: "duplicateName", subject: nameOf(node) })
+    }
     const seen = new Set<string>()
     for (const row of dataOf(node).attributes ?? []) {
       const name = (row.name ?? "").trim()
-      if (name && seen.has(name)) {
+      // A row without a name is left out of the generated model, whatever its type.
+      if (!name) continue
+      if (seen.has(name)) {
         problems.push({ kind: isEnumeration(node) ? "duplicateLiteral" : "duplicateAttribute", rowId: row.id, subject: name })
       }
       seen.add(name)
@@ -155,5 +170,6 @@ export const classProblems = (nodes: readonly Node[]): Map<string, ClassProblem[
     if (problems.length) found.set(node.id, problems)
   }
   problemsByNodes.set(nodes, found)
+  lastRead = { content, problems: found }
   return found
 }
