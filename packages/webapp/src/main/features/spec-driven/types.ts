@@ -589,6 +589,8 @@ export interface SpecDrivenMessageState {
   status: 'running' | 'done' | 'error';
   /** The server kept a checkpoint of this interrupted run (`resumeAvailable`): it can be resumed. */
   resumable?: boolean;
+  /** The page lost the run's events, not the run: it may still work on the server, so it is followed again, not repeated. */
+  connectionLost?: boolean;
   /** Finished transport/artifact does not imply the generated app passed validation. */
   incomplete?: boolean;
   incompleteReason?: string;

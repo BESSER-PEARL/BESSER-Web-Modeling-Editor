@@ -1879,7 +1879,11 @@
       "failed": "D'Generatioun ass net fäerdeg ginn.",
       "keyRefused": "De Modell-Ubidder huet Ären API-Schlëssel refuséiert, dofir gouf en aus dësem Browser geläscht.",
       "keyRefusedNextFree": "Deen nächste Laf benotzt de gratis Modell, ausser Dir gitt en anere Schlëssel an.",
-      "keyRefusedNextAsk": "Deen nächste Laf freet no engem anere Schlëssel."
+      "keyRefusedNextAsk": "Deen nächste Laf freet no engem anere Schlëssel.",
+      "tryAgain": "Nach eng Kéier probéieren",
+      "tryAgainHint": "Dëse Laf ass ouni Resultat eriwwergaangen. Dir kënnt déiselwecht Ufro nach eng Kéier schécken.",
+      "reconnect": "Nei verbannen",
+      "reconnectHint": "D'Verbindung mat dësem Laf ass ofgebrach. Hie schafft villäicht nach um Server."
     },
     "runFinished": {
       "titleMarker": {
@@ -1906,7 +1910,9 @@
       "title": "Applikatioun nach eng Kéier generéieren?",
       "fromRequest": "Si gëtt aus dem Modell an der ursprénglecher Ufro nei gebaut. De Laf benotzt: {{key}}.",
       "askAssistant": "Den Assistent gëtt gefrot, se nach eng Kéier ze generéieren. De Laf benotzt: {{key}}.",
-      "unknownKey": "de Schlëssel oder déi gratis Stuf, déi fir Generatiounen agestallt ass"
+      "unknownKey": "de Schlëssel oder déi gratis Stuf, déi fir Generatiounen agestallt ass",
+      "retryTitle": "D'Ufro nach eng Kéier schécken?",
+      "retry": "D'Ufro vum Laf, deen net fäerdeg gouf, gëtt nach eng Kéier geschéckt. De Laf benotzt: {{key}}."
     },
     "runTrace": {
       "toolStatus": {

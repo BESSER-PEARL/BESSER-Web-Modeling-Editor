@@ -1879,7 +1879,11 @@
       "failed": "La generación no terminó.",
       "keyRefused": "El proveedor del modelo rechazó tu clave de API, así que se eliminó de este navegador.",
       "keyRefusedNextFree": "La próxima ejecución usa el modelo gratuito, salvo que introduzcas otra clave.",
-      "keyRefusedNextAsk": "La próxima ejecución pide otra clave."
+      "keyRefusedNextAsk": "La próxima ejecución pide otra clave.",
+      "tryAgain": "Reintentar",
+      "tryAgainHint": "Esta ejecución terminó sin resultado. Puedes volver a enviar la misma solicitud.",
+      "reconnect": "Reconectar",
+      "reconnectHint": "Se perdió la conexión con esta ejecución. Puede que siga trabajando en el servidor."
     },
     "runFinished": {
       "titleMarker": {
@@ -1906,7 +1910,9 @@
       "title": "¿Generar la aplicación de nuevo?",
       "fromRequest": "Se reconstruye a partir del modelo y de la petición original. La ejecución usa: {{key}}.",
       "askAssistant": "Se pide al asistente que la genere de nuevo. La ejecución usa: {{key}}.",
-      "unknownKey": "la clave o el nivel gratuito configurado para las generaciones"
+      "unknownKey": "la clave o el nivel gratuito configurado para las generaciones",
+      "retryTitle": "¿Enviar la solicitud de nuevo?",
+      "retry": "Se vuelve a enviar la solicitud de la ejecución que no terminó. La ejecución usa: {{key}}."
     },
     "runTrace": {
       "toolStatus": {
