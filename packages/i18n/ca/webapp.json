@@ -4954,7 +4954,8 @@
       "agentError": "Error de l'agent: {{message}}",
       "unknownError": "Error desconegut de l'agent",
       "backendUnavailable": "L'URL del servei de simulació no està configurada.",
-      "connectionRejected": "El servei de simulació ha rebutjat la connexió."
+      "connectionRejected": "El servei de simulació ha rebutjat la connexió.",
+      "tooManyRequests": "Massa intents en poc temps. Espera una mica i prem Reinicia."
     },
     "terminal": {
       "expand": "Expandeix el terminal",
@@ -4990,6 +4991,7 @@
       "validateFailed": "No s'ha pogut validar l'agent.",
       "stopFailed": "No s'ha pogut aturar la simulació de l'agent.",
       "restartFailed": "No s'ha pogut reiniciar la simulació de l'agent.",
+      "oldSessionNotStopped": "No s'ha pogut aturar la simulació en curs, així que no se n'ha iniciat cap de nova. Prem Reinicia per tornar-ho a provar.",
       "restartUnavailable": "No hi ha res per reiniciar: primer inicia la simulació.",
       "limitsFailed": "No s'han pogut carregar els límits de la simulació.",
       "timeout": "El servei de simulació no ha respost a temps.",

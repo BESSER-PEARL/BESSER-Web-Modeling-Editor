@@ -4954,7 +4954,8 @@
       "agentError": "Erreur de l'agent : {{message}}",
       "unknownError": "Erreur inconnue de l'agent",
       "backendUnavailable": "L'URL du service de simulation n'est pas configurée.",
-      "connectionRejected": "Le service de simulation a refusé la connexion."
+      "connectionRejected": "Le service de simulation a refusé la connexion.",
+      "tooManyRequests": "Trop d'essais en peu de temps. Patientez un peu, puis cliquez sur Redémarrer."
     },
     "terminal": {
       "expand": "Développer le terminal",
@@ -4990,6 +4991,7 @@
       "validateFailed": "Impossible de valider l'agent.",
       "stopFailed": "Impossible d'arrêter la simulation de l'agent.",
       "restartFailed": "Impossible de redémarrer la simulation de l'agent.",
+      "oldSessionNotStopped": "La simulation en cours n'a pas pu être arrêtée ; aucune nouvelle simulation n'a donc été démarrée. Cliquez sur Redémarrer pour réessayer.",
       "restartUnavailable": "Rien à redémarrer : démarrez d'abord la simulation.",
       "limitsFailed": "Impossible de charger les limites de la simulation.",
       "timeout": "Le service de simulation n'a pas répondu à temps.",

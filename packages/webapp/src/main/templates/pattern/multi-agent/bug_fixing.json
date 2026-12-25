@@ -554,6 +554,53 @@
                 }
               },
               {
+                "id": "gen-h7wq2mzkd",
+                "source": "gen-on2zoodm3",
+                "target": "gen-uns32ij56",
+                "type": "AgentStateTransition",
+                "sourceHandle": "top",
+                "targetHandle": "right",
+                "data": {
+                  "label": "",
+                  "sourceMultiplicity": "",
+                  "targetMultiplicity": "",
+                  "sourceRole": "",
+                  "targetRole": "",
+                  "isManuallyLayouted": false,
+                  "messages": [],
+                  "transitionType": "custom",
+                  "custom": {
+                    "event": "ReceiveTextEvent",
+                    "condition": []
+                  },
+                  "legacyShape": 2,
+                  "legacy": {
+                    "transitionType": "custom",
+                    "predefined": {
+                      "predefinedType": ""
+                    },
+                    "custom": {
+                      "event": "ReceiveTextEvent",
+                      "condition": []
+                    }
+                  },
+                  "points": [
+                    {
+                      "x": 421,
+                      "y": 93
+                    },
+                    {
+                      "x": 421,
+                      "y": 16
+                    },
+                    {
+                      "x": 80,
+                      "y": 16
+                    }
+                  ]
+                }
+              },
+              {
                 "id": "gen-vqs3dpj5c",
                 "source": "gen-vwr6kpejc",
                 "target": "gen-yoqewdrik",

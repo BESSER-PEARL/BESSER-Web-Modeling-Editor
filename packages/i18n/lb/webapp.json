@@ -4954,7 +4954,8 @@
       "agentError": "Agentefeeler: {{message}}",
       "unknownError": "Onbekannten Agentefeeler",
       "backendUnavailable": "D'URL vum Simulatiounsdéngscht ass net konfiguréiert.",
-      "connectionRejected": "De Simulatiounsdéngscht huet d'Verbindung refuséiert."
+      "connectionRejected": "De Simulatiounsdéngscht huet d'Verbindung refuséiert.",
+      "tooManyRequests": "Ze vill Versich a kuerzer Zäit. Waart e bëssen a klick dann op „Nei starten“."
     },
     "terminal": {
       "expand": "Terminal opklappen",
@@ -4990,6 +4991,7 @@
       "validateFailed": "Den Agent konnt net validéiert ginn.",
       "stopFailed": "D'Agentesimulatioun konnt net gestoppt ginn.",
       "restartFailed": "D'Agentesimulatioun konnt net nei gestart ginn.",
+      "oldSessionNotStopped": "Déi lafend Simulatioun konnt net gestoppt ginn, dofir gouf keng nei gestart. Klick op „Nei starten“, fir et nach eng Kéier ze probéieren.",
       "restartUnavailable": "Näischt fir nei ze starten: start fir d'éischt d'Simulatioun.",
       "limitsFailed": "D'Simulatiounslimitten konnten net geluede ginn.",
       "timeout": "De Simulatiounsdéngscht huet net rechtzäiteg geäntwert.",

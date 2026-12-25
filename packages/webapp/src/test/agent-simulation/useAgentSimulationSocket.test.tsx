@@ -4,8 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetGitHubAuthForTests, signInToGitHubForTests } from '@/main/shared/services/github/githubAuth';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
+import i18n from '@/main/shared/i18n';
 import {
   agentSimulationReducer,
+  restartAgentSimulationThunk,
+  selectSessionId,
   startAgentSimulationThunk,
 } from '@/main/features/agent-simulation/agentSimulationSlice';
 import { useAgentSimulationSocket } from '@/main/features/agent-simulation/useAgentSimulationSocket';
@@ -153,6 +156,48 @@ describe('useAgentSimulationSocket', () => {
     expect(state.status).toBe('error');
     expect(state.error).toBeTruthy();
     expect(hook.result.current.status).toBe('error');
+  });
+
+  it('says what to do when the server refuses too many tries, and keeps the session for Restart', async () => {
+    const { store, ws } = await setupRunningSession();
+    act(() => {
+      ws.serverOpen();
+      ws.serverClose(4429);
+    });
+    const state = store.getState().agentSimulation;
+    expect(state.status).toBe('error');
+    expect(state.error).toBe(i18n.t('agentSimulation.chat.tooManyRequests'));
+    expect(state.error).toMatch(/press Restart/);
+    expect(state.sessionId).toBe('sess-1');
+  });
+
+  it('shows a refusal of the new chat after a restart, but none of the old one', async () => {
+    const { store, hook, ws } = await setupRunningSession();
+    const unsubscribe = store.subscribe(() => hook.rerender({ sessionId: selectSessionId(store.getState()) }));
+    let answerStop!: (value: unknown) => void;
+    fetchMock
+      .mockImplementationOnce(() => new Promise((resolve) => (answerStop = resolve)))
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ sessionId: 'sess-2' }) });
+    const restarting = store.dispatch(restartAgentSimulationThunk());
+
+    // The server has released the session, but not answered the stop yet.
+    act(() => {
+      ws.serverOpen();
+      ws.serverClose(4404);
+    });
+    await act(async () => {
+      answerStop({ ok: true, status: 200, json: async () => ({ ok: true }) });
+      await restarting;
+    });
+    act(() => ws.serverClose(4404));
+    expect(store.getState().agentSimulation).toMatchObject({ status: 'running', error: null, sessionId: 'sess-2' });
+
+    act(() => MockWebSocket.instances[1].serverClose(4404));
+    expect(store.getState().agentSimulation).toMatchObject({
+      status: 'error',
+      error: i18n.t('agentSimulation.chat.connectionRejected'),
+    });
+    unsubscribe();
   });
 
   it('a normal close just marks the socket disconnected', async () => {

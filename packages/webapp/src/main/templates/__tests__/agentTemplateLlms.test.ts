@@ -176,6 +176,28 @@ describe('AgentReviewer', () => {
     ]);
   });
 
+  it('answers every bug description the user sends, not only the first', () => {
+    const nameOf = (id: string): string => reviewer.nodes.find((n: any) => n.id === id).data.name;
+    const next = (state: string, triggers: (data: any) => boolean): string | undefined => {
+      const edge = reviewer.edges.find((e: any) => nameOf(e.source) === state && triggers(e.data));
+      return edge && nameOf(edge.target);
+    };
+    /** The states one message takes the agent through, up to the one where it waits again. */
+    const answerFrom = (waiting: string): string[] => {
+      const passed: string[] = [];
+      let state = next(waiting, (d) => d.custom?.event === 'ReceiveTextEvent' && d.custom.condition.length === 0);
+      for (; state && !passed.includes(state); state = next(state, (d) => d.predefined?.predefinedType === 'auto')) {
+        passed.push(state);
+      }
+      return passed;
+    };
+
+    const steps = ['Label_report', 'Check_bug_validity', 'Check_bug_validity_reflect'];
+    expect(answerFrom('AgentReviewer_greet')).toEqual(steps);
+    // It waits in the last step then: the next message gets the same answer, without another greeting.
+    expect(answerFrom('Check_bug_validity_reflect')).toEqual(steps);
+  });
+
   // AgentCoder asks for this decision: what the state replies would be added to the result of the vote it gets back.
   it('keeps its own remark out of the merge decision it returns to AgentCoder', () => {
     expect(sendsReply('Address_merge_decision')).toBe(false);

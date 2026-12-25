@@ -4954,7 +4954,8 @@
       "agentError": "Agentenfehler: {{message}}",
       "unknownError": "Unbekannter Agentenfehler",
       "backendUnavailable": "Die URL des Simulationsdienstes ist nicht konfiguriert.",
-      "connectionRejected": "Der Simulationsdienst hat die Verbindung abgelehnt."
+      "connectionRejected": "Der Simulationsdienst hat die Verbindung abgelehnt.",
+      "tooManyRequests": "Zu viele Versuche in kurzer Zeit. Warten Sie etwas und klicken Sie dann auf „Neu starten“."
     },
     "terminal": {
       "expand": "Terminal erweitern",
@@ -4990,6 +4991,7 @@
       "validateFailed": "Der Agent konnte nicht validiert werden.",
       "stopFailed": "Die Agentensimulation konnte nicht gestoppt werden.",
       "restartFailed": "Die Agentensimulation konnte nicht neu gestartet werden.",
+      "oldSessionNotStopped": "Die laufende Simulation konnte nicht gestoppt werden, deshalb wurde keine neue gestartet. Klicken Sie auf „Neu starten“, um es noch einmal zu versuchen.",
       "restartUnavailable": "Nichts neu zu starten: Starten Sie zuerst die Simulation.",
       "limitsFailed": "Die Simulationsgrenzen konnten nicht geladen werden.",
       "timeout": "Der Simulationsdienst hat nicht rechtzeitig geantwortet.",
