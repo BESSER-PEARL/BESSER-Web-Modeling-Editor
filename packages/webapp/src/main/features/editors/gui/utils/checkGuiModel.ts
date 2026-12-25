@@ -96,9 +96,9 @@ class Checker implements Names {
       : options.filter(({ isNumeric }) => !isFormula || isNumeric)
         .map(({ value, path, label }) => ({ value: isFormula || at.key === 'filter' || at.setting === 'filter' ? path : value, label }));
     const isShownByName = isFormula || at.key === 'filter' || at.setting === 'filter';
-    const itsName = this.nameOf(id ?? name) || (isOwn ? name : '');
+    const itsName = this.nameOf(id || name) || (isOwn ? name : '');
     const shown = at.key === 'lookupField' && at.label && itsName ? `${at.label}: ${readableLabel(itsName)}` : at.label || itsName;
-    this.lose(at, id ?? name, { missing: 'field', choices, of: classId, ...(itsName && { ownName: readableLabel(itsName) }), name: isShownByName ? name : shown });
+    this.lose(at, id || name, { missing: 'field', choices, of: classId, ...(itsName && { ownName: readableLabel(itsName) }), name: isShownByName ? name : shown });
     return field;
   }
 

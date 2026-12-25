@@ -83,7 +83,7 @@ function replaceLost(component: Component, page: Page, { setting, item, missing,
   changeReferences(component, page, {
     source: (reference) => reference,
     field: (classId, field, at) => {
-      if (missing !== 'field' || !isIt(field.id ?? field.name, at)) return field;
+      if (missing !== 'field' || !isIt(field.id || field.name, at)) return field;
       const holdsBoth = ['columns', 'fields', 'data-field-name'].includes(at.setting) && at.key !== 'expression';
       const attribute = holdsBoth ? attributeAt(classId, choice) : undefined;
       return attribute ? { id: attribute.id, name: attribute.name } : { name: choice };
