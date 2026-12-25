@@ -125,7 +125,9 @@ export const useImportDiagram = () => {
           errorMessage = error.message;
         }
 
-        dispatch(displayError(t('import.errors.title'), t('import.errors.couldNotImportFile', { message: errorMessage })));
+        dispatch(
+          displayError(t('import.errors.title'), t('import.errors.couldNotImportFile', { message: errorMessage })),
+        );
       }
     },
     [dispatch, navigate, convertBumlToDiagram, convertBpmnXmlToDiagram, t],
@@ -144,13 +146,18 @@ const USED_BY: Partial<Record<SupportedDiagramType, SupportedDiagramType[]>> = {
   AgentDiagram: ['GUINoCodeDiagram'],
 };
 
-/** The project's diagrams, where each names the diagram of this type it uses: another one can then become current. */
+/**
+ * The project's diagrams, where each names the diagram of this type it uses: another one can then become current.
+ * An empty diagram, such as that of a new project, is not in use: what named none goes on with the imported one.
+ */
 const withNamedReferences = (project: BesserProject, diagramType: SupportedDiagramType): BesserProject['diagrams'] => {
   const diagrams = { ...project.diagrams };
   for (const user of USED_BY[diagramType] ?? []) {
     diagrams[user] = (diagrams[user] ?? []).map((diagram) => {
       const used = getReferencedDiagram(project, diagram, diagramType);
-      return used ? { ...diagram, references: { ...diagram.references, [diagramType]: used.id } } : diagram;
+      return used && diagramHasContent(used)
+        ? { ...diagram, references: { ...diagram.references, [diagramType]: used.id } }
+        : diagram;
     });
   }
   return diagrams;
