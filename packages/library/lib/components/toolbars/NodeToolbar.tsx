@@ -5,11 +5,12 @@ import {
 import { useHandleDelete } from "@/hooks/useHandleDelete"
 import { useIsOnlyThisElementSelected } from "@/hooks/useIsOnlyThisElementSelected"
 import { usePopoverStore } from "@/store"
-import { Position, NodeToolbar as ReactFlowNodeToolbar } from "@xyflow/react"
-import { FC, type SyntheticEvent } from "react"
+import { Position, NodeToolbar as ReactFlowNodeToolbar, useStore } from "@xyflow/react"
+import { FC, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react"
 import { useShallow } from "zustand/shallow"
 import { DeleteIcon, EditIcon } from "../Icon"
 import { AddAssociatedObjectButton } from "./AddAssociatedObjectButton"
+import { LinkButton } from "./LinkByTap"
 import { LockToggleButton } from "./LockToggleButton"
 import { ToolbarButton } from "./ToolbarButton"
 import { useTranslation } from "@/i18n"
@@ -59,12 +60,29 @@ export const NodeToolbar: FC<Props> = ({
   // via `setPopOverElementId`). The panel no longer auto-opens on selection,
   // so the pencil stays visible until the inspector shows this element.
   const showEditButton = showEdit && !inspectingThis
+  const isLinking = usePopoverStore((state) => state.linkFromId !== null)
+
+  // At the right end of the node, unless a narrow canvas cuts it off there.
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    if (box && box.offsetWidth !== width) setWidth(box.offsetWidth)
+  })
+  const align = useStore((state) => {
+    const node = selected ? state.nodeLookup.get(elementId) : undefined
+    if (!node) return "end"
+    const [x, , zoom] = state.transform
+    const left = node.internals.positionAbsolute.x * zoom + x
+    if (left + (node.measured.width ?? 0) * zoom >= width) return "end"
+    return left + width <= state.width ? "start" : "center"
+  })
 
   return (
     <ReactFlowNodeToolbar
-      isVisible={isDiagramModifiable && !!selected}
+      isVisible={isDiagramModifiable && !!selected && !isLinking}
       position={position}
-      align="end"
+      align={align}
       offset={offset}
       // The toolbar wrapper is larger than its icons; left opaque to the
       // pointer, its empty margins and the gaps between the icons swallow
@@ -74,11 +92,14 @@ export const NodeToolbar: FC<Props> = ({
       style={{ pointerEvents: "none" }}
     >
       <div
+        ref={boxRef}
         className="besser-canvas-toolbar nodrag nopan"
         onPointerDownCapture={stopToolbarPointer}
         onMouseDownCapture={stopToolbarPointer}
         onTouchStartCapture={stopToolbarPointer}
       >
+        <LinkButton elementId={elementId} />
+
         {showEditButton && (
           <ToolbarButton
             label={t("actions.edit", "Edit")}

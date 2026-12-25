@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { BesserEditor, UMLModel } from '@besser/wme';
-import { announceDownload } from '../../../shared/services/file-download/announceDownload';
+import { announceDownload, downloadName } from '../../../shared/services/file-download/announceDownload';
 import { useFileDownload } from '../../../shared/services/file-download/useFileDownload';
 import { toast } from 'react-toastify';
 import { describeAiRefusal } from '../../../shared/services/errors/describeAiRefusal';
@@ -192,8 +192,8 @@ async function runGenerationRequest(
   project: BesserProject | null,
   traced: (() => Promise<TracedGenerationResponse>) | null,
   plain: () => Promise<{ blob: Blob; headers: Headers }>,
-  deliver: (blob: Blob, filename: string) => GenerationResult,
-  announce: (fileName: string, traced: boolean) => void,
+  deliver: (blob: Blob, filename: string) => Extract<GenerationResult, { ok: true }>,
+  announce: (fileName: string, blob: Blob, traced: boolean) => void,
   t: TFunction,
   opts?: GenerationOptions,
 ): Promise<GenerationResult> {
@@ -210,7 +210,8 @@ async function runGenerationRequest(
     }
     if (received) {
       const result = deliver(received.blob, received.response.fileName);
-      announce(received.response.fileName, recordGenerationTrace(project.id, { ...received.response.trace, projectId: project.id }));
+      const recorded = recordGenerationTrace(project.id, { ...received.response.trace, projectId: project.id });
+      announce(result.filename ?? received.response.fileName, received.blob, recorded);
       return result;
     }
   }
@@ -219,7 +220,7 @@ async function runGenerationRequest(
     if (traceLost) toast.warn(t('generation.toasts.traceNotRecorded'));
     const fileName = fileNameOf(headers);
     const result = deliver(blob, fileName);
-    announce(fileName, false);
+    announce(result.filename ?? fileName, blob, false);
     return result;
   } catch (error) {
     return reportGenerationFailure(generatorType, error, t, opts);
@@ -227,8 +228,8 @@ async function runGenerationRequest(
 }
 
 /** The message about a generation's download: with a link to the run's lineage when its trace was recorded. */
-function announceGenerated(generatorType: string, fileName: string, traced: TraceabilityTarget | null): void {
-  announceDownload(generatorType, fileName, traced ? (message, options) => toastTraced(message, traced, options) : undefined);
+function announceGenerated(generatorType: string, fileName: string, blob: Blob, traced: TraceabilityTarget | null): void {
+  void announceDownload(generatorType, fileName, blob, traced ? (message, options) => toastTraced(message, traced, options) : undefined);
 }
 
 export const useGenerateCode = () => {
@@ -299,12 +300,13 @@ export const useGenerateCode = () => {
           // can render a result card with a manual Download button instead of
           // auto-saving. The menu path leaves autoDownload at its default (true).
           if (opts?.autoDownload === false) return { ok: true, filename, blob };
-          downloadFile({ file: blob, filename });
+          const savedAs = downloadName(generatorType, filename);
+          downloadFile({ file: blob, filename: savedAs });
           offerGeneratedCodeOnGitHub(blob, filename);
-          return { ok: true, filename };
+          return { ok: true, filename: savedAs };
         },
-        (fileName, traced) => {
-          if (opts?.autoDownload !== false) announceGenerated(generatorType, fileName, traced ? { tab: 'lineage' } : null);
+        (fileName, blob, traced) => {
+          if (opts?.autoDownload !== false) announceGenerated(generatorType, fileName, blob, traced ? { tab: 'lineage' } : null);
         },
         t,
         opts,
@@ -424,13 +426,14 @@ export const useGenerateCode = () => {
         () => generateFromDiagram(body, 300000),
         (blob, filename) => {
           if (opts?.autoDownload === false) return { ok: true, filename, blob };
-          downloadFile({ file: blob, filename });
+          const savedAs = downloadName(generatorType, filename);
+          downloadFile({ file: blob, filename: savedAs });
           offerGeneratedCodeOnGitHub(blob, filename);
-          return { ok: true, filename };
+          return { ok: true, filename: savedAs };
         },
-        (fileName, traced) => {
+        (fileName, blob, traced) => {
           if (opts?.autoDownload !== false) {
-            announceGenerated(generatorType, fileName, traced ? { tab: 'lineage', root: diagramId } : null);
+            announceGenerated(generatorType, fileName, blob, traced ? { tab: 'lineage', root: diagramId } : null);
           }
         },
         t,

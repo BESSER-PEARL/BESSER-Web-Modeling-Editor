@@ -37,13 +37,13 @@ const WEB_APPLICATION: GeneratorMenuAction = {
 };
 
 const CLASS_GENERATORS: GeneratorMenuEntry[] = [
+  // First and in no group: it is what a newcomer looks for, and the others are named for programmers.
+  WEB_APPLICATION,
   {
     kind: 'group',
     label: 'Web',
     labelKey: 'menu.generate.groups.web',
     actions: [
-      // First: it is what a newcomer looks for, and the others are named for programmers.
-      WEB_APPLICATION,
       { kind: 'action', label: 'Django Project', labelKey: 'menu.generate.actions.djangoProject', generator: 'django' },
       { kind: 'action', label: 'Spring Project', labelKey: 'menu.generate.actions.springProject', generator: 'spring' },
       { kind: 'action', label: 'Full Backend', labelKey: 'menu.generate.actions.fullBackend', generator: 'backend' },

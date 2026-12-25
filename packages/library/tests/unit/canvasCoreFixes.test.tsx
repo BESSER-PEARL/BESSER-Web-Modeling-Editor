@@ -20,7 +20,7 @@ import { registerInspector } from "@/components/inspectors/registry"
 import { DraggableGhost } from "@/components/DraggableGhost"
 import { dropElementConfigs } from "@/constants"
 import { UMLDiagramType } from "@/types"
-import { revealShift } from "@/App"
+import { revealShift } from "@/utils/fitViewport"
 import {
   centerPastedOn,
   nextFreeCopyName,

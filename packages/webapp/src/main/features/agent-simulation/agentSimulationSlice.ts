@@ -11,8 +11,9 @@
  *   currentState / lastTransition — live agent state reported over the WebSocket
  *   stdoutLines, eventList, limits, error (lifecycle error), agentCode, validationErrors
  */
-import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type GetThunkAPI, PayloadAction } from '@reduxjs/toolkit';
 import i18n from '@/main/shared/i18n';
+import { ApiError } from '@/main/shared/api/api-client';
 import {
   agentSimulationApi,
   getAgentSimulationErrorMessage,
@@ -23,6 +24,7 @@ import {
 } from '@/main/shared/api/agentSimulation';
 import { agentSimulationCredentialStore } from './credentialStore';
 import { track, trackFailure } from '../../shared/services/analytics/events';
+import { reportError } from '../../shared/services/errors/reportError';
 
 export type { AgentSimulationLimits } from '@/main/shared/api/agentSimulation';
 
@@ -52,6 +54,8 @@ export interface AgentSimulationState {
   validationErrors: string[];
   /** requestId of the start/restart whose result is still wanted; Stop clears it. */
   pendingStartId: string | null;
+  /** The session has no chat (`setError`): even if the server still runs it, nobody can go on with it. */
+  sessionUnusable: boolean;
 }
 
 /**
@@ -85,6 +89,7 @@ export const initialAgentSimulationState: AgentSimulationState = {
   agentCode: null,
   validationErrors: [],
   pendingStartId: null,
+  sessionUnusable: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -95,10 +100,34 @@ function toErrorMessage(error: unknown, fallbackKey: string): string {
   return getAgentSimulationErrorMessage(error, i18n.t(fallbackKey), i18n.t('agentSimulation.errors.timeout'));
 }
 
+/**
+ * Start and stop requests the server has not answered yet. A server may allow one session per
+ * user: it refuses a start that arrives before the previous session is gone.
+ */
+const openRequests = new Set<Promise<unknown>>();
+
+function untilAnswered<T>(request: Promise<T>): Promise<T> {
+  openRequests.add(request);
+  const answered = () => openRequests.delete(request);
+  request.then(answered, answered);
+  return request;
+}
+
+/** Close a session on the server. One the server does not know (any more) counts as closed. */
+function closeSession(sessionId: string): Promise<void> {
+  return untilAnswered(
+    agentSimulationApi.stopSession(sessionId).then(
+      () => undefined,
+      (err) => {
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      },
+    ),
+  );
+}
+
 async function startSession(
   payload: StartAgentSimulationPayload,
-  requestId: string,
-  getState: () => AgentSimulationRootState,
+  isStillWanted: () => boolean,
 ): Promise<StartAgentSimulationSessionResponse> {
   const response = await agentSimulationApi.startSession({
     ...payload,
@@ -106,8 +135,8 @@ async function startSession(
   });
   // Stopped (or superseded) while starting: nobody wants this session, and the
   // reducers ignore it, so close it on the server instead of orphaning it.
-  if (getState().agentSimulation.pendingStartId !== requestId) {
-    agentSimulationApi.stopSession(response.sessionId).catch(() => {});
+  if (!isStillWanted()) {
+    closeSession(response.sessionId).catch(() => {});
   }
   return response;
 }
@@ -130,6 +159,45 @@ function trackSessionStarted(): void {
 /** Where a simulation was stopped from. */
 export type AgentSimulationStopSource = 'stop_button' | 'left_page' | 'project_switch' | 'other';
 
+type SessionThunkApi = GetThunkAPI<ThunkConfig>;
+
+/** Close the running session, if there is one, and start a new one once the server has room for it. */
+async function replaceSession(
+  payload: StartAgentSimulationPayload,
+  reason: 'start' | 'restart',
+  { dispatch, getState, requestId, rejectWithValue }: SessionThunkApi,
+) {
+  const failedKey = `agentSimulation.errors.${reason}Failed`;
+  // False once the user stopped, left the page or started another one: the reducers then ignore the outcome.
+  const isStillWanted = () => getState().agentSimulation.pendingStartId === requestId;
+
+  const { sessionId: oldSessionId } = getState().agentSimulation;
+  if (oldSessionId) {
+    try {
+      await closeSession(oldSessionId);
+    } catch (err) {
+      // It may still run, and may be the only one allowed, so leave it as it is.
+      trackFailure('agent_simulation_start_failed', err, { reason: `${reason}_stop` });
+      const signInIsOver = err instanceof ApiError && err.status === 401;
+      return rejectWithValue(
+        i18n.t(signInIsOver ? 'agentSimulation.chat.authRequired' : 'agentSimulation.errors.oldSessionNotStopped'),
+      );
+    }
+  }
+  while (openRequests.size > 0) await Promise.allSettled(openRequests);
+  if (!isStillWanted()) return rejectWithValue(i18n.t(failedKey));
+
+  dispatch(oldSessionClosed());
+  try {
+    const response = await untilAnswered(startSession(payload, isStillWanted));
+    trackSessionStarted();
+    return response;
+  } catch (err) {
+    trackFailure('agent_simulation_start_failed', err, { reason });
+    return rejectWithValue(toErrorMessage(err, failedKey));
+  }
+}
+
 /**
  * Start a session. Set the credentials with `agentSimulationCredentialStore.set()`
  * before dispatching; the thunk argument itself must stay non-secret.
@@ -138,16 +206,7 @@ export const startAgentSimulationThunk = createAsyncThunk<
   StartAgentSimulationSessionResponse,
   StartAgentSimulationPayload,
   ThunkConfig
->('agentSimulation/start', async (payload, { getState, requestId, rejectWithValue }) => {
-  try {
-    const response = await startSession(payload, requestId, getState);
-    trackSessionStarted();
-    return response;
-  } catch (err) {
-    trackFailure('agent_simulation_start_failed', err, { reason: 'start' });
-    return rejectWithValue(toErrorMessage(err, 'agentSimulation.errors.startFailed'));
-  }
-});
+>('agentSimulation/start', (payload, thunkApi) => replaceSession(payload, 'start', thunkApi));
 
 export const validateAgentThunk = createAsyncThunk<ValidateAgentResponse, StartAgentSimulationPayload, ThunkConfig>(
   'agentSimulation/validate',
@@ -173,32 +232,22 @@ export const stopAgentSimulationThunk = createAsyncThunk<void, AgentSimulationSt
     sessionStartedAt = null;
 
     try {
-      await agentSimulationApi.stopSession(sessionId);
+      await closeSession(sessionId);
     } catch (err) {
-      return rejectWithValue(toErrorMessage(err, 'agentSimulation.errors.stopFailed'));
+      const message = i18n.t('agentSimulation.errors.stopFailed');
+      // A toast, because the simulator page closes either way. Only somebody who pressed the button waits for an answer.
+      if (source === 'stop_button') reportError(message, { error: err });
+      return rejectWithValue(message);
     }
   },
 );
 
 export const restartAgentSimulationThunk = createAsyncThunk<StartAgentSimulationSessionResponse, void, ThunkConfig>(
   'agentSimulation/restart',
-  async (_, { getState, requestId, rejectWithValue }) => {
-    const { startPayload, sessionId: oldSessionId } = getState().agentSimulation;
-    if (!startPayload) return rejectWithValue(i18n.t('agentSimulation.errors.restartUnavailable'));
-
-    // Fire-and-forget cleanup of the current session
-    if (oldSessionId) {
-      agentSimulationApi.stopSession(oldSessionId).catch(() => {});
-    }
-
-    try {
-      const response = await startSession(startPayload, requestId, getState);
-      trackSessionStarted();
-      return response;
-    } catch (err) {
-      trackFailure('agent_simulation_start_failed', err, { reason: 'restart' });
-      return rejectWithValue(toErrorMessage(err, 'agentSimulation.errors.restartFailed'));
-    }
+  async (_, thunkApi) => {
+    const { startPayload } = thunkApi.getState().agentSimulation;
+    if (!startPayload) return thunkApi.rejectWithValue(i18n.t('agentSimulation.errors.restartUnavailable'));
+    return replaceSession(startPayload, 'restart', thunkApi);
   },
 );
 
@@ -226,11 +275,17 @@ function pushStdoutLine(state: AgentSimulationState, line: string) {
   }
 }
 
-function clearSessionOutput(state: AgentSimulationState) {
-  state.error = null;
-  state.stdoutLines = [];
-  state.currentState = null;
-  state.lastTransition = null;
+function endSession(state: AgentSimulationState) {
+  // Started again while the server was still closing the old session.
+  if (state.pendingStartId) return;
+  state.status = 'idle';
+  state.sessionId = null;
+  state.startPayload = null;
+}
+
+/** A session is left only when it could not be stopped: if it has a chat it goes on, and the error is just a message. */
+function statusAfterFailedStart(state: AgentSimulationState): AgentSimulationStatus {
+  return state.sessionId && !state.sessionUnusable ? 'running' : 'error';
 }
 
 const agentSimulationSlice = createSlice({
@@ -239,9 +294,15 @@ const agentSimulationSlice = createSlice({
   reducers: {
     /** Lifecycle error: the session is unusable (e.g. WebSocket auth rejected). */
     setError(state, action: PayloadAction<string | null>) {
+      if (action.payload && state.pendingStartId) {
+        // The session about to start has no chat yet, so this is about the old one. It only matters if that one stays.
+        state.sessionUnusable = state.sessionId !== null;
+        return;
+      }
       state.error = action.payload;
       if (action.payload) {
         state.status = 'error';
+        state.sessionUnusable = true;
       }
     },
     /** Runtime error reported by the running agent — shown in the terminal, lifecycle untouched. */
@@ -260,14 +321,23 @@ const agentSimulationSlice = createSlice({
     setEventList(state, action: PayloadAction<string[]>) {
       state.eventList = action.payload;
     },
+    /** No old session is left on the server, and the new one is not there yet. */
+    oldSessionClosed(state) {
+      state.sessionId = null;
+      state.sessionUnusable = false;
+      state.stdoutLines = [];
+      state.currentState = null;
+      state.lastTransition = null;
+    },
   },
   extraReducers: (builder) => {
-    // startAgentSimulationThunk
+    // startAgentSimulationThunk — as in a restart, a session that still runs and its output
+    // stay until the server has closed it (`oldSessionClosed`), so that the user can go on
+    // with it when that fails.
     builder
       .addCase(startAgentSimulationThunk.pending, (state, action) => {
         state.status = 'starting';
-        clearSessionOutput(state);
-        state.sessionId = null;
+        state.error = null;
         state.startPayload = action.meta.arg;
         state.pendingStartId = action.meta.requestId;
       })
@@ -281,37 +351,28 @@ const agentSimulationSlice = createSlice({
       .addCase(startAgentSimulationThunk.rejected, (state, action) => {
         if (state.pendingStartId !== action.meta.requestId) return;
         state.pendingStartId = null;
-        state.status = 'error';
+        state.status = statusAfterFailedStart(state);
         state.error = action.payload ?? i18n.t('agentSimulation.errors.startFailed');
       });
 
     // stopAgentSimulationThunk
     builder
-      .addCase(stopAgentSimulationThunk.pending, (state) => {
-        state.status = 'stopping';
+      .addCase(stopAgentSimulationThunk.pending, (state, action) => {
+        // Only the simulator page waits for the server. Elsewhere the user can start another
+        // simulation meanwhile, and WorkspaceShell opens the page when 'idle' ends.
+        state.status = action.meta.arg === 'stop_button' ? 'stopping' : 'idle';
         state.pendingStartId = null;
       })
-      .addCase(stopAgentSimulationThunk.fulfilled, (state) => {
-        state.status = 'idle';
-        state.sessionId = null;
-        state.startPayload = null;
-      })
-      .addCase(stopAgentSimulationThunk.rejected, (state) => {
-        state.status = 'idle';
-        state.sessionId = null;
-        state.startPayload = null;
-      });
+      .addCase(stopAgentSimulationThunk.fulfilled, endSession)
+      .addCase(stopAgentSimulationThunk.rejected, endSession);
 
     // restartAgentSimulationThunk — tears down the current session and starts fresh
     // without transitioning through 'idle' (which would navigate away from the test page).
-    // `sessionId` is deliberately kept while pending: the thunk body (which runs after
-    // this reducer) reads it to delete the old session; `fulfilled` replaces it.
     builder
       .addCase(restartAgentSimulationThunk.pending, (state, action) => {
         state.status = 'starting';
-        clearSessionOutput(state);
+        state.error = null;
         state.validationErrors = [];
-        state.eventList = [];
         state.pendingStartId = action.meta.requestId;
       })
       .addCase(restartAgentSimulationThunk.fulfilled, (state, action) => {
@@ -324,8 +385,7 @@ const agentSimulationSlice = createSlice({
       .addCase(restartAgentSimulationThunk.rejected, (state, action) => {
         if (state.pendingStartId !== action.meta.requestId) return;
         state.pendingStartId = null;
-        state.status = 'error';
-        state.sessionId = null;
+        state.status = statusAfterFailedStart(state);
         state.error = action.payload ?? i18n.t('agentSimulation.errors.restartFailed');
       });
 
@@ -359,6 +419,8 @@ const agentSimulationSlice = createSlice({
       });
   },
 });
+
+const { oldSessionClosed } = agentSimulationSlice.actions;
 
 export const {
   setError,

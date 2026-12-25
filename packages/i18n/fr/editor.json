@@ -1188,10 +1188,14 @@
   },
   "sidebar": {
     "resize": "Redimensionner la palette",
-    "palette": "Palette d'éléments"
+    "palette": "Palette d'éléments",
+    "start": "Choisissez une forme à gauche pour commencer"
   },
   "connection": {
     "add": "Cliquez pour ajouter une classe reliée, ou faites glisser pour relier",
+    "link": "Relier",
+    "linkTarget": "Touchez la classe à relier à {{name}}",
+    "cancel": "Annuler",
     "refused": {
       "enumeration": "Les énumérations ne peuvent pas être reliées ; utilisez-les plutôt comme types d'attribut.",
       "objectNoAssociation": "Les classes de ces objets n'ont pas d'association dans le diagramme de classes.",
@@ -1206,6 +1210,21 @@
       "generic": "Ces éléments ne peuvent pas être reliés.",
       "edgeTypeMismatch": "Cette connexion ne peut pas relier ces éléments. Tracez-en plutôt une nouvelle entre eux."
     }
+  },
+  "relation": {
+    "any": "Pour chaque {{from}} : 0 ou plusieurs {{to}}",
+    "exactly": "Pour chaque {{from}} : exactement {{min}} {{to}}",
+    "optional": "Pour chaque {{from}} : 0 ou 1 {{to}}",
+    "atLeast": "Pour chaque {{from}} : au moins {{min}} {{to}}",
+    "between": "Pour chaque {{from}} : de {{min}} à {{max}} {{to}}",
+    "belongsTo": {
+      "any": "Chaque {{from}} appartient à 0 ou plusieurs {{to}}",
+      "exactly": "Chaque {{from}} appartient à exactement {{min}} {{to}}",
+      "optional": "Chaque {{from}} appartient à 0 ou 1 {{to}}",
+      "atLeast": "Chaque {{from}} appartient à au moins {{min}} {{to}}",
+      "between": "Chaque {{from}} appartient à un nombre de {{to}} compris entre {{min}} et {{max}}"
+    },
+    "turnRound": "Dans l'autre sens"
   },
   "personalizationEditor": {
     "defaultLabel": "Personnalisation",

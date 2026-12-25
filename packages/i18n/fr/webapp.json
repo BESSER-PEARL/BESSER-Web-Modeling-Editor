@@ -576,6 +576,11 @@
       "fileDownloaded": "{{file}} a été téléchargé.",
       "webAppDownloaded": "Votre application web est prête : {{file}} a été téléchargé.",
       "webAppNextStep": "Décompressez-le, puis suivez le README qu'il contient pour démarrer l'application.",
+      "webAppNeeds": "Pour la démarrer, cet ordinateur a besoin de <python>Python 3.11 ou plus récent</python> et de <node>Node.js 22 ou plus récent</node>.",
+      "webAppCommand": "Ouvrez {{terminal}}, collez cette commande et appuyez sur Entrée. Elle décompresse le fichier et démarre l'application :",
+      "webAppCopyCommand": "Copier la commande",
+      "webAppCommandCopied": "Copié",
+      "webAppCommandNote": "Elle cherche le fichier dans votre dossier Downloads (Téléchargements), sous le nom ci-dessus. Si votre navigateur l'a enregistré ailleurs ou sous un autre nom, modifiez la commande. Ou décompressez le fichier vous-même et suivez le README qu'il contient.",
       "webAppNextStepPhone": "L'application doit être démarrée sur un ordinateur : transférez-y le fichier, décompressez-le et suivez le README qu'il contient. Votre téléphone pourra ensuite ouvrir l'application sur le même réseau.",
       "requestTimedOut": "Délai de la requête dépassé. Veuillez réessayer.",
       "unknownError": "Erreur inconnue survenue",
@@ -5288,7 +5293,8 @@
       "agentError": "Erreur de l'agent : {{message}}",
       "unknownError": "Erreur inconnue de l'agent",
       "backendUnavailable": "L'URL du service de simulation n'est pas configurée.",
-      "connectionRejected": "Le service de simulation a refusé la connexion."
+      "connectionRejected": "Le service de simulation a refusé la connexion.",
+      "tooManyRequests": "Trop d'essais en peu de temps. Patientez un peu, puis cliquez sur Redémarrer."
     },
     "terminal": {
       "expand": "Développer le terminal",
@@ -5324,6 +5330,7 @@
       "validateFailed": "Impossible de valider l'agent.",
       "stopFailed": "Impossible d'arrêter la simulation de l'agent.",
       "restartFailed": "Impossible de redémarrer la simulation de l'agent.",
+      "oldSessionNotStopped": "La simulation en cours n'a pas pu être arrêtée ; aucune nouvelle simulation n'a donc été démarrée. Cliquez sur Redémarrer pour réessayer.",
       "restartUnavailable": "Rien à redémarrer : démarrez d'abord la simulation.",
       "limitsFailed": "Impossible de charger les limites de la simulation.",
       "timeout": "Le service de simulation n'a pas répondu à temps.",

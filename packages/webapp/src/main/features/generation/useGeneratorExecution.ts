@@ -320,6 +320,7 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     exists: guiDiagramExists,
     hasContent: guiDiagramHasContent,
     required: true,
+    isCreated: createsScreens,
     emptyHint: createsScreens
       ? i18n.t('generation.webApp.createsScreensHint', 'No screens yet. An overview and pages for your classes will be created from your class diagram.')
       : i18n.t('generation.webApp.noScreensHint', 'No screens yet. The web app needs at least one page with content.'),
@@ -354,6 +355,7 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     canGenerate,
     createsScreens,
     needsClasses,
+    hasOtherDiagrams: [project.diagrams?.ClassDiagram, project.diagrams?.GUINoCodeDiagram].some((diagrams) => (diagrams?.length ?? 0) > 1),
     classesWithoutPages,
     expectsPages,
     variantProfiles,
@@ -485,6 +487,8 @@ export interface WebAppChecklistDiagramInfo {
   required: boolean;
   /** What an empty required diagram means for the generation. */
   emptyHint?: string;
+  /** Empty, and filled while generating: nothing the user has to see to. */
+  isCreated?: boolean;
   /** Name of the referenced parent diagram, if any (e.g. ClassDiagram referenced by a GUI diagram). */
   referencedFrom?: string | null;
   /** What the screens show of classes and fields that do not exist any more. */
@@ -504,6 +508,8 @@ export interface WebAppChecklistInfo {
   createsScreens: boolean;
   /** Neither screens nor classes: the user has to add classes first. */
   needsClasses: boolean;
+  /** The project has several class or GUI diagrams, so these may not be the ones the user means. */
+  hasOtherDiagrams: boolean;
   /** Names of the classes whose records no page shows, when the GUI has pages. */
   classesWithoutPages: string[];
   /** Whether another class has a page, so that adding the missing ones is the default. */

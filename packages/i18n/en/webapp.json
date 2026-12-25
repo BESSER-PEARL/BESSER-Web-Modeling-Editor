@@ -576,6 +576,11 @@
       "fileDownloaded": "{{file}} was downloaded.",
       "webAppDownloaded": "Your web app is ready: {{file}} was downloaded.",
       "webAppNextStep": "Unzip it, then follow the README inside to start the app.",
+      "webAppNeeds": "To run it, this computer needs <python>Python 3.11 or later</python> and <node>Node.js 22 or later</node>.",
+      "webAppCommand": "Open {{terminal}}, paste this command and press Enter. It unpacks the file and starts the app:",
+      "webAppCopyCommand": "Copy command",
+      "webAppCommandCopied": "Copied",
+      "webAppCommandNote": "It looks for the file in your Downloads folder, under the name above. If your browser saved it elsewhere or under another name, change the command. Or unzip the file yourself and follow the README inside.",
       "webAppNextStepPhone": "The app has to be started on a computer: move the file to one, unzip it and follow the README inside. Your phone can then open the app in the same network.",
       "requestTimedOut": "Request timed out. Please try again.",
       "unknownError": "Unknown error occurred",
@@ -5196,7 +5201,8 @@
       "agentError": "Agent error: {{message}}",
       "unknownError": "Unknown agent error",
       "backendUnavailable": "The simulation service URL is not configured.",
-      "connectionRejected": "The simulation service refused the connection."
+      "connectionRejected": "The simulation service refused the connection.",
+      "tooManyRequests": "Too many tries in a short time. Wait a little, then press Restart."
     },
     "terminal": {
       "expand": "Expand terminal",
@@ -5232,6 +5238,7 @@
       "validateFailed": "Failed to validate the agent.",
       "stopFailed": "Failed to stop the agent simulation.",
       "restartFailed": "Failed to restart the agent simulation.",
+      "oldSessionNotStopped": "The running simulation could not be stopped, so no new one was started. Press Restart to try again.",
       "restartUnavailable": "Nothing to restart: start the simulation first.",
       "limitsFailed": "Failed to load the simulation limits.",
       "timeout": "The simulation service did not respond in time.",

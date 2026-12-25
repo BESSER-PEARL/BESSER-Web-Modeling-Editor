@@ -576,6 +576,11 @@
       "fileDownloaded": "{{file}} se ha descargado.",
       "webAppDownloaded": "Tu aplicación web está lista: {{file}} se ha descargado.",
       "webAppNextStep": "Descomprímelo y sigue el README que contiene para iniciar la aplicación.",
+      "webAppNeeds": "Para iniciarla, este ordenador necesita <python>Python 3.11 o posterior</python> y <node>Node.js 22 o posterior</node>.",
+      "webAppCommand": "Abre {{terminal}}, pega este comando y pulsa Intro. Descomprime el archivo e inicia la aplicación:",
+      "webAppCopyCommand": "Copiar comando",
+      "webAppCommandCopied": "Copiado",
+      "webAppCommandNote": "Busca el archivo en tu carpeta Downloads (Descargas), con el nombre de arriba. Si tu navegador lo guardó en otro sitio o con otro nombre, cambia el comando. O descomprime el archivo tú mismo y sigue el README que contiene.",
       "webAppNextStepPhone": "La aplicación tiene que iniciarse en un ordenador: pasa el archivo a uno, descomprímelo y sigue el README que contiene. Después, tu teléfono podrá abrir la aplicación en la misma red.",
       "requestTimedOut": "Se agotó el tiempo de espera de la solicitud. Vuelve a intentarlo.",
       "unknownError": "Se produjo un error desconocido",
@@ -5288,7 +5293,8 @@
       "agentError": "Error del agente: {{message}}",
       "unknownError": "Error desconocido del agente",
       "backendUnavailable": "La URL del servicio de simulación no está configurada.",
-      "connectionRejected": "El servicio de simulación rechazó la conexión."
+      "connectionRejected": "El servicio de simulación rechazó la conexión.",
+      "tooManyRequests": "Demasiados intentos en poco tiempo. Espera un poco y pulsa Reiniciar."
     },
     "terminal": {
       "expand": "Expandir terminal",
@@ -5324,6 +5330,7 @@
       "validateFailed": "No se pudo validar el agente.",
       "stopFailed": "No se pudo detener la simulación del agente.",
       "restartFailed": "No se pudo reiniciar la simulación del agente.",
+      "oldSessionNotStopped": "No se pudo detener la simulación en curso, así que no se ha iniciado otra. Pulsa Reiniciar para volver a intentarlo.",
       "restartUnavailable": "No hay nada que reiniciar: primero inicia la simulación.",
       "limitsFailed": "No se pudieron cargar los límites de la simulación.",
       "timeout": "El servicio de simulación no respondió a tiempo.",

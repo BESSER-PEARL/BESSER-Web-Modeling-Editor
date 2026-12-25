@@ -576,6 +576,11 @@
       "fileDownloaded": "{{file}} s'ha baixat.",
       "webAppDownloaded": "La teva aplicació web és a punt: {{file}} s'ha baixat.",
       "webAppNextStep": "Descomprimeix-lo i segueix el README que hi ha a dins per iniciar l'aplicació.",
+      "webAppNeeds": "Per iniciar-la, aquest ordinador necessita <python>Python 3.11 o posterior</python> i <node>Node.js 22 o posterior</node>.",
+      "webAppCommand": "Obre {{terminal}}, enganxa aquesta ordre i prem Retorn. Descomprimeix el fitxer i inicia l'aplicació:",
+      "webAppCopyCommand": "Copia l'ordre",
+      "webAppCommandCopied": "Copiat",
+      "webAppCommandNote": "Busca el fitxer a la carpeta Downloads (Baixades), amb el nom de dalt. Si el navegador l'ha desat en un altre lloc o amb un altre nom, canvia l'ordre. O descomprimeix el fitxer tu mateix i segueix el README que hi ha a dins.",
       "webAppNextStepPhone": "L'aplicació s'ha d'iniciar en un ordinador: passa-hi el fitxer, descomprimeix-lo i segueix el README que hi ha a dins. Després, el teu telèfon podrà obrir l'aplicació a la mateixa xarxa.",
       "requestTimedOut": "S'ha esgotat el temps d'espera de la sol·licitud. Torna-ho a provar.",
       "unknownError": "S'ha produït un error desconegut",
@@ -5288,7 +5293,8 @@
       "agentError": "Error de l'agent: {{message}}",
       "unknownError": "Error desconegut de l'agent",
       "backendUnavailable": "L'URL del servei de simulació no està configurada.",
-      "connectionRejected": "El servei de simulació ha rebutjat la connexió."
+      "connectionRejected": "El servei de simulació ha rebutjat la connexió.",
+      "tooManyRequests": "Massa intents en poc temps. Espera una mica i prem Reinicia."
     },
     "terminal": {
       "expand": "Expandeix el terminal",
@@ -5324,6 +5330,7 @@
       "validateFailed": "No s'ha pogut validar l'agent.",
       "stopFailed": "No s'ha pogut aturar la simulació de l'agent.",
       "restartFailed": "No s'ha pogut reiniciar la simulació de l'agent.",
+      "oldSessionNotStopped": "No s'ha pogut aturar la simulació en curs, així que no se n'ha iniciat cap de nova. Prem Reinicia per tornar-ho a provar.",
       "restartUnavailable": "No hi ha res per reiniciar: primer inicia la simulació.",
       "limitsFailed": "No s'han pogut carregar els límits de la simulació.",
       "timeout": "El servei de simulació no ha respost a temps.",

@@ -519,7 +519,11 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       trackProjectCreated(pendingPreferredInterface ?? 'model', 'form');
       refreshProjects();
       closeWithProject();
-      toast.success(t('project.hub.toasts.created', { name }), { autoClose: 2500 });
+      toast.success(t('project.hub.toasts.created', { name }), {
+        autoClose: 2500,
+        // On a phone the top is where the first shapes of the palette are.
+        ...(window.matchMedia?.('(max-width: 480px)').matches && { position: 'bottom-center' as const }),
+      });
       if (githubTarget && created) {
         void saveCreatedProjectOnGithub(githubTarget, created);
       }
@@ -1072,7 +1076,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent
-        className={cn('max-h-[92vh] overflow-hidden p-0', step === 'welcome' && 'sm:max-w-4xl', !canClose && '[&>button]:hidden')}
+        className={cn(
+          'max-h-[92vh] overflow-hidden p-0',
+          step === 'welcome' && 'sm:max-w-4xl',
+          // The form scrolls between the title and the button that creates the project.
+          step === 'create' && 'flex max-h-[92dvh] flex-col gap-0',
+          !canClose && '[&>button]:hidden',
+        )}
         // Radix would focus the first tabbable control, the header's Language
         // button, whose tooltip opens on focus and swallows the first Escape.
         // Start on the dialog itself; Tab reaches every control as before.
@@ -1155,7 +1165,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
         />
 
         {step !== 'welcome' && (
-        <div className="max-h-[75vh] overflow-y-auto px-6 py-4">
+        <div className={cn('overflow-y-auto px-6 py-4', step === 'create' ? 'min-h-0' : 'max-h-[75vh]')}>
           {step === 'start' && (
             <div className="flex flex-col gap-5">
               {/* Manual start paths; agentic entry is the landing chooser / assistant. */}
@@ -1244,6 +1254,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                 </CardHeader>
                 <CardContent>
                   <form
+                    id="create-project-form"
                     className="flex flex-col gap-2.5"
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -1288,10 +1299,6 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                     {(pendingPreferredInterface ?? 'model') === 'model' &&
                       renderPerspectivePicker(createPerspectiveKey, setCreatePerspectiveKey, 'create')}
                     {renderSaveOnGithub()}
-                    <Button type="submit" disabled={isBusy || !createValidation.isValid} className="w-full gap-2">
-                      <Sparkles className="size-4" />
-                      {t('project.hub.create.submit')}
-                    </Button>
                   </form>
                 </CardContent>
               </Card>
@@ -1557,6 +1564,14 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             />
           )}
         </div>
+        )}
+        {step === 'create' && (
+          <div className="shrink-0 border-t border-border/60 px-6 py-3">
+            <Button type="submit" form="create-project-form" disabled={isBusy || !createValidation.isValid} className="w-full gap-2">
+              <Sparkles className="size-4" />
+              {t('project.hub.create.submit')}
+            </Button>
+          </div>
         )}
       </DialogContent>
 

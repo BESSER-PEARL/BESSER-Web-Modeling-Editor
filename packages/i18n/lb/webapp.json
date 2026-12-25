@@ -576,6 +576,11 @@
       "fileDownloaded": "{{file}} gouf erofgelueden.",
       "webAppDownloaded": "Är Webapplikatioun ass prett: {{file}} gouf erofgelueden.",
       "webAppNextStep": "Packt d'Datei aus a follegt dem README dran, fir d'App ze starten.",
+      "webAppNeeds": "Fir se ze starten, brauch dëse Computer <python>Python 3.11 oder méi nei</python> an <node>Node.js 22 oder méi nei</node>.",
+      "webAppCommand": "Maacht {{terminal}} op, setzt dëse Befeel an an dréckt Enter. E packt d'Datei aus a start d'App:",
+      "webAppCopyCommand": "Befeel kopéieren",
+      "webAppCommandCopied": "Kopéiert",
+      "webAppCommandNote": "E sicht d'Datei an Ärem Downloads-Dossier, ënnert dem Numm hei uewen. Wann Äre Browser se soss anzwousch oder ënner engem aneren Numm gespäichert huet, ännert de Befeel. Oder packt d'Datei selwer aus a follegt dem README dran.",
       "webAppNextStepPhone": "D'App muss op engem Computer gestart ginn: Kopéiert d'Datei dohin, packt se aus a follegt dem README dran. Duerno kann Ären Handy d'App am selwechten Netzwierk opmaachen.",
       "requestTimedOut": "Ufro huet d'Grenzzäit iwwerschratt. Probéiert w.e.g. nach eng Kéier.",
       "unknownError": "Onbekannte Feeler opgetrueden",
@@ -5288,7 +5293,8 @@
       "agentError": "Agentefeeler: {{message}}",
       "unknownError": "Onbekannten Agentefeeler",
       "backendUnavailable": "D'URL vum Simulatiounsdéngscht ass net konfiguréiert.",
-      "connectionRejected": "De Simulatiounsdéngscht huet d'Verbindung refuséiert."
+      "connectionRejected": "De Simulatiounsdéngscht huet d'Verbindung refuséiert.",
+      "tooManyRequests": "Ze vill Versich a kuerzer Zäit. Waart e bëssen a klick dann op „Nei starten“."
     },
     "terminal": {
       "expand": "Terminal opklappen",
@@ -5324,6 +5330,7 @@
       "validateFailed": "Den Agent konnt net validéiert ginn.",
       "stopFailed": "D'Agentesimulatioun konnt net gestoppt ginn.",
       "restartFailed": "D'Agentesimulatioun konnt net nei gestart ginn.",
+      "oldSessionNotStopped": "Déi lafend Simulatioun konnt net gestoppt ginn, dofir gouf keng nei gestart. Klick op „Nei starten“, fir et nach eng Kéier ze probéieren.",
       "restartUnavailable": "Näischt fir nei ze starten: start fir d'éischt d'Simulatioun.",
       "limitsFailed": "D'Simulatiounslimitten konnten net geluede ginn.",
       "timeout": "De Simulatiounsdéngscht huet net rechtzäiteg geäntwert.",
