@@ -275,6 +275,17 @@ describe('default screens', () => {
       .toEqual([['number', 'field', undefined], ['client', 'lookup', 'Client']]);
   });
 
+  it('give a table on the page of a record six columns besides the one that leads back to it', async () => {
+    const attributes = ['number', 'a', 'b', 'c', 'd', 'e'].map((name): [string, string] => [name, 'int']);
+    setProjectWithClasses({ Client: { attributes: [['name', 'str']] }, Invoice: { attributes } },
+      [[['Invoice', 'invoices', '0..*'], ['Client', 'client', '1']]]);
+    editor = headlessEditor();
+    await buildDefaultScreens(editor, 'Invoices');
+    const fields = (page: string) => attributesOf(page, 'table')[0].columns.map((column: any) => column.field);
+    expect(fields('Invoices')).toEqual(['number', 'a', 'b', 'c', 'd', 'client']);
+    expect(fields('Client')).toEqual(['number', 'a', 'b', 'c', 'd', 'e']);
+  });
+
   it('stack the navigation above the content on a phone', async () => {
     editor = await shopEditor();
     const phone = (selector: string) => editor.Css.getRule(selector, PHONE)?.getStyle();
