@@ -1883,7 +1883,9 @@
       "tryAgain": "Erneut versuchen",
       "tryAgainHint": "Dieser Lauf endete ohne Ergebnis. Sie können dieselbe Anfrage noch einmal senden.",
       "reconnect": "Neu verbinden",
-      "reconnectHint": "Die Verbindung zu diesem Lauf ist abgebrochen. Er arbeitet möglicherweise auf dem Server weiter."
+      "reconnectHint": "Die Verbindung zu diesem Lauf ist abgebrochen. Er arbeitet möglicherweise auf dem Server weiter.",
+      "stoppedUnattended": "Niemand war mehr mit diesem Lauf verbunden, deshalb hat der Server ihn vor dem Ende gestoppt. Die geschriebenen Dateien bleiben erhalten, und eine weitere Änderung baut auf ihnen auf.",
+      "keepOpen": "Lassen Sie diese Seite offen: Der Lauf wird gestoppt, wenn {{time}} lang niemand mit ihm verbunden ist."
     },
     "runFinished": {
       "titleMarker": {

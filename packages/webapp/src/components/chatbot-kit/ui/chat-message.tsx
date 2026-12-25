@@ -77,7 +77,7 @@ import {
 import { FilePreview } from "@/components/chatbot-kit/ui/file-preview"
 import { useObjectUrl } from "@/components/chatbot-kit/hooks/use-object-url"
 import { useRunLifetimes } from "@/components/chatbot-kit/hooks/use-download-ttl-minutes"
-import { useFinishNowOffered } from "@/components/chatbot-kit/hooks/use-finish-now-offered"
+import { useRunFeatures } from "@/components/chatbot-kit/hooks/use-run-features"
 import { usePlannedDiagram } from "@/main/features/spec-driven/plannedArchitecture"
 import { useRunModelOffer } from "@/main/features/spec-driven/runModelOffer"
 import { useSpecDrivenRunExpired } from "@/main/shared/utils/specDrivenExpiry"
@@ -1927,13 +1927,14 @@ function SpecDrivenCard({
     deterministic,
     deterministicBlob,
     stoppedByUser,
+    stoppedUnattended,
     finishedEarly,
   } = specDriven
 
   const [stopRequested, setStopRequested] = useState(false)
   const [finishRequested, setFinishRequested] = useState(false)
   const [finishFailed, setFinishFailed] = useState(false)
-  const finishNowOffered = useFinishNowOffered()
+  const { finishNow: finishNowOffered, graceSeconds } = useRunFeatures()
   const [redownloadState, setRedownloadState] = useState<
     "idle" | "busy" | "failed"
   >("idle")
@@ -2136,11 +2137,11 @@ function SpecDrivenCard({
     // A stopped run's checks ran only if it had reached them.
     const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === "validate")
     // Its end was never read (stopped before the server answered): promise no files.
-    const stoppedWithFiles = stoppedByUser === true && typeof fileName === "string"
+    const stoppedWithFiles = typeof fileName === "string"
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
-          {stoppedByUser ? (
+          {stoppedByUser || stoppedUnattended ? (
             <Square className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           ) : unenforcedCount > 0 ? (
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
@@ -2150,7 +2151,7 @@ function SpecDrivenCard({
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           )}
           <span className="text-sm font-medium text-foreground">
-            {stoppedByUser
+            {stoppedByUser || stoppedUnattended
               ? t(stoppedWithFiles ? "assistant.runCard.stoppedTitle" : "assistant.runCard.stoppedNoFilesTitle")
               : unenforcedCount > 0
                 ? "Delivered — rules not enforced"
@@ -2331,6 +2332,11 @@ function SpecDrivenCard({
             {t(!stoppedWithFiles
               ? "assistant.runCard.stoppedNoFiles"
               : stoppedDuringChecks ? "assistant.runCard.stoppedDuringChecks" : "assistant.runCard.stoppedBeforeChecks")}
+          </p>
+        ) : null}
+        {stoppedUnattended ? (
+          <p className="border-t border-border/40 px-3 py-2 text-xs text-foreground">
+            {t("assistant.runCard.stoppedUnattended")}
           </p>
         ) : null}
         {finishedEarly && !stoppedByUser ? (
@@ -2613,6 +2619,11 @@ function SpecDrivenCard({
             <span className="w-full pl-[22px] text-[11px] text-muted-foreground">
               Big steps can take a few minutes — the timer keeps moving while
               it's running.
+            </span>
+          ) : null}
+          {graceSeconds !== undefined ? (
+            <span className="w-full pl-[22px] text-[11px] text-muted-foreground">
+              {t("assistant.runCard.keepOpen", { time: lifetimeText(t, graceSeconds) })}
             </span>
           ) : null}
           <RunNotifyControl />
