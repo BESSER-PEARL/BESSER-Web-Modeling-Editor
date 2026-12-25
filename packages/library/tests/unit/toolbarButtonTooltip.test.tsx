@@ -27,4 +27,13 @@ describe("the tooltip of a toolbar button", () => {
     useIsFinger.setState(true)
     expect(hover()).toBeNull()
   })
+
+  it("closes when the mouse leaves after a finger was used, on a computer with both", () => {
+    expect(hover()).not.toBeNull()
+    act(() => useIsFinger.setState(true))
+    fireEvent.mouseLeave(screen.getByRole("button", { name: "Lock" }))
+    // It closes, then fades out.
+    for (let i = 0; i < 3; i++) act(() => vi.advanceTimersByTime(500))
+    expect(screen.queryByRole("tooltip")).toBeNull()
+  })
 })

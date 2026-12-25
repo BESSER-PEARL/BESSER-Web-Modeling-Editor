@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react"
+import { forwardRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react"
 import { Tooltip } from "@mui/material"
 import { ThemeProvider } from "@mui/material/styles"
 import { useIsFinger } from "@/store/pointerStore"
@@ -20,10 +20,18 @@ interface ToolbarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  */
 export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   ({ label, danger = false, children, className, style, ...rest }, ref) => {
-    const isFinger = useIsFinger()
+    const [open, setOpen] = useState(false)
     return (
       <ThemeProvider theme={inspectorTheme}>
-        <Tooltip title={label} enterDelay={400} disableHoverListener={isFinger} disableInteractive placement="top">
+        <Tooltip
+          title={label}
+          open={open}
+          onOpen={({ type }) => setOpen(type !== "mouseover" || !useIsFinger.getState())}
+          onClose={() => setOpen(false)}
+          enterDelay={400}
+          disableInteractive
+          placement="top"
+        >
           <button
             ref={ref}
             type="button"
