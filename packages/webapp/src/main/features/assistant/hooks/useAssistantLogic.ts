@@ -1851,9 +1851,9 @@ export function useAssistantLogic({
   };
 
   const stopGenerating = () => {
-    // Also abort any in-flight spec-driven run so the SSE stream
-    // disconnects and the user stops paying for LLM tokens.
-    specDriven.abortActive();
+    // Only the preparation of a Spec-Driven run belongs to this Stop: it has no
+    // card yet. A working run has the Stop of its card and goes on.
+    if (store.getState().specDriven.runStatus === 'preparing') specDriven.abortActive();
     // Reliably tear down the whole "generating/processing" UI state so a
     // stuck modeling-agent op (e.g. lingering "Updating model…") can be
     // dismissed by the user. We can't truly cancel an in-flight WebSocket

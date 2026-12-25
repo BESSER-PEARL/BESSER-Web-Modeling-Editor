@@ -212,7 +212,8 @@ the run had written files, they are kept: the card reads **Stopped — files
 kept**, offers **Download**, and says whether the run had reached its final
 checks (if not, nothing was built, started or checked). A follow-up request
 edits these files, as it would after a finished run. A stopped run is never
-pushed to GitHub on its own.
+pushed to GitHub on its own. The stop button of the message box ends the
+assistant's reply only: a run that is working goes on.
 
 **If the progress stream goes quiet** for 60 seconds the editor closes it and
 tells you the run may still be finishing on the server — it does not pretend the
