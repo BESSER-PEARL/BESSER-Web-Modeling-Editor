@@ -5046,7 +5046,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "El servidor no pot fer servir aquest model tal com està. Obre «Detalls» per veure què cal canviar i torna-ho a provar.",
+      "rejected": "El servidor no pot fer servir aquest model o les seves opcions tal com estan. Obre «Detalls» per veure què cal canviar i torna-ho a provar.",
       "tooLarge": "La sol·licitud és massa gran per al servidor. Fes servir un model o un fitxer més petit i torna-ho a provar.",
       "tooMany": "Hi ha massa sol·licituds en aquest moment. Espera un minut i torna-ho a provar.",
       "refused": "El servidor ha rebutjat aquesta sol·licitud. Obre «Detalls» per veure per què.",

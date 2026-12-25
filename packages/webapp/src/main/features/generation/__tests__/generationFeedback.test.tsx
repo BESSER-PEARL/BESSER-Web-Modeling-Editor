@@ -173,7 +173,7 @@ describe('Generate, when it fails', () => {
   const timedOut = () => Promise.reject(new DOMException('Request timed out after 300000ms', 'TimeoutError'));
   const failures: [string, () => Promise<Response>, RegExp, string | null][] = [
     ['the server is stopped', stopped, /^Couldn.t reach the server\. Check your connection and try again\.$/, null],
-    ['a 422', () => json({ detail: [{ loc: ['body', 'model'], msg: 'Field required' }] }, 422), /^The server could not use this model\. Open Details to see what to change, then try again\./, 'model: Field required'],
+    ['a 422', () => json({ detail: [{ loc: ['body', 'model'], msg: 'Field required' }] }, 422), /^The server could not use this model or its options\. Open Details to see what to change, then try again\./, 'model: Field required'],
     ['a 500', () => json({ detail: RAW }, 500), /^Something went wrong on the server\. Try again\./, RAW],
     ['a 502 without an explanation', () => Promise.resolve(new Response('<html>', { status: 502 })), /^Something went wrong on the server\. Try again\./, '502'],
     ['a time-out', timedOut, /[Tt]ry again/, null],

@@ -86,12 +86,15 @@ const same = (a: OptionValue, b: OptionValue): boolean => JSON.stringify(a) === 
 
 const defaultOf = (option: GeneratorOption, defaults: OptionValues): OptionValue => defaults[option.name] ?? option.default;
 
-/** What the dialog opens with: what the project keeps, else the defaults. */
-export function initialValues(options: GeneratorOption[], defaults: OptionValues, kept: Record<string, unknown> = {}): OptionValues {
-  return Object.fromEntries(options.map((option) => [
-    option.name,
-    option.name in kept ? (kept[option.name] as OptionValue) : defaultOf(option, defaults),
-  ]));
+/** What the dialog opens with: what the project keeps, but a class that is gone from the model; else the defaults. */
+export function initialValues(
+  options: GeneratorOption[], defaults: OptionValues, kept: Record<string, unknown> = {}, classNames: string[] = [],
+): OptionValues {
+  return Object.fromEntries(options.map((option) => {
+    const value = kept[option.name] as OptionValue | undefined;
+    const isGone = option.names === 'class' && typeof value === 'string' && !classNames.includes(value);
+    return [option.name, value === undefined || isGone ? defaultOf(option, defaults) : value];
+  }));
 }
 
 /** The values the user chose, which the project keeps: an emptied text is the default, or "none" where that is a choice. */

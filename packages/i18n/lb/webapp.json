@@ -5046,7 +5046,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "De Server kann dëse Modell esou net benotzen. Maacht „Detailer“ op, fir ze gesinn, wat ze änneren ass, a probéiert nach eng Kéier.",
+      "rejected": "De Server kann dëse Modell oder seng Optiounen esou net benotzen. Maacht „Detailer“ op, fir ze gesinn, wat ze änneren ass, a probéiert nach eng Kéier.",
       "tooLarge": "D'Ufro ass ze grouss fir de Server. Benotzt e méi klenge Modell oder e méi klenge Fichier a probéiert nach eng Kéier.",
       "tooMany": "Am Moment ginn et ze vill Ufroen. Waart eng Minutt a probéiert nach eng Kéier.",
       "refused": "De Server huet dës Ufro refuséiert. Maacht „Detailer“ op, fir de Grond ze gesinn.",

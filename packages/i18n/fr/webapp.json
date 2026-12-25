@@ -5046,7 +5046,7 @@
   },
   "errors": {
     "request": {
-      "rejected": "Le serveur ne peut pas utiliser ce modèle tel quel. Ouvrez « Détails » pour voir ce qu’il faut modifier, puis réessayez.",
+      "rejected": "Le serveur ne peut pas utiliser ce modèle ou ses options tels quels. Ouvrez « Détails » pour voir ce qu’il faut modifier, puis réessayez.",
       "tooLarge": "La requête est trop volumineuse pour le serveur. Utilisez un modèle ou un fichier plus petit, puis réessayez.",
       "tooMany": "Il y a trop de requêtes en ce moment. Attendez une minute, puis réessayez.",
       "refused": "Le serveur a refusé cette requête. Ouvrez « Détails » pour voir pourquoi.",
