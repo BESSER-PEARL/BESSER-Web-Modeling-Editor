@@ -104,7 +104,7 @@ import {
   claimSpecDrivenRunOwnership,
   clearActiveSpecDrivenRun,
   readActiveSpecDrivenRun,
-  readProjectLastRun,
+  readNextRunBase,
   writeActiveSpecDrivenRun,
   writeProjectLastRun,
 } from '../storage';
@@ -1447,7 +1447,7 @@ export function useSpecDrivenTrigger(
       try {
         if (!check.signal.aborted) {
           const ttlSeconds = cfg.download_ttl_seconds || DEFAULT_DOWNLOAD_TTL_SECONDS;
-          let lastRun = readProjectLastRun(project.id);
+          let lastRun = readNextRunBase(project.id);
           // Another project opened during the import: this request was about the one it left.
           const isStillOpen = () => currentProjectRef.current?.id === project.id;
           const repoBase: LinkedRepoBase = payload.mode === undefined

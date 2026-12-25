@@ -176,6 +176,15 @@ describe('useSpecDrivenTrigger on a project linked to GitHub', () => {
     expect(chatText()).toContain('Continuing from');
   });
 
+  it('continues from the run that holds the code at the commit of the branch, without asking GitHub', async () => {
+    const atHead = 'e'.repeat(32);
+    writeProjectLastRun(PROJECT_ID, EXPIRED, Date.now(), atHead);
+    await trigger();
+    await waitFor(() => expect(sseClient.startSpecDrivenRun).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(sseClient.startSpecDrivenRun).mock.calls[0][0]).toMatchObject({ mode: 'modify', baseRunId: atHead });
+    expect(importRepoAsRun).not.toHaveBeenCalled();
+  });
+
   it('starts no run and explains when local model changes would overwrite newer commits', async () => {
     importRepoAsRun.mockResolvedValue({
       run_id: IMPORTED, owner: 'ana', repo: 'library', branch: 'main', commit_sha: 'd'.repeat(40),

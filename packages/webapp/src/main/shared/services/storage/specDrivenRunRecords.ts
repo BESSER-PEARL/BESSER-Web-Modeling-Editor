@@ -35,6 +35,8 @@ export interface LastRunRecord {
   runId: string;
   /** Epoch ms at which the run completed. */
   at: number;
+  /** The run to start the next one from instead: it holds this one's code at the commit the linked branch is at. */
+  continueFrom?: string;
 }
 
 /** Longest request text kept for a project. */
@@ -111,17 +113,24 @@ export function readProjectLastRun(projectId: string): LastRunRecord | null {
     const parsed = JSON.parse(raw) as Partial<LastRunRecord> | null;
     if (!parsed || !isValidRunId(parsed.runId)) return null;
     const at = typeof parsed.at === 'number' && Number.isFinite(parsed.at) ? parsed.at : 0;
-    return { runId: parsed.runId, at };
+    return { runId: parsed.runId, at, ...(isValidRunId(parsed.continueFrom) ? { continueFrom: parsed.continueFrom } : {}) };
   } catch {
     return null;
   }
 }
 
+/** The run the project's next run starts from. Only a linked repository holds the code of a `continueFrom` run for long. */
+export function readNextRunBase(projectId: string): LastRunRecord | null {
+  const last = readProjectLastRun(projectId);
+  if (!last) return null;
+  return { runId: (getProjectGitHubLink(projectId) && last.continueFrom) || last.runId, at: last.at };
+}
+
 /** Persist the last successful run for a project. No-op on failure. */
-export function writeProjectLastRun(projectId: string, runId: string, at: number): void {
+export function writeProjectLastRun(projectId: string, runId: string, at: number, continueFrom?: string): void {
   if (!projectId || !isValidRunId(runId)) return;
   try {
-    window.localStorage.setItem(lastRunKey(projectId), JSON.stringify({ runId, at }));
+    window.localStorage.setItem(lastRunKey(projectId), JSON.stringify({ runId, at, continueFrom }));
   } catch {
     /* ignore */
   }

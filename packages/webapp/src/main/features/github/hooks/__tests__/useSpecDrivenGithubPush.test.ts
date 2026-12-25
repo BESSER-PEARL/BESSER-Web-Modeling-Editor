@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../../../shared/api/api-client';
 import {
@@ -9,6 +9,8 @@ import {
   setProjectGitHubLink,
 } from '../../../../shared/services/storage/projectGitHubLink';
 import {
+  readNextRunBase,
+  readProjectLastRun,
   readRunModelOutcome,
   recordRunResultModel,
   recordRunSeedModel,
@@ -552,10 +554,12 @@ describe('useSpecDrivenGithubPush — a run that was sent the required links ope
   const edgesOf = (data: any) => (data.project ?? data).diagrams.ClassDiagram[0].model.edges;
   const RUN_COMMIT = 'c'.repeat(40);
   const SAVED_COMMIT = 'd'.repeat(40);
+  const SAVED_RUN = 'f'.repeat(32);
 
   /** What the repository's branches hold, as the server writes them. */
   let repo: Record<string, any>;
   const save = vi.fn((_body: any) => ({ status: 'pushed', commit_sha: SAVED_COMMIT }));
+  const importHead = vi.fn(() => ({ run_id: SAVED_RUN, commit_sha: SAVED_COMMIT }));
   const push = async (project: BesserProject, result: Record<string, unknown> = {}) => {
     // The run gives back what it got, with a class of its own.
     const run = { version: '2.0.0', project: structuredClone(withRequiredLinksInForms(project)) as any };
@@ -567,6 +571,7 @@ describe('useSpecDrivenGithubPush — a run that was sent the required links ope
     };
     repo[response.conflict_branch ?? response.pull_request_branch ?? 'main'] ??= response.project_export;
     post.mockImplementation(async (path: string, body: any) => {
+      if (path === '/spec-driven/import-github-run') return importHead();
       if (path !== '/github/project/save') return response;
       const saved = save(body);
       repo[body.branch] = body.project_export;
@@ -587,8 +592,10 @@ describe('useSpecDrivenGithubPush — a run that was sent the required links ope
     setProjectGitHubLink('p1', { owner: 'me', repo: 'passport', branch: 'main', baseCommitSha: 'a'.repeat(40) });
     repo = {};
     save.mockReset().mockImplementation(() => ({ status: 'pushed', commit_sha: SAVED_COMMIT }));
+    importHead.mockReset().mockImplementation(() => ({ run_id: SAVED_RUN, commit_sha: SAVED_COMMIT }));
     post.mockReset();
     get.mockReset();
+    stable.project.loadProject.mockClear();
     storeRepoModelAsProject.mockClear();
     confirm.fn.mockClear();
     confirm.answer = false;
@@ -650,7 +657,94 @@ describe('useSpecDrivenGithubPush — a run that was sent the required links ope
     await push(startRun(projectWith(madeOn({ sourceMultiplicity: '0..1' }))));
     await push(startRun(projectWith(madeOn())), { project_export: null });
     expect(save).not.toHaveBeenCalled();
+    expect(importHead).not.toHaveBeenCalled();
     expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe(RUN_COMMIT);
+  });
+
+  // The commit that puts the arrows back moves the branch past the commit the server starts the next run from.
+  describe('and the push after it', () => {
+    const FINISHED_AT = 1000;
+    /** What only the editor keeps: the server's copy of the project lacks it. */
+    const withAgent = (project: BesserProject) => {
+      const agent = { id: 'ad1', title: 'Helpdesk', agentConfigForm: { llm: { model: 'gpt-x' } }, model: { version: '4.0.0', nodes: [], edges: [] } };
+      return { ...project, diagrams: { ...project.diagrams, AgentDiagram: [agent] } } as unknown as BesserProject;
+    };
+    const asExported = ({ project }: any) => {
+      const copy = structuredClone(project);
+      copy.diagrams.AgentDiagram?.forEach((diagram: any) => delete diagram.agentConfigForm);
+      return { version: '2.0.0', project: copy };
+    };
+    beforeEach(() => {
+      writeProjectLastRun('p1', RUN_ID, FINISHED_AT);
+      buildGitHubExportEnvelope.mockImplementation(async (project: any) => asExported({ project }));
+    });
+    afterEach(() => {
+      buildGitHubExportEnvelope.mockReset().mockImplementation(async (project: { id: string }) => ({ builtForGitHub: project.id }));
+    });
+
+    it('starts the next run from that commit, so GitHub has nothing to merge', async () => {
+      await push(startRun(projectWith(madeOn())));
+
+      expect(readNextRunBase('p1')).toEqual({ runId: SAVED_RUN, at: FINISHED_AT });
+      // For the rest of the editor the finished run stays the project's last one.
+      expect(readProjectLastRun('p1')).toMatchObject({ runId: RUN_ID, at: FINISHED_AT });
+    });
+
+    it('does so after a push GitHub merged with newer commits', async () => {
+      repo.main = { project: projectWith(madeOn({ sourceNavigable: true }), { ...madeOn(), id: 'of a teammate' }) };
+      await push(startRun(projectWith(madeOn())), { status: 'merged', base_run_id: '1'.repeat(32) });
+
+      expect(readNextRunBase('p1')?.runId).toBe(SAVED_RUN);
+    });
+
+    it.each([
+      ['the code cannot be read back', () => { throw new ApiError(429, 'busy'); }],
+      ['someone pushed in between', () => ({ run_id: SAVED_RUN, commit_sha: '9'.repeat(40) })],
+    ])('leaves the run as the next base when %s', async (_when, answer) => {
+      importHead.mockImplementation(answer);
+      await push(startRun(projectWith(madeOn())));
+
+      expect(readNextRunBase('p1')?.runId).toBe(RUN_ID);
+      expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: SAVED_COMMIT, baselinePending: true });
+    });
+
+    it('keeps the project when a merge brings nothing but what was pushed', async () => {
+      const project = withAgent(projectWith(madeOn()));
+      // The server writes its keys in another order and says who added what.
+      const { diagrams, ...rest } = asExported({ project }).project;
+      repo.main = { version: '2.0.0', project: { attribution: { Use: { addedBy: 'me' } }, diagrams, ...rest } };
+      await push(startRun(project), { status: 'merged', project_export: null, base_run_id: '1'.repeat(32) });
+
+      expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+      expect(stable.project.loadProject).not.toHaveBeenCalled();
+      expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: RUN_COMMIT, syncedModel: modelFingerprint(project) });
+      expect(readNextRunBase('p1')?.runId).toBe('1'.repeat(32));
+    });
+
+    it('keeps the project when the same run is pushed again', async () => {
+      const project = startRun(withAgent(projectWith(madeOn())));
+      await push(project);
+      const taken = storeRepoModelAsProject.mock.lastCall![0] as unknown as BesserProject;
+      expect(taken.diagrams.AgentDiagram[0]).toHaveProperty('agentConfigForm');
+      recordRunResultModel(RUN_ID, modelContentFingerprint(taken));
+      storeRepoModelAsProject.mockClear();
+
+      await push(taken, { status: 'merged', project_export: structuredClone(repo.main) });
+
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(confirm.fn).not.toHaveBeenCalled();
+      expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+      expect(getProjectGitHubLink('p1')?.syncedModel).toBe(modelFingerprint(taken));
+    });
+
+    it('loads the merged project when someone else changed it', async () => {
+      const project = withAgent(projectWith(madeOn()));
+      repo.main = asExported({ project: projectWith(madeOn({ targetMultiplicity: '1..*' })) });
+      await push(startRun(project), { status: 'merged', project_export: null, base_run_id: '1'.repeat(32) });
+
+      expect(edgesOf(storeRepoModelAsProject.mock.lastCall![0])[0].data.targetMultiplicity).toBe('1..*');
+      expect(readProjectLastRun('p1')?.runId).toBe('1'.repeat(32));
+    });
   });
 });
 

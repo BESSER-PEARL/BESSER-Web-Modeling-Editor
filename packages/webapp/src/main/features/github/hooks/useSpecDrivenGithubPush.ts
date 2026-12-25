@@ -52,6 +52,7 @@ import {
   linksOpenedForRun,
   projectHoldsRunResult,
   projectHoldsRunSeed,
+  readProjectLastRun,
   recordRunResult,
   writeProjectLastRun,
 } from '../../../shared/services/storage/specDrivenRunRecords';
@@ -77,7 +78,7 @@ import {
   openPushDialog,
   setLastRunForProject,
 } from '../../spec-driven';
-import { createPullRequest, loadModel, pushRunToGitHub, saveModel } from '../../../shared/api/github';
+import { createPullRequest, importRepoAsRun, loadModel, pushRunToGitHub, saveModel } from '../../../shared/api/github';
 import { useGitHubAuth } from '../../../shared/hooks/useGitHubAuth';
 import type { components } from '../../../shared/api/generated/besser-openapi';
 
@@ -174,7 +175,6 @@ export async function mayReplaceWithRunModel(runId: string, project: BesserProje
   });
 }
 
-/** The link at `sha` with the project's model counted as not saved there. */
 /** `project` with the class diagram the push wrote for the run; null when that diagram is no longer in it. */
 function withPushedRunModel(project: BesserProject, runExport: Record<string, unknown>): BesserProject | null {
   try {
@@ -185,6 +185,7 @@ function withPushedRunModel(project: BesserProject, runExport: Record<string, un
   }
 }
 
+/** The link at `sha` with the project's model counted as not saved there. */
 const linkedWithUnsavedModel = (link: ProjectGitHubLink, sha: string): ProjectGitHubLink => {
   const { syncedModel: _synced, baselinePending: _pending, ...rest } = link;
   return { ...rest, baseCommitSha: sha, lastSyncedAt: new Date().toISOString() };
@@ -193,9 +194,11 @@ const linkedWithUnsavedModel = (link: ProjectGitHubLink, sha: string): ProjectGi
 /**
  * A push writes the model a run changed as the run got it, with the links `opened` for its forms. Saves it as drawn to
  * the branch the push went to, for whoever opens the project from there. Resolves to the commit that branch is at then,
- * or null when that failed.
+ * with the run that holds its code (`base_run_id`), or null when that failed.
  */
-async function saveLinksAsDrawn(githubSession: string, res: SpecDrivenPushResult, opened: OpenedLink[]): Promise<string | null> {
+async function saveLinksAsDrawn(
+  githubSession: string, res: SpecDrivenPushResult, opened: OpenedLink[],
+): Promise<Partial<SpecDrivenPushResult> | null> {
   const branch = res.conflict_branch || res.pull_request_branch || res.branch;
   try {
     // A merge also holds what others changed.
@@ -203,8 +206,8 @@ async function saveLinksAsDrawn(githubSession: string, res: SpecDrivenPushResult
       ? (await loadModel(githubSession, res.owner, res.repo_name, branch)).project
       : res.project_export;
     const asDrawn = withLinksAsDrawn(pushed, opened);
-    if (!asDrawn || asDrawn === pushed) return res.commit_sha;
-    const saved = await saveModel(githubSession, {
+    if (!asDrawn || asDrawn === pushed) return {};
+    const { status, commit_sha } = await saveModel(githubSession, {
       owner: res.owner,
       repo: res.repo_name,
       branch,
@@ -213,11 +216,25 @@ async function saveLinksAsDrawn(githubSession: string, res: SpecDrivenPushResult
       project_export: asDrawn as unknown as ProjectExportEnvelope,
       base_commit_sha: res.commit_sha,
     });
-    return saved.status === 'pushed' ? saved.commit_sha : null;
+    if (status !== 'pushed') return null;
+    if (branch !== res.branch) return { commit_sha };
+    // The server starts the next run from the commit of the push. From there GitHub would have to merge with this one.
+    const head = await importRepoAsRun(githubSession, res.owner, res.repo_name, branch).catch(() => null);
+    return { commit_sha, ...(head?.commit_sha === commit_sha ? { base_run_id: head.run_id } : {}) };
   } catch (error) {
     console.warn('The links could not be saved to GitHub as drawn', error);
     return null;
   }
+}
+
+/** Whether two project files hold the same project and trace, apart from what the server adds and each copy has of its own. */
+function isSameProject(a: unknown, b: unknown): boolean {
+  const [one, other] = [a, b].map((file: any) => {
+    const { id: _id, createdAt: _createdAt, attribution: _attribution, ...project } = file?.project ?? file ?? {};
+    return JSON.stringify([project, file?.trace], (_key, value) =>
+      value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort()) : value);
+  });
+  return one === other;
 }
 
 /** What a push needs besides its configuration: the run, the project it updates and how to reload it. */
@@ -276,8 +293,8 @@ export async function pushRunToRepo(
 
     // The run's model has the links open that were opened for its forms: it goes to GitHub and to the canvas as drawn.
     const opened = res.project_export ? linksOpenedForRun(id, project) : [];
-    const drawnAt = opened.length > 0 ? await saveLinksAsDrawn(githubSession, res, opened) : res.commit_sha;
-    res = { ...res, commit_sha: drawnAt ?? res.commit_sha, project_export: withLinksAsDrawn(res.project_export, opened) };
+    const drawn = opened.length > 0 ? await saveLinksAsDrawn(githubSession, res, opened) : {};
+    res = { ...res, ...drawn, project_export: withLinksAsDrawn(res.project_export, opened) };
 
     const link: ProjectGitHubLink = {
       ...(pushesToLink && linkedRepo ? linkedRepo : {}),
@@ -297,8 +314,14 @@ export async function pushRunToRepo(
     const runProject = res.project_export && !holdsRunModel ? withPushedRunModel(project, res.project_export) : null;
     const takeRunModel = !!runProject && (await mayReplaceWithRunModel(id, project));
     // The user kept their model: the run's card folds its offer of the run's.
-    if (res.project_export && !holdsRunModel && !takeRunModel) closeRunModelOffer(id);
-    if (res.status === 'pushed' && res.project_export && !holdsRunModel) {
+    const keepsOwnModel = !!res.project_export && !holdsRunModel && !takeRunModel;
+    if (keepsOwnModel) closeRunModelOffer(id);
+    // After a merge the branch can hold what others changed. When its model is the one this push sent, nobody did.
+    const onBranch = res.status === 'merged' && !keepsOwnModel
+      ? withLinksAsDrawn((await loadModel(githubSession, res.owner, res.repo_name, link.branch)).project, opened)
+      : null;
+    const isAsSent = res.status === 'pushed' || (!!onBranch && isSameProject(onBranch, res.project_export ?? projectExport));
+    if (isAsSent && res.project_export && !holdsRunModel) {
       if (takeRunModel && runProject) {
         // Load what the repo now holds, so the editor shows it and a later save cannot revert it.
         const updated = storeRepoModelAsProject(runProject, project.id);
@@ -309,22 +332,16 @@ export async function pushRunToRepo(
         // The user's model stays, unsaved against the run's commit until they save it.
         setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
       }
-    } else if (res.status === 'pushed') {
+    } else if (isAsSent) {
       markProjectGitHubSynced(link, project, res.commit_sha);
-    } else if (res.status === 'merged' && githubSession && res.project_export && !holdsRunModel && !takeRunModel) {
+    } else if (res.status === 'merged' && keepsOwnModel) {
       setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
-    } else if (res.status === 'merged' && githubSession) {
+    } else if (res.status === 'merged') {
       // The branch now holds this run and the commits made since: load
       // that model, and start the next run from that code.
-      const merged = await loadModel(githubSession, res.owner, res.repo_name, link.branch);
-      const updated = storeRepoModelAsProject(withLinksAsDrawn(merged.project, opened), project.id);
+      const updated = storeRepoModelAsProject(onBranch, project.id);
       recordRunResult(id, updated);
       markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
-      if (res.base_run_id) {
-        const at = Date.now();
-        writeProjectLastRun(project.id, res.base_run_id, at);
-        dispatch(setLastRunForProject({ projectId: project.id, runId: res.base_run_id, at }));
-      }
       await loadProject(project.id);
     } else {
       // A pull request or a conflict leaves the branch as it was, so the
@@ -348,7 +365,17 @@ export async function pushRunToRepo(
         await loadProject(project.id);
       }
     }
-    if (!drawnAt && (res.status === 'pushed' || res.status === 'merged')) {
+    if (res.base_run_id && (isAsSent || onBranch)) {
+      const lastRun = readProjectLastRun(project.id);
+      if (isAsSent && lastRun?.runId === id) {
+        writeProjectLastRun(project.id, id, lastRun.at, res.base_run_id);
+      } else if (res.status === 'merged') {
+        const at = Date.now();
+        writeProjectLastRun(project.id, res.base_run_id, at);
+        dispatch(setLastRunForProject({ projectId: project.id, runId: res.base_run_id, at }));
+      }
+    }
+    if (!drawn && (res.status === 'pushed' || res.status === 'merged')) {
       // GitHub still has them open: the model counts as unsaved, and saving it puts them right.
       setProjectGitHubLink(project.id, linkedWithUnsavedModel(getProjectGitHubLink(project.id) ?? link, res.commit_sha));
     }

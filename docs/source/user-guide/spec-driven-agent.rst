@@ -373,9 +373,10 @@ pushing the same run twice is harmless. The result counts the files changed.
 
 A run gets the required links of your class diagram open in both directions, so
 that its forms ask for them. When it changed the model, the push is followed by
-a small commit that puts these links back as drawn, on the same branch. If
-GitHub refuses that commit, your model counts as not yet saved: **Save to
-GitHub** in the GitHub menu then puts the links right.
+a small commit that puts these links back as drawn, on the same branch, and
+your next change starts from that commit. If GitHub refuses it, your model
+counts as not yet saved: **Save to GitHub** in the GitHub menu then puts the
+links right.
 
 A push to the linked repository never reverts other people's work. If commits
 landed on the branch since your last sync (a teammate's push, an edit on
