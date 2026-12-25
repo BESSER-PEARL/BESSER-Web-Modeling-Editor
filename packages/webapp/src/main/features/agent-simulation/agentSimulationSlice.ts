@@ -294,6 +294,11 @@ const agentSimulationSlice = createSlice({
   reducers: {
     /** Lifecycle error: the session is unusable (e.g. WebSocket auth rejected). */
     setError(state, action: PayloadAction<string | null>) {
+      if (action.payload && state.pendingStartId) {
+        // The session about to start has no chat yet, so this is about the old one. It only matters if that one stays.
+        state.sessionUnusable = state.sessionId !== null;
+        return;
+      }
       state.error = action.payload;
       if (action.payload) {
         state.status = 'error';

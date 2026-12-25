@@ -3,7 +3,7 @@ import { act, render } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { resetGitHubAuthForTests } from '@/main/shared/services/github/githubAuth';
 import {
   agentSimulationReducer,
@@ -175,6 +175,71 @@ describe('Restart on a server that allows one session per user', () => {
       startPayload: { title: 'AgentCoder' },
     });
     expect([...server.sessions]).toEqual(['session-2']);
+  });
+});
+
+describe('an error that the old session reports while a restart is under way', () => {
+  const refusal = 'The chat connection was refused.';
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it.each(['before', 'after'])('is not shown when it comes %s the old one is closed', async (when) => {
+    const store = await runningStore();
+    const answerStop = server.hold('DELETE');
+    const answerStart = server.hold('POST');
+    onTestFinished(() => [answerStop, answerStart].forEach((answer) => answer()));
+    const restarting = store.dispatch(restartAgentSimulationThunk());
+    await settle();
+    expect(state(store).sessionId).toBe('session-1');
+
+    if (when === 'before') store.dispatch(setError(refusal));
+    answerStop();
+    await settle();
+    if (when === 'after') store.dispatch(setError(refusal));
+    expect(state(store)).toMatchObject({ status: 'starting', error: null, sessionId: null });
+
+    answerStart();
+    await restarting;
+    expect(state(store)).toMatchObject({ status: 'running', error: null, sessionId: 'session-2' });
+
+    // The new session has a chat, so it goes on when it cannot be stopped.
+    server.failStopsWith = 500;
+    await store.dispatch(restartAgentSimulationThunk());
+    expect(state(store)).toMatchObject({ status: 'running', sessionId: 'session-2' });
+
+    store.dispatch(setError('The new session was refused.'));
+    expect(state(store)).toMatchObject({ status: 'error', error: 'The new session was refused.' });
+  });
+
+  it('does not hide that the new session could not be started', async () => {
+    const store = await runningStore();
+    const answer = server.hold('DELETE');
+    const restarting = store.dispatch(restartAgentSimulationThunk());
+    await settle();
+    store.dispatch(setError(refusal));
+    server.sessions.add('session-of-another-tab');
+    answer();
+    await restarting;
+    expect(state(store)).toMatchObject({
+      status: 'error',
+      error: 'You already have 1 active agent simulation session(s).',
+      sessionId: null,
+    });
+  });
+
+  it('still counts when the old session cannot be stopped', async () => {
+    const store = await runningStore();
+    const answer = server.hold('DELETE');
+    server.failStopsWith = 500;
+    const restarting = store.dispatch(restartAgentSimulationThunk());
+    await settle();
+    store.dispatch(setError(refusal));
+    answer();
+    await restarting;
+    expect(state(store)).toMatchObject({
+      status: 'error',
+      error: expect.stringMatching(/could not be stopped/),
+      sessionId: 'session-1',
+    });
   });
 });
 
