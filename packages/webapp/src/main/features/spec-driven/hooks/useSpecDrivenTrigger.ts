@@ -129,6 +129,7 @@ import {
 } from '../../../shared/services/specDrivenConfig';
 import { resolveRunMode } from '../runModeDecision';
 import { readRunTier } from '../generationKey';
+import { noteGeneration } from '@/main/shared/services/generatedCode';
 import { announceRunFinished } from '../runFinishNotice';
 import { announceRunSucceeded } from '../runSucceeded';
 import type { RunModeDecision } from '../runModeDecision';
@@ -798,6 +799,7 @@ export function useSpecDrivenTrigger(
             );
             writeProjectLastRun(run.projectId, doneRunId, finishedAt);
           }
+          if (doneRunId) noteGeneration();
           // For a run whose `architecture` event this editor missed; otherwise the diagram was handed over then.
           if (doneRunId && event.architecture) {
             void dispatch(addPlannedDiagram(run.projectId, doneRunId, event.architecture));

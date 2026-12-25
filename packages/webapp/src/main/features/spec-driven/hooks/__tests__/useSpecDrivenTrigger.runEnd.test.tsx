@@ -12,6 +12,7 @@ import { store } from '@/main/app/store/store';
 import { conversationStore } from '@/main/features/assistant';
 import { useSpecDrivenTrigger } from '@/main/features/spec-driven/hooks/useSpecDrivenTrigger';
 import { readProjectLastRun, writeProjectLastRun } from '@/main/features/spec-driven/storage';
+import { generationCount } from '@/main/shared/services/generatedCode';
 import { readLastGeneration } from '@/main/features/spec-driven/lastGeneration';
 import { SPEC_DRIVEN_RUN_SUCCEEDED_EVENT } from '@/main/features/spec-driven/runSucceeded';
 import { cancelSpecDrivenRun } from '@/main/shared/api/specDriven';
@@ -122,6 +123,14 @@ const framed = (request: string) =>
   `## The user's original request, verbatim\n\nThis is the authority.\n\n${request}`;
 
 const FRAMED = framed('Build a task board.');
+
+it('a run counts as generated code once it delivers, not when it fails', async () => {
+  const count = generationCount();
+  await runWith([start(), { event: 'error', code: 'INTERNAL', message: 'x' } as SpecDrivenEvent], FRAMED);
+  expect(generationCount()).toBe(count);
+  await runWith([start(), async () => expect(generationCount()).toBe(count), done()], FRAMED);
+  expect(generationCount()).toBe(count + 1);
+});
 
 describe('the request a run is started with', () => {
   it("is kept in the user's words from the run's start, before it ends", async () => {

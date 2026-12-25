@@ -106,7 +106,6 @@ import { useWebSocketConnection, type ConnectionStatus } from './useWebSocketCon
 import { useStreamingResponse, startTimer, stopTimer } from './useStreamingResponse';
 import { useModelInjection } from './useModelInjection';
 import { rememberSentGui, waitForGuiEditor } from '../services/guiEditor';
-import { noteGeneration } from '../../../shared/services/generatedCode';
 import { joinLastRequest, rememberEdit } from '../services/undoStack';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import {
@@ -1156,8 +1155,6 @@ export function useAssistantLogic({
       }
       return;
     }
-
-    if (payload.action === 'trigger_smart_generator') noteGeneration();
 
     if (payload.action === 'trigger_generator') {
       const generatorType = payload.generatorType;
