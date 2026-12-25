@@ -15,6 +15,7 @@ import { registerLayoutComponents } from './component-registrars/registerLayoutC
 import { registerAgentComponent } from './component-registrars/registerAgentComponent';
 import { setupLayoutBlocks } from './setup/setupLayoutBlocks';
 import { setupInputBlocks } from './setup/setupInputBlocks';
+import { setupModelNames } from './followModel';
 import { setupGuiCurrency } from './setup/setupGuiCurrency';
 import { setupMenuButtons } from './navigation/menuButton';
 import registerColumnsManagerTrait from './traits/registerColumnsManagerTrait';
@@ -49,6 +50,7 @@ export function registerAllComponents(editor: Editor): void {
   registerColumnsManagerTrait(editor);
   registerConditionTrait(editor);
   setupGuiCurrency(editor);
+  setupModelNames(editor);
   setupLayoutBlocks(editor);
   setupInputBlocks(editor);
   getChartConfigs().forEach((config) => registerChartComponent(editor, config));

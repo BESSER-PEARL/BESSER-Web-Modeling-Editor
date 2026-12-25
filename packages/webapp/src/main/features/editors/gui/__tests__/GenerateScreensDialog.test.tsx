@@ -103,7 +103,7 @@ describe('the notice for lost classes', () => {
     fireEvent.keyDown(within(row).getByRole('combobox'), { key: 'Enter' });
     fireEvent.click(await screen.findByRole('option', { name: 'Product' }));
     await vi.waitFor(() => expect(screen.queryByText(/^Page Customers: /)).toBeNull());
-    screen.getAllByRole('combobox', { hidden: true }).forEach((select) => expect(select.textContent).toBe('Choose another class'));
+    screen.getAllByRole('combobox', { hidden: true }).forEach((select) => expect(select.textContent).toMatch(/^Choose another /));
   }, 20000);
 
   it('names and links a card after the class it now counts', async () => {

@@ -236,7 +236,8 @@ export function mergeGuiEdit({
   const model = { ...live } as GrapesJSProjectData & Record<string, unknown>;
   const [from, to] = [base as Record<string, unknown> | undefined, reply as unknown as Record<string, unknown>];
   for (const key of new Set([...Object.keys(from ?? {}), ...Object.keys(to)])) {
-    if (key === 'pages' || key === 'styles' || (from && sameGuiPart(from[key], to[key]))) continue;
+    // The names of the class diagram belong to the pages the user has: the caller made both sides follow it
+    if (key === 'pages' || key === 'styles' || key === 'modelNames' || (from && sameGuiPart(from[key], to[key]))) continue;
     if (key in to) model[key] = to[key];
     else delete model[key];
   }

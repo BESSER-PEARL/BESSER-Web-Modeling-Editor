@@ -6,7 +6,7 @@ import { runScreensRequest } from '../GraphicalUIEditor';
 import { applyAdditions, fillPage, findAdditions, removePage } from '../screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup';
 import { buildDefaultScreens, descendants } from '../defaultScreens';
-import { followRenames } from '../followRenames';
+import { followModel } from '../followModel';
 import { checkGuiModel } from '../utils/checkGuiModel';
 import { addPage, renamePage, useOnAllPages } from '../navigation/pageOperations';
 import libraryProject from '../../../../templates/pattern/project/library_full_stack.json';
@@ -196,7 +196,7 @@ describe('two associations between the same classes, without role names', () => 
     setProjectWithClasses({ Airport: { attributes: [['name', 'str']] }, Flight: { attributes: [['number', 'str']] } }, [[['Airport', '', '1'], ['Flight', '', '0..*']]]);
     await buildDefaultScreens(editor, 'Air');
     twice();
-    followRenames(editor);
+    followModel(editor);
     expect(ofType(contentOf(editor, 'Airport'), 'table').map((table) => table.getAttributes()['context-end'])).toEqual(['flight']);
     expect(ofType(contentOf(editor, 'Flights'), 'table')[0].getAttributes().columns.map((column: any) => column.field)).toEqual(['number', 'airport']);
     expect(contentOf(editor, 'Flight').map((component) => component.getAttributes()['data-field-name']).filter(Boolean)).toEqual(['number', 'airport']);
@@ -209,9 +209,9 @@ describe('a renamed attribute', () => {
   const rename = () => setProjectWithClasses({ Customer: { attributes: [['fullName', 'str', { id: 'Customer.name' }], ['email', 'str']] } });
 
   it('keeps its column and its form field under the new name', () => {
-    followRenames(editor);
+    followModel(editor);
     rename();
-    followRenames(editor);
+    followModel(editor);
     const [table] = ofType(contentOf(editor, 'Customers'), 'table');
     expect(table.getAttributes().columns[0]).toMatchObject({ field: 'fullName', fieldId: 'Customer.name', label: 'Full name' });
     const names = contentOf(editor, 'Customer').map((component) => component.getAttributes()['data-field-name']).filter(Boolean);
@@ -222,7 +222,7 @@ describe('a renamed attribute', () => {
     const saved = editor.getProjectData();
     rename();
     editor.loadProjectData(saved);
-    followRenames(editor);
+    followModel(editor);
     const [form] = ofType(contentOf(editor, 'Customer'), 'gui-form');
     const input = descendants(form).find((component) => component.getAttributes()['data-field-id'] === 'Customer.name')!;
     expect(input.getAttributes()['data-field-name']).toBe('fullName');
@@ -230,11 +230,11 @@ describe('a renamed attribute', () => {
   });
 
   it('does not undo the choice of another field', () => {
-    followRenames(editor);
+    followModel(editor);
     const input = contentOf(editor, 'Customer').find((component) => component.getAttributes()['data-field-name'] === 'name')!;
     input.set('field-name' as any, 'email');
     expect(input.getAttributes()['data-field-id']).toBe('Customer.email');
-    followRenames(editor);
+    followModel(editor);
     expect(input.getAttributes()['data-field-name']).toBe('email');
   });
 
@@ -250,11 +250,11 @@ describe('a renamed attribute', () => {
       { type: 'metric-card', attributes: { 'data-source': 'Product', filter: 'qty > 1' } },
       { type: 'bar-chart', attributes: { series: JSON.stringify([{ name: 'price', 'data-source': 'Product', filter: 'price > 1' }]) } },
     ] as any);
-    followRenames(editor);
+    followModel(editor);
     // The two names change places: one after the other would make both the same
     setProjectWithClasses({ Product: { attributes: [['qty', 'float', { id: 'Product.price' }], ['price', 'int', { id: 'Product.qty' }]] }, Sale: { attributes: [['day', 'date']] } },
       [[['Product', 'product', '1'], ['Sale', 'sales', '0..*']]]);
-    followRenames(editor);
+    followModel(editor);
     expect(table.getAttributes()).toMatchObject({ filter: 'qty > 10 and price < 5', 'sort-field': 'qty' });
     expect(table.getAttributes().columns).toMatchObject([
       { field: 'qty', label: 'Qty' }, { field: 'price', label: 'Price' }, { expression: 'qty * price + pricey' }]);
@@ -274,9 +274,9 @@ describe('a renamed attribute', () => {
       { type: 'metric-card', attributes: { 'data-source': 'Sale', 'data-field-path': 'product.price' } },
       { type: 'bar-chart', attributes: { series: JSON.stringify([{ name: 'S', 'data-source': 'Sale', 'label-field-path': 'product.price', 'data-field-path': 'product.price' }]) } },
     ] as any);
-    followRenames(editor);
+    followModel(editor);
     classes('cost');
-    followRenames(editor);
+    followModel(editor);
     expect(card.getAttributes()['data-field-path']).toBe('product.cost');
     expect(JSON.parse(chart.getAttributes().series as string)).toMatchObject([{ 'label-field-path': 'product.cost', 'data-field-path': 'product.cost' }]);
   });
@@ -284,9 +284,9 @@ describe('a renamed attribute', () => {
   it('is followed in a project that stored names only, once it was opened before the rename', () => {
     const [table] = ofType(contentOf(editor, 'Customers'), 'table');
     table.addAttributes({ columns: [{ field: 'name', label: 'Client', columnType: 'field' }] });
-    followRenames(editor);
+    followModel(editor);
     rename();
-    followRenames(editor);
+    followModel(editor);
     expect(table.getAttributes().columns).toEqual([{ field: 'fullName', fieldId: 'Customer.name', label: 'Client', columnType: 'field' }]);
   });
 });

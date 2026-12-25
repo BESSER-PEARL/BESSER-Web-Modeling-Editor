@@ -11,6 +11,7 @@ import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from '@/components/u
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useProject } from '../hooks/useProject';
 import { useAppNameInScreens } from '../hooks/useAppNameInScreens';
+import { useScreensFollowModel } from '../hooks/useScreensFollowModel';
 import { ALL_DIAGRAM_TYPES, getActiveDiagram, hasCustomEditor, isUMLModel, toUMLDiagramType, type SupportedDiagramType, type ProjectDiagram } from '../../shared/types/project';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { bumpEditorRevision, refreshProjectStateThunk, updateDiagramModelThunk, switchDiagramTypeThunk, selectActiveDiagram, selectPerspectives } from '../store/workspaceSlice';
@@ -229,6 +230,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const diagram = useAppSelector(selectActiveDiagram);
   const { currentProject, currentDiagramType, switchDiagramType, updateProject } = useProject();
   useAppNameInScreens();
+  useScreensFollowModel();
   const {
     isAuthenticated,
     username,

@@ -77,7 +77,7 @@ import {
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
-import { checkGuiModel, classesWithoutPage, isPlainOrAbstractClassNode, problemText } from '../editors';
+import { checkGuiModel, classesWithoutPage, findNews, groupProblems, groupText, isPlainOrAbstractClassNode, newsText } from '../editors';
 import { readOpenGuiPages } from '../../shared/services/openGuiPages';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
@@ -312,6 +312,7 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
       : i18n.t('generation.webApp.diagramEmpty'),
   };
 
+  const shownGui = readOpenGuiPages(guiDiagram?.id) ?? guiModel;
   const guiDiagramInfo: WebAppChecklistDiagramInfo = {
     label: i18n.t('generation.webApp.guiDiagramLabel'),
     title: truncate(guiDiagram?.title),
@@ -325,7 +326,9 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
       ? truncate(classDiagram?.title)
       : null,
     // The open page editor follows a renamed attribute at once and stores it later: check what it holds
-    problems: guiDiagramHasContent ? checkGuiModel(readOpenGuiPages(guiDiagram?.id) ?? guiModel).map(problemText) : [],
+    problems: guiDiagramHasContent ? groupProblems(checkGuiModel(shownGui)).map(groupText) : [],
+    // A new class is offered its pages below
+    news: guiDiagramHasContent ? findNews(shownGui).filter(({ kind }) => kind !== 'class').map(newsText) : [],
   };
 
   // Agent info is now informational -- agents are configured per-component in the GUI
@@ -485,6 +488,8 @@ export interface WebAppChecklistDiagramInfo {
   referencedFrom?: string | null;
   /** What the screens show of classes and fields that do not exist any more. */
   problems?: string[];
+  /** What the class diagram got since the pages were made and they do not show, as sentences. */
+  news?: string[];
 }
 
 /** Complete checklist information for the Web App generator dialog. */

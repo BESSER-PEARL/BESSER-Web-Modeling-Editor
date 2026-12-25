@@ -801,6 +801,7 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
   let iconClass: string;
   let status: string;
   let textClass: string;
+  const { news = [] } = diagram;
 
   if (!exists && required) {
     Icon = XCircle;
@@ -855,6 +856,12 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
         <ul className="ml-6 list-disc pl-4 text-xs text-warning">
           {problems.slice(0, 5).map((problem, index) => <li key={index}>{problem}</li>)}
           {problems.length > 5 && <li>{t('editors.gui.problems.andMore', { count: problems.length - 5 })}</li>}
+        </ul>
+      )}
+      {news.length > 0 && (
+        <ul className="ml-6 list-disc pl-4 text-xs text-muted-foreground">
+          {news.slice(0, 5).map((one, index) => <li key={index}>{one}</li>)}
+          {news.length > 5 && <li>{t('editors.gui.problems.andMore', { count: news.length - 5 })}</li>}
         </ul>
       )}
     </div>

@@ -1,4 +1,5 @@
 import type { Editor } from 'grapesjs';
+import { followModel } from './followModel';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { getActiveDiagram } from '../../../shared/types/project';
 
@@ -30,6 +31,7 @@ export async function restoreScreens(editor: Editor | null): Promise<boolean> {
   const { data } = backup!;
   const replaced = editor.getProjectData();
   editor.loadProjectData(data);
+  followModel(editor);
   backup = { ...backup!, data: replaced };
   await editor.store();
   // The undo history spans two documents by now

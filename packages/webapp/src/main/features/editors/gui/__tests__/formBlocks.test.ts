@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultProject } from '../../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { getFormFields } from '../diagram-helpers';
-import { followRenames } from '../followRenames';
+import { followModel } from '../followModel';
 import { nameFormParts } from '../setup/formTypes';
 import { setupInputBlocks } from '../setup/setupInputBlocks';
 import { setProjectWithClasses } from './projectWithClasses';
@@ -294,7 +294,7 @@ describe('an input', () => {
         attributes[names.indexOf(name)].name = ['heading', 'cost', 'unit_title'][index];
       });
       reopen();
-      followRenames(editor);
+      followModel(editor);
     } finally {
       attributes.forEach((row, index) => { row.name = names[index]; });
     }

@@ -50,3 +50,13 @@ describe('a condition on a field that is gone', () => {
     expect(table.getAttributes().filter).toBe(filter);
   });
 });
+
+describe('a layer of a map that lost its class', () => {
+  it('can be removed, and the map keeps the others', async () => {
+    const layers = [{ name: 'Gone', type: 'points', dataSource: 'Town' }, { name: 'All', type: 'points', dataSource: 'Customer' }];
+    const map = await review('', { type: 'map', attributes: { 'map-layers': JSON.stringify(layers) } });
+    await act(async () => fireEvent.click(screen.getByText('Remove it')));
+    expect(JSON.parse(map.getAttributes()['map-layers'])).toEqual([layers[1]]);
+    expect(editor.getWrapper()!.components()).toHaveLength(1);
+  });
+});
