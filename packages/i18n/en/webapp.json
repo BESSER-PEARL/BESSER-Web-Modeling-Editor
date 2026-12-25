@@ -1307,7 +1307,8 @@
       "openRender": "Open Render",
       "useClassic": "Use the classic deploy",
       "prepare": "Prepare {{repo}}",
-      "classicOtherApp": "The classic deploy does not use the code in {{repo}}: it builds a web app from your diagrams into a separate repository."
+      "classicOtherApp": "The classic deploy does not use the code in {{repo}}: it builds a web app from your diagrams into a separate repository.",
+      "classicFromDiagrams": "The classic deploy builds a web app from your diagrams into a separate repository."
     },
     "preview": {
       "addedSeveral": "Added: {{items}}",

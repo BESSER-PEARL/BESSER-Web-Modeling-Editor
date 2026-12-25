@@ -51,7 +51,7 @@ type Stage =
   | { kind: 'intro' }
   | { kind: 'working' }
   | { kind: 'ready'; result: GoLiveResult }
-  | { kind: 'refused'; reason: string; otherStack: boolean }
+  | { kind: 'refused'; reason: string; code?: string }
   | { kind: 'error'; message: string };
 
 export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
@@ -65,6 +65,7 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
   const { t } = useTranslation();
   const [stage, setStage] = useState<Stage>({ kind: 'intro' });
   const repo = `${link.owner}/${link.repo}`;
+  const otherStack = stage.kind === 'refused' && NO_FASTAPI_CODES.includes(stage.code ?? '');
 
   useEffect(() => {
     if (open) setStage({ kind: 'intro' });
@@ -96,7 +97,7 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
       const refused = error instanceof ApiError && (error.status === 422 || error.status === 409);
       track('github_action_failed', { action: 'go_live', reason: refused ? 'refused' : 'error', ...errorProperties(error) });
       if (error instanceof ApiError && (error.status === 422 || error.status === 409)) {
-        setStage({ kind: 'refused', reason: error.message, otherStack: NO_FASTAPI_CODES.includes(error.code ?? '') });
+        setStage({ kind: 'refused', reason: error.message, code: error.code });
       } else {
         setStage({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
       }
@@ -180,13 +181,17 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
               {stage.reason}
             </p>
             <p className="text-xs text-muted-foreground">
-              {stage.otherStack
+              {otherStack
                 ? t('github.goLive.classicOtherApp', {
                     defaultValue:
                       'The classic deploy does not use the code in {{repo}}: it builds a web app from your diagrams into a separate repository.',
                     repo,
                   })
-                : t('github.goLive.classicHint', {
+                : stage.code === 'no_app'
+                  ? t('github.goLive.classicFromDiagrams', {
+                      defaultValue: 'The classic deploy builds a web app from your diagrams into a separate repository.',
+                    })
+                  : t('github.goLive.classicHint', {
                     defaultValue:
                       'The classic deploy still works: it rebuilds the app from your diagrams into a separate repository, without the changes the agent made.',
                   })}
@@ -211,7 +216,7 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
                 </a>
               </Button>
             </>
-          ) : stage.kind === 'refused' && stage.otherStack ? (
+          ) : otherStack ? (
             <>
               <Button variant="outline" onClick={onUseClassicDeploy}>
                 {t('github.goLive.useClassic', { defaultValue: 'Use the classic deploy' })}

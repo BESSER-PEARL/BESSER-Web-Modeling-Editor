@@ -143,4 +143,15 @@ describe('GoLiveDialog', () => {
     expect(screen.getByText(/does not use the code in ana\/room-booking/)).toBeInTheDocument();
     expect(screen.queryByText(/still works: it rebuilds the app/)).toBeNull();
   });
+
+  it('leads with the classic deploy for a repo that holds only the saved project', async () => {
+    goLive.mockRejectedValue(new ApiError(422, 'This repository holds the saved project and no app code yet.', undefined, 'no_app'));
+    renderDialog();
+
+    await prepare();
+
+    expect(screen.getByRole('button', { name: 'Use the classic deploy' }).className).toContain('bg-brand');
+    expect(screen.getByText('The classic deploy builds a web app from your diagrams into a separate repository.')).toBeInTheDocument();
+    expect(screen.queryByText(/the changes the agent made/)).toBeNull();
+  });
 });

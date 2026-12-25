@@ -1243,7 +1243,8 @@
       "step3": "A partir de entonces, cada guardado de código en GitHub actualiza la aplicación en línea. Guardar solo el modelo no lo hace.",
       "title": "Publicar en línea",
       "useClassic": "Usar el despliegue clásico",
-      "classicOtherApp": "El despliegue clásico no usa el código de {{repo}}: crea una aplicación web a partir de tus diagramas en un repositorio aparte."
+      "classicOtherApp": "El despliegue clásico no usa el código de {{repo}}: crea una aplicación web a partir de tus diagramas en un repositorio aparte.",
+      "classicFromDiagrams": "El despliegue clásico crea una aplicación web a partir de tus diagramas en un repositorio aparte."
     },
     "menu": {
       "changeRepository": "Cambiar de repositorio…",

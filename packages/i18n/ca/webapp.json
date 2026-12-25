@@ -1243,7 +1243,8 @@
       "step3": "A partir d’aleshores, cada desament de codi a GitHub actualitza l’aplicació en línia. Desar només el model no ho fa.",
       "title": "Posa en línia",
       "useClassic": "Fes servir el desplegament clàssic",
-      "classicOtherApp": "El desplegament clàssic no fa servir el codi de {{repo}}: crea una aplicació web a partir dels teus diagrames en un repositori a part."
+      "classicOtherApp": "El desplegament clàssic no fa servir el codi de {{repo}}: crea una aplicació web a partir dels teus diagrames en un repositori a part.",
+      "classicFromDiagrams": "El desplegament clàssic crea una aplicació web a partir dels teus diagrames en un repositori a part."
     },
     "menu": {
       "changeRepository": "Canvia de repositori…",

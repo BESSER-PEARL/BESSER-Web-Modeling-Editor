@@ -1243,7 +1243,8 @@
       "step3": "Danach aktualisiert jedes Speichern von Code auf GitHub die laufende App. Nur das Modell zu speichern, tut das nicht.",
       "title": "Online gehen",
       "useClassic": "Klassisches Deployment verwenden",
-      "classicOtherApp": "Das klassische Deployment verwendet nicht den Code in {{repo}}: Es baut aus Ihren Diagrammen eine Web-App in einem separaten Repository."
+      "classicOtherApp": "Das klassische Deployment verwendet nicht den Code in {{repo}}: Es baut aus Ihren Diagrammen eine Web-App in einem separaten Repository.",
+      "classicFromDiagrams": "Das klassische Deployment baut aus Ihren Diagrammen eine Web-App in einem separaten Repository."
     },
     "menu": {
       "changeRepository": "Repository wechseln…",

@@ -478,7 +478,8 @@ Go live supports apps with a FastAPI backend and an optional React (Vite)
 frontend. For anything else it says why and offers the classic deploy, which
 builds a web app from the diagrams into a separate repository. That is not the
 main button when the repository has no FastAPI backend (a command line tool, a
-library, another framework): its code would not be used. Render's free
+library, another framework): its code would not be used. For a repository that
+holds only the saved project it is. Render's free
 plan puts an idle app to sleep, and its database resets on each redeploy.
 
 Model history
