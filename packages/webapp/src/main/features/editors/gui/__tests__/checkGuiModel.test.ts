@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
 import * as diagramHelpers from '../diagram-helpers';
 import { checkGuiModel } from '../utils/checkGuiModel';
-import { problemText } from '../utils/problemText';
+import { groupProblems, groupText, problemText } from '../utils/problemText';
 import { setProjectWithClasses } from './projectWithClasses';
 import { headlessEditor, setShop, shopEditor, SHOP_ASSOCIATIONS, SHOP_CLASSES, SHOP_ENUMS } from './screens';
 
@@ -215,4 +215,14 @@ describe('the check for lost classes and fields', () => {
     expect(checkGuiModel(gui)).toEqual([]);
     expect(check({ type: 'action-button', attributes: { 'data-button-label': 'Go', 'data-target-screen': 'gone' } })).toEqual([['Go', 'page', '']]);
   });
+});
+
+it('tells once of a relation that a column and an input lost', () => {
+  setShop();
+  // The input of a relation is stored with an empty id
+  const input = { type: 'gui-input-dropdown', attributes: { 'data-field-id': '', 'data-field-name': 'seller', 'data-label': 'Seller' } };
+  const groups = groupProblems(checkGuiModel(page(
+    { type: 'table', attributes: { 'data-source': 'PurchaseOrder', columns: [{ field: 'seller', label: 'Seller', columnType: 'lookup', lookupEntity: 'Product', lookupField: 'title' }] } },
+    { type: 'gui-form', tagName: 'form', attributes: { 'data-gui-type': 'Form', 'data-source': 'PurchaseOrder' }, components: [input] })));
+  expect(groups.map(groupText)).toEqual(['The field "Seller" no longer exists. It is used on: Orders.']);
 });
