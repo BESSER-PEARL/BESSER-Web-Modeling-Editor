@@ -111,7 +111,7 @@ The **Map** button next to **Add Page** in the Pages panel opens a map of the GU
 * **Links are resolved like the generated app**: a navigate button points at its target page by id (or, failing that, by name). A link points at the page it names in ``data-navigate-to``, or else at the page with the address in its ``href``; ``/`` is the start page. A table, a card list or a form points at the page set in its settings.
 * **Navigation bar hub**: links inside a nav bar, header or footer appear on every page, so they are grouped into one *Navigation bar* node instead of being drawn from each page.
 * **Layout**: pages are arranged in columns by the number of clicks from the start page; pages that cannot be reached sit in a last column. A page that shows one record is opened from a list, so it is not reported as unreachable.
-* **Needs attention**: lists pages that cannot be reached from the start page and links that point to a page that does not exist.
+* **Needs attention**: lists pages that cannot be reached from the start page, links that point to a page that does not exist, and links and "go to a page" buttons that lead nowhere yet, such as the buttons of a Hero or Call to Action block as they are dropped. A link without an address whose text is the name of a page opens that page, as in the generated app, and is not listed; neither is a link to a section of the page (``#team``) or a menu entry that only opens the entries below it.
 * **Navigation**: clicking a page opens it in the editor; clicking a broken link opens its page with the link selected.
 
 Integration

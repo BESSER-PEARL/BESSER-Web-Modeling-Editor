@@ -3504,6 +3504,7 @@
         "allGood": "Every page can be reached from the start page, and every link has a target.",
         "unreached": "“{{page}}” can't be reached from the start page",
         "broken": "“{{label}}” on {{page}} points to {{target}}, which is not a page",
+        "noTarget": "“{{label}}” on {{page}} leads nowhere yet: choose where it goes",
         "hint": "Click a page to open it",
         "summary": "Pages: {{pages}} · In-page links: {{links}}",
         "canvasLabel": "Navigation map. Pages: {{pages}}. In-page links: {{links}}."

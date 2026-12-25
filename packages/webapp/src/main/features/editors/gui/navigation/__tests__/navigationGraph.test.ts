@@ -181,3 +181,36 @@ describe('buildNavigationGraph start and record pages', () => {
     expect(author.classes).not.toContain('unreached');
   });
 });
+
+// The ready-made blocks (Hero, Call to Action, Navigation Bar, Card) come with `href="#"`: in the app such a
+// link does nothing, and the map said "every link has a target".
+describe('buildNavigationGraph links without a target', () => {
+  const graph = graphOf([
+    { id: 'home', name: 'Home', component: [
+      '<section><a class="ds-btn" href="#">Get started</a><a href="#">Prices</a><a>Learn more</a><a href="#team">Team</a></section>',
+      { type: 'action-button', 'action-type': 'navigate', 'button-label': 'Open', components: 'Open' },
+      { type: 'action-button', 'action-type': 'run-method', 'button-label': 'Run', components: 'Run' },
+      '<ul><li><a href="#">Products</a><ul><li><a href="/prices">All prices</a></li></ul></li></ul>',
+    ] },
+    { id: 'prices', name: 'Prices', component: '' },
+  ]);
+  const labels = graph.links.map((l) => l.label);
+
+  it('lists a link and a "go to a page" button that lead nowhere', () => {
+    expect(graph.links.filter((l) => !l.toPageId).map((l) => [l.label, l.target, l.kind])).toEqual([
+      ['Get started', '', 'link'], ['Learn more', '', 'link'], ['Open', '', 'button'],
+    ]);
+  });
+
+  it('opens the page that the text of a link names, as the generated app does', () => {
+    expect(graph.links.find((l) => l.label === 'Prices')).toMatchObject({ toPageId: 'prices', kind: 'link' });
+    expect(graph.pages.find((p) => p.id === 'prices')!.depth).toBe(1);
+  });
+
+  it('leaves out a section of the page, a button that does something else and a menu entry that opens the entries below it', () => {
+    expect(labels).not.toContain('Team');
+    expect(labels).not.toContain('Run');
+    expect(labels).not.toContain('Products');
+    expect(labels).toContain('All prices');
+  });
+});

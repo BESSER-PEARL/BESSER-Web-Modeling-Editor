@@ -3480,6 +3480,7 @@
         "allGood": "Totes les pàgines són accessibles des de la pàgina d’inici i tots els enllaços tenen destinació.",
         "unreached": "«{{page}}» no és accessible des de la pàgina d’inici",
         "broken": "«{{label}}» a {{page}} apunta a {{target}}, que no és una pàgina",
+        "noTarget": "«{{label}}» a {{page}} encara no porta enlloc: tria on va",
         "hint": "Fes clic en una pàgina per obrir-la",
         "summary": "Pàgines: {{pages}} · Enllaços a les pàgines: {{links}}",
         "canvasLabel": "Mapa de navegació. Pàgines: {{pages}}. Enllaços a les pàgines: {{links}}."

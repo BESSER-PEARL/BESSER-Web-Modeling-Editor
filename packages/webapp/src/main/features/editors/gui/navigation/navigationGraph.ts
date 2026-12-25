@@ -9,7 +9,9 @@ import { isLink, isShell, linkResolver, liveContent, routeKey, type PageNode } f
  *     (`target-screen`, optionally `page:`-prefixed), or else by page name;
  *   - a link targets the page its `data-navigate-to` names, or else the page of
  *     its href; `/` is the start page;
+ *   - a link without an address (`#` in the ready-made blocks) opens the page its text names;
  *   - a table, a card list or a form opens the page set in its settings.
+ * A link or "go to a page" button that leads nowhere is listed without a target.
  * Links inside a nav, header or footer band are the app shell, repeated on
  * every page, so they are reported apart from in-page links.
  */
@@ -29,7 +31,7 @@ export interface NavLink {
   fromPageId: string;
   /** Target page id; null when the target does not exist. */
   toPageId: string | null;
-  /** What the link points at as written (route, page id or page name). */
+  /** What the link points at as written (route, page id or page name); empty when it names nothing. */
   target: string;
   label: string;
   kind: 'link' | 'button';
@@ -54,6 +56,12 @@ const propOrAttr = (comp: Component, keys: string[]): string | undefined => {
   const attrs = comp.getAttributes();
   const value = keys.map((k) => comp.get(k)).find(Boolean) ?? keys.map((k) => attrs[k]).find(Boolean);
   return value ? String(value) : undefined;
+};
+
+/** An entry of a menu that only opens the entries beside it: it needs no page of its own. */
+const opensSubmenu = (node: PageNode): boolean => {
+  const holdsLink = (other: PageNode): boolean => other.children.some((child) => isLink(child) || holdsLink(child));
+  return !!node.parent?.children.some((other) => other !== node && !isLink(other) && holdsLink(other));
 };
 
 export function buildNavigationGraph(pages: Page[]): NavigationGraph {
@@ -104,16 +112,23 @@ export function buildNavigationGraph(pages: Page[]): NavigationGraph {
             inShell: shell,
             componentId: comp.getId(),
           });
+        } else if (!screen && action === 'navigate' && labelOf(node)) {
+          // "Go to a page" without a page: in the app a click does nothing
+          links.push({ fromPageId, toPageId: null, target: '', label: labelOf(node), kind: 'button', inShell: shell, componentId: comp.getId() });
         }
       } else if (isLink(node)) {
         const href = propOrAttr(comp, ['href', 'data-href']);
-        const target = pageOf({ ...node.attributes, href });
-        if (target || routeKey(href)) {
+        const written = String(href ?? '').trim();
+        const label = labelOf(node);
+        const unset = !written || written === '#';
+        // As the generated app: the address goes first, and a link without one opens the page its text names
+        const target = pageOf({ ...node.attributes, href }) ?? (unset ? pages.find((page) => page.getName() === label) : undefined);
+        if (target || routeKey(href) || (unset && label && !opensSubmenu(node))) {
           links.push({
             fromPageId,
             toPageId: target?.getId() ?? null,
-            target: String(href ?? '').trim(),
-            label: labelOf(node),
+            target: unset ? (target ? label : '') : written,
+            label,
             kind: 'link',
             inShell: shell,
             componentId: comp.getId(),
