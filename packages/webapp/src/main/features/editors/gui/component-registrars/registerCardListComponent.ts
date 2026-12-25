@@ -7,6 +7,7 @@ import { conditionTrait } from '../traits/conditionTrait';
 import type { AttributeMetadata } from '../utils/classBindingHelpers';
 import { readableLabel } from '../../../../shared/utils/displayNames';
 import { bindTraits, offerRecordChoices, recordTraits } from '../utils/recordSettings';
+import { isOn } from '../utils/traitValues';
 import { CardListPreview } from '../widgets/CardListPreview';
 import type { SampleColumn } from '../widgets/SampleValue';
 import { unmountReactRootLater } from './unmountReactRootLater';
@@ -36,6 +37,8 @@ const cardListTraits = () => {
     attribute('image-field', 'cardImage'),
     conditionTrait(),
     ...recordTraits(),
+    // Stored only once it is ticked: older card lists have no search box
+    { type: 'checkbox', name: 'searchable', label: t('searchBox'), changeProp: 1 },
   ];
 };
 
@@ -52,6 +55,7 @@ function previewProps(attributes: Record<string, any>) {
     subtitle: chosen('subtitle-field'),
     badge: chosen('badge-field'),
     image: chosen('image-field'),
+    searchable: isOn(attributes.searchable),
   };
 }
 

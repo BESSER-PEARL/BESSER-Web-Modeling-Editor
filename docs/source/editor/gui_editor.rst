@@ -104,6 +104,8 @@ Amounts are shown in one currency for the whole app. It is chosen at any table c
 
 On a page that shows one record, **Which records** in the settings of a table, a card list, a key figure or a chart chooses between all records and those of the open record: the tasks of this project, the total of this order's lines, this project's tasks by status. The choices are the relations of the class diagram that lead from the class of the page to the class of the component; a chart's choice holds for all its series. The line under the sample on the canvas names the choice. On other pages there is no open record, and all records are shown.
 
+**Search box** in the settings of a card list puts a search field above the cards, as a table has one. In the app it looks in the title, the text below it and the badge of each card. The canvas draws the field where the app has it.
+
 Every field of the settings panel carries the name of its label, so a screen reader says "Which records" and not only the value that is chosen.
 
 Navigation Map

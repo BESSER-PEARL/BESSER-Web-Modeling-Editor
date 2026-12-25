@@ -10,12 +10,14 @@ interface CardListPreviewProps {
   subtitle?: SampleColumn;
   badge?: SampleColumn;
   image?: SampleColumn;
+  /** Whether the app has a search box above the records. */
+  searchable?: boolean;
 }
 
 const BORDER = '1px solid var(--ds-border, #e2e8f0)';
 
 /** What the canvas shows for a card list. It looks like the one of the generated app (CardListBlock.css in BESSER). */
-export const CardListPreview: React.FC<CardListPreviewProps> = ({ entity, layout, title, subtitle, badge, image }) => {
+export const CardListPreview: React.FC<CardListPreviewProps> = ({ entity, layout, title, subtitle, badge, image, searchable }) => {
   const { t } = useTranslation();
   const asRows = layout === 'list';
   return (
@@ -23,6 +25,19 @@ export const CardListPreview: React.FC<CardListPreviewProps> = ({ entity, layout
       <p style={{ margin: '0 0 8px', color: 'var(--ds-muted, #64748b)', fontSize: '12px' }}>
         {entity ? t('editors.table.previewOf', { entity }) : t('editors.table.previewUnbound', { setting: t('editors.gui.traits.dataSource') })}
       </p>
+      {searchable && (
+        // The look of .card-list-search of the generated app; nothing can be typed on the canvas
+        <div
+          data-testid="card-list-search"
+          style={{
+            maxWidth: 320, minHeight: 40, margin: '0 0 16px', padding: '6px 12px', boxSizing: 'border-box',
+            display: 'flex', alignItems: 'center', border: BORDER, borderRadius: 6,
+            background: 'var(--ds-surface, #ffffff)', color: 'var(--ds-muted, #64748b)',
+          }}
+        >
+          {t('editors.table.search')}
+        </div>
+      )}
       <div
         style={asRows
           ? { border: BORDER, borderRadius: 'var(--ds-radius, 8px)', overflow: 'hidden' }
