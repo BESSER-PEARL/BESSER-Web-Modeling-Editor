@@ -1091,7 +1091,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   const showOptions = useCallback((generator: GeneratorType, options: GeneratorOption[]) => {
     if (!currentProject || !mountedRef.current) return;
     setShownOptions({ generator, options });
-    setOptionValues(initialValues(options, projectDefaults(generator, currentProject, activeDiagram?.title), keptOptions(generator)));
+    setOptionValues(initialValues(options, projectDefaults(generator, currentProject, activeDiagram?.title), keptOptions(generator), classNamesOf(currentProject)));
   }, [currentProject, activeDiagram?.title, keptOptions]);
 
   /** Keeps what the dialog shows for `generator` with the project, and returns the `config` of its request. */

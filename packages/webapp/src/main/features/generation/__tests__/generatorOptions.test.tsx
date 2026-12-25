@@ -39,10 +39,12 @@ const text = (name: string, fallback: string) => ({
   default: fallback, names: null, optional: false, needs: null,
 });
 const database = { ...text('sql_dialect', 'sqlite'), label: 'Database', choices: [{ value: 'sqlite', label: 'SQLite' }, { value: 'postgresql', label: 'PostgreSQL' }] };
+const owner = { ...text('user_root', 'User'), label: 'Class of the signed-in user', names: 'class', optional: true };
 const DECLARED = {
   generators: [
     { id: 'sql', label: 'SQL', options: [database] },
     { id: 'django', label: 'Django', options: [text('project_name', 'django_project'), text('app_name', 'core_app')] },
+    { id: 'supabase', label: 'Supabase', options: [owner] },
     { id: 'python', label: 'Python', options: [] },
   ],
 };
@@ -145,6 +147,16 @@ describe('the options of a generator', () => {
     await choose('django');
     await generate();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('forget a class the model does not have any more', async () => {
+    const { store, kept } = await openEditor();
+    await act(() => store.dispatch(setGeneratorOptionsThunk({ generator: 'supabase', options: { user_root: 'Reader' } })));
+    await choose('supabase');
+    expect(screen.getByRole('combobox', { name: 'Class of the signed-in user' })).toHaveTextContent('None');
+    await generate();
+    expect(sent().config).toBeUndefined();
+    expect(kept()).toEqual({});
   });
 
   it('are asked for only where there are some', async () => {
