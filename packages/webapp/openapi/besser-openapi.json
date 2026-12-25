@@ -4015,7 +4015,7 @@
           "spec-driven"
         ],
         "summary": "Push Spec Driven To Github",
-        "description": "Push a finished spec-driven generation run to a GitHub repository.\n\nUnlike ``/deploy-webapp`` (which regenerates deterministically and\nwould discard the LLM's customizations), this pushes the *stored*\nartifact for ``run_id`` — the exact code the user saw and paid for —\nplus the re-importable model source under ``buml/``.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the stored run from the run registry (404 when it\n     has been swept past its TTL — the user must re-generate).\n  3. Copy the stored file tree into a fresh temp dir, skipping build/\n     dependency dirs, ``.besser_*`` internals, and any ``.env`` that\n     carries a real secret.\n  4. Inject ``buml/`` model files + ``buml/diagrams.json``.\n  5. Create (default private) or reuse the repo, resolve the branch.\n  6. Commit what the run changed relative to the commit it started from:\n     files the run never held (build output, ``*.db``, symlinks, secret\n     files) stay as they are in the repo.\n\nThe run must belong to the request's ``X-BESSER-Principal``; a run the\npush creates for merged commits (``base_run_id``) belongs to it too.",
+        "description": "Push a finished spec-driven generation run to a GitHub repository.\n\nUnlike ``/deploy-webapp`` (which regenerates deterministically and\nwould discard the LLM's customizations), this pushes the *stored*\nartifact for ``run_id`` — the exact code the user saw and paid for —\nplus the re-importable model source under ``buml/``.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the stored run from the run registry (404 when neither\n     its workspace nor its ZIP download is left — the user must re-generate).\n  3. Copy the stored file tree (unpacked from the download once the\n     workspace is gone) into a fresh temp dir, skipping build/\n     dependency dirs, ``.besser_*`` internals, and any ``.env`` that\n     carries a real secret.\n  4. Inject ``buml/`` model files + ``buml/diagrams.json``.\n  5. Create (default private) or reuse the repo, resolve the branch.\n  6. Commit what the run changed relative to the commit it started from:\n     files the run never held (build output, ``*.db``, symlinks, secret\n     files) stay as they are in the repo.\n\nThe run must belong to the request's ``X-BESSER-Principal``; a run the\npush creates for merged commits (``base_run_id``) belongs to it too.",
         "operationId": "push_spec_driven_to_github_besser_api_spec_driven_push_to_github_post",
         "parameters": [
           {
@@ -9537,12 +9537,12 @@
           "download_ttl_seconds": {
             "type": "integer",
             "title": "Download Ttl Seconds",
-            "description": "How long a finished run can be modified, pushed or resumed (its workspace)."
+            "description": "How long a finished run's workspace stays; a ZIP download can be modified and pushed after it."
           },
           "archive_ttl_seconds": {
             "type": "integer",
             "title": "Archive Ttl Seconds",
-            "description": "How long a finished run's download stays available: at least download_ttl_seconds, at most 24 hours."
+            "description": "How long a finished run's download stays available: at least download_ttl_seconds."
           },
           "cost_emitter_interval_seconds": {
             "type": "number",

@@ -1828,9 +1828,10 @@ export interface paths {
          *     Flow:
          *       1. Gate on the ``X-GitHub-Session`` header (same helper the other
          *          GitHub endpoints use — the real token never reaches the client).
-         *       2. Resolve the stored run from the run registry (404 when it
-         *          has been swept past its TTL — the user must re-generate).
-         *       3. Copy the stored file tree into a fresh temp dir, skipping build/
+         *       2. Resolve the stored run from the run registry (404 when neither
+         *          its workspace nor its ZIP download is left — the user must re-generate).
+         *       3. Copy the stored file tree (unpacked from the download once the
+         *          workspace is gone) into a fresh temp dir, skipping build/
          *          dependency dirs, ``.besser_*`` internals, and any ``.env`` that
          *          carries a real secret.
          *       4. Inject ``buml/`` model files + ``buml/diagrams.json``.
@@ -4189,12 +4190,12 @@ export interface components {
             caps: components["schemas"]["SpecDrivenCapsResponse"];
             /**
              * Download Ttl Seconds
-             * @description How long a finished run can be modified, pushed or resumed (its workspace).
+             * @description How long a finished run's workspace stays; a ZIP download can be modified and pushed after it.
              */
             download_ttl_seconds: number;
             /**
              * Archive Ttl Seconds
-             * @description How long a finished run's download stays available: at least download_ttl_seconds, at most 24 hours.
+             * @description How long a finished run's download stays available: at least download_ttl_seconds.
              */
             archive_ttl_seconds: number;
             /** Cost Emitter Interval Seconds */
