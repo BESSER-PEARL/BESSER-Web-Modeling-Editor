@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
 import * as diagramHelpers from '../diagram-helpers';
+import { ACTIVE_VARIANT_FIELD, BASE_SNAPSHOT_FIELD, VARIANT_FIELD } from '../../../../shared/utils/buildWebAppVersions';
 import { checkGuiModel } from '../utils/checkGuiModel';
 import { groupProblems, groupText, problemText } from '../utils/problemText';
 import { setProjectWithClasses } from './projectWithClasses';
@@ -215,6 +216,23 @@ describe('the check for lost classes and fields', () => {
     expect(checkGuiModel(gui)).toEqual([]);
     expect(check({ type: 'action-button', attributes: { 'data-button-label': 'Go', 'data-target-screen': 'gone' } })).toEqual([['Go', 'page', '']]);
   });
+});
+
+it.each(['status != null', "status != ''", 'status = null or total > 1'])('has no lost value in %s', (filter) => {
+  setProjectWithClasses({ Order: { attributes: [['total', 'float'], ['status', 'Status']] } }, [], { Status: ['OPEN'] });
+  expect(check({ type: 'table', attributes: { 'data-source': 'Order', filter } })).toEqual([]);
+});
+
+it('looks into the versions of a page that the editor does not show', () => {
+  setShop();
+  const content = (field: string) => ({ components: [{ type: 'table', attributes: { 'data-source': 'Customer', columns: [{ field, label: field, columnType: 'field' }] } }], css: [] });
+  const gui: any = page(...content('name').components);
+  gui.pages[0][VARIANT_FIELD] = JSON.stringify([{ id: 'v', profileId: 'u', profileName: 'Ana', snapshot: content('age') }]);
+  gui.pages[0][BASE_SNAPSHOT_FIELD] = JSON.stringify(content('old'));
+  expect(checkGuiModel(gui).map(({ page: name, version, name: field }) => [name, version, field])).toEqual([['Orders (Ana)', 'v', 'age']]);
+  // The version that is open is the content of the page itself
+  gui.pages[0][ACTIVE_VARIANT_FIELD] = 'v';
+  expect(checkGuiModel(gui).map(({ page: name, version, name: field }) => [name, version, field])).toEqual([['Orders (Base page)', null, 'old']]);
 });
 
 it('tells once of a relation that a column and an input lost', () => {

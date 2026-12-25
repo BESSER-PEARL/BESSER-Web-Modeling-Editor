@@ -1,13 +1,15 @@
 import {
-  findAgent, getAgentOptions, getClassMetadata, getClassOptions, getEndsByClassId, getEnumerationLiterals, getFormFields, getMethodsByClassId,
+  endId, findAgent, getAgentOptions, getClassMetadata, getClassOptions, getEndsByClassId, getEnumerationLiterals, getFormFields, getMethodsByClassId,
   withOneClassDiagram,
 } from '../diagram-helpers';
+import i18n from '@/main/shared/i18n';
 import { pageKey, routeKey } from '../navigation/pageLinks';
 import type { ModelNames } from '../../../../shared/types/project';
+import { getBaseSnapshot, getPageVariants, openVariantId } from '../../../../shared/utils/buildWebAppVersions';
 import { readableLabel } from '../../../../shared/utils/displayNames';
 import { resolveClassId } from './chartBinding';
 import { getFieldOptions } from './fieldOptions';
-import { isGoneEnd, ownName } from './modelNames';
+import { isCalledOtherwise, isGoneEnd, nameOnPages, ownName } from './modelNames';
 import { endNamed, isRelation, relationsTo } from './recordRelations';
 import { attributeAt, mapReferences, type Context, type FieldRef, type Names, type Place } from './references';
 import { readList } from './traitValues';
@@ -16,6 +18,8 @@ import { readList } from './traitValues';
 export interface GuiProblem {
   pageId: string;
   page: string;
+  /** The version for a user profile that has it, or null for Base, when the editor shows another version of the page. */
+  version?: string | null;
   /** The page itself opens a record of the class; else it is one component of the page. */
   isPage: boolean;
   /** The page shows nothing but records of the lost class. */
@@ -28,6 +32,10 @@ export interface GuiProblem {
   name: string;
   /** The name or id that leads nowhere, as the setting has it. */
   lost?: string;
+  /** What the pages call it. */
+  called?: string;
+  /** What it means has this name now, and gets it on the pages once they do not call something else so. */
+  waitsFor?: string;
   /** The class it is lost from, for something that several components can name. */
   of?: string;
   /** Its own name, where `name` says more: "Email" for the column "Customer: Email". */
@@ -44,6 +52,12 @@ export interface GuiProblem {
 /** The class that a setting names by its id or, in imported projects, by its name. */
 const classIdOf = (reference: unknown): string | undefined => resolveClassId(reference as string | undefined);
 
+/** The same, without a class that got the name since the pages were written. */
+function classOf(reference: string, known: ModelNames | undefined): string | undefined {
+  const classId = resolveClassId(reference);
+  return classId && classId !== reference && isCalledOtherwise(known, classId, reference) ? undefined : classId;
+}
+
 /** Whether `field` is an attribute or an association end of the class, or an attribute of a related one ("customer.name"). */
 function hasField(classId: string, field: string): boolean {
   if (attributeAt(classId, field)) return true;
@@ -53,7 +67,31 @@ function hasField(classId: string, field: string): boolean {
   return dot > 0 && ends.some((end) => end.value === field.slice(0, dot) && hasField(end.value, field.slice(dot + 1)));
 }
 
-type Finding = Pick<GuiProblem, 'missing' | 'name' | 'lost' | 'of' | 'ownName' | 'reference' | 'setting' | 'item' | 'choices'>;
+type Finding = Pick<GuiProblem, 'missing' | 'name' | 'lost' | 'called' | 'waitsFor' | 'of' | 'ownName' | 'reference' | 'setting' | 'item' | 'choices'>;
+
+type Named = { id: string; name: string };
+
+/** The attributes and the association ends of a class. */
+const fieldsOf = (classId: string): Named[] => [
+  ...getClassMetadata(classId)?.attributes ?? [], ...getEndsByClassId(classId).map((end) => ({ id: endId(end), name: end.role }))];
+
+/** A field that was chosen, as the pages call it: it can be one whose new name waits for this very choice. */
+export function fieldOnPages(classId: string, field: string, known: ModelNames | undefined): string {
+  const own = fieldsOf(classId).find(({ name }) => name === field);
+  if (own) return nameOnPages(known, own);
+  const [role, ...path] = field.split('.');
+  const end = path.length > 0 && endNamed(getEndsByClassId(classId), role);
+  return end ? `${fieldOnPages(classId, role, known)}.${fieldOnPages(end.value, path.join('.'), known)}` : field;
+}
+
+/** The name that what the pages call this has now. */
+function fieldNow(classId: string, called: string, known: ModelNames | undefined): string {
+  const own = fieldsOf(classId).find((one) => nameOnPages(known, one) === called);
+  if (own) return own.name;
+  const [role, ...path] = called.split('.');
+  const end = path.length > 0 && getEndsByClassId(classId).find((one) => nameOnPages(known, { id: endId(one), name: one.role }) === role);
+  return end ? `${end.role}.${fieldNow(end.value, path.join('.'), known)}` : called;
+}
 
 /** The value of an enumeration as people type it: "in progress" for IN_PROGRESS. */
 const plain = (value: string): string => value.toLowerCase().replace(/[\s_-]+/g, '');
@@ -75,8 +113,26 @@ class Checker implements Names {
   /** The name of something that is gone, by the id a setting has of it. */
   private nameOf = (id: string): string => ownName(this.known?.names[id.slice(id.lastIndexOf('.') + 1)] ?? this.known?.names[id] ?? '');
 
+  /** Whether the name is one that something else got since the pages were written. */
+  private isTaken(all: Named[], name: string): boolean {
+    const its = all.filter((one) => one.name === name);
+    return its.length > 0 && its.every(({ id }) => isCalledOtherwise(this.known, id, name));
+  }
+
+  private isTakenField(classId: string, name: string): boolean {
+    const [role, ...path] = name.split('.');
+    const end = path.length > 0 && endNamed(getEndsByClassId(classId), role);
+    return this.isTaken(fieldsOf(classId), name)
+      || Boolean(end && (this.isTakenField(classId, role) || this.isTakenField(end.value, path.join('.'))));
+  }
+
+  private fieldWaitsFor(classId: string, called: string): string | undefined {
+    const now = fieldNow(classId, called, this.known);
+    return now === called ? undefined : now;
+  }
+
   source(reference: string, at: Place): string {
-    if (resolveClassId(reference) || at.key === 'lookupEntity') return reference;
+    if (classOf(reference, this.known) || at.key === 'lookupEntity') return reference;
     const name = this.known?.names[reference] ?? '';
     // Another class has other methods: this is repaired in the settings of the button
     if (at.setting === 'data-method-class') this.lose(at, reference, { missing: 'method', name: '' });
@@ -87,7 +143,8 @@ class Checker implements Names {
 
   field(classId: string, field: FieldRef, at: Place): FieldRef {
     const { id, name = '' } = field;
-    if (isKnownField(classId, field, at)) return field;
+    const isById = Boolean(id) && fieldsOf(classId).some((one) => one.id === id);
+    if (isKnownField(classId, field, at) && (isById || !this.isTakenField(classId, name))) return field;
     const isOwn = ['columns', 'fields', 'sort-field'].includes(at.setting);
     const isFormula = at.key === 'expression';
     const options = getFieldOptions(classId, { related: !isOwn && !isFormula });
@@ -98,14 +155,15 @@ class Checker implements Names {
     const isShownByName = isFormula || at.key === 'filter' || at.setting === 'filter';
     const itsName = this.nameOf(id || name) || (isOwn ? name : '');
     const shown = at.key === 'lookupField' && at.label && itsName ? `${at.label}: ${readableLabel(itsName)}` : at.label || itsName;
-    this.lose(at, id || name, { missing: 'field', choices, of: classId, ...(itsName && { ownName: readableLabel(itsName) }), name: isShownByName ? name : shown });
+    const called = this.nameOf(id || name) || name;
+    this.lose(at, id || name, { missing: 'field', choices, of: classId, called, waitsFor: this.fieldWaitsFor(classId, called), ...(itsName && { ownName: readableLabel(itsName) }), name: isShownByName ? name : shown });
     return field;
   }
 
   end(classId: string, role: string, at: Place, to?: string): string {
     if (at.setting === 'context-end') {
       const relations = relationsTo(classId, to!);
-      if (!relations.some((end) => isRelation(role, end))) {
+      if (this.isTakenField(classId, role) || !relations.some((end) => isRelation(role, end))) {
         this.lose(at, role, { missing: 'relation', name: '', choices: relations.map((end) => ({ value: end.role, label: readableLabel(end.role) })) });
       }
       return role;
@@ -113,17 +171,18 @@ class Checker implements Names {
     const ends = getEndsByClassId(classId);
     const sameClass = ends.filter(({ value }) => value === to);
     // The app follows the class when a column of an older project has no end of its name, which is only sure with one
-    const isFound = endNamed(ends, role.replace(/^\+\s*/, '')) || ends.some(({ value }) => value === role)
-      || (role ? sameClass.length === 1 && !isGoneEnd(this.known, role) : sameClass.length > 0);
+    const isFound = !this.isTakenField(classId, role) && (endNamed(ends, role.replace(/^\+\s*/, '')) || ends.some(({ value }) => value === role)
+      || (role ? sameClass.length === 1 && !isGoneEnd(this.known, role) : sameClass.length > 0));
     if (!isFound) {
-      this.lose(at, role, { missing: 'field', of: classId, name: at.label || role, choices: ends.map((end) => ({ value: end.role, label: readableLabel(end.role) })) });
+      const waitsFor = this.fieldWaitsFor(classId, role);
+      this.lose(at, role, { missing: 'field', of: classId, called: role, waitsFor, name: at.label || role, choices: ends.map((end) => ({ value: end.role, label: readableLabel(end.role) })) });
     }
     return role;
   }
 
   method(classId: string, method: string, at: Place): string {
     const methods = getMethodsByClassId(classId);
-    if (!methods.some(({ id, name }) => [id, name].includes(method))) {
+    if (this.isTaken(methods, method) || !methods.some(({ id, name }) => [id, name].includes(method))) {
       this.lose(at, method, { missing: 'method', name: this.nameOf(method), choices: methods.map(({ id, name }) => ({ value: id, label: readableLabel(name) })) });
     }
     return method;
@@ -132,8 +191,9 @@ class Checker implements Names {
   value(classId: string, field: string, value: string, at: Place): string {
     const attribute = attributeAt(classId, field);
     const literals = attribute && getEnumerationLiterals(attribute.type);
-    if (literals && !literals.some(({ name }) => plain(name) === plain(value))) {
-      this.lose(at, value, { missing: 'value', of: attribute!.type, name: value, choices: literals.map(({ name }) => ({ value: name, label: readableLabel(name) })) });
+    if (literals && (this.isTaken(literals, value) || !literals.some(({ name }) => plain(name) === plain(value)))) {
+      const waitsFor = literals.find((one) => one.name !== value && nameOnPages(this.known, one) === value)?.name;
+      this.lose(at, value, { missing: 'value', of: attribute!.type, called: value, waitsFor, name: value, choices: literals.map(({ name }) => ({ value: name, label: readableLabel(name) })) });
     }
     return value;
   }
@@ -218,15 +278,15 @@ export const checkGuiModel = (gui: { pages?: any[]; modelNames?: ModelNames } | 
 function checkPagesOf(gui: { pages?: any[]; modelNames?: ModelNames } | undefined): GuiProblem[] {
   const hasClasses = getClassOptions().length > 0;
   const checkPages = pageCheck(gui?.pages ?? []);
-  return (gui?.pages ?? []).flatMap((page) => {
+  const problems = (gui?.pages ?? []).flatMap((page) => [page, ...closedVersions(page)]).flatMap((page): GuiProblem[] => {
     const found: GuiProblem[] = [];
     // One lost class is one problem of a page, however many parts of the page show it
     const isKnown = ({ reference }: Finding) => reference !== undefined && found.some((problem) => problem.reference === reference);
     const report = (component: any, findings: Finding[]) => findings.filter((finding) => !isKnown(finding)).forEach((finding) => found.push({
-      pageId: page.id, page: page.name || page.id, isPage: !component, componentId: component?.attributes?.id,
+      pageId: page.id, page: page.name || page.id, ...(page.version !== undefined && { version: page.version }), isPage: !component, componentId: component?.attributes?.id,
       isWholePage: !component, widget: component ? titleOf(component) : '', ...finding,
     }));
-    if (hasClasses && page.record_class && !classIdOf(page.record_class)) {
+    if (hasClasses && page.version === undefined && page.record_class && !classOf(String(page.record_class), gui?.modelNames)) {
       const reference = String(page.record_class);
       report(undefined, [{ missing: 'class', name: gui?.modelNames?.names[reference] ?? '', reference }]);
     }
@@ -246,7 +306,22 @@ function checkPagesOf(gui: { pages?: any[]; modelNames?: ModelNames } | undefine
     };
     (page.frames ?? []).forEach((frame: any) => visit(frame.component));
     return found.map((problem) => ({
-      ...problem, isWholePage: problem.isPage || (problem.reference !== undefined && [...sources].every((shown) => shown === problem.reference)),
+      ...problem,
+      isWholePage: page.version === undefined && (problem.isPage || (problem.reference !== undefined && [...sources].every((shown) => shown === problem.reference))),
     }));
   });
+  // Repairing what keeps a new name from the pages repairs these too
+  return problems.filter(({ missing, waitsFor }) => !waitsFor || !problems.some((other) => other.missing === missing && other.called === waitsFor));
+}
+
+/** The versions of a page that the editor does not show, which a generated app can have, as pages. */
+function closedVersions(page: any): any[] {
+  const open = openVariantId(page);
+  const versions = [
+    ...(open ? [{ id: null, name: i18n.t('topbar.baseGuiPage'), snapshot: getBaseSnapshot(page) }] : []),
+    ...getPageVariants(page).filter(({ id }) => id !== open).map(({ id, profileName, snapshot }) => ({ id, name: profileName, snapshot })),
+  ];
+  return versions.filter(({ snapshot }) => Array.isArray(snapshot?.components)).map(({ id, name, snapshot }) => ({
+    ...page, version: id, name: `${page.name || page.id} (${name})`, frames: [{ component: { type: 'wrapper', components: snapshot!.components } }],
+  }));
 }

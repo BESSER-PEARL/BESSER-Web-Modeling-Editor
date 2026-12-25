@@ -21,27 +21,30 @@ const hasContent = (page: any): boolean => getPageVariants(page).length > 0
  */
 export function followModelInScreens(before: BesserProject | undefined, after: BesserProject): void {
   const followed = new Map<string, ProjectDiagram['model']>();
+  const renamed: string[] = [];
   for (const gui of after.diagrams.GUINoCodeDiagram ?? []) {
     if (!isGrapesJSProjectData(gui.model) || !gui.model.pages.some(hasContent)) continue;
     const earlier = before?.diagrams.GUINoCodeDiagram?.find(({ id }) => id === gui.id);
     const [modelBefore, modelAfter] = [before && earlier && classModelOf(before, earlier), classModelOf(after, gui)];
     if (modelBefore ? modelBefore === modelAfter || namesIn(modelBefore) === namesIn(modelAfter) : !gui.model.modelNames) continue;
+    renamed.push(gui.id);
     // Without names of their own the pages were written with those from before the change
     const known = gui.model.modelNames ? gui.model : withClassDiagram(modelBefore, () => followModelInData(gui.model as any));
     const model = withClassDiagram(modelAfter, () => followModelInData(known));
     if (model !== gui.model) followed.set(gui.id, model);
   }
   const project = followed.size > 0 && ProjectStorageRepository.loadProject(after.id);
-  if (!project) return;
-  project.diagrams.GUINoCodeDiagram.filter(({ id }) => followed.has(id)).forEach((diagram) => {
-    const previous = diagram.model;
-    diagram.model = followed.get(diagram.id)!;
-    diagram.lastUpdate = new Date().toISOString();
-    recordDiagramUpdate(project, 'GUINoCodeDiagram', diagram, previous, diagram.model, 'user');
-  });
-  ProjectStorageRepository.saveProject(project);
-  // An open GUI editor holds its own copy, which its next save would write back
-  followed.forEach((_, diagramId) => window.dispatchEvent(new CustomEvent<string>(MODEL_CHANGED_EVENT, { detail: diagramId })));
+  if (project) {
+    project.diagrams.GUINoCodeDiagram.filter(({ id }) => followed.has(id)).forEach((diagram) => {
+      const previous = diagram.model;
+      diagram.model = followed.get(diagram.id)!;
+      diagram.lastUpdate = new Date().toISOString();
+      recordDiagramUpdate(project, 'GUINoCodeDiagram', diagram, previous, diagram.model, 'user');
+    });
+    ProjectStorageRepository.saveProject(project);
+  }
+  // An open GUI editor holds its own copy, which its next save would write back; another tab can have changed the stored one
+  renamed.forEach((id) => window.dispatchEvent(new CustomEvent<string>(MODEL_CHANGED_EVENT, { detail: id })));
 }
 
 /** Let the pages open in `editor` follow the class diagram when it changes under them. Returns the function that stops it. */

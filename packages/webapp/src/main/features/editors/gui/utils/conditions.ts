@@ -70,12 +70,13 @@ export function formatConditions(conditions: Condition[]): string {
     .join(' and ');
 }
 
-const TOKEN = /'[^']*'|"[^"]*"|[\p{L}_][\p{L}\p{N}_.]*|\s+|&&|[=<>!~:]+|[^\s'"\p{L}_]/gu;
+const TOKEN = /'[^']*'|"[^"]*"|[\p{L}_][\p{L}\p{N}_.]*|\s+|&&|\|\||[=<>!~:]+|[^\s'"\p{L}_]/gu;
 const OPERATOR = /^\s*([=<>!~:]+|(?:not\s+in|in|contains)(?![\p{L}\p{N}_]))/iu;
 
 /**
  * A filter with other names of its fields and of the values they are compared with. Works on every text the generated app
- * reads, "(a = 1) or b in (2, 3)" too, and leaves one that keeps its names as it was written.
+ * reads, "(a = 1) or b in (2, 3)" too, and leaves one that keeps its names as it was written. "Has no value", as null or
+ * as an empty text, is no value.
  */
 export function mapConditions(
   filter: unknown, field: (name: string) => string, value: (field: string, value: string) => string,
@@ -83,24 +84,24 @@ export function mapConditions(
   const conditions = parseConditions(filter);
   if (conditions) {
     const mapped = conditions.map((one) => ({
-      ...one, field: field(one.field), value: one.op === 'contains' ? one.value : value(one.field, one.value),
+      ...one, field: field(one.field), value: one.op === 'contains' || !one.value ? one.value : value(one.field, one.value),
     }));
     return JSON.stringify(mapped) === JSON.stringify(conditions) ? filter : formatConditions(mapped);
   }
   const text = String(filter);
   if (/^\s*[[{]/.test(text)) return filter;
-  // The condition being read: its field, and whether its values are a list in parentheses
+  // The condition being read: its field, and whether its values are a list in parentheses or brackets
   let open: { field: string; op: string; inList: boolean } | undefined;
   return text.replace(TOKEN, (token, at: number) => {
-    if (/^(and|or|&&|;)$/i.test(token) || (token === ',' && !open?.inList)) open = undefined;
+    if (/^(and|or|&&?|\|\||;)$/i.test(token) || (token === ',' && !open?.inList)) open = undefined;
     else if (!open && /^[\p{L}_]/u.test(token)) {
       const op = OPERATOR.exec(text.slice(at + token.length))?.[1].toLowerCase();
       if (!op || /^not$/i.test(token)) return token;
       open = { field: token, op, inList: false };
       return field(token);
-    } else if (open && token === '(') open.inList = true;
-    else if (open?.inList && token === ')') open = undefined;
-    else if (open && !/^(contains|~=?)$/.test(open.op) && !/^(not|in)$/i.test(token)) {
+    } else if (open && /^[([]$/.test(token)) open.inList = true;
+    else if (open?.inList && /^[)\]]$/.test(token)) open = undefined;
+    else if (open && !/^(contains|~=?)$/.test(open.op) && !/^(not|in|null|''|"")$/i.test(token)) {
       const quoted = /^['"]/.test(token);
       if (quoted) {
         const [before, after] = [token.slice(1, -1), value(open.field, token.slice(1, -1))];

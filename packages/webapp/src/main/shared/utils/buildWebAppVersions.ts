@@ -91,7 +91,7 @@ export function getPageVariants(page: any): PageVariant[] {
   return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
 }
 
-function getBaseSnapshot(page: any): PageSnapshot | null {
+export function getBaseSnapshot(page: any): PageSnapshot | null {
   return parseJsonField<PageSnapshot>(readPageField(page, BASE_SNAPSHOT_FIELD));
 }
 
