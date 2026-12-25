@@ -344,6 +344,25 @@ test.describe('with a finger', () => {
     }
   });
 
+  test('a tap on the left end of the name of a class changes nothing at 820px', async ({ page }) => {
+    await openEditor(page, { type: 'text' });
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();
+    const editor = await pageEditor(page);
+    await editor.evaluate((gui) => { gui.getSelected().setClass(['title', 'lead']); });
+    await page.waitForTimeout(400); // the classes are drawn again shortly after a change
+    const tapAt = await fingerOn(page);
+    const name = panelOf(page).locator('.gjs-clm-tag').filter({ hasText: 'title' }).locator('[data-tag-name]');
+    for (const radius of [1, 6, 10, 16]) {
+      for (const across of [0.05, 0.2, 0.35]) {
+        await tapAt(name, across, 0.5, radius);
+        await page.waitForTimeout(100);
+        expect(await editor.evaluate((gui) => gui.getSelected().getSelectors().map((one: any) => `${one.get('name')} ${one.get('active') !== false}`)),
+          `tapped at ${across} by a finger of ${radius}px`).toEqual(['title true', 'lead true']);
+      }
+    }
+  });
+
   test('a shadow and a background can be removed in Styles at 390px', async ({ page }) => {
     await openEditor(page, { type: 'action-button' });
     await page.locator('.gjs-pn-views .gjs-pn-btn').first().tap();

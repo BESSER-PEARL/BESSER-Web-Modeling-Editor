@@ -256,6 +256,14 @@
   #gjs :is(.gjs-clm-tag-status, .gjs-clm-tag-close) svg {
     width: 12px;
   }
+  /* The browser looks up to 16px around a finger for something that reacts to it: without a :hover of their own, a tap on
+     the tick box or the name of a class would go to the × that removes it. */
+  #gjs .gjs-clm-tag-status:hover {
+    cursor: pointer;
+  }
+  #gjs .gjs-clm-tag [data-tag-name]:hover {
+    cursor: text;
+  }
 
   /* Layers: a name below the buttons of its row, and a line instead of an indent for each level. */
   #gjs .gjs-layer-item {
