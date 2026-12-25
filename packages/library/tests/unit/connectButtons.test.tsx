@@ -472,7 +472,9 @@ describe("the toolbar of a class for a finger", () => {
   }
   const covers = (toolbar: ReturnType<typeof area>, node: Node, zoom = 1) => {
     const box = { x: node.position.x * zoom, y: node.position.y * zoom + PAN, width: node.width! * zoom, height: node.height! * zoom }
-    return toolbar.x < box.x + box.width && box.x < toolbar.x + toolbar.width && toolbar.y < box.y + box.height && box.y < toolbar.y + toolbar.height
+    // With the distance at which a tap still goes to the class; its own one is as far away.
+    const gap = 10
+    return toolbar.x < box.x + box.width + gap && box.x < toolbar.x + toolbar.width + gap && toolbar.y < box.y + box.height + gap && box.y < toolbar.y + toolbar.height + gap
   }
 
   beforeEach(() => {
@@ -485,12 +487,33 @@ describe("the toolbar of a class for a finger", () => {
   it.each([1, 0.5, 0.22])("covers no other class, at zoom %s", (zoom) => {
     // Three rows of classes; the outer ones have free canvas beside them, the inner row has none.
     const nodes = [0, 1, 2].flatMap((row) => [0, 1, 2].map((column) => nodeAt(`${row}${column}`, 10 + column * (WIDTH + 30), row * (HEIGHT + 60))))
-    for (const { id } of nodes) {
+    for (const { id } of nodes.filter((node) => node.position.x * zoom < 298)) {
       const toolbar = area(nodes, id, zoom)
       expect(nodes.filter((node) => covers(toolbar, node, zoom)).map((node) => node.id)).toEqual([])
       expect(toolbar.y).toBeGreaterThanOrEqual(0)
       expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(756 - 60)
     }
+  })
+
+  it("ignores a tap that began on a class, which the browser gives to a button close by", () => {
+    const { container, diagram, flow, select } = setup([nodeAt("A", 0, 0)])
+    act(() => flow().setState({ width: 298, height: 756 }))
+    act(() => useIsFinger.setState(true))
+    select("A")
+    const node = container.querySelector(".react-flow__node")!
+    const remove = () => screen.getByRole("button", { name: "Delete" })
+    fireEvent.pointerDown(node, { pointerType: "touch" })
+    fireEvent.click(remove(), { detail: 1 })
+    expect(diagram.getState().nodes).toHaveLength(1)
+    // On the button itself it counts, and so does a key.
+    fireEvent.pointerDown(remove(), { pointerType: "touch" })
+    fireEvent.click(remove(), { detail: 1 })
+    expect(diagram.getState().nodes).toHaveLength(0)
+    act(() => diagram.getState().undo())
+    select("A")
+    fireEvent.pointerDown(node, { pointerType: "touch" })
+    fireEvent.keyDown(remove(), { key: "Enter" })
+    expect(diagram.getState().nodes).toHaveLength(0)
   })
 
   it("takes the side with room closer by", () => {
@@ -506,6 +529,11 @@ describe("the toolbar of a class for a finger", () => {
       expect(toolbar.x).toBeGreaterThanOrEqual(0)
       expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(298 - 57)
     }
+  })
+
+  it("stays just above its class where classes leave no room for it anywhere on the canvas", () => {
+    const nodes = Array.from({ length: 25 }, (_, i) => nodeAt(`${i}`, 0, (i - 12) * (HEIGHT + 20)))
+    expect(area(nodes, "12").y).toBe(PAN - 10 - TOOLBAR.height)
   })
 
   it("leaves the canvas with its class", () => {

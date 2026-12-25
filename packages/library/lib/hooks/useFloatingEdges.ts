@@ -7,7 +7,7 @@ import { useIsFinger } from "@/store/pointerStore"
 import { useClassNotation } from "@/store/settingsStore"
 import { computeFloatingLayout, nodeRects, type FloatingEdgeLayout } from "@/utils/floatingEdges"
 import { estimateLabelWidth } from "@/utils/edgeLabelPlacement"
-import { connectButtonRects, neighbourRects } from "@/utils/connectButtons"
+import { connectButtonRects, grow, neighbourRects } from "@/utils/connectButtons"
 import type { LayoutRect } from "@/utils/autoLayoutHandles"
 import { CONTROLS_WIDTH, HOST_PILL_HEIGHT } from "@/utils/fitViewport"
 import { useIsOnlyThisElementSelected } from "./useIsOnlyThisElementSelected"
@@ -122,13 +122,16 @@ const clearOffset = (node: LayoutRect, boxes: readonly Box[], zoom: number, belo
 }
 
 /**
- * With a finger the toolbar covers no other class, where a tap meant for that
- * class would hit a button: it lies above or below its own one, wherever the
- * canvas has room closer by, and beside the controls bar.
+ * With a finger the toolbar covers no class of the `others`, where a tap meant
+ * for that class would hit a button: it lies above or below its own one, where
+ * the canvas has room closest by, and beside the controls bar. It keeps a
+ * distance to the others too: the browser gives a tap to a button close by. In
+ * its usual place, just above the class, where the canvas has no such room.
  */
 const fingerPlacement = (
   node: LayoutRect,
-  boxes: readonly Box[],
+  labels: readonly Box[],
+  others: readonly LayoutRect[],
   width: number,
   canvas: { x: number; y: number; zoom: number; width: number; height: number }
 ): [Position, number, number] => {
@@ -138,14 +141,18 @@ const fingerPlacement = (
   const bottom = top + node.height * zoom
   const isInView = right > 0 && right - node.width * zoom < canvas.width && bottom > 0 && top < canvas.height
   const end = isInView ? Math.max(width, Math.min(right, canvas.width - CONTROLS_WIDTH)) : right
-  const column = boxes.filter((box) => box.x0 * zoom + canvas.x < end && box.x1 * zoom + canvas.x > end - width)
-  const above = clearOffset(node, column, zoom, false)
-  const below = clearOffset(node, column, zoom, true)
+  const inColumn = (box: Box) => box.x0 * zoom + canvas.x < end && box.x1 * zoom + canvas.x > end - width
+  const near = labels.filter(inColumn)
+  const boxes = others
+    .map((other) => grow(other, TOOLBAR.offset / zoom))
+    .map(({ x, y, width, height }) => ({ x0: x, y0: y, x1: x + width, y1: y + height }))
+  const all = [...near, ...boxes.filter(inColumn)]
+  const above = clearOffset(node, all, zoom, false)
+  const below = clearOffset(node, all, zoom, true)
   const fitsAbove = top - above - TOOLBAR.height >= 0
-  const fitsBelow = isInView && bottom + below + TOOLBAR.height <= canvas.height - HOST_PILL_HEIGHT
-  return fitsBelow && (!fitsAbove || below < above)
-    ? [Position.Bottom, below, end - right]
-    : [Position.Top, above, end - right]
+  const fitsBelow = bottom + below + TOOLBAR.height <= canvas.height - HOST_PILL_HEIGHT
+  if (isInView && fitsBelow && (!fitsAbove || below < above)) return [Position.Bottom, below, end - right]
+  return [Position.Top, isInView && fitsAbove ? above : clearOffset(node, near, zoom, false), end - right]
 }
 
 /**
@@ -174,8 +181,7 @@ export const useClassToolbarPlacement = (
       const labels = layouts.flatMap((layout) => layout.labels.boxes ?? [])
       const others = neighbourRects(state.nodes, nodeId)
       if (finger) {
-        const boxes = others.map(({ x, y, width, height }) => ({ x0: x, y0: y, x1: x + width, y1: y + height }))
-        return fingerPlacement(node, [...labels, ...boxes], width, { x: panX, y: panY, zoom, width: canvasWidth, height: canvasHeight })
+        return fingerPlacement(node, labels, others, width, { x: panX, y: panY, zoom, width: canvasWidth, height: canvasHeight })
       }
       const { top, bottom } = connectButtonRects(node, zoom, layouts, others)
       const right = node.x + node.width

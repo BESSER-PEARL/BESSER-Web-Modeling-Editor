@@ -6,7 +6,7 @@ import { useHandleDelete } from "@/hooks/useHandleDelete"
 import { useIsOnlyThisElementSelected } from "@/hooks/useIsOnlyThisElementSelected"
 import { usePopoverStore } from "@/store"
 import { Position, NodeToolbar as ReactFlowNodeToolbar, useStore } from "@xyflow/react"
-import { FC, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react"
+import { FC, useLayoutEffect, useRef, useState, type MouseEvent, type SyntheticEvent } from "react"
 import { useShallow } from "zustand/shallow"
 import { DeleteIcon, EditIcon } from "../Icon"
 import { AddAssociatedObjectButton } from "./AddAssociatedObjectButton"
@@ -27,13 +27,33 @@ const stopToolbarPointer = (event: SyntheticEvent<HTMLElement>) => {
   }
 }
 
+/** Whether the last press was on a node. */
+let isPressOnNode = false
+window.addEventListener(
+  "pointerdown",
+  ({ target }) => {
+    isPressOnNode = target instanceof Element && !!target.closest(".react-flow__node")
+  },
+  true
+)
+/**
+ * The browser gives a tap to a button close to where the finger was lifted: one
+ * that slips off a class would hit the toolbar beside it. A key has no `detail`.
+ */
+const stopClickFromNode = (event: MouseEvent) => {
+  if (isPressOnNode && event.detail > 0) event.stopPropagation()
+}
+
 interface Props {
   elementId: string
   showEdit?: boolean
   position?: Position
   /** Distance to the node in screen pixels. */
   offset?: number
-  /** Screen pixels to the right of its place at the right end of the node; without it, it picks an end that is on the canvas. */
+  /**
+   * The toolbar of a class, for a finger: screen pixels to the right of its place
+   * at the right end of the node. Without it, it picks an end that is on the canvas.
+   */
   shift?: number
   onWidth?: (width: number) => void
 }
@@ -104,6 +124,7 @@ export const NodeToolbar: FC<Props> = ({
         onPointerDownCapture={stopToolbarPointer}
         onMouseDownCapture={stopToolbarPointer}
         onTouchStartCapture={stopToolbarPointer}
+        onClickCapture={shift === undefined ? undefined : stopClickFromNode}
       >
         <LinkButton elementId={elementId} />
 
