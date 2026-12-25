@@ -651,6 +651,64 @@ describe('"undo that" in the chat', () => {
     expect(classNames(storedClassModel())).toEqual(['Book', 'Shelf']);
   }, 20000);
 
+  // The canvas gives the relations nobody edited their multiplicities (`multiplicitiesAsDrawn`) when it loads a model,
+  // but does not save them; this fake canvas does not even do that, so what is stored is what the assistant wrote.
+  const isA = { sourceClass: 'Novel', targetClass: 'Book' };
+  const added = {
+    system: {
+      action: 'inject_complete_system', replaceExisting: false,
+      systemSpec: {
+        classes: ['Book', 'Novel'].map((className) => ({ className, attributes: [], methods: [] })),
+        relationships: [{ type: 'Inheritance', ...isA }],
+      },
+    },
+    generalization: {
+      action: 'modify_model',
+      modifications: [{ action: 'add_relationship', target: isA, changes: { relationshipType: 'Inheritance' } }],
+    },
+  };
+  it.each([
+    ['system', 'GUINoCodeDiagram'],
+    ['system', 'ClassDiagram'],
+    ['generalization', 'ClassDiagram'],
+  ] as const)(
+    'stores the multiplicities the canvas shows after an added %s and after its undo, with %s open',
+    async (what, openType) => {
+      const project = libraryProject();
+      const [book] = (project.diagrams.ClassDiagram[0].model as any).nodes;
+      const relation = (id: string, extra: object, data: object) => ({
+        id, source: book.id, target: 'loan', type: 'ClassBidirectional', sourceHandle: 'right', targetHandle: 'left',
+        data: { sourceMultiplicity: '1', targetMultiplicity: '0..*', points: [], ...data }, ...extra,
+      });
+      Object.assign(project.diagrams.ClassDiagram[0].model as any, {
+        nodes: [book, { ...book, id: 'loan', position: { x: 500, y: 0 }, data: { ...book.data, name: 'Loan' } }],
+        edges: [
+          relation('unedited', {}, { multiplicitiesAsDrawn: 'source' }),
+          relation('locked', { locked: true }, { multiplicitiesAsDrawn: 'source' }),
+          relation('older', {}, {}),
+          relation('typed', {}, { sourceMultiplicity: '2..5' }),
+        ],
+      });
+      const { store, storedClassModel } = renderWorkspace(project, openType);
+      const stored = () =>
+        Object.fromEntries((storedClassModel() as any).edges.map((e: any) => [e.id, e.data.sourceMultiplicity]));
+      await waitFor(() => expect(client.onInjection).toBeDefined());
+      await act(async () => {
+        client.onInjection!({ ...added[what], diagramType: 'ClassDiagram', message: 'Added **Novel**.' });
+      });
+      await waitFor(() => expect(replies()).toContain('Added **Novel**.'), { timeout: 4000 });
+      expect(stored()).toMatchObject({ unedited: '0..1', locked: '1', older: '1', typed: '2..5' });
+
+      await act(async () => {
+        await store.dispatch(switchDiagramTypeThunk({ diagramType: openType })).unwrap();
+      });
+      expect(await undo()).toMatch(/^Undone in/);
+      expect(stored()).toEqual({ unedited: '1', locked: '1', older: '1', typed: '2..5' });
+      expect(question).not.toHaveBeenCalled();
+    },
+    10000,
+  );
+
   it.each([false, true])('removes the tab a change made, unless the user added to it (%s)', async (isAddedTo) => {
     const project = libraryProject();
     const workspace = await open(project);
