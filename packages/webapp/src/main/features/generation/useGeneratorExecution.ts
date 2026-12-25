@@ -62,9 +62,10 @@ import {
 } from '../../shared/services/storage/local-storage-repository';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
-import { setGeneratorOptionsThunk, switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
+import { openDiagramThunk, setGeneratorOptionsThunk, switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
 import { confirmValidationWarnings } from '../../shared/services/validation/confirmValidationWarnings';
 import { validateDiagram, type ValidateDiagramResult } from '../../shared/services/validation/validateDiagram';
+import { keepValidationFindingsFor, openValidationFindings } from '../../shared/services/validation/validationFindings';
 import {
   checkSemanticConsistency,
   isSemanticSearchRunning,
@@ -174,8 +175,8 @@ export function getModelMetrics(project: BesserProject | undefined): ModelMetric
 
 interface ExecuteGeneratorOptions {
   autoGenerateGuiIfEmpty?: boolean;
-  /** Add a page for each class that has none to a GUI with content. */
-  addMissingPages?: boolean;
+  /** Add a page for each class that has none to a GUI with content; 'ask' leaves it to the user, where pages are expected. */
+  addMissingPages?: boolean | 'ask';
   agentModelOverride?: UMLModel;
   deferDownload?: boolean;
 }
@@ -190,7 +191,7 @@ export const describeServerError = (status: number, detail: string): ReactNode =
  * Checks the model before it is sent; null when it can be generated. The check says itself what is wrong, so nothing
  * is reported here.
  */
-async function checkModel(editor: BesserEditor, title: string, override?: UMLModel): Promise<FailedGeneration | null> {
+async function checkModel(editor: BesserEditor | null, title: string, override?: UMLModel): Promise<FailedGeneration | null> {
   const check = await validateDiagram(override ? null : editor, title, override, { onlyProblems: true });
   if (!check.isValid) {
     return {
@@ -204,6 +205,17 @@ async function checkModel(editor: BesserEditor, title: string, override?: UMLMod
     return { ok: false, error: 'Generation cancelled to fix the validation warnings', reason: 'warnings_declined' };
   }
   return null;
+}
+
+/** The question of the web app dialog, for a generation that has no dialog. A page can have been removed on purpose. */
+async function wantsMissingPages(guiModel: GrapesJSProjectData | undefined): Promise<boolean> {
+  const names = classesWithoutPage(guiModel).map(({ label }) => label);
+  // As in the dialog: a GUI in which no class has a page is not about records
+  return names.length > 0 && names.length < classesWithoutPage(undefined).length && globalConfirm({
+    title: i18n.t('generation.webApp.addPages', { count: names.length, names: names.join(', ') }),
+    description: i18n.t('generation.webApp.addPagesHint', { count: names.length }),
+    cancelLabel: i18n.t('validation.warningsConfirm.confirm'),
+  });
 }
 
 /** The generator's config dialog rejected the input, so it never ran. */
@@ -832,6 +844,21 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     [currentProject, dispatch, location.pathname, navigate, t],
   );
 
+  /** Checks a class diagram that may not be the open one. One that is not generated opens, with the list of its problems. */
+  const checkClassDiagram = useCallback(async (project: BesserProject, diagram: ProjectDiagram): Promise<FailedGeneration | null> => {
+    const refused = await checkModel(null, diagram.title, diagram.model as UMLModel);
+    if (!refused || refused.cause !== undefined || !mountedRef.current) return refused;
+    const isOpen = project.currentDiagramType === 'ClassDiagram' && getActiveDiagram(project, 'ClassDiagram')?.id === diagram.id;
+    if (!isOpen) {
+      keepValidationFindingsFor(diagram.id);
+      const index = project.diagrams.ClassDiagram.findIndex(({ id }) => id === diagram.id);
+      await dispatch(openDiagramThunk({ diagramType: 'ClassDiagram', index }));
+    }
+    if (location.pathname !== '/') navigate('/');
+    openValidationFindings();
+    return refused;
+  }, [dispatch, location.pathname, navigate]);
+
   const executeGeneratorUntracked = useCallback(
     async (
       generatorType: GeneratorType,
@@ -861,10 +888,21 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           // Read from storage: the canvas was flushed there just before, and `currentProject` is still the
           // project of the last render. Creating screens on a stale "empty" would replace new content.
           const storedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
-          let guiModel = getActiveDiagram(storedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
+          const guiDiagram = getActiveDiagram(storedProject, 'GUINoCodeDiagram');
+          let guiModel = guiDiagram?.model as GrapesJSProjectData | undefined;
+
+          // Before the page editor opens: its errors can then be shown at the classes. A site without classes has none.
+          const classDiagram = getReferencedDiagram(storedProject, guiDiagram, 'ClassDiagram');
+          if (classDiagram && !isUMLModelEmpty(classDiagram)) {
+            const refused = await checkClassDiagram(storedProject, classDiagram);
+            if (refused) return refused;
+          }
 
           const guiIsEmpty = isGuiModelEmpty(guiModel);
-          if (guiIsEmpty ? options?.autoGenerateGuiIfEmpty : options?.addMissingPages) {
+          const addsPages = guiIsEmpty
+            ? options?.autoGenerateGuiIfEmpty
+            : options?.addMissingPages === 'ask' ? await wantsMissingPages(guiModel) : options?.addMissingPages;
+          if (addsPages) {
             const autoGenerateError = await ensureGuiForAssistantWebAppGeneration(!guiIsEmpty);
             if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
             if (autoGenerateError) {
@@ -961,11 +999,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           return bpmnResult;
         }
 
-        // Agentic flow: a class-diagram generator was requested while a
-        // non-UML tab is active (or no UML editor is mounted). The visible tab
-        // is irrelevant to the request — the assistant knows the project has a
-        // class diagram — so generate from the STORED class diagram instead of
-        // bouncing the user with "Switch to a UML diagram".
+        // These generators read the class diagram, whatever is open: the assistant asks for them from any editor.
         // The class-diagram generators of the Generate menu (`CLASS_GENERATORS` in generator-menu-config.ts),
         // but the web app, which reads the whole project, plus `rest_api` and `rdf`, which are not in the menu
         // but which the modeling agent requests (`GENERATOR_PREREQUISITES` in its generation_signals.py).
@@ -973,28 +1007,30 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           'django', 'spring', 'backend', 'sql', 'supabase', 'sqlalchemy', 'python', 'java',
           'test_case', 'pydantic', 'jsonschema', 'smartdata', 'rest_api', 'rdf', 'alloy',
         ];
-        if ((isQuantumContext || isGuiContext || !editor)
-            && CLASS_MODEL_GENERATORS.includes(generatorType)) {
-          const storedClassDiagram = getActiveDiagram(currentProject, 'ClassDiagram');
-          const storedModel = storedClassDiagram?.model as UMLModel | undefined;
-          const hasElements = !!storedModel && Array.isArray((storedModel as any).nodes) && (storedModel as any).nodes.length > 0;
-          if (hasElements) {
-            // Smart Data Models is the jsonschema generator in smart_data mode
-            // (the backend has no 'smartdata' generator), as in the switch below.
-            const isSmartData = generatorType === 'smartdata';
-            const overrideResult = await runGen(
-              null,
-              isSmartData ? 'jsonschema' : generatorType,
-              storedClassDiagram?.title || activeDiagramTitle,
-              isSmartData ? { mode: 'smart_data' } : (config as any),
-              undefined,
-              storedModel,
-              // The trace names the stored diagram the model was read from, not the open tab's.
-              { traceDiagramId: storedClassDiagram?.id },
-            );
-            if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
-            return overrideResult.ok ? { ...overrideResult, fromStoredModel: true } : overrideResult;
+        if (CLASS_MODEL_GENERATORS.includes(generatorType) && (currentProject.currentDiagramType !== 'ClassDiagram' || !editor)) {
+          const storedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+          const storedClassDiagram = getActiveDiagram(storedProject, 'ClassDiagram');
+          if (!storedClassDiagram || isUMLModelEmpty(storedClassDiagram)) {
+            reportError(t('generation.toasts.noClasses'));
+            return { ok: false, error: 'The project has no class diagram with content, which this generator reads.', reason: 'wrong_context' };
           }
+          const refused = await checkClassDiagram(storedProject, storedClassDiagram);
+          if (refused) return refused;
+          // Smart Data Models is the jsonschema generator in smart_data mode
+          // (the backend has no 'smartdata' generator), as in the switch below.
+          const isSmartData = generatorType === 'smartdata';
+          const overrideResult = await runGen(
+            null,
+            isSmartData ? 'jsonschema' : generatorType,
+            storedClassDiagram.title || activeDiagramTitle,
+            isSmartData ? { mode: 'smart_data' } : (config as any),
+            undefined,
+            storedClassDiagram.model as UMLModel,
+            // The trace names the stored diagram the model was read from, not the open tab's.
+            { traceDiagramId: storedClassDiagram.id },
+          );
+          if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+          return overrideResult.ok ? { ...overrideResult, fromStoredModel: true } : overrideResult;
         }
 
         if (isQuantumContext || isGuiContext) {
@@ -1062,7 +1098,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     },
     [
       currentProject, editor, generateCode, activeDiagram, activeDiagramTitle,
-      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext, ensureGuiForAssistantWebAppGeneration, t,
+      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext, ensureGuiForAssistantWebAppGeneration, checkClassDiagram, t,
     ],
   );
 
@@ -1143,6 +1179,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       // What the chat states wins over what the project keeps
       executeGenerator(generatorType, config && Object.keys(config).length > 0 ? config : keptOptions(generatorType) ?? config, {
         autoGenerateGuiIfEmpty: generatorType === 'web_app',
+        addMissingPages: 'ask',
         // Defer the download so the assistant renders a result card with a
         // manual Download button instead of auto-saving.
         deferDownload: true,

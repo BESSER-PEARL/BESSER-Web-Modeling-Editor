@@ -268,7 +268,8 @@ type EndRoles = Map<string, { source: string; target: string }>;
 /**
  * What a GUI stores to name each association end, by the id of its association: its role, or without one the name of the
  * class it leads to. A flight that has two airports has them under the names the generated app gives them, "airport" and
- * "airport_1" (BESSER's `_dedupe_end_name`): their class name would mean the first one twice.
+ * "airport_1" (BESSER's `_dedupe_end_name`): their class name would mean the first one twice. A subclass has the ends of
+ * its superclasses, so a name is unique among all that a subclass of the end's class reaches.
  */
 function getEndRoles(nodes: any[], edges: any[]): EndRoles {
   const className = (id: string): string => classNodeName(nodes.find((node) => node?.id === id));
@@ -278,12 +279,14 @@ function getEndRoles(nodes: any[], edges: any[]): EndRoles {
       { id, side: 'source', from: lineageOf(target, edges), to: source, role: data?.sourceRole?.trim(), name: '' },
       { id, side: 'target', from: lineageOf(source, edges), to: target, role: data?.targetRole?.trim(), name: '' },
     ]);
+  const lineages = nodes.map((node) => lineageOf(node?.id, edges));
   const taken = new Set<string>();
   const roles: EndRoles = new Map();
   ends.forEach((end) => {
     const wanted = end.role || className(end.to).toLowerCase();
     end.name = wanted;
-    for (let count = 1; end.from.some((classId) => taken.has(`${classId} ${end.name}`)); count++) end.name = `${wanted}_${count}`;
+    const reached = lineages.filter((lineage) => lineage.includes(end.from[0])).flat();
+    for (let count = 1; reached.some((classId) => taken.has(`${classId} ${end.name}`)); count++) end.name = `${wanted}_${count}`;
     taken.add(`${end.from[0]} ${end.name}`);
     // Without roles, the two ends of a class linked to itself count as one: see getNavigableEndsForClassIds
     const isOneOfSeveral = ends.some((other) =>

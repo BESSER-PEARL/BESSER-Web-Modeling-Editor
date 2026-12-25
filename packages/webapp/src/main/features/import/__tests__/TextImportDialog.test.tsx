@@ -16,7 +16,7 @@ vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn(async (
 
 import { ApiError } from '../../../shared/api/api-client';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { createDefaultProject, MAX_DIAGRAMS_PER_TYPE, type BesserProject } from '../../../shared/types/project';
+import { createDefaultProject, getReferencedDiagram, MAX_DIAGRAMS_PER_TYPE, type BesserProject } from '../../../shared/types/project';
 import { TextImportDialog } from '../TextImportDialog';
 
 const model = { version: '4.0.0', type: 'ClassDiagram', nodes: [{ id: 'a' }], edges: [], assessments: {} };
@@ -31,6 +31,7 @@ const onOpenChange = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   project = createDefaultProject('Shop', '', '');
+  project.diagrams.ClassDiagram[0].model = { ...model, nodes: [{ id: 'drawn' }] } as never;
   saved = undefined;
   vi.spyOn(ProjectStorageRepository, 'getCurrentProject').mockImplementation(() => project);
   vi.spyOn(ProjectStorageRepository, 'loadProject').mockImplementation(() => project);
@@ -41,6 +42,18 @@ beforeEach(() => {
 });
 
 describe('TextImportDialog', () => {
+  it('takes the place of the class diagram while nothing is drawn there, which the pages use', async () => {
+    textToDomainModel.mockResolvedValue({ title: 'shop', model, warnings: null });
+    project.diagrams.ClassDiagram[0].model = { ...model, nodes: [] } as never;
+    paste('CREATE TABLE a (n int);');
+    fireEvent.click(button());
+
+    await waitFor(() => expect(saved).toBeDefined());
+    expect(saved!.diagrams.ClassDiagram).toHaveLength(1);
+    expect(saved!.diagrams.ClassDiagram[0]).toMatchObject({ id: project.diagrams.ClassDiagram[0].id, title: 'shop' });
+    expect(getReferencedDiagram(saved!, saved!.diagrams.GUINoCodeDiagram[0], 'ClassDiagram')?.title).toBe('shop');
+  });
+
   it('adds a dropped file as a new, arranged class diagram and opens it', async () => {
     textToDomainModel.mockResolvedValue({ title: 'shop', model, warnings: null });
     project.currentDiagramType = 'GUINoCodeDiagram';

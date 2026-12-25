@@ -299,6 +299,17 @@ describe('getEndsByClassId / getInheritedEndsByClassId', () => {
     expect(ends.map(({ role, isMany }) => [role, isMany])).toEqual([['mentees', true], ['mentor', false], ['person', false]]);
   });
 
+  // The same cases as BESSER's test_duplicate_association_ends.py
+  it('names the ends of a class and of its subclass as the generated app does, in the order they are drawn', () => {
+    const ends = (...drawn: string[]) => {
+      setProjectWithClasses({ Person: {}, Employee: { extends: 'Person' }, Address: {} },
+        drawn.map((name) => [[name, '', '1'], ['Address', '', '1']]));
+      return drawn.map((name) => getEndsByClassId(name, false)[0].role);
+    };
+    expect(ends('Person', 'Employee')).toEqual(['address', 'address_1']);
+    expect(ends('Employee', 'Person')).toEqual(['address', 'address_1']);
+  });
+
   it('names the ends of two associations between the same classes as the generated app does', () => {
     const twice = (...ends: [string, string][]) => setProjectWithClasses({ Airport: {}, Hub: { extends: 'Airport' }, Flight: {} },
       ends.map(([airport, flight]) => [['Airport', airport, '1'], ['Flight', flight, '0..*']]));

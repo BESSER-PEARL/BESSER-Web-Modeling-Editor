@@ -588,6 +588,7 @@
       "openQuantumEditor": "Öffnen Sie den Quanteneditor, bevor Sie Qiskit-Code generieren.",
       "openNnEditor": "Öffnen Sie den NN-Diagramm-Editor, bevor Sie Code für neuronale Netze generieren.",
       "switchToUmlDiagram": "Wechseln Sie zu einem UML-Diagramm, um diesen Generator zu verwenden.",
+      "noClasses": "Dieser Generator liest das Klassendiagramm, und Ihres hat noch keine Klassen. Zeichnen Sie zuerst Ihre Klassen.",
       "noUmlEditor": "Keine UML-Editor-Instanz verfügbar. Öffnen Sie zuerst ein UML-Diagramm.",
       "switchToObjectOrUserDiagram": "Wechseln Sie zu einem Objekt- oder Benutzerdiagramm, um den JSON-Objektgenerator zu verwenden.",
       "generationFailed": "Der Code konnte nicht generiert werden. Bitte versuchen Sie es erneut.",

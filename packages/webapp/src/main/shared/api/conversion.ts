@@ -73,24 +73,11 @@ export const textToDomainModel = (file: File) =>
     timeout: CONVERSION_TIMEOUT_MS,
   });
 
-/**
- * `POST /get-json-model-from-image`: a picture of a diagram to a class diagram.
- * `existingModel` (the active class diagram) is merged with the picture instead of replaced.
- */
-export const getJsonModelFromImage = (
-  imageFile: File,
-  apiKey: string,
-  existingModel?: { title: string; model: unknown },
-) =>
-  apiClient.upload<DiagramExportResponse>(
-    '/get-json-model-from-image',
-    formData([
-      ['image_file', imageFile],
-      ['api_key', apiKey],
-      ...(existingModel ? [['existing_model', JSON.stringify(existingModel)] as [string, string]] : []),
-    ]),
-    { timeout: LLM_CONVERSION_TIMEOUT_MS },
-  );
+/** `POST /get-json-model-from-image`: a picture of a diagram to a class diagram. */
+export const getJsonModelFromImage = (imageFile: File, apiKey: string) =>
+  apiClient.upload<DiagramExportResponse>('/get-json-model-from-image', formData([['image_file', imageFile], ['api_key', apiKey]]), {
+    timeout: LLM_CONVERSION_TIMEOUT_MS,
+  });
 
 /** `POST /get-json-model-from-kg`: a knowledge-graph file to a diagram. */
 export const getJsonModelFromKg = (kgFile: File, apiKey: string) =>
