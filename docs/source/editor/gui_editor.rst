@@ -78,6 +78,7 @@ The **Pages** panel lists the pages in the order of the menu, with the address o
 * **Rename page**: also renames the page in the menus, where they show its name. The address stays, so that links from outside the app keep working.
 * **Change address**: links to the page follow, and keep the section or query they name (``/about#team``). Two pages never have the same address: the second page called "Author" gets ``/author-2``.
 * **Duplicate page**: copies the content, with styles and element ids of its own. Personalized variants are not copied.
+  A copy of a page or of a part of it (paste, the Duplicate icon, Ctrl+D) keeps to itself: a button copied with its table works on the copy of the table, a label names the copy of its field. A button copied alone keeps its table.
 * **Delete page**: also removes the page's links from the menus, headers and footers. The question before deleting names the links and buttons in the content of other pages that open it: these stay.
 
 Every page has its own copy of the menu, and the editor keeps the copies in step, personalized variants included. It treats a menu as a list of pages when the menu names at least two of them; a menu of other links is left alone. The link to the open page is marked on the canvas and in the generated app.
@@ -118,7 +119,7 @@ The **Map** button next to **Add Page** in the Pages panel opens a map of the GU
 * **Links are resolved like the generated app**: a navigate button points at its target page by id (or, failing that, by name). A link points at the page it names in ``data-navigate-to``, or else at the page with the address in its ``href``; ``/`` is the start page. A table, a card list or a form points at the page set in its settings.
 * **Navigation bar hub**: links inside a nav bar, header or footer appear on every page, so they are grouped into one *Navigation bar* node instead of being drawn from each page.
 * **Layout**: pages are arranged in columns by the number of clicks from the start page; pages that cannot be reached sit in a last column. A page that shows one record is opened from a list, so it is not reported as unreachable.
-* **Needs attention**: lists pages that cannot be reached from the start page and links that point to a page that does not exist.
+* **Needs attention**: lists pages that cannot be reached from the start page, links that point to a page that does not exist, and links and "go to a page" buttons that lead nowhere yet, such as the buttons of a Hero or Call to Action block as they are dropped. A link without an address whose text is the name of a page opens that page, as in the generated app, and is not listed; neither is a link to a section of the page (``#team``) or a menu entry that only opens the entries below it.
 * **Navigation**: clicking a page opens it in the editor; clicking a broken link opens its page with the link selected.
 
 Integration

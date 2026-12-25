@@ -11,7 +11,7 @@ import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
 import { escapeHtml, openVersionsOf, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
-import { followPagesInVersions } from './navigation/pageOperations';
+import { followPagesInVersions, keepCopiesTogether, pointAtCopy } from './navigation/pageOperations';
 import { CANVAS_CSS, CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents } from './registerAllComponents';
 import { BINDING_SETTINGS, isDataBindable, removeUnusedBinding } from './utils/dataBinding';
 import { ensureDesignSystemStyles } from './designSystem';
@@ -733,6 +733,7 @@ function setupEditorFeatures(
   const cleanupStorage = setupProjectStorageIntegration(editor, setSaveStatus, saveIntervalRef, saveTimeoutRef);
   setupCommands(editor);
   setupKeyboardShortcuts(editor);
+  keepCopiesTogether(editor);
 
   // Page system (consolidated)
   if (editor.Pages) {
@@ -1188,8 +1189,9 @@ export function setupKeyboardShortcuts(editor: Editor) {
           const cloned = selected.clone();
           const parent = selected.parent();
           if (parent) {
-            parent.append(cloned);
-            editor.select(cloned);
+            const [added] = parent.append(cloned);
+            pointAtCopy(editor, [selected], [added]);
+            editor.select(added);
           }
         }
       }, opts: prevent },

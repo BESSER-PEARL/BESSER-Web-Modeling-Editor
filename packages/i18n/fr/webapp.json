@@ -3515,6 +3515,7 @@
         "allGood": "Chaque page est accessible depuis la page d’accueil et chaque lien a une cible.",
         "unreached": "« {{page}} » n’est pas accessible depuis la page d’accueil",
         "broken": "« {{label}} » sur {{page}} pointe vers {{target}}, qui n’est pas une page",
+        "noTarget": "« {{label}} » sur {{page}} ne mène encore nulle part : choisissez sa destination",
         "hint": "Cliquez sur une page pour l’ouvrir",
         "summary": "Pages : {{pages}} · Liens dans les pages : {{links}}",
         "canvasLabel": "Carte de navigation. Pages : {{pages}}. Liens dans les pages : {{links}}."

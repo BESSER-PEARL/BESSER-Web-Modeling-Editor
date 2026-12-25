@@ -225,7 +225,7 @@ export const NavigationMapDialog: React.FC<NavigationMapDialogProps> = ({ editor
                         >
                           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
                           <span>
-                            {t('editors.gui.navigationMap.broken', {
+                            {t(l.target ? 'editors.gui.navigationMap.broken' : 'editors.gui.navigationMap.noTarget', {
                               label: l.label || l.target,
                               page: pageName(l.fromPageId),
                               target: l.target,

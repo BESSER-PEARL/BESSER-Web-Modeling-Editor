@@ -3515,6 +3515,7 @@
         "allGood": "Todas las páginas son accesibles desde la página de inicio y todos los enlaces tienen destino.",
         "unreached": "«{{page}}» no es accesible desde la página de inicio",
         "broken": "«{{label}}» en {{page}} apunta a {{target}}, que no es una página",
+        "noTarget": "«{{label}}» en {{page}} aún no lleva a ningún sitio: elige adónde va",
         "hint": "Haz clic en una página para abrirla",
         "summary": "Páginas: {{pages}} · Enlaces en las páginas: {{links}}",
         "canvasLabel": "Mapa de navegación. Páginas: {{pages}}. Enlaces en las páginas: {{links}}."
