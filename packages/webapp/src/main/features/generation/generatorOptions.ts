@@ -97,13 +97,20 @@ export function initialValues(
   }));
 }
 
-/** The values the user chose, which the project keeps: an emptied text is the default, or "none" where that is a choice. */
-export function chosenValues(options: GeneratorOption[], defaults: OptionValues, values: OptionValues): OptionValues {
+/**
+ * The values the user chose, which the project keeps: an emptied text is the default, or "none" where that is a choice.
+ * A value equal to the default is kept only for an option in `changed` (the ones the user set in the dialog, now or
+ * before): "off" chosen on purpose is not the same as nothing chosen, where a Spec-Driven run decides for itself.
+ */
+export function chosenValues(
+  options: GeneratorOption[], defaults: OptionValues, values: OptionValues, changed: ReadonlySet<string> = new Set(),
+): OptionValues {
   const chosen: OptionValues = {};
   for (const option of options) {
     const given = values[option.name];
     const value = typeof given === 'string' ? given.trim() || null : given ?? null;
-    if ((value === null && !option.optional) || same(value, defaultOf(option, defaults))) continue;
+    if (value === null && !option.optional) continue;
+    if (same(value, defaultOf(option, defaults)) && !changed.has(option.name)) continue;
     chosen[option.name] = value;
   }
   return chosen;

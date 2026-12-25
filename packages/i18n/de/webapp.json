@@ -704,6 +704,10 @@
           "label": "Suche und Zahlenbereiche in Listen",
           "description": "Listen der API lassen sich auch mit einem Text in allen Textattributen durchsuchen (search=) und nach dem kleinsten und größten Wert einer Zahl filtern (price_from=, price_to=)"
         },
+        "only_used_components": {
+          "label": "Unbenutzte Komponenten weglassen",
+          "description": "Lässt die Dateien der Diagramme, Tabellen, Formulare und Schaltflächen weg, die kein Bildschirm zeigt: es gibt weniger Code zu lesen, und beim nächsten Generieren werden die geschrieben, die ein neuer Bildschirm braucht"
+        },
         "docker_image": {
           "label": "Docker-Dateien",
           "description": "Schreibt auch ein Dockerfile, das ein Image der API baut"

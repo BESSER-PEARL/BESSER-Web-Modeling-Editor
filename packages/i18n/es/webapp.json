@@ -704,6 +704,10 @@
           "label": "Búsqueda y rangos de números en las listas",
           "description": "Las listas de la API también admiten un texto que se busca en todos los atributos de texto (search=) y el valor mínimo y máximo de un número (price_from=, price_to=)"
         },
+        "only_used_components": {
+          "label": "Dejar fuera los componentes no usados",
+          "description": "Deja fuera los archivos de los gráficos, tablas, formularios y botones que ninguna pantalla muestra: hay menos código que leer, y al generar de nuevo se escriben los que necesita una pantalla nueva"
+        },
         "docker_image": {
           "label": "Archivos de Docker",
           "description": "Escribe también un Dockerfile que construye una imagen de la API"
