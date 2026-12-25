@@ -17,7 +17,7 @@ import { CustomEdgeProps } from "@/edges/EdgeProps"
 import { PopoverProps } from "@/components/popovers/types"
 import { SwapHorizIcon } from "@/components/Icon"
 import { erCardinalityToUML } from "@/utils/multiplicity"
-import { InspectorSectionHeader } from "../_shared"
+import { InspectorSectionHeader, NameHint, useNameDraft } from "../_shared"
 import { useTranslation } from "@/i18n"
 import { flipEdge } from "@/utils/edgeUtils"
 import {
@@ -115,6 +115,32 @@ const isValidMultiplicity = (raw: string | null | undefined): boolean => {
   const [, min, max] = match
   if (max === undefined || max === "*") return true
   return min !== "*" && Number(min) <= Number(max)
+}
+
+/** The name of an association or of one of its ends: generated code uses it, so it is kept as an identifier. */
+const EdgeNameField: React.FC<
+  Pick<React.ComponentProps<typeof MuiTextField>, "label" | "helperText"> & {
+    value: string
+    onChange: (name: string) => void
+    /** For a field whose label stands beside it. */
+    ariaLabel?: string
+  }
+> = ({ value, onChange, ariaLabel, ...field }) => {
+  const { typed, onChange: onType, ...draft } = useNameDraft(value, onChange)
+  return (
+    <Box sx={{ width: "100%" }}>
+      <MuiTextField
+        size="small"
+        variant="outlined"
+        fullWidth
+        {...field}
+        {...draft}
+        inputProps={{ "aria-label": ariaLabel }}
+        onChange={(e) => onType(e.target.value)}
+      />
+      <NameHint typed={typed} />
+    </Box>
+  )
 }
 
 export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
@@ -339,13 +365,11 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
 
       {/* v3 hides the name field for inheritance / realization */}
       {!isInheritance && (
-        <MuiTextField
-          size="small"
-          variant="outlined"
-          fullWidth
+        <EdgeNameField
+          key={elementId}
           label={t("popup.associationNamePlaceholder", "Association name")}
           value={data.name ?? ""}
-          onChange={(e) => updateData({ name: e.target.value })}
+          onChange={(name) => updateData({ name })}
           helperText={
             showAssociationNames
               ? undefined
@@ -415,12 +439,11 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
             <Typography variant="caption" sx={{ minWidth: 70 }}>
               {t("popup.role", "Role")}
             </Typography>
-            <MuiTextField
-              size="small"
-              variant="outlined"
-              fullWidth
+            <EdgeNameField
+              key={elementId}
+              ariaLabel={`${t("popup.role", "Role")}: ${sourceName}`}
               value={data.sourceRole ?? ""}
-              onChange={(e) => updateData({ sourceRole: e.target.value })}
+              onChange={(sourceRole) => updateData({ sourceRole })}
             />
           </Stack>
           {showsNavigability && renderNavigableRow("source")}
@@ -456,12 +479,11 @@ export const ClassEdgeEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
             <Typography variant="caption" sx={{ minWidth: 70 }}>
               {t("popup.role", "Role")}
             </Typography>
-            <MuiTextField
-              size="small"
-              variant="outlined"
-              fullWidth
+            <EdgeNameField
+              key={elementId}
+              ariaLabel={`${t("popup.role", "Role")}: ${targetName}`}
               value={data.targetRole ?? ""}
-              onChange={(e) => updateData({ targetRole: e.target.value })}
+              onChange={(targetRole) => updateData({ targetRole })}
             />
           </Stack>
           {showsNavigability && renderNavigableRow("target")}

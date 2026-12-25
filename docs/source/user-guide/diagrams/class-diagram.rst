@@ -117,7 +117,9 @@ the line on an empty spot of the canvas, and type the name of the new class.
   :alt: Association properties panel with a Navigable checkbox for each end
   :align: center
 
-*   **Name**: Assign a name to the association.
+*   **Name**: Assign a name to the association. The generated code uses it and
+    the role names, so words are kept as one name: *plays in* is saved as
+    ``plays_in``.
 *   **Type**: Association, Composition, or Generalization.
 *   **Multiplicity**: Define cardinality (e.g., ``1``, ``0..1``, ``*``, ``1..*``).
     See below for the multiplicities a new relationship starts with.
