@@ -4,9 +4,13 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../shared/i18n';
 import { useAppDispatch } from '../../app/store/hooks';
+import type { AppDispatch } from '../../app/store/store';
 import { uuid } from '../../shared/utils/uuid';
 import {
+  BesserProject,
   ProjectDiagram,
+  SupportedDiagramType,
+  getReferencedDiagram,
   isUMLModel,
   toSupportedDiagramType,
   MAX_DIAGRAMS_PER_TYPE,
@@ -128,6 +132,67 @@ export const useImportDiagram = () => {
   return importDiagram;
 };
 
+/** Whether the project can take one more diagram of this type. */
+export const hasRoomForDiagram = (project: BesserProject, diagramType: SupportedDiagramType): boolean =>
+  (project.diagrams[diagramType] ?? []).length < MAX_DIAGRAMS_PER_TYPE;
+
+/** The diagrams that use one of another type: the current one, as long as they do not name theirs. */
+const USED_BY: Partial<Record<SupportedDiagramType, SupportedDiagramType[]>> = {
+  ClassDiagram: ['GUINoCodeDiagram', 'ObjectDiagram'],
+  AgentDiagram: ['GUINoCodeDiagram'],
+};
+
+/** The project's diagrams, where each names the diagram of this type it uses: another one can then become current. */
+const withNamedReferences = (project: BesserProject, diagramType: SupportedDiagramType): BesserProject['diagrams'] => {
+  const diagrams = { ...project.diagrams };
+  for (const user of USED_BY[diagramType] ?? []) {
+    diagrams[user] = (diagrams[user] ?? []).map((diagram) => {
+      const used = getReferencedDiagram(project, diagram, diagramType);
+      return used ? { ...diagram, references: { ...diagram.references, [diagramType]: used.id } } : diagram;
+    });
+  }
+  return diagrams;
+};
+
+/** Add an imported diagram to the project as a new one, under a new id, and make it the current one of its type. */
+export async function addImportedDiagram(
+  dispatch: AppDispatch,
+  project: BesserProject,
+  diagramType: SupportedDiagramType,
+  imported: Pick<ProjectDiagram, 'title' | 'model' | 'description'>,
+): Promise<ProjectDiagram> {
+  const newDiagram: ProjectDiagram = {
+    id: uuid(),
+    title: imported.title,
+    model: imported.model,
+    lastUpdate: new Date().toISOString(),
+    description: imported.description,
+  };
+  const updatedDiagrams = [...(project.diagrams[diagramType] ?? []), newDiagram];
+  const updatedProject = {
+    ...project,
+    diagrams: { ...withNamedReferences(project, diagramType), [diagramType]: updatedDiagrams },
+    currentDiagramIndices: { ...project.currentDiagramIndices, [diagramType]: updatedDiagrams.length - 1 },
+  };
+
+  // Save to localStorage and reload the project into Redux to keep them in sync
+  ProjectStorageRepository.saveProject(updatedProject);
+  // An imported diagram is created by the import, with everything in it, not edited in by the user.
+  recordDiagramCreated(updatedProject, diagramType, newDiagram, { generator: MODEL_GENERATORS.fileImport });
+  await dispatch(loadProjectThunk(project.id));
+
+  // If importing a Class Diagram, update the diagram bridge for Object Diagram compatibility
+  if (diagramType === 'ClassDiagram' && isUMLModel(newDiagram.model)) {
+    try {
+      const { diagramBridge } = await import('@besser/wme');
+      diagramBridge.setClassDiagramData(newDiagram.model);
+    } catch {
+      /* bridge not available */
+    }
+  }
+  return newDiagram;
+}
+
 // Helper function to import a single diagram JSON and add it to the current project
 export const useImportDiagramToProject = () => {
   const dispatch = useAppDispatch();
@@ -210,65 +275,20 @@ export const useImportDiagramToProject = () => {
           currentProject = ProjectStorageRepository.loadProject(projectId) ?? currentProject;
         }
 
-        // Generate new ID for the imported diagram to avoid conflicts
-        const newId = uuid();
-        const importedDiagram: ProjectDiagram = {
-          ...diagram,
-          id: newId,
-          title: `${diagram.title}`,
-          lastUpdate: new Date().toISOString(),
-        };
-
-        // Add the imported diagram as a new entry
-        const existingDiagrams = currentProject.diagrams[diagramType] ?? [];
-        if (existingDiagrams.length >= MAX_DIAGRAMS_PER_TYPE) {
+        if (!hasRoomForDiagram(currentProject, diagramType)) {
           failureReason = 'limit_reached';
           throw new Error(t('import.errors.maxDiagramsReached', { max: MAX_DIAGRAMS_PER_TYPE, diagramType }));
         }
-        const newDiagram = {
-          id: newId,
-          title: importedDiagram.title,
-          model: importedDiagram.model,
-          lastUpdate: importedDiagram.lastUpdate,
-          description: importedDiagram.description || t('import.descriptions.imported', { diagramType }),
-        };
-
-        const updatedDiagrams = [...existingDiagrams, newDiagram];
-        const newIndex = updatedDiagrams.length - 1;
-
-        const updatedProject = {
-          ...currentProject,
-          diagrams: {
-            ...currentProject.diagrams,
-            [diagramType]: updatedDiagrams,
-          },
-          currentDiagramIndices: {
-            ...currentProject.currentDiagramIndices,
-            [diagramType]: newIndex,
-          },
-        };
-
-        // Save to localStorage and reload the project into Redux to keep them in sync
-        ProjectStorageRepository.saveProject(updatedProject);
-        // An imported diagram is created by the import, with everything in it, not edited in by the user.
-        recordDiagramCreated(updatedProject, diagramType, newDiagram, { generator: MODEL_GENERATORS.fileImport });
-        await dispatch(loadProjectThunk(currentProject.id));
-
-        // If importing a Class Diagram, update the diagram bridge for Object Diagram compatibility
-        if (diagramType === 'ClassDiagram' && isUMLModel(importedDiagram.model)) {
-          try {
-            const { diagramBridge } = await import('@besser/wme');
-            diagramBridge.setClassDiagramData(importedDiagram.model);
-          } catch {
-            /* bridge not available */
-          }
-        }
+        const imported = await addImportedDiagram(dispatch, currentProject, diagramType, {
+          ...diagram,
+          description: diagram.description || t('import.descriptions.imported', { diagramType }),
+        });
 
         track('diagram_imported', { format, diagram_type: diagramType, source: 'file' });
         return {
           success: true,
           diagramType,
-          diagramTitle: importedDiagram.title,
+          diagramTitle: imported.title,
           message: t('import.success.diagramImported', { diagramType, projectName: currentProject.name }),
         };
       } catch (error) {

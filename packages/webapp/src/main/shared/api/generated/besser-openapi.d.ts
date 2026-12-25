@@ -894,6 +894,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/text-to-domain-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Text To Domain Model Endpoint
+         * @description Reads a SQL script (``CREATE TABLE``), a PlantUML class diagram or a draw.io class diagram, and returns its B-UML
+         *     domain model as JSON, in the same shape as ``/csv-to-domain-model``. The extension of the file says the format; of
+         *     a ``.txt`` file, its content does. ``warnings`` names what the class diagram does not hold.
+         */
+        post: operations["text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/sdmx-providers": {
         parameters: {
             query?: never;
@@ -2229,6 +2251,11 @@ export interface components {
         Body_import_owl_besser_api_kg_import_owl_post: {
             /** Owl File */
             owl_file: string;
+        };
+        /** Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post */
+        Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post: {
+            /** File */
+            file: string;
         };
         /** CatalogModelResponse */
         CatalogModelResponse: {
@@ -5776,6 +5803,39 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagramExportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    text_to_domain_model_endpoint_besser_api_text_to_domain_model_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"];
             };
         };
         responses: {
