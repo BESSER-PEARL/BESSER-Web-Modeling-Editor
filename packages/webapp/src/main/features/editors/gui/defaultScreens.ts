@@ -1,4 +1,5 @@
 import type { Component, Editor, Page } from 'grapesjs';
+import { parseMultiplicity } from '@besser/wme';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { recordDiagramUpdate } from '../../../shared/traceability/traceStore';
 import type { BesserProject } from '../../../shared/types/project';
@@ -36,6 +37,7 @@ export const DEFAULT_SCREENS_CSS = `
 .screen-link:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
 ${CURRENT_LINK_CSS}
 .screen-link-current:hover { background-color: color-mix(in srgb, var(--ds-nav-accent, currentColor) 20%, transparent); }
+.screen-link-below { margin-left: 16px; padding-top: 6px; padding-bottom: 6px; font-size: 0.94em; }
 .screen-content { box-sizing: border-box; flex: 1; min-width: 0; padding: 40px; overflow-y: auto; background-color: var(--ds-background, #f5f5f5); }
 .screen-title { margin: 0 0 20px 0; color: var(--ds-text, #333333); font-family: var(--ds-font-heading, inherit); font-size: 32px; line-height: 1.25; overflow-wrap: anywhere; }
 .screen-intro { margin: -10px 0 30px 0; color: var(--ds-muted, #666666); }
@@ -46,6 +48,7 @@ ${CURRENT_LINK_CSS}
   .screen-heading { margin-bottom: 12px; font-size: 20px; }
   .screen-links { flex-direction: row; flex-wrap: wrap; gap: 6px; max-height: 172px; overflow-y: auto; }
   .screen-link { padding: 10px 12px; }
+  .screen-link-below { margin-left: 0; font-size: inherit; }
   .screen-content { flex: 1 0 auto; width: 100%; padding: 20px 16px; overflow-y: visible; }
   .screen-title { font-size: 26px; }
   .screen-intro { margin-bottom: 20px; }
@@ -62,6 +65,9 @@ export const RECORD_SCREENS_CSS = `
 .screen-back:hover { text-decoration: underline; }
 .screen-edit { margin-top: 20px; }
 .screen-edit-title { width: fit-content; padding: 10px 0; color: var(--ds-primary, #4b3c82); font-weight: 600; cursor: pointer; }
+.screen-edit .gui-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); column-gap: 20px; align-items: start; }
+.screen-edit .gui-form > :not(.gui-input-field) { grid-column: 1 / -1; justify-self: start; }
+.screen-edit .gui-form > .gui-multi-select { grid-column: 1 / -1; }
 .screen-related { margin-top: 32px; }
 @media (max-width: 768px) {
   .screen-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -85,6 +91,8 @@ export interface PageRef {
 
 const MAX_CARDS = 8;
 const MAX_CHARTS = 2;
+/** The most lists a menu names one below the other as they come; a longer one is grouped. */
+const MAX_PLAIN_MENU = 8;
 const START_PAGE = 'Overview';
 
 const text = (tagName: string, className: string, content: string) => ({
@@ -137,7 +145,15 @@ export async function buildDefaultScreens(editor: Editor, appName: string, liste
     .map((cls) => (cls.list || (cls.partOf.length > 0 && toManyEnds(cls.value).length > 0)
       || (cls.isLink && getClassMetadata(cls.value)!.attributes.length > 0)
       ? { ...cls, record: freeRef(...recordPageNames(cls)) } : cls));
-  const menu = [overview, ...classes.flatMap(({ list }) => list ?? [])];
+  const lists = menuLinks(classes);
+  const menu = [overview, ...lists];
+  // The pages come in the order of the menu; a class that is not in it stays behind the class it followed
+  let place = -1;
+  const places = new Map(classes.map((cls) => {
+    if (cls.list) place = lists.findIndex(({ id }) => id === cls.list!.id);
+    return [cls, cls.list ? place : place + 0.5];
+  }));
+  const inMenuOrder = [...classes].sort((a, b) => places.get(a)! - places.get(b)!);
 
   [...editor.Pages.getAll()].forEach((page) => editor.Pages.remove(page));
   addStylesheet(editor, DEFAULT_SCREENS_CSS);
@@ -148,7 +164,7 @@ export async function buildDefaultScreens(editor: Editor, appName: string, liste
   };
   const start = addPage(editor, overview, { is_main_page: true });
   fill(start, overview, overviewContent(classes));
-  classes.forEach((cls) => addClassPages(editor, cls, classes, fill));
+  inMenuOrder.forEach((cls) => addClassPages(editor, cls, classes, fill));
 
   editor.Pages.select(start);
   await editor.store();
@@ -205,7 +221,44 @@ export function addClassPages(
 /** What makes a link open a page: its address, and the page itself, which can get another address. */
 const linkTo = ({ id, route }: PageRef) => ({ href: route, 'data-navigate-to': `page:${id}` });
 
-function screen(appName: string, menu: PageRef[], current: PageRef, content: object[]) {
+/** A link of the menu; `isBelow` when its list belongs below the one before it. */
+type MenuLink = PageRef & { isBelow?: boolean };
+
+/** The one class in the menu that every record of a class needs a record of, when there is exactly one. */
+function neededClass(cls: ClassPages, listed: ClassPages[]): ClassPages | undefined {
+  const needed = new Set(getEndsByClassId(cls.value)
+    .filter((end) => !end.isMany && Number(parseMultiplicity(end.multiplicity)?.min) > 0 && end.value !== cls.value)
+    .map(({ value }) => value));
+  const [only] = [...needed];
+  return needed.size === 1 ? listed.find(({ value }) => value === only) : undefined;
+}
+
+/**
+ * The lists of the menu. Up to eight are in the order of the classes. A longer menu is grouped by what the model says
+ * comes first: a class whose records each need a record of exactly one other class follows that class, set in below it
+ * (the invoices below their contracts, the payments below the invoices).
+ */
+export function menuLinks(classes: ClassPages[]): MenuLink[] {
+  const listed = classes.filter(({ list }) => list);
+  if (listed.length <= MAX_PLAIN_MENU) return listed.map(({ list }) => list!);
+  const above = new Map(listed.map((cls) => [cls, neededClass(cls, listed)]));
+  // Two classes that need each other are both on the first level
+  const chainReturns = (start: ClassPages): boolean => {
+    const seen = new Set<ClassPages>();
+    for (let next = above.get(start); next; next = above.get(next)) {
+      if (next === start) return true;
+      if (seen.has(next)) return false;
+      seen.add(next);
+    }
+    return false;
+  };
+  const below = (cls: ClassPages): ClassPages[] => listed
+    .filter((other) => above.get(other) === cls && !chainReturns(other)).flatMap((other) => [other, ...below(other)]);
+  return listed.filter((cls) => !above.get(cls) || chainReturns(cls))
+    .flatMap((cls) => [cls.list!, ...below(cls).map(({ list }) => ({ ...list!, isBelow: true }))]);
+}
+
+function screen(appName: string, menu: MenuLink[], current: PageRef, content: object[]) {
   return box('screen-layout', [
     box('screen-nav', [
       // Its look is in a class of its own: the pages of an example have a header of `APP_NAME_CLASS` too
@@ -213,7 +266,7 @@ function screen(appName: string, menu: PageRef[], current: PageRef, content: obj
       box('screen-links', menu.map((page) => ({
         tagName: 'a',
         type: 'link',
-        classes: page.id === current.id ? ['screen-link', 'screen-link-current'] : ['screen-link'],
+        classes: ['screen-link', ...(page.isBelow ? ['screen-link-below'] : []), ...(page.id === current.id ? ['screen-link-current'] : [])],
         attributes: { ...linkTo(page), ...(page.id === current.id ? { 'aria-current': 'page' } : {}) },
         components: [{ type: 'textnode', content: page.name }],
       }))),
@@ -225,8 +278,10 @@ function screen(appName: string, menu: PageRef[], current: PageRef, content: obj
 function overviewContent(classes: ClassPages[]): object[] {
   const listed = classes.filter((cls) => cls.list);
   // What a part records (the severity of a diagnosis) is worth a chart too, after the classes in the menu
+  // An attribute a class inherits is charted once, for the first class that has it
+  const charted = new Set<string>();
   const charts = [...listed, ...classes.filter((cls) => !cls.list && !cls.isLink)]
-    .flatMap((cls) => getEnumAttributes(cls.value).map((attribute) => countChart(cls, attribute)));
+    .flatMap((cls) => getEnumAttributes(cls.value).filter(({ id }) => !charted.has(id) && charted.add(id)).map((attribute) => countChart(cls, attribute)));
   return [
     text('h1', 'screen-title', START_PAGE),
     box('screen-cards', listed.slice(0, MAX_CARDS).map(({ value, list }) => ({
@@ -355,8 +410,9 @@ function methodButton(method: MethodMetadata, classId: string, tableId = '') {
 }
 
 /**
- * What a form that changes a record asks for: each attribute and each single related record that it stores, in the order
- * they are shown. Not what identifies it, which an update leaves as it is: its key, or the two records that a link joins.
+ * What a form that changes a record asks for: each attribute and each single related record that it stores, and the
+ * records of a many-to-many relation, which come last; of each the required ones first, in the order they are shown.
+ * Not what identifies it, which an update leaves as it is: its key, or the two records that a link joins.
  * Nor a password, which the app cannot show.
  */
 export function editFields(classId: string): FormField[] {
@@ -365,7 +421,13 @@ export function editFields(classId: string): FormField[] {
     ...(getClassMetadata(classId)?.attributes ?? []).filter(({ isId }) => isId).map(({ name }) => name),
   ];
   const fields = getFormFields(classId).filter(({ name }) => !keys.includes(name));
-  return recordColumns(classId).flatMap((column) => fields.filter(({ name }) => name === column.field));
+  const requiredFirst = (list: FormField[]) => [...list.filter(({ isRequired }) => isRequired), ...list.filter(({ isRequired }) => !isRequired)];
+  return [
+    // What a record cannot be saved without comes first
+    ...requiredFirst(recordColumns(classId).flatMap((column) => fields.filter(({ name }) => name === column.field))),
+    // Records that exist on their own and are chosen, not made here (the authors of a book): a list on a row of its own
+    ...requiredFirst(fields.filter(({ isShared }) => isShared)),
+  ];
 }
 
 const editForm = (classId: string, fields: FormField[]) => ({

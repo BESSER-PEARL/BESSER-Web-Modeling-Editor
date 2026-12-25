@@ -8,6 +8,8 @@ import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup
 import { buildDefaultScreens, descendants } from '../defaultScreens';
 import { followModel } from '../followModel';
 import { checkGuiModel } from '../utils/checkGuiModel';
+import { storeSetting } from '../utils/componentSettings';
+import { recordColumns } from '../utils/tableColumns';
 import { addPage, renamePage, useOnAllPages } from '../navigation/pageOperations';
 import libraryProject from '../../../../templates/pattern/project/library_full_stack.json';
 import { setProjectWithClasses } from './projectWithClasses';
@@ -68,6 +70,43 @@ describe('adding what the pages do not show yet', () => {
     expect(ofType(contentOf(editor, 'Customers'), 'table')[0].getAttributes().columns.map((column: any) => column.label))
       .toEqual(['Name', 'Email', 'Phone']);
   });
+
+  it('offers no column to a table that shows as many as a new one starts with', async () => {
+    // Screens made before the columns were chosen by what every record has: the first six attributes
+    const attributes = ['code', 'a', 'b', 'c', 'd', 'e'].map((name): [string, string] => [name, 'str']);
+    setShop({ Parcel: { attributes: [...attributes, ['state', 'Status']] } });
+    await applyAdditions(editor, suggested());
+    const table = ofType(contentOf(editor, 'Parcels'), 'table')[0];
+    expect(table.getAttributes().columns.map((column: any) => column.field)).toEqual(['code', 'a', 'b', 'c', 'd', 'state']);
+    storeSetting(table, 'columns', recordColumns('Parcel').slice(0, 6));
+    expect(table.getAttributes().columns.map((column: any) => column.field)).toEqual(['code', 'a', 'b', 'c', 'd', 'e']);
+    // The class diagram did not change, so nothing is missing
+    expect(findAdditions(editor).filter(({ kind }) => kind === 'columns')).toEqual([]);
+    // A table with room is offered what a new one would show
+    storeSetting(table, 'columns', recordColumns('Parcel').slice(0, 3));
+    expect(findAdditions(editor).filter(({ kind }) => kind === 'columns').map(({ label, names }) => [label, names]))
+      .toEqual([['Parcels', ['C', 'D', 'State']]]);
+  });
+
+  it('adds the list of a new class to a grouped menu on its first level', async () => {
+    const names = ['Label', 'Client', 'Contract', 'Invoice', 'Payment', 'Project', 'Sprint', 'Book', 'Member'];
+    const classes = (more: string[] = []) => Object.fromEntries([...names, ...more].map((name) => [name, { attributes: [['name', 'str'] as [string, string]] }]));
+    const needs: Parameters<typeof setProjectWithClasses>[1] = [
+      [['Contract', 'contracts', '0..*'], ['Client', 'client', '1']], [['Invoice', 'invoices', '0..*'], ['Contract', 'contract', '1']],
+    ];
+    setProjectWithClasses(classes(), needs);
+    await buildDefaultScreens(editor, 'Office');
+    expect(menuOf(editor, 'Overview').slice(2, 5)).toEqual(['Clients', 'Contracts', 'Invoices']);
+    setProjectWithClasses(classes(['Tax']), needs);
+    await applyAdditions(editor, suggested());
+    for (const page of ['Overview', 'Invoices', 'Taxes']) {
+      const links = withClass(contentOf(editor, page), 'screen-link');
+      expect(texts(links).at(-1)).toBe('Taxes');
+      expect(links.at(-1)!.getClasses().filter((name: string) => name !== 'screen-link-current')).toEqual(['screen-link']);
+      // The lists that were below another stay there
+      expect(texts(links.filter((link) => link.getClasses().includes('screen-link-below')))).toEqual(['Contracts', 'Invoices']);
+    }
+  }, 30_000);
 
   it('says which pages have no menu to add the new page to', async () => {
     const landing = editor.Pages.add({ id: 'landing', name: 'Landing' })!;

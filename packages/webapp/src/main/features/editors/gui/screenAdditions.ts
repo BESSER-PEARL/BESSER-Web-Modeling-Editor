@@ -11,7 +11,7 @@ import { storeSetting } from './utils/componentSettings';
 import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { isRecordPage } from './utils/pageUtils';
 import { relationTitle } from './utils/recordRelations';
-import { defaultTableColumns } from './utils/tableColumns';
+import { missingColumns } from './utils/tableColumns';
 
 /** Something the pages do not show yet, that a click adds. */
 export interface Addition {
@@ -63,8 +63,7 @@ export function findAdditions(editor: Editor): Addition[] {
 
   pages.forEach((page) => contentOf(page).filter((component) => component.get('type') === 'table').forEach((table) => {
     const columns = columnsOf(table);
-    const missing = columns && defaultTableColumns(String(table.getAttributes()['data-source'] ?? ''))
-      .filter((column) => column.columnType === 'field' && !columns.some(({ field, fieldId }) => field === column.field || fieldId === column.fieldId));
+    const missing = columns && missingColumns(String(table.getAttributes()['data-source'] ?? ''), columns);
     if (!missing?.length) return;
     additions.push({
       id: `columns:${table.getId()}`, kind: 'columns', suggested: false,
