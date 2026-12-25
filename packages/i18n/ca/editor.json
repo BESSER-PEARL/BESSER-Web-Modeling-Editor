@@ -448,6 +448,13 @@
       "duplicateLiteral": "Un altre literal d’aquesta enumeració es diu {{subject}}.",
       "duplicateName": "Una altra classe o enumeració es diu {{subject}}.",
       "useType": "Fes servir {{type}}"
+    },
+    "multiplicityWords": {
+      "any": "0 o més",
+      "exactly": "exactament {{min}}",
+      "optional": "0 o 1",
+      "atLeast": "{{min}} o més",
+      "between": "de {{min}} a {{max}}"
     }
   },
   "assessment": {

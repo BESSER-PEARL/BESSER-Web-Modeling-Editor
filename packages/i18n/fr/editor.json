@@ -448,6 +448,13 @@
       "duplicateLiteral": "Un autre littéral de cette énumération s’appelle {{subject}}.",
       "duplicateName": "Une autre classe ou énumération s’appelle {{subject}}.",
       "useType": "Utiliser {{type}}"
+    },
+    "multiplicityWords": {
+      "any": "0 ou plusieurs",
+      "exactly": "exactement {{min}}",
+      "optional": "0 ou 1",
+      "atLeast": "au moins {{min}}",
+      "between": "de {{min}} à {{max}}"
     }
   },
   "assessment": {

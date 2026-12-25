@@ -448,6 +448,13 @@
       "duplicateLiteral": "Ein anderes Literal dieser Aufzählung heißt auch {{subject}}.",
       "duplicateName": "Eine andere Klasse oder Aufzählung heißt auch {{subject}}.",
       "useType": "{{type}} verwenden"
+    },
+    "multiplicityWords": {
+      "any": "beliebig viele",
+      "exactly": "genau {{min}}",
+      "optional": "0 oder 1",
+      "atLeast": "{{min}} oder mehr",
+      "between": "{{min}} bis {{max}}"
     }
   },
   "assessment": {

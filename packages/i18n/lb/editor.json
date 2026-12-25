@@ -448,6 +448,13 @@
       "duplicateLiteral": "En anert Literal vun dëser Opzielung heescht och {{subject}}.",
       "duplicateName": "Eng aner Klass oder Opzielung heescht och {{subject}}.",
       "useType": "{{type}} benotzen"
+    },
+    "multiplicityWords": {
+      "any": "beléiweg vill",
+      "exactly": "genee {{min}}",
+      "optional": "0 oder 1",
+      "atLeast": "{{min}} oder méi",
+      "between": "{{min}} bis {{max}}"
     }
   },
   "assessment": {

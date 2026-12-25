@@ -172,7 +172,11 @@ the line on an empty spot of the canvas, and type the name of the new class.
 *   **Name**: Assign a name to the association.
 *   **Type**: Association, Composition, or Generalization.
 *   **Multiplicity**: Define cardinality (e.g., ``1``, ``0..1``, ``*``, ``1..*``).
-    See below for the multiplicities a new relationship starts with.
+    Type it, or click the field and pick one of the usual ones, which are listed
+    in words with the UML form beside them: *exactly 1* (``1``), *0 or 1*
+    (``0..1``), *any number* (``0..*``) and *1 or more* (``1..*``). Under the
+    field, the editor says in words what it holds, for example *2 to 5* for
+    ``2..5``. See below for the multiplicities a new relationship starts with.
 *   **Navigable**: Each end of an association or composition has its own
     **Navigable** checkbox. A navigable end can be reached from the class at the
     other end. When both ends are navigable the line has no arrowhead; when only
