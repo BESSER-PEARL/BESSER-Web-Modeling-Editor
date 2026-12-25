@@ -3678,6 +3678,8 @@
         "show": "Afficher",
         "remove": "Le retirer",
         "removeAll": "Le retirer partout",
+        "parts_one": "1 composant disparaît",
+        "parts_other": "{{count}} composants disparaissent",
         "removePage": "Supprimer la page {{page}}",
         "andMore_one": "et 1 autre",
         "andMore_other": "et {{count}} autres"

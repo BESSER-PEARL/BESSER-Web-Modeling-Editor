@@ -7,15 +7,20 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { descendants } from './defaultScreens';
 import { nodeOf, pointLinkAt } from './navigation/pageLinks';
-import { getClassMetadata, getScreenClasses } from './diagram-helpers';
+import { getClassMetadata, getEnumerationLiterals, getScreenClasses } from './diagram-helpers';
 import { listPageOf, removePage } from './screenAdditions';
+import { switchVariant } from './setup/setupPageSystem';
 import { parseSeries, type SeriesItem } from './traits/registerSeriesManagerTrait';
-import { changeReferences, MODEL_FOLLOWED, modelNamesOf } from './followModel';
+import { changeReferences, followModel, MODEL_FOLLOWED, modelNamesOf } from './followModel';
 import { dismissNews, findNews, pagesOf, showNews, type ModelNews } from './modelNews';
-import { checkGuiModel, type GuiProblem } from './utils/checkGuiModel';
+import { checkGuiModel, fieldOnPages, type GuiProblem } from './utils/checkGuiModel';
+import { resolveClassId } from './utils/chartBinding';
 import { storeSetting } from './utils/componentSettings';
 import { formatConditions, parseConditions } from './utils/conditions';
+import type { ModelNames } from '../../../shared/types/project';
+import { VERSION_FIELDS } from '../../../shared/utils/buildWebAppVersions';
 import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
+import { nameOnPages } from './utils/modelNames';
 import { pageRoute } from './utils/pageUtils';
 import { attributeAt, OPTIONAL_FIELDS, readOptions, writeOptions, type Place } from './utils/references';
 import { groupProblems, groupText, newsText } from './utils/problemText';
@@ -27,6 +32,7 @@ export const liveModel = (editor: Editor) => ({
   modelNames: modelNamesOf(editor),
   pages: editor.Pages.getAll().map((page) => ({
     id: page.getId(), name: page.getName(), route_path: pageRoute(page), record_class: page.get('record_class' as any),
+    ...Object.fromEntries(VERSION_FIELDS.map((field) => [field, page.get(field as any)])),
     frames: [{ component: withIds(page.getMainComponent()) }],
   })),
 });
@@ -76,28 +82,36 @@ function repairSetting(editor: Editor, component: Component, setting: string, va
   else storeSetting(component, setting, value);
 }
 
+/** Whether a condition is on the lost field of the class, or compares a field of the enumeration with its lost value. */
+const isLostIn = ({ missing, of, lost }: GuiProblem, classId: string, field: string, value: string): boolean =>
+  (missing === 'value' ? value === lost && attributeAt(classId, field)?.type === of : field === lost && classId === of);
+
 /** Puts a choice in the place of what is lost, wherever the component names it in that setting. */
-function replaceLost(component: Component, page: Page, { setting, item, missing, lost }: GuiProblem, choice: string): void {
+function replaceLost(component: Component, page: Page, problem: GuiProblem, choice: string, known: ModelNames | undefined): void {
+  const { setting, item, missing, of, lost } = problem;
   const isIt = (reference: string | undefined, at: Place) => reference === lost
     && (setting === 'filter' ? at.setting === setting || at.key === setting : at.setting === setting && at.item === item);
+  const literal = missing === 'value' ? getEnumerationLiterals(of!)?.find(({ name }) => name === choice) : undefined;
   changeReferences(component, page, {
     source: (reference) => reference,
     field: (classId, field, at) => {
-      if (missing !== 'field' || !isIt(field.id || field.name, at)) return field;
+      if (missing !== 'field' || classId !== of || !isIt(field.id || field.name, at)) return field;
       const holdsBoth = ['columns', 'fields', 'data-field-name'].includes(at.setting) && at.key !== 'expression';
       const attribute = holdsBoth ? attributeAt(classId, choice) : undefined;
-      return attribute ? { id: attribute.id, name: attribute.name } : { name: choice };
+      return attribute ? { id: attribute.id, name: nameOnPages(known, attribute) } : { name: fieldOnPages(classId, choice, known) };
     },
-    end: (_, role, at) => (isIt(role, at) ? choice : role),
+    end: (classId, role, at) => (isIt(role, at) ? fieldOnPages(classId, choice, known) : role),
     method: (_, method, at) => (isIt(method, at) ? choice : method),
-    value: (_, field, value, at) => (missing === 'value' && isIt(value, at) ? choice : value),
+    value: (classId, field, value, at) => (missing === 'value' && isIt(value, at) && isLostIn(problem, classId, field, value)
+      ? nameOnPages(known, literal ?? { id: '', name: choice }) : value),
   });
 }
 
 /** The conditions without those on what is lost; undefined when there are none, or when rows cannot show the filter. */
-function withoutLost(filter: unknown, { missing, lost }: GuiProblem): string | undefined {
+function withoutLost(filter: unknown, source: unknown, problem: GuiProblem): string | undefined {
+  const classId = resolveClassId(source as string | undefined);
   const conditions = parseConditions(filter);
-  const kept = conditions?.filter(({ field, value }) => (missing === 'value' ? value : field) !== lost);
+  const kept = conditions?.filter(({ field, op, value }) => !classId || (problem.missing === 'value' && op === 'contains') || !isLostIn(problem, classId, field, value));
   // One without it stays as it was written
   return kept && kept.length < conditions!.length ? formatConditions(kept) : undefined;
 }
@@ -109,13 +123,21 @@ function canRemove(component: Component, { setting, lost }: GuiProblem): boolean
   return [filter, ...parseSeries(series).map((one) => one.filter)].every((one) => parseConditions(one) !== null || !String(one).includes(lost!));
 }
 
+/** Whether the component is nothing without what it lost, here or in the other problems of the group, and goes with it. */
+function goesWith(component: Component, { setting = '', componentId }: GuiProblem, group: GuiProblem[]): boolean {
+  if (['filter', 'data-options', 'data-default-value', 'columns', 'fields', ...OPTIONAL_FIELDS].includes(setting)) return false;
+  // A chart or a map shows its other series or layers
+  const isLost = (_: unknown, index: number) => group.some((one) => one.componentId === componentId && one.setting === setting && one.item === index);
+  return !['series', 'map-layers'].includes(setting) || readList(component.getAttributes()[setting]).every(isLost);
+}
+
 /** Take out the lost column, condition, choice, layer or setting, or else the whole component, with the link it leaves empty. */
 function removeLost(component: Component, problem: GuiProblem): void {
   const { setting = '', item, lost } = problem;
-  const { filter, series, [setting]: stored } = component.getAttributes();
+  const { 'data-source': source, filter, series, [setting]: stored } = component.getAttributes();
   if (setting === 'filter') {
-    if (filter) storeSetting(component, setting, withoutLost(filter, problem) ?? filter);
-    if (series) changeSeries(component, (one) => (one.filter ? { ...one, filter: withoutLost(one.filter, problem) ?? one.filter } : one));
+    if (filter) storeSetting(component, setting, withoutLost(filter, source, problem) ?? filter);
+    if (series) changeSeries(component, (one) => (one.filter ? { ...one, filter: withoutLost(one.filter, one['data-source'], problem) ?? one.filter } : one));
     return;
   }
   if (setting === 'data-options') return void component.set('select-options' as any, writeOptions(readOptions(stored).filter((option) => option !== lost)));
@@ -123,8 +145,7 @@ function removeLost(component: Component, problem: GuiProblem): void {
   if (OPTIONAL_FIELDS.includes(setting)) return storeSetting(component, setting, '');
   const rest = readList(stored).filter((_, index) => index !== item);
   if (setting === 'columns' || setting === 'fields') return storeSetting(component, setting, rest);
-  // A chart or a map shows its other series or layers
-  if (['series', 'map-layers'].includes(setting) && rest.length > 0) return storeSetting(component, setting, JSON.stringify(rest));
+  if (!goesWith(component, problem, [problem])) return storeSetting(component, setting, JSON.stringify(rest));
   const parent = component.parent();
   component.remove();
   if (parent?.get('type') === 'link' && parent.components().length === 0) parent.remove();
@@ -164,23 +185,31 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
 
   if (!hasNotice) return null;
 
-  const componentOf = ({ componentId }: GuiProblem, page: Page): Component | undefined =>
-    descendants(page.getMainComponent()).find((component) => component.getId() === componentId);
+  // The page can be deleted elsewhere while the list is open
+  const componentOf = ({ componentId }: GuiProblem, page: Page | undefined): Component | undefined =>
+    page && descendants(page.getMainComponent()).find((component) => component.getId() === componentId);
   const canRemoveNow = (problem: GuiProblem): boolean => {
-    const page = editor.Pages.get(problem.pageId);
-    const component = page && componentOf(problem, page);
-    return !problem.isPage && (!component || canRemove(component, problem));
+    const component = componentOf(problem, editor.Pages.get(problem.pageId));
+    return !problem.isPage && problem.version === undefined && (!component || canRemove(component, problem));
   };
   const show = (problem: GuiProblem) => {
     const page = editor.Pages.get(problem.pageId)!;
     editor.Pages.select(page);
     setIsOpen(false);
+    if (problem.version !== undefined) {
+      switchVariant(editor, page, problem.version);
+      check();
+    }
     const component = componentOf(problem, page);
     if (component) editor.select(component);
   };
-  /** From the last to the first: taking an entry out of a list moves those behind it. */
+  /**
+   * From the last to the first: taking an entry out of a list moves those behind it. A version of a page that is not open
+   * is repaired once it is shown. What waited for the name that is free now gets it.
+   */
   const repair = async (change: (page: Page, problem: GuiProblem) => unknown, group: GuiProblem[]) => {
-    for (const problem of [...group].reverse()) await change(editor.Pages.get(problem.pageId)!, problem);
+    for (const problem of group.filter(({ version }) => version === undefined).reverse()) await change(editor.Pages.get(problem.pageId)!, problem);
+    if (modelNamesOf(editor)) followModel(editor);
     await editor.store();
     check();
   };
@@ -202,7 +231,7 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
       const component = componentOf(problem, page);
       if (its === undefined || !component) return;
       if (problem.lost === undefined) repairSetting(editor, component, problem.setting!, its);
-      else replaceLost(component, page, problem, its);
+      else replaceLost(component, page, problem, its, modelNamesOf(editor));
     }, group);
   };
 
@@ -236,26 +265,31 @@ export const GuiProblems: React.FC<{ editor: Editor }> = ({ editor }) => {
             {groupProblems(problems).map((group) => {
               const [problem] = group;
               const removable = group.filter(canRemoveNow);
+              const isOpenPage = group.some(({ version }) => version === undefined);
+              const goingWithIt = removable.map((one) => [componentOf(one, editor.Pages.get(one.pageId)), one] as const)
+                .filter(([component, one]) => component && goesWith(component, one, removable));
+              const going = new Set(goingWithIt.map(([component]) => component)).size;
               return (
                 <li key={`${problem.pageId} ${problem.componentId} ${problem.missing} ${problem.setting} ${problem.item} ${problem.lost ?? problem.name}`} className="space-y-2 py-3 text-sm">
                   <p>{groupText(group)}</p>
                   <div className="flex flex-wrap items-center gap-2">
-                    {problem.reference && choice(t('editors.gui.problems.chooseClass'),
+                    {isOpenPage && problem.reference && choice(t('editors.gui.problems.chooseClass'),
                       getScreenClasses().map(({ value, label }) => ({ value, label: readableLabel(label) })),
                       (classId) => void repair((page) => replaceClass(editor, page, problem.reference!, classId), group))}
-                    {problem.choices && problem.choices.length > 0 && choice(
+                    {isOpenPage && problem.choices && problem.choices.length > 0 && choice(
                       t(CHOOSE[problem.missing]!), problem.choices, (value) => void choose(group, value))}
                     <Button variant="outline" size="sm" onClick={() => show(problem)}>{t('editors.gui.problems.show')}</Button>
-                    {opensNothing(problem) ? (
+                    {opensNothing(problem) && isOpenPage ? (
                       <Button variant="outline" size="sm" onClick={() => void repair((page) => repairSetting(editor, componentOf(problem, page)!, problem.setting!, ''), group)}>
                         {t('editors.gui.problems.openNoPage')}
                       </Button>
                     ) : removable.length > 0 && (
-                      <Button variant="outline" size="sm" onClick={() => void repair((page, one) => {
+                      <Button variant="outline" size="sm" className="h-auto min-h-8 whitespace-normal text-left" onClick={() => void repair((page, one) => {
                         const component = componentOf(one, page);
                         if (component) removeLost(component, one);
                       }, removable)}>
-                        {t(group.length > 1 ? 'editors.gui.problems.removeAll' : 'editors.gui.problems.remove')}
+                        {t(removable.length > 1 ? 'editors.gui.problems.removeAll' : 'editors.gui.problems.remove')}
+                        {going > 0 && ` (${t('editors.gui.problems.parts', { count: going })})`}
                       </Button>
                     )}
                     {problem.isWholePage && editor.Pages.getAll().length > 1 && (

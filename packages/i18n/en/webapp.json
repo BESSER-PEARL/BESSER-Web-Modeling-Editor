@@ -3610,6 +3610,8 @@
         "show": "Show it",
         "remove": "Remove it",
         "removeAll": "Remove it everywhere",
+        "parts_one": "1 component goes",
+        "parts_other": "{{count}} components go",
         "removePage": "Remove page {{page}}",
         "andMore_one": "and 1 more",
         "andMore_other": "and {{count}} more"

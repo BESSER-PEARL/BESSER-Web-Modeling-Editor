@@ -3678,6 +3678,8 @@
         "show": "Weisen",
         "remove": "Ewechhuelen",
         "removeAll": "Iwwerall ewechhuelen",
+        "parts_one": "1 Komponent fält ewech",
+        "parts_other": "{{count}} Komponente falen ewech",
         "removePage": "Säit {{page}} ewechhuelen",
         "andMore_one": "an 1 weidert",
         "andMore_other": "an {{count}} weiderer"

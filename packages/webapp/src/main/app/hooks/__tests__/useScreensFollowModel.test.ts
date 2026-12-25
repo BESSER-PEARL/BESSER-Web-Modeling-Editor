@@ -111,3 +111,16 @@ it('catches up when a project is opened whose class diagram was changed elsewher
   followModelInScreens(undefined, project);
   expect(tableOf().columns[1]).toMatchObject({ field: 'poet', label: 'Poet' });
 });
+
+it('tells the open pages of a rename that another tab has already put in the stored ones', () => {
+  const before = current();
+  const after = structuredClone(before);
+  (after.diagrams.ClassDiagram[0].model as any).edges[0].data.sourceRole = 'poet';
+  ProjectStorageRepository.saveProject(after);
+  followModelInScreens(before, after);
+  const told = vi.fn();
+  window.addEventListener('wme:class-diagram-changed', told);
+  followModelInScreens(before, current());
+  window.removeEventListener('wme:class-diagram-changed', told);
+  expect(told).toHaveBeenCalledTimes(1);
+});

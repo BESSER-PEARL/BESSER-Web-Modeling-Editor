@@ -3,7 +3,8 @@ import type { Editor } from 'grapesjs';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import type { GrapesJSProjectData } from '../../../../shared/types/project';
 import { BASE_SNAPSHOT_FIELD, VARIANT_FIELD } from '../../../../shared/utils/buildWebAppVersions';
-import { followModel, followModelInData, modelNamesOf } from '../followModel';
+import { followModel, followModelInData, followModelInReply, modelNamesOf } from '../followModel';
+import { storeSetting } from '../utils/componentSettings';
 import { checkGuiModel } from '../utils/checkGuiModel';
 import { setProjectWithClasses, type AssociationSpec, type ClassSpec } from './projectWithClasses';
 import { headlessEditor } from './screens';
@@ -154,6 +155,110 @@ describe('stored pages follow the class diagram', () => {
   });
 });
 
+describe('a rename whose new name the pages use for something else', () => {
+  const field = (name: string, owner = 'Order') => ({ field: name, fieldId: `${owner}.${name}`, label: name, columnType: 'field' });
+  const lost = (model: GrapesJSProjectData) => checkGuiModel(model).map(({ missing, name }) => [missing, name]);
+  /** Renames one after the other, as the pause while typing saves them. */
+  const typed = (model: GrapesJSProjectData, id: string, ...names: string[]) => names.reduce((pages, name) => {
+    changeModel((find) => { const one = find(id); (one.data ?? one).name = name; });
+    return followModelInData(pages);
+  }, model);
+  const deleteAttribute = (model: GrapesJSProjectData, id: string) => {
+    changeModel((_, { nodes }) => nodes.forEach(({ data }: any) => { data.attributes = data.attributes.filter((one: any) => one.id !== id); }));
+    return followModelInData(model);
+  };
+  const mails = () => setProjectWithClasses({ Order: { attributes: [['email', 'str'], ['mail', 'str']] } });
+
+  it('waits while a class inherits the name', () => {
+    setProjectWithClasses({ Person: { attributes: [['name', 'str']] }, Employee: { attributes: [['label', 'str']], extends: 'Person' } });
+    const start = followModelInData(gui({ type: 'table', attributes: { 'data-source': 'Employee', filter: "name = 'Ada' and label = 'x'", 'sort-field': 'name' } }));
+    const half = typed(start, 'Employee.label', 'name');
+    expect(attributesOf(half).filter).toBe("name = 'Ada' and label = 'x'");
+    expect(lost(half)).toEqual([['field', 'label']]);
+    expect(attributesOf(typed(half, 'Employee.label', 'nametag'))).toMatchObject({ filter: "name = 'Ada' and nametag = 'x'", 'sort-field': 'name' });
+  });
+
+  it('waits for the repair of a deleted field that had the name, and is all undone', () => {
+    mails();
+    const start = followModelInData(gui(table({ columns: [field('email'), field('mail')], filter: "email = 'a' and mail = 'b'" })));
+    const deleted = deleteAttribute(start, 'Order.email');
+    const renamed = typed(deleted, 'Order.mail', 'email');
+    expect(attributesOf(renamed)).toEqual(attributesOf(start));
+    // Not "mail" as well, which follows once "email" is repaired
+    expect(lost(renamed)).toEqual([['field', 'email'], ['field', 'email']]);
+
+    const repaired = structuredClone(renamed);
+    Object.assign(attributesOf(repaired), { columns: [field('mail')], filter: "mail = 'b'" });
+    expect(attributesOf(followModelInData(repaired))).toMatchObject({ columns: [{ field: 'email', fieldId: 'Order.mail' }], filter: "email = 'b'" });
+
+    const back = typed(renamed, 'Order.mail', 'mail');
+    changeModel((find) => { find('Order').data.attributes.unshift({ id: 'Order.email', name: 'email', attributeType: 'str' }); });
+    expect(followModelInData(back)).toEqual(start);
+  });
+
+  it('follows at once when no page names the deleted field', () => {
+    mails();
+    const start = followModelInData(gui(table({ filter: "mail = 'b'" })));
+    expect(attributesOf(typed(deleteAttribute(start, 'Order.email'), 'Order.mail', 'email')).filter).toBe("email = 'b'");
+  });
+
+  it('does not take the place of a deleted class', () => {
+    const attributes: ClassSpec['attributes'] = [['email', 'str']];
+    setProjectWithClasses({ Client: { attributes }, Buyer: { attributes } });
+    const start = followModelInData(gui(...['Client', 'Buyer'].map((source) => ({ type: 'table', attributes: { 'data-source': source } }))));
+    changeModel((_, model) => { model.nodes.shift(); });
+    const sources = (model: GrapesJSProjectData) => [0, 1].map((index) => attributesOf(model, index)['data-source']);
+    const half = typed(start, 'Buyer', 'Client');
+    expect(sources(half)).toEqual(['Client', 'Buyer']);
+    expect(lost(half)).toEqual([['class', 'Client']]);
+    expect(sources(typed(half, 'Buyer', 'ClientAccount'))).toEqual(['Client', 'Buyer']);
+  });
+
+  it('does not take the place of a deleted value of an enumeration, nor of a deleted relation', () => {
+    shop();
+    const start = followModelInData(gui(table({ filter: "status = 'OPEN' or status = 'PAID' or buyer.name = 'a' or payer.name = 'b'" })));
+    changeModel((find, model) => {
+      find('Status').data.attributes.shift();
+      model.edges.shift();
+    });
+    const deleted = followModelInData(start);
+    changeModel((find) => { find('Status.PAID').name = 'OPEN'; find('edge-1').data.sourceRole = 'buyer'; });
+    const renamed = followModelInData(deleted);
+    expect(attributesOf(renamed)).toEqual(attributesOf(start));
+    expect(lost(renamed)).toEqual([['value', 'OPEN'], ['field', 'buyer.name']]);
+  });
+
+  it('keeps two names apart when both change, in one step or in two', () => {
+    mails();
+    const start = followModelInData(gui(table({ filter: "email = 'a' and mail = 'b'" })));
+    const half = typed(start, 'Order.email', 'mail');
+    expect(attributesOf(half)).toEqual(attributesOf(start));
+    expect(attributesOf(typed(half, 'Order.mail', 'email')).filter).toBe("mail = 'a' and email = 'b'");
+    expect(attributesOf(followModelInData(start)).filter).toBe("mail = 'a' and email = 'b'");
+  });
+
+  it('does not wait for a method, which is named elsewhere', () => {
+    shop();
+    const start = followModelInData(gui(table({ filter: 'total > 1' })));
+    expect(attributesOf(typed(start, 'Order.total', 'pay')).filter).toBe('pay > 1');
+  });
+});
+
+it('follows the names in every form of a filter that the app reads', () => {
+  shop();
+  const filters = {
+    'status = OPEN || total > 1': 'status = WAITING || amount > 1',
+    'total>1||total<0': 'amount>1||amount<0',
+    'status=OPEN&total=1': 'status=WAITING&amount=1',
+    'status in [OPEN, PAID] and total > 1': 'status in [WAITING, SETTLED] and amount > 1',
+  };
+  const before = followModelInData(gui(...Object.keys(filters).map((filter) => table({ filter }))));
+  expect(checkGuiModel(before)).toEqual([]);
+  changeModel((find) => { find('Order.total').name = 'amount'; find('Status.OPEN').name = 'WAITING'; find('Status.PAID').name = 'SETTLED'; });
+  const after = followModelInData(before);
+  expect(Object.keys(filters).map((_, index) => attributesOf(after, index).filter)).toEqual(Object.values(filters));
+});
+
 describe('what the pages lost', () => {
   const lost = (model: GrapesJSProjectData) => checkGuiModel(model).map(({ missing, name, setting, item }) => [missing, name, setting, item]);
 
@@ -195,4 +300,57 @@ it('the open editor follows too, and keeps the names from load to save', () => {
   expect(editor.getWrapper()!.components().at(0).getAttributes().columns).toMatchObject([{ field: 'client' }]);
   expect(modelNamesOf(editor)!.names['edge-0:source']).toBe('Order.client');
   expect(editor.UndoManager.hasUndo()).toBe(false);
+});
+
+it('an undo in the open editor of a step from before a rename keeps the new name', () => {
+  shop();
+  editor = headlessEditor();
+  editor.loadProjectData(gui(table({ filter: 'total > 1' })) as never);
+  followModel(editor);
+  editor.UndoManager.clear();
+  const shown = () => editor!.getWrapper()!.components().at(0);
+  storeSetting(shown(), 'filter', 'total > 2');
+  changeModel((find) => { find('Order.total').name = 'amount'; });
+  followModel(editor);
+  editor.UndoManager.undo();
+  expect(shown().getAttributes().filter).toBe('amount > 1');
+  editor.UndoManager.redo();
+  expect(shown().getAttributes().filter).toBe('amount > 2');
+});
+
+it('an undo in the open editor does not bring back a name that means something else by now', () => {
+  setProjectWithClasses({ Order: { attributes: [['email', 'str'], ['mail', 'str']] } });
+  editor = headlessEditor();
+  editor.loadProjectData(gui(table({ filter: "email = 'a'" })) as never);
+  followModel(editor);
+  storeSetting(editor.getWrapper()!.components().at(0), 'filter', "email = 'b'");
+  changeModel((find) => { find('Order.email').name = 'mail'; find('Order.mail').name = 'email'; });
+  followModel(editor);
+  editor.UndoManager.undo();
+  expect(editor.getWrapper()!.components().at(0).getAttributes().filter).toBe("mail = 'b'");
+});
+
+it('does not wait for the former content of the version that is open', () => {
+  setProjectWithClasses({ Order: { attributes: [['email', 'str'], ['mail', 'str']] } });
+  const start = gui(table({ filter: "mail = 'b'" }));
+  const snapshot = (filter: string) => ({ components: [table({ filter })], css: [] });
+  start.pages[0][VARIANT_FIELD] = JSON.stringify([{ id: 'v', profileId: 'u', profileName: 'U', snapshot: snapshot("mail = 'c'") }]);
+  start.pages[0][BASE_SNAPSHOT_FIELD] = JSON.stringify(snapshot("email = 'a'"));
+  const before = followModelInData(start);
+  changeModel((find) => {
+    find('Order').data.attributes.shift();
+    find('Order.mail').name = 'email';
+  });
+  const after = followModelInData(before);
+  expect(attributesOf(after).filter).toBe("email = 'b'");
+  expect(checkGuiModel(after)).toEqual([]);
+});
+
+it('takes the old and the new name in pages of the assistant, which renamed the field in the same answer', () => {
+  shop();
+  const { modelNames } = followModelInData(gui(table({ filter: 'total > 1' })));
+  changeModel((find) => { find('Order.total').name = 'amount'; });
+  const reply = followModelInReply({ ...gui(table({ filter: 'total > 1' }), table({ filter: 'amount > 2' })), modelNames });
+  expect([0, 1].map((index) => attributesOf(reply, index).filter)).toEqual(['amount > 1', 'amount > 2']);
+  expect(checkGuiModel(reply)).toEqual([]);
 });

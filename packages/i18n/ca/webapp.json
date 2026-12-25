@@ -3678,6 +3678,8 @@
         "show": "Mostra",
         "remove": "Treu-lo",
         "removeAll": "Treu-lo de tot arreu",
+        "parts_one": "s'elimina 1 component",
+        "parts_other": "s'eliminen {{count}} components",
         "removePage": "Elimina la pàgina {{page}}",
         "andMore_one": "i 1 més",
         "andMore_other": "i {{count}} més"

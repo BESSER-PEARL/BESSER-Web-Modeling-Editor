@@ -11,3 +11,14 @@ export function isGoneEnd(known: ModelNames | undefined, role: string): boolean 
   const current = getModelNames();
   return Object.entries(known?.names ?? {}).some(([id, name]) => isEndId(id) && !(id in current) && ownName(name) === role);
 }
+
+/**
+ * Whether the pages call something by another name than this one, which it has now: then this name on a page means what had
+ * it before. A rename waits while that is so (`followModel`).
+ */
+export const isCalledOtherwise = (known: ModelNames | undefined, id: string, name: string): boolean =>
+  known?.names[id] !== undefined && ownName(known.names[id]) !== name;
+
+/** What the pages call something of the class diagram. */
+export const nameOnPages = (known: ModelNames | undefined, { id, name }: { id: string; name: string }): string =>
+  (known?.names[id] === undefined ? name : ownName(known.names[id]));

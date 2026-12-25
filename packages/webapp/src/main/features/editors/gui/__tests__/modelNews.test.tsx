@@ -91,7 +91,7 @@ describe('an attribute that was deleted', () => {
     await lose();
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByText('The field "Email" no longer exists. It is used on: Purchase orders, Customers, Customer, Product.')).toBeInTheDocument();
-    await act(async () => fireEvent.click(screen.getByText('Remove it everywhere')));
+    await act(async () => fireEvent.click(screen.getByText(/^Remove it everywhere/)));
     expect(columnsOf('Customers')).toEqual(['name']);
     expect(fieldsUsed()).toEqual([]);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
