@@ -20,6 +20,7 @@ vi.mock('@/main/shared/services/specDrivenConfig', async (importOriginal) => {
 
 import { store } from '@/main/app/store/store';
 import { conversationStore } from '@/main/features/assistant';
+// eslint-disable-next-line no-restricted-imports -- the other way to an app, not in generation/index.ts
 import { useGenerateCode } from '@/main/features/generation/hooks/useGenerateCode';
 import { useSpecDrivenTrigger } from '@/main/features/spec-driven/hooks/useSpecDrivenTrigger';
 import { startSpecDrivenRun } from '@/main/features/spec-driven/services/specDrivenSseClient';

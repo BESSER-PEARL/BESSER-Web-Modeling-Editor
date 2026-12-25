@@ -227,7 +227,7 @@ describe('Web Application checklist', () => {
   it('offers a page for a class that has none, and adds it before generating', async () => {
     openDialog({ nodes: [node('c1', 'Cake'), node('c2', 'Class1')], components: [table('c1')] });
     expect(screen.getByRole('checkbox', { name: 'Add a page for Class1' })).toBeChecked();
-    expect(screen.getByRole('dialog')).toHaveTextContent('Your other pages only get a menu link to it.');
+    expect(screen.getByRole('dialog')).toHaveTextContent('The menu that lists your pages gets a link to it; without such a menu, each page gets one at the top.');
 
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
 
