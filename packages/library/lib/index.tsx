@@ -143,6 +143,8 @@ export {
   parseMultiplicity,
   toERCardinality,
   erCardinalityToUML,
+  // The multiplicities of relations nobody edited, for models written while no editor shows them.
+  applyNewRelationMultiplicities,
 } from "./utils/multiplicity"
 
 // Type-normalisation + display helpers (informational re-exports — not

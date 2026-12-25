@@ -20,7 +20,12 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
-import { SYMBOL_TO_VISIBILITY, VISIBILITY_SYMBOLS } from '@besser/wme';
+import {
+  SYMBOL_TO_VISIBILITY,
+  VISIBILITY_SYMBOLS,
+  applyAssociationTypeChange,
+  applyNewRelationMultiplicities,
+} from '@besser/wme';
 import { DiagramModifier, ModelModification, ModificationChanges, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
@@ -60,7 +65,7 @@ type ClassifierMember = {
 /** One entry of a method row's `parameters`, as the class inspector stores it. */
 type MethodParameter = { id: string; name: string; parameterType?: string; defaultValue?: unknown };
 
-import { applyAssistantRelationshipType, isWholePartType } from '../shared/relationshipMapping';
+import { applyAssistantRelationshipType, isWholePartType, mapAssistantRelationshipType } from '../shared/relationshipMapping';
 
 export class ClassDiagramModifier implements DiagramModifier {
   getDiagramType() {
@@ -632,10 +637,16 @@ export class ClassDiagramModifier implements DiagramModifier {
       );
     }
 
-    if (changes.relationshipType || (changes as any).type) {
+    const newType = changes.relationshipType || (changes as any).type;
+    if (newType) {
+      // As in the relation panel: a generalization turned into an association starts like a new relation.
+      Object.assign(matchedEdge, applyAssociationTypeChange(matchedEdge, mapAssistantRelationshipType(newType).type));
       // Type + explicit per-end navigability (data.sourceNavigable /
       // data.targetNavigable); stale flags are dropped for inheritance etc.
-      applyAssistantRelationshipType(matchedEdge, changes.relationshipType || (changes as any).type);
+      applyAssistantRelationshipType(matchedEdge, newType);
+      // Its multiplicities now, so that a change that gives one end leaves the other as the panel would.
+      const { data } = applyNewRelationMultiplicities(edges)[edges.indexOf(matchedEdge)];
+      matchedEdge.data = data as BesserEdge['data'];
     }
     const data = matchedEdge.data as any;
     // The agent sends an unset field as null; an empty string clears the field.
