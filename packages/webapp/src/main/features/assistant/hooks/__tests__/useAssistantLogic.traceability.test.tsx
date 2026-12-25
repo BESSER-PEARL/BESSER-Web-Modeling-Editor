@@ -84,9 +84,6 @@ vi.mock('../useModelInjection', () => ({
   useModelInjection: () => ({
     handleInjection: async () => {},
     ensureTargetDiagramReady: async () => true,
-    handleUndo: () => {},
-    undoAvailable: false,
-    refreshUndoState: () => {},
   }),
 }));
 

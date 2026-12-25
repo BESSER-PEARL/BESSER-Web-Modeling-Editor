@@ -53,3 +53,20 @@ describe('AssistantClient whitelist — trigger_smart_generator regression', () 
     );
   });
 });
+
+describe('AssistantClient: undo on request', () => {
+  it('tells the agent that this editor can undo, and hands its undo to the handler', () => {
+    const client = new AssistantClient('ws://never-connect.invalid') as any;
+    const sent: string[] = [];
+    client.ws = { readyState: 1, send: (text: string) => sent.push(text) };
+    client.isConnected = true;
+    client.sendMessage('undo that', 'ClassDiagram');
+    client.clearResponseTimer();
+    expect(JSON.parse(JSON.parse(sent[0]).message).context.supportsUndo).toBe(true);
+
+    const actions: string[] = [];
+    client.onAction((payload: { action: string }) => actions.push(payload.action));
+    client.handleMessage({ data: JSON.stringify({ action: 'undo_last_change', turnId: client.turnId, replySeq: 1 }) });
+    expect(actions).toEqual(['undo_last_change']);
+  });
+});

@@ -51,6 +51,8 @@ export interface AssistantWorkspaceContext {
   /** The project records traces (opt-in). The agent extracts a request's requirements only then: the trace is
    *  the one place they go. */
   traceabilityEnabled?: boolean;
+  /** This editor can take back the assistant's last change (`undo_last_change`); the agent sends the action only then. */
+  supportsUndo?: boolean;
   /** What the next Spec-Driven run would use; never the key. */
   generationKey?: GenerationKey;
   /** The page and element open in the GUI editor, while it is the open editor. */
@@ -95,7 +97,8 @@ export type AssistantActionName =
   | 'stream_start'
   | 'stream_chunk'
   | 'stream_done'
-  | 'show_trace';
+  | 'show_trace'
+  | 'undo_last_change';
 
 export interface AssistantActionPayload {
   action: AssistantActionName | string;

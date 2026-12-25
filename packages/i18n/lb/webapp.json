@@ -1506,14 +1506,22 @@
       "partly": "Nëmmen deelweis gemaach:",
       "left": "Net gemaach:"
     },
+    "undo": {
+      "done": "Réckgängeg gemaach an {{diagram}}:",
+      "part": "Réckgängeg gemaach an {{diagram}}, ausser {{names}}, well Dir dat zënterhier geännert hutt:",
+      "kept": "An {{diagram}} gouf näischt réckgängeg gemaach, well Dir {{names}} zënterhier geännert hutt:",
+      "gone": "Dës Ännerung ass net méi an {{diagram}}, et gëtt also näischt réckgängeg ze maachen:",
+      "failed": "Dat konnt an {{diagram}} net réckgängeg gemaach ginn. Probéiert w.e.g. nach eng Kéier:",
+      "nothing": "Et gëtt keng Ännerung vu mir méi, déi ech réckgängeg maache kann. Fir Är eege Ännerungen huelt Ctrl+Z oder de Réckgängeg-Knäppchen an der Toolbar.",
+      "codeTitle": "Déi lescht Ännerung un Ären Diagrammer réckgängeg maachen?",
+      "codeDescription": "Duerno gouf Code generéiert, an dee Code bleift wéi en ass. Déi lescht Ännerung: {{change}}",
+      "codeConfirm": "Ännerung réckgängeg maachen",
+      "codeKept": "Näischt gouf réckgängeg gemaach. Är Diagrammer an de generéierte Code bleiwe wéi se sinn.",
+      "generating": "D'Generéierung, déi grad leeft, berücksichtegt dat net: si schafft mam Modell, wéi et bei hirem Start war."
+    },
     "guiEdit": {
       "undo": "Dës Ännerung réckgängeg maachen",
       "undoLast": "Lescht Ännerung vum Assistent réckgängeg maachen",
-      "undone": "Réckgängeg gemaach. D'Ännerung vum Assistent ass net méi op Äre Säiten.",
-      "undonePart": "Réckgängeg gemaach, ausser op {{pages}}: do bleift alles wéi et ass.",
-      "undoGone": "Dës Ännerung ass net méi op Äre Säiten, et gëtt also näischt réckgängeg ze maachen.",
-      "undoKept": "Näischt gouf réckgängeg gemaach: {{pages}} bleift wéi et ass.",
-      "undoFailed": "Dës Ännerung konnt net réckgängeg gemaach ginn. Probéiert w.e.g. nach eng Kéier.",
       "undoClashTitle": "Dir hutt hei nom Assistent eppes geännert",
       "undoClashDescription": "Dir hutt {{pages}} nom Assistent geännert. Wann Dir et réckgängeg maacht, sinn och Är spéider Ännerungen do fort.",
       "undoClashReplace": "Trotzdem réckgängeg maachen",

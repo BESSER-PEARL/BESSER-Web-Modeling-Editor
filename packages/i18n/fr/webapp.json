@@ -1506,14 +1506,22 @@
       "partly": "Fait en partie seulement :",
       "left": "Pas fait :"
     },
+    "undo": {
+      "done": "Annulé dans {{diagram}} :",
+      "part": "Annulé dans {{diagram}}, sauf {{names}}, que vous avez modifié depuis :",
+      "kept": "Rien n'a été annulé dans {{diagram}}, car vous avez modifié {{names}} depuis :",
+      "gone": "Cette modification n'est plus dans {{diagram}} ; il n'y a rien à annuler :",
+      "failed": "Je n'ai pas pu annuler ceci dans {{diagram}}. Veuillez réessayer :",
+      "nothing": "Il n'y a plus de modification de ma part à annuler. Pour vos propres modifications, utilisez Ctrl+Z ou le bouton d'annulation de la barre d'outils.",
+      "codeTitle": "Annuler la dernière modification de vos diagrammes ?",
+      "codeDescription": "Du code a été généré ensuite, et ce code reste tel quel. La dernière modification : {{change}}",
+      "codeConfirm": "Annuler la modification",
+      "codeKept": "Rien n'a été annulé. Vos diagrammes et le code généré restent tels quels.",
+      "generating": "La génération en cours ne tient pas compte de cette annulation : elle utilise le modèle tel qu'il était à son démarrage."
+    },
     "guiEdit": {
       "undo": "Annuler cette modification",
       "undoLast": "Annuler la dernière modification de l'assistant",
-      "undone": "Modification annulée. Elle n'est plus dans vos écrans.",
-      "undonePart": "Modification annulée, sauf sur {{pages}}, qui reste comme vous l'avez laissé.",
-      "undoGone": "Cette modification n'est plus dans vos écrans ; il n'y a rien à annuler.",
-      "undoKept": "Rien n'a été annulé : {{pages}} reste comme vous l'avez laissé.",
-      "undoFailed": "Je n'ai pas pu annuler cette modification. Veuillez réessayer.",
       "undoClashTitle": "Vous avez modifié ceci après l'assistant",
       "undoClashDescription": "Vous avez modifié {{pages}} après l'assistant. L'annulation supprime aussi ce que vous y avez changé depuis.",
       "undoClashReplace": "Annuler quand même",

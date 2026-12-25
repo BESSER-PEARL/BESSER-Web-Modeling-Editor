@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType, selectProject } from '../../../app/store/workspaceSlice';
 import { getActiveDiagram } from '../../../shared/types/project';
-import { lastGuiEdit, onGuiEdits } from '../services/guiEditor';
+import { lastEdit, onEdits } from '../services/undoStack';
 import { UNDO_GUI_CHIP_ACTION } from './suggestedActionRouting';
 import type { SuggestedAction } from './useAssistantLogic';
 
@@ -15,7 +15,8 @@ export function useUndoGuiChip(messageId?: string): SuggestedAction[] {
     const project = selectProject(state);
     return project ? getActiveDiagram(project, 'GUINoCodeDiagram')?.id : undefined;
   });
-  const edit = useSyncExternalStore(onGuiEdits, () => lastGuiEdit(diagramId));
+  const projectId = useAppSelector((state) => selectProject(state)?.id);
+  const edit = useSyncExternalStore(onEdits, () => (diagramId ? lastEdit(projectId, diagramId) : undefined));
   const isOwn = edit?.messageId === messageId;
   if (!edit || !messageId || !(isGuiOpen || isOwn)) return [];
   const label = t(isOwn ? 'assistant.guiEdit.undo' : 'assistant.guiEdit.undoLast');

@@ -161,6 +161,7 @@ const KNOWN_ACTIONS = new Set([
   'stream_done',
   // A button that opens the Traceability page; never a side effect (the user clicks it).
   'show_trace',
+  'undo_last_change',
 ]);
 
 // Actions with real side effects: they mutate the user's model or start a
@@ -186,6 +187,7 @@ const SIDE_EFFECT_ACTIONS = new Set([
   // switch could redirect the next structured edit onto another diagram.
   'create_diagram_tab',
   'switch_diagram',
+  'undo_last_change',
 ]);
 
 const isActionPayload = (payload: unknown): payload is AssistantActionPayload => {
@@ -229,6 +231,7 @@ const mergeContexts = (
     guiFocus: override?.guiFocus ?? base?.guiFocus,
     lastGeneration: override?.lastGeneration || base?.lastGeneration,
     changeTarget: override?.changeTarget || base?.changeTarget,
+    supportsUndo: true,
   };
 };
 
