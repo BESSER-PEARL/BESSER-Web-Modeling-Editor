@@ -53,6 +53,51 @@ Attributes can be defined using the following format:
 *   ``address`` (defaults to public string)
 *   ``state: StateList``
 
+**Adding attributes from the keyboard:**
+
+The field under the last attribute adds one attribute each time you press Enter
+and stays ready for the next. While you type a name, it lists the types the
+attribute can have: the data types above, then the enumerations and the classes
+of the diagram.
+
+*   Type a colon and the first letters of a type, then Enter, to take the first
+    type that fits: ``price: fl`` adds ``price: float``, and ``state: st`` adds
+    ``state: StateList`` when that is the only type starting with ``st``.
+*   Or type only the name and pick a type from the list with the arrow keys, the
+    mouse or a finger.
+*   A name alone and Enter adds a ``str`` attribute.
+*   To use a type that is not in the diagram yet, close the list with Escape
+    before you press Enter. Until that class or enumeration exists, the
+    attribute is shown as a problem (see below).
+
+Each attribute added this way is one step for undo.
+
+Press Enter in the name of a class to go on to its attributes without the
+mouse. In a class that still has the ``attribute`` it started with, the caret
+goes to that row with its text selected, so that what you type replaces it; in
+any other class it goes to the field that adds an attribute. An enumeration
+works the same way with ``Enum_1``, ``Enum_2`` and ``Enum_3``.
+
+Problems shown while you draw
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Some diagrams cannot be turned into code. The editor shows these cases at once,
+without a quality check:
+
+*   an attribute whose type is not a data type, an enumeration or a class of the
+    diagram, such as ``flaot`` or the name of a class that was deleted;
+*   two attributes of a class, or two literals of an enumeration, with the same
+    name;
+*   two classes or enumerations with the same name.
+
+Such a class has an amber sign above its top left corner; with several problems
+the sign shows how many. Point at the sign to read them, or click it to open the
+class, where each problem is written under the field it is about. When only one
+type can have been meant (``float`` for ``flaot``, the enumeration ``Status``
+for ``status``, ``int`` for ``Integer``), a button such as **Use float** corrects
+the attribute in one click. When no type or more than one is that close, the
+editor does not guess. The sign is not part of an exported image.
+
 **Value range (int and float only):**
 
 An ``int`` or ``float`` attribute can have an optional value range, such as an

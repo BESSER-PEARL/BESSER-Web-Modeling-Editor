@@ -2,6 +2,8 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Autocomplete,
+  AutocompleteRenderInputParams,
   Box,
   Checkbox,
   FormControlLabel,
@@ -43,6 +45,12 @@ import {
 } from "@/utils/typeNormalization"
 import { ClassRename } from "@/utils/typeReferences"
 import {
+  ClassProblem,
+  ModelTypes,
+  classProblems,
+  typeSuggestions,
+} from "@/utils/classProblems"
+import {
   attributeShorthandName,
   extractMethodSignatureFromCode,
   isLengthType,
@@ -62,7 +70,13 @@ import {
   selectDefaultValueWidget,
 } from "@/utils/classifierMemberDisplay"
 import { generateUUID } from "@/utils"
+import { useForkRef } from "@mui/material/utils"
+import { ClassProblemHints } from "./ClassProblemHints"
 import { diagramBridge } from "@/services/diagramBridge"
+import {
+  STARTER_ATTRIBUTE_NAMES,
+  STARTER_LITERAL_NAMES,
+} from "@/utils/classStarterRows"
 import {
   InspectorSectionHeader,
   AddRowButton,
@@ -202,7 +216,10 @@ const visibilityMenuItems = () =>
     </MenuItem>
   ))
 
-/** Type-picker menu: primitives, then sibling classes and enumerations. */
+/**
+ * Type-picker menu: primitives, then the enumerations of the diagram, which
+ * are made to be attribute types, then its classes.
+ */
 const typeMenuItems = (
   t: (key: string, fallback: string) => string,
   classNames: string[],
@@ -213,18 +230,6 @@ const typeMenuItems = (
       {p.label}
     </MenuItem>
   )),
-  ...(classNames.length > 0
-    ? [
-        <MenuItem key="__divider__" disabled>
-          {t("popup.class.classesDivider", "── classes ──")}
-        </MenuItem>,
-        ...classNames.map((cn) => (
-          <MenuItem key={`class-${cn}`} value={cn}>
-            {cn}
-          </MenuItem>
-        )),
-      ]
-    : []),
   ...(enumerationNames.length > 0
     ? [
         <MenuItem key="__edivider__" disabled>
@@ -233,6 +238,18 @@ const typeMenuItems = (
         ...enumerationNames.map((en) => (
           <MenuItem key={`enum-${en}`} value={en}>
             {en}
+          </MenuItem>
+        )),
+      ]
+    : []),
+  ...(classNames.length > 0
+    ? [
+        <MenuItem key="__divider__" disabled>
+          {t("popup.class.classesDivider", "── classes ──")}
+        </MenuItem>,
+        ...classNames.map((cn) => (
+          <MenuItem key={`class-${cn}`} value={cn}>
+            {cn}
           </MenuItem>
         )),
       ]
@@ -448,6 +465,16 @@ interface AttributeRowProps {
   nameInputRef?: React.Ref<HTMLInputElement>
   /** Enter in the name field — focus the next row (develop `onSubmitKeyUp`). */
   onSubmitKeyUp?: () => void
+  /** What the generators refuse about this row. */
+  problems?: ClassProblem[]
+}
+
+const NO_PROBLEMS: ClassProblem[] = []
+
+/** Puts the caret in a field with its text selected, so that typing replaces it. */
+const focusToReplace = (field: HTMLInputElement | null | undefined) => {
+  field?.focus()
+  field?.select()
 }
 
 const AttributeRow: React.FC<AttributeRowProps> = ({
@@ -462,6 +489,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   isEnumerationParent = false,
   nameInputRef,
   onSubmitKeyUp,
+  problems = NO_PROBLEMS,
 }) => {
   const { t } = useTranslation()
   const visibility = row.visibility ?? "public"
@@ -792,6 +820,10 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
           typed={isEnumerationParent ? nameDraft : attributeShorthandName(nameDraft)}
         />
       )}
+      <ClassProblemHints
+        problems={problems}
+        onRepair={({ repair }) => commitAttributeType(repair)}
+      />
 
       {/* Enumeration literals carry no flags or default value — the
           details only offer colors for them, even if legacy fixtures
@@ -1652,6 +1684,129 @@ const MethodRow: React.FC<MethodRowProps> = ({
 /* Main panel                                                                  */
 /* -------------------------------------------------------------------------- */
 
+interface NewAttributeFieldProps {
+  value: string
+  onChange: (raw: string) => void
+  /** Adds what is in the field. */
+  onSubmit: () => void
+  /** Adds the typed attribute with a type picked from the list. */
+  onPick: (type: string) => void
+  /** The types to offer; null for the literal of an enumeration, which has none. */
+  types: ModelTypes | null
+  placeholder: string
+  label: string
+  inputRef: React.Ref<HTMLInputElement>
+}
+
+/**
+ * The field that adds an attribute. While a name is typed it lists the types
+ * the attribute can have: the primitives, the enumerations and the classes
+ * of the diagram, narrowed by what follows the colon of `name: type`. Enter
+ * takes the first type that fits what was typed after the colon; without a
+ * colon it adds the attribute as before, and the arrow keys or a tap pick a
+ * type from the list.
+ */
+const NewAttributeField: React.FC<NewAttributeFieldProps> = ({
+  value,
+  onChange,
+  onSubmit,
+  onPick,
+  types,
+  placeholder,
+  label,
+  inputRef,
+}) => {
+  const { t } = useTranslation()
+  const colon = value.indexOf(":")
+  // A default value (`= 3`) ends the type; nothing is offered after it.
+  const typedType = value.includes("=") ? null : colon < 0 ? "" : value.slice(colon + 1)
+  const hasName = sanitizeIdentifier(attributeShorthandName(value)) !== ""
+  const options = types && hasName && typedType !== null ? typeSuggestions(typedType, types) : []
+  const kindOf = (type: string): string => {
+    const primitive = PRIMITIVE_TYPES.find((p) => p.value === type)
+    if (primitive) return primitive.label === type ? "" : primitive.label.slice(type.length).trim()
+    return types?.enumerations.includes(type)
+      ? t("packages.ClassDiagram.Enumeration", "Enumeration")
+      : t("packages.ClassDiagram.Class", "Class")
+  }
+
+  return (
+    <Autocomplete
+      freeSolo
+      disableClearable
+      fullWidth
+      // A type typed after the colon is completed by Enter; a bare name is not.
+      autoHighlight={!!typedType?.trim()}
+      options={options}
+      filterOptions={(all) => all}
+      value={null as unknown as string}
+      inputValue={value}
+      onInputChange={(_, next, reason) => {
+        if (reason === "input" || reason === "clear") onChange(next)
+      }}
+      onChange={(_, picked, reason) => {
+        if (reason === "selectOption" && typeof picked === "string") onPick(picked)
+        else if (reason === "createOption") onSubmit()
+      }}
+      slotProps={{
+        popper: { className: "besser-inspector-portal bp-type-suggestions" },
+        listbox: {
+          "aria-label": t("popup.attribute.type", "Attribute type"),
+        },
+      }}
+      renderOption={({ key, ...optionProps }, type) => (
+        <li key={key} {...optionProps}>
+          <span className="bp-type-suggestions__type">{type}</span>
+          <span className="bp-type-suggestions__kind">{kindOf(type)}</span>
+        </li>
+      )}
+      renderInput={(params) => (
+        <NewAttributeInput
+          params={params}
+          placeholder={placeholder}
+          label={label}
+          inputRef={inputRef}
+          onBlur={onSubmit}
+        />
+      )}
+    />
+  )
+}
+
+/** The input of `NewAttributeField`, in the look of the other rows. */
+const NewAttributeInput: React.FC<{
+  params: AutocompleteRenderInputParams
+  placeholder: string
+  label: string
+  inputRef: React.Ref<HTMLInputElement>
+  onBlur: () => void
+}> = ({ params, placeholder, label, inputRef, onBlur }) => {
+  const { ref: listRef, onBlur: onListBlur, ...inputProps } =
+    params.inputProps as React.InputHTMLAttributes<HTMLInputElement> & {
+      ref?: React.Ref<HTMLInputElement>
+    }
+  const ref = useForkRef(listRef, inputRef)
+  return (
+    <div className="bp-field bp-field--add" ref={params.InputProps.ref}>
+      <InputBase
+        className="bp-field__name"
+        placeholder={placeholder}
+        inputRef={ref}
+        inputProps={{
+          ...inputProps,
+          "aria-label": label,
+          autoComplete: "off",
+          spellCheck: false,
+          onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
+            onListBlur?.(event)
+            onBlur()
+          },
+        }}
+      />
+    </div>
+  )
+}
+
 /**
  * BESSER ClassDiagram inspector body. Renders identically in popover and
  * properties-panel contexts — `PropertiesPanel` and `PopoverManager` both
@@ -1663,10 +1818,11 @@ const MethodRow: React.FC<MethodRowProps> = ({
  * popup body.
  */
 export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
-  const { nodes, setNodes } = useDiagramStore(
+  const { nodes, setNodes, undoManager } = useDiagramStore(
     useShallow((state) => ({
       nodes: state.nodes,
       setNodes: state.setNodes,
+      undoManager: state.undoManager,
     }))
   )
   const node = nodes.find((n) => n.id === elementId)
@@ -1744,6 +1900,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
 
   if (!node) return null
   const nodeData = node.data as ClassNodeProps
+  const problems = classProblems(nodes).get(elementId) ?? NO_PROBLEMS
 
   /* ----- Top-level node update helpers ----------------------------------- */
 
@@ -1835,6 +1992,8 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
       {}) as ClassNodeProps
     const attrName =
       parsed.name || nextAutoName(data.attributes ?? [], "attribute")
+    // Each added attribute is taken back on its own, however fast they are typed.
+    undoManager?.stopCapturing()
     const newAttr: ClassNodeElement = {
       id: generateUUID(),
       name: attrName,
@@ -1956,17 +2115,18 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
 
   /* ----- Local "add new row" inputs ------------------------------------- */
 
-  const onAttrKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") submitNewAttribute()
-  }
   // A name without one usable letter stays in the field, next to its hint.
   const submitNewAttribute = () => {
     if (!newAttrName.trim() || isUnusableName(attributeShorthandName(newAttrName))) return
     addAttribute(newAttrName)
     setNewAttrName("")
   }
-  const onAttrChange = (e: ChangeEvent<HTMLInputElement>) =>
-    setNewAttrName(e.target.value)
+  // The name as typed, with the type picked from the list of suggestions.
+  const addAttributeOfType = (type: string) => {
+    const colon = newAttrName.indexOf(":")
+    addAttribute(`${colon < 0 ? newAttrName : newAttrName.slice(0, colon)}: ${type}`)
+    setNewAttrName("")
+  }
   const onMethodKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") submitNewMethod()
   }
@@ -2011,9 +2171,25 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
               classNameField.onBlur()
               rename.current = null
             },
+            // From the name straight on to the rows: a row the class started
+            // with is typed over, any other class gets a new row.
+            onEnter: () => {
+              const starters = isEnumeration
+                ? STARTER_LITERAL_NAMES
+                : STARTER_ATTRIBUTE_NAMES
+              const first = nodeData.attributes.findIndex(
+                (row, idx) => row.name === starters[idx]
+              )
+              focusToReplace(
+                first < 0
+                  ? newAttributeInputRef.current
+                  : attributeInputRefs.current[first]
+              )
+            },
           }}
         />
         <NameHint typed={classNameField.typed} />
+        <ClassProblemHints problems={problems.filter((p) => !p.rowId)} />
         <StereotypeButtonGroup
           nodeId={elementId}
           selectedStereotype={
@@ -2135,47 +2311,49 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
               }
               /* Hide visibility + type columns for Enumeration literals. */
               isEnumerationParent={isEnumeration}
+              problems={problems.filter((p) => p.rowId === row.id)}
               nameInputRef={(el) => {
                 attributeInputRefs.current[idx] = el
               }}
               onSubmitKeyUp={() =>
-                (idx === nodeData.attributes.length - 1
-                  ? newAttributeInputRef.current
-                  : attributeInputRefs.current[idx + 1]
-                )?.focus()
+                focusToReplace(
+                  idx === nodeData.attributes.length - 1
+                    ? newAttributeInputRef.current
+                    : attributeInputRefs.current[idx + 1]
+                )
               }
             />
           ))}
           {/* Keyboard add: type a name (or `+ name: type`) and press Enter. */}
           <div className="bp-member__row">
             <span className="bp-reorder" aria-hidden="true" />
-            <div className="bp-field bp-field--add">
-              <InputBase
-                className="bp-field__name"
-                // Syntax hint (develop's wording); the header button is the
-                // one-click auto-named add.
-                placeholder={
-                  isEnumeration
-                    ? t("popup.classifier.newLiteralPlaceholder", "literal")
-                    : t(
-                        "popup.classifier.newAttributePlaceholder",
-                        "+ attribute: str"
-                      )
-                }
-                value={newAttrName}
-                inputRef={newAttributeInputRef}
-                inputProps={{
-                  "aria-label": isEnumeration
-                    ? t("popup.class.addLiteral", "add literal")
-                    : t("popup.class.addAttribute", "add attribute"),
-                  autoComplete: "off",
-                  spellCheck: false,
-                }}
-                onChange={onAttrChange}
-                onKeyDown={onAttrKey}
-                onBlur={submitNewAttribute}
-              />
-            </div>
+            <NewAttributeField
+              value={newAttrName}
+              onChange={setNewAttrName}
+              onSubmit={submitNewAttribute}
+              onPick={addAttributeOfType}
+              types={
+                isEnumeration
+                  ? null
+                  : { enumerations: enumerationNames, classes: availableClassNames }
+              }
+              // Syntax hint (develop's wording); the header button is the
+              // one-click auto-named add.
+              placeholder={
+                isEnumeration
+                  ? t("popup.classifier.newLiteralPlaceholder", "literal")
+                  : t(
+                      "popup.classifier.newAttributePlaceholder",
+                      "+ attribute: str"
+                    )
+              }
+              label={
+                isEnumeration
+                  ? t("popup.class.addLiteral", "add literal")
+                  : t("popup.class.addAttribute", "add attribute")
+              }
+              inputRef={newAttributeInputRef}
+            />
           </div>
           <NameHint
             typed={isEnumeration ? newAttrName : attributeShorthandName(newAttrName)}

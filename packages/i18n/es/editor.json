@@ -439,6 +439,14 @@
     "nameHint": {
       "savedAs": "Se guarda como {{name}}",
       "unusable": "Use las letras de la A a la Z, dígitos y _ en los nombres."
+    },
+    "problem": {
+      "title": "Para corregir antes de generar:",
+      "unknownType": "Ningún tipo se llama {{subject}}.",
+      "duplicateAttribute": "Otro atributo de esta clase se llama {{subject}}.",
+      "duplicateLiteral": "Otro literal de esta enumeración se llama {{subject}}.",
+      "duplicateName": "Otra clase o enumeración se llama {{subject}}.",
+      "useType": "Usar {{type}}"
     }
   },
   "assessment": {

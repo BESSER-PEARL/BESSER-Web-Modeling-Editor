@@ -439,6 +439,14 @@
     "nameHint": {
       "savedAs": "Wird als {{name}} gespeichert",
       "unusable": "Verwenden Sie in Namen die Buchstaben A bis Z, Ziffern und _."
+    },
+    "problem": {
+      "title": "Vor dem Generieren zu korrigieren:",
+      "unknownType": "Es gibt keinen Typ namens {{subject}}.",
+      "duplicateAttribute": "Ein anderes Attribut dieser Klasse heißt auch {{subject}}.",
+      "duplicateLiteral": "Ein anderes Literal dieser Aufzählung heißt auch {{subject}}.",
+      "duplicateName": "Eine andere Klasse oder Aufzählung heißt auch {{subject}}.",
+      "useType": "{{type}} verwenden"
     }
   },
   "assessment": {

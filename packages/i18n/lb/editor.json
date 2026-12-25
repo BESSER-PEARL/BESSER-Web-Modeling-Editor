@@ -439,6 +439,14 @@
     "nameHint": {
       "savedAs": "Gëtt als {{name}} gespäichert",
       "unusable": "Benotzt an den Nimm d'Buschtawen A bis Z, Zifferen an _."
+    },
+    "problem": {
+      "title": "Virum Generéieren ze korrigéieren:",
+      "unknownType": "Et gëtt keen Typ mam Numm {{subject}}.",
+      "duplicateAttribute": "En anert Attribut vun dëser Klass heescht och {{subject}}.",
+      "duplicateLiteral": "En anert Literal vun dëser Opzielung heescht och {{subject}}.",
+      "duplicateName": "Eng aner Klass oder Opzielung heescht och {{subject}}.",
+      "useType": "{{type}} benotzen"
     }
   },
   "assessment": {
