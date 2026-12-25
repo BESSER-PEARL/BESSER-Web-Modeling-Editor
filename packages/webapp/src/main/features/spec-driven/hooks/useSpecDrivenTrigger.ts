@@ -202,7 +202,7 @@ export const canResumeSpecDrivenRun = (runId: string | undefined): boolean =>
  * request together with an incomplete result.
  */
 export function wasStoppedByUser(event: Extract<SpecDrivenEvent, { event: 'done' }>, runId: string | undefined): boolean {
-  if (typeof event.cancelled === 'boolean') return event.cancelled;
+  if (typeof event.cancelled === 'boolean') return event.cancelled && event.reason !== 'abandoned';
   return !!runId && wasSpecDrivenRunCancelAccepted(runId) && event.incomplete === true;
 }
 

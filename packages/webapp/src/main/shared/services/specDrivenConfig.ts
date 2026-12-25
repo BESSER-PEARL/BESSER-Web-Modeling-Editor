@@ -64,7 +64,7 @@ export interface SpecDrivenConfig {
    * `download_ttl_seconds` (see `archiveTtlSeconds`).
    */
   archive_ttl_seconds?: number;
-  features: Record<string, boolean>;
+  features: Record<string, boolean | number>;
   default_models: Record<string, string>;
   supported_providers: string[];
   /** Whether the keyless free tier is offered (and its pinned model). */

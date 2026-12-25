@@ -1883,7 +1883,9 @@
       "tryAgain": "Torna-ho a provar",
       "tryAgainHint": "Aquesta execució ha acabat sense resultat. Pots tornar a enviar la mateixa sol·licitud.",
       "reconnect": "Torna a connectar",
-      "reconnectHint": "S'ha perdut la connexió amb aquesta execució. Pot ser que encara treballi al servidor."
+      "reconnectHint": "S'ha perdut la connexió amb aquesta execució. Pot ser que encara treballi al servidor.",
+      "stoppedUnattended": "Ja no hi havia ningú connectat a aquesta execució, per això el servidor l'ha aturada abans que acabés. Els fitxers que va escriure es conserven i una edició posterior parteix d'ells.",
+      "keepOpen": "Mantén aquesta pàgina oberta: l'execució s'atura si ningú no hi està connectat durant {{time}}."
     },
     "runFinished": {
       "titleMarker": {

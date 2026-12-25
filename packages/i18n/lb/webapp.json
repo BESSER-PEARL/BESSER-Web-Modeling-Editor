@@ -1883,7 +1883,9 @@
       "tryAgain": "Nach eng Kéier probéieren",
       "tryAgainHint": "Dëse Laf ass ouni Resultat eriwwergaangen. Dir kënnt déiselwecht Ufro nach eng Kéier schécken.",
       "reconnect": "Nei verbannen",
-      "reconnectHint": "D'Verbindung mat dësem Laf ass ofgebrach. Hie schafft villäicht nach um Server."
+      "reconnectHint": "D'Verbindung mat dësem Laf ass ofgebrach. Hie schafft villäicht nach um Server.",
+      "stoppedUnattended": "Kee war méi mat dësem Laf verbonnen, dofir huet de Server en virum Enn gestoppt. D'Fichieren, déi e geschriwwen huet, bleiwen, an eng nächst Ännerung baut op hinnen op.",
+      "keepOpen": "Loosst dës Säit op: de Laf gëtt gestoppt, wann {{time}} laang keen domat verbonnen ass."
     },
     "runFinished": {
       "titleMarker": {

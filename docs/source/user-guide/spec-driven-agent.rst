@@ -231,6 +231,11 @@ up.
 project id only — no key, prompt or content) is kept so the editor can reattach
 to a run in progress and replay the events you missed.
 
+**Closing the page can stop a run.** A server may stop a run when nobody has
+been connected to it for a while. The running card then says for how long. The
+card of a run stopped this way says that nobody was connected; its files are
+kept, as after a Stop.
+
 **Opening another project stops a run.** The editor asks first, and *Keep it
 running* leaves everything as it is. The run belongs to its own project: open
 that project again and its card comes back with the files the run had written.

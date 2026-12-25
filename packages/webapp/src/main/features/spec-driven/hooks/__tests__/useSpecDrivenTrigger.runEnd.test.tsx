@@ -283,6 +283,23 @@ describe('a run the user stopped', () => {
     expect(card?.stoppedByUser).toBe(true);
   });
 
+  it('is not blamed on the user, nor announced as a whole result, when nobody was connected to the run', async () => {
+    const UNATTENDED = '7f'.repeat(16);
+    const succeeded = vi.fn();
+    window.addEventListener(SPEC_DRIVEN_RUN_SUCCEEDED_EVENT, succeeded);
+    await runWith(
+      [start(UNATTENDED), done({ cancelled: true, reason: 'abandoned' }, UNATTENDED)],
+      FRAMED,
+      UNATTENDED,
+    );
+    window.removeEventListener(SPEC_DRIVEN_RUN_SUCCEEDED_EVENT, succeeded);
+    const card = conversationStore.getMessages().find((m) => m.specDriven?.runId === UNATTENDED)?.specDriven;
+    expect(card).toMatchObject({ stoppedUnattended: true, incomplete: true, needsDownload: true });
+    expect(card?.stoppedByUser).toBeUndefined();
+    expect(succeeded).not.toHaveBeenCalled();
+    expect(readProjectLastRun(PROJECT_ID)?.runId).toBe(UNATTENDED);
+  });
+
   it("follows the server when it says the stop was not honoured", async () => {
     await runWith(
       [

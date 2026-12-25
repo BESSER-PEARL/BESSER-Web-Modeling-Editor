@@ -1883,7 +1883,9 @@
       "tryAgain": "Reintentar",
       "tryAgainHint": "Esta ejecución terminó sin resultado. Puedes volver a enviar la misma solicitud.",
       "reconnect": "Reconectar",
-      "reconnectHint": "Se perdió la conexión con esta ejecución. Puede que siga trabajando en el servidor."
+      "reconnectHint": "Se perdió la conexión con esta ejecución. Puede que siga trabajando en el servidor.",
+      "stoppedUnattended": "Ya nadie estaba conectado a esta ejecución, así que el servidor la detuvo antes de que terminara. Los archivos que escribió se conservan y una edición posterior parte de ellos.",
+      "keepOpen": "Mantén esta página abierta: la ejecución se detiene si nadie está conectado a ella durante {{time}}."
     },
     "runFinished": {
       "titleMarker": {

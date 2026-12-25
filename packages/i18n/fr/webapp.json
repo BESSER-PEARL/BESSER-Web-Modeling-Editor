@@ -1883,7 +1883,9 @@
       "tryAgain": "Réessayer",
       "tryAgainHint": "Cette exécution s'est terminée sans résultat. Vous pouvez renvoyer la même demande.",
       "reconnect": "Se reconnecter",
-      "reconnectHint": "La connexion à cette exécution a été perdue. Elle continue peut-être sur le serveur."
+      "reconnectHint": "La connexion à cette exécution a été perdue. Elle continue peut-être sur le serveur.",
+      "stoppedUnattended": "Plus personne n'était connecté à cette exécution, le serveur l'a donc arrêtée avant la fin. Les fichiers écrits sont conservés, et une modification suivante part de ces fichiers.",
+      "keepOpen": "Gardez cette page ouverte : l'exécution est arrêtée si personne n'y est connecté pendant {{time}}."
     },
     "runFinished": {
       "titleMarker": {

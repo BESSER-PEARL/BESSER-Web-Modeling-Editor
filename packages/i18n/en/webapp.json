@@ -1883,7 +1883,9 @@
       "tryAgain": "Try again",
       "tryAgainHint": "This run ended without a result. You can send the same request again.",
       "reconnect": "Reconnect",
-      "reconnectHint": "The connection to this run was lost. It may still be working on the server."
+      "reconnectHint": "The connection to this run was lost. It may still be working on the server.",
+      "stoppedUnattended": "Nobody was connected to this run any more, so the server stopped it before it finished. The files it wrote are kept, and a follow-up edit builds on them.",
+      "keepOpen": "Keep this page open: the run is stopped when nobody is connected to it for {{time}}."
     },
     "runFinished": {
       "titleMarker": {
