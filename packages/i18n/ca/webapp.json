@@ -706,6 +706,10 @@
           "label": "Cerca i intervals de nombres a les llistes",
           "description": "Les llistes de l'API també admeten un text que es busca en tots els atributs de text (search=) i el valor mínim i màxim d'un nombre (price_from=, price_to=)"
         },
+        "only_used_components": {
+          "label": "Deixar fora els components no usats",
+          "description": "Deixa fora els fitxers dels gràfics, taules, formularis i botons que cap pantalla mostra: hi ha menys codi per llegir, i en generar de nou s'escriuen els que necessita una pantalla nova"
+        },
         "docker_image": {
           "label": "Fitxers de Docker",
           "description": "Escriu també un Dockerfile que construeix una imatge de l'API"

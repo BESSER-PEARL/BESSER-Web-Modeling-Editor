@@ -1124,6 +1124,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
   // ── Options the backend declares ───────────────────────────────────────────
 
+  /** The options the user set in the dialog that is open. */
+  const changedOptionsRef = useRef<Set<string>>(new Set());
+
   const keptOptions = useCallback(
     (generatorType: GeneratorType) => currentProject?.settings?.generatorOptions?.[generatorType],
     [currentProject],
@@ -1132,6 +1135,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   const showOptions = useCallback((generator: GeneratorType, options: GeneratorOption[]) => {
     if (!currentProject || !mountedRef.current) return;
     setShownOptions({ generator, options });
+    changedOptionsRef.current = new Set();
     setOptionValues(initialValues(options, projectDefaults(generator, currentProject, activeDiagram?.title), keptOptions(generator), classNamesOf(currentProject)));
   }, [currentProject, activeDiagram?.title, keptOptions]);
 
@@ -1142,7 +1146,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     const kept = keptOptions(generator) ?? {};
     // Options that could not be loaded leave what the project keeps
     if (shownOptions?.generator !== generator || shownOptions.options.length === 0) return requestConfig(defaults, kept);
-    const chosen = chosenValues(shownOptions.options, defaults, optionValues);
+    // What the user set in this dialog or an earlier one stays, also when it is the default again
+    const changed = new Set([...changedOptionsRef.current, ...Object.keys(kept)]);
+    const chosen = chosenValues(shownOptions.options, defaults, optionValues, changed);
     if (JSON.stringify(chosen) !== JSON.stringify(kept)) {
       await dispatch(setGeneratorOptionsThunk({ generator, options: chosen })).unwrap();
     }
@@ -1592,7 +1598,10 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     generatorOptions: shownOptions?.options ?? [],
     optionValues,
     optionClassNames,
-    onOptionChange: (name, value) => setOptionValues((values) => ({ ...values, [name]: value })),
+    onOptionChange: (name, value) => {
+      changedOptionsRef.current.add(name);
+      setOptionValues((values) => ({ ...values, [name]: value }));
+    },
     isDeploying: deployments.isRunning,
     qiskitProvider,
     qiskitBackend,

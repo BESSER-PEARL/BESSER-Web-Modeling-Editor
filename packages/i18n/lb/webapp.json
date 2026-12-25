@@ -706,6 +706,10 @@
           "label": "Sich an Zuelberäicher a Lëschten",
           "description": "Lëschte vun der API kënnen och mat engem Text an allen Textattributer duerchsicht ginn (search=) an no dem klengsten a gréisste Wäert vun enger Zuel gefiltert ginn (price_from=, price_to=)"
         },
+        "only_used_components": {
+          "label": "Net benotzte Komponente ewechloossen",
+          "description": "Léisst d'Fichiere vun den Diagrammer, Tabellen, Formulairen a Knäppercher ewech, déi kee Bildschierm weist: et gëtt manner Code ze liesen, a beim nächste Generéiere ginn déi geschriwwen, déi en neie Bildschierm brauch"
+        },
         "docker_image": {
           "label": "Docker-Fichieren",
           "description": "Schreift och en Dockerfile, deen en Image vun der API baut"

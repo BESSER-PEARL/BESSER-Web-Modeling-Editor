@@ -100,7 +100,7 @@ describe('the options of a generator', () => {
     expect(sent()).toMatchObject({ generator: 'sql', config: { sql_dialect: 'postgresql' } });
   });
 
-  it('go into the request and stay with the project until they are the default again', async () => {
+  it('go into the request and stay with the project, also once they are the default again', async () => {
     const { kept } = await openEditor();
     await choose('sql');
     await generate();
@@ -118,8 +118,13 @@ describe('the options of a generator', () => {
     expect(screen.getByRole('combobox', { name: 'Database' })).toHaveTextContent('PostgreSQL');
     pick('sqlite');
     await generate();
-    expect(sent().config).toBeUndefined();
-    expect(kept()).toEqual({});
+    // Chosen on purpose: "SQLite" set by the user is kept, where nothing chosen is not
+    expect(sent().config).toEqual({ sql_dialect: 'sqlite' });
+    expect(kept()).toEqual({ sql: { sql_dialect: 'sqlite' } });
+
+    await choose('sql');
+    await generate();
+    expect(kept()).toEqual({ sql: { sql_dialect: 'sqlite' } });
   });
 
   it('are not kept on Cancel', async () => {

@@ -706,6 +706,10 @@
           "label": "Recherche et plages de nombres dans les listes",
           "description": "Les listes de l'API acceptent aussi un texte cherché dans tous les attributs de texte (search=) et la plus petite et la plus grande valeur d'un nombre (price_from=, price_to=)"
         },
+        "only_used_components": {
+          "label": "Laisser de côté les composants inutilisés",
+          "description": "Laisse de côté les fichiers des graphiques, tableaux, formulaires et boutons qu'aucun écran n'affiche : il y a moins de code à lire, et une nouvelle génération écrit ceux dont un nouvel écran a besoin"
+        },
         "docker_image": {
           "label": "Fichiers Docker",
           "description": "Écrit aussi un Dockerfile qui construit une image de l'API"
