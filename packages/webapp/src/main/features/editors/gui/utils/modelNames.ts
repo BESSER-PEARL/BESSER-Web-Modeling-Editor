@@ -22,3 +22,6 @@ export const isCalledOtherwise = (known: ModelNames | undefined, id: string, nam
 /** What the pages call something of the class diagram. */
 export const nameOnPages = (known: ModelNames | undefined, { id, name }: { id: string; name: string }): string =>
   (known?.names[id] === undefined ? name : ownName(known.names[id]));
+
+/** The value of an enumeration as people type it: "in progress" for IN_PROGRESS. */
+export const plainValue = (value: string): string => value.toLowerCase().replace(/[\s_-]+/g, '');

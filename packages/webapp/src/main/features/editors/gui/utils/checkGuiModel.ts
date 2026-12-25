@@ -9,7 +9,7 @@ import { getBaseSnapshot, getPageVariants, openVariantId } from '../../../../sha
 import { readableLabel } from '../../../../shared/utils/displayNames';
 import { resolveClassId } from './chartBinding';
 import { getFieldOptions } from './fieldOptions';
-import { isCalledOtherwise, isGoneEnd, nameOnPages, ownName } from './modelNames';
+import { isCalledOtherwise, isGoneEnd, nameOnPages, ownName, plainValue } from './modelNames';
 import { endNamed, isRelation, relationsTo } from './recordRelations';
 import { attributeAt, mapReferences, type Context, type FieldRef, type Names, type Place } from './references';
 import { readList } from './traitValues';
@@ -93,9 +93,6 @@ function fieldNow(classId: string, called: string, known: ModelNames | undefined
   return end ? `${end.role}.${fieldNow(end.value, path.join('.'), known)}` : called;
 }
 
-/** The value of an enumeration as people type it: "in progress" for IN_PROGRESS. */
-const plain = (value: string): string => value.toLowerCase().replace(/[\s_-]+/g, '');
-
 /** Collects what is gone among the references of a component; changes none. */
 class Checker implements Names {
   readonly found: Finding[] = [];
@@ -116,7 +113,10 @@ class Checker implements Names {
   /** Whether the name is one that something else got since the pages were written. */
   private isTaken(all: Named[], name: string): boolean {
     const its = all.filter((one) => one.name === name);
-    return its.length > 0 && its.every(({ id }) => isCalledOtherwise(this.known, id, name));
+    const isMeant = ({ id }: Named) => this.known?.names[id] !== undefined && nameOnPages(this.known, { id, name }) === name;
+    // Another one can have been added with the name of one that lost it
+    const isLost = all.some((one) => one.name !== name && isMeant(one));
+    return its.length > 0 && !its.some(isMeant) && (isLost || its.every(({ id }) => isCalledOtherwise(this.known, id, name)));
   }
 
   private isTakenField(classId: string, name: string): boolean {
@@ -191,7 +191,7 @@ class Checker implements Names {
   value(classId: string, field: string, value: string, at: Place): string {
     const attribute = attributeAt(classId, field);
     const literals = attribute && getEnumerationLiterals(attribute.type);
-    if (literals && (this.isTaken(literals, value) || !literals.some(({ name }) => plain(name) === plain(value)))) {
+    if (literals && (this.isTaken(literals, value) || !literals.some(({ name }) => plainValue(name) === plainValue(value)))) {
       const waitsFor = literals.find((one) => one.name !== value && nameOnPages(this.known, one) === value)?.name;
       this.lose(at, value, { missing: 'value', of: attribute!.type, called: value, waitsFor, name: value, choices: literals.map(({ name }) => ({ value: name, label: readableLabel(name) })) });
     }

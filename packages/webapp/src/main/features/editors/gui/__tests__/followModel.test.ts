@@ -155,6 +155,61 @@ describe('stored pages follow the class diagram', () => {
   });
 });
 
+describe('a second one of a name', () => {
+  /** Gives `owner` another entry with the name, then renames the first one. */
+  const addAndRename = (model: GrapesJSProjectData, owner: string, name: string, first: string, newName: string) => {
+    changeModel((find) => { find(owner).data.attributes.push({ id: 'second', name, attributeType: 'str' }); });
+    const doubled = followModelInData(model);
+    changeModel((find) => { find(first).name = newName; });
+    return followModelInData(doubled);
+  };
+
+  it('leaves the pages with the field they had, and is told as new', () => {
+    setProjectWithClasses({ Order: { attributes: [['email', 'str']] } });
+    const start = followModelInData(gui(table({ 'sort-field': 'email', filter: "email = 'a'" })));
+    const after = addAndRename(start, 'Order', 'email', 'Order.email', 'workEmail');
+    expect(attributesOf(after)).toMatchObject({ 'sort-field': 'workEmail', filter: "workEmail = 'a'" });
+    expect(after.modelNames!.news).toEqual(['second']);
+    changeModel((find) => { find('second').name = 'privateEmail'; });
+    expect(attributesOf(followModelInData(after)).filter).toBe("workEmail = 'a'");
+  });
+
+  it('does so for a value of an enumeration, and for a field that a class inherits', () => {
+    shop();
+    const values = followModelInData(gui(table({ filter: "status = 'PAID'" })));
+    expect(attributesOf(addAndRename(values, 'Status', 'PAID', 'Status.PAID', 'SETTLED')).filter).toBe("status = 'SETTLED'");
+
+    setProjectWithClasses({ Person: { attributes: [['name', 'str']] }, Employee: { attributes: [], extends: 'Person' } });
+    const inherited = followModelInData(gui({ type: 'table', attributes: { 'data-source': 'Employee', filter: "name = 'Ada'" } }));
+    expect(attributesOf(addAndRename(inherited, 'Employee', 'name', 'Person.name', 'fullName')).filter).toBe("fullName = 'Ada'");
+  });
+
+  it('is told while the first one has no name', () => {
+    setProjectWithClasses({ Order: { attributes: [['email', 'str']] } });
+    const start = followModelInData(gui(table({ filter: "email = 'a'" })));
+    expect(checkGuiModel(addAndRename(start, 'Order', 'email', 'Order.email', ''))).toMatchObject([{ missing: 'field', name: 'email' }]);
+  });
+
+  it('is known at once when only another class has the name', () => {
+    setProjectWithClasses({ Customer: { attributes: [['name', 'str']] }, Order: { attributes: [] } });
+    const start = followModelInData(gui(table({})));
+    changeModel((find) => { find('Order').data.attributes.push({ id: 'second', name: 'name', attributeType: 'str' }); });
+    expect(followModelInData(start).modelNames).toMatchObject({ names: { second: 'Order.name' }, news: ['second'] });
+  });
+});
+
+it('follows a value that a filter writes in other letters, also when only the letters change', () => {
+  shop();
+  const start = followModelInData(gui(table({ filter: "status = 'paid'" })));
+  const renamed = (name: string) => {
+    changeModel((find) => { find('Status.PAID').name = name; });
+    return followModelInData(start);
+  };
+  expect(attributesOf(renamed('paid')).filter).toBe("status = 'paid'");
+  expect(checkGuiModel(renamed('paid'))).toEqual([]);
+  expect(attributesOf(renamed('SETTLED')).filter).toBe("status = 'SETTLED'");
+});
+
 describe('a rename whose new name the pages use for something else', () => {
   const field = (name: string, owner = 'Order') => ({ field: name, fieldId: `${owner}.${name}`, label: name, columnType: 'field' });
   const lost = (model: GrapesJSProjectData) => checkGuiModel(model).map(({ missing, name }) => [missing, name]);

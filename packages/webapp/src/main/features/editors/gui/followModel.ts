@@ -4,7 +4,7 @@ import {
   withOneClassDiagram,
 } from './diagram-helpers';
 import type { AttributeMetadata, EndMetadata } from './utils/classBindingHelpers';
-import { isGoneEnd, ownName } from './utils/modelNames';
+import { isGoneEnd, nameOnPages, ownName, plainValue } from './utils/modelNames';
 import { mapReferences, type Context, type FieldRef, type Names, type Place } from './utils/references';
 import { readList } from './utils/traitValues';
 import type { GrapesJSProjectData, ModelNames } from '../../../shared/types/project';
@@ -45,8 +45,7 @@ class Follower implements Names {
     if (renamed.length === 0) return;
     renamed.forEach((id) => this.waiting.add(id));
     survey(this);
-    this.findScopes();
-    const scopesOf = new Map(renamed.map((id) => [id, [...this.scopes].filter(([, ids]) => ids.includes(id))]));
+    const scopesOf = new Map(renamed.map((id) => [id, this.scopesOf(id)]));
     const isLost = (id: string, name: string) => scopesOf.get(id)!.some(([scope]) => this.lost.get(scope)?.has(name));
     renamed.filter((id) => ownName(this.current[id]) !== '' && !isLost(id, ownName(this.current[id]))).forEach((id) => this.waiting.delete(id));
     // One that waits keeps its name from the others, until none has to wait any more
@@ -55,6 +54,11 @@ class Follower implements Names {
       shared = renamed.filter((id) => !this.waiting.has(id) && isShared(id));
       shared.forEach((id) => this.waiting.add(id));
     }
+  }
+
+  private scopesOf(id: string): [string, string[]][] {
+    if (this.scopes.size === 0) this.findScopes();
+    return [...this.scopes].filter(([, ids]) => ids.includes(id));
   }
 
   private findScopes(): void {
@@ -72,14 +76,18 @@ class Follower implements Names {
   names(): ModelNames {
     const names = this.known?.names ?? this.current;
     const next = Object.fromEntries(Object.entries(this.current).map(([id, name]) => [id, name.slice(0, name.indexOf('.') + 1) + this.nameOf(id)]));
-    const isNew = (id: string) => !(id in names);
-    const madeAgain = new Set(Object.keys(next).filter(isNew).map((id) => next[id]));
-    const before = new Set(Object.values(names));
-    const gone = Object.entries(names).filter(([id, name]) => !(id in next) && !madeAgain.has(name));
-    const added = Object.keys(next).filter((id) => isNew(id) && !before.has(next[id]));
+    const living = Object.keys(next).filter((id) => id in names);
+    const inUse = new Set(living.map((id) => ownName(next[id])));
+    // A second one of a name stays unknown while the pages mean the first one by it, which a rename could not tell from it
+    const isSecond = (id: string) => inUse.has(ownName(next[id])) && (living.some((other) => next[other] === next[id])
+      || this.scopesOf(id).some(([, ids]) => ids.some((other) => other in names && this.nameOf(other) === this.nameOf(id))));
+    const added = Object.keys(next).filter((id) => !(id in names) && !isSecond(id));
+    const madeAgain = new Set(added.map((id) => next[id]));
+    const gone = Object.entries(names).filter(([id]) => !(id in next));
+    const goneNames = new Set(gone.map(([, name]) => name));
     return {
-      names: { ...Object.fromEntries(gone), ...next },
-      news: [...(this.known?.news ?? []).filter((id) => id in next), ...added],
+      names: Object.fromEntries([...gone.filter(([, name]) => !madeAgain.has(name)), ...[...living, ...added].map((id) => [id, next[id]])]),
+      news: [...(this.known?.news ?? []).filter((id) => id in next), ...added.filter((id) => !goneNames.has(next[id]))],
     };
   }
 
@@ -164,8 +172,12 @@ class Follower implements Names {
     const literals = type && getEnumerationLiterals(type);
     if (!literals) return value;
     const literal = this.find(literals, value);
-    if (!literal) this.lose(`values ${type}`, value);
-    return literal ? this.nameOf(literal.id) : value;
+    if (literal) return this.nameOf(literal.id);
+    // Written in other letters, which are only changed when the value gets another name
+    const alike = literals.filter((one) => plainValue(nameOnPages(this.known, one)) === plainValue(value));
+    if (alike.length === 1) return plainValue(this.nameOf(alike[0].id)) === plainValue(value) ? value : this.nameOf(alike[0].id);
+    this.lose(`values ${type}`, value);
+    return value;
   }
 
   /** The attribute that a name on the pages means, also behind the ends it follows. */
