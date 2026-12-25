@@ -10,7 +10,7 @@ import { followModel } from '../followModel';
 import { checkGuiModel } from '../utils/checkGuiModel';
 import { storeSetting } from '../utils/componentSettings';
 import { recordColumns } from '../utils/tableColumns';
-import { addPage, renamePage, useOnAllPages } from '../navigation/pageOperations';
+import { addPage, deletePage, duplicatePage, renamePage, useOnAllPages } from '../navigation/pageOperations';
 import libraryProject from '../../../../templates/pattern/project/library_full_stack.json';
 import { setProjectWithClasses } from './projectWithClasses';
 import { contentOf, menuOf, ofType, pageNames, pageNamed, setShop, shopEditor, SHOP_CLASSES, texts, withClass } from './screens';
@@ -107,6 +107,54 @@ describe('adding what the pages do not show yet', () => {
       expect(texts(links.filter((link) => link.getClasses().includes('screen-link-below')))).toEqual(['Contracts', 'Invoices']);
     }
   }, 30_000);
+
+  describe('in a grouped menu', () => {
+    /** The links of the menu of a page: "- " before one that is set in, " *" behind the open one. */
+    const groupedMenu = (name: string) => withClass(contentOf(editor, name), 'screen-link').map((link) => {
+      const classes = link.getClasses();
+      return `${classes.includes('screen-link-below') ? '- ' : ''}${texts([link])[0]}${classes.includes('screen-link-current') ? ' *' : ''}`;
+    });
+    const MENU = ['Overview', 'Labels', 'Clients', '- Contracts', '- Invoices', 'Projects', 'Sprints', 'Books', 'Members', 'Taxes'];
+    const opened = (menu: string[], name: string) => menu.map((link) => (link.replace('- ', '') === name ? `${link} *` : link));
+
+    beforeEach(async () => {
+      setProjectWithClasses(
+        Object.fromEntries(['Label', 'Client', 'Contract', 'Invoice', 'Project', 'Sprint', 'Book', 'Member', 'Tax']
+          .map((name) => [name, { attributes: [['name', 'str'] as [string, string]] }])),
+        [[['Contract', 'contracts', '0..*'], ['Client', 'client', '1']], [['Invoice', 'invoices', '0..*'], ['Contract', 'contract', '1']]]);
+      await buildDefaultScreens(editor, 'Office');
+    }, 30_000);
+
+    it('a menu used on all pages keeps each list where it is set in', () => {
+      useOnAllPages(editor, contentOf(editor, 'Overview').find((component) => component.get('tagName') === 'nav')!);
+      expect(groupedMenu('Invoices')).toEqual(opened(MENU, 'Invoices'));
+      expect(groupedMenu('Invoice')).toEqual(opened(MENU, 'Invoices'));
+      expect(groupedMenu('Overview')).toEqual(opened(MENU, 'Overview'));
+    });
+
+    it('so does the page of a record that is deleted and added again', async () => {
+      await removePage(editor, pageNamed(editor, 'Invoice'));
+      await applyAdditions(editor, findAdditions(editor).filter(({ label }) => label === 'Invoice'));
+      expect(groupedMenu('Invoice')).toEqual(opened(MENU, 'Invoices'));
+    }, 30_000);
+
+    it.each([
+      ['added', () => addPage(editor, 'Reports')],
+      ['copied', () => duplicatePage(editor, pageNamed(editor, 'Invoices'), 'Reports')],
+    ])('a page %s while a list that is set in is open stands on the first level', (_, add) => {
+      editor.Pages.select(pageNamed(editor, 'Invoices'));
+      add();
+      expect(groupedMenu('Reports')).toEqual([...MENU, 'Reports *']);
+      expect(groupedMenu('Invoices')).toEqual([...opened(MENU, 'Invoices'), 'Reports']);
+    });
+
+    it('the lists below a page that is deleted go to the first level, not below the page before', () => {
+      deletePage(editor, pageNamed(editor, 'Contracts'));
+      expect(groupedMenu('Overview').slice(0, 5)).toEqual(['Overview *', 'Labels', 'Clients', '- Invoices', 'Projects']);
+      deletePage(editor, pageNamed(editor, 'Clients'));
+      expect(groupedMenu('Overview').slice(0, 4)).toEqual(['Overview *', 'Labels', 'Invoices', 'Projects']);
+    });
+  });
 
   it('says which pages have no menu to add the new page to', async () => {
     const landing = editor.Pages.add({ id: 'landing', name: 'Landing' })!;

@@ -300,6 +300,9 @@ export function pageLists(root: PageNode, pages: Page[]): MenuEntry[][] {
   return lists;
 }
 
+/** A link that a grouped menu of the default screens sets in below the one before it. */
+export const BELOW_LINK_CLASS = 'screen-link-below';
+
 /** The link of the page that is open, in the menus of the default screens. */
 export const CURRENT_LINK_CLASS = 'screen-link-current';
 
@@ -333,7 +336,8 @@ export function addToMenus(contents: PageContent[], pages: Page[], added: Page, 
       const link = onlyLinkIn(item)!;
       const { title: _title, 'aria-current': _current, ...attributes } = link.attributes;
       link.attributes = attributes;
-      link.classes = withoutMark(link.classes);
+      // A new page belongs below no other list
+      link.classes = withoutMark(link.classes).filter((name) => name !== BELOW_LINK_CLASS);
       if (model.page === open && hasOldOpenLook(link)) link.rules = oldPlainRules(link);
       link.setText(added.getName());
       pointLinkAt(link, added);
@@ -389,7 +393,12 @@ export function moveCurrentLook(root: PageNode, pages: Page[], from: Page, to: P
     if (target) target.attributes = { ...target.attributes, 'aria-current': current };
   }
   if (target) {
-    if (look.classes) [link.classes, target.classes] = [target.classes, link.classes];
+    const marks = link.classes.filter((name) => CURRENT_LINK_CLASSES.includes(name));
+    if (marks.length) {
+      // Only the mark moves: a link that is set in below another stays there
+      link.classes = withoutMark(link.classes);
+      target.classes = [...withoutMark(target.classes), ...marks];
+    } else if (look.classes) [link.classes, target.classes] = [target.classes, link.classes];
     if (look.rules) [link.rules, target.rules] = [target.rules, link.rules];
   } else {
     link.classes = withoutMark(look.classes && look.plain ? look.plain.classes : link.classes);

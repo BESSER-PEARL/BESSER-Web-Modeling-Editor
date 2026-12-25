@@ -47,6 +47,12 @@ describe("renameOclClass", () => {
     expect(renameOclClass(text, "Book", "Novel")).toBe(text.replace("context Book", "context Novel"))
   })
 
+  it("leaves an enumeration literal, a spaced property and an invariant of that name", () => {
+    const text = "context Shelf inv Book: self.kind = Media::Book or self.kind = Media :: Book or self. Book = 1"
+    expect(renameOclClass(text, "Book", "Volume")).toBe(text)
+    expect(renameOclClass(text, "Media", "Kind")).toBe(text.replaceAll("Media", "Kind"))
+  })
+
   it("reads the name of the invariant", () => {
     expect(oclInvariantName(RULE)).toBe("pagesPositive")
     expect(oclInvariantName("context Book inv: self.pages > 0")).toBeUndefined()
@@ -124,6 +130,26 @@ describe("a pasted constraint", () => {
     const pasted = withUniqueCopyNames([cls("copy", "Book"), constraint("c2", RULE)], existing)
     expect((pasted[0].data as { name: string }).name).toBe("Book2")
     expect(textOf(pasted, "c2")).toBe("context Book2 inv pagesPositive2: self.pages > 0")
+  })
+
+  it("keeps the enumeration its copied attribute still has as type", () => {
+    const media = (id: string): Node => ({
+      ...cls(id, "Media"),
+      data: { name: "Media", stereotype: "Enumeration", attributes: [{ id: `${id}-film`, name: "Film" }], methods: [] },
+    })
+    const rule = "context Book inv film: self.kind = Media::Film"
+    const pasted = withUniqueCopyNames([cls("b2", "Book"), media("m2"), constraint("c2", rule)], [cls("Book"), media("m1")])
+    expect(textOf(pasted, "c2")).toBe("context Book2 inv film: self.kind = Media::Film")
+  })
+
+  it("stays on its own class when the new name of one copy is the old name of another", () => {
+    const pasted = withUniqueCopyNames(
+      [cls("a", "Book"), cls("b", "Book2"), constraint("c1", "context Book inv one: true"), constraint("c2", "context Book2 inv two: true")],
+      [cls("Book")]
+    )
+    expect(pasted.slice(0, 2).map((n) => n.data.name)).toEqual(["Book2", "Book3"])
+    expect(textOf(pasted, "c1")).toBe("context Book2 inv one: true")
+    expect(textOf(pasted, "c2")).toBe("context Book3 inv two: true")
   })
 
   it("stays on its class under a free name when it is pasted alone", () => {

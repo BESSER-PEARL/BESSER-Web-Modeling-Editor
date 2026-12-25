@@ -88,15 +88,35 @@ describe('the default columns of a table', () => {
     expect(recordColumns('Specimen')).toHaveLength(11);
   });
 
-  it('show attributes that may be empty while fewer than four are shown, and related records that may be missing while six columns fit', () => {
+  it('fill the places that are free with what may be missing: related records and enumerations before other attributes', () => {
     const optional = (name: string): [string, string, Record<string, unknown>] => [name, 'str', { isOptional: true }];
     setProjectWithClasses({
       Profile: { attributes: ['bio', 'motto', 'city', 'street', 'zip'].map(optional) },
       Employee: { attributes: [['name', 'str'], ['email', 'str'], ['salary', 'float'], ['hired', 'date'], ['nickname', 'str', { isOptional: true }]] },
       Team: { attributes: [['name', 'str']] }, Desk: { attributes: [['name', 'str']] }, Car: { attributes: [['name', 'str']] }, Phone: { attributes: [['name', 'str']] },
     }, ['Team', 'Desk', 'Car', 'Phone'].map((name): AssociationSpec => [['Employee', 'employees', '0..*'], [name, name.toLowerCase(), '0..1']]));
-    expect(labels('Profile')).toEqual(['Bio', 'Motto', 'City', 'Street']);
+    expect(labels('Profile')).toEqual(['Bio', 'Motto', 'City', 'Street', 'Zip']);
     expect(labels('Employee')).toEqual(['Name', 'Email', 'Salary', 'Hired', 'Team', 'Desk']);
+  });
+
+  it('show an optional attribute beside four required ones, and an optional enumeration first', () => {
+    // A ticket with four required attributes showed neither its status nor its phone, with two places free
+    const required = ['title', 'place', 'day', 'price'].map((name): [string, string] => [name, 'str']);
+    const isOptional = { isOptional: true };
+    setProjectWithClasses({
+      Ticket: { attributes: [...required, ['phone', 'str', isOptional], ['status', 'State', isOptional]] },
+      Visit: { attributes: [...required, ['seat', 'str'], ['phone', 'str', isOptional], ['status', 'State', isOptional]] },
+    }, [], { State: ['open', 'closed'] });
+    expect(labels('Ticket')).toEqual(['Title', 'Place', 'Day', 'Price', 'Phone', 'Status']);
+    expect(labels('Visit')).toEqual(['Title', 'Place', 'Day', 'Price', 'Seat', 'Status']);
+  });
+
+  it('keep the declared key of a record before its enumerations and related records', () => {
+    setProjectWithClasses({
+      Product: { attributes: [['name', 'str'], ['sku', 'str', { isId: true }], ['a', 'State'], ['b', 'State'], ['c', 'State']] },
+      Brand: { attributes: [['name', 'str']] }, Supplier: { attributes: [['name', 'str']] },
+    }, ['Brand', 'Supplier'].map((name): AssociationSpec => [['Product', 'products', '0..*'], [name, name.toLowerCase(), '1']]), { State: ['x', 'y'] });
+    expect(labels('Product')).toEqual(['Name', 'Sku', 'A', 'B', 'C', 'Brand']);
   });
 
   it('of an association class start with the two records it links', () => {

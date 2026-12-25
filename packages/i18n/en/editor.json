@@ -447,6 +447,7 @@
       "duplicateAttribute": "Another attribute of this class is named {{subject}}.",
       "duplicateLiteral": "Another literal of this enumeration is named {{subject}}.",
       "duplicateName": "Another class or enumeration is named {{subject}}.",
+      "primitiveName": "{{subject}} is the name of a basic type.",
       "useType": "Use {{type}}"
     },
     "multiplicityWords": {

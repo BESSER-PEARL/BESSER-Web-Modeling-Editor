@@ -1,7 +1,7 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import { isRecordPage, pageRoute, routeFromName, setStartPage, startPage, uniqueRoute } from '../utils/pageUtils';
 import {
-  addToMenus, descendants, editPages, isInShell, isLink, isPageName, isShell, linkResolver, liveContent, markedEntry, moveCurrentLook, nodeOf,
+  BELOW_LINK_CLASS, addToMenus, descendants, editPages, isInShell, isLink, isPageName, isShell, linkResolver, liveContent, markedEntry, moveCurrentLook, nodeOf,
   opensStart, orderInMenus, pageOf, pointLinkAt, routeKey, type PageNode,
 } from './pageLinks';
 
@@ -243,8 +243,18 @@ export function movePage(editor: Editor, page: Page, by: -1 | 1): void {
 
 // ---- Deleting ---------------------------------------------------------------
 
+const isBelow = (node: PageNode): boolean => node.classes.includes(BELOW_LINK_CLASS);
+
 const removeLink = (link: PageNode): void => {
   const wrapper = link.parent;
+  // The links set in below it would look as if they belonged to the one before it
+  if (wrapper && !isBelow(link)) {
+    const siblings = wrapper.children;
+    const following = siblings.slice(siblings.findIndex((node) => node.raw === link.raw) + 1);
+    const end = following.findIndex((node) => !isBelow(node));
+    following.slice(0, end < 0 ? undefined : end)
+      .forEach((node) => { node.classes = node.classes.filter((name) => name !== BELOW_LINK_CLASS); });
+  }
   (wrapper?.tag === 'li' && wrapper.children.length === 1 ? wrapper : link).remove();
 };
 

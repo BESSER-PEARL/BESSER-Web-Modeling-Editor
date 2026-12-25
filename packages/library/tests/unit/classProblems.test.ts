@@ -110,6 +110,12 @@ describe("classProblems", () => {
     ])
   })
 
+  it("finds a class named like a primitive type, which the generators refuse", () => {
+    expect(classProblems([cls("d", "date"), cls("s", "Str")])).toEqual(
+      new Map([["d", [{ kind: "primitiveName", subject: "date" }]]])
+    )
+  })
+
   it("has no entry for a sound class or for a node that is no class", () => {
     const sound = [cls("a", "A", [{ id: "x", name: "n", attributeType: "int" }]), nodes[4]]
     expect(classProblems(sound).size).toBe(0)

@@ -1,6 +1,6 @@
 import type { Edge, Node, XYPosition } from "@xyflow/react"
 import { CANVAS } from "@/constants"
-import { oclInvariantName, renameOclClass, withOclInvariantName } from "./oclText"
+import { oclInvariantName, renameOclClasses, withOclInvariantName } from "./oclText"
 
 /**
  * Node types whose names must be unique in a diagram (the backend resolves
@@ -185,16 +185,19 @@ const constraintText = (node: Node): string | undefined => {
 /**
  * Pasted constraints follow the copies they came with: a class that got a new
  * name in this paste gets it in their text too, and the invariant gets a free
- * name, since the generators keep only the first constraint of a name.
+ * name, since the generators keep only the first constraint of a name. A copied
+ * enumeration is not followed: the copied attributes keep the type they had.
  */
 const withCopiedConstraints = (
   before: readonly Node[],
   after: Node[],
   existing: readonly Node[]
 ): Node[] => {
-  const renamed = before.flatMap((node, i) => {
+  const renamed = new Map<string, string>()
+  before.forEach((node, i) => {
     const [from, to] = [nameOf(node), nameOf(after[i])]
-    return node.type === "class" && from && to && from !== to ? [[from, to] as const] : []
+    const isClass = node.type === "class" && node.data.stereotype !== "Enumeration"
+    if (isClass && from && to && !renamed.has(from)) renamed.set(from, to)
   })
   const invariants = new Set(
     existing.flatMap((node) => oclInvariantName(constraintText(node) ?? "") ?? [])
@@ -202,7 +205,7 @@ const withCopiedConstraints = (
   return after.map((node) => {
     const text = constraintText(node)
     if (text === undefined) return node
-    let next = renamed.reduce((t, [from, to]) => renameOclClass(t, from, to), text)
+    let next = renameOclClasses(text, renamed)
     const invariant = oclInvariantName(next)
     if (invariant) {
       const free = nextFreeCopyName(invariant, invariants)

@@ -10,17 +10,23 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 const QUOTED_OR_COMMENT = "'[^']*'|--[^\\n]*|/\\*[\\s\\S]*?\\*/"
 
 /**
- * `text` with the class `from` named `to`, in the header (`context Book`) and
- * in the body (`Book.allInstances()`). A property of that name after a dot
- * (`self.Book`) is not the class and stays.
+ * `text` with the classes in `names` renamed, in the header (`context Book`)
+ * and in the body (`Book.allInstances()`). All names change in one pass, so
+ * that a new name is not taken for the old name of another class. A name that
+ * is not the class stays: a property after a dot (`self.Book`), a literal
+ * after its enumeration (`Media::Book`) and the invariant (`inv Book:`).
  */
-export const renameOclClass = (text: string, from: string, to: string): string => {
-  if (!from || from === to) return text
-  const name = `(?<![\\p{L}\\p{N}_.])${escapeRegExp(from)}(?![\\p{L}\\p{N}_])`
-  return text.replace(new RegExp(`${QUOTED_OR_COMMENT}|${name}`, "gu"), (part) =>
-    part === from ? to : part
-  )
+export const renameOclClasses = (text: string, names: ReadonlyMap<string, string>): string => {
+  const known = [...names.keys()].filter(Boolean).map(escapeRegExp)
+  if (known.length === 0) return text
+  const name =
+    `(?<![\\p{L}\\p{N}_]|(?:\\.|::)\\s*|(?<![\\p{L}\\p{N}_])inv\\s+)` +
+    `(?:${known.join("|")})(?![\\p{L}\\p{N}_])`
+  return text.replace(new RegExp(`${QUOTED_OR_COMMENT}|${name}`, "gu"), (part) => names.get(part) ?? part)
 }
+
+export const renameOclClass = (text: string, from: string, to: string): string =>
+  renameOclClasses(text, new Map([[from, to]]))
 
 /** `inv name:` in a constraint; the generators tell constraints apart by this name. */
 const INVARIANT_NAME = /(\binv\s+)([\p{L}_][\p{L}\p{N}_]*)(\s*:)/u

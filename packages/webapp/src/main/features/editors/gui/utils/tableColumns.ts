@@ -59,39 +59,40 @@ export function recordColumns(classId: string): AutoTableColumn[] {
 
 /** The most columns a table starts with: more do not fit beside each other on a laptop. */
 const MAX_COLUMNS = 6;
-/** Attributes that may be empty are shown only while the table has fewer attributes than this. */
-const MIN_FIELDS = 4;
 
 /**
  * The columns a table shows for a class by default, up to six, in the order of `recordColumns`. They are taken by what
- * the class diagram says of them: the two records a link joins and what names the record; what every record has (a value
- * of an enumeration, then a related record, then the other attributes); a related record that may be missing; and an
- * attribute that may be empty, while fewer than four attributes are shown. Without the number the server gives a record
- * that something else tells apart. The rest can be added in the table's settings.
+ * the class diagram says of them: the two records a link joins and what names the record; its declared key; what every
+ * record has (a value of an enumeration, then a related record, then the other attributes); what may be missing (such a
+ * value or a related record, then the other attributes). Without the number the server gives a record that something
+ * else tells apart, and without the columns `isKnown` is true for, which the place of the table already says. The rest
+ * can be added in the table's settings.
  */
-export function defaultTableColumns(classId: string): AutoTableColumn[] {
-  const columns = recordColumns(classId);
+export function defaultTableColumns(classId: string, isKnown = (_: AutoTableColumn) => false): AutoTableColumn[] {
+  const columns = recordColumns(classId).filter((column) => !isKnown(column));
   const isField = ({ columnType }: AutoTableColumn) => columnType === 'field';
   const attributes = getClassMetadata(classId)?.attributes ?? [];
   const enumerations = getEnumAttributes(classId).map(({ id }) => id);
   const linked = getLinkedEnds(classId).map(({ role }) => role);
   const ends = getEndsByClassId(classId);
   const fields = columns.filter(isField).filter(({ field }) => field.toLowerCase() !== 'id' || columns.length === 1);
+  const attributeOf = (column: AutoTableColumn) => attributes.find(({ id }) => id === column.fieldId);
   const mayBeEmpty = (column: AutoTableColumn): boolean => (isField(column)
-    ? attributes.find(({ id }) => id === column.fieldId)?.isOptional === true
+    ? attributeOf(column)?.isOptional === true
     : Number(parseMultiplicity(ends.find(({ role }) => role === column.field)?.multiplicity ?? '1')?.min) === 0);
   const rank = (column: AutoTableColumn): number => {
     if (column === fields[0] || (!isField(column) && linked.includes(column.field))) return 0;
-    if (mayBeEmpty(column)) return isField(column) ? 5 : 4;
-    if (!isField(column)) return 2;
-    return enumerations.includes(column.fieldId ?? '') ? 1 : 3;
+    if (isField(column) && attributeOf(column)?.isId) return 1;
+    const isEnumeration = enumerations.includes(column.fieldId ?? '');
+    if (mayBeEmpty(column)) return isField(column) && !isEnumeration ? 6 : 5;
+    if (!isField(column)) return 3;
+    return isEnumeration ? 2 : 4;
   };
   const shown: AutoTableColumn[] = [];
   [...columns].filter((column) => !isField(column) || fields.includes(column))
     .sort((a, b) => rank(a) - rank(b))
     .forEach((column) => {
-      const fits = shown.length < MAX_COLUMNS && (rank(column) < 5 || shown.filter(isField).length < MIN_FIELDS);
-      if (rank(column) === 0 || fits) shown.push(column);
+      if (rank(column) === 0 || shown.length < MAX_COLUMNS) shown.push(column);
     });
   return columns.filter((column) => shown.includes(column));
 }

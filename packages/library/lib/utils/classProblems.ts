@@ -63,6 +63,22 @@ export const typeSuggestions = (typed: string, types: ModelTypes): string[] => {
   return unique([...named, ...starts, ...contains])
 }
 
+/** Whether `type` is what `typed` stands for or begins with: a completion, not only a type that contains the text. */
+const completes = (typed: string, type: string): boolean => {
+  const text = typed.trim()
+  return text !== "" && (type === normalizeType(text) || type.toLowerCase().startsWith(text.toLowerCase()))
+}
+
+/** The type Enter takes in the list of suggestions: the first one, when it completes what was typed. */
+export const completedType = (typed: string, types: ModelTypes): string | undefined =>
+  typeSuggestions(typed, types).slice(0, 1).find((type) => completes(typed, type))
+
+/** The primitive type that is the only type of the model to complete what was typed, for a field without a list. */
+export const onlyPrimitive = (typed: string, types: ModelTypes): string | undefined => {
+  const matches = allTypes(types).filter((type) => completes(typed, type))
+  return matches.length === 1 && PRIMITIVES.includes(matches[0]) ? matches[0] : undefined
+}
+
 /** Changes of one character, counting two swapped neighbours as one. */
 const editDistance = (a: string, b: string): number => {
   const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)]
@@ -106,7 +122,7 @@ export const nearestType = (type: string, types: ModelTypes): string | undefined
   return near[0].name
 }
 
-export type ClassProblemKind = "unknownType" | "duplicateAttribute" | "duplicateLiteral" | "duplicateName"
+export type ClassProblemKind = "unknownType" | "duplicateAttribute" | "duplicateLiteral" | "duplicateName" | "primitiveName"
 
 export interface ClassProblem {
   kind: ClassProblemKind
@@ -151,6 +167,7 @@ export const classProblems = (nodes: readonly Node[]): Map<string, ClassProblem[
     if ((timesNamed.get(nameOf(node)) ?? 0) > 1 && nameOf(node) !== PLACEHOLDER_NAME) {
       problems.push({ kind: "duplicateName", subject: nameOf(node) })
     }
+    if (PRIMITIVES.includes(nameOf(node))) problems.push({ kind: "primitiveName", subject: nameOf(node) })
     const seen = new Set<string>()
     for (const row of dataOf(node).attributes ?? []) {
       const name = (row.name ?? "").trim()

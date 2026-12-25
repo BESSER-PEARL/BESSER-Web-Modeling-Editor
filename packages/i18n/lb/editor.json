@@ -447,6 +447,7 @@
       "duplicateAttribute": "En anert Attribut vun dëser Klass heescht och {{subject}}.",
       "duplicateLiteral": "En anert Literal vun dëser Opzielung heescht och {{subject}}.",
       "duplicateName": "Eng aner Klass oder Opzielung heescht och {{subject}}.",
+      "primitiveName": "{{subject}} ass den Numm vun engem Grondtyp.",
       "useType": "{{type}} benotzen"
     },
     "multiplicityWords": {

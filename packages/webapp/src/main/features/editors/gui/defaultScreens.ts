@@ -361,7 +361,7 @@ function relatedTable(end: EndMetadata, id: string, classes: ClassPages[]) {
     'context-end': end.role,
     ...rowScreen(classes.find(({ value }) => value === shown)),
     // Which order a line belongs to goes without saying on the page of that order
-    columns: defaultTableColumns(shown).filter((column) => column.columnType === 'field' || !leadsBack(end, shown, column)),
+    columns: defaultTableColumns(shown, (column) => column.columnType === 'lookup' && leadsBack(end, shown, column)),
   });
 }
 
