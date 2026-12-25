@@ -47,6 +47,52 @@ function pointAtCopies(sources: Component[], copies: Component[], page: Page, ed
   });
 }
 
+/** Makes copies made together inside a page name what was copied with them. A button copied alone keeps its table. */
+export function pointAtCopy(editor: Editor, sources: Component[], copies: Component[]): void {
+  const page = editor.Pages.getSelected();
+  if (page && copies.length) pointAtCopies(sources, copies, page, editor);
+}
+
+/**
+ * Pasted components (Ctrl+V and the Duplicate icon of an element) name the copies made with them, not the
+ * originals: the buttons of a copied section work on the table of the copy.
+ */
+export function keepCopiesTogether(editor: Editor): void {
+  const pasteAsBefore = editor.Commands.get('core:paste')?.run;
+  if (!pasteAsBefore) return;
+  editor.Commands.extend('core:paste', {
+    run(ed: Editor, sender: any, options: any) {
+      // A component tells of each copy made of it; the paste command names what it added
+      const sourceOf = new Map<Component, Component>();
+      const copied: Component[] = ed.getModel().get('clipboard') ?? [];
+      const listeners = copied.map((source) => [source, (copy: Component) => sourceOf.set(copy, source)] as const);
+      const pasted: Component[] = [];
+      const note = (copy: Component) => pasted.push(copy);
+      listeners.forEach(([source, listener]) => source.on('component:clone', listener));
+      ed.on('component:paste', note);
+      try {
+        return pasteAsBefore.call(this, ed, sender, options);
+      } finally {
+        ed.off('component:paste', note);
+        listeners.forEach(([source, listener]) => source.off('component:clone', listener));
+        // What was pasted together is one set: a table and its button selected as two elements. A component
+        // that comes again starts the next set: the same clipboard pasted into a second place.
+        let [sources, copies]: Component[][] = [[], []];
+        pasted.filter((copy) => sourceOf.has(copy)).forEach((copy) => {
+          const source = sourceOf.get(copy)!;
+          if (sources.includes(source)) {
+            pointAtCopy(ed, sources, copies);
+            [sources, copies] = [[], []];
+          }
+          sources.push(source);
+          copies.push(copy);
+        });
+        pointAtCopy(ed, sources, copies);
+      }
+    },
+  });
+}
+
 // ---- Adding and duplicating -------------------------------------------------
 
 function createPage(editor: Editor, name: string): Page {

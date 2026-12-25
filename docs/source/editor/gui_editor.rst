@@ -78,6 +78,7 @@ The **Pages** panel lists the pages in the order of the menu, with the address o
 * **Rename page**: also renames the page in the menus, where they show its name. The address stays, so that links from outside the app keep working.
 * **Change address**: links to the page follow, and keep the section or query they name (``/about#team``). Two pages never have the same address: the second page called "Author" gets ``/author-2``.
 * **Duplicate page**: copies the content, with styles and element ids of its own. Personalized variants are not copied.
+  A copy of a page or of a part of it (paste, the Duplicate icon, Ctrl+D) keeps to itself: a button copied with its table works on the copy of the table, a label names the copy of its field. A button copied alone keeps its table.
 * **Delete page**: also removes the page's links from the menus, headers and footers. The question before deleting names the links and buttons in the content of other pages that open it: these stay.
 
 Every page has its own copy of the menu, and the editor keeps the copies in step, personalized variants included. It treats a menu as a list of pages when the menu names at least two of them; a menu of other links is left alone. The link to the open page is marked on the canvas and in the generated app.
