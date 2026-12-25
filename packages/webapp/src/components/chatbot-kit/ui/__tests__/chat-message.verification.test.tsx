@@ -18,7 +18,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatMessage } from '../chat-message';
-import { extractVerification } from '@/main/features/spec-driven/state/specDrivenSlice';
+import { applySpecDrivenEvent, extractVerification } from '@/main/features/spec-driven/state/specDrivenSlice';
 import type { SpecDrivenMessageState } from '@/main/features/spec-driven/types';
 
 // The card imports the shared download helper; mock it so jsdom never deals
@@ -296,6 +296,29 @@ describe('run card — found in the code, not run', () => {
     expect(screen.queryByText('Found in the code, not run')).toBeNull();
     expect(screen.queryByText(/a call to the running app/)).toBeNull();
     expect(screen.getByText(/ran or re-checked/)).toBeTruthy();
+  });
+});
+
+describe('run card — the title names what was built', () => {
+  const finished = (target?: unknown, extra: object = {}) =>
+    applySpecDrivenEvent(doneCard(undefined), {
+      event: 'done', downloadUrl: '', fileName: 'app.zip', isZip: true, incomplete: false, recipe: { target }, ...extra,
+    } as never);
+
+  it('when that is not a web app', () => {
+    renderCard(finished({ kind: 'other', description: 'Go command line tool' }));
+    expect(screen.getByText('Ready: Go command line tool')).toBeTruthy();
+    expect(screen.queryByText('Application ready')).toBeNull();
+  });
+
+  it.each([{ kind: 'web_app', description: 'web app' }, null, undefined])('and stays for a web app (%j)', (target) => {
+    renderCard(finished(target));
+    expect(screen.getByText('Application ready')).toBeTruthy();
+  });
+
+  it('and never hides that the run is incomplete', () => {
+    renderCard(finished({ kind: 'other', description: 'Go command line tool' }, { incomplete: true }));
+    expect(screen.getByText('Generated — incomplete')).toBeTruthy();
   });
 });
 

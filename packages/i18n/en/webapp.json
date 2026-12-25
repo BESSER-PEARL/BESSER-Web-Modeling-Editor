@@ -1873,7 +1873,8 @@
         "loadFailed": "Could not load the planned diagram."
       },
       "productBuilt": "What was built: **{{product}}**.",
-      "productReadme": "`{{readme}}` in the download says how to install and use it."
+      "productReadme": "`{{readme}}` in the download says how to install and use it.",
+      "productReady": "Ready: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1894,7 +1895,8 @@
         "unresolved": "{{project}}: the run finished with unresolved blockers. Its output is ready to inspect.",
         "failed": "{{project}}: the run failed. Open the tab for details."
       },
-      "untitledProject": "Your project"
+      "untitledProject": "Your project",
+      "productReady": "{{project}}: ready to download. What was built: {{product}}."
     },
     "generateAgain": {
       "title": "Generate the application again?",

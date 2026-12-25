@@ -85,6 +85,7 @@ import {
   liveRunEnded,
   liveRunEvent,
   liveRunStarted,
+  nonWebProduct,
   openByokDialog,
   readLiveSpecDrivenRun,
   releaseRunSlot,
@@ -255,11 +256,12 @@ export interface SpecDrivenRunResult {
   };
 }
 
-/** What the run built, in the backend's words, when that is not a web app (a library, a bot, a command line tool). */
-const nonWebProduct = (recipe?: Record<string, unknown>): string | undefined => {
-  const target = recipe?.target as { kind?: unknown; description?: unknown } | null | undefined;
-  if (!target || target.kind === 'web_app' || typeof target.description !== 'string') return undefined;
-  return target.description.trim() || undefined;
+/** The delivered README at the top of the project; `topLevel` alone stops at twelve names. */
+const deliveredReadme = (topLevel: unknown[], recipe?: Record<string, unknown>): string | undefined => {
+  const files = Array.isArray(recipe?.output_files) ? recipe.output_files : [];
+  return [...topLevel, ...files.map((file) => (file as { path?: unknown } | null)?.path)].find(
+    (path): path is string => typeof path === 'string' && /^readme(\.\w+)?$/i.test(path),
+  );
 };
 
 /**
@@ -368,6 +370,7 @@ export function useSpecDrivenTrigger(
             : (result.unresolvedBlockerCount ?? 0) > 0
               ? 'unresolved'
               : 'success',
+        details?.product,
       );
     }
     try {
@@ -829,12 +832,11 @@ export function useSpecDrivenTrigger(
                     .map((e) => `\`${e}\``)
                     .join(', ')}${_informativeTop.length > 8 ? ', …' : ''}.`
                 : '';
-            const readme = topLevel.find((e) => typeof e === 'string' && /^readme(\.\w+)?$/i.test(e));
-            const productPhrase = product
-              ? ` ${i18n.t('assistant.runCard.productBuilt', { product })}${
-                  readme ? ` ${i18n.t('assistant.runCard.productReadme', { readme })}` : ''
-                }`
-              : '';
+            const readme = deliveredReadme(topLevel, event.recipe);
+            const productPhrase = [
+              product && i18n.t('assistant.runCard.productBuilt', { product }),
+              readme && i18n.t('assistant.runCard.productReadme', { readme }),
+            ].map((sentence) => (sentence ? ` ${sentence}` : '')).join('');
             // File provenance is separate from the validation verdict. A high
             // unchanged-scaffold share does not imply requirement coverage.
             const split = event.fileSplit;
@@ -925,6 +927,7 @@ export function useSpecDrivenTrigger(
             unverifiedReason,
             verificationCounts,
           }, {
+            product,
             stats: {
               fileCount,
               changedFileCount: event.changedFileCount,

@@ -1873,7 +1873,8 @@
         "loadFailed": "Impossible de charger le diagramme prévu."
       },
       "productBuilt": "Ce qui a été construit : **{{product}}**.",
-      "productReadme": "`{{readme}}`, dans le téléchargement, explique comment l’installer et l’utiliser."
+      "productReadme": "`{{readme}}`, dans le téléchargement, explique comment l’installer et l’utiliser.",
+      "productReady": "Prêt : {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1894,7 +1895,8 @@
         "unresolved": "{{project}} : l'exécution s'est terminée avec des blocages non résolus. Son résultat peut être examiné.",
         "failed": "{{project}} : l'exécution a échoué. Ouvrez l'onglet pour les détails."
       },
-      "untitledProject": "Votre projet"
+      "untitledProject": "Votre projet",
+      "productReady": "{{project}} : prêt à être téléchargé. Ce qui a été construit : {{product}}."
     },
     "generateAgain": {
       "title": "Générer à nouveau l'application ?",

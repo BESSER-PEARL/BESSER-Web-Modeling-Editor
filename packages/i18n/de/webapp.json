@@ -1873,7 +1873,8 @@
         "loadFailed": "Das geplante Diagramm konnte nicht geladen werden."
       },
       "productBuilt": "Erstellt wurde: **{{product}}**.",
-      "productReadme": "`{{readme}}` im Download beschreibt Installation und Verwendung."
+      "productReadme": "`{{readme}}` im Download beschreibt Installation und Verwendung.",
+      "productReady": "Fertig: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1894,7 +1895,8 @@
         "unresolved": "{{project}}: Der Lauf endete mit ungelösten Blockern. Das Ergebnis kann geprüft werden.",
         "failed": "{{project}}: Der Lauf ist fehlgeschlagen. Öffnen Sie den Tab für Details."
       },
-      "untitledProject": "Ihr Projekt"
+      "untitledProject": "Ihr Projekt",
+      "productReady": "{{project}}: Steht zum Herunterladen bereit. Erstellt wurde: {{product}}."
     },
     "generateAgain": {
       "title": "Anwendung erneut generieren?",

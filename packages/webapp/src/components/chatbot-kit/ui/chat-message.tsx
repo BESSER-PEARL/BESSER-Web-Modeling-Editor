@@ -1911,6 +1911,7 @@ function SpecDrivenCard({
     finishedAt,
     needsDownload,
     generatorUsed,
+    product,
     fileCount,
     runMode,
     changedFiles,
@@ -2156,7 +2157,9 @@ function SpecDrivenCard({
                         : "Generated — blockers remain"
                       : deterministic
                         ? "Generated deterministically"
-                        : "Application ready"}
+                        : product
+                          ? t("assistant.runCard.productReady", { product })
+                          : "Application ready"}
           </span>
           {unenforcedCount > 0 ? (
             <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">

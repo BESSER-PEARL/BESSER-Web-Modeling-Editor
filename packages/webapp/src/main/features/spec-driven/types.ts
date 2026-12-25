@@ -635,6 +635,8 @@ export interface SpecDrivenMessageState {
    * completion card as a short "what was generated" hint.
    */
   generatorUsed?: string;
+  /** What was built, in the backend's words, when that is not a web app. */
+  product?: string;
   /** Number of user files the run produced — shown on the compact card. */
   fileCount?: number;
   /** "modify" when the run updated an existing app rather than creating one. */

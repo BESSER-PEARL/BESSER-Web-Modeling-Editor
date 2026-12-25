@@ -1873,7 +1873,8 @@
         "loadFailed": "De geplangten Diagramm konnt net geluede ginn."
       },
       "productBuilt": "Gebaut gouf: **{{product}}**.",
-      "productReadme": "`{{readme}}` am Download erkläert d’Installatioun an d’Benotzung."
+      "productReadme": "`{{readme}}` am Download erkläert d’Installatioun an d’Benotzung.",
+      "productReady": "Fäerdeg: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1894,7 +1895,8 @@
         "unresolved": "{{project}}: de Laf ass mat oppene Blockeren eriwwer. D'Resultat kann iwwerpréift ginn.",
         "failed": "{{project}}: de Laf ass feelgeschloen. Maacht den Tab op fir d'Detailer."
       },
-      "untitledProject": "Äre Projet"
+      "untitledProject": "Äre Projet",
+      "productReady": "{{project}}: prett fir erofzelueden. Gebaut gouf: {{product}}."
     },
     "generateAgain": {
       "title": "Applikatioun nach eng Kéier generéieren?",

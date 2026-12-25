@@ -112,6 +112,20 @@ describe('announceRunFinished', () => {
     expect(shown[0].instance.close).toHaveBeenCalled();
   });
 
+  it('names what was built when that is not a web app', () => {
+    installNotification('granted');
+    writeNotifyOnFinish(true);
+    setVisibility('hidden');
+    announceRunFinished('Loans', 'success', 'native Android/iOS app');
+    announceRunFinished('Loans', 'success');
+    announceRunFinished('Loans', 'incomplete', 'native Android/iOS app');
+    expect(shown.map((notification) => notification.options?.body)).toEqual([
+      'Loans: ready to download. What was built: native Android/iOS app.',
+      'Loans: the application is ready to download.',
+      'Loans: the run stopped early. Its output is ready to inspect.',
+    ]);
+  });
+
   it('sends no notification the user did not ask for', () => {
     installNotification('granted');
     setVisibility('hidden');
