@@ -224,9 +224,9 @@ describe("palette drag and click insert", () => {
     (c) => c.type === "class"
   )!
 
-  const mountPalette = (nodes: Node[] = []) => {
+  const mountPalette = (nodes: Node[] = [], config = classConfig) => {
     const ctx = setup(
-      <DraggableGhost dropElementConfig={classConfig}>
+      <DraggableGhost dropElementConfig={config}>
         <div>preview</div>
       </DraggableGhost>,
       nodes
@@ -236,7 +236,7 @@ describe("palette drag and click insert", () => {
     canvas.getBoundingClientRect = () =>
       ({ left: 200, top: 0, right: 1000, bottom: 600, width: 800, height: 600 }) as DOMRect
     document.body.appendChild(canvas)
-    return { ...ctx, item: screen.getByRole("button", { name: "Class" }) }
+    return { ...ctx, canvas, item: screen.getByRole("button", { name: "Class" }) }
   }
 
   const pointer = (type: string, target: EventTarget, x: number, y: number) =>
@@ -276,6 +276,19 @@ describe("palette drag and click insert", () => {
     fill(600)
     expect(insert()).toMatchObject({ x: 520 })
     expect(zoomSpies.setViewport).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ["a class ends beside the controls", 160, 298 - 57],
+    ["one that is too wide for that ends inside the canvas", 240, 298],
+  ])("on a full canvas of a phone %s", (_, dropWidth, end) => {
+    const { diagram, item, canvas } = mountPalette([], { ...classConfig, dropWidth })
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, right: 298, bottom: 576, width: 298, height: 576 }) as DOMRect
+    act(() => diagram.getState().setNodes([{ ...classNode("A", 0, -900), width: 290, height: 2400, measured: { width: 290, height: 2400 } }]))
+    act(() => void item.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })))
+    const x = diagram.getState().nodes[1].position.x + zoomSpies.setViewport.mock.calls[0][0].x
+    expect(x).toBeGreaterThanOrEqual(0)
+    expect(x + dropWidth).toBeLessThanOrEqual(end)
   })
 
   it("the drag ghost is drawn at the canvas zoom, not the palette's 0.8", () => {

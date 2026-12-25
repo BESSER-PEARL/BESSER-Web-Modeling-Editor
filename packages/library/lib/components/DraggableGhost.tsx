@@ -28,7 +28,7 @@ import {
 } from "@/utils/elementNaming"
 import { withMandatoryNNDefaults } from "@/utils/nnMandatoryDefaults"
 import { orderParentsFirst } from "@/utils/bpmnContainment"
-import { revealShift } from "@/utils/fitViewport"
+import { clearOfOverlays, revealShift } from "@/utils/fitViewport"
 
 /**
  * Wire a lane just appended to `nodes` into its pool. The pool's first lane
@@ -140,8 +140,8 @@ type InsertRect = { x: number; y: number; width: number; height: number }
 
 const INSERT_GRID_PX = 10
 const INSERT_STEP_PX = 20
-/** Space wanted above and below a new element: its toolbar stands above it, and that of the element below it too. */
-const INSERT_TOOLBAR_PX = 60
+/** What the toolbar above an element takes at every zoom: 10px to the element, and buttons of 36px for a finger. */
+const INSERT_TOOLBAR_PX = 50
 /** How many places are looked at for one with that space. */
 const INSERT_LOOKAHEAD = 20
 
@@ -194,16 +194,20 @@ const findFreePlace = (
  * Top-left for a palette click/keyboard insert, one step clear of the root
  * elements and near the centre of the visible canvas. Repeated inserts would
  * fill the free places one after the other; the first of these with room for a
- * toolbar above and below is taken before its turn, which costs none of the
- * others, and without one it is the next in turn. In a view without a free
- * place it is right outside, and the caller moves the canvas there; only
- * inside one element that fills the view it is the centre.
- * `view` and the result are flow coordinates. Exported for tests.
+ * toolbar above and below, all of it in view, is taken before its turn, which
+ * costs none of the others, and without one it is the next in turn. The room
+ * below is for the element under it, or for what the host has floating at the
+ * bottom edge. In a view without a free place it is right outside, and the
+ * caller moves the canvas there; only inside one element that fills the view it
+ * is the centre.
+ * `view` and the result are flow coordinates of a canvas at `zoom`. Exported
+ * for tests.
  */
 export const getClickInsertPosition = (
   view: InsertRect,
   size: { width: number; height: number },
-  nodes: readonly Node[]
+  nodes: readonly Node[],
+  zoom = 1
 ): { x: number; y: number; isOutsideView?: true } => {
   const snap = (v: number) => Math.round(v / INSERT_GRID_PX) * INSERT_GRID_PX
   const start = {
@@ -226,13 +230,18 @@ export const getClickInsertPosition = (
     }
     return !rects.some((rect) => rectsOverlap(spot, rect))
   }
+  const toolbar = INSERT_TOOLBAR_PX / zoom
+  const hasRoom = ({ x, y }: { x: number; y: number }) =>
+    y - toolbar >= view.y &&
+    y + size.height + toolbar <= view.y + view.height &&
+    isFree(x, y, siblings, toolbar)
   const placeAmong = (rects: InsertRect[], within = view) =>
     findFreePlace(within, size, start, (x, y) => isFree(x, y, rects))
 
   const next = placeAmong(siblings)
   const taken = [...siblings]
   for (let place = next, i = 0; place && i < INSERT_LOOKAHEAD; i++) {
-    if (isFree(place.x, place.y, siblings, INSERT_TOOLBAR_PX)) return place
+    if (hasRoom(place)) return place
     taken.push({ ...place, ...size })
     place = placeAmong(taken)
   }
@@ -255,6 +264,20 @@ export const getClickInsertPosition = (
       height: view.height + 2 * moreY,
     })
   return beside && (beside.x !== start.x || beside.y !== start.y) ? { ...beside, isOutsideView: true } : start
+}
+
+/**
+ * Viewport shift (screen px) that brings a new element and its toolbar into the
+ * part of a `width` x `height` canvas that nothing floats over. Exported for tests.
+ */
+export const insertShift = (rect: InsertRect, width: number, height: number) => {
+  const clear = clearOfOverlays({ x: 0, y: 0, width, height }, 1)
+  return revealShift(
+    { ...rect, y: rect.y - INSERT_TOOLBAR_PX, height: rect.height + INSERT_TOOLBAR_PX },
+    clear.width,
+    clear.height,
+    INSERT_GRID_PX
+  )
 }
 
 /**
@@ -491,6 +514,7 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
     const width = dropElementConfig.dropWidth ?? dropElementConfig.width
     const height = dropElementConfig.dropHeight ?? dropElementConfig.height
     const state = diagramStoreApi.getState()
+    const { x, y, zoom } = getViewport()
     const { isOutsideView, ...position } = getClickInsertPosition(
       {
         x: topLeft.x,
@@ -499,7 +523,8 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
         height: bottomRight.y - topLeft.y,
       },
       { width, height },
-      state.nodes
+      state.nodes,
+      zoom
     )
 
     const newNode: Node = finalizeNewNode(
@@ -520,8 +545,7 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
     selectOnly(state, [...state.nodes, newNode], newNode.id)
 
     if (isOutsideView) {
-      const { x, y, zoom } = getViewport()
-      const { dx, dy } = revealShift(
+      const { dx, dy } = insertShift(
         {
           x: position.x * zoom + x,
           y: position.y * zoom + y,
@@ -529,8 +553,7 @@ export const DraggableGhost: React.FC<DraggableGhostProps> = ({
           height: height * zoom,
         },
         right - rect.left,
-        bottom - rect.top,
-        INSERT_TOOLBAR_PX
+        bottom - rect.top
       )
       void setViewport({ x: x + dx, y: y + dy, zoom }, { duration: 200 })
     }

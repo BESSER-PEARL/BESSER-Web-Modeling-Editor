@@ -5,10 +5,9 @@
  */
 import { describe, expect, it } from "vitest"
 import type { Node } from "@xyflow/react"
-import { getClickInsertPosition } from "@/components/DraggableGhost"
+import { getClickInsertPosition, insertShift } from "@/components/DraggableGhost"
 import { dropElementConfigs } from "@/constants"
 import { UMLDiagramType } from "@/types"
-import { revealShift } from "@/utils/fitViewport"
 
 type Size = { width: number; height: number }
 
@@ -19,6 +18,19 @@ const PHONES = {
   "390 x 664": { width: 298, height: 576 },
   "390 x 844": { width: 298, height: 756 },
 }
+
+/** The canvas of smaller upright phones, some in a browser that takes a part of the height. */
+const SMALL_PHONES = {
+  "375 x 553": { width: 283, height: 465 },
+  "360 x 560": { width: 268, height: 472 },
+  "375 x 600": { width: 283, height: 512 },
+  "320 x 568": { width: 228, height: 480 },
+  "390 x 664": PHONES["390 x 664"],
+}
+
+/** The buttons above an element, up to their upper end, and "Describe your app" at the bottom edge. In screen pixels. */
+const TOOLBAR = 50
+const PILL = 54
 
 const overlap = (a: Size & { x: number; y: number }, b: Size & { x: number; y: number }) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
@@ -33,7 +45,7 @@ const tapIn = (canvas: Size, sizes: Size[]) => {
     const { x, y, isOutsideView } = getClickInsertPosition(view, size, nodes)
     placed.push({ x, y, ...size })
     if (isOutsideView) {
-      const { dx, dy } = revealShift({ x: x - view.x, y: y - view.y, ...size }, view.width, view.height)
+      const { dx, dy } = insertShift({ x: x - view.x, y: y - view.y, ...size }, view.width, view.height)
       view = { ...view, x: view.x - dx, y: view.y - dy }
     } else if (inView === placed.length - 1) {
       inView++
@@ -61,5 +73,22 @@ describe.each(Object.entries(PHONES))("tapping elements in at %s", (name, canvas
   it("fits in as many classes before the canvas moves as without room for a toolbar", () => {
     const expected = { "844 x 390": 4, "667 x 375": 3, "390 x 664": 5, "390 x 844": 7 }[name]
     expect(tapIn(canvas, Array<Size>(12).fill({ width: 160, height: 70 })).inView).toBe(expected)
+  })
+})
+
+describe.each(Object.entries(SMALL_PHONES))("the second of two elements at %s", (_, canvas) => {
+  it.each([
+    ["class", 70],
+    ["class with a method, or agent state", 100],
+  ])("a %s: its toolbar is in view, and nothing floats over it", (_, height) => {
+    for (const zoom of [1, 0.8, 0.6]) {
+      const view = { x: 0, y: 0, width: canvas.width / zoom, height: canvas.height / zoom }
+      const size = { width: 160, height }
+      const first = { id: "first", position: getClickInsertPosition(view, size, [], zoom), ...size, data: {} }
+      const second = getClickInsertPosition(view, size, [first], zoom)
+      expect(second.y * zoom, `at zoom ${zoom}`).toBeGreaterThanOrEqual(TOOLBAR)
+      expect((second.y + height) * zoom, `at zoom ${zoom}`).toBeLessThanOrEqual(canvas.height - PILL)
+      expect(overlap({ ...second, ...size }, { ...first.position, ...size })).toBe(false)
+    }
   })
 })
