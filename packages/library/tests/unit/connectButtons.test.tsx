@@ -124,7 +124,24 @@ const setup = (
       })
     }
   }
-  return { container, diagram, popover, select, drop, click, fitView: () => fitView, flow: () => flow }
+  /** A finger goes along these points, from the edge of a class, and is lifted at the last one; over `to`, if that is a class. */
+  const finger = (from: string, points: [number, number][], to?: string) => {
+    press("touch")
+    document.elementFromPoint = () => document.querySelector(".react-flow__pane")
+    const at = points.map(([x, y]) => ({ clientX: x * zoom, clientY: y * zoom + pan }))
+    act(() => {
+      connect.onConnectStart(new MouseEvent("mousedown", at[0]) as never, { nodeId: from, handleId: "port", handleType: "source" })
+      for (const point of at) document.dispatchEvent(new PointerEvent("pointermove", { ...point, bubbles: true, pointerType: "touch" }))
+      if (to) connect.onConnect({ source: from, target: to, sourceHandle: "port", targetHandle: "port" })
+      connect.onConnectEnd(new MouseEvent("mouseup", at[at.length - 1]), {
+        isValid: !!to,
+        fromNode: { id: from, type: "class" },
+        fromHandle: { id: "port", nodeId: from, type: "source" },
+      } as never)
+      vi.runAllTimers()
+    })
+  }
+  return { container, diagram, popover, select, drop, click, finger, fitView: () => fitView, flow: () => flow }
 }
 const buttons = () => screen.queryAllByRole("button", { name: "Click to add a connected class, or drag to connect" })
 
@@ -208,6 +225,43 @@ describe("the + of a class", () => {
   })
 })
 
+describe("the second click of a double-click on a +", () => {
+  const CLICK = ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "dblclick"]
+  /** Clicks a "+", then somewhere else on the page; returns what the page gets of the second click. */
+  const clickTwice = ({ after = 200, moved = 0, detail = 2 } = {}) => {
+    const { select, diagram } = setup([nodeAt("A", 0, 0)])
+    select("A")
+    const at = (timeStamp: number) => (event: Event) => (Object.defineProperty(event, "timeStamp", { value: timeStamp }), event)
+    act(() => void buttons()[0].dispatchEvent(at(1000)(new MouseEvent("click", { bubbles: true, clientX: 80, clientY: 50, detail: 1 }))))
+    expect(diagram.getState().nodes).toHaveLength(2)
+
+    const got: string[] = []
+    const note = ({ type }: Event) => void got.push(type)
+    CLICK.forEach((type) => document.body.addEventListener(type, note))
+    const events = CLICK.map((type) =>
+      at(1000 + after)(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 80 + moved, clientY: 50, detail: type.startsWith("pointer") ? 0 : detail }))
+    )
+    act(() => events.forEach((event) => void document.body.dispatchEvent(event)))
+    const isFocusKept = events[1].defaultPrevented
+    // A key on a button, and the next click, count again.
+    const later = [new MouseEvent("click", { bubbles: true }), ...["pointerdown", "mousedown"].map((type) => at(5000)(new MouseEvent(type, { bubbles: true, clientX: 80, clientY: 50 })))]
+    later.forEach((event) => document.body.dispatchEvent(event))
+    CLICK.forEach((type) => document.body.removeEventListener(type, note))
+    return { got, isFocusKept }
+  }
+
+  it("hits nothing and leaves the focus on the name of the new class", () => {
+    expect(clickTwice()).toEqual({ got: ["click", "pointerdown", "mousedown"], isFocusKept: true })
+  })
+
+  it.each([
+    ["a click somewhere else", { moved: 40, detail: 1 }],
+    ["a click later on", { after: 900, detail: 1 }],
+  ])("is not %s, which counts", (_label, second) => {
+    expect(clickTwice(second)).toEqual({ got: [...CLICK, "click", "pointerdown", "mousedown"], isFocusKept: false })
+  })
+})
+
 it.each([
   ["a member of the package around it", 900, "P", { x: 500, y: 200 }],
   ["no member of a package it lies outside of", 500, undefined, { x: 300, y: 0 }],
@@ -283,6 +337,30 @@ describe("a line dropped on empty canvas", () => {
     drop("A", 80, HEIGHT + slip / zoom)
     expect(diagram.getState().nodes).toHaveLength(2)
     expect(diagram.getState().edges).toEqual([])
+  })
+})
+
+describe("a finger on the side of a class", () => {
+  const nodes = [nodeAt("A", 0, 0), nodeAt("B", WIDTH + 6, 0)]
+  const relations = (diagram: ReturnType<typeof setup>["diagram"]) => diagram.getState().edges.map((e) => [e.source, e.target])
+
+  it.each([1, 0.25])("draws no relation when it slips up to 10 pixels, at zoom %s", (zoom) => {
+    const { diagram, finger } = setup(nodes, { zoom })
+    const slipped: [number, number][] = [[WIDTH, 35], [WIDTH + 10 / zoom, 35]]
+    // Over the class beside it, over nothing React Flow connects to, and back again.
+    finger("A", slipped, "B")
+    finger("A", slipped)
+    finger("A", [...slipped, [WIDTH - 2, 35]])
+    expect(relations(diagram)).toEqual([])
+    expect(diagram.getState().nodes).toHaveLength(2)
+  })
+
+  it("draws one when it goes on to another class, or round to its own", () => {
+    const { diagram, finger } = setup(nodes)
+    finger("A", [[WIDTH, 35], [WIDTH + 30, 35]], "B")
+    finger("A", [[WIDTH, 35], [WIDTH + 30, 35]])
+    finger("A", [[WIDTH / 2, HEIGHT], [WIDTH / 2, HEIGHT + 40], [WIDTH / 2, HEIGHT - 3]])
+    expect(relations(diagram)).toEqual([["A", "B"], ["A", "B"], ["A", "A"]])
   })
 })
 
@@ -370,9 +448,69 @@ describe("the toolbar of a class near the top of the canvas", () => {
     expect(y).toBeLessThan(-100)
   })
 
-  it("stays just above the class for a finger, which gets no +", () => {
+  it("lies below it for a finger as well, right beside the class, which has no + then", () => {
     useIsFinger.setState(true)
-    expect(place(20)).toEqual({ below: false, y: 10 })
+    expect(place(20)).toEqual({ below: true, y: 20 + HEIGHT + 10 })
+    expect(place(300)).toEqual({ below: false, y: 290 })
+    expect(place(-100, 2000).below).toBe(false)
+  })
+})
+
+describe("the toolbar of a class for a finger", () => {
+  const TOOLBAR = { width: 186, height: 44 }
+  const PAN = 300
+  /** The area the toolbar of `id` takes on a canvas of a phone. */
+  const area = (nodes: Node[], id: string, zoom = 1, { width = 298, height = 756 } = {}) => {
+    const { container, flow, select } = setup(nodes, { zoom, pan: PAN })
+    act(() => flow().setState({ width, height }))
+    act(() => useIsFinger.setState(true))
+    select(id)
+    const { transform, marginLeft } = container.querySelector<HTMLElement>(".react-flow__node-toolbar")!.style
+    const [, x, y, shiftX, shiftY] = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) translate\((-?[\d.]+)%, (-?[\d.]+)%\)/.exec(transform)!.map(Number)
+    cleanup()
+    return { x: x + (parseFloat(marginLeft) || 0) + (shiftX / 100) * TOOLBAR.width, y: y + (shiftY / 100) * TOOLBAR.height, ...TOOLBAR }
+  }
+  const covers = (toolbar: ReturnType<typeof area>, node: Node, zoom = 1) => {
+    const box = { x: node.position.x * zoom, y: node.position.y * zoom + PAN, width: node.width! * zoom, height: node.height! * zoom }
+    return toolbar.x < box.x + box.width && box.x < toolbar.x + toolbar.width && toolbar.y < box.y + box.height && box.y < toolbar.y + toolbar.height
+  }
+
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(TOOLBAR.width)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([1, 0.5, 0.22])("covers no other class, at zoom %s", (zoom) => {
+    // Three rows of classes; the outer ones have free canvas beside them, the inner row has none.
+    const nodes = [0, 1, 2].flatMap((row) => [0, 1, 2].map((column) => nodeAt(`${row}${column}`, 10 + column * (WIDTH + 30), row * (HEIGHT + 60))))
+    for (const { id } of nodes) {
+      const toolbar = area(nodes, id, zoom)
+      expect(nodes.filter((node) => covers(toolbar, node, zoom)).map((node) => node.id)).toEqual([])
+      expect(toolbar.y).toBeGreaterThanOrEqual(0)
+      expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(756 - 60)
+    }
+  })
+
+  it("takes the side with room closer by", () => {
+    const above = [nodeAt("A", 0, 0), nodeAt("Above", 0, -HEIGHT - 20)]
+    const below = [nodeAt("A", 0, 0), nodeAt("Below", 0, HEIGHT + 20)]
+    expect(area(above, "A").y).toBe(PAN + HEIGHT + 10)
+    expect(area(below, "A").y).toBe(PAN - 10 - TOOLBAR.height)
+  })
+
+  it("lies on the canvas beside the controls bar, wherever its class is", () => {
+    for (const x of [-100, 0, 60, 130, 250]) {
+      const toolbar = area([nodeAt("A", x, 0)], "A")
+      expect(toolbar.x).toBeGreaterThanOrEqual(0)
+      expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(298 - 57)
+    }
+  })
+
+  it("leaves the canvas with its class", () => {
+    expect(area([nodeAt("A", 320, 0)], "A").x).toBe(320 + WIDTH - TOOLBAR.width)
+    expect(area([nodeAt("A", 0, -PAN - 100)], "A").y).toBeLessThan(0)
   })
 })
 

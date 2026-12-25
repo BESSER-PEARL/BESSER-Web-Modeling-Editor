@@ -33,12 +33,17 @@ interface Props {
   position?: Position
   /** Distance to the node in screen pixels. */
   offset?: number
+  /** Screen pixels to the right of its place at the right end of the node; without it, it picks an end that is on the canvas. */
+  shift?: number
+  onWidth?: (width: number) => void
 }
 export const NodeToolbar: FC<Props> = ({
   elementId,
   showEdit = true,
   position = Position.Top,
   offset = 10,
+  shift,
+  onWidth,
 }) => {
   const { t } = useTranslation()
   const setPopOverElementId = usePopoverStore(
@@ -67,10 +72,12 @@ export const NodeToolbar: FC<Props> = ({
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {
     const box = boxRef.current
-    if (box && box.offsetWidth !== width) setWidth(box.offsetWidth)
+    if (!box || box.offsetWidth === width) return
+    setWidth(box.offsetWidth)
+    onWidth?.(box.offsetWidth)
   })
   const align = useStore((state) => {
-    const node = selected ? state.nodeLookup.get(elementId) : undefined
+    const node = selected && shift === undefined ? state.nodeLookup.get(elementId) : undefined
     if (!node) return "end"
     const [x, , zoom] = state.transform
     const left = node.internals.positionAbsolute.x * zoom + x
@@ -89,7 +96,7 @@ export const NodeToolbar: FC<Props> = ({
       // clicks meant for whatever node sits beneath (the toolbar floats at
       // the node's top-right). Make the box transparent and re-enable only
       // the icons (upstream Apollon #791) -- matching the edge toolbar.
-      style={{ pointerEvents: "none" }}
+      style={{ pointerEvents: "none", marginLeft: shift }}
     >
       <div
         ref={boxRef}
