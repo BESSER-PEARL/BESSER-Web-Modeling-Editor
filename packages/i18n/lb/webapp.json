@@ -1758,7 +1758,41 @@
         },
         "checksOff": "Op dësem Server net gepréift: {{checks}}",
         "verifiedBlurb": "Duerch en Opruff vun der lafender App ausgefouert, mam Beweis.",
-        "footer": "Verifizéiert heescht, datt en Opruff vun der lafender App et ausgefouert huet. Am Code fonnt heescht, datt seng Quell uginn ass, mä näischt et ausgefouert huet. Konnt net verifizéiert ginn heescht, datt et kee Beweis an déi eng oder aner Richtung gëtt — dat ass kee Bestoen."
+        "footer": "Verifizéiert heescht, datt en Opruff vun der lafender App et ausgefouert huet. Am Code fonnt heescht, datt seng Quell uginn ass, mä näischt et ausgefouert huet. Konnt net verifizéiert ginn heescht, datt et kee Beweis an déi eng oder aner Richtung gëtt — dat ass kee Bestoen.",
+        "title": "Iwwerpréiwung",
+        "kind": {
+          "requirement": "Ufuerderung",
+          "ocl_constraint": "Modellreegel",
+          "api_workflow": "API-Oflaf",
+          "check": "Kontroll"
+        },
+        "why": "Firwat:",
+        "how": "Kontrolléiert duerch:",
+        "capped": "{{shown}} vun {{total}} gewisen. Déi komplett Lëscht steet am Rapport vum Laf am erofgeluedene Projet.",
+        "noDetail": "De Laf huet {{total}} dovu gezielt, awer keng Detailer geschéckt.",
+        "summaryVerified_one": "{{count}} iwwerpréift",
+        "summaryVerified_other": "{{count}} iwwerpréift",
+        "summaryUnverified_one": "{{count}} net iwwerpréift",
+        "summaryUnverified_other": "{{count}} net iwwerpréift",
+        "unenforced": {
+          "title_one": "Geliwwert, awer {{count}} Reegel, déi Dir gefrot hutt, gëtt net duerchgesat",
+          "title_other": "Geliwwert, awer {{count}} Reegelen, déi Dir gefrot hutt, ginn net duerchgesat",
+          "text_one": "D'Applikatioun gouf generéiert a kann erofgeluede ginn. Näischt am geliwwerte Code setzt déi folgend Reegel duerch: Verhalen, dat dovun ofhänkt, ass net geschützt.",
+          "text_other": "D'Applikatioun gouf generéiert a kann erofgeluede ginn. Näischt am geliwwerte Code setzt déi folgend Reegelen duerch: Verhalen, dat dovun ofhänkt, ass net geschützt.",
+          "label": "Net duerchgesat",
+          "empty": "Näischt vun deem, wat mir kontrolléiert hunn, feelt am geliwwerte Code."
+        },
+        "unchecked": {
+          "label": "Konnt net iwwerpréift ginn",
+          "blurb": "Onbekannt, net feelend: kee Beweis an déi eng oder aner Richtung.",
+          "empty": "Alles, wat ze kontrolléiere war, huet e Resultat."
+        },
+        "checked": {
+          "label": "Iwwerpréift",
+          "blurbLegacy": "Am geliwwerte Code kontrolléiert, mam Beweis.",
+          "empty": "An dësem Laf gouf näischt als funktionéierend confirméiert."
+        },
+        "footerLegacy": "„Iwwerpréift“ heescht, datt mir et ausgefouert oder am geliwwerte Code nogekuckt hunn. „Konnt net iwwerpréift ginn“ heescht, datt et kee Beweis gëtt: dat ass keng Reussite."
       }
     },
     "modelOverview": {
@@ -1885,7 +1919,102 @@
       "reconnect": "Nei verbannen",
       "reconnectHint": "D'Verbindung mat dësem Laf ass ofgebrach. Hie schafft villäicht nach um Server.",
       "stoppedUnattended": "Kee war méi mat dësem Laf verbonnen, dofir huet de Server en virum Enn gestoppt. D'Fichieren, déi e geschriwwen huet, bleiwen, an eng nächst Ännerung baut op hinnen op.",
-      "keepOpen": "Loosst dës Säit op: de Laf gëtt gestoppt, wann {{time}} laang keen domat verbonnen ass."
+      "keepOpen": "Loosst dës Säit op: de Laf gëtt gestoppt, wann {{time}} laang keen domat verbonnen ass.",
+      "status": {
+        "running": "Leeft",
+        "done": "Fäerdeg",
+        "error": "Feeler"
+      },
+      "working": "Schafft…",
+      "waiting": "Waart op dat éischt Evenement…",
+      "longStep": "Grouss Schrëtt kënnen e puer Minutte daueren; den Zieler leeft weider, soulaang de Laf schafft.",
+      "stop": "Stopp",
+      "stopping": "Gëtt gestoppt…",
+      "download": "Eroflueden",
+      "downloadAgain": "Nach eng Kéier eroflueden",
+      "downloadFailed": "Eroflueden huet net geklappt",
+      "viewFiles": "Fichieren ukucken",
+      "saveToGithub": "Op GitHub späicheren",
+      "showSteps": "Schrëtt weisen",
+      "hideSteps": "Schrëtt verstoppen",
+      "title": {
+        "unenforced": "Geliwwert — Reegelen net duerchgesat",
+        "incomplete": "Generéiert — net komplett",
+        "unverified": "Generéiert — net iwwerpréift",
+        "unverifiedEdit": "Aktualiséiert — net iwwerpréift",
+        "blockers": "Generéiert — et bleiwe Blocker",
+        "blockersEdit": "Aktualiséiert — et bleiwe Blocker",
+        "deterministic": "Deterministesch generéiert",
+        "ready": "Applikatioun fäerdeg"
+      },
+      "count": {
+        "unenforced_one": "{{count}} Reegel net duerchgesat",
+        "unenforced_other": "{{count}} Reegelen net duerchgesat",
+        "blockers_one": "{{count}} ongeléiste Blocker",
+        "blockers_other": "{{count}} ongeléist Blocker",
+        "unverified_one": "{{count}} konnt net iwwerpréift ginn",
+        "unverified_other": "{{count}} konnten net iwwerpréift ginn",
+        "unconfirmed_one": "{{count}} konnt net confirméiert ginn",
+        "unconfirmed_other": "{{count}} konnten net confirméiert ginn",
+        "files_one": "{{count}} Fichier",
+        "files_other": "{{count}} Fichieren"
+      },
+      "origin": {
+        "badgeHint": "Hierkonft vun de Fichiere vun dësem Laf, net Ofdeckung vun den Ufuerderungen oder Richtegkeet. Klickt fir Detailer.",
+        "badge": "{{percent}} % vun de Fichieren onverännert",
+        "badgeNoShare": "Opschlësselung vu Fichieren an Tokens",
+        "title": "Wéi dëst entstanen ass",
+        "untouched": "Fichiere vum Grondgerüst, déi an dësem Laf net beaarbecht goufen.",
+        "refined": "vu BESSER generéiert, duerno an dësem Laf beaarbecht.",
+        "added": "zousätzlech Fichieren ausserhalb vum Grondgerüst (och déi, déi d'Lafëmfeld ugeluecht huet).",
+        "note": "Zuel vun de Fichieren, net Ofdeckung vun den Ufuerderungen oder Richtegkeet. Ännerunge vu fréiere Leef kënnen am Grondgerüst dra sinn.",
+        "noTokenSavings": "D'Hierkonft vun de Fichiere moosst keng Token-Erspuernis; den Agent kann onverännert Fichieren trotzdeem gelies hunn."
+      },
+      "tokens": {
+        "none": "0 Tokens",
+        "noneHint": "Vum deterministesche Generator vu BESSER gebaut: keen LLM, keng Tokens, exakt Resultat.",
+        "amount": "{{amount}} Tokens",
+        "amountHint": "Nei Input + Output: d'Tokens, déi dëse Laf wierklech bezuelt huet. Nei geschéckte Kontext steet getrennt an der Opschlësselung.",
+        "active": "aktiv Tokens",
+        "split": "({{input}} neien Input · {{output}} Output)",
+        "cached": "{{amount}} Kontext aus dem Cache (nei gelies, keng nei Aarbecht — {{percent}} % aus dem Cache)"
+      },
+      "cost": {
+        "free": "Keng Käschten: dëse Laf huet d'gratis Offer benotzt.",
+        "estimate": "geschate Käschten",
+        "hint": "Geschat aus der Zuel vun Tokens zu Lëschtepräisser. Ongeféier, keng Rechnung."
+      },
+      "row": {
+        "actions_one": "{{count}} Aktioun",
+        "actions_other": "{{count}} Aktiounen",
+        "details": "Detailer",
+        "show": "Detailer weisen",
+        "hide": "Detailer verstoppen",
+        "turn": "Ronn {{turn}}"
+      },
+      "phase": {
+        "select": "Generator gëtt erausgesicht",
+        "generate": "Deterministesche Generator leeft",
+        "gap": "Lücke ginn analyséiert",
+        "customize": "Resultat gëtt ugepasst",
+        "validate": "Gëtt iwwerpréift",
+        "working": "Schafft"
+      },
+      "phaseTag": {
+        "select": "auswiel",
+        "generate": "generéieren",
+        "gap": "lücken",
+        "customize": "upassen",
+        "validate": "kontroll",
+        "working": "aarbecht",
+        "model": "modell"
+      },
+      "modelSwitch": {
+        "title": "Gewiesselt op {{model}}",
+        "quota_exhausted": "D'Limitt vum gratis Modell war erreecht, dofir ass de Laf mam Ersatzmodell weidergaangen.",
+        "primary_unavailable": "D'Haaptmodell war net disponibel.",
+        "other": "D'Modell huet wärend dem Laf gewiesselt."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1977,6 +2106,89 @@
         "description": "Wann Dir „{{project}}“ läscht, gëtt déi lafend Generatioun dran gestoppt, a wat se geschriwwen huet, geet verluer.",
         "confirm": "Stoppen a läschen"
       }
+    },
+    "runKeyDialog": {
+      "title": "Spec-Driven Agent — Laf",
+      "description": "Dëse Laf brauch e Modell: déi gratis Offer, wou se ugebuede gëtt, oder Ären eegenen API-Schlëssel. Äre Schlëssel bleift nëmmen an dësem Browser-Tab a gëtt ni op eise Servere gespäichert.",
+      "save": "Späicheren a starten"
+    },
+    "runChat": {
+      "generatedFiles_one": "**{{count}}** Fichier generéiert",
+      "generatedFiles_other": "**{{count}}** Fichiere generéiert",
+      "generatedApp": "Code vun Ärer Applikatioun generéiert",
+      "generatedCode": "Äre Code gouf generéiert",
+      "withGenerator": " mam BESSER-Generator `{{generator}}`",
+      "updatedApp": "Är Applikatioun gouf aktualiséiert",
+      "updatedProject": "Äre Projet gouf aktualiséiert",
+      "unchangedApp": "Kee Fichier vun Ärer Applikatioun geännert",
+      "unchangedProject": "Kee Fichier vun Ärem Projet geännert",
+      "updatedFilesApp_one": "**{{count}}** Fichier vun Ärer Applikatioun aktualiséiert",
+      "updatedFilesApp_other": "**{{count}}** Fichiere vun Ärer Applikatioun aktualiséiert",
+      "updatedFilesProject_one": "**{{count}}** Fichier vun Ärem Projet aktualiséiert",
+      "updatedFilesProject_other": "**{{count}}** Fichiere vun Ärem Projet aktualiséiert",
+      "topLevel": "Um éischten Niveau: {{entries}}.",
+      "untouched": "**{{percent}} %** vun de Fichiere sinn an dësem Laf géigeniwwer dem Grondgerüst onverännert bliwwen. Dat moosst d'Hierkonft vun de Fichieren, net d'Richtegkeet oder d'Ofdeckung vun den Ufuerderungen.",
+      "result": {
+        "generatedApp": "generéiert App",
+        "updatedApp": "aktualiséiert App",
+        "generatedCode": "generéierte Code",
+        "updatedCode": "aktualiséierte Code"
+      },
+      "nextRun": {
+        "create": "Generatioun",
+        "modify": "Laf"
+      },
+      "withBlockers_one": "⚠️ {{what}}, awer de Laf ass **mat {{count}} ongeléistem Ëmsetzungs- oder Kontrollproblem op en Enn gaangen**. Datt d'Resultat komplett ass, ass **net iwwerpréift**.{{details}} Start nach e Laf, fir et ze léisen, oder späichert de Code mat **Eroflueden** op der Kaart, sou wéi en ass.",
+      "withBlockers_other": "⚠️ {{what}}, awer de Laf ass **mat {{count}} ongeléisten Ëmsetzungs- oder Kontrollproblemer op en Enn gaangen**. Datt d'Resultat komplett ass, ass **net iwwerpréift**.{{details}} Start nach e Laf, fir se ze léisen, oder späichert de Code mat **Eroflueden** op der Kaart, sou wéi en ass.",
+      "stoppedEarly": "⚠️ {{what}}, awer de Laf **huet ze fréi opgehalen: d'Resultat ass villäicht net komplett**.{{details}} Start nach e Laf fir déi reschtlech Ännerungen, oder späichert et mat **Eroflueden** op der Kaart.",
+      "withFinding": "⚠️ {{what}}, awer: {{finding}}{{details}} Späichert de Code mat **Eroflueden** op der Kaart, sou wéi en ass.",
+      "success": "✅ {{what}}.{{details}} Späichert d'Resultat mat **Eroflueden** op der Kaart.",
+      "unenforced_one": "**{{count}} gefrote Reegel gëtt am geliwwerte Code net duerchgesat**; d'Kaart nennt se an de Grond.",
+      "unenforced_other": "**{{count}} gefrote Reegele ginn am geliwwerte Code net duerchgesat**; d'Kaart nennt all eenzel mam Grond.",
+      "notVerified": "D'Resultat ass **net iwwerpréift**.",
+      "alsoNotVerified": "Ausserdeem ass d'Resultat **net iwwerpréift**.",
+      "unresolved_one": "**{{count}} ongeléist Ëmsetzungs- oder Kontrollproblem** bleift.",
+      "unresolved_other": "**{{count}} ongeléist Ëmsetzungs- oder Kontrollproblemer** bleiwen.",
+      "notConfirmed_one": "{{count}} Kontroll konnt net confirméiert ginn.",
+      "notConfirmed_other": "{{count}} Kontrolle konnten net confirméiert ginn.",
+      "notChecked_one": "{{count}} Kontroll konnt net gemaach ginn.",
+      "notChecked_other": "{{count}} Kontrolle konnten net gemaach ginn.",
+      "toast": {
+        "unenforced_one": "Geliwwert — {{count}} Reegel net duerchgesat",
+        "unenforced_other": "Geliwwert — {{count}} Reegelen net duerchgesat",
+        "create": {
+          "unverified": "Generatioun net iwwerpréift — Resultat kann ugekuckt ginn",
+          "incomplete": "Generatioun net komplett — Resultat kann ugekuckt ginn",
+          "blockers_one": "Generatioun mat {{count}} ongeléiste Blocker fäerdeg — Resultat kann ugekuckt ginn",
+          "blockers_other": "Generatioun mat {{count}} ongeléiste Blocker fäerdeg — Resultat kann ugekuckt ginn"
+        },
+        "modify": {
+          "unverified": "Aktualiséierung net iwwerpréift — Resultat kann ugekuckt ginn",
+          "incomplete": "Aktualiséierung net komplett — Resultat kann ugekuckt ginn",
+          "blockers_one": "Aktualiséierung mat {{count}} ongeléiste Blocker fäerdeg — Resultat kann ugekuckt ginn",
+          "blockers_other": "Aktualiséierung mat {{count}} ongeléiste Blocker fäerdeg — Resultat kann ugekuckt ginn"
+        },
+        "success": "Spec-Driven Agent fäerdeg: prett fir erofzelueden"
+      },
+      "noResult": "De Laf ass onerwaart op en Enn gaangen, ier en e Resultat gemellt huet. Wann dat ëmmer erëm geschitt, ass de Modell-Ubidder villäicht grad net erreechbar.",
+      "unattended": {
+        "create": "Generatioun no der Trennung gestoppt: kee war méi domat verbonnen.",
+        "modify": "Aktualiséierung no der Trennung gestoppt: kee war méi domat verbonnen."
+      },
+      "stopped": "⏹ Dir hutt de Laf vum Spec-Driven Agent gestoppt.",
+      "alreadyRunning": "De Spec-Driven Agent leeft schonn: waart, bis en fäerdeg ass, oder klickt op Stopp.",
+      "runningElsewhere": "De Spec-Driven Agent schafft schonn an engem aneren Tab un dësem Projet: waart, bis en do fäerdeg ass.",
+      "needsProject": "De Spec-Driven Agent brauch en oppene Projet.",
+      "unknownProvider": "Spec-Driven Agent: onbekannten Ubidder {{provider}}. Späichert w.e.g. e gültege Schlëssel.",
+      "startFailed": "De Spec-Driven Agent konnt net starten: {{message}}",
+      "streamClosed": {
+        "create": "D'Verbindung mat der Generatioun ass virum Endresultat zougaangen.",
+        "modify": "D'Verbindung mat der Aktualiséierung ass virum Endresultat zougaangen."
+      },
+      "streamQuiet": "De Live-Fortschrëtt ass ausbliwwen (zënter {{seconds}} s keen Evenement), dofir gouf d'Verbindung zougemaach.",
+      "streamError": "D'Verbindung mam Laf huet net geklappt: {{message}}",
+      "resumeFailed": "D'Generatioun konnt net weidergefouert ginn: {{message}}",
+      "reconnectFailed": "D'Verbindung mat der Generatioun konnt net nei opgebaut ginn: {{message}}"
     }
   },
   "deploy": {

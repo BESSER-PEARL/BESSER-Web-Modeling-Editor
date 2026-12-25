@@ -21,6 +21,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   LlmKeyDialog,
@@ -37,12 +38,8 @@ import {
 } from '../state/specDrivenSlice';
 import type { SpecDrivenProvider } from '../types';
 
-const RUN_MODE_DESCRIPTION =
-  'This run needs a model to power it — the included free tier where ' +
-  'offered, or your own API key. Your key stays in this browser tab only ' +
-  'and is never stored on our servers.';
-
 export const SpecDrivenKeyDialogHost: React.FC = () => {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const open = useAppSelector((s: RootState) => s.specDriven.byokDialogOpen);
   const pendingTrigger = useAppSelector((s: RootState) => s.specDriven.pendingTrigger);
@@ -98,9 +95,9 @@ export const SpecDrivenKeyDialogHost: React.FC = () => {
       onOpenChange={handleOpenChange}
       onSaved={handleSaved}
       onRemoved={() => dispatch(setApiKeyPresent(false))}
-      title={pendingTrigger ? 'Spec-Driven Agent — Run' : undefined}
-      description={pendingTrigger ? RUN_MODE_DESCRIPTION : undefined}
-      saveLabel={pendingTrigger ? 'Save & run' : undefined}
+      title={pendingTrigger ? t('assistant.runKeyDialog.title') : undefined}
+      description={pendingTrigger ? t('assistant.runKeyDialog.description') : undefined}
+      saveLabel={pendingTrigger ? t('assistant.runKeyDialog.save') : undefined}
       // Settings mode is reached from the chat's "use your own API key"
       // link — open on the key-entry flow (Free stays in the dropdown).
       preferKeyEntry={!pendingTrigger}

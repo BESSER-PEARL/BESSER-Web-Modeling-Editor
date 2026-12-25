@@ -36,6 +36,7 @@ import { useAppSelector } from "@/main/app/store/hooks"
 import {
   phaseStats,
   selectLiveSpecDrivenRun,
+  SPEC_DRIVEN_PHASE_LABELS,
   unresolvedBlockerCount,
 } from "@/main/features/spec-driven/state/specDrivenSlice"
 import {
@@ -48,6 +49,7 @@ import type {
   SpecDrivenChecklistItem,
   PlannedArchitecture,
   SpecDrivenMessageState,
+  SpecDrivenPhase,
   SpecDrivenPhaseView,
   SpecDrivenRunTotals,
   SpecDrivenToolCallView,
@@ -641,12 +643,14 @@ const GeneratedFilesDialog = React.lazy(
 )
 
 function SpecDrivenStatusPill({ status }: { status: SpecDrivenMessageState["status"] }) {
+  const { t } = useTranslation()
+  const text = t(`assistant.runCard.status.${status}`)
   if (status === "running") {
     return (
       <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
         {/* A dot, not a spinner: the activity strip below is the card's one spinner. */}
         <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />
-        Running
+        {text}
       </span>
     )
   }
@@ -654,14 +658,14 @@ function SpecDrivenStatusPill({ status }: { status: SpecDrivenMessageState["stat
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
         <CheckCircle2 className="h-2.5 w-2.5" />
-        Done
+        {text}
       </span>
     )
   }
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
       <XCircle className="h-2.5 w-2.5" />
-      Error
+      {text}
     </span>
   )
 }
@@ -696,7 +700,7 @@ function ToolCallList({ calls }: { calls: SpecDrivenToolCallView[] }) {
         return (
           <li
             key={tc.callId || `${tc.turn}-${tc.tool}-${j}`}
-            title={`${tc.tool} · turn ${tc.turn}${tc.detail ? ` · ${tc.detail}` : ""}`}
+            title={`${tc.tool} · ${t("assistant.runCard.row.turn", { turn: tc.turn })}${tc.detail ? ` · ${tc.detail}` : ""}`}
             className="flex min-w-0 gap-2.5"
           >
             <span className="w-12 shrink-0 font-medium text-foreground">{verb}</span>
@@ -810,6 +814,25 @@ function FindingsRound({ segment }: { segment: FindingsSegment }) {
   )
 }
 
+/** A phase's name and note in the user's language; the server's own sentences stay as it wrote them. */
+function phaseText(t: TFunction, phase: SpecDrivenPhaseView): { tag: string; label: string; message: string } {
+  const tag = t(`assistant.runCard.phaseTag.${phase.phase}`, { defaultValue: phase.phase })
+  if (phase.modelSwitch) {
+    const { model, reason } = phase.modelSwitch
+    return {
+      tag,
+      label: t("assistant.runCard.modelSwitch.title", { model }),
+      message: t([`assistant.runCard.modelSwitch.${reason}`, "assistant.runCard.modelSwitch.other"]),
+    }
+  }
+  const isOwnLabel = phase.phase === "working" || phase.label === SPEC_DRIVEN_PHASE_LABELS[phase.phase as SpecDrivenPhase]
+  return {
+    tag,
+    label: isOwnLabel ? t(`assistant.runCard.phase.${phase.phase}`) : phase.label,
+    message: phase.message === phase.label ? "" : phase.message,
+  }
+}
+
 function SpecDrivenPhaseRow({
   phase,
   isActivePhase,
@@ -831,6 +854,7 @@ function SpecDrivenPhaseRow({
   const hasFindings = (phase.findings ?? []).some((r) => r.blockerCount > 0 || r.restored)
   const isExpandable = hasTools || hasDetails || hasFindings
   const [expanded, setExpanded] = useState(false)
+  const { tag, label, message } = phaseText(t, phase)
 
   // Toggle label: fix attempts on a validate row that repaired; otherwise the
   // action count (familiar metric); otherwise a generic "details" link for
@@ -840,8 +864,8 @@ function SpecDrivenPhaseRow({
       ? t("assistant.runTrace.fixAttempts", { count: attempts })
       : t("assistant.runTrace.findings")
     : hasTools
-      ? `${phase.toolCalls.length} ${phase.toolCalls.length === 1 ? "action" : "actions"}`
-      : "details"
+      ? t("assistant.runCard.row.actions", { count: phase.toolCalls.length })
+      : t("assistant.runCard.row.details")
 
   return (
     <li className="border-b border-border/40 last:border-b-0">
@@ -853,14 +877,14 @@ function SpecDrivenPhaseRow({
             isActivePhase ? "bg-brand/10 text-brand" : "bg-muted text-muted-foreground",
           )}
         >
-          {phase.phase}
+          {tag}
         </span>
         <span className="min-w-0 truncate text-xs font-medium text-foreground">
-          {phase.label}
+          {label}
         </span>
-        {phase.message && phase.message !== phase.label ? (
+        {message ? (
           <span className="min-w-0 truncate text-xs text-muted-foreground">
-            — {phase.message}
+            — {message}
           </span>
         ) : null}
         {stats || isExpandable ? (
@@ -871,7 +895,7 @@ function SpecDrivenPhaseRow({
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
                 aria-expanded={expanded}
-                aria-label={expanded ? "Hide details" : "Show details"}
+                aria-label={t(expanded ? "assistant.runCard.row.hide" : "assistant.runCard.row.show")}
                 className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <span>{toggleLabel}</span>
@@ -969,16 +993,6 @@ function SpecDrivenNoticeList({
 /*  Verification report — what the delivered app actually enforces     */
 /* ------------------------------------------------------------------ */
 
-const VERIFICATION_KIND_LABELS: Record<
-  SpecDrivenVerificationItemView["kind"],
-  string
-> = {
-  requirement: "Requirement",
-  ocl_constraint: "Model constraint",
-  api_workflow: "API workflow",
-  check: "Check",
-}
-
 type VerificationTone = "unenforced" | "failed" | "unchecked" | "found" | "verified"
 
 const VERIFICATION_TONES: Record<
@@ -1024,6 +1038,7 @@ function VerificationItemRow({
   item: SpecDrivenVerificationItemView
   tone: VerificationTone
 }) {
+  const { t } = useTranslation()
   const styles = VERIFICATION_TONES[tone]
   return (
     <li className={cn("border-t px-3 py-2 first:border-t-0", styles.rule)}>
@@ -1034,7 +1049,7 @@ function VerificationItemRow({
             styles.chip
           )}
         >
-          {VERIFICATION_KIND_LABELS[item.kind]}
+          {t(`assistant.chatKit.verification.kind.${item.kind}`)}
         </span>
         {item.id ? (
           <span className="font-mono text-[11px] opacity-70">{item.id}</span>
@@ -1045,13 +1060,13 @@ function VerificationItemRow({
       </p>
       {item.why ? (
         <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-snug opacity-90">
-          <span className="font-semibold">Why: </span>
+          <span className="font-semibold">{t("assistant.chatKit.verification.why")} </span>
           {item.why}
         </p>
       ) : null}
       {item.how ? (
         <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-snug opacity-90">
-          <span className="font-semibold">Checked by: </span>
+          <span className="font-semibold">{t("assistant.chatKit.verification.how")} </span>
           {item.how}
         </p>
       ) : null}
@@ -1069,11 +1084,11 @@ function VerificationCapNote({
   total: number
   className?: string
 }) {
+  const { t } = useTranslation()
   if (total <= shown) return null
   return (
     <p className={cn("px-3 py-1.5 text-[11px] opacity-80", className)}>
-      Showing {shown} of {total}. The full list is in the run report inside the
-      downloaded project.
+      {t("assistant.chatKit.verification.capped", { shown, total })}
     </p>
   )
 }
@@ -1100,6 +1115,7 @@ function VerificationSection({
   tone: VerificationTone
   icon: React.ComponentType<{ className?: string }>
 }) {
+  const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const styles = VERIFICATION_TONES[tone]
   const isEmpty = count === 0
@@ -1161,7 +1177,7 @@ function VerificationSection({
       ) : null}
       {expanded && items.length === 0 ? (
         <p className="border-t border-border/40 px-3 py-2 text-[11px] text-muted-foreground">
-          The run counted {count} of these but sent no detail for them.
+          {t("assistant.chatKit.verification.noDetail", { total: count })}
         </p>
       ) : null}
     </div>
@@ -1478,7 +1494,7 @@ function SpecDrivenVerificationPanel({
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="text-[11px] font-medium text-foreground">
-            Verification
+            {t("assistant.chatKit.verification.title")}
           </span>
           <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
             {failedCount > 0 ? (
@@ -1493,7 +1509,7 @@ function SpecDrivenVerificationPanel({
               </>
             ) : null}
             <span className={counts.verified > 0 ? "text-foreground" : undefined}>
-              {counts.verified} verified
+              {t("assistant.chatKit.verification.summaryVerified", { count: counts.verified })}
             </span>
             {splitsFoundInCode ? (
               <>
@@ -1510,7 +1526,7 @@ function SpecDrivenVerificationPanel({
             ) : null}
             <span aria-hidden>·</span>
             <span className={counts.notVerified > 0 ? "text-foreground" : undefined}>
-              {counts.notVerified} unverified
+              {t("assistant.chatKit.verification.summaryUnverified", { count: counts.notVerified })}
             </span>
           </span>
           <ChevronRight className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" />
@@ -1530,7 +1546,7 @@ function SpecDrivenVerificationPanel({
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="text-[11px] font-medium text-foreground">
-            Verification
+            {t("assistant.chatKit.verification.title")}
           </span>
           <ChevronRight className="ml-auto h-3 w-3 shrink-0 rotate-90 text-muted-foreground" />
         </button>
@@ -1541,17 +1557,10 @@ function SpecDrivenVerificationPanel({
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-semibold leading-snug">
-                Delivered, but {unenforced}{" "}
-                {unenforced === 1
-                  ? "rule you asked for is"
-                  : "rules you asked for are"}{" "}
-                not enforced
+                {t("assistant.chatKit.verification.unenforced.title", { count: unenforced })}
               </p>
               <p className="mt-0.5 text-[11px] leading-snug opacity-90">
-                The application was generated and can be downloaded. Nothing in
-                the delivered code enforces the following, so any behaviour
-                that depends on {unenforced === 1 ? "it" : "them"} is
-                unprotected.
+                {t("assistant.chatKit.verification.unenforced.text", { count: unenforced })}
               </p>
             </div>
           </div>
@@ -1572,13 +1581,13 @@ function SpecDrivenVerificationPanel({
         </section>
       ) : (
         <VerificationSection
-          label="Not enforced"
+          label={t("assistant.chatKit.verification.unenforced.label")}
           count={0}
           items={[]}
           tone="unenforced"
           icon={ShieldAlert}
           blurb=""
-          emptyNote="Nothing we checked was found missing from the delivered code."
+          emptyNote={t("assistant.chatKit.verification.unenforced.empty")}
         />
       )}
 
@@ -1602,13 +1611,13 @@ function SpecDrivenVerificationPanel({
       ) : null}
 
       <VerificationSection
-        label="Could not verify"
+        label={t("assistant.chatKit.verification.unchecked.label")}
         count={counts.notVerified}
         items={notVerified}
         tone="unchecked"
         icon={HelpCircle}
-        blurb="Unknown, not absent — no evidence either way."
-        emptyNote="Everything in scope reached a verdict."
+        blurb={t("assistant.chatKit.verification.unchecked.blurb")}
+        emptyNote={t("assistant.chatKit.verification.unchecked.empty")}
       />
 
       {splitsFoundInCode ? (
@@ -1631,7 +1640,7 @@ function SpecDrivenVerificationPanel({
       ) : null}
 
       <VerificationSection
-        label="Verified"
+        label={t("assistant.chatKit.verification.checked.label")}
         count={counts.verified}
         items={verified}
         tone="verified"
@@ -1642,9 +1651,9 @@ function SpecDrivenVerificationPanel({
                 defaultValue:
                   "Exercised by a call to the running app, with the evidence.",
               })
-            : "Checked against the delivered code, with the evidence."
+            : t("assistant.chatKit.verification.checked.blurbLegacy")
         }
-        emptyNote="Nothing was confirmed working in this run."
+        emptyNote={t("assistant.chatKit.verification.checked.empty")}
       />
 
       <p className="border-t border-border/40 px-3 py-1.5 text-[11px] text-muted-foreground">
@@ -1653,7 +1662,7 @@ function SpecDrivenVerificationPanel({
               defaultValue:
                 "Verified means a call to the running app exercised it. Found in the code means its source is cited, but nothing ran it. Could not verify means there is no evidence either way — it is not a pass.",
             })
-          : "Verified means we ran or re-checked it against the delivered code. Could not verify means there is no evidence either way — it is not a pass."}
+          : t("assistant.chatKit.verification.footerLegacy")}
       </p>
     </div>
   )
@@ -1689,12 +1698,12 @@ function formatTokens(n: number): string {
  * self-hosted models are priced at zero deliberately (_is_free_local_model in
  * llm_client.py), so "no cost" is the true answer, not an absent measurement.
  */
-function renderRunCost(costUsd?: number) {
+function renderRunCost(t: TFunction, costUsd?: number) {
   if (typeof costUsd !== "number" || !Number.isFinite(costUsd)) return null
   if (costUsd <= 0) {
     return (
       <div className="text-[11px] text-muted-foreground/80">
-        No cost — this run used the free tier.
+        {t("assistant.runCard.cost.free")}
       </div>
     )
   }
@@ -1703,9 +1712,9 @@ function renderRunCost(costUsd?: number) {
   return (
     <div
       className="text-[11px] text-muted-foreground/80"
-      title="Estimated from token counts at list prices. Approximate — not a bill."
+      title={t("assistant.runCard.cost.hint")}
     >
-      ~<span className="font-mono">${shown}</span> estimated cost
+      ~<span className="font-mono">${shown}</span> {t("assistant.runCard.cost.estimate")}
     </div>
   )
 }
@@ -2153,41 +2162,32 @@ function SpecDrivenCard({
           <span className="text-sm font-medium text-foreground">
             {stoppedByUser || stoppedUnattended
               ? t(stoppedWithFiles ? "assistant.runCard.stoppedTitle" : "assistant.runCard.stoppedNoFilesTitle")
-              : unenforcedCount > 0
-                ? "Delivered — rules not enforced"
-                : isIncomplete
-                  ? "Generated — incomplete"
-                  : isUnverified
-                    ? runMode === "modify"
-                      ? "Updated — not verified"
-                      : "Generated — not verified"
-                    : hasBlockers
-                      ? runMode === "modify"
-                        ? "Updated — blockers remain"
-                        : "Generated — blockers remain"
-                      : deterministic
-                        ? "Generated deterministically"
-                        : "Application ready"}
+              : t(`assistant.runCard.title.${
+                  unenforcedCount > 0 ? "unenforced"
+                    : isIncomplete ? "incomplete"
+                      : isUnverified ? (runMode === "modify" ? "unverifiedEdit" : "unverified")
+                        : hasBlockers ? (runMode === "modify" ? "blockersEdit" : "blockers")
+                          : deterministic ? "deterministic" : "ready"
+                }`)}
           </span>
           {unenforcedCount > 0 ? (
             <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">
-              · {unenforcedCount} rule{unenforcedCount === 1 ? "" : "s"} not
-              enforced
+              · {t("assistant.runCard.count.unenforced", { count: unenforcedCount })}
             </span>
           ) : null}
           {unresolved > 0 ? (
             <span className="text-[11px] text-amber-700 dark:text-amber-400">
-              · {unresolved} unresolved blocker{unresolved === 1 ? "" : "s"}
+              · {t("assistant.runCard.count.blockers", { count: unresolved })}
             </span>
           ) : null}
           {!splitsNotConfirmed && !isIncomplete && (blockerCount ?? 0) > 0 ? (
             <span className="text-[11px] text-muted-foreground">
-              · {blockerCount} could not be verified
+              · {t("assistant.runCard.count.unverified", { count: blockerCount })}
             </span>
           ) : null}
           {splitsNotConfirmed && !isUnverified && (notConfirmedCount ?? 0) > 0 ? (
             <span className="text-[11px] text-muted-foreground">
-              · {notConfirmedCount} could not be confirmed
+              · {t("assistant.runCard.count.unconfirmed", { count: notConfirmedCount })}
             </span>
           ) : null}
           {generatorUsed ? (
@@ -2197,7 +2197,7 @@ function SpecDrivenCard({
           ) : null}
           {typeof fileCount === "number" && fileCount > 0 ? (
             <span className="text-[11px] text-muted-foreground">
-              · {fileCount} file{fileCount === 1 ? "" : "s"}
+              · {t("assistant.runCard.count.files", { count: fileCount })}
             </span>
           ) : null}
           {!deterministic && (
@@ -2208,11 +2208,11 @@ function SpecDrivenCard({
               onClick={() => setShowSplit((v) => !v)}
               aria-expanded={showSplit}
               className={cn(badgeVariants({ variant: "outline", size: "sm" }), "gap-1 border-border font-mono text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground")}
-              title="File provenance for this run, not requirements coverage or correctness. Click for details."
+              title={t("assistant.runCard.origin.badgeHint")}
             >
               {typeof detPct === "number" && detPct > 0
-                ? `${detPct}% files unchanged from scaffold`
-                : "file & token breakdown"}
+                ? t("assistant.runCard.origin.badge", { percent: detPct })
+                : t("assistant.runCard.origin.badgeNoShare")}
               <ChevronRight
                 className={`h-3 w-3 transition-transform ${showSplit ? "rotate-90" : ""}`}
               />
@@ -2221,9 +2221,9 @@ function SpecDrivenCard({
           {deterministic ? (
             <span
               className={cn(badgeVariants({ variant: "soft", size: "sm" }), "gap-1 font-mono text-[11px]")}
-              title="Built by BESSER's deterministic generator — no LLM, no tokens, exact output."
+              title={t("assistant.runCard.tokens.noneHint")}
             >
-              0 tokens
+              {t("assistant.runCard.tokens.none")}
             </span>
           ) : tokenUsage ? (
             // ACTIVE = fresh input + output, never the cumulative total: that
@@ -2232,9 +2232,9 @@ function SpecDrivenCard({
             // breakdown, one click away.
             <span
               className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/60 px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground"
-              title="Fresh input + output — the tokens this run actually paid for. Re-sent context is counted separately in the breakdown."
+              title={t("assistant.runCard.tokens.amountHint")}
             >
-              {formatTokens(tokenUsage.input + tokenUsage.output)} tokens
+              {t("assistant.runCard.tokens.amount", { amount: formatTokens(tokenUsage.input + tokenUsage.output) })}
             </span>
           ) : null}
         </div>
@@ -2246,7 +2246,7 @@ function SpecDrivenCard({
               aria-expanded={showSteps}
               className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <span>{showSteps ? "Hide steps" : "Show steps"}</span>
+              <span>{t(showSteps ? "assistant.runCard.hideSteps" : "assistant.runCard.showSteps")}</span>
               <ChevronRight
                 className={`h-3 w-3 transition-transform ${showSteps ? "rotate-90" : ""}`}
               />
@@ -2267,13 +2267,13 @@ function SpecDrivenCard({
           <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {redownloadState === "failed" && !resultExpired ? (
               <span className="text-[11px] text-red-600 dark:text-red-400">
-                Retry failed
+                {t("assistant.runCard.downloadFailed")}
               </span>
             ) : null}
             {canViewFiles ? (
               <Button type="button" size="xs" onClick={openViewer}>
                 <FolderOpen />
-                View files
+                {t("assistant.runCard.viewFiles")}
               </Button>
             ) : null}
             {canDetDownload ? (
@@ -2284,7 +2284,7 @@ function SpecDrivenCard({
                 onClick={handleDeterministicDownload}
               >
                 <Download />
-                {hasDownloaded ? "Download again" : "Download"}
+                {t(hasDownloaded ? "assistant.runCard.downloadAgain" : "assistant.runCard.download")}
               </Button>
             ) : null}
             {canRedownload ? (
@@ -2300,7 +2300,7 @@ function SpecDrivenCard({
                 ) : (
                   <Download />
                 )}
-                {isFirstSave ? "Download" : "Download again"}
+                {t(isFirstSave ? "assistant.runCard.download" : "assistant.runCard.downloadAgain")}
               </Button>
             ) : null}
             {canPush && onPushToGithub && runId ? (
@@ -2311,7 +2311,7 @@ function SpecDrivenCard({
                 onClick={() => onPushToGithub(runId)}
               >
                 <Github />
-                Save to GitHub
+                {t("assistant.runCard.saveToGithub")}
               </Button>
             ) : canDetDownload && onPushToGithub ? (
               <Button
@@ -2322,7 +2322,7 @@ function SpecDrivenCard({
                 disabled={preparingPush}
               >
                 {preparingPush ? <Loader2 className="animate-spin" /> : <Github />}
-                Save to GitHub
+                {t("assistant.runCard.saveToGithub")}
               </Button>
             ) : null}
           </span>
@@ -2406,7 +2406,7 @@ function SpecDrivenCard({
         {showSplit && !deterministic && typeof detPct === "number" ? (
           <div className="border-t border-border/40 bg-background/40 px-3 py-2 text-[11px] text-muted-foreground">
             <div className="mb-1.5 font-medium text-foreground">
-              How this was built
+              {t("assistant.runCard.origin.title")}
             </div>
             <div aria-hidden className="mb-2 flex h-2 overflow-hidden rounded-full bg-border/60">
               <span className="bg-brand" style={{ width: `${detPct}%` }} />
@@ -2422,7 +2422,7 @@ function SpecDrivenCard({
                 <span aria-hidden className="h-2 w-2 shrink-0 rounded-[2px] bg-brand" />
                 <span>
                   <span className="font-mono font-medium text-foreground">{detPct}%</span>{" "}
-                  scaffold files not edited in this run.
+                  {t("assistant.runCard.origin.untouched")}
                 </span>
               </li>
               {typeof refinedPct === "number" && refinedPct > 0 ? (
@@ -2430,7 +2430,7 @@ function SpecDrivenCard({
                   <span aria-hidden className="h-2 w-2 shrink-0 rounded-[2px] bg-brand-dark" />
                   <span>
                     <span className="font-mono font-medium text-foreground">{refinedPct}%</span>{" "}
-                    generated by BESSER, then edited in this run.
+                    {t("assistant.runCard.origin.refined")}
                   </span>
                 </li>
               ) : null}
@@ -2439,14 +2439,13 @@ function SpecDrivenCard({
                   <span aria-hidden className="h-2 w-2 shrink-0 rounded-[2px] bg-foreground/30" />
                   <span>
                     <span className="font-mono font-medium text-foreground">{aiPct}%</span>{" "}
-                    additional files outside the scaffold (including
-                    harness-created files).
+                    {t("assistant.runCard.origin.added")}
                   </span>
                 </li>
               ) : null}
             </ul>
             <p className="mt-1 text-[11px]">
-              File counts, not requirements coverage or correctness. Earlier-run edits may be included in the scaffold.
+              {t("assistant.runCard.origin.note")}
             </p>
             {/* Honest token accounting. Lead with ACTIVE = fresh input +
                 output (the real work / cost), show cached context as a
@@ -2459,32 +2458,28 @@ function SpecDrivenCard({
                   <span className="font-mono font-medium">
                     {formatTokens(tokenUsage.input + tokenUsage.output)}
                   </span>{" "}
-                  active tokens
+                  {t("assistant.runCard.tokens.active")}
                   <span className="text-muted-foreground">
                     {" "}
-                    ({formatTokens(tokenUsage.input)} fresh input ·{" "}
-                    {formatTokens(tokenUsage.output)} output)
+                    {t("assistant.runCard.tokens.split", {
+                      input: formatTokens(tokenUsage.input),
+                      output: formatTokens(tokenUsage.output),
+                    })}
                   </span>
                 </div>
                 {tokenUsage.cacheRead > 0 ? (
                   <div className="text-[11px] text-muted-foreground/80">
-                    {formatTokens(tokenUsage.cacheRead)} cached context (re-read,
-                    not new work
-                    {tokenUsage.input + tokenUsage.cacheRead > 0
-                      ? ` — ${Math.round(
-                          (tokenUsage.cacheRead /
-                            (tokenUsage.cacheRead + tokenUsage.input)) *
-                            100,
-                        )}% served from cache`
-                      : ""}
-                    )
+                    {t("assistant.runCard.tokens.cached", {
+                      amount: formatTokens(tokenUsage.cacheRead),
+                      percent: Math.round((tokenUsage.cacheRead / (tokenUsage.cacheRead + tokenUsage.input)) * 100),
+                    })}
                   </div>
                 ) : null}
-                {renderRunCost(costUsd)}
+                {renderRunCost(t, costUsd)}
               </div>
             ) : (
               <div className="mt-1 text-[11px] italic text-muted-foreground/80">
-                File provenance does not measure token savings; unchanged files may still have been read by the agent.
+                {t("assistant.runCard.origin.noTokenSavings")}
               </div>
             )}
           </div>
@@ -2595,7 +2590,7 @@ function SpecDrivenCard({
         </ol>
       ) : status === "running" ? (
         <div className="px-3 py-2 text-xs text-muted-foreground">
-          Waiting for the first event…
+          {t("assistant.runCard.waiting")}
         </div>
       ) : null}
 
@@ -2609,7 +2604,7 @@ function SpecDrivenCard({
       {status === "running" ? (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-border/40 bg-background/40 px-3 py-2 text-xs">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-          <span className="min-w-0 font-medium text-foreground">{step ? step.message : "Working…"}</span>
+          <span className="min-w-0 font-medium text-foreground">{step ? step.message : t("assistant.runCard.working")}</span>
           {stepSeconds !== undefined && stepSeconds >= STEP_SECONDS_SHOWN_FROM ? (
             <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
               · {t("assistant.runTrace.stepElapsed", { duration: formatDuration(stepSeconds) })}
@@ -2617,8 +2612,7 @@ function SpecDrivenCard({
           ) : null}
           {typeof elapsedSeconds === "number" && elapsedSeconds >= 45 ? (
             <span className="w-full pl-[22px] text-[11px] text-muted-foreground">
-              Big steps can take a few minutes — the timer keeps moving while
-              it's running.
+              {t("assistant.runCard.longStep")}
             </span>
           ) : null}
           {graceSeconds !== undefined ? (
@@ -2689,7 +2683,7 @@ function SpecDrivenCard({
           <span className="ml-auto flex items-center gap-2">
             {redownloadState === "failed" ? (
               <span className="text-[11px] text-red-600 dark:text-red-400">
-                Retry failed
+                {t("assistant.runCard.downloadFailed")}
               </span>
             ) : null}
             {canDetDownload ? (
@@ -2700,7 +2694,7 @@ function SpecDrivenCard({
                 onClick={handleDeterministicDownload}
               >
                 <Download />
-                {hasDownloaded ? "Download again" : "Download"}
+                {t(hasDownloaded ? "assistant.runCard.downloadAgain" : "assistant.runCard.download")}
               </Button>
             ) : null}
             {canRedownload ? (
@@ -2724,7 +2718,7 @@ function SpecDrivenCard({
                     ) : (
                       <Download />
                     )}
-                    {isFirstSave ? "Download" : "Download again"}
+                    {t(isFirstSave ? "assistant.runCard.download" : "assistant.runCard.downloadAgain")}
                   </Button>
                 )
               })()
@@ -2737,7 +2731,7 @@ function SpecDrivenCard({
                 onClick={() => onPushToGithub(runId)}
               >
                 <Github />
-                Save to GitHub
+                {t("assistant.runCard.saveToGithub")}
               </Button>
             ) : null}
             {showStop && finishNowOffered ? (
@@ -2763,7 +2757,7 @@ function SpecDrivenCard({
                 className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-800/40 dark:text-red-400 dark:hover:bg-red-950/30 dark:hover:text-red-300"
               >
                 <Square />
-                {stopRequested ? "Stopping…" : "Stop"}
+                {t(stopRequested ? "assistant.runCard.stopping" : "assistant.runCard.stop")}
               </Button>
             ) : null}
           </span>

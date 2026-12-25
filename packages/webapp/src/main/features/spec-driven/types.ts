@@ -486,6 +486,8 @@ export interface SpecDrivenPhaseView {
   phase: string;
   label: string;
   message: string;
+  /** On the row of a model switch: what the card needs to say it in the user's language. */
+  modelSwitch?: { model: string; reason?: string };
   toolCalls: SpecDrivenToolCallView[];
   /** Run totals when the phase started; absent from older backends. */
   startedAt?: SpecDrivenRunTotals;
