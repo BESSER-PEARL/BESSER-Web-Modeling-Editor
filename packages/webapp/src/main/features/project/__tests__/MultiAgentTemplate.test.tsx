@@ -13,7 +13,7 @@ import {
   SoftwarePatternType,
 } from '../create-diagram-from-template-modal/software-pattern/software-pattern-types';
 import { workspaceReducer } from '../../../app/store/workspaceSlice';
-import { specDrivenReducer } from '../../spec-driven/state/specDrivenSlice';
+import { specDrivenReducer } from '../../spec-driven';
 import { importProjectFromJson } from '../../../shared/services/project-import/projectImport';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { BesserProject, diagramHasContent } from '../../../shared/types/project';
