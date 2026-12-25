@@ -35,11 +35,12 @@ export function terminalOf(platform = `${navigator.platform} ${navigator.userAge
  * is unpacked already, by an earlier run or by the browser (Safari does), so the same command starts the app again.
  * Python unpacks it: the app needs it anyway, and `unzip` is not on every Linux.
  *
- * On Windows it works in PowerShell and in the command prompt: in the double quotes is nothing that either replaces.
+ * It stops at the first step that fails, or it would run another `start.py` that lies in Downloads. On Windows it works
+ * in PowerShell and in the command prompt: in the double quotes is nothing that either replaces, so no `$LASTEXITCODE`.
  */
 export function startCommand(fileName: string, terminal = terminalOf()): string {
   const folder = fileName.replace(/\.zip$/, '');
   return terminal === 'PowerShell'
-    ? `powershell -Command "cd ~/Downloads; if (!(Test-Path ${folder})) { python -m zipfile -e ${fileName} ${folder} }; cd ${folder}; python start.py"`
+    ? `powershell -Command "cd ~/Downloads -ErrorAction Stop; if (!(Test-Path ${folder})) { python -m zipfile -e ${fileName} ${folder}; if (Get-Variable LASTEXITCODE -ValueOnly) { exit 1 } }; cd ${folder} -ErrorAction Stop; python start.py"`
     : `cd ~/Downloads && { [ -d ${folder} ] || python3 -m zipfile -e ${fileName} ${folder}; } && cd ${folder} && python3 start.py`;
 }

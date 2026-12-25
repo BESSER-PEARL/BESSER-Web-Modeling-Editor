@@ -51,9 +51,17 @@ describe('the command that starts a web app', () => {
   it('does the same on Windows, with nothing in its double quotes that PowerShell or the command prompt replaces', () => {
     const command = startCommand('app-1.zip', 'PowerShell');
     expect(command).toBe(
-      'powershell -Command "cd ~/Downloads; if (!(Test-Path app-1)) { python -m zipfile -e app-1.zip app-1 }; cd app-1; python start.py"',
+      'powershell -Command "cd ~/Downloads -ErrorAction Stop; if (!(Test-Path app-1)) { python -m zipfile -e app-1.zip app-1; if (Get-Variable LASTEXITCODE -ValueOnly) { exit 1 } }; cd app-1 -ErrorAction Stop; python start.py"',
     );
     expect(command).not.toMatch(/[$`%^&|]/);
+  });
+
+  it('goes on to the next step only when the one before worked, or it would run another start.py in Downloads', () => {
+    expect(startCommand('app-1.zip', 'Terminal').split(/ && /)).toHaveLength(4);
+    const steps = startCommand('app-1.zip', 'PowerShell').match(/"(.*)"/)![1].split('; ');
+    // PowerShell goes on after an error: every "cd" is told to stop, and the program that unpacks is asked how it went.
+    for (const cd of steps.filter((step) => step.startsWith('cd '))) expect(cd).toMatch(/ -ErrorAction Stop$/);
+    expect(steps[steps.findIndex((step) => step.includes('zipfile')) + 1]).toContain('LASTEXITCODE');
   });
 
   it.each([
