@@ -18,6 +18,7 @@ export interface UndoneModel {
 /** Where and how large an element is drawn. The canvas rewrites this by itself, so it is no change to ask about. */
 const DRAWING = new Set([
   'position', 'width', 'height', 'measured', 'sourceHandle', 'targetHandle', 'points', 'isManuallyLayouted', 'zIndex',
+  'multiplicitiesAsDrawn',
 ]);
 
 /** What an element is attached to: the two ends of a link, the container a node is in. */
@@ -30,6 +31,11 @@ const isItemList = (value: unknown): value is Item[] =>
 const withoutDrawing = (value: unknown): unknown =>
   JSON.parse(JSON.stringify(value, (key, item) => (DRAWING.has(key) ? undefined : item)));
 const itemsOf = (model: any, key: 'nodes' | 'edges'): Item[] => (isItemList(model?.[key]) ? model[key] : []);
+
+/** Whether nobody edited the multiplicities of a relation: the canvas sets them, by its type and the relations around it. */
+const isAsDrawn = (item?: Item): boolean => Boolean(item?.data?.multiplicitiesAsDrawn);
+const multiplicitiesOf = ({ data }: Item) =>
+  ({ sourceMultiplicity: data.sourceMultiplicity, targetMultiplicity: data.targetMultiplicity });
 
 /** The containers a node is in, the closest first. */
 function containersOf(node: Item, items: Map<string, Item>): Item[] {
@@ -81,12 +87,31 @@ export function undoMerge(before: unknown, after: unknown, live: unknown, option
     return clash(name, b, l);
   };
 
+  /** One element. The multiplicities the canvas sets are changed by no one: they go with the relation. */
+  const mergeItem = (b: Item | undefined, a: Item | undefined, l: Item | undefined, name: string): Item | undefined => {
+    const drawn = [b, a, l].find(isAsDrawn);
+    if (!drawn) return merge(b, a, l, name);
+    const [was, made, now] = [b, a, l].map((item) =>
+      item && isAsDrawn(item) ? { ...item, data: { ...item.data, ...multiplicitiesOf(drawn) } } : item);
+    const value: Item | undefined = merge(was, made, now, name);
+    if (!value || !l) return value;
+    if (isAsDrawn(l)) {
+      const { multiplicitiesAsDrawn } = l.data;
+      return value.type === l.type ? { ...value, data: { ...value.data, ...multiplicitiesOf(l), multiplicitiesAsDrawn } } : value;
+    }
+    // The user typed one since. Left to the user, it stays with the type it was typed for, and the canvas must not set it.
+    if (options.keep && clashes.has(name) && value.type !== l.type) return l;
+    return isAsDrawn(value) && !same(multiplicitiesOf(value), multiplicitiesOf(drawn))
+      ? { ...value, data: { ...value.data, multiplicitiesAsDrawn: undefined } }
+      : value;
+  };
+
   const mergeItems = (b: Item[], a: Item[], l: Item[], owner: string): Item[] => {
     const [was, made, now] = [b, a, l].map((items) => new Map(items.map((item) => [item.id, item])));
     const merged = new Map<string, Item>();
     for (const id of new Set([...now.keys(), ...was.keys()])) {
       const item = (now.get(id) ?? was.get(id))!;
-      const value = merge(was.get(id), made.get(id), now.get(id), owner ? `${owner}.${nameOf(item)}` : nameOf(item));
+      const value = mergeItem(was.get(id), made.get(id), now.get(id), owner ? `${owner}.${nameOf(item)}` : nameOf(item));
       if (value !== undefined) merged.set(id, value);
     }
     const order = l.map((item) => item.id).filter((id) => merged.has(id));

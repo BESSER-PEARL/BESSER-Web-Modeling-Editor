@@ -205,9 +205,9 @@ A new relationship starts as one to many: the class you draw it from gets ``1``
 and the other one ``0..*``. Drawn from ``Customer`` to ``Order``, it says that a
 customer has any number of orders and that an order belongs to one customer. In
 a composition the ``1`` is at the diamond, because a part has one whole. A
-generalization has no multiplicities; changed into an association in its
-properties, it starts like a new relationship. Changed by the AI assistant, it
-gets only the multiplicities the assistant sets.
+generalization has no multiplicities; changed into an association, in its
+properties or by the AI assistant, it starts like a new relationship. An end the
+assistant sets a multiplicity for has that one.
 
 The ``1`` is ``0..1`` instead:
 

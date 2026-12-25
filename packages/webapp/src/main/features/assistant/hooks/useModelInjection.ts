@@ -9,7 +9,7 @@
 
 import { useRef } from 'react';
 import { toast } from 'react-toastify';
-import { layoutModel, isV3Format } from '@besser/wme';
+import { applyNewRelationMultiplicities, layoutModel, isV3Format, type BesserEdge } from '@besser/wme';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
@@ -241,6 +241,18 @@ function shouldCenterViewportAfterInjection(command: InjectionCommand, previousM
   // Re-center when the assistant change effectively reframes the whole diagram,
   // not when it is just a small local tweak.
   return centerShiftX > 240 || centerShiftY > 180 || widthGrowth > 320 || heightGrowth > 240;
+}
+
+/**
+ * `model` with the multiplicities the canvas gives the relations nobody edited. The editor does this for a model it
+ * loads too, but does not save it: the project and its exports would keep the old ones. A locked relation keeps its own.
+ */
+function withCanvasMultiplicities<T>(model: T): T {
+  const edges = (model as { edges?: BesserEdge[] } | null | undefined)?.edges;
+  if (!Array.isArray(edges)) return model;
+  const settled = applyNewRelationMultiplicities(edges);
+  if (settled === edges) return model;
+  return { ...model, edges: edges.map((edge, index) => (edge.locked ? edge : settled[index])) };
 }
 
 const createMessageId = (): string => {
@@ -821,6 +833,8 @@ export function useModelInjection({
         }
 
         if (newModel && !applied) {
+          // Here, so that what is written, remembered for an undo and checked afterwards is the same model.
+          newModel = withCanvasMultiplicities(newModel);
           // Prefer the modeling service so the live editor stays in sync without
           // being destroyed and re-created. The editor-reinit path
           // (bumpEditorRevision) is only used as a fallback when the service
@@ -1044,7 +1058,9 @@ export function useModelInjection({
     }
     if (sameGuiPart(undone.model, live)) return { ok: true, isChanged: false, kept };
     // Saving an agent without components keeps the stored ones: say that there are none.
-    const model: any = edit.diagramType === 'AgentDiagram' ? { components: {}, ...(undone.model as object) } : undone.model;
+    const model: any = edit.diagramType === 'AgentDiagram'
+      ? { components: {}, ...(undone.model as object) }
+      : withCanvasMultiplicities(undone.model);
     // The user takes the edit back: the reverting change is the user's and answers no request.
     await dispatch(updateDiagramModelThunk({ model, traceSource: 'user', undoesAssistantEdit: true })).unwrap();
     const shown = isUmlDiagramType(edit.diagramType) ? editorRef.current : null;
