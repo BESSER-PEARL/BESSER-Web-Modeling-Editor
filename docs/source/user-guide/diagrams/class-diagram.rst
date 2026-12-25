@@ -61,8 +61,9 @@ attribute can have: the data types above, then the enumerations and the classes
 of the diagram.
 
 *   Type a colon and the first letters of a type, then Enter, to take the first
-    type that fits: ``price: fl`` adds ``price: float``, and ``state: st`` adds
-    ``state: StateList`` when that is the only type starting with ``st``.
+    type that fits: ``price: fl`` adds ``price: float``, and ``state: sta`` adds
+    ``state: StateList``. Types that start with what you typed come first, the
+    data types before your own; ``st`` alone is therefore ``str``.
 *   Or type only the name and pick a type from the list with the arrow keys, the
     mouse or a finger.
 *   A name alone and Enter adds a ``str`` attribute.
