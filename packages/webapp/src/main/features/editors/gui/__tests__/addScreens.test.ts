@@ -215,6 +215,64 @@ describe('adding their pages', () => {
   });
 });
 
+describe('beside pages made by hand without a menu', () => {
+  const page = (id: string, name: string, components: object[]) =>
+    ({ id, name, route_path: `/${id}`, frames: [{ component: { type: 'wrapper', components } }] });
+  const books = { type: 'table', attributes: { 'data-source': 'Book' } };
+  const greeting = { tagName: 'p', type: 'text', components: [{ type: 'textnode', content: 'Hello' }] };
+  const MENU = [['/home', 'Home'], ['/loans', 'Loans'], ['/members', 'Members']];
+  const pageAt = (gui: any, route: string) => gui.pages.find((one: any) => one.route_path === route);
+
+  beforeEach(() => setProjectWithClasses(
+    { Book: { attributes: [['title', 'str']] }, Loan: { attributes: [['day', 'date']] }, Member: { attributes: [['name', 'str']] } }));
+
+  it('puts a menu on each page that leads to the added pages and back, above what the user made', async () => {
+    const { before, after } = await add({ pages: [page('home', 'Home', [greeting, books])] });
+    expect(after.pages.map(({ name }: any) => name)).toEqual(['Home', 'Loans', 'Loan', 'Members', 'Member']);
+    for (const one of after.pages) expect(menuOf(all(rootOf(one)).find(({ tagName }) => tagName === 'nav')), one.name).toEqual(MENU);
+    const opened = (one: any) => linksOf(rootOf(one)).filter(({ attributes }) => attributes['aria-current']).map(({ attributes }) => attributes['data-navigate-to']);
+    expect(after.pages.map(opened)).toEqual(['home', 'page-loans', 'page-loans', 'page-members', 'page-members'].map((id) => [`page:${id}`]));
+    expect(rootOf(after.pages[0]).components.slice(1)).toEqual(rootOf(before.pages[0]).components);
+  });
+
+  it('lists all of them, and leads there from each', async () => {
+    const { after } = await add({ pages: [page('home', 'Home', [books]), page('about', 'About', [greeting])] });
+    const menu = [MENU[0], ['/about', 'About'], ...MENU.slice(1)];
+    expect(['/home', '/about', '/loans'].map((route) => menuOf(rootOf(pageAt(after, route))).slice(0, 4))).toEqual([menu, menu, menu]);
+  });
+
+  it('does so in the personalized versions of a page too', async () => {
+    const snapshot = { type: 'wrapper', components: [greeting], css: [] };
+    const home = { ...page('home', 'Home', [books]), besserBaseSnapshot: JSON.stringify(snapshot), besserPageVariants: JSON.stringify([{ id: 'v1', snapshot }]) };
+    const { besserBaseSnapshot: base, besserPageVariants: variants } = (await add({ pages: [home] })).after.pages[0];
+    for (const root of [JSON.parse(base), JSON.parse(variants)[0].snapshot]) {
+      expect(menuOf(root)).toEqual(MENU);
+      expect(root.components.slice(1)).toEqual([greeting]);
+    }
+  });
+
+  it('fills an empty page of the class with that menu', async () => {
+    const { after } = await add({ pages: [page('home', 'Home', [books]), page('loan', 'Loan', [])] });
+    const menu = [MENU[0], ['/loan', 'Loan'], MENU[2]];
+    expect(['/home', '/loan', '/members'].map((route) => menuOf(rootOf(pageAt(after, route))).slice(0, 3))).toEqual([menu, menu, menu]);
+  });
+
+  const nav = (...links: [string, string][]) => ({ tagName: 'nav', components: links.map(([href, name]) => (
+    { tagName: 'a', type: 'link', attributes: { href }, components: [{ type: 'textnode', content: name }] })) });
+
+  it('also where the menu of a page leads to no page, which stays below', async () => {
+    const { after } = await add({ pages: [page('home', 'Home', [nav(['#', 'Home'], ['#', 'Sign in']), books])] });
+    expect(['/home', '/loans'].map((route) => menuOf(rootOf(pageAt(after, route))).slice(0, 3))).toEqual([MENU, MENU]);
+  });
+
+  it('leaves a page without one alone when the menu of another lists the pages: that leads to the added ones', async () => {
+    const pages = [page('home', 'Home', [nav(['/home', 'Home'], ['/landing', 'Landing']), books]), page('landing', 'Landing', [greeting])];
+    const { before, after } = await add({ pages });
+    expect(menuOf(rootOf(after.pages[0]))).toEqual([MENU[0], ['/landing', 'Landing'], ...MENU.slice(1)]);
+    expect(after.pages[1]).toEqual(before.pages[1]);
+  });
+});
+
 describe('the page editor asked for screens', () => {
   it('adds only the missing ones when asked for those', async () => {
     // A headless editor has no canvas that gets ready.

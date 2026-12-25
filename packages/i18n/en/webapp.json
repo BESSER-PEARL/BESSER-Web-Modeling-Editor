@@ -557,8 +557,8 @@
       "noScreensHint": "No screens yet. The web app needs at least one page with content.",
       "addPages_one": "Add a page for {{names}}",
       "addPages_other": "Add pages for {{names}}",
-      "addPagesHint_one": "This class has no page yet. Your other pages only get a menu link to it.",
-      "addPagesHint_other": "These classes have no page yet. Your other pages only get menu links to them.",
+      "addPagesHint_one": "This class has no page yet. The menu that lists your pages gets a link to it; nothing else changes on your other pages.",
+      "addPagesHint_other": "These classes have no page yet. The menu that lists your pages gets links to them; nothing else changes on your other pages.",
       "openClassEditor": "Open the class editor",
       "createScreensAndGenerate": "Create screens and generate",
       "emptyNote": "(empty)"

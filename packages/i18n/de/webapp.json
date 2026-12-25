@@ -557,8 +557,8 @@
       "noScreensHint": "Noch keine Bildschirme. Die Web-App braucht mindestens eine Seite mit Inhalt.",
       "addPages_one": "Seite für {{names}} hinzufügen",
       "addPages_other": "Seiten für {{names}} hinzufügen",
-      "addPagesHint_one": "Diese Klasse hat noch keine Seite. Ihre anderen Seiten bekommen nur einen Menülink dorthin.",
-      "addPagesHint_other": "Diese Klassen haben noch keine Seite. Ihre anderen Seiten bekommen nur Menülinks dorthin.",
+      "addPagesHint_one": "Diese Klasse hat noch keine Seite. Das Menü mit Ihren Seiten bekommt einen Link dorthin; sonst ändert sich auf Ihren anderen Seiten nichts.",
+      "addPagesHint_other": "Diese Klassen haben noch keine Seite. Das Menü mit Ihren Seiten bekommt Links dorthin; sonst ändert sich auf Ihren anderen Seiten nichts.",
       "openClassEditor": "Klasseneditor öffnen",
       "createScreensAndGenerate": "Bildschirme erstellen und generieren",
       "emptyNote": "(leer)"

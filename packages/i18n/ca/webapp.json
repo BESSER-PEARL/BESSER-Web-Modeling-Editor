@@ -557,8 +557,8 @@
       "noScreensHint": "Encara no hi ha pantalles. L'aplicació web necessita com a mínim una pàgina amb contingut.",
       "addPages_one": "Afegeix una pàgina per a {{names}}",
       "addPages_other": "Afegeix pàgines per a {{names}}",
-      "addPagesHint_one": "Aquesta classe encara no té pàgina. Les teves altres pàgines només reben un enllaç a ella al menú.",
-      "addPagesHint_other": "Aquestes classes encara no tenen pàgina. Les teves altres pàgines només reben enllaços a elles al menú.",
+      "addPagesHint_one": "Aquesta classe encara no té pàgina. El menú que llista les teves pàgines rep un enllaç a ella; res més no canvia a les teves altres pàgines.",
+      "addPagesHint_other": "Aquestes classes encara no tenen pàgina. El menú que llista les teves pàgines rep enllaços a elles; res més no canvia a les teves altres pàgines.",
       "openClassEditor": "Obre l'editor de classes",
       "createScreensAndGenerate": "Crea les pantalles i genera",
       "emptyNote": "(buit)"

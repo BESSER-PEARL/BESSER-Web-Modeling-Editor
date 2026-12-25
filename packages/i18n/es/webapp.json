@@ -557,8 +557,8 @@
       "noScreensHint": "Aún no hay pantallas. La aplicación web necesita al menos una página con contenido.",
       "addPages_one": "Añadir una página para {{names}}",
       "addPages_other": "Añadir páginas para {{names}}",
-      "addPagesHint_one": "Esta clase aún no tiene página. Tus otras páginas solo reciben un enlace a ella en su menú.",
-      "addPagesHint_other": "Estas clases aún no tienen página. Tus otras páginas solo reciben enlaces a ellas en su menú.",
+      "addPagesHint_one": "Esta clase aún no tiene página. El menú que lista tus páginas recibe un enlace a ella; nada más cambia en tus otras páginas.",
+      "addPagesHint_other": "Estas clases aún no tienen página. El menú que lista tus páginas recibe enlaces a ellas; nada más cambia en tus otras páginas.",
       "openClassEditor": "Abrir el editor de clases",
       "createScreensAndGenerate": "Crear pantallas y generar",
       "emptyNote": "(vacío)"

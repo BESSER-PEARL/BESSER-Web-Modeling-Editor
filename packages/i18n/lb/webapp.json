@@ -557,8 +557,8 @@
       "noScreensHint": "Nach keng Schiermer. D'Web-App brauch op d'mannst eng Säit mat Inhalt.",
       "addPages_one": "Eng Säit fir {{names}} derbäisetzen",
       "addPages_other": "Säite fir {{names}} derbäisetzen",
-      "addPagesHint_one": "Dës Klass huet nach keng Säit. Är aner Säite kréien nëmmen e Menü-Link dohin.",
-      "addPagesHint_other": "Dës Klassen hunn nach keng Säit. Är aner Säite kréien nëmme Menü-Linken dohin.",
+      "addPagesHint_one": "Dës Klass huet nach keng Säit. De Menü mat Äre Säite kritt e Link dohin; soss ännert sech op Ären anere Säiten näischt.",
+      "addPagesHint_other": "Dës Klassen hunn nach keng Säit. De Menü mat Äre Säite kritt Linken dohin; soss ännert sech op Ären anere Säiten näischt.",
       "openClassEditor": "De Klassen-Editor opmaachen",
       "createScreensAndGenerate": "Schiermer erstellen a generéieren",
       "emptyNote": "(eidel)"

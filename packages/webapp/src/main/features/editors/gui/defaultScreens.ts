@@ -219,7 +219,7 @@ export function addClassPages(
 }
 
 /** What makes a link open a page: its address, and the page itself, which can get another address. */
-const linkTo = ({ id, route }: PageRef) => ({ href: route, 'data-navigate-to': `page:${id}` });
+export const linkTo = ({ id, route }: PageRef) => ({ href: route, 'data-navigate-to': `page:${id}` });
 
 /** A link of the menu; `isBelow` when its list belongs below the one before it. */
 type MenuLink = PageRef & { isBelow?: boolean };

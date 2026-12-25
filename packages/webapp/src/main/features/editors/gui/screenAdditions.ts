@@ -1,10 +1,11 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import {
-  addClassPages, addMissingRules, box, classesWithoutPage, descendants, editFields, freePageRefs, isRecordPageOf, listContent, recordPageNames, refOf, relatedSection, rowScreen, slugOf,
+  addClassPages, addMissingRules, box, classesWithoutPage, descendants, editFields, freePageRefs, isRecordPageOf, linkTo, listContent, recordPageNames, refOf, relatedSection, rowScreen, slugOf,
   standaloneClassIds, toManyEnds, type ClassPages, type PageRef,
 } from './defaultScreens';
+import { addStylesheet } from './designSystem';
 import { getScreenClasses, type ScreenClass } from './diagram-helpers';
-import { liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks';
+import { editPages, liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks';
 import { deletePage, fillInShell, hasShell, listNewPage } from './navigation/pageOperations';
 import { addMissingFields } from './setup/formTypes';
 import { storeSetting } from './utils/componentSettings';
@@ -103,6 +104,31 @@ export function findAdditions(editor: Editor): Addition[] {
   return additions;
 }
 
+/** A menu across the top of a page: the links side by side, where those of the default screens are in a side panel. */
+const TOP_MENU_CSS = '.ds-nav .screen-links { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; }';
+
+const topMenu = (pages: PageRef[], open: Page) => box('ds-nav', [box('screen-links', pages.map((page) => ({
+  tagName: 'a',
+  type: 'link',
+  attributes: { ...linkTo(page), ...(page.id === open.getId() ? { 'aria-current': 'page' } : {}) },
+  components: [{ type: 'textnode', content: page.name }],
+})))], 'nav');
+
+/** Where no menu lists the pages, nothing would lead to an added one: gives each page a menu that does. */
+function addMissingMenus(editor: Editor): void {
+  const pages = editor.Pages.getAll();
+  editPages(editor, (contents) => {
+    if (contents.some(({ root }) => pageLists(root, pages).length > 0)) return;
+    addStylesheet(editor, TOP_MENU_CSS);
+    const listed = pages.filter((page) => !isRecordPage(page)).map((page) => refOf(page)!);
+    contents.filter(({ root }) => root.children.length > 0).forEach(({ page, root, isStored }) => {
+      const menu = topMenu(listed, page);
+      if (isStored) root.raw.components.unshift(menu);
+      else root.raw.append(menu, { at: 0 });
+    });
+  });
+}
+
 /** Add what was chosen of `findAdditions`; what the pages show stays. Resolves once saved. */
 export async function applyAdditions(editor: Editor, chosen: Addition[]): Promise<{ added: string[]; pagesWithoutMenu: string[] }> {
   addMissingRules(editor);
@@ -123,6 +149,7 @@ export async function applyAdditions(editor: Editor, chosen: Addition[]): Promis
     return { ...cls, list, record };
   });
   const isListed = classes.some(({ list }) => list && isNew.has(list));
+  if (isListed) addMissingMenus(editor);
   const pagesWithoutMenu = before
     .filter((page) => isListed && hasContent(page) && pageLists(liveContent(page).root, before).length === 0)
     .map((page) => page.getName());
@@ -151,6 +178,7 @@ export async function addMissingPages(editor: Editor): Promise<number> {
     const page = editor.Pages.getAll().find((candidate) => candidate.getName() === label && !hasContent(candidate));
     return page ? [[value, page] as const] : [];
   }));
+  if (emptyPages.size > 0) addMissingMenus(editor);
   for (const [classId, page] of emptyPages) await fillPage(editor, page, classId);
   const chosen = missing.filter(({ value }) => !emptyPages.has(value)).map(({ value }) => `screens:${value}`);
   const { added } = await applyAdditions(editor, findAdditions(editor).filter(({ id }) => chosen.includes(id)));
