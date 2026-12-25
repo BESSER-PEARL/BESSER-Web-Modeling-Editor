@@ -1136,12 +1136,13 @@ const shortList = (names: string[], shown = 4): string =>
 
 const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagram }) => {
   const { t } = useTranslation();
-  const { label, title, exists, hasContent, required, emptyHint, referencedFrom, problems = [], news = [] } = diagram;
+  const { label, title, exists, hasContent, required, emptyHint, referencedFrom, problems = [] } = diagram;
 
   let Icon: typeof CheckCircle2;
   let iconClass: string;
   let status: string;
   let textClass: string;
+  const { news = [] } = diagram;
 
   if (!exists && required) {
     Icon = XCircle;
