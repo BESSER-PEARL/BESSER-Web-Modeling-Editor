@@ -26,7 +26,7 @@ const isBeside = (side: PortSide) => side === "left" || side === "right"
 const overlaps = (a: LayoutRect, b: LayoutRect) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
-const grow = (r: LayoutRect, by: number): LayoutRect => ({
+export const grow = (r: LayoutRect, by: number): LayoutRect => ({
   x: r.x - by,
   y: r.y - by,
   width: r.width + 2 * by,

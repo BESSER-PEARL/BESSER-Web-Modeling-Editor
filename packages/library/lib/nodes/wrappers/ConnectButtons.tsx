@@ -11,6 +11,36 @@ import { useIsFinger } from "@/store/pointerStore"
 import { isEnumerationClassNode } from "@/utils/bpmnConstraints"
 import { CONNECT_SIDES } from "@/utils/connectButtons"
 
+/** The usual longest time between the two clicks of a double click. */
+const DOUBLE_CLICK_MS = 500
+/** Screen pixels a mouse may move between them. */
+const DOUBLE_CLICK_SLOP = 5
+const CLICK_EVENTS = ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "dblclick"] as const
+
+/**
+ * Drops the clicks that follow a click on a "+" at once, at the same place: the
+ * second one of a double click. The new class and its relation have moved the "+"
+ * by then, so it would hit what lies there now and take the focus off the name.
+ */
+const dropNextClicks = (first: MouseEvent) => {
+  let last = first.timeStamp
+  let isDropping = false
+  const onEvent = (event: MouseEvent) => {
+    if (event.type === "pointerdown") {
+      const distance = Math.hypot(event.clientX - first.clientX, event.clientY - first.clientY)
+      isDropping = event.timeStamp - last < DOUBLE_CLICK_MS && distance <= DOUBLE_CLICK_SLOP
+      last = event.timeStamp
+      if (!isDropping) CLICK_EVENTS.forEach((type) => window.removeEventListener(type, onEvent, true))
+    }
+    // A key pressed on a button gives a click as well, without a count.
+    if (!isDropping || (event.type === "click" && event.detail === 0)) return
+    event.stopPropagation()
+    // Keeps the focus where it is.
+    if (event.type === "mousedown") event.preventDefault()
+  }
+  CLICK_EVENTS.forEach((type) => window.addEventListener(type, onEvent, true))
+}
+
 /**
  * The "+" on the sides of a hovered or selected class, for a mouse or a pen. A
  * click adds a class there, connected to this one; a drag draws a relation, as
@@ -75,7 +105,10 @@ function Buttons({ elementId }: { elementId: string }) {
         onClick={(event) => {
           event.stopPropagation()
           // The second click of a double-click adds no second class.
-          if (event.detail <= 1) addConnectedClass(elementId, side)
+          if (event.detail > 1) return
+          addConnectedClass(elementId, side)
+          // Not after a key.
+          if (event.detail === 1) dropNextClicks(event.nativeEvent)
         }}
         onDoubleClick={(event) => event.stopPropagation()}
       >
