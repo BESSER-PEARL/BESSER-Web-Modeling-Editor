@@ -1434,6 +1434,7 @@
       "codeDescription": "Code was generated after it, and that code stays as it is. The last change: {{change}}",
       "codeConfirm": "Undo the change",
       "codeKept": "Nothing was undone. Your diagrams and the generated code stay as they are.",
+      "codeStays": "The code generated since then stays as it is.",
       "generating": "The generation that is running does not see this undo: it works on the model as it was when it started."
     },
     "guiEdit": {

@@ -38,6 +38,52 @@ describe('undoMerge', () => {
     expect(undoMerge(before, after, live, { keep: true }).model).toEqual(live);
   });
 
+  describe('what was there before the edit', () => {
+    const order = node('o', 'Order', [], 40);
+    const pool = { ...node('p', 'Pool', [], 300), type: 'bpmnPool' };
+    const lane = { ...node('s', 'Lane', [], 20), type: 'bpmnSwimlane', parentId: 'p' };
+    const inside = (parentId: string, x: number) => ({ ...order, parentId, position: { x, y: 5 } });
+
+    it('stays when the user dragged it into a container the assistant added', () => {
+      const [before, after] = [model([order, book], [edge('e', 'o', 'b')]), model([order, book, pool], [edge('e', 'o', 'b')])];
+      const live = model([book, pool, inside('p', 7)], [edge('e', 'o', 'b')]);
+      const undone = undoMerge(before, after, live);
+      expect(undone).toEqual({ model: model([book, order], before.edges), clashes: ['Pool'] });
+      expect(undoMerge(before, after, live, { keep: true })).toEqual({ model: live, clashes: ['Pool'] });
+    });
+
+    it('stays when the container is inside another one the assistant added', () => {
+      const live = model([pool, lane, inside('s', 7)]);
+      const undone = undoMerge(model([order]), model([order, pool, lane]), live);
+      expect(undone).toEqual({ model: model([order]), clashes: ['Pool', 'Lane'] });
+      expect(undoMerge(model([order]), model([order, pool, lane]), live, { keep: true }).model).toEqual(live);
+    });
+
+    it('goes back into its old container, and to the canvas when the user removed that one', () => {
+      const old = { ...pool, id: 'old', data: { name: 'Old' } };
+      const [before, after] = [model([old, inside('old', 9)]), model([old, inside('old', 9), pool])];
+      const undone = (live: unknown) => undoMerge(before, after, live).model;
+      expect(undone(model([pool, inside('p', 7), old]))).toEqual(model([old, inside('old', 9)]));
+      expect(undone(model([pool, inside('p', 7)]))).toEqual(model([{ ...order, position: { x: 307, y: 5 } }]));
+    });
+
+    it('stays when the assistant took it out of a container the user removed afterwards', () => {
+      const before = model([pool, inside('p', 7)]);
+      expect(undoMerge(before, model([pool, order]), model([order])).model).toEqual(model([order]));
+    });
+
+    it('keeps a link the user attached to a class the assistant added, at its old ends', () => {
+      const customer = node('c', 'Customer');
+      const link = { ...edge('e', 'o', 'c', 'places'), data: { name: 'places', points: [{ x: 1, y: 1 }] } };
+      const [before, after] = [model([order, customer], [link]), model([order, customer, loan], [link])];
+      const live = model([order, customer, loan], [{ ...link, target: 'l', data: { name: 'makes', points: [] } }]);
+      expect(undoMerge(before, after, live)).toEqual({
+        model: model([order, customer], [{ ...link, data: { ...link.data, name: 'makes' } }]), clashes: ['Loan'],
+      });
+      expect(undoMerge(before, after, live, { keep: true })).toEqual({ model: live, clashes: ['Loan'] });
+    });
+  });
+
   it('treats a diagram without elements as a whole', () => {
     const [before, after, live] = [[['H']], [['H', 'X']], [['Z']]].map((cols) => ({ cols }));
     expect(undoMerge(before, after, after)).toEqual({ model: before, clashes: [] });

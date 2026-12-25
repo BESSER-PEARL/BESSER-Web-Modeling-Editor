@@ -1526,6 +1526,7 @@
       "codeDescription": "Duerno gouf Code generéiert, an dee Code bleift wéi en ass. Déi lescht Ännerung: {{change}}",
       "codeConfirm": "Ännerung réckgängeg maachen",
       "codeKept": "Näischt gouf réckgängeg gemaach. Är Diagrammer an de generéierte Code bleiwe wéi se sinn.",
+      "codeStays": "De Code, deen zënterhier generéiert gouf, bleift wéi en ass.",
       "generating": "D'Generéierung, déi grad leeft, berücksichtegt dat net: si schafft mam Modell, wéi et bei hirem Start war."
     },
     "guiEdit": {

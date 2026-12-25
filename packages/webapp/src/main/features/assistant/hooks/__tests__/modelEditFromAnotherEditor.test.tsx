@@ -37,7 +37,8 @@ import { ModifierFactory } from '../../services/modifiers/factory';
 import '../../services/modifiers/base';
 import '../../services/converters';
 import { conversationStore } from '../assistantConversationStore';
-import { clearUndoStack, lastEdit, noteGeneration } from '../../services/undoStack';
+import { noteGeneration } from '../../../../shared/services/generatedCode';
+import { clearUndoStack, lastEdit } from '../../services/undoStack';
 import { setGlobalConfirmHandler } from '../../../../shared/services/confirm/globalConfirm';
 
 /* ---- fakes: canvas engine and WebSocket client ---- */
@@ -636,9 +637,19 @@ describe('"undo that" in the chat', () => {
     expect(await undo()).toMatch(/^Nothing was undone/);
     expect(question.mock.calls[0][0].description).toContain('Added the Genre class.');
     expect(classNames(storedClassModel())).toEqual(['Book', 'Genre']);
-    expect(await undo()).toMatch(/^Undone in/);
+    expect(await undo()).toMatch(/^Undone in[^]*The code generated since then stays as it is\.$/);
     expect(classNames(storedClassModel())).toEqual(['Book']);
   });
+
+  it('undoes a message with many changes as a whole', async () => {
+    const project = libraryProject();
+    const { storedClassModel } = await open(project);
+    const names = Array.from({ length: 12 }, (_, index) => `Genre${index}`);
+    await addClass(project.diagrams.ClassDiagram[0].id, 'Shelf', 't1');
+    for (const name of names) await addClass(project.diagrams.ClassDiagram[0].id, name, 't2');
+    await undo();
+    expect(classNames(storedClassModel())).toEqual(['Book', 'Shelf']);
+  }, 20000);
 
   it.each([false, true])('removes the tab a change made, unless the user added to it (%s)', async (isAddedTo) => {
     const project = libraryProject();

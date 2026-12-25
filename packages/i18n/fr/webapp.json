@@ -1526,6 +1526,7 @@
       "codeDescription": "Du code a été généré ensuite, et ce code reste tel quel. La dernière modification : {{change}}",
       "codeConfirm": "Annuler la modification",
       "codeKept": "Rien n'a été annulé. Vos diagrammes et le code généré restent tels quels.",
+      "codeStays": "Le code généré depuis reste tel quel.",
       "generating": "La génération en cours ne tient pas compte de cette annulation : elle utilise le modèle tel qu'il était à son démarrage."
     },
     "guiEdit": {

@@ -9,6 +9,7 @@ vi.mock('../../../../shared/api/github', () => ({ deployToGitHub }));
 vi.mock('react-toastify', () => ({ toast }));
 vi.mock('../../../../shared/services/errors/reportError', () => ({ reportError }));
 
+import { ApiError } from '../../../../shared/api/api-client';
 import { createDefaultProject } from '../../../../shared/types/project';
 import { useGitHubRepo } from '../useGitHubRepo';
 
@@ -60,6 +61,16 @@ describe('useGitHubRepo', () => {
     expect(outcome).toMatchObject({ success: false, status: 'conflict', conflict_branch: 'besser/update-1' });
     expect(toast.success).not.toHaveBeenCalled();
     expect(reportError).not.toHaveBeenCalled();
+  });
+
+  it('shows why the server refused the deploy', async () => {
+    const reason = 'An app where people sign in cannot go online here: it would lose its accounts.';
+    deployToGitHub.mockRejectedValueOnce(new ApiError(400, reason, reason));
+    const { result } = renderHook(() => useGitHubRepo());
+    await act(async () => {
+      await result.current.createRepo(createDefaultProject('P', '', ''), { repoName: 'r', description: '', isPrivate: true, githubSession: 'session' });
+    });
+    expect(reportError).toHaveBeenCalledWith(reason, expect.objectContaining({ autoClose: false }));
   });
 
   it('shows the warnings of the push', async () => {

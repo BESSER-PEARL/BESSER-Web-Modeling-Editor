@@ -289,7 +289,9 @@ export const useGitHubRepo = () => {
             : error instanceof Error
               ? error.message
               : t('github.toasts.repoCreationFailed');
-        reportError(errorMessage, { error });
+        // A refusal says what to change, which can take longer to read than a toast stays.
+        const isRefusal = error instanceof ApiError && error.status === 400;
+        reportError(errorMessage, { error, ...(isRefusal && { autoClose: false as const }) });
         console.error('GitHub repository creation error:', error);
         return { success: false, reason: 'request', error };
       } finally {
