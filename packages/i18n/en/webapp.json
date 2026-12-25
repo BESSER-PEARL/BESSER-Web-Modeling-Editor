@@ -1255,7 +1255,8 @@
       "openRender": "Open Render",
       "useClassic": "Use the classic deploy",
       "prepare": "Prepare {{repo}}",
-      "classicOtherApp": "The classic deploy does not use the code in {{repo}}: it builds a web app from your diagrams into a separate repository."
+      "classicOtherApp": "The classic deploy does not use the code in {{repo}}: it builds a web app from your diagrams into a separate repository.",
+      "classicFromDiagrams": "The classic deploy builds a web app from your diagrams into a separate repository."
     },
     "preview": {
       "addedSeveral": "Added: {{items}}",
@@ -1962,7 +1963,8 @@
         "quota_exhausted": "The free model's usage limit was reached, so the run continued on the fallback model.",
         "primary_unavailable": "The primary model was unavailable.",
         "other": "The serving model changed mid-run."
-      }
+      },
+      "productReady": "Ready: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1983,7 +1985,8 @@
         "unresolved": "{{project}}: the run finished with unresolved blockers. Its output is ready to inspect.",
         "failed": "{{project}}: the run failed. Open the tab for details."
       },
-      "untitledProject": "Your project"
+      "untitledProject": "Your project",
+      "productReady": "{{project}}: ready to download. What was built: {{product}}."
     },
     "generateAgain": {
       "title": "Generate the application again?",

@@ -1275,7 +1275,8 @@
       "step3": "Danach aktualisiert jedes Speichern von Code auf GitHub die laufende App. Nur das Modell zu speichern, tut das nicht.",
       "title": "Online gehen",
       "useClassic": "Klassisches Deployment verwenden",
-      "classicOtherApp": "Das klassische Deployment verwendet nicht den Code in {{repo}}: Es baut aus Ihren Diagrammen eine Web-App in einem separaten Repository."
+      "classicOtherApp": "Das klassische Deployment verwendet nicht den Code in {{repo}}: Es baut aus Ihren Diagrammen eine Web-App in einem separaten Repository.",
+      "classicFromDiagrams": "Das klassische Deployment baut aus Ihren Diagrammen eine Web-App in einem separaten Repository."
     },
     "menu": {
       "changeRepository": "Repository wechseln…",
@@ -2046,7 +2047,8 @@
         "quota_exhausted": "Das Nutzungslimit des kostenlosen Modells war erreicht, deshalb lief der Lauf mit dem Ersatzmodell weiter.",
         "primary_unavailable": "Das Hauptmodell war nicht verfügbar.",
         "other": "Das Modell wechselte während des Laufs."
-      }
+      },
+      "productReady": "Fertig: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -2067,7 +2069,8 @@
         "unresolved": "{{project}}: Der Lauf endete mit ungelösten Blockern. Das Ergebnis kann geprüft werden.",
         "failed": "{{project}}: Der Lauf ist fehlgeschlagen. Öffnen Sie den Tab für Details."
       },
-      "untitledProject": "Ihr Projekt"
+      "untitledProject": "Ihr Projekt",
+      "productReady": "{{project}}: Steht zum Herunterladen bereit. Erstellt wurde: {{product}}."
     },
     "generateAgain": {
       "title": "Anwendung erneut generieren?",

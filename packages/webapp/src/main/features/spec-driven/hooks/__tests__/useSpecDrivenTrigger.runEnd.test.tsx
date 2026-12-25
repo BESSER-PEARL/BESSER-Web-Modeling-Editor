@@ -612,8 +612,8 @@ describe('the summary after a run that could not show it works', () => {
 
 describe('the message of a finished run', () => {
   const lastMessage = () => conversationStore.getMessages().filter((m) => m.role === 'assistant').at(-1)?.content ?? '';
-  const withTarget = (target: unknown, topLevel: string[]) =>
-    done({ recipe: { target }, topLevel, fileCount: 9 }, 'a5'.repeat(16));
+  const withTarget = (target: unknown, topLevel: string[], files: string[] = []) =>
+    done({ recipe: { target, output_files: files.map((path) => ({ path })) }, topLevel, fileCount: 9 }, 'a5'.repeat(16));
 
   it("speaks the user's language, in the chat and in the notice", async () => {
     i18n.addResourceBundle('fr', 'translation', fr, true, true);
@@ -640,18 +640,26 @@ describe('the message of a finished run', () => {
 
   it('points to no README the download does not have', async () => {
     const target = { kind: 'backend', description: 'Spring Boot API', has_user_interface: false };
-    await runWith([start('a5'.repeat(16)), withTarget(target, ['pom.xml', 'src'])], FRAMED, 'a5'.repeat(16));
+    const files = ['pom.xml', 'docs/README.md'];
+    await runWith([start('a5'.repeat(16)), withTarget(target, ['docs', 'pom.xml'], files)], FRAMED, 'a5'.repeat(16));
     expect(lastMessage()).toContain('What was built: **Spring Boot API**.');
     expect(lastMessage()).not.toContain('README');
   });
 
   it.each([{ kind: 'web_app', description: 'web app', has_user_interface: true }, null, undefined])(
-    'keeps its wording for a web app and an older backend (%j)',
+    'points to the README of a web app and of an older backend (%j)',
     async (target) => {
       await runWith([start('a5'.repeat(16)), withTarget(target, ['README.md', 'backend'])], FRAMED, 'a5'.repeat(16));
       expect(lastMessage()).toBe(
-        '✅ Generated **9** files. Top level: `README.md`, `backend`. Use the **Download** button on the run card to save it.',
+        '✅ Generated **9** files. `README.md` in the download says how to install and use it. Top level: `README.md`, `backend`. Use the **Download** button on the run card to save it.',
       );
     },
   );
+
+  it('finds a README the twelve top level names leave out', async () => {
+    const topLevel = Array.from({ length: 12 }, (_, i) => `.config-${10 + i}`);
+    const run = withTarget({ kind: 'web_app', description: 'web app' }, topLevel, ['README.md', 'web_app/README.md']);
+    await runWith([start('a5'.repeat(16)), run], FRAMED, 'a5'.repeat(16));
+    expect(lastMessage()).toContain('`README.md` in the download says how to install and use it.');
+  });
 });

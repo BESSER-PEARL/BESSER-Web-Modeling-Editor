@@ -108,9 +108,11 @@ While running, the card shows:
 * streamed prose from the model;
 * **Finish now** and a red **Stop** button (see `Finish now or Stop`_).
 
-When it finishes the card collapses to a single line: *Application ready*, the
+When it finishes the card collapses to a single line: *Application ready* (what
+was built, *Ready: Go command line tool*, when that is not a web app), the
 generator that was used, the file count, and a clickable *N% deterministic*
-badge. **Show steps** expands the detail again.
+badge. **Show steps** expands the detail again. The message below it names the
+README of the download, which says how to install and use what was built.
 
 Each phase row shows how long the phase took and how many LLM turns it used;
 once the run has ended it adds the phase's estimated cost (token counts at list

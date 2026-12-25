@@ -1921,6 +1921,7 @@ function SpecDrivenCard({
     finishedAt,
     needsDownload,
     generatorUsed,
+    product,
     fileCount,
     runMode,
     changedFiles,
@@ -2162,13 +2163,14 @@ function SpecDrivenCard({
           <span className="text-sm font-medium text-foreground">
             {stoppedByUser || stoppedUnattended
               ? t(stoppedWithFiles ? "assistant.runCard.stoppedTitle" : "assistant.runCard.stoppedNoFilesTitle")
-              : t(`assistant.runCard.title.${
-                  unenforcedCount > 0 ? "unenforced"
-                    : isIncomplete ? "incomplete"
-                      : isUnverified ? (runMode === "modify" ? "unverifiedEdit" : "unverified")
-                        : hasBlockers ? (runMode === "modify" ? "blockersEdit" : "blockers")
-                          : deterministic ? "deterministic" : "ready"
-                }`)}
+              : t(`assistant.runCard.${
+                  unenforcedCount > 0 ? "title.unenforced"
+                    : isIncomplete ? "title.incomplete"
+                      : isUnverified ? (runMode === "modify" ? "title.unverifiedEdit" : "title.unverified")
+                        : hasBlockers ? (runMode === "modify" ? "title.blockersEdit" : "title.blockers")
+                          : deterministic ? "title.deterministic"
+                            : product ? "productReady" : "title.ready"
+                }`, { product })}
           </span>
           {unenforcedCount > 0 ? (
             <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">

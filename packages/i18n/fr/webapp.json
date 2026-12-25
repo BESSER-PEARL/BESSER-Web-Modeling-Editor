@@ -1275,7 +1275,8 @@
       "step3": "Ensuite, chaque enregistrement de code sur GitHub met à jour l’application en ligne. Enregistrer seulement le modèle ne le fait pas.",
       "title": "Mettre en ligne",
       "useClassic": "Utiliser le déploiement classique",
-      "classicOtherApp": "Le déploiement classique n’utilise pas le code de {{repo}} : il construit une application web à partir de vos diagrammes dans un dépôt séparé."
+      "classicOtherApp": "Le déploiement classique n’utilise pas le code de {{repo}} : il construit une application web à partir de vos diagrammes dans un dépôt séparé.",
+      "classicFromDiagrams": "Le déploiement classique construit une application web à partir de vos diagrammes dans un dépôt séparé."
     },
     "menu": {
       "changeRepository": "Changer de dépôt…",
@@ -2046,7 +2047,8 @@
         "quota_exhausted": "La limite d'utilisation du modèle gratuit a été atteinte ; l'exécution a continué avec le modèle de secours.",
         "primary_unavailable": "Le modèle principal était indisponible.",
         "other": "Le modèle a changé pendant l'exécution."
-      }
+      },
+      "productReady": "Prêt : {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -2067,7 +2069,8 @@
         "unresolved": "{{project}} : l'exécution s'est terminée avec des blocages non résolus. Son résultat peut être examiné.",
         "failed": "{{project}} : l'exécution a échoué. Ouvrez l'onglet pour les détails."
       },
-      "untitledProject": "Votre projet"
+      "untitledProject": "Votre projet",
+      "productReady": "{{project}} : prêt à être téléchargé. Ce qui a été construit : {{product}}."
     },
     "generateAgain": {
       "title": "Générer à nouveau l'application ?",

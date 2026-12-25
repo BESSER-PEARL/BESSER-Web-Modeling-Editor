@@ -1275,7 +1275,8 @@
       "step3": "A partir de entonces, cada guardado de código en GitHub actualiza la aplicación en línea. Guardar solo el modelo no lo hace.",
       "title": "Publicar en línea",
       "useClassic": "Usar el despliegue clásico",
-      "classicOtherApp": "El despliegue clásico no usa el código de {{repo}}: crea una aplicación web a partir de tus diagramas en un repositorio aparte."
+      "classicOtherApp": "El despliegue clásico no usa el código de {{repo}}: crea una aplicación web a partir de tus diagramas en un repositorio aparte.",
+      "classicFromDiagrams": "El despliegue clásico crea una aplicación web a partir de tus diagramas en un repositorio aparte."
     },
     "menu": {
       "changeRepository": "Cambiar de repositorio…",
@@ -2046,7 +2047,8 @@
         "quota_exhausted": "Se alcanzó el límite de uso del modelo gratuito, así que la ejecución continuó con el modelo de reserva.",
         "primary_unavailable": "El modelo principal no estaba disponible.",
         "other": "El modelo cambió durante la ejecución."
-      }
+      },
+      "productReady": "Listo: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -2067,7 +2069,8 @@
         "unresolved": "{{project}}: la ejecución terminó con bloqueos sin resolver. Su resultado se puede revisar.",
         "failed": "{{project}}: la ejecución falló. Abre la pestaña para ver los detalles."
       },
-      "untitledProject": "Tu proyecto"
+      "untitledProject": "Tu proyecto",
+      "productReady": "{{project}}: listo para descargar. Lo que se ha creado: {{product}}."
     },
     "generateAgain": {
       "title": "¿Generar la aplicación de nuevo?",
