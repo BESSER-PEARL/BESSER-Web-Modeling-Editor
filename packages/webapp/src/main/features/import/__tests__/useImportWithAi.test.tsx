@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getJsonModelFromImage = vi.hoisted(() => vi.fn());
 const getJsonModelFromKg = vi.hoisted(() => vi.fn());
 vi.mock('../../../shared/api/conversion', () => ({ getJsonModelFromImage, getJsonModelFromKg }));
+const recordDiagramCreated = vi.hoisted(() => vi.fn());
+vi.mock('../../../shared/traceability/traceStore', async (importOriginal) => ({ ...(await importOriginal<object>()), recordDiagramCreated }));
 vi.mock('react-toastify', () => ({ toast: { info: vi.fn() } }));
 vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn(async () => undefined) }));
 
@@ -49,6 +51,7 @@ describe('useImportWithAi', () => {
   it('reads the picture alone: the open diagram is not sent to be merged', async () => {
     await importFrom('image');
     expect(getJsonModelFromImage).toHaveBeenCalledWith(file, 'key');
+    expect(recordDiagramCreated.mock.calls[0][3]).toEqual({ generator: 'BESSER image-to-model import' }); // for the trace
   });
 
   it('does not call the AI model for a project without room', async () => {
