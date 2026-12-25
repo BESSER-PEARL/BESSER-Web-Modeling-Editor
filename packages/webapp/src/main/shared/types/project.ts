@@ -371,6 +371,11 @@ export interface BesserProject {
      */
     traceabilityEnabled?: boolean;
     /**
+     * What the user chose in the generate dialog, by generator, then by option. Only what differs from the
+     * default is kept, so a missing key is the default. Optional, so no schema bump.
+     */
+    generatorOptions?: Record<string, Record<string, unknown>>;
+    /**
      * Spec-Driven runs plan the app's architecture before they write code and add it as a Component
      * diagram. Opt-in, turned on on the Traceability page. Optional, so no schema bump.
      */

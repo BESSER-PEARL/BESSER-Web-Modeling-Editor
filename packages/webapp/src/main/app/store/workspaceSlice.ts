@@ -413,6 +413,23 @@ export const setPlanArchitectureThunk = createAsyncThunk(
   },
 );
 
+/** Keep what the user chose for a generator with the open project (no revision bump); nothing chosen removes the entry. */
+export const setGeneratorOptionsThunk = createAsyncThunk(
+  'workspace/setGeneratorOptions',
+  async ({ generator, options }: { generator: string; options: Record<string, unknown> }, { getState }) => {
+    const { project } = (getState() as { workspace: WorkspaceState }).workspace;
+    if (!project) throw new Error('No active project');
+    // The stored project: the page editor saves there before the state follows
+    const stored = ProjectStorageRepository.loadProject(project.id) ?? project;
+    const { [generator]: _previous, ...others } = stored.settings.generatorOptions ?? {};
+    const generatorOptions = Object.keys(options).length > 0 ? { ...others, [generator]: options } : others;
+    ProjectStorageRepository.withoutNotify(() => {
+      ProjectStorageRepository.saveProject({ ...stored, settings: { ...stored.settings, generatorOptions } });
+    });
+    return generatorOptions;
+  },
+);
+
 export const updateQuantumDiagramThunk = createAsyncThunk(
   'workspace/updateQuantumDiagram',
   async (
@@ -1267,6 +1284,11 @@ const workspaceSlice = createSlice({
       })
       .addCase(setTraceabilityEnabledThunk.rejected, (state, action) => {
         state.error = action.error.message || 'Failed to update traceability';
+      })
+      .addCase(setGeneratorOptionsThunk.fulfilled, (state, action) => {
+        if (state.project) {
+          state.project.settings = { ...state.project.settings, generatorOptions: action.payload };
+        }
       })
       .addCase(setPlanArchitectureThunk.fulfilled, (state, action) => {
         if (state.project) {
