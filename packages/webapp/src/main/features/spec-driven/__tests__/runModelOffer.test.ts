@@ -23,6 +23,7 @@ import {
 } from '../../../shared/services/storage/specDrivenRunRecords';
 import { createDefaultProject, type BesserProject } from '../../../shared/types/project';
 import { withRunClassDiagram } from '../../../shared/services/project-import/runClassDiagram';
+import { withRequiredLinksInForms } from '../../../shared/utils/requiredLinks';
 import { runModelOfferState, takeRunModel } from '../runModelOffer';
 
 const get = vi.hoisted(() => vi.fn());
@@ -250,5 +251,25 @@ describe('withRunClassDiagram', () => {
     const withoutBook = runExport(project);
     withoutBook.diagrams.ClassDiagram[0].model = classModel([classNode('cls-payment', 'Payment')]);
     expect(classIds(withRunClassDiagram(project, withoutBook))).toEqual(['cls-payment']);
+  });
+
+  it('keeps the arrows as drawn that the run was sent open, and takes the other changes of its links', () => {
+    const project = libraryProject();
+    const link = (id: string, sourceMultiplicity: string) => ({
+      id, type: 'ClassBidirectional', source: 'cls-author', target: 'cls-book',
+      data: { sourceMultiplicity, targetMultiplicity: '0..*', sourceNavigable: false, targetNavigable: true },
+    });
+    const drawn = { ...classModel([book, classNode('cls-author', 'Author')]), edges: [link('needed', '1'), link('optional', '0..1')] };
+    project.diagrams.ClassDiagram[0].model = drawn as never;
+
+    const run = structuredClone(withRequiredLinksInForms(project)) as any;
+    const { edges } = run.diagrams.ClassDiagram[0].model;
+    expect(edges.map(({ data }: any) => data.sourceNavigable)).toEqual([true, false]);
+    edges[1].data.name = 'reviewed by';
+    edges.push(link('added by the run', '1'));
+
+    expect((withRunClassDiagram(project, run).diagrams.ClassDiagram[0].model as any).edges).toEqual([
+      drawn.edges[0], { ...drawn.edges[1], data: { ...drawn.edges[1].data, name: 'reviewed by' } }, link('added by the run', '1'),
+    ]);
   });
 });

@@ -7,6 +7,7 @@
 import { isV3Format, liftV3ToV4 } from '@besser/wme';
 import i18n from '../../i18n';
 import { type BesserProject, type ProjectDiagram } from '../../types/project';
+import { withLinksAsDrawn } from '../../utils/requiredLinks';
 
 /** The class diagram the run changed is not in the project any more. */
 export class RunDiagramGoneError extends Error {}
@@ -67,7 +68,7 @@ export function withRunClassDiagram(project: BesserProject, runExport: Record<st
     const model = {
       ...rest,
       nodes: withLocalExtras(mine.nodes, theirs.nodes),
-      edges: withLocalExtras(mine.edges, theirs.edges),
+      edges: withLinksAsDrawn(withLocalExtras(mine.edges, theirs.edges), mine),
     };
     return { ...diagram, model } as unknown as ProjectDiagram;
   };

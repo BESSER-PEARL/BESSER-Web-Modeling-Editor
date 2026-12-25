@@ -78,7 +78,18 @@ export function withRequiredLinks<M>(model: M): M {
   return { ...model, edges };
 }
 
-/** `project` as a web app is generated from it: its forms ask for every link its API requires. */
+/** The `edges` a run gives back that was sent `withRequiredLinks(drawn)`, with the arrows of `drawn` again. */
+export function withLinksAsDrawn(edges: any[], drawn: { edges?: any[] }): any[] {
+  const sent = withRequiredLinks(drawn);
+  const opened = new Map((drawn.edges ?? []).filter((edge, index) => sent.edges![index] !== edge).map((edge) => [edge.id, edge]));
+  return edges.map((edge) => {
+    if (!opened.has(edge.id)) return edge;
+    const { source, target } = resolveAssociationNavigability(opened.get(edge.id));
+    return { ...edge, data: { ...edge.data, sourceNavigable: source, targetNavigable: target } };
+  });
+}
+
+/** `project` as an app is generated from it: its forms ask for every link its API requires. */
 export function withRequiredLinksInForms(project: BesserProject): BesserProject {
   const diagrams = project.diagrams?.ClassDiagram;
   if (!Array.isArray(diagrams)) return project;
