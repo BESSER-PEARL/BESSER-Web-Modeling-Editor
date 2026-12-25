@@ -10,6 +10,8 @@ import {
   BesserProject,
   ProjectDiagram,
   SupportedDiagramType,
+  diagramHasContent,
+  getActiveDiagram,
   getReferencedDiagram,
   isUMLModel,
   toSupportedDiagramType,
@@ -154,31 +156,40 @@ const withNamedReferences = (project: BesserProject, diagramType: SupportedDiagr
   return diagrams;
 };
 
-/** Add an imported diagram to the project as a new one, under a new id, and make it the current one of its type. */
+/**
+ * Add an imported diagram to the project as a new one and make it the current one of its type. In place of an empty
+ * diagram it keeps the id of that one, which pages and object diagrams refer to; else it gets a new id.
+ */
 export async function addImportedDiagram(
   dispatch: AppDispatch,
   project: BesserProject,
   diagramType: SupportedDiagramType,
   imported: Pick<ProjectDiagram, 'title' | 'model' | 'description'>,
+  generator: (typeof MODEL_GENERATORS)[keyof typeof MODEL_GENERATORS] = MODEL_GENERATORS.fileImport,
 ): Promise<ProjectDiagram> {
+  const updatedDiagrams = [...(project.diagrams[diagramType] ?? [])];
+  const current = getActiveDiagram(project, diagramType);
+  const empty = current && !diagramHasContent(current) ? current : undefined;
+  const index = empty ? updatedDiagrams.indexOf(empty) : updatedDiagrams.length;
   const newDiagram: ProjectDiagram = {
-    id: uuid(),
+    ...empty,
+    id: empty?.id ?? uuid(),
     title: imported.title,
     model: imported.model,
     lastUpdate: new Date().toISOString(),
     description: imported.description,
   };
-  const updatedDiagrams = [...(project.diagrams[diagramType] ?? []), newDiagram];
+  updatedDiagrams[index] = newDiagram;
   const updatedProject = {
     ...project,
     diagrams: { ...withNamedReferences(project, diagramType), [diagramType]: updatedDiagrams },
-    currentDiagramIndices: { ...project.currentDiagramIndices, [diagramType]: updatedDiagrams.length - 1 },
+    currentDiagramIndices: { ...project.currentDiagramIndices, [diagramType]: index },
   };
 
   // Save to localStorage and reload the project into Redux to keep them in sync
   ProjectStorageRepository.saveProject(updatedProject);
   // An imported diagram is created by the import, with everything in it, not edited in by the user.
-  recordDiagramCreated(updatedProject, diagramType, newDiagram, { generator: MODEL_GENERATORS.fileImport });
+  recordDiagramCreated(updatedProject, diagramType, newDiagram, { generator });
   await dispatch(loadProjectThunk(project.id));
 
   // If importing a Class Diagram, update the diagram bridge for Object Diagram compatibility

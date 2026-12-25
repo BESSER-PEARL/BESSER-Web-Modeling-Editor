@@ -3,8 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const importImage = vi.hoisted(() => vi.fn(async () => ({ message: 'ok' })));
-vi.mock('../../../../features/import/useImportDiagramPicture', () => ({ useImportDiagramPictureFromImage: () => importImage }));
-vi.mock('../../../../features/import/useImportDiagramKG', () => ({ useImportDiagramFromKG: () => vi.fn() }));
+vi.mock('../../../../features/import/useImportWithAi', () => ({ useImportWithAi: () => importImage }));
 
 import { useAssistantImport } from '../useAssistantImport';
 import { readLlmKey, writeLlmKey } from '../../../../shared/services/llmKeyStorage';
@@ -41,7 +40,7 @@ describe('image / KG import API key', () => {
     const file = new File(['x'], 'd.png', { type: 'image/png' });
     act(() => result.current.handleAssistantFileChange({ target: { files: [file] } } as any));
     await act(() => result.current.handleAssistantImport());
-    expect(importImage).toHaveBeenCalledWith(file, 'sk-typed');
+    expect(importImage).toHaveBeenCalledWith('image', file, 'sk-typed');
     expect(readLlmKey()).toMatchObject({ provider: 'openai', apiKey: 'sk-typed' });
     expect(JSON.stringify({ ...localStorage })).not.toContain('sk-typed');
 

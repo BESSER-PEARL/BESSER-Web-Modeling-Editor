@@ -3,8 +3,7 @@ import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import { useTranslation } from 'react-i18next';
-import { useImportDiagramPictureFromImage } from '../../../features/import/useImportDiagramPicture';
-import { useImportDiagramFromKG } from '../../../features/import/useImportDiagramKG';
+import { useImportWithAi } from '../../../features/import/useImportWithAi';
 import type { AssistantImportMode } from '../../../features/assistant/components/AssistantImportDialog';
 import type { BesserProject } from '../../../shared/types/project';
 import { readLlmKey, writeLlmKey } from '../../../shared/services/llmKeyStorage';
@@ -24,8 +23,7 @@ interface UseAssistantImportOptions {
 
 export function useAssistantImport({ currentProject }: UseAssistantImportOptions) {
   const { t } = useTranslation();
-  const importDiagramPictureFromImage = useImportDiagramPictureFromImage();
-  const importDiagramFromKG = useImportDiagramFromKG();
+  const importWithAi = useImportWithAi();
 
   const [assistantImportMode, setAssistantImportMode] = useState<AssistantImportMode>(null);
   const [assistantApiKey, setAssistantApiKey] = useState('');
@@ -91,10 +89,7 @@ export function useAssistantImport({ currentProject }: UseAssistantImportOptions
     // Read by an LLM: from a picture, or from a knowledge-graph file.
     const format = assistantImportMode === 'image' ? 'image' : 'kg_file';
     try {
-      const result =
-        assistantImportMode === 'image'
-          ? await importDiagramPictureFromImage(assistantSelectedFile, assistantApiKey)
-          : await importDiagramFromKG(assistantSelectedFile, assistantApiKey);
+      const result = await importWithAi(assistantImportMode, assistantSelectedFile, assistantApiKey);
       toast.success(result.message);
       track('diagram_imported', { format, diagram_type: result.diagramType, source: 'ai' });
       // Becomes the app's one BYOK key (sessionStorage only) unless one is set.
@@ -108,7 +103,7 @@ export function useAssistantImport({ currentProject }: UseAssistantImportOptions
     } finally {
       setIsAssistantImporting(false);
     }
-  }, [assistantImportMode, assistantSelectedFile, assistantApiKey, assistantImportError, importDiagramPictureFromImage, importDiagramFromKG, resetAssistantImportDialog, t]);
+  }, [assistantImportMode, assistantSelectedFile, assistantApiKey, assistantImportError, importWithAi, resetAssistantImportDialog, t]);
 
   return {
     // State
