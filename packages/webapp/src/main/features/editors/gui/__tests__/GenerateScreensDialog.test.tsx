@@ -160,8 +160,8 @@ describe('the notice for lost classes', () => {
     render(<GuiProblems editor={editor} />);
     click(/review/i);
     expect(screen.queryByText('Remove page Overview')).toBeNull();
-    for (const [page, text] of [['Overview', /^Page Overview: /], ['Purchase orders', /^Page Purchase orders: /]] as const) {
-      fireEvent.click(within(screen.getByText(text).closest('li')!).getByText('Remove it'));
+    for (const [page, text] of [['Overview', /^Page Overview: /], ['Purchase orders', /It is used on: Purchase orders, /]] as const) {
+      fireEvent.click(within(screen.getByText(text).closest('li')!).getByText(/^Remove it/));
       await vi.waitFor(() => expect(screen.queryByText(text), page).toBeNull());
     }
     expect(withClass(contentOf(editor, 'Overview'), 'screen-card')).toHaveLength(2);
