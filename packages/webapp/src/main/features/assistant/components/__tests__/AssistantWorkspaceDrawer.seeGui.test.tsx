@@ -38,6 +38,7 @@ vi.mock('../../hooks/useAssistantLogic', () => ({
     sendVoiceMessage: async () => {},
     stopGenerating: () => {},
     requestNewChat: () => {},
+    runCardActions: () => ({}),
     reportIssue: async () => {},
     assistantClient: {},
   }),

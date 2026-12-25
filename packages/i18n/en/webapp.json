@@ -1879,7 +1879,11 @@
       "failed": "The generation did not finish.",
       "keyRefused": "The model provider refused your API key, so it was removed from this browser.",
       "keyRefusedNextFree": "The next run uses the free model unless you enter another key.",
-      "keyRefusedNextAsk": "The next run asks for another key."
+      "keyRefusedNextAsk": "The next run asks for another key.",
+      "tryAgain": "Try again",
+      "tryAgainHint": "This run ended without a result. You can send the same request again.",
+      "reconnect": "Reconnect",
+      "reconnectHint": "The connection to this run was lost. It may still be working on the server."
     },
     "runFinished": {
       "titleMarker": {
@@ -1906,7 +1910,9 @@
       "title": "Generate the application again?",
       "fromRequest": "It is built again from the model and the original request. The run uses: {{key}}.",
       "askAssistant": "The assistant is asked to generate it again. The run uses: {{key}}.",
-      "unknownKey": "the key or free tier set up for generations"
+      "unknownKey": "the key or free tier set up for generations",
+      "retryTitle": "Send the request again?",
+      "retry": "The request of the run that did not finish is sent again. The run uses: {{key}}."
     },
     "runTrace": {
       "toolStatus": {

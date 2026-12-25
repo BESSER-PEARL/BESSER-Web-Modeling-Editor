@@ -1879,7 +1879,11 @@
       "failed": "Die Generierung wurde nicht abgeschlossen.",
       "keyRefused": "Der Modellanbieter hat Ihren API-Schlüssel abgelehnt, deshalb wurde er aus diesem Browser entfernt.",
       "keyRefusedNextFree": "Der nächste Lauf nutzt das kostenlose Modell, wenn Sie keinen anderen Schlüssel eingeben.",
-      "keyRefusedNextAsk": "Der nächste Lauf fragt nach einem anderen Schlüssel."
+      "keyRefusedNextAsk": "Der nächste Lauf fragt nach einem anderen Schlüssel.",
+      "tryAgain": "Erneut versuchen",
+      "tryAgainHint": "Dieser Lauf endete ohne Ergebnis. Sie können dieselbe Anfrage noch einmal senden.",
+      "reconnect": "Neu verbinden",
+      "reconnectHint": "Die Verbindung zu diesem Lauf ist abgebrochen. Er arbeitet möglicherweise auf dem Server weiter."
     },
     "runFinished": {
       "titleMarker": {
@@ -1906,7 +1910,9 @@
       "title": "Anwendung erneut generieren?",
       "fromRequest": "Sie wird aus dem Modell und der ursprünglichen Anfrage neu erstellt. Der Lauf verwendet: {{key}}.",
       "askAssistant": "Der Assistent wird gebeten, sie erneut zu generieren. Der Lauf verwendet: {{key}}.",
-      "unknownKey": "den für Generierungen eingerichteten Schlüssel oder die kostenlose Stufe"
+      "unknownKey": "den für Generierungen eingerichteten Schlüssel oder die kostenlose Stufe",
+      "retryTitle": "Anfrage erneut senden?",
+      "retry": "Die Anfrage des nicht abgeschlossenen Laufs wird erneut gesendet. Der Lauf nutzt: {{key}}."
     },
     "runTrace": {
       "toolStatus": {

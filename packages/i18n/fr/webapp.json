@@ -1879,7 +1879,11 @@
       "failed": "La génération ne s'est pas terminée.",
       "keyRefused": "Le fournisseur du modèle a refusé votre clé API ; elle a été supprimée de ce navigateur.",
       "keyRefusedNextFree": "La prochaine exécution utilise le modèle gratuit, sauf si vous saisissez une autre clé.",
-      "keyRefusedNextAsk": "La prochaine exécution demande une autre clé."
+      "keyRefusedNextAsk": "La prochaine exécution demande une autre clé.",
+      "tryAgain": "Réessayer",
+      "tryAgainHint": "Cette exécution s'est terminée sans résultat. Vous pouvez renvoyer la même demande.",
+      "reconnect": "Se reconnecter",
+      "reconnectHint": "La connexion à cette exécution a été perdue. Elle continue peut-être sur le serveur."
     },
     "runFinished": {
       "titleMarker": {
@@ -1906,7 +1910,9 @@
       "title": "Générer à nouveau l'application ?",
       "fromRequest": "Elle est reconstruite à partir du modèle et de la demande d'origine. L'exécution utilise : {{key}}.",
       "askAssistant": "L'assistant est invité à la générer à nouveau. L'exécution utilise : {{key}}.",
-      "unknownKey": "la clé ou l'offre gratuite configurée pour les générations"
+      "unknownKey": "la clé ou l'offre gratuite configurée pour les générations",
+      "retryTitle": "Renvoyer la demande ?",
+      "retry": "La demande de l'exécution qui n'a pas abouti est renvoyée. L'exécution utilise : {{key}}."
     },
     "runTrace": {
       "toolStatus": {

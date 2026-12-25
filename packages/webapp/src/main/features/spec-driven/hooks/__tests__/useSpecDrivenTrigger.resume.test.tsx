@@ -14,6 +14,7 @@ import { store } from '@/main/app/store/store';
 import { conversationStore } from '@/main/features/assistant';
 import {
   canResumeSpecDrivenRun,
+  requestOfRunCard,
   useSpecDrivenTrigger,
   type UseSpecDrivenTriggerReturn,
 } from '@/main/features/spec-driven/hooks/useSpecDrivenTrigger';
@@ -210,5 +211,37 @@ describe('Resume on an interrupted run', () => {
       api.current!.resumeRun(RUN);
     });
     expect(sseClient.startSpecDrivenRun).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('A run whose events were lost', () => {
+  it('is followed again on a card that takes the place of the old one', async () => {
+    const api = mount();
+    // The stream closes without a final event: the run may still work on the server.
+    nextStream([start()]);
+    await runToTheEnd(api);
+    expect(runCards()).toEqual([expect.objectContaining({ status: 'error', connectionLost: true })]);
+
+    vi.mocked(sseClient.followSpecDrivenRun).mockReturnValueOnce({
+      controller: new AbortController(),
+      abort: () => {},
+      events: (async function* () { yield start(); yield done; })(),
+    });
+    await act(async () => {
+      api.current!.reconnectRun(RUN);
+    });
+    await waitFor(() => expect(runCards()).toEqual([expect.objectContaining({ status: 'done', fileName: 'app.zip' })]));
+    expect(sseClient.followSpecDrivenRun).toHaveBeenCalledWith(RUN, 0);
+    expect(sseClient.startSpecDrivenRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not said of a run the server ended, whose request is kept to be sent again', async () => {
+    const api = mount();
+    nextStream([start(), { event: 'error', code: 'UPSTREAM_LLM', message: 'The provider is down.' } as SpecDrivenEvent]);
+    await runToTheEnd(api);
+    expect(runCards()[0].connectionLost).toBeUndefined();
+    const { id } = conversationStore.getMessages().find((m) => m.specDriven)!;
+    expect(requestOfRunCard(id, PROJECT_ID)).toMatchObject({ instructions: INSTRUCTIONS });
+    expect(requestOfRunCard(id, 'another-project')).toBeUndefined();
   });
 });

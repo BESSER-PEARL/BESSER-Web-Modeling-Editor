@@ -185,6 +185,13 @@ const emptyCard = (liveKey: string): SpecDrivenMessageState => ({
  */
 let resumableRun: { runId: string; projectId: string; params: StartSpecDrivenRunParams } | null = null;
 
+/** What this page's latest run was asked, kept in memory only: a run that failed can be sent again exactly. */
+let latestRequest: { messageId: string; projectId: string; payload: TriggerSpecDrivenPayload } | null = null;
+
+/** The request behind the run card `messageId`, while this page still has it. */
+export const requestOfRunCard = (messageId: string, projectId: string | undefined): TriggerSpecDrivenPayload | undefined =>
+  latestRequest?.messageId === messageId && latestRequest.projectId === projectId ? latestRequest.payload : undefined;
+
 /** Whether this page can resume run `runId` (its card must also say the server kept it). */
 export const canResumeSpecDrivenRun = (runId: string | undefined): boolean =>
   !!runId && resumableRun?.runId === runId;
@@ -302,6 +309,8 @@ export interface UseSpecDrivenTriggerReturn {
   leaveActive: () => void;
   /** Resume an interrupted run this page started; offered when `canResumeSpecDrivenRun`. */
   resumeRun: (runId: string) => void;
+  /** Follow a run whose card says `connectionLost`. */
+  reconnectRun: (runId: string) => void;
 }
 
 export function useSpecDrivenTrigger(
@@ -552,7 +561,7 @@ export function useSpecDrivenTrigger(
     (
       liveKey: string,
       messageId: string,
-      opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number; stoppedByUser?: boolean } = {},
+      opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number; stoppedByUser?: boolean; connectionLost?: boolean } = {},
     ): boolean => {
       const live = dispatch(readLiveSpecDrivenRun(liveKey));
       if (!live) return false;
@@ -561,6 +570,7 @@ export function useSpecDrivenTrigger(
         ...live,
         ...(opts.finishedAt ? { finishedAt: opts.finishedAt } : {}),
         ...(opts.stoppedByUser ? { stoppedByUser: true } : {}),
+        ...(opts.connectionLost ? { connectionLost: true } : {}),
         liveKey: undefined,
         status:
           live.status === 'running'
@@ -1180,7 +1190,7 @@ export function useSpecDrivenTrigger(
               event: { event: 'error', code: 'INTERNAL', message },
             }),
           );
-          finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
+          finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error', connectionLost: !unknownToServer });
           appendErrorToChat(
             gone ? message : `Could not ${resumed ? 'resume' : 'reconnect to'} generation ${saved.runId.slice(0, 8)}: ${message}`,
           );
@@ -1262,6 +1272,21 @@ export function useSpecDrivenTrigger(
       );
     },
     [appendErrorToChat, dispatch, followRun, setMessages],
+  );
+
+  /** Follow a run whose connection was lost: its events, replayed on a new card, take the place of the old one. */
+  const reconnectRun = useCallback(
+    (runId: string) => {
+      const projectId = currentProjectRef.current?.id;
+      if (!projectId || isRunningRef.current || dispatch(isSpecDrivenRunActive())) return;
+      setMessages((prev) => prev.filter((m) => !(m.specDriven?.connectionLost && m.specDriven.runId === runId)));
+      const saved = readActiveSpecDrivenRun(projectId);
+      void followRun(
+        saved?.runId === runId ? saved : { runId, projectId, startedAt: Date.now() },
+        () => followSpecDrivenRun(runId, 0),
+      );
+    },
+    [currentProjectRef, dispatch, followRun, setMessages],
   );
 
   /**
@@ -1514,6 +1539,7 @@ export function useSpecDrivenTrigger(
         isStreaming: true,
         specDriven: emptyCard(liveKey),
       });
+      latestRequest = { messageId: streamingId, projectId: project.id, payload };
 
       isRunningRef.current = true;
       abortRequestedRef.current = false;
@@ -1669,7 +1695,7 @@ export function useSpecDrivenTrigger(
               event: { event: 'error', code: 'INTERNAL', message },
             }),
           );
-          finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
+          finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error', connectionLost: !!currentRunIdRef.current });
           appendErrorToChat(`Spec-Driven Agent stream ended early: ${message}`);
           reportError('Spec-Driven Agent stream ended early');
           reportRunFinished({
@@ -1723,7 +1749,7 @@ export function useSpecDrivenTrigger(
               event: { event: 'error', code: 'INTERNAL', message: msg },
             }),
           );
-          finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
+          finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error', connectionLost: !!currentRunIdRef.current });
           appendErrorToChat(`Spec-Driven Agent stream error: ${msg}`);
           reportError(
             isStall
@@ -1929,5 +1955,5 @@ export function useSpecDrivenTrigger(
   // invoke the same abort logic without circular deps.
   abortActiveInternalRef.current = abortActive;
 
-  return { handleTrigger, abortActive, leaveActive, resumeRun };
+  return { handleTrigger, abortActive, leaveActive, resumeRun, reconnectRun };
 }

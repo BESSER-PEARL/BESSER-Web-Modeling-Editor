@@ -1879,7 +1879,11 @@
       "failed": "La generació no ha acabat.",
       "keyRefused": "El proveïdor del model ha rebutjat la teva clau d'API, per això s'ha eliminat d'aquest navegador.",
       "keyRefusedNextFree": "La propera execució fa servir el model gratuït, tret que introdueixis una altra clau.",
-      "keyRefusedNextAsk": "La propera execució demana una altra clau."
+      "keyRefusedNextAsk": "La propera execució demana una altra clau.",
+      "tryAgain": "Torna-ho a provar",
+      "tryAgainHint": "Aquesta execució ha acabat sense resultat. Pots tornar a enviar la mateixa sol·licitud.",
+      "reconnect": "Torna a connectar",
+      "reconnectHint": "S'ha perdut la connexió amb aquesta execució. Pot ser que encara treballi al servidor."
     },
     "runFinished": {
       "titleMarker": {
@@ -1906,7 +1910,9 @@
       "title": "Vols tornar a generar l'aplicació?",
       "fromRequest": "Es reconstrueix a partir del model i de la petició original. L'execució fa servir: {{key}}.",
       "askAssistant": "Es demana a l'assistent que la torni a generar. L'execució fa servir: {{key}}.",
-      "unknownKey": "la clau o el nivell gratuït configurat per a les generacions"
+      "unknownKey": "la clau o el nivell gratuït configurat per a les generacions",
+      "retryTitle": "Vols tornar a enviar la sol·licitud?",
+      "retry": "Es torna a enviar la sol·licitud de l'execució que no ha acabat. L'execució fa servir: {{key}}."
     },
     "runTrace": {
       "toolStatus": {

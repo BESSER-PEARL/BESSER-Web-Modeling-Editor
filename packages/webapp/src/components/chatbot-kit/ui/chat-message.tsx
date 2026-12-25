@@ -238,13 +238,13 @@ export interface ChatMessageProps extends Message {
    */
   onPushToGithub?: (runId: string) => void
   /**
-   * Starts a new run for the project once a card's result has expired.
-   * When omitted, the expired card only explains what happened.
+   * Starts a new run for the project from a card whose result has expired or
+   * whose run failed. When omitted, the card only explains what happened.
    */
   onGenerateAgain?: () => void
   /**
-   * Resumes an interrupted run the server kept (`specDriven.resumable`).
-   * Supplied only when this page can send the run's request again.
+   * Resumes an interrupted run the server kept (`specDriven.resumable`), or
+   * follows a run whose events were lost (`specDriven.connectionLost`).
    */
   onResume?: (runId: string) => void
 }
@@ -1872,9 +1872,9 @@ function SpecDrivenCard({
    * the same `canRedownload` condition (a finished run with a run id + file).
    */
   onPushToGithub?: (runId: string) => void
-  /** Offered on a card whose result has expired. */
+  /** Offered on a card whose result has expired or whose run failed. */
   onGenerateAgain?: () => void
-  /** Offered on an interrupted run the server kept (`resumable`). */
+  /** Offered on an interrupted run the server kept (`resumable`) and on one to follow again (`connectionLost`). */
   onResume?: (runId: string) => void
 }) {
   const { t } = useTranslation()
@@ -1892,6 +1892,7 @@ function SpecDrivenCard({
     noteStart,
     status,
     resumable,
+    connectionLost,
     incomplete,
     incompleteReason,
     blockerCount,
@@ -1956,6 +1957,13 @@ function SpecDrivenCard({
     setViewerUsed(true)
     setViewFiles(true)
   }
+
+  // How to go on from a run that ended without a result.
+  const nextStep =
+    status !== "error" ? undefined
+      : connectionLost ? (onResume && runId ? { text: "reconnect", go: () => onResume(runId) } : undefined)
+        : resumable && onResume && runId ? { text: "resume", go: () => onResume(runId) }
+          : onGenerateAgain ? { text: "tryAgain", go: onGenerateAgain } : undefined
 
   const handleStop = () => {
     if (!runId || stopRequested) return
@@ -2579,11 +2587,11 @@ function SpecDrivenCard({
             )
           })}
         </ol>
-      ) : (
+      ) : status === "running" ? (
         <div className="px-3 py-2 text-xs text-muted-foreground">
           Waiting for the first event…
         </div>
-      )}
+      ) : null}
 
       {/* Live activity strip — the "it's still alive" signal during a long,
           quiet phase (the phase spinner spins even when the stream is dead,
@@ -2626,12 +2634,12 @@ function SpecDrivenCard({
       {/* Warnings / notices, styled by severity */}
       <SpecDrivenNoticeList warnings={warnings} />
 
-      {status === "error" && resumable && onResume && runId ? (
+      {nextStep ? (
         <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-muted/60 px-3 py-1.5 text-xs">
-          <span className="min-w-0 flex-1 text-muted-foreground">{t("assistant.runCard.resumeHint")}</span>
-          <Button type="button" size="xs" onClick={() => onResume(runId)}>
+          <span className="min-w-0 flex-1 text-muted-foreground">{t(`assistant.runCard.${nextStep.text}Hint`)}</span>
+          <Button type="button" size="xs" onClick={nextStep.go}>
             <RotateCcw />
-            {t("assistant.runCard.resume")}
+            {t(`assistant.runCard.${nextStep.text}`)}
           </Button>
         </div>
       ) : null}

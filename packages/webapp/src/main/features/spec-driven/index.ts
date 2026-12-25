@@ -9,7 +9,7 @@ export {
   specDrivenReducer,
   unresolvedBlockerCount,
 } from './state/specDrivenSlice';
-export { canResumeSpecDrivenRun, useSpecDrivenTrigger } from './hooks/useSpecDrivenTrigger';
+export { canResumeSpecDrivenRun, requestOfRunCard, useSpecDrivenTrigger } from './hooks/useSpecDrivenTrigger';
 export { readGenerationContext, readGenerationKey, useGenerationKey, type GenerationKey } from './generationKey';
 export { userKeepsRun } from './userKeepsRun';
 export { readLastGeneration, type LastGeneration } from './lastGeneration';

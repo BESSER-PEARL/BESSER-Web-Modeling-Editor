@@ -32,7 +32,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType } from '../../../app/store/workspaceSlice';
 import { BesserEditorContext } from '../../editors';
 import { clearElementFocusRequest, focusElementOnCanvas, requestElementFocusOnNextSetup } from '../../../shared/utils/elementFocusSignal';
-import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
+import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import {
   claimAssistantHandleHint,
   clearPendingAssistantPrompt,
@@ -293,9 +293,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     autoScroll,
     toggleAutoScroll,
     handleSubmit,
-    generateAgain,
-    latestRunId,
-    resumeRun,
+    runCardActions,
     sendVoiceMessage,
     stopGenerating,
     requestNewChat,
@@ -418,12 +416,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
   // (SpecDrivenPushDialogHost) and driven by Redux.
   const handlePushToGithub = useCallback((runId: string) => dispatch(openPushDialog(runId)), [dispatch]);
   const messageOptions = useCallback(
-    (message: ChatKitMessage) => ({
-      onPushToGithub: handlePushToGithub,
-      onGenerateAgain: message.specDriven?.runId === latestRunId ? generateAgain : undefined,
-      onResume: canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined,
-    }),
-    [handlePushToGithub, generateAgain, latestRunId, resumeRun],
+    (message: ChatKitMessage) => ({ onPushToGithub: handlePushToGithub, ...runCardActions(message) }),
+    [handlePushToGithub, runCardActions],
   );
   const closeOverview = useCallback(() => setOverviewOpen(false), []);
 

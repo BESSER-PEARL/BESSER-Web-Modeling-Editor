@@ -141,6 +141,11 @@ the card says so explicitly rather than silently changing.
 When something goes wrong
 -------------------------
 
+The card of the latest run says what you can do next. **Try again** sends the
+same request again, after a question that names the key the run uses.
+**Reconnect** follows a run whose connection was lost: it may still be working
+on the server. **Resume** continues an interrupted run (see below).
+
 Errors are reported on the card with a code:
 
 ``COST_CAP`` / ``TIMEOUT`` / ``INCOMPLETE``
