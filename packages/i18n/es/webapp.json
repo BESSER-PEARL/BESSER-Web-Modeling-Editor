@@ -1242,7 +1242,8 @@
       "step2": "Abres Render, inicias sesión y haces clic en Apply una sola vez.",
       "step3": "A partir de entonces, cada guardado de código en GitHub actualiza la aplicación en línea. Guardar solo el modelo no lo hace.",
       "title": "Publicar en línea",
-      "useClassic": "Usar el despliegue clásico"
+      "useClassic": "Usar el despliegue clásico",
+      "classicOtherApp": "El despliegue clásico no usa el código de {{repo}}: crea una aplicación web a partir de tus diagramas en un repositorio aparte."
     },
     "menu": {
       "changeRepository": "Cambiar de repositorio…",

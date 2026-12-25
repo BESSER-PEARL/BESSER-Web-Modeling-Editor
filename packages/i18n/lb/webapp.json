@@ -1242,7 +1242,8 @@
       "step2": "Du maachs Render op, mells dech un a klicks eemol op Apply.",
       "step3": "Duerno aktualiséiert all Späichere vu Code op GitHub déi lafend App. Nëmmen de Modell späicheren deet dat net.",
       "title": "Online goen",
-      "useClassic": "De klassesche Deployment benotzen"
+      "useClassic": "De klassesche Deployment benotzen",
+      "classicOtherApp": "De klassesche Deployment benotzt de Code an {{repo}} net: en baut aus denge Diagrammer eng Web-App an engem separate Repository."
     },
     "menu": {
       "changeRepository": "Repository wiesselen…",

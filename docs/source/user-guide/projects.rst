@@ -476,7 +476,9 @@ Spec-Driven Agent built, with every change it made, is the app people use.
 
 Go live supports apps with a FastAPI backend and an optional React (Vite)
 frontend. For anything else it says why and offers the classic deploy, which
-rebuilds the app from the diagrams into a separate repository. Render's free
+builds a web app from the diagrams into a separate repository. That is not the
+main button when the repository has no FastAPI backend (a command line tool, a
+library, another framework): its code would not be used. Render's free
 plan puts an idle app to sleep, and its database resets on each redeploy.
 
 Model history

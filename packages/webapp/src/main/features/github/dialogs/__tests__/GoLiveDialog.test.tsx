@@ -128,4 +128,19 @@ describe('GoLiveDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use the classic deploy' }));
     expect(onUseClassicDeploy).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['not_fastapi', 'no_backend'])('does not lead with the classic deploy for a repo in another stack (%s)', async (code) => {
+    goLive.mockRejectedValue(new ApiError(422, 'Go live supports apps with a FastAPI backend for now.', undefined, code));
+    renderDialog();
+
+    await prepare();
+
+    // Any of them: the dialog's own X is a Close button too.
+    const primary = (name: string) =>
+      screen.getAllByRole('button', { name }).some((button) => button.className.includes('bg-brand'));
+    expect(primary('Use the classic deploy')).toBe(false);
+    expect(primary('Close')).toBe(true);
+    expect(screen.getByText(/does not use the code in ana\/room-booking/)).toBeInTheDocument();
+    expect(screen.queryByText(/still works: it rebuilds the app/)).toBeNull();
+  });
 });
