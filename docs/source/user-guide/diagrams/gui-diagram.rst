@@ -85,7 +85,7 @@ If the GUI diagram has no screens yet, the dialog offers **Create screens and ge
 
 If a page still names a class, attribute or relation that is gone from the class diagram, or a page that was deleted, the dialog lists it before you generate. It also lists what is new in the class diagram and on no page yet.
 
-If the GUI diagram has screens and a class has none, for example one you added to an example project, the dialog offers **Add a page for** that class. Your other pages stay as they are and only get a link to it in their menu. Untick it to generate the screens you have.
+If the GUI diagram has screens and a class has none, for example one you added to an example project, the dialog offers **Add a page for** that class. The menu that lists your pages gets a link to it; when no page has such a menu, each page gets one at the top. Nothing else changes on your other pages. Untick it to generate the screens you have.
 
 The generator produces:
 
