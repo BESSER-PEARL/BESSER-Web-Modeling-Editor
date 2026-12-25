@@ -37,7 +37,7 @@ import { errorProperties, track } from '../../../shared/services/analytics/event
 import i18n from '../../../shared/i18n';
 
 import { ApiError } from '../../../shared/api/api-client';
-import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope, type ProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import {
   getProjectGitHubLink,
   markProjectGitHubSynced,
@@ -49,6 +49,7 @@ import { storeRepoModelAsProject } from '../../../shared/services/project-import
 import { RunDiagramGoneError, withRunClassDiagram } from '../../../shared/services/project-import/runClassDiagram';
 import {
   closeRunModelOffer,
+  linksOpenedForRun,
   projectHoldsRunResult,
   projectHoldsRunSeed,
   recordRunResult,
@@ -66,6 +67,7 @@ import { diagramHasContent, getActiveDiagram, publishesAssistantConversation } f
 import type { BesserProject } from '../../../shared/types/project';
 import { isDefaultDiagramTitle } from '../../../shared/utils/diagramTitles';
 import { isDefaultProjectName } from '../../../shared/utils/projectName';
+import { withLinksAsDrawn, type OpenedLink } from '../../../shared/utils/requiredLinks';
 import { setPublishAssistantConversation } from '../../../app/store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { AppDispatch } from '../../../app/store/store';
@@ -75,7 +77,7 @@ import {
   openPushDialog,
   setLastRunForProject,
 } from '../../spec-driven';
-import { createPullRequest, loadModel, pushRunToGitHub } from '../../../shared/api/github';
+import { createPullRequest, loadModel, pushRunToGitHub, saveModel } from '../../../shared/api/github';
 import { useGitHubAuth } from '../../../shared/hooks/useGitHubAuth';
 import type { components } from '../../../shared/api/generated/besser-openapi';
 
@@ -188,6 +190,36 @@ const linkedWithUnsavedModel = (link: ProjectGitHubLink, sha: string): ProjectGi
   return { ...rest, baseCommitSha: sha, lastSyncedAt: new Date().toISOString() };
 };
 
+/**
+ * A push writes the model a run changed as the run got it, with the links `opened` for its forms. Saves it as drawn to
+ * the branch the push went to, for whoever opens the project from there. Resolves to the commit that branch is at then,
+ * or null when that failed.
+ */
+async function saveLinksAsDrawn(githubSession: string, res: SpecDrivenPushResult, opened: OpenedLink[]): Promise<string | null> {
+  const branch = res.conflict_branch || res.pull_request_branch || res.branch;
+  try {
+    // A merge also holds what others changed.
+    const pushed = res.status === 'merged'
+      ? (await loadModel(githubSession, res.owner, res.repo_name, branch)).project
+      : res.project_export;
+    const asDrawn = withLinksAsDrawn(pushed, opened);
+    if (!asDrawn || asDrawn === pushed) return res.commit_sha;
+    const saved = await saveModel(githubSession, {
+      owner: res.owner,
+      repo: res.repo_name,
+      branch,
+      commit_message: i18n.t('github.push.linksAsDrawnMessage', { defaultValue: 'Keep the links of the class diagram as drawn' }),
+      project_data: asDrawn.project as BesserProject,
+      project_export: asDrawn as unknown as ProjectExportEnvelope,
+      base_commit_sha: res.commit_sha,
+    });
+    return saved.status === 'pushed' ? saved.commit_sha : null;
+  } catch (error) {
+    console.warn('The links could not be saved to GitHub as drawn', error);
+    return null;
+  }
+}
+
 /** What a push needs besides its configuration: the run, the project it updates and how to reload it. */
 export interface PushRunContext {
   project: BesserProject;
@@ -233,7 +265,7 @@ export async function pushRunToRepo(
       },
     });
 
-    const res: SpecDrivenPushResult = response;
+    let res: SpecDrivenPushResult = response;
 
     if (!res.success) {
       const message = t('failed', 'Save to GitHub failed.');
@@ -241,6 +273,11 @@ export async function pushRunToRepo(
       reportError(message);
       return { ok: false, code: 'other', message };
     }
+
+    // The run's model has the links open that were opened for its forms: it goes to GitHub and to the canvas as drawn.
+    const opened = res.project_export ? linksOpenedForRun(id, project) : [];
+    const drawnAt = opened.length > 0 ? await saveLinksAsDrawn(githubSession, res, opened) : res.commit_sha;
+    res = { ...res, commit_sha: drawnAt ?? res.commit_sha, project_export: withLinksAsDrawn(res.project_export, opened) };
 
     const link: ProjectGitHubLink = {
       ...(pushesToLink && linkedRepo ? linkedRepo : {}),
@@ -280,7 +317,7 @@ export async function pushRunToRepo(
       // The branch now holds this run and the commits made since: load
       // that model, and start the next run from that code.
       const merged = await loadModel(githubSession, res.owner, res.repo_name, link.branch);
-      const updated = storeRepoModelAsProject(merged.project, project.id);
+      const updated = storeRepoModelAsProject(withLinksAsDrawn(merged.project, opened), project.id);
       recordRunResult(id, updated);
       markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
       if (res.base_run_id) {
@@ -310,6 +347,10 @@ export async function pushRunToRepo(
         recordRunResult(id, updated);
         await loadProject(project.id);
       }
+    }
+    if (!drawnAt && (res.status === 'pushed' || res.status === 'merged')) {
+      // GitHub still has them open: the model counts as unsaved, and saving it puts them right.
+      setProjectGitHubLink(project.id, linkedWithUnsavedModel(getProjectGitHubLink(project.id) ?? link, res.commit_sha));
     }
     // Opt-in research telemetry: a completed push is a delivery action.
     // Fire-and-forget; no-op unless the tab was opened with `?pilot=<label>`.

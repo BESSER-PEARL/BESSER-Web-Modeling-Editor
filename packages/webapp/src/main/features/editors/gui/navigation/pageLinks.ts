@@ -300,6 +300,18 @@ export function pageLists(root: PageNode, pages: Page[]): MenuEntry[][] {
   return lists;
 }
 
+/** Whether a page has a menu, one that lists no pages too: a bar for it, or a row of links to pages above the footer. */
+export function hasMenu(root: PageNode, pages: Page[]): boolean {
+  const pageOfLink = linkResolver(pages);
+  const opensPage = (item: PageNode) => {
+    const link = onlyLinkIn(item);
+    return !!link && !!pageOfLink(link.attributes);
+  };
+  const holdsMenu = (node: PageNode): boolean => isMenu(node) || node.children.filter(opensPage).length > 1
+    || node.children.some((child) => child.tag !== 'footer' && holdsMenu(child));
+  return holdsMenu(root);
+}
+
 /** A link that a grouped menu of the default screens sets in below the one before it. */
 export const BELOW_LINK_CLASS = 'screen-link-below';
 

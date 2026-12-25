@@ -66,7 +66,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { cancelSpecDrivenRun, wasSpecDrivenRunCancelAccepted } from '../../../shared/api/specDriven';
 import type { BesserProject } from '../../../shared/types/project';
 import { buildProjectPayloadForBackend } from '../../../shared/utils/projectExportUtils';
-import { withRequiredLinksInForms } from '../../../shared/utils/requiredLinks';
+import { openedLinks, withRequiredLinksInForms } from '../../../shared/utils/requiredLinks';
 import { isTraceabilityEnabled, projectRequirements, traceActorName } from '../../../shared/traceability/traceStore';
 import { addPlannedDiagram } from '../plannedArchitecture';
 import { newRunTraceState, noteRunEvent, recordRunInTrace, type RunTraceState } from '../runTrace';
@@ -1384,6 +1384,7 @@ export function useSpecDrivenTrigger(
       const seedContext = () => ({
         baseCommitSha: getProjectGitHubLink(seedProject.id)?.baseCommitSha,
         content: modelContentFingerprint(seedProject),
+        openedLinks: openedLinks(seedProject),
         ...(project.settings?.planArchitecture === true && {
           withoutPlan: modelFingerprint(withoutPlannedDiagrams(seedProject)),
         }),

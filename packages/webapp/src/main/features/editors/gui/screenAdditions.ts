@@ -5,7 +5,7 @@ import {
 } from './defaultScreens';
 import { addStylesheet } from './designSystem';
 import { getScreenClasses, type ScreenClass } from './diagram-helpers';
-import { editPages, liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks';
+import { editPages, hasMenu, liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks';
 import { deletePage, fillInShell, hasShell, listNewPage } from './navigation/pageOperations';
 import { addMissingFields } from './setup/formTypes';
 import { storeSetting } from './utils/componentSettings';
@@ -107,16 +107,16 @@ export function findAdditions(editor: Editor): Addition[] {
 /** A menu across the top of a page: the links side by side, where those of the default screens are in a side panel. */
 const TOP_MENU_CSS = '.ds-nav .screen-links { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; }';
 
-/** Whether a menu of a page, or of a personalized version of it, lists the pages. */
-function hasPageMenu(editor: Editor): boolean {
+/** Whether a page, or a personalized version of it, has a menu. One of the user's own stays the only one. */
+function hasAnyMenu(editor: Editor): boolean {
   let isThere = false;
   editPages(editor, (contents) => {
-    isThere = contents.some(({ root }) => pageLists(root, editor.Pages.getAll()).length > 0);
+    isThere = contents.some(({ root }) => hasMenu(root, editor.Pages.getAll()));
   });
   return isThere;
 }
 
-/** Without a menu that lists the pages nothing would lead to an added one: puts one on top of each page. */
+/** Where no page has a menu nothing would lead to an added one: puts one on top of each page. */
 function addTopMenus(editor: Editor): void {
   addStylesheet(editor, TOP_MENU_CSS);
   const pages = editor.Pages.getAll();
@@ -154,7 +154,7 @@ export async function applyAdditions(editor: Editor, chosen: Addition[]): Promis
     return { ...cls, list, record };
   });
   const isListed = classes.some(({ list }) => list && isNew.has(list));
-  const needsMenus = isListed && !hasPageMenu(editor);
+  const needsMenus = isListed && !hasAnyMenu(editor);
   const pagesWithoutMenu = before
     .filter((page) => isListed && !needsMenus && hasContent(page) && pageLists(liveContent(page).root, before).length === 0)
     .map((page) => page.getName());
@@ -187,7 +187,7 @@ export async function addMissingPages(editor: Editor): Promise<number> {
   for (const [classId, page] of emptyPages) await fillPage(editor, page, classId);
   const chosen = missing.filter(({ value }) => !emptyPages.has(value)).map(({ value }) => `screens:${value}`);
   const { added } = await applyAdditions(editor, findAdditions(editor).filter(({ id }) => chosen.includes(id)));
-  if (emptyPages.size > 0 && !hasPageMenu(editor)) {
+  if (emptyPages.size > 0 && !hasAnyMenu(editor)) {
     addTopMenus(editor);
     await editor.store();
   }

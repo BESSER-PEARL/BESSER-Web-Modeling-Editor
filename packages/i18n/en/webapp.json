@@ -557,8 +557,8 @@
       "noScreensHint": "No screens yet. The web app needs at least one page with content.",
       "addPages_one": "Add a page for {{names}}",
       "addPages_other": "Add pages for {{names}}",
-      "addPagesHint_one": "This class has no page yet. The menu that lists your pages gets a link to it; without such a menu, each page gets one at the top. Nothing else changes on your other pages.",
-      "addPagesHint_other": "These classes have no page yet. The menu that lists your pages gets links to them; without such a menu, each page gets one at the top. Nothing else changes on your other pages.",
+      "addPagesHint_one": "This class has no page yet. The menu that lists your pages gets a link to it; if no page has a menu or a row of links, each page gets a menu at the top. Nothing else changes on your other pages.",
+      "addPagesHint_other": "These classes have no page yet. The menu that lists your pages gets links to them; if no page has a menu or a row of links, each page gets a menu at the top. Nothing else changes on your other pages.",
       "openClassEditor": "Open the class editor",
       "createScreensAndGenerate": "Create screens and generate",
       "emptyNote": "(empty)"
@@ -1108,6 +1108,7 @@
       "descriptionUpdate": "Update the linked repository with your latest generated code and model.",
       "done": "Done",
       "linkedTo": "Linked to",
+      "linksAsDrawnMessage": "Keep the links of the class diagram as drawn",
       "loadingBranches": "Loading branches…",
       "loadingRepositories": "Loading repositories…",
       "noRepositories": "No repositories loaded. The request may have failed.",
@@ -3549,7 +3550,7 @@
         },
         "intro": {
           "create": "You get a start page with numbers, and for each class you choose a table and a page for one record. The parts of a class are shown on the page of its record. A table starts with up to six fields; you can add others in its settings.",
-          "add": "Choose what to add. What your pages show stays; a menu on them leads to the new pages.",
+          "add": "Choose what to add. What your pages show stays. A new page is linked from the menu that lists your pages; if no page has a menu or a row of links, each page gets a menu.",
           "fill": "Choose the class whose records this page lists. Your other pages stay as they are.",
           "none": "Add a class with attributes in the Class editor first. An abstract class has no records of its own, so its subclasses get the pages."
         },

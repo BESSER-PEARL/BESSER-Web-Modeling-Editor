@@ -17,6 +17,7 @@ import {
   localStorageSpecDrivenRunSeedModels,
 } from '../../constants/constant';
 import { diagramHasContent, type BesserProject } from '../../types/project';
+import { openedLinks, type OpenedLink } from '../../utils/requiredLinks';
 import { llmKeyRedactor } from '../llmKeyStorage';
 import { archiveTtlSeconds, peekServerSpecDrivenConfig } from '../specDrivenConfig';
 import { getProjectGitHubLink, modelContentFingerprint, modelFingerprint } from './projectGitHubLink';
@@ -152,6 +153,8 @@ export interface RunSeedContext {
   content?: string;
   /** `modelFingerprint` of the model without planned diagrams (`withoutPlannedDiagrams`), on a run that plans one. */
   withoutPlan?: string;
+  /** The links that are open in what the run got and not in the model: what the run gives back has them open too. */
+  openedLinks?: OpenedLink[];
 }
 
 /**
@@ -273,6 +276,10 @@ export function readRunSeedModel(runId: string): string | null {
 export function readRunSeed(runId: string): RunSeedContext {
   return readRunSeedModels().find(([id]) => id === runId)?.[2] ?? {};
 }
+
+/** The links run `runId` got open and `project` does not have so; judged by `project` once the run's seed is gone. */
+export const linksOpenedForRun = (runId: string, project: BesserProject): OpenedLink[] =>
+  readRunSeed(runId).openedLinks ?? openedLinks(project);
 
 /**
  * Whether the project still holds the model run `runId` started from. The editor

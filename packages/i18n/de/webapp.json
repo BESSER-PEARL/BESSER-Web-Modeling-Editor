@@ -557,8 +557,8 @@
       "noScreensHint": "Noch keine Bildschirme. Die Web-App braucht mindestens eine Seite mit Inhalt.",
       "addPages_one": "Seite für {{names}} hinzufügen",
       "addPages_other": "Seiten für {{names}} hinzufügen",
-      "addPagesHint_one": "Diese Klasse hat noch keine Seite. Das Menü mit Ihren Seiten bekommt einen Link dorthin; ohne ein solches Menü bekommt jede Seite oben eines. Sonst ändert sich auf Ihren anderen Seiten nichts.",
-      "addPagesHint_other": "Diese Klassen haben noch keine Seite. Das Menü mit Ihren Seiten bekommt Links dorthin; ohne ein solches Menü bekommt jede Seite oben eines. Sonst ändert sich auf Ihren anderen Seiten nichts.",
+      "addPagesHint_one": "Diese Klasse hat noch keine Seite. Das Menü mit Ihren Seiten bekommt einen Link dorthin; hat keine Seite ein Menü oder eine Reihe von Links, bekommt jede Seite oben ein Menü. Sonst ändert sich auf Ihren anderen Seiten nichts.",
+      "addPagesHint_other": "Diese Klassen haben noch keine Seite. Das Menü mit Ihren Seiten bekommt Links dorthin; hat keine Seite ein Menü oder eine Reihe von Links, bekommt jede Seite oben ein Menü. Sonst ändert sich auf Ihren anderen Seiten nichts.",
       "openClassEditor": "Klasseneditor öffnen",
       "createScreensAndGenerate": "Bildschirme erstellen und generieren",
       "emptyNote": "(leer)"
@@ -1200,6 +1200,7 @@
       "descriptionUpdate": "Das verknüpfte Repository mit deinem neuesten generierten Code und Modell aktualisieren.",
       "done": "Fertig",
       "linkedTo": "Verknüpft mit",
+      "linksAsDrawnMessage": "Verknüpfungen des Klassendiagramms wie gezeichnet lassen",
       "loadingBranches": "Branches werden geladen…",
       "loadingRepositories": "Repositories werden geladen…",
       "noRepositories": "Keine Repositories geladen. Die Anfrage ist möglicherweise fehlgeschlagen.",
@@ -3617,7 +3618,7 @@
         },
         "intro": {
           "create": "Sie erhalten eine Startseite mit Zahlen und für jede gewählte Klasse eine Tabelle und eine Seite für einen Datensatz. Die Teile einer Klasse stehen auf der Seite ihres Datensatzes. Eine Tabelle beginnt mit höchstens sechs Feldern; weitere fügen Sie in ihren Einstellungen hinzu.",
-          "add": "Wählen Sie, was hinzukommen soll. Der Inhalt Ihrer Seiten bleibt; ein Menü darauf führt zu den neuen Seiten.",
+          "add": "Wählen Sie, was hinzukommen soll. Der Inhalt Ihrer Seiten bleibt. Eine neue Seite wird im Menü mit Ihren Seiten verlinkt; hat keine Seite ein Menü oder eine Reihe von Links, bekommt jede Seite ein Menü.",
           "fill": "Wählen Sie die Klasse, deren Datensätze diese Seite auflistet. Ihre anderen Seiten bleiben, wie sie sind.",
           "none": "Fügen Sie zuerst im Klasseneditor eine Klasse mit Attributen hinzu. Eine abstrakte Klasse hat keine eigenen Datensätze, deshalb erhalten ihre Unterklassen die Seiten."
         },

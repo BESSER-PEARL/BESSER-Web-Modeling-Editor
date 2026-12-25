@@ -38,18 +38,10 @@ function withAssociationClass(edges: any[], classNames: Map<string, string>): Se
   );
 }
 
-/**
- * A class diagram whose required links can be followed from the class that needs them.
- *
- * The API of a generated app refuses a record without them, also when the association is one-way and points the other
- * way, but its forms only ask for the links a class can follow: such a record could never be added. A circle of
- * classes that need each other stays as it is, since asking for all its links would leave none to start with. So does
- * an association with an association class: the link is a record of that class, and the API asks for it there.
- * Returns `model` itself when there is nothing to change.
- */
-export function withRequiredLinks<M>(model: M): M {
+/** The ends of a class diagram's associations that `withRequiredLinks` makes one a class can follow, by association. */
+function endsToOpen(model: unknown): Map<any, End> {
   if (!isUMLModel(model) || model.type !== 'ClassDiagram' || !Array.isArray(model.nodes) || !Array.isArray(model.edges)) {
-    return model;
+    return new Map();
   }
   const classNames = new Map<string, string>(
     model.nodes.filter((node: any) => node.type === 'class').map((node: any) => [node.id, node.data?.name ?? '']),
@@ -66,27 +58,63 @@ export function withRequiredLinks<M>(model: M): M {
     return reached.has(to);
   };
 
-  const missing = new Map(
+  return new Map(
     needs
       .filter(({ edge, end, from, to }) => !resolveAssociationNavigability(edge)[end] && !leadsTo(to, from))
       .map(({ edge, end }) => [edge, end]),
   );
+}
+
+/**
+ * A class diagram whose required links can be followed from the class that needs them.
+ *
+ * The API of a generated app refuses a record without them, also when the association is one-way and points the other
+ * way, but its forms only ask for the links a class can follow: such a record could never be added. A circle of
+ * classes that need each other stays as it is, since asking for all its links would leave none to start with. So does
+ * an association with an association class: the link is a record of that class, and the API asks for it there.
+ * Returns `model` itself when there is nothing to change.
+ */
+export function withRequiredLinks<M>(model: M): M {
+  const missing = endsToOpen(model);
   if (missing.size === 0) return model;
-  const edges = model.edges.map((edge: any) =>
+  const edges = (model as any).edges.map((edge: any) =>
     missing.has(edge) ? { ...edge, data: { ...edge.data, [`${missing.get(edge)}Navigable`]: true } } : edge,
   );
   return { ...model, edges };
 }
 
-/** The `edges` a run gives back that was sent `withRequiredLinks(drawn)`, with the arrows of `drawn` again. */
-export function withLinksAsDrawn(edges: any[], drawn: { edges?: any[] }): any[] {
-  const sent = withRequiredLinks(drawn);
-  const opened = new Map((drawn.edges ?? []).filter((edge, index) => sent.edges![index] !== edge).map((edge) => [edge.id, edge]));
-  return edges.map((edge) => {
-    if (!opened.has(edge.id)) return edge;
-    const { source, target } = resolveAssociationNavigability(opened.get(edge.id));
-    return { ...edge, data: { ...edge.data, sourceNavigable: source, targetNavigable: target } };
+/** An end of an association that is open in what an app is generated from, and not in the diagram. */
+export interface OpenedLink {
+  diagram: string;
+  edge: string;
+  end: End;
+}
+
+/** What `withRequiredLinksInForms(project)` opens. */
+export function openedLinks(project: BesserProject): OpenedLink[] {
+  const diagrams = project.diagrams?.ClassDiagram;
+  if (!Array.isArray(diagrams)) return [];
+  return diagrams.flatMap(({ id, model }) => [...endsToOpen(model)].map(([edge, end]) => ({ diagram: id, edge: edge.id, end })));
+}
+
+/**
+ * A project, or its export, with the `opened` links as they are drawn: a run gives the model back, to the editor and
+ * to GitHub, as it was sent to it. Returns `data` itself when none of them is open in it.
+ */
+export function withLinksAsDrawn<T>(data: T, opened: OpenedLink[] = []): T {
+  if (opened.length === 0) return data;
+  const listOf = (value: unknown): any[] => (Array.isArray(value) ? value : []);
+  const copy = structuredClone(data) as any;
+  const diagrams = listOf((copy?.project ?? copy)?.diagrams?.ClassDiagram);
+  let isChanged = false;
+  opened.forEach(({ diagram, edge, end }) => {
+    const edges = listOf(diagrams.find((one) => one?.id === diagram)?.model?.edges);
+    const ends = edges.find((one) => one?.id === edge)?.data;
+    if (ends?.[`${end}Navigable`] !== true) return;
+    ends[`${end}Navigable`] = false;
+    isChanged = true;
   });
+  return isChanged ? copy : data;
 }
 
 /** `project` as an app is generated from it: its forms ask for every link its API requires. */

@@ -27,8 +27,9 @@ import { startSpecDrivenRun } from '@/main/features/spec-driven/services/specDri
 import { sessionStorageLlmApiKey, sessionStorageLlmProvider } from '@/main/shared/constants/constant';
 import { modelFingerprint } from '@/main/shared/services/storage/projectGitHubLink';
 import { ProjectStorageRepository } from '@/main/shared/services/storage/ProjectStorageRepository';
-import { projectHoldsRunSeed } from '@/main/shared/services/storage/specDrivenRunRecords';
+import { projectHoldsRunSeed, readRunSeed } from '@/main/shared/services/storage/specDrivenRunRecords';
 import { createDefaultProject, type BesserProject } from '@/main/shared/types/project';
+import { withLinksAsDrawn } from '@/main/shared/utils/requiredLinks';
 import dpp from '@/main/templates/pattern/structural/dpp.json';
 
 const RUN = 'e'.repeat(32);
@@ -83,4 +84,7 @@ it('sends the links the web app is generated with, and keeps the diagram and wha
   // What a push of the run or its card compares the project with
   expect(modelFingerprint(after)).toBe(modelFingerprint(project));
   expect(projectHoldsRunSeed(RUN, after)).toBe(true);
+  // The run remembers which links to give back as drawn
+  const sent = vi.mocked(startSpecDrivenRun).mock.lastCall![0].project;
+  expect(edgesOf(withLinksAsDrawn(sent, readRunSeed(RUN).openedLinks))).toEqual(dpp.edges);
 });

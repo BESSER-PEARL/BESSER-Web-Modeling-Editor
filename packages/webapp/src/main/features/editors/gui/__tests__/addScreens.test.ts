@@ -260,9 +260,31 @@ describe('beside pages made by hand without a menu', () => {
   const nav = (...links: [string, string][]) => ({ tagName: 'nav', components: links.map(([href, name]) => (
     { tagName: 'a', type: 'link', attributes: { href }, components: [{ type: 'textnode', content: name }] })) });
 
-  it('also where the menu of a page leads to no page, which stays below', async () => {
-    const { after } = await add({ pages: [page('home', 'Home', [nav(['#', 'Home'], ['#', 'Sign in']), books])] });
-    expect(['/home', '/loans'].map((route) => menuOf(rootOf(pageAt(after, route))).slice(0, 3))).toEqual([MENU, MENU]);
+  const barBlock = {
+    tagName: 'nav', classes: ['ds-nav'],
+    components: [{ tagName: 'strong', type: 'text', components: [{ type: 'textnode', content: 'Your App' }] }, { components: nav(['#', 'Home'], ['#', 'Sign in']).components }],
+  };
+  const row = { classes: ['links'], components: nav(['/home', 'Start here'], ['/about', 'Who we are']).components };
+  const personalized = { type: 'wrapper', components: [barBlock], css: [] };
+  it.each([
+    ['the Navigation Bar block', [barBlock], {}],
+    ['a menu that lists no pages', [nav(['/home', 'Start here'], ['#', 'Sign in'])], {}],
+    ['a row of links to pages', [row], {}],
+    ['a menu in a personalized version only', [], { besserPageVariants: JSON.stringify([{ id: 'v1', snapshot: personalized }]) }],
+  ])('leaves %s the only menu, and the pages as they are', async (_menu, components, fields) => {
+    const pages = [{ ...page('home', 'Home', [...components, books]), ...fields }, page('about', 'About', [greeting])];
+    const { before, after } = await add({ pages });
+    expect(after.pages.map(({ name }: any) => name)).toEqual(['Home', 'About', 'Loans', 'Loan', 'Members', 'Member']);
+    expect(after.pages.slice(0, 2)).toEqual(before.pages);
+    for (const one of after.pages) expect(all(rootOf(one)).filter(({ classes }) => classes?.includes('screen-links')), one.name).toEqual([]);
+  });
+
+  it('does not take a link in the text, or those of a footer, for a menu', async () => {
+    const footer = { tagName: 'footer', components: nav(['/home', 'Home'], ['/about', 'About']).components };
+    const hint = { tagName: 'p', components: nav(['/about', 'Who we are']).components };
+    const { after } = await add({ pages: [page('home', 'Home', [hint, books, footer]), page('about', 'About', [greeting])] });
+    const menu = [MENU[0], ['/about', 'About'], ...MENU.slice(1)];
+    expect(['/home', '/about', '/loans'].map((route) => menuOf(rootOf(pageAt(after, route))).slice(0, 4))).toEqual([menu, menu, menu]);
   });
 
   it('leaves a page without one alone when the menu of another lists the pages: that leads to the added ones', async () => {

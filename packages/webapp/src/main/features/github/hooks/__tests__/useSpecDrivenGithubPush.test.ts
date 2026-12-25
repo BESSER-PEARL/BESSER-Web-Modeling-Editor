@@ -15,6 +15,8 @@ import {
   withoutPlannedDiagrams,
   writeProjectLastRun,
 } from '../../../../shared/services/storage/specDrivenRunRecords';
+import type { BesserProject } from '../../../../shared/types/project';
+import { openedLinks, withRequiredLinksInForms } from '../../../../shared/utils/requiredLinks';
 import { readChangeTarget } from '../../../assistant';
 import { describePushError, useSpecDrivenGithubPush } from '../useSpecDrivenGithubPush';
 import { recordAssistantRequest, setTraceStorage } from '../../../../shared/traceability/traceStore';
@@ -534,6 +536,121 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
 
     expect(confirm.fn).toHaveBeenCalledTimes(1);
     expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+  });
+});
+
+describe('useSpecDrivenGithubPush — a run that was sent the required links open', () => {
+  const node = (id: string) => ({ id, type: 'class', position: { x: 0, y: 0 }, data: { name: id } });
+  const madeOn = (extra: object = {}) => ({
+    id: 'made-on', type: 'ClassBidirectional', source: 'Use', target: 'Reparation',
+    data: { sourceMultiplicity: '1', targetMultiplicity: '0..*', sourceNavigable: false, targetNavigable: true, ...extra },
+  });
+  const projectWith = (...edges: object[]) => ({
+    id: 'p1', name: 'Passport', currentDiagramIndices: { ClassDiagram: 0 },
+    diagrams: { ClassDiagram: [{ id: 'cd1', title: 'Passport', model: { version: '4.0.0', type: 'ClassDiagram', nodes: [node('Use'), node('Reparation')], edges } }] },
+  }) as unknown as BesserProject;
+  const edgesOf = (data: any) => (data.project ?? data).diagrams.ClassDiagram[0].model.edges;
+  const RUN_COMMIT = 'c'.repeat(40);
+  const SAVED_COMMIT = 'd'.repeat(40);
+
+  /** What the repository's branches hold, as the server writes them. */
+  let repo: Record<string, any>;
+  const save = vi.fn((_body: any) => ({ status: 'pushed', commit_sha: SAVED_COMMIT }));
+  const push = async (project: BesserProject, result: Record<string, unknown> = {}) => {
+    // The run gives back what it got, with a class of its own.
+    const run = { version: '2.0.0', project: structuredClone(withRequiredLinksInForms(project)) as any };
+    run.project.diagrams.ClassDiagram[0].model.nodes.push(node('Payment'));
+    const response = {
+      success: true, repo_url: '', owner: 'me', repo_name: 'passport', is_first_push: false, files_uploaded: 3,
+      branch: 'main', commit_sha: RUN_COMMIT, status: 'pushed', conflict_branch: null, pull_request_url: null,
+      pull_request_branch: null, base_run_id: null, warnings: [], project_export: run, ...result,
+    };
+    repo[response.conflict_branch ?? response.pull_request_branch ?? 'main'] ??= response.project_export;
+    post.mockImplementation(async (path: string, body: any) => {
+      if (path !== '/github/project/save') return response;
+      const saved = save(body);
+      repo[body.branch] = body.project_export;
+      return saved;
+    });
+    get.mockImplementation(async (path: string) =>
+      ({ success: true, project: repo[new URLSearchParams(path.split('?')[1]).get('branch')!] }));
+    const { result: hook } = renderHook(() => useSpecDrivenGithubPush({ currentProject: project }));
+    await act(async () => { await hook.current.dialog.push({ useExisting: true, repoName: 'passport', isPrivate: true }); });
+  };
+  const startRun = (project: BesserProject) => {
+    recordRunSeedModel(RUN_ID, modelFingerprint(project), { openedLinks: openedLinks(project) });
+    return project;
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    setProjectGitHubLink('p1', { owner: 'me', repo: 'passport', branch: 'main', baseCommitSha: 'a'.repeat(40) });
+    repo = {};
+    save.mockReset().mockImplementation(() => ({ status: 'pushed', commit_sha: SAVED_COMMIT }));
+    post.mockReset();
+    get.mockReset();
+    storeRepoModelAsProject.mockClear();
+    confirm.fn.mockClear();
+    confirm.answer = false;
+  });
+
+  it('leaves the arrows as drawn in the repository and on the canvas', async () => {
+    await push(startRun(projectWith(madeOn())));
+
+    expect(edgesOf(repo.main)).toEqual([madeOn()]);
+    expect(repo.main.project.diagrams.ClassDiagram[0].model.nodes).toContainEqual(node('Payment'));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ owner: 'me', repo: 'passport', branch: 'main', base_commit_sha: RUN_COMMIT }));
+    expect(edgesOf(storeRepoModelAsProject.mock.lastCall![0])).toEqual([madeOn()]);
+    expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: SAVED_COMMIT, baselinePending: true });
+  });
+
+  it('does so when GitHub merged the push with newer commits, and keeps what those changed', async () => {
+    repo.main = { project: projectWith(madeOn({ sourceNavigable: true, name: 'made on' }), { ...madeOn(), id: 'of a teammate' }) };
+    await push(startRun(projectWith(madeOn())), { status: 'merged' });
+
+    const merged = [madeOn({ name: 'made on' }), { ...madeOn(), id: 'of a teammate' }];
+    expect(edgesOf(repo.main)).toEqual(merged);
+    expect(edgesOf(storeRepoModelAsProject.mock.lastCall![0])).toEqual(merged);
+    expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: SAVED_COMMIT, baselinePending: true });
+  });
+
+  it.each([
+    ['pull_request', { pull_request_branch: 'besser/update-1' }, 'besser/update-1'],
+    ['conflict', { conflict_branch: 'besser/sync-1' }, 'besser/sync-1'],
+  ])('does so on the branch of a push that ends as a %s', async (status, branches, branch) => {
+    await push(startRun(projectWith(madeOn())), { status, ...branches });
+
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ branch }));
+    expect(edgesOf(repo[branch])).toEqual([madeOn()]);
+    expect(edgesOf(storeRepoModelAsProject.mock.lastCall![0])).toEqual([madeOn()]);
+  });
+
+  it('does so when the user keeps their own model', async () => {
+    startRun(projectWith(madeOn()));
+    await push(projectWith(madeOn({ name: 'edited since' })));
+
+    expect(confirm.fn).toHaveBeenCalledTimes(1);
+    expect(edgesOf(repo.main)[0].data.sourceNavigable).toBe(false);
+    expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+    expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe(SAVED_COMMIT);
+  });
+
+  it('counts the model as not saved when GitHub could not be put right, with the arrows as drawn on the canvas', async () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => undefined);
+    save.mockImplementation(() => { throw new ApiError(502, 'GitHub is down'); });
+    await push(startRun(projectWith(madeOn())));
+
+    expect(edgesOf(storeRepoModelAsProject.mock.lastCall![0])).toEqual([madeOn()]);
+    const link = getProjectGitHubLink('p1');
+    expect(link?.baseCommitSha).toBe(RUN_COMMIT);
+    expect([link?.syncedModel, link?.baselinePending]).toEqual([undefined, undefined]);
+  });
+
+  it('makes no commit of its own when no link was opened, or the run changed no model', async () => {
+    await push(startRun(projectWith(madeOn({ sourceMultiplicity: '0..1' }))));
+    await push(startRun(projectWith(madeOn())), { project_export: null });
+    expect(save).not.toHaveBeenCalled();
+    expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe(RUN_COMMIT);
   });
 });
 
