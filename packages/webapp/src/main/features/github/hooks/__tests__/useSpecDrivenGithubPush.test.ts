@@ -60,7 +60,7 @@ const storeRepoModelAsProject = vi.hoisted(() =>
   vi.fn((data: { name: string }, id: string) => ({ id, name: data.name, diagrams: { ClassDiagram: [{ model: { v: 2 } }] } })),
 );
 vi.mock('../../../../shared/services/project-import/projectImport', () => ({ storeRepoModelAsProject }));
-const buildGitHubExportEnvelope = vi.hoisted(() => vi.fn(async (project: { id: string }) => ({ builtForGitHub: project.id })));
+const buildGitHubExportEnvelope = vi.hoisted(() => vi.fn(async (project: { id: string }): Promise<unknown> => ({ builtForGitHub: project.id })));
 vi.mock('../../../../shared/utils/projectExportUtils', () => ({ buildGitHubExportEnvelope }));
 vi.mock('../../../../shared/hooks/useGitHubAuth', () => ({ useGitHubAuth: () => stable.auth }));
 vi.mock('../../../../app/hooks/useProject', () => ({ useProject: () => stable.project }));
