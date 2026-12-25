@@ -431,54 +431,6 @@
     "generate": "Generéieren",
     "deploy": "Deployen",
     "defaultDiagramTitle": "Diagramm",
-    "django": {
-      "title": "Django Projet-Konfiguratioun",
-      "description": "Konfiguréiert Nimm an Containeriséierungsoptiounen fir d'Django-Generéierung.",
-      "projectName": "Projetsnumm",
-      "appName": "App-Numm",
-      "includeDocker": "Docker-Containeriséierung abezéien"
-    },
-    "spring": {
-      "title": "Spring Boot Projet-Konfiguratioun",
-      "description": "Konfiguréiert Nimm a Versioune fir d'Spring-Boot-Backend-Generéierung.",
-      "projectName": "Projetsnumm",
-      "appName": "Applikatiounsnumm",
-      "appNameHint": "Gëtt zur generéierter Java-Applikatiounsklass, z. B. MyApplication.java.",
-      "packageName": "Paketnumm",
-      "packageNameHint": "Java-Basispaket, z. B. com.example. Et gëtt och de Wee vum Quellverzeechnes.",
-      "bootVersion": "Spring-Boot-Versioun",
-      "selectBootVersion": "Spring-Boot-Versioun auswielen",
-      "javaVersion": "Java-Versioun",
-      "selectJavaVersion": "Java-Versioun auswielen",
-      "javaVersionOption": "Java {{version}}"
-    },
-    "sql": {
-      "title": "SQL-Dialekt Auswiel",
-      "description": "Wielt den SQL-Dialekt fir déi generéiert DDL-Uweisungen.",
-      "dialect": "Dialekt",
-      "selectDialect": "SQL-Dialekt wielen"
-    },
-    "sqlAlchemy": {
-      "title": "SQLAlchemy DBMS Auswiel",
-      "description": "Wielt d'Datebanksystem fir de generéierte SQLAlchemy-Code.",
-      "dbms": "DBMS",
-      "selectDbms": "DBMS wielen"
-    },
-    "supabase": {
-      "title": "Supabase-Konfiguratioun",
-      "descriptionBefore": "Generéiert Postgres DDL mat UUID PKs,",
-      "descriptionAfter": "Spigelung, an Row Level Security. Gitt un, wéi eng Klass an Ärem Diagramm op auth.users ofgebilt gëtt.",
-      "userRootLabel": "User-Root Klassennumm",
-      "hintBefore": "Loosst eidel fir d'Auth-Integratioun ze iwwersprangen (keng",
-      "hintMiddle": "Spigelung, keng RLS). Standard:"
-    },
-    "jsonSchema": {
-      "title": "JSON Schema Modus",
-      "description": "Wielt regulär JSON-Schema oder NGSI-LD Smart-Data-Modus.",
-      "mode": "Modus",
-      "selectMode": "Modus wielen",
-      "regular": "Reguläre JSON Schema"
-    },
     "agent": {
       "title": "Agent generéieren",
       "description": "Kontrolléiert d’Agentekonfiguratioun a wielt déi personaliséiert Varianten, déi generéiert solle ginn.",
@@ -642,12 +594,6 @@
       "comingSoon": "geschwë verfügbar",
       "noDiagramToValidate": "Kee Diagramm verfügbar fir ze validéieren",
       "qualityCheckFailed": "Qualitéitskontroll feelgeschloen: {{error}}",
-      "namesRequired": "Projets- an App-Nimm sinn erfuerderlech.",
-      "namesMustDiffer": "Projets- an App-Nimm musse verschidde sinn.",
-      "namesInvalid": "Nimm musse mat engem Buschtaf/Ënnerstréch ufänken an nëmme Buschtawen, Zuelen an Ënnerstréch enthalen.",
-      "springFieldsRequired": "Projets-, Applikatiouns- a Paketnumm si verlaangt.",
-      "springAppNameInvalid": "Den Applikatiounsnumm muss e valabelen Java-Klassennumm sinn.",
-      "springPackageNameInvalid": "De Paketnumm muss e valabelt Java-Paket sinn, z. B. com.example.",
       "openUmlBeforeDeploy": "Maacht en UML-Diagramm op ier Dir deployt.",
       "noValidPersonalizationMappings": "Keng gülteg Personaliséierungsmappings fonnt. Erstellt Mappings a späichert fir d'éischt personaliséiert Varianten.",
       "openBpmnEditor": "Maacht e BPMN-Diagramm op, ier Dir BPMN 2.0 XML exportéiert.",
@@ -655,17 +601,12 @@
       "traceNotRecorded": "De Code gouf generéiert, awer säin Trace gouf net opgeholl: De Backend konnt dës Generéierung net nospueren."
     },
     "context": {
-      "djangoGeneration": "Django-Generéierung",
       "djangoDeployment": "Django-Deployment",
-      "springGeneration": "Spring-Generéierung",
-      "sqlGeneration": "SQL-Generéierung",
-      "supabaseGeneration": "Supabase-Generéierung",
-      "sqlAlchemyGeneration": "SQLAlchemy-Generéierung",
-      "jsonSchemaGeneration": "JSON Schema Generéierung",
       "agentGeneration": "Agent-Generéierung",
       "qiskitGeneration": "Qiskit-Generéierung",
       "forecasterGeneration": "Prognos-Generatioun",
-      "webAppGeneration": "Web-App-Generéierung"
+      "webAppGeneration": "Web-App-Generéierung",
+      "codeGeneration": "Code-Generéierung"
     },
     "overlay": {
       "subtitle": "Waart w.e.g., wärend Äre Code generéiert gëtt",
@@ -683,6 +624,95 @@
       "title": "Ouni Audio generéieren?",
       "description": "Den Audio fir d'Virliesstexter konnt net erstallt ginn: {{reason}} Soll d'Webapplikatioun trotzdem ouni Audio generéiert ginn? D'Texter bleiwen als einfachen Text erhalen.",
       "confirm": "Ouni Audio generéieren"
+    },
+    "options": {
+      "title": "Optiounen",
+      "description": "Är Auswiel gëtt mat dësem Projet gespäichert.",
+      "none": "Keng",
+      "fields": {
+        "package_name": {
+          "label": "Package",
+          "description": "Java-Package vun de Klassen, zum Beispill org.acme.library"
+        },
+        "backend": {
+          "label": "Klasse fir eng Web-API",
+          "description": "Schreift d'Klasse fir d'Ufroe vun enger API, genannt <Klass>Create, déi Verknäppungen als IDen uginn"
+        },
+        "nested_creations": {
+          "label": "Verknäppten Objete matt uleeën",
+          "description": "En Objet vun enger n:m-Verknäppung kann komplett uginn ginn, net nëmmen iwwer seng ID"
+        },
+        "project_name": {
+          "label": "Projetsnumm",
+          "description": "Numm vum Django-Projet a vu sengem Dossier"
+        },
+        "app_name": {
+          "label": "App-Numm",
+          "description": "Numm vun der Django-App mat de Modeller; e muss anescht si wéi de Projetsnumm"
+        },
+        "containerization": {
+          "label": "Docker a PostgreSQL",
+          "description": "Setzt d'Fichieren dobäi, déi de Projet an Docker mat enger PostgreSQL-Datebank lafe loossen"
+        },
+        "spring": {
+          "app_name": {
+            "label": "Numm vun der Applikatioun",
+            "description": "Numm vun der Applikatioun a vun hirer Haaptklass"
+          },
+          "package_name": {
+            "label": "Java-Package",
+            "description": "Java-Package vum generéierte Quellcode, a klenge Buschtawen"
+          }
+        },
+        "spring_boot_version": {
+          "label": "Spring-Boot-Versioun",
+          "description": "Versioun vu Spring Boot, mat där de Projet gebaut gëtt"
+        },
+        "java_version": {
+          "label": "Java-Versioun",
+          "description": "Java-Versioun, fir déi de Projet kompiléiert gëtt"
+        },
+        "http_methods": {
+          "label": "HTTP-Methoden",
+          "description": "Wéi eng Operatiounen d'API ubitt: liesen, uleeën, änneren, läschen"
+        },
+        "uniform_responses": {
+          "label": "Selwecht Äntwertform fir all Klass",
+          "description": "Uleeën, Änneren an Oplëschten äntweren fir all Klass an der selwechter JSON-Form wéi d'Liese vun engem Datesaz; soss hänkt d'Form vun de Verknäppunge vun der Klass of"
+        },
+        "tests": {
+          "label": "API-Tester",
+          "description": "Schreift och Tester, déi en Datesaz vun all Klass uleeën, liesen, änneren a läschen (pytest, an tests/)"
+        },
+        "dbms": {
+          "label": "Datebank",
+          "description": "Datebank, fir déi d'Tabelle geschriwwe sinn a mat där de Fichier sech verbënnt"
+        },
+        "sql_dialect": {
+          "label": "Datebank",
+          "description": "Datebank, fir déi d'CREATE-TABLE-Instruktioune geschriwwe sinn"
+        },
+        "user_root": {
+          "label": "Klass vun den ugemellte Leit",
+          "description": "Klass, där hir Datesätz d'Leit sinn, déi sech mat Supabase umellen; all Persoun gesäit nëmmen hir eege Rijen (Standard: User)"
+        },
+        "mode": {
+          "label": "Aart vum Schema",
+          "description": "E JSON-Schema vum Modell oder e Smart-Data-Models-Dossier fir all Klass"
+        },
+        "list_search": {
+          "label": "Sich an Zuelberäicher a Lëschten",
+          "description": "Lëschte vun der API kënnen och mat engem Text an allen Textattributer duerchsicht ginn (search=) an no dem klengsten a gréisste Wäert vun enger Zuel gefiltert ginn (price_from=, price_to=)"
+        },
+        "docker_image": {
+          "label": "Docker-Fichieren",
+          "description": "Schreift och en Dockerfile, deen en Image vun der API baut"
+        },
+        "ocl_check_constraints": {
+          "label": "Reegelen, déi d'Datebank préift",
+          "description": "Schreift déi einfach OCL-Reegele vum Modell als CHECK-Bedéngunge vun den Tabellen"
+        }
+      }
     }
   },
   "project": {

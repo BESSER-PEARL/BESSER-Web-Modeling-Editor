@@ -431,54 +431,6 @@
     "generate": "Genera",
     "deploy": "Desplega",
     "defaultDiagramTitle": "Diagrama",
-    "django": {
-      "title": "Configuració del projecte Django",
-      "description": "Configura els noms i les opcions de contenidorització per a la generació de Django.",
-      "projectName": "Nom del projecte",
-      "appName": "Nom de l'aplicació",
-      "includeDocker": "Inclou la contenidorització amb Docker"
-    },
-    "spring": {
-      "title": "Configuració del projecte Spring Boot",
-      "description": "Configura els noms i les versions per a la generació del backend Spring Boot.",
-      "projectName": "Nom del projecte",
-      "appName": "Nom de l'aplicació",
-      "appNameHint": "Esdevé la classe Java de l'aplicació generada, p. ex. MyApplication.java.",
-      "packageName": "Nom del paquet",
-      "packageNameHint": "Paquet Java base, p. ex. com.example. També esdevé el camí del directori de codi font.",
-      "bootVersion": "Versió de Spring Boot",
-      "selectBootVersion": "Selecciona una versió de Spring Boot",
-      "javaVersion": "Versió de Java",
-      "selectJavaVersion": "Selecciona una versió de Java",
-      "javaVersionOption": "Java {{version}}"
-    },
-    "sql": {
-      "title": "Selecció de dialecte SQL",
-      "description": "Tria el dialecte SQL per a les sentències DDL generades.",
-      "dialect": "Dialecte",
-      "selectDialect": "Selecciona el dialecte SQL"
-    },
-    "sqlAlchemy": {
-      "title": "Selecció de SGBD de SQLAlchemy",
-      "description": "Tria el sistema de base de dades per al codi SQLAlchemy generat.",
-      "dbms": "SGBD",
-      "selectDbms": "Selecciona el SGBD"
-    },
-    "supabase": {
-      "title": "Configuració de Supabase",
-      "descriptionBefore": "Genera DDL de Postgres amb claus primàries UUID,",
-      "descriptionAfter": "replicació, i seguretat a nivell de fila (RLS). Indica quina classe del teu diagrama es correspon amb auth.users.",
-      "userRootLabel": "Nom de la classe arrel d'usuari",
-      "hintBefore": "Deixa-ho en blanc per ometre la integració d'autenticació (sense",
-      "hintMiddle": "rèplica, sense RLS). Per defecte:"
-    },
-    "jsonSchema": {
-      "title": "Mode JSON Schema",
-      "description": "Tria JSON Schema estàndard o el mode smart data NGSI-LD.",
-      "mode": "Mode",
-      "selectMode": "Selecciona el mode",
-      "regular": "JSON Schema estàndard"
-    },
     "agent": {
       "title": "Genera l’agent",
       "description": "Revisa la configuració de l’agent i tria les variants personalitzades que vols generar.",
@@ -642,12 +594,6 @@
       "comingSoon": "properament",
       "noDiagramToValidate": "No hi ha cap diagrama disponible per validar",
       "qualityCheckFailed": "El control de qualitat ha fallat: {{error}}",
-      "namesRequired": "Els noms del projecte i de l'aplicació són obligatoris.",
-      "namesMustDiffer": "Els noms del projecte i de l'aplicació han de ser diferents.",
-      "namesInvalid": "Els noms han de començar amb una lletra/guió baix i contenir només lletres, números i guions baixos.",
-      "springFieldsRequired": "Els noms del projecte, de l'aplicació i del paquet són obligatoris.",
-      "springAppNameInvalid": "El nom de l'aplicació ha de ser un nom de classe Java vàlid.",
-      "springPackageNameInvalid": "El nom del paquet ha de ser un paquet Java vàlid, p. ex. com.example.",
       "openUmlBeforeDeploy": "Obre un diagrama UML abans de desplegar.",
       "noValidPersonalizationMappings": "No s'han trobat assignacions de personalització vàlides. Crea assignacions i desa primer variants personalitzades.",
       "openBpmnEditor": "Obre un diagrama BPMN abans d'exportar a BPMN 2.0 XML.",
@@ -655,17 +601,12 @@
       "traceNotRecorded": "El codi s'ha generat, però la seva traça no s'ha registrat: el backend no ha pogut traçar aquesta generació."
     },
     "context": {
-      "djangoGeneration": "Generació de Django",
       "djangoDeployment": "Desplegament de Django",
-      "springGeneration": "Generació de Spring",
-      "sqlGeneration": "Generació de SQL",
-      "supabaseGeneration": "Generació de Supabase",
-      "sqlAlchemyGeneration": "Generació de SQLAlchemy",
-      "jsonSchemaGeneration": "Generació de JSON Schema",
       "agentGeneration": "Generació d'agent",
       "qiskitGeneration": "Generació de Qiskit",
       "forecasterGeneration": "Generació del previsor",
-      "webAppGeneration": "Generació d'aplicació web"
+      "webAppGeneration": "Generació d'aplicació web",
+      "codeGeneration": "Generació de codi"
     },
     "overlay": {
       "subtitle": "Espera mentre es genera el codi",
@@ -683,6 +624,95 @@
       "title": "Generar sense àudio?",
       "description": "No s'ha pogut crear l'àudio dels textos de lectura en veu alta: {{reason}} Vols generar l'aplicació web igualment, sense l'àudio? Els textos es mantenen com a text pla.",
       "confirm": "Genera sense àudio"
+    },
+    "options": {
+      "title": "Opcions",
+      "description": "El que trieu es desa amb aquest projecte.",
+      "none": "Cap",
+      "fields": {
+        "package_name": {
+          "label": "Paquet",
+          "description": "Paquet Java de les classes, per exemple org.acme.library"
+        },
+        "backend": {
+          "label": "Classes per a una API web",
+          "description": "Escriu les classes de les peticions d'una API, anomenades <Classe>Create, que indiquen els enllaços com a identificadors"
+        },
+        "nested_creations": {
+          "label": "Crear els objectes enllaçats alhora",
+          "description": "Un objecte d'un enllaç de molts a molts es pot indicar complet, i no només pel seu identificador"
+        },
+        "project_name": {
+          "label": "Nom del projecte",
+          "description": "Nom del projecte Django i de la seva carpeta"
+        },
+        "app_name": {
+          "label": "Nom de l'aplicació",
+          "description": "Nom de l'aplicació Django que conté els models; ha de ser diferent del nom del projecte"
+        },
+        "containerization": {
+          "label": "Docker i PostgreSQL",
+          "description": "Afegeix els fitxers que executen el projecte a Docker amb una base de dades PostgreSQL"
+        },
+        "spring": {
+          "app_name": {
+            "label": "Nom de l'aplicació",
+            "description": "Nom de l'aplicació i de la seva classe principal"
+          },
+          "package_name": {
+            "label": "Paquet Java",
+            "description": "Paquet Java que conté el codi font generat, en minúscules"
+          }
+        },
+        "spring_boot_version": {
+          "label": "Versió de Spring Boot",
+          "description": "Versió de Spring Boot amb què es compila el projecte"
+        },
+        "java_version": {
+          "label": "Versió de Java",
+          "description": "Versió de Java per a la qual es compila el projecte"
+        },
+        "http_methods": {
+          "label": "Mètodes HTTP",
+          "description": "Les operacions que ofereix l'API: llegir, crear, modificar, eliminar"
+        },
+        "uniform_responses": {
+          "label": "Mateixa forma de resposta per a cada classe",
+          "description": "Crear, modificar i llistar responen, per a cada classe, amb la mateixa forma JSON que la lectura d'un registre; si no, la forma depèn dels enllaços de la classe"
+        },
+        "tests": {
+          "label": "Proves de l'API",
+          "description": "Escriu també proves que creen, llegeixen, modifiquen i eliminen un registre de cada classe (pytest, a tests/)"
+        },
+        "dbms": {
+          "label": "Base de dades",
+          "description": "Base de dades per a la qual s'escriuen les taules i a la qual es connecta el fitxer"
+        },
+        "sql_dialect": {
+          "label": "Base de dades",
+          "description": "Base de dades per a la qual s'escriuen les instruccions CREATE TABLE"
+        },
+        "user_root": {
+          "label": "Classe de les persones que inicien sessió",
+          "description": "Classe els registres de la qual són les persones que inicien sessió amb Supabase; cadascuna només veu les seves files (per defecte: User)"
+        },
+        "mode": {
+          "label": "Tipus d'esquema",
+          "description": "Un esquema JSON del model o una carpeta Smart Data Models per a cada classe"
+        },
+        "list_search": {
+          "label": "Cerca i intervals de nombres a les llistes",
+          "description": "Les llistes de l'API també admeten un text que es busca en tots els atributs de text (search=) i el valor mínim i màxim d'un nombre (price_from=, price_to=)"
+        },
+        "docker_image": {
+          "label": "Fitxers de Docker",
+          "description": "Escriu també un Dockerfile que construeix una imatge de l'API"
+        },
+        "ocl_check_constraints": {
+          "label": "Regles que comprova la base de dades",
+          "description": "Escriu les restriccions OCL senzilles del model com a restriccions CHECK de les taules"
+        }
+      }
     }
   },
   "project": {

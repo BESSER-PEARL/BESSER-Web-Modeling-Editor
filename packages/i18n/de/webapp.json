@@ -431,54 +431,6 @@
     "generate": "Generieren",
     "deploy": "Bereitstellen",
     "defaultDiagramTitle": "Diagramm",
-    "django": {
-      "title": "Django-Projektkonfiguration",
-      "description": "Konfigurieren Sie Namen und Containerisierungsoptionen für die Django-Generierung.",
-      "projectName": "Projektname",
-      "appName": "App-Name",
-      "includeDocker": "Docker-Containerisierung einbeziehen"
-    },
-    "spring": {
-      "title": "Spring-Boot-Projektkonfiguration",
-      "description": "Konfigurieren Sie Namen und Versionen für die Spring-Boot-Backend-Generierung.",
-      "projectName": "Projektname",
-      "appName": "Anwendungsname",
-      "appNameHint": "Wird zur generierten Java-Anwendungsklasse, z. B. MyApplication.java.",
-      "packageName": "Paketname",
-      "packageNameHint": "Java-Basispaket, z. B. com.example. Es wird auch zum Pfad des Quellverzeichnisses.",
-      "bootVersion": "Spring-Boot-Version",
-      "selectBootVersion": "Spring-Boot-Version auswählen",
-      "javaVersion": "Java-Version",
-      "selectJavaVersion": "Java-Version auswählen",
-      "javaVersionOption": "Java {{version}}"
-    },
-    "sql": {
-      "title": "SQL-Dialekt-Auswahl",
-      "description": "Wählen Sie den SQL-Dialekt für die generierten DDL-Anweisungen.",
-      "dialect": "Dialekt",
-      "selectDialect": "SQL-Dialekt auswählen"
-    },
-    "sqlAlchemy": {
-      "title": "SQLAlchemy-DBMS-Auswahl",
-      "description": "Wählen Sie das Datenbanksystem für den generierten SQLAlchemy-Code.",
-      "dbms": "DBMS",
-      "selectDbms": "DBMS auswählen"
-    },
-    "supabase": {
-      "title": "Supabase-Konfiguration",
-      "descriptionBefore": "Generiert Postgres-DDL mit UUID-PKs,",
-      "descriptionAfter": "Spiegelung und Row Level Security. Geben Sie an, welche Klasse in Ihrem Diagramm auf auth.users abgebildet wird.",
-      "userRootLabel": "User-Root-Klassenname",
-      "hintBefore": "Leer lassen, um die Auth-Integration zu überspringen (kein",
-      "hintMiddle": "Spiegel, kein RLS). Standard:"
-    },
-    "jsonSchema": {
-      "title": "JSON-Schema-Modus",
-      "description": "Wählen Sie reguläres JSON-Schema oder NGSI-LD-Smart-Data-Modus.",
-      "mode": "Modus",
-      "selectMode": "Modus auswählen",
-      "regular": "Reguläres JSON-Schema"
-    },
     "agent": {
       "title": "Agent generieren",
       "description": "Prüfen Sie die Agentenkonfiguration und wählen Sie die zu generierenden personalisierten Varianten.",
@@ -642,12 +594,6 @@
       "comingSoon": "demnächst verfügbar",
       "noDiagramToValidate": "Kein Diagramm zum Validieren verfügbar",
       "qualityCheckFailed": "Qualitätsprüfung fehlgeschlagen: {{error}}",
-      "namesRequired": "Projekt- und App-Namen sind erforderlich.",
-      "namesMustDiffer": "Projekt- und App-Namen müssen unterschiedlich sein.",
-      "namesInvalid": "Namen müssen mit einem Buchstaben oder einem Unterstrich beginnen und dürfen nur Buchstaben, Zahlen und Unterstriche enthalten.",
-      "springFieldsRequired": "Projekt-, Anwendungs- und Paketname sind erforderlich.",
-      "springAppNameInvalid": "Der Anwendungsname muss ein gültiger Java-Klassenname sein.",
-      "springPackageNameInvalid": "Der Paketname muss ein gültiges Java-Paket sein, z. B. com.example.",
       "openUmlBeforeDeploy": "Öffnen Sie ein UML-Diagramm, bevor Sie bereitstellen.",
       "noValidPersonalizationMappings": "Keine gültigen Personalisierungszuordnungen gefunden. Erstellen Sie Zuordnungen und speichern Sie zuerst personalisierte Varianten.",
       "openBpmnEditor": "Öffnen Sie ein BPMN-Diagramm, bevor Sie BPMN 2.0 XML exportieren.",
@@ -655,17 +601,12 @@
       "traceNotRecorded": "Der Code wurde generiert, aber sein Trace wurde nicht aufgezeichnet: Das Backend konnte diese Generierung nicht nachverfolgen."
     },
     "context": {
-      "djangoGeneration": "Django-Generierung",
       "djangoDeployment": "Django-Bereitstellung",
-      "springGeneration": "Spring-Generierung",
-      "sqlGeneration": "SQL-Generierung",
-      "supabaseGeneration": "Supabase-Generierung",
-      "sqlAlchemyGeneration": "SQLAlchemy-Generierung",
-      "jsonSchemaGeneration": "JSON-Schema-Generierung",
       "agentGeneration": "Agent-Generierung",
       "qiskitGeneration": "Qiskit-Generierung",
       "forecasterGeneration": "Prognose-Generierung",
-      "webAppGeneration": "Web-App-Generierung"
+      "webAppGeneration": "Web-App-Generierung",
+      "codeGeneration": "Code-Generierung"
     },
     "overlay": {
       "subtitle": "Bitte warten Sie, während Ihr Code generiert wird",
@@ -683,6 +624,95 @@
       "title": "Ohne Audio generieren?",
       "description": "Das Audio für die Vorlesetexte konnte nicht erstellt werden: {{reason}} Soll die Webanwendung trotzdem ohne Audio generiert werden? Die Texte bleiben als reiner Text erhalten.",
       "confirm": "Ohne Audio generieren"
+    },
+    "options": {
+      "title": "Optionen",
+      "description": "Ihre Auswahl wird mit diesem Projekt gespeichert.",
+      "none": "Keine",
+      "fields": {
+        "package_name": {
+          "label": "Paket",
+          "description": "Java-Paket der Klassen, zum Beispiel org.acme.library"
+        },
+        "backend": {
+          "label": "Klassen für eine Web-API",
+          "description": "Schreibt die Klassen für die Anfragen einer API, benannt <Klasse>Create, die Verknüpfungen als IDs angeben"
+        },
+        "nested_creations": {
+          "label": "Verknüpfte Objekte mit anlegen",
+          "description": "Ein Objekt einer n:m-Verknüpfung kann vollständig angegeben werden, nicht nur über seine ID"
+        },
+        "project_name": {
+          "label": "Projektname",
+          "description": "Name des Django-Projekts und seines Ordners"
+        },
+        "app_name": {
+          "label": "App-Name",
+          "description": "Name der Django-App mit den Modellen; er muss sich vom Projektnamen unterscheiden"
+        },
+        "containerization": {
+          "label": "Docker und PostgreSQL",
+          "description": "Fügt die Dateien hinzu, die das Projekt in Docker mit einer PostgreSQL-Datenbank ausführen"
+        },
+        "spring": {
+          "app_name": {
+            "label": "Anwendungsname",
+            "description": "Name der Anwendung und ihrer Hauptklasse"
+          },
+          "package_name": {
+            "label": "Java-Paket",
+            "description": "Java-Paket des generierten Quellcodes, in Kleinbuchstaben"
+          }
+        },
+        "spring_boot_version": {
+          "label": "Spring-Boot-Version",
+          "description": "Version von Spring Boot, mit der das Projekt gebaut wird"
+        },
+        "java_version": {
+          "label": "Java-Version",
+          "description": "Java-Version, für die das Projekt kompiliert wird"
+        },
+        "http_methods": {
+          "label": "HTTP-Methoden",
+          "description": "Welche Operationen die API anbietet: lesen, anlegen, ändern, löschen"
+        },
+        "uniform_responses": {
+          "label": "Gleiche Antwortform für jede Klasse",
+          "description": "Anlegen, Ändern und Auflisten antworten für jede Klasse in derselben JSON-Form wie das Lesen eines Datensatzes; sonst hängt die Form von den Verknüpfungen der Klasse ab"
+        },
+        "tests": {
+          "label": "API-Tests",
+          "description": "Schreibt auch Tests, die einen Datensatz jeder Klasse anlegen, lesen, ändern und löschen (pytest, in tests/)"
+        },
+        "dbms": {
+          "label": "Datenbank",
+          "description": "Datenbank, für die die Tabellen geschrieben sind und mit der sich die Datei verbindet"
+        },
+        "sql_dialect": {
+          "label": "Datenbank",
+          "description": "Datenbank, für die die CREATE-TABLE-Anweisungen geschrieben sind"
+        },
+        "user_root": {
+          "label": "Klasse der angemeldeten Personen",
+          "description": "Klasse, deren Datensätze die Personen sind, die sich mit Supabase anmelden; jede Person sieht nur ihre eigenen Zeilen (Standard: User)"
+        },
+        "mode": {
+          "label": "Art des Schemas",
+          "description": "Ein JSON-Schema des Modells oder ein Smart-Data-Models-Ordner für jede Klasse"
+        },
+        "list_search": {
+          "label": "Suche und Zahlenbereiche in Listen",
+          "description": "Listen der API lassen sich auch mit einem Text in allen Textattributen durchsuchen (search=) und nach dem kleinsten und größten Wert einer Zahl filtern (price_from=, price_to=)"
+        },
+        "docker_image": {
+          "label": "Docker-Dateien",
+          "description": "Schreibt auch ein Dockerfile, das ein Image der API baut"
+        },
+        "ocl_check_constraints": {
+          "label": "Regeln, die die Datenbank prüft",
+          "description": "Schreibt die einfachen OCL-Regeln des Modells als CHECK-Bedingungen der Tabellen"
+        }
+      }
     }
   },
   "project": {

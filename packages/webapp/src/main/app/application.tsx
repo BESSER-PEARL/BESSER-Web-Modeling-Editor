@@ -295,8 +295,8 @@ function AppContentInner() {
       )}
 
       {/*
-       * Generator configuration dialogs (Django, Spring, SQL, SQLAlchemy,
-       * JSON Schema, Agent, Qiskit, Forecaster). All state lives in the useGeneratorExecution hook;
+       * Generator configuration dialogs (the declared options of any generator,
+       * Agent, Qiskit, Forecaster, Web App). All state lives in the useGeneratorExecution hook;
        * configState is the props bag that wires every field, change handler,
        * and execution callback into the presentational dialog component.
        */}
@@ -308,22 +308,13 @@ function AppContentInner() {
         setConfigDialog={configState.setConfigDialog}
         isLocalEnvironment={isLocalEnvironment}
         isGenerating={isGenerating}
-        // ── Django config ────────────────────────────────────────────
-        djangoProjectName={configState.djangoProjectName}
-        djangoAppName={configState.djangoAppName}
-        useDocker={configState.useDocker}
+        // ── Options the backend declares ─────────────────────────────
+        optionsGenerator={configState.optionsGenerator}
+        generatorOptions={configState.generatorOptions}
+        optionValues={configState.optionValues}
+        optionClassNames={configState.optionClassNames}
+        onOptionChange={configState.onOptionChange}
         isDeploying={configState.isDeploying}
-        // ── Spring config ────────────────────────────────────────────
-        springProjectName={configState.springProjectName}
-        springAppName={configState.springAppName}
-        springPackageName={configState.springPackageName}
-        springBootVersion={configState.springBootVersion}
-        springJavaVersion={configState.springJavaVersion}
-        // ── SQL / SQLAlchemy / JSON Schema config ────────────────────
-        sqlDialect={configState.sqlDialect}
-        sqlAlchemyDbms={configState.sqlAlchemyDbms}
-        jsonSchemaMode={configState.jsonSchemaMode}
-        supabaseUserRoot={configState.supabaseUserRoot}
         // ── Agent configuration and personalization ──────
         agentMode={configState.agentMode}
         storedAgentConfigurations={configState.storedAgentConfigurations}
@@ -347,18 +338,6 @@ function AppContentInner() {
         onWebAppVersionModeChange={configState.onWebAppVersionModeChange}
         onWebAppSelectedProfileIdChange={configState.onWebAppSelectedProfileIdChange}
         // ── Field change handlers ────────────────────────────────────
-        onDjangoProjectNameChange={configState.onDjangoProjectNameChange}
-        onDjangoAppNameChange={configState.onDjangoAppNameChange}
-        onUseDockerChange={configState.onUseDockerChange}
-        onSpringProjectNameChange={configState.onSpringProjectNameChange}
-        onSpringAppNameChange={configState.onSpringAppNameChange}
-        onSpringPackageNameChange={configState.onSpringPackageNameChange}
-        onSpringBootVersionChange={configState.onSpringBootVersionChange}
-        onSpringJavaVersionChange={configState.onSpringJavaVersionChange}
-        onSqlDialectChange={configState.onSqlDialectChange}
-        onSqlAlchemyDbmsChange={configState.onSqlAlchemyDbmsChange}
-        onJsonSchemaModeChange={configState.onJsonSchemaModeChange}
-        onSupabaseUserRootChange={configState.onSupabaseUserRootChange}
         onQiskitProviderChange={configState.onQiskitProviderChange}
         onQiskitBackendChange={configState.onQiskitBackendChange}
         onQiskitShotsChange={configState.onQiskitShotsChange}
@@ -368,13 +347,8 @@ function AppContentInner() {
         onSelectedAgentVariantIdChange={configState.onSelectedAgentVariantIdChange}
         onAgentGenerationModeChange={configState.onAgentGenerationModeChange}
         // ── Execution callbacks (validate → generate → close dialog) ─
-        onDjangoGenerate={configState.onDjangoGenerate}
+        onOptionsGenerate={configState.onOptionsGenerate}
         onDjangoDeploy={configState.onDjangoDeploy}
-        onSpringGenerate={configState.onSpringGenerate}
-        onSqlGenerate={configState.onSqlGenerate}
-        onSqlAlchemyGenerate={configState.onSqlAlchemyGenerate}
-        onJsonSchemaGenerate={configState.onJsonSchemaGenerate}
-        onSupabaseGenerate={configState.onSupabaseGenerate}
         onAgentGenerate={configState.onAgentGenerate}
         onQiskitGenerate={configState.onQiskitGenerate}
         onForecasterGenerate={configState.onForecasterGenerate}
