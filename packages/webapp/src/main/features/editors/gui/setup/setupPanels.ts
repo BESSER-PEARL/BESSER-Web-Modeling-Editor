@@ -97,10 +97,28 @@ export const styleSectors = () => [
 
 const BUTTONS = ['commands', 'devices-c', 'options', 'views'].map((panel) => `.gjs-pn-${panel} .gjs-pn-btn`).join(', ');
 
+/**
+ * Name each field of the settings panel after its label, which GrapesJS draws as a <div> beside it: a screen reader
+ * said only the value ("None") of a select. A field that has a name of its own keeps it.
+ */
+export function nameSettingFields(panel: ParentNode): void {
+  panel.querySelectorAll<HTMLElement>('.gjs-trt-trait').forEach((setting) => {
+    // Without the soft hyphens that break a long label
+    const label = setting.querySelector('.gjs-label')?.textContent?.replace(/\u00ad/g, '').trim();
+    const fields = [...setting.querySelectorAll<HTMLElement>('select, input, textarea')]
+      .filter((field) => !field.getAttribute('aria-label') && !field.getAttribute('aria-labelledby'));
+    if (label && fields.length === 1) fields[0].setAttribute('aria-label', label);
+  });
+}
+
 /** Tooltips, names for screen readers and Enter/Space for the icon buttons, which GrapesJS draws as bare <span>s. */
 export function setupPanelButtons(editor: Editor): void {
   editor.on('load', () => {
     const root = editor.getEl();
+    // The settings are drawn again whenever another element is selected or a setting adds one
+    const named = new MutationObserver(() => root && nameSettingFields(root));
+    if (root) named.observe(root, { childList: true, subtree: true });
+    editor.on('destroy', () => named.disconnect());
     root?.querySelectorAll<HTMLElement>(BUTTONS).forEach((button) => {
       const name = button.title || button.getAttribute('aria-label');
       if (!name) return;

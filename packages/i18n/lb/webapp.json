@@ -3558,7 +3558,8 @@
         "notConnected": "Net mat Daten verbonnen",
         "fieldOf": "{{aggregation}} vun {{field}}",
         "by": "no {{label}}",
-        "where": "mat {{filter}}"
+        "where": "mat {{filter}}",
+        "related": "just déi vum opgemaachten Datesaz ({{relation}})"
       },
       "forms": {
         "noField": "Gëtt net gespäichert",

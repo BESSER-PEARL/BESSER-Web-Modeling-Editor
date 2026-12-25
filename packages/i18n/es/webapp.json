@@ -3558,7 +3558,8 @@
         "notConnected": "Sin conexión a datos",
         "fieldOf": "{{aggregation}} de {{field}}",
         "by": "por {{label}}",
-        "where": "donde {{filter}}"
+        "where": "donde {{filter}}",
+        "related": "solo los del registro abierto ({{relation}})"
       },
       "forms": {
         "noField": "No se guarda",

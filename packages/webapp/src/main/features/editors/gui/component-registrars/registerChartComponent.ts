@@ -6,7 +6,8 @@ import { markEndpointTrait } from '../configs/endpoint';
 import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions, getClassMetadata, getInheritedAttributeOptionsByClassId, getInheritedEndsByClassId } from '../diagram-helpers';
 
 import registerSeriesManagerTrait, { parseSeries } from '../traits/registerSeriesManagerTrait';
-import { previewSeries } from '../utils/chartBinding';
+import { previewSeries, resolveClassId } from '../utils/chartBinding';
+import { addRelationSetting } from '../utils/recordSettings';
 import { traitValue } from '../utils/traitValues';
 import { PreviewCaption } from '../widgets/PreviewCaption';
 import { unmountReactRootLater } from './unmountReactRootLater';
@@ -70,6 +71,9 @@ const redrawWithTheme = (editor: any, type: string) =>
  */
 export const registerChartComponent = (editor: any, config: ChartConfig) => {
   redrawWithTheme(editor, config.id);
+  editor.on('component:selected', (component: any) => {
+    if (component?.get('type') === config.id) component.offerRelations?.();
+  });
   // Register the custom series-manager trait type (safe to call multiple times)
   registerSeriesManagerTrait(editor);
   // Build trait values inside the attributes object
@@ -181,6 +185,14 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
           const classId = this.get('attributes')?.['data-source'];
           updateFieldOptions(classId);
         });
+
+        // On the page of a record: a chart of the records of that record (the tasks of this project by status)
+        this.offerRelations = addRelationSetting(editor, this, () => {
+          const { 'data-source': own, series } = this.get('attributes') ?? {};
+          return [own, ...parseSeries(series || '[]').map((one) => one['data-source'])]
+            .map((stored) => resolveClassId(stored) ?? '').filter(Boolean);
+        }, 'series');
+        this.on('change:context-end', () => this.renderReactChart());
       },
       renderReactChart(this: any) {
         const attrs = this.get('attributes') || {};
@@ -216,7 +228,8 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
 
   // The chart with sample values under the real labels, and what it is connected to.
   const renderChart = (attrs: Record<string, any>, config: ChartConfig) => {
-    const { series, caption, unnamed } = previewSeries(parseSeries(attrs['series'] || '[]'), attrs['aggregation']);
+    const { series, caption, unnamed } = previewSeries(
+      parseSeries(attrs['series'] || '[]'), attrs['aggregation'], attrs['context-end']);
     const props = buildChartProps(attrs, config);
     // The legend of a pie or radial chart names its labels.
     if (unnamed && ['line-chart', 'bar-chart', 'radar-chart'].includes(config.id)) props.showLegend = false;

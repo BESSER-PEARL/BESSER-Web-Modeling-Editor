@@ -3558,7 +3558,8 @@
         "notConnected": "Not connected to data",
         "fieldOf": "{{aggregation}} of {{field}}",
         "by": "by {{label}}",
-        "where": "where {{filter}}"
+        "where": "where {{filter}}",
+        "related": "only the {{relation}} of the open record"
       },
       "forms": {
         "noField": "Not saved",

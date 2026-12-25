@@ -3558,7 +3558,8 @@
         "notConnected": "Non relié à des données",
         "fieldOf": "{{aggregation}} de {{field}}",
         "by": "par {{label}}",
-        "where": "où {{filter}}"
+        "where": "où {{filter}}",
+        "related": "seulement ceux de l’enregistrement ouvert ({{relation}})"
       },
       "forms": {
         "noField": "Non enregistré",

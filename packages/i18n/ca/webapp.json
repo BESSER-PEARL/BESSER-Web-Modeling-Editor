@@ -3558,7 +3558,8 @@
         "notConnected": "Sense connexió a dades",
         "fieldOf": "{{aggregation}} de {{field}}",
         "by": "per {{label}}",
-        "where": "on {{filter}}"
+        "where": "on {{filter}}",
+        "related": "només els del registre obert ({{relation}})"
       },
       "forms": {
         "noField": "No es desa",

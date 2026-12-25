@@ -60,8 +60,10 @@ const text = (key: string, values: Record<string, string> = {}) =>
   i18n.t(`editors.gui.preview.${key}`, { ...values, interpolation: { escapeValue: false } });
 
 /** What a widget shows, in a sentence: "Order: Sum of Total by Status". */
-export function describeBinding({ classId, label, data, aggregation, filter }: {
+export function describeBinding({ classId, label, data, aggregation, filter, relation }: {
   classId?: string; label?: FieldOption; data?: FieldOption; aggregation?: string; filter?: string;
+  /** The stored "Which records" of a component on the page of a record. */
+  relation?: string;
 }): string {
   if (!classId) return text('notConnected');
   const what = data && aggregation !== 'count'
@@ -72,6 +74,7 @@ export function describeBinding({ classId, label, data, aggregation, filter }: {
     `${getClassMetadata(classId)?.name}: ${what}`,
     label && text('by', { label: label.label }),
     conditions && text('where', { filter: conditions }),
+    relation && `· ${text('related', { relation: readableLabel(relation).toLowerCase() })}`,
   ].filter(Boolean).join(' ');
 }
 
@@ -100,9 +103,11 @@ export type DrawnSeries = Pick<SeriesItem, 'name' | 'color' | 'palette' | 'data'
 /**
  * The series as the canvas draws them: invented values under the real labels. Nothing of it is stored.
  * `unnamed`: the only series has the name of a new one, so a legend would say nothing; the tooltip says what the numbers are.
- * `chartAggregation` is the one setting an older line chart has for all its series.
+ * `chartAggregation` is the one setting an older line chart has for all its series, `relation` the chart's "Which records".
  */
-export function previewSeries(series: SeriesItem[], chartAggregation?: string): { series: DrawnSeries[]; caption: string; unnamed: boolean } {
+export function previewSeries(
+  series: SeriesItem[], chartAggregation?: string, relation?: string,
+): { series: DrawnSeries[]; caption: string; unnamed: boolean } {
   const bindings = series.map(seriesBinding);
   const unnamed = series.length === 1 && /^Series( \d+)?$/.test(series[0].name);
   const drawn = series.map((one, index) => {
@@ -115,7 +120,9 @@ export function previewSeries(series: SeriesItem[], chartAggregation?: string): 
     return { ...look, data: names.map((name, row) => ({ name, value: values[row % values.length] })) };
   });
   const connected = bindings
-    .map((binding, index) => ({ ...binding, aggregation: series[index].aggregation || chartAggregation, filter: series[index].filter }))
+    .map((binding, index) => ({
+      ...binding, aggregation: series[index].aggregation || chartAggregation, filter: series[index].filter, relation,
+    }))
     .filter(({ classId }) => classId);
   const caption = connected.length ? connected.map(describeBinding).join(' · ') : text('notConnected');
   return { series: drawn, unnamed, caption: `${text('sample')} · ${caption}` };

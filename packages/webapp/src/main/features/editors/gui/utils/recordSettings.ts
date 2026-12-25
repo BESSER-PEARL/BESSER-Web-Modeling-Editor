@@ -19,6 +19,9 @@ interface Reference {
 
 const NONE = '';
 
+/** "Which records": all of them or, on the page of a record, those related to it. Stored as `context-end`. */
+const relationTrait = () => ({ type: 'select', name: 'context-end', label: t('contextEnd'), options: [], changeProp: 1 });
+
 /** The settings a table and a card list share. */
 export const recordTraits = () => [
   { type: 'select', name: 'sort-field', label: t('sortField'), options: [], changeProp: 1 },
@@ -27,7 +30,7 @@ export const recordTraits = () => [
     options: [{ id: 'asc', label: t('sortDirectionOptions.asc') }, { id: 'desc', label: t('sortDirectionOptions.desc') }],
   },
   { type: 'select', name: 'row-screen', label: t('rowScreen'), options: [], changeProp: 1 },
-  { type: 'select', name: 'context-end', label: t('contextEnd'), options: [], changeProp: 1 },
+  relationTrait(),
 ];
 
 export const attributeReferences = (classId: string): Reference[] =>
@@ -103,6 +106,36 @@ export function offerRecordChoices(editor: Editor, component: Component, attribu
   }
   offer(component, 'data-source', t('chooseClass'), getClassOptions().map(({ value, label }) => ({ id: value, name: label, label })));
   choices.forEach(([name, none, references]) => offer(component, name, none, references));
+}
+
+/**
+ * Give a key figure or a chart the setting "Which records" of a table, after the setting `after`. `classIds` are the
+ * classes whose records the component shows. It is stored only once chosen, so older projects stay as they were.
+ * Returns what offers the relations again: the class diagram and the page change while the component exists.
+ */
+export function addRelationSetting(editor: Editor, component: Component, classIds: () => string[], after: string): () => void {
+  const traits = component.get('traits')!;
+  const place = traits.models.findIndex((trait) => trait.get('name') === after);
+  traits.add(relationTrait() as never, place < 0 ? {} : { at: place + 1 });
+  const refresh = (forget = false) => {
+    const relations = new Map(classIds().flatMap((classId) => relationsToRecord(component, editor, classId))
+      .map((relation): [string, Reference] => [relation.id, relation]));
+    const stored = component.getAttributes()['context-end'];
+    if (forget && stored && !relations.has(stored)) component.set('context-end', NONE);
+    offer(component, 'context-end', t(relations.size > 0 ? 'contextEndAll' : 'contextEndMissing'), [...relations.values()]);
+  };
+  // Nothing is written for a component that has no choice: a saved project stays as it was
+  const stored = component.getAttributes()['context-end'];
+  if (stored) component.set('context-end', stored, { silent: true });
+  component.on('change:context-end', (_component: unknown, _value: unknown, options: object) => {
+    const { 'context-end': _old, ...others } = component.get('attributes') as Record<string, unknown>;
+    const chosen = component.get('context-end');
+    component.set('attributes', (chosen ? { ...others, 'context-end': chosen } : others) as never, options);
+  });
+  // Another class, or other series: a relation that no longer leads to them would leave the component empty
+  component.on('change:data-source change:series', () => refresh(true));
+  refresh();
+  return refresh;
 }
 
 interface SettingTrait {
