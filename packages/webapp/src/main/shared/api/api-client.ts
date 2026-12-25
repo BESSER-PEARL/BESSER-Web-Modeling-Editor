@@ -88,7 +88,13 @@ async function errorFromResponse(response: Response, fallback: string): Promise<
   const body: unknown = await response.json().catch(() => undefined);
   const detail = body && typeof body === 'object' ? (body as { detail?: unknown }).detail : undefined;
   const message = formatErrorDetail(body === undefined ? response.statusText : detail, fallback);
-  return new ApiError(response.status, message, (detail != null && formatErrorDetail(detail, '')) || undefined);
+  const code = detail && typeof detail === 'object' ? (detail as { code?: unknown }).code : undefined;
+  return new ApiError(
+    response.status,
+    message,
+    (detail != null && formatErrorDetail(detail, '')) || undefined,
+    typeof code === 'string' ? code : undefined,
+  );
 }
 
 /**
@@ -238,10 +244,11 @@ class ApiClient {
 /**
  * Typed error class carrying the HTTP status code. `detail` is the server's
  * own `{"detail": ...}` explanation (readable), absent when the response had
- * none; `message` falls back to the status text or a generic text.
+ * none; `message` falls back to the status text or a generic text. `code` names
+ * the case when the server sent `{"detail": {"code", "message"}}`.
  */
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public detail?: string) {
+  constructor(public status: number, message: string, public detail?: string, public code?: string) {
     super(message);
     this.name = 'ApiError';
   }

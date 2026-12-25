@@ -1247,7 +1247,9 @@
       "step2": "Obres Render, inicies la sessió i fas clic a Apply una sola vegada.",
       "step3": "A partir d’aleshores, cada desament de codi a GitHub actualitza l’aplicació en línia. Desar només el model no ho fa.",
       "title": "Posa en línia",
-      "useClassic": "Fes servir el desplegament clàssic"
+      "useClassic": "Fes servir el desplegament clàssic",
+      "classicOtherApp": "El desplegament clàssic no fa servir el codi de {{repo}}: crea una aplicació web a partir dels teus diagrames en un repositori a part.",
+      "classicFromDiagrams": "El desplegament clàssic crea una aplicació web a partir dels teus diagrames en un repositori a part."
     },
     "menu": {
       "changeRepository": "Canvia de repositori…",
@@ -1874,7 +1876,10 @@
         "limit": "Aquest projecte ja té {{max}} diagrames de components. Elimina'n un per afegir l'arquitectura planificada.",
         "expired": "El diagrama planificat ja no és al servidor.",
         "loadFailed": "No s'ha pogut carregar el diagrama planificat."
-      }
+      },
+      "productBuilt": "El que s’ha creat: **{{product}}**.",
+      "productReadme": "`{{readme}}`, dins la baixada, explica com instal·lar-ho i fer-ho servir.",
+      "productReady": "A punt: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1895,7 +1900,8 @@
         "unresolved": "{{project}}: l'execució ha acabat amb bloquejos sense resoldre. El resultat es pot revisar.",
         "failed": "{{project}}: l'execució ha fallat. Obre la pestanya per veure'n els detalls."
       },
-      "untitledProject": "El teu projecte"
+      "untitledProject": "El teu projecte",
+      "productReady": "{{project}}: a punt per baixar. El que s’ha creat: {{product}}."
     },
     "generateAgain": {
       "title": "Vols tornar a generar l'aplicació?",

@@ -128,4 +128,30 @@ describe('GoLiveDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use the classic deploy' }));
     expect(onUseClassicDeploy).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['not_fastapi', 'no_backend'])('does not lead with the classic deploy for a repo in another stack (%s)', async (code) => {
+    goLive.mockRejectedValue(new ApiError(422, 'Go live supports apps with a FastAPI backend for now.', undefined, code));
+    renderDialog();
+
+    await prepare();
+
+    // Any of them: the dialog's own X is a Close button too.
+    const primary = (name: string) =>
+      screen.getAllByRole('button', { name }).some((button) => button.className.includes('bg-brand'));
+    expect(primary('Use the classic deploy')).toBe(false);
+    expect(primary('Close')).toBe(true);
+    expect(screen.getByText(/does not use the code in ana\/room-booking/)).toBeInTheDocument();
+    expect(screen.queryByText(/still works: it rebuilds the app/)).toBeNull();
+  });
+
+  it('leads with the classic deploy for a repo that holds only the saved project', async () => {
+    goLive.mockRejectedValue(new ApiError(422, 'This repository holds the saved project and no app code yet.', undefined, 'no_app'));
+    renderDialog();
+
+    await prepare();
+
+    expect(screen.getByRole('button', { name: 'Use the classic deploy' }).className).toContain('bg-brand');
+    expect(screen.getByText('The classic deploy builds a web app from your diagrams into a separate repository.')).toBeInTheDocument();
+    expect(screen.queryByText(/the changes the agent made/)).toBeNull();
+  });
 });

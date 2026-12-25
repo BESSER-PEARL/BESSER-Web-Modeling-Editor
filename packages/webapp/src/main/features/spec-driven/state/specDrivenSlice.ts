@@ -100,6 +100,14 @@ export const extractSpecDrivenRunId = (downloadUrl: string): string | null => {
  *    before any phase is a run-SETUP note rendered as info, not a
  *    warning banner. Every other code is terminal: status → 'error'.
  */
+
+/** What the run built, in the backend's words, when that is not a web app (a library, a bot, a command line tool). */
+export function nonWebProduct(recipe?: Record<string, unknown>): string | undefined {
+  const target = recipe?.target as { kind?: unknown; description?: unknown } | null | undefined;
+  if (!target || target.kind === 'web_app' || typeof target.description !== 'string') return undefined;
+  return target.description.trim() || undefined;
+}
+
 /**
  * Pull the honest token breakdown out of the done event's recipe (the backend's
  * `usage`, from UsageTracker.summary()). `input_tokens` is fresh input NET of
@@ -529,6 +537,7 @@ export function applySpecDrivenEvent(
           typeof event.recipe?.generator_used === 'string'
             ? event.recipe.generator_used
             : undefined,
+        product: nonWebProduct(event.recipe),
         fileCount:
           typeof event.fileCount === 'number' && event.fileCount > 0
             ? event.fileCount

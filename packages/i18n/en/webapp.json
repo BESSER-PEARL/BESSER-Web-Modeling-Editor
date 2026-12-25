@@ -1311,7 +1311,9 @@
       "classicHint": "The classic deploy still works: it rebuilds the app from your diagrams into a separate repository, without the changes the agent made.",
       "openRender": "Open Render",
       "useClassic": "Use the classic deploy",
-      "prepare": "Prepare {{repo}}"
+      "prepare": "Prepare {{repo}}",
+      "classicOtherApp": "The classic deploy does not use the code in {{repo}}: it builds a web app from your diagrams into a separate repository.",
+      "classicFromDiagrams": "The classic deploy builds a web app from your diagrams into a separate repository."
     },
     "preview": {
       "addedSeveral": "Added: {{items}}",
@@ -1874,7 +1876,10 @@
         "limit": "This project already has {{max}} component diagrams. Delete one to add the planned architecture.",
         "expired": "The planned diagram is no longer on the server.",
         "loadFailed": "Could not load the planned diagram."
-      }
+      },
+      "productBuilt": "What was built: **{{product}}**.",
+      "productReadme": "`{{readme}}` in the download says how to install and use it.",
+      "productReady": "Ready: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1895,7 +1900,8 @@
         "unresolved": "{{project}}: the run finished with unresolved blockers. Its output is ready to inspect.",
         "failed": "{{project}}: the run failed. Open the tab for details."
       },
-      "untitledProject": "Your project"
+      "untitledProject": "Your project",
+      "productReady": "{{project}}: ready to download. What was built: {{product}}."
     },
     "generateAgain": {
       "title": "Generate the application again?",

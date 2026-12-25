@@ -1247,7 +1247,9 @@
       "step2": "Vous ouvrez Render, vous vous connectez et cliquez une fois sur Apply.",
       "step3": "Ensuite, chaque enregistrement de code sur GitHub met à jour l’application en ligne. Enregistrer seulement le modèle ne le fait pas.",
       "title": "Mettre en ligne",
-      "useClassic": "Utiliser le déploiement classique"
+      "useClassic": "Utiliser le déploiement classique",
+      "classicOtherApp": "Le déploiement classique n’utilise pas le code de {{repo}} : il construit une application web à partir de vos diagrammes dans un dépôt séparé.",
+      "classicFromDiagrams": "Le déploiement classique construit une application web à partir de vos diagrammes dans un dépôt séparé."
     },
     "menu": {
       "changeRepository": "Changer de dépôt…",
@@ -1874,7 +1876,10 @@
         "limit": "Ce projet contient déjà {{max}} diagrammes de composants. Supprimez-en un pour ajouter l'architecture prévue.",
         "expired": "Le diagramme prévu n'est plus sur le serveur.",
         "loadFailed": "Impossible de charger le diagramme prévu."
-      }
+      },
+      "productBuilt": "Ce qui a été construit : **{{product}}**.",
+      "productReadme": "`{{readme}}`, dans le téléchargement, explique comment l’installer et l’utiliser.",
+      "productReady": "Prêt : {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1895,7 +1900,8 @@
         "unresolved": "{{project}} : l'exécution s'est terminée avec des blocages non résolus. Son résultat peut être examiné.",
         "failed": "{{project}} : l'exécution a échoué. Ouvrez l'onglet pour les détails."
       },
-      "untitledProject": "Votre projet"
+      "untitledProject": "Votre projet",
+      "productReady": "{{project}} : prêt à être téléchargé. Ce qui a été construit : {{product}}."
     },
     "generateAgain": {
       "title": "Générer à nouveau l'application ?",
