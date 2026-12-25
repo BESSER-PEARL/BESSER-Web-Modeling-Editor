@@ -3673,6 +3673,8 @@
         "show": "Mostrar",
         "remove": "Quitarlo",
         "removeAll": "Quitarlo de todas partes",
+        "parts_one": "se elimina 1 componente",
+        "parts_other": "se eliminan {{count}} componentes",
         "removePage": "Eliminar la página {{page}}",
         "andMore_one": "y 1 más",
         "andMore_other": "y {{count}} más"

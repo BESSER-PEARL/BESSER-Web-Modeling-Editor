@@ -3673,6 +3673,8 @@
         "show": "Anzeigen",
         "remove": "Entfernen",
         "removeAll": "Überall entfernen",
+        "parts_one": "1 Komponente entfällt",
+        "parts_other": "{{count}} Komponenten entfallen",
         "removePage": "Seite {{page}} entfernen",
         "andMore_one": "und 1 weitere",
         "andMore_other": "und {{count}} weitere"

@@ -13,8 +13,8 @@ export function problemText({ page, isPage, widget, missing, name }: GuiProblem)
 
 /** What one deletion leaves behind in several places is one entry: a field or a value, of one class or enumeration. */
 export const groupProblems = (problems: GuiProblem[]): GuiProblem[][] => [...problems.reduce((groups, problem, index) => {
-  const { missing, of, lost } = problem;
-  const key = (missing === 'field' || missing === 'value') && of && lost ? JSON.stringify([missing, of, lost]) : String(index);
+  const { missing, of, called } = problem;
+  const key = (missing === 'field' || missing === 'value') && of && called ? JSON.stringify([missing, of, called]) : String(index);
   return groups.set(key, [...(groups.get(key) ?? []), problem]);
 }, new Map<string, GuiProblem[]>()).values()];
 
