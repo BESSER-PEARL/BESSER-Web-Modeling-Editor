@@ -109,6 +109,22 @@ describe('recording a GUI editor in the project trace', () => {
     expect(table.getAttributes()).toEqual({ id: 't1' }); // the reader is used: tracing is on
   });
 
+  it('reads the project once for components that are added together, and again for a later one', async () => {
+    let open = project;
+    let reads = 0;
+    const recorder = guiTraceRecorderOf(fakeEditor([]), () => { reads += 1; return open; });
+    const added = Array.from({ length: 50 }, (_, index) => new FakeComponent({ type: 'table', id: `t${index}` }));
+    added.forEach((table) => recorder.added(table));
+    expect(added.map((table) => table.getAttributes().id)).toEqual(added.map((table) => table.getId()));
+    expect(reads).toBe(1);
+
+    await Promise.resolve();
+    open = { ...project, settings: { traceabilityEnabled: false } } as BesserProject;
+    const later = new FakeComponent({ type: 'table', id: 'later' });
+    recorder.added(later);
+    expect([later.getAttributes(), reads]).toEqual([{}, 2]);
+  });
+
   it('records edits of components the canvas has not rendered (another page than the one shown)', async () => {
     // A headless editor renders no page, as the GUI editor renders only the page it shows.
     const editor = grapesjs.init({

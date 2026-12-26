@@ -66,6 +66,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { cancelSpecDrivenRun, wasSpecDrivenRunCancelAccepted } from '../../../shared/api/specDriven';
 import type { BesserProject } from '../../../shared/types/project';
 import { buildProjectPayloadForBackend } from '../../../shared/utils/projectExportUtils';
+import { openedLinks, withRequiredLinksInForms } from '../../../shared/utils/requiredLinks';
 import { isTraceabilityEnabled, projectRequirements, traceActorName } from '../../../shared/traceability/traceStore';
 import { addPlannedDiagram } from '../plannedArchitecture';
 import { newRunTraceState, noteRunEvent, recordRunInTrace, type RunTraceState } from '../runTrace';
@@ -103,7 +104,7 @@ import {
   claimSpecDrivenRunOwnership,
   clearActiveSpecDrivenRun,
   readActiveSpecDrivenRun,
-  readProjectLastRun,
+  readNextRunBase,
   writeActiveSpecDrivenRun,
   writeProjectLastRun,
 } from '../storage';
@@ -1374,14 +1375,16 @@ export function useSpecDrivenTrigger(
       // otherwise mirrors the payload shape the backend already
       // expects — so a spec-driven run of project X behaves identically
       // to a deterministic run of project X at the payload-level.
-      let normalisedProject = buildProjectPayloadForBackend(project);
-      // The model this run starts from: a later push of the run must not
-      // silently replace edits made on the canvas after this point.
+      const payloadOf = (source: BesserProject) => buildProjectPayloadForBackend(withRequiredLinksInForms(source));
+      let normalisedProject = payloadOf(project);
+      // The model this run starts from, as drawn: a later push of the run must
+      // not silently replace edits made on the canvas after this point.
       let seedModel = modelFingerprint(project);
       let seedProject: BesserProject = project;
       const seedContext = () => ({
         baseCommitSha: getProjectGitHubLink(seedProject.id)?.baseCommitSha,
         content: modelContentFingerprint(seedProject),
+        openedLinks: openedLinks(seedProject),
         ...(project.settings?.planArchitecture === true && {
           withoutPlan: modelFingerprint(withoutPlannedDiagrams(seedProject)),
         }),
@@ -1444,7 +1447,7 @@ export function useSpecDrivenTrigger(
       try {
         if (!check.signal.aborted) {
           const ttlSeconds = cfg.download_ttl_seconds || DEFAULT_DOWNLOAD_TTL_SECONDS;
-          let lastRun = readProjectLastRun(project.id);
+          let lastRun = readNextRunBase(project.id);
           // Another project opened during the import: this request was about the one it left.
           const isStillOpen = () => currentProjectRef.current?.id === project.id;
           const repoBase: LinkedRepoBase = payload.mode === undefined
@@ -1465,7 +1468,7 @@ export function useSpecDrivenTrigger(
                 await dispatch(loadProjectThunk(project.id)).unwrap();
                 const pulled = ProjectStorageRepository.loadProject(project.id);
                 if (pulled) {
-                  normalisedProject = buildProjectPayloadForBackend(pulled);
+                  normalisedProject = payloadOf(pulled);
                   seedModel = modelFingerprint(pulled);
                   seedProject = pulled;
                 }

@@ -696,6 +696,9 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
       },
     },
 
+    // Pages for 25 classes take more than the 500 steps GrapesJS keeps, and one undo then took back a part of them
+    undoManager: { maximumStackLength: 10_000 },
+
     // Storage configuration
     storageManager: {
       type: 'remote',

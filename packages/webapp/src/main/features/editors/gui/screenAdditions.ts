@@ -1,10 +1,11 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import {
-  addClassPages, addMissingRules, box, classesWithoutPage, descendants, editFields, freePageRefs, isRecordPageOf, listContent, recordPageNames, refOf, relatedSection, rowScreen, slugOf,
+  addClassPages, addMissingRules, box, classesWithoutPage, descendants, editFields, freePageRefs, isRecordPageOf, linkTo, listContent, recordPageNames, refOf, relatedSection, rowScreen, slugOf,
   standaloneClassIds, toManyEnds, type ClassPages, type PageRef,
 } from './defaultScreens';
+import { addStylesheet } from './designSystem';
 import { getScreenClasses, type ScreenClass } from './diagram-helpers';
-import { liveContent, moveCurrentLook, pageLists } from './navigation/pageLinks';
+import { editPages, hasMenu, liveContent, moveCurrentLook, pageLists, type PageContent } from './navigation/pageLinks';
 import { deletePage, fillInShell, hasShell, listNewPage } from './navigation/pageOperations';
 import { addMissingFields } from './setup/formTypes';
 import { storeSetting } from './utils/componentSettings';
@@ -103,6 +104,44 @@ export function findAdditions(editor: Editor): Addition[] {
   return additions;
 }
 
+/** A menu across the top of a page: the links side by side, where those of the default screens are in a side panel. Past five rows they scroll. */
+const TOP_MENU_CSS = '.ds-nav .screen-links { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; max-height: 172px; overflow-y: auto; }';
+
+/** Whether a page, or a personalized version of it, has a menu. One of the user's own stays the only one. */
+function hasAnyMenu(editor: Editor): boolean {
+  let isThere = false;
+  editPages(editor, (contents) => {
+    isThere = contents.some(({ root }) => hasMenu(root, editor.Pages.getAll()));
+  });
+  return isThere;
+}
+
+/** Whether a page has its content side by side: a menu would be one more column there, not a bar across the top. */
+function isInColumns(editor: Editor, page: Page): boolean {
+  const root = page.getMainComponent();
+  const classStyles = root.getClasses().map((name: string) => editor.Css.getRule(`.${name}`)?.getStyle());
+  const { display = '', 'flex-direction': direction = '' }: Record<string, any> = Object.assign({}, ...classStyles, root.getStyle());
+  return display.includes('grid') || (display.includes('flex') && !direction.startsWith('column'));
+}
+
+/** Where no page has a menu nothing would lead to an added one: puts one on top of each page that has room for it there. */
+function addTopMenus(editor: Editor): void {
+  addStylesheet(editor, TOP_MENU_CSS);
+  const pages = editor.Pages.getAll();
+  const listed = pages.filter((page) => !isRecordPage(page) && hasContent(page));
+  const marked = new Map(pages.map((page) => [page, isRecordPage(page) ? listPageOf(pages, String(page.get('record_class' as any))) : page]));
+  editPages(editor, (contents) => contents.filter(({ page, root }) => root.children.length > 0 && !isInColumns(editor, page)).forEach(({ page, root, isStored }) => {
+    const menu = box('ds-nav', [box('screen-links', listed.map((other) => ({
+      tagName: 'a',
+      type: 'link',
+      attributes: { ...linkTo(refOf(other)!), ...(other === marked.get(page) ? { 'aria-current': 'page' } : {}) },
+      components: [{ type: 'textnode', content: other.getName() || other.getId() }],
+    })))], 'nav');
+    if (isStored) root.raw.components.unshift(menu);
+    else root.raw.append(menu, { at: 0 });
+  }));
+}
+
 /** Add what was chosen of `findAdditions`; what the pages show stays. Resolves once saved. */
 export async function applyAdditions(editor: Editor, chosen: Addition[]): Promise<{ added: string[]; pagesWithoutMenu: string[] }> {
   addMissingRules(editor);
@@ -123,9 +162,7 @@ export async function applyAdditions(editor: Editor, chosen: Addition[]): Promis
     return { ...cls, list, record };
   });
   const isListed = classes.some(({ list }) => list && isNew.has(list));
-  const pagesWithoutMenu = before
-    .filter((page) => isListed && hasContent(page) && pageLists(liveContent(page).root, before).length === 0)
-    .map((page) => page.getName());
+  const needsMenus = isListed && !hasAnyMenu(editor);
   const source = before.find(hasShell);
   const fill = (page: Page, current: PageRef, content: object[]) => {
     fillLike(editor, source, page, content);
@@ -133,6 +170,11 @@ export async function applyAdditions(editor: Editor, chosen: Addition[]): Promis
     else if (source) listNewPage(editor, page, source);
   };
   classes.forEach((cls) => addClassPages(editor, cls, classes, fill, (ref) => isNew.has(ref)));
+  if (needsMenus) addTopMenus(editor);
+  const lacksMenu = ({ root }: PageContent) => (needsMenus ? !hasMenu(root, before) : pageLists(root, before).length === 0);
+  const pagesWithoutMenu = before
+    .filter((page) => isListed && hasContent(page) && lacksMenu(liveContent(page)))
+    .map((page) => page.getName());
 
   // The rows of the tables that were there open the new record pages
   classes.filter(({ record }) => record && isNew.has(record)).forEach((cls) => before.flatMap(contentOf)
@@ -154,6 +196,10 @@ export async function addMissingPages(editor: Editor): Promise<number> {
   for (const [classId, page] of emptyPages) await fillPage(editor, page, classId);
   const chosen = missing.filter(({ value }) => !emptyPages.has(value)).map(({ value }) => `screens:${value}`);
   const { added } = await applyAdditions(editor, findAdditions(editor).filter(({ id }) => chosen.includes(id)));
+  if (emptyPages.size > 0 && !hasAnyMenu(editor)) {
+    addTopMenus(editor);
+    await editor.store();
+  }
   return emptyPages.size + added.length;
 }
 

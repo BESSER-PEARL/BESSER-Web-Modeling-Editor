@@ -557,8 +557,8 @@
       "noScreensHint": "Nach keng Schiermer. D'Web-App brauch op d'mannst eng Säit mat Inhalt.",
       "addPages_one": "Eng Säit fir {{names}} derbäisetzen",
       "addPages_other": "Säite fir {{names}} derbäisetzen",
-      "addPagesHint_one": "Dës Klass huet nach keng Säit. Är aner Säite kréien nëmmen e Menü-Link dohin.",
-      "addPagesHint_other": "Dës Klassen hunn nach keng Säit. Är aner Säite kréien nëmme Menü-Linken dohin.",
+      "addPagesHint_one": "Dës Klass huet nach keng Säit. De Menü mat Äre Säite kritt e Link dohin; huet keng Säit e Menü oder eng Rei vu Linken, kritt all Säit uewen e Menü, ausser eidel Säiten a Säiten, déi a Kolonnen opgebaut sinn. Soss ännert sech op Ären anere Säiten näischt.",
+      "addPagesHint_other": "Dës Klassen hunn nach keng Säit. De Menü mat Äre Säite kritt Linken dohin; huet keng Säit e Menü oder eng Rei vu Linken, kritt all Säit uewen e Menü, ausser eidel Säiten a Säiten, déi a Kolonnen opgebaut sinn. Soss ännert sech op Ären anere Säiten näischt.",
       "openClassEditor": "De Klassen-Editor opmaachen",
       "createScreensAndGenerate": "Schiermer erstellen a generéieren",
       "emptyNote": "(eidel)"
@@ -1200,6 +1200,7 @@
       "descriptionUpdate": "De verlinkte Repository mat dengem neiste generéierte Code a Modell aktualiséieren.",
       "done": "Fäerdeg",
       "linkedTo": "Verlinkt mat",
+      "linksAsDrawnMessage": "D'Linke vum Klassendiagramm loosse wéi gezeechent",
       "loadingBranches": "Branche gi gelueden…",
       "loadingRepositories": "Repositorye gi gelueden…",
       "noRepositories": "Keng Repositorye gelueden. D’Ufro ass méiglecherweis feelgeschloen.",
@@ -3617,7 +3618,7 @@
         },
         "intro": {
           "create": "Dir kritt eng Startsäit mat Zuelen a fir all gewielte Klass eng Tabell an eng Säit fir een Datesaz. D'Deeler vun enger Klass stinn op der Säit vun hirem Datesaz. Eng Tabell fänkt mat héchstens sechs Felder un; anerer kënnt Dir an hiren Astellungen derbäisetzen.",
-          "add": "Wielt, wat dobäikomme soll. Är Säite bleiwen, wéi se sinn.",
+          "add": "Wielt, wat dobäikomme soll. Den Inhalt vun Äre Säite bleift. Eng nei Säit gëtt am Menü mat Äre Säite verlinkt; huet keng Säit e Menü oder eng Rei vu Linken, kritt all Säit e Menü, ausser eidel Säiten a Säiten, déi a Kolonnen opgebaut sinn.",
           "fill": "Wielt d'Klass, där hir Datesätz dës Säit oplëscht. Är aner Säite bleiwen, wéi se sinn.",
           "none": "Setzt fir d'éischt am Klasseneditor eng Klass mat Attributer dobäi. Eng abstrakt Klass huet keng eegen Datesätz, dofir kréien hir Ënnerklassen d'Säiten."
         },

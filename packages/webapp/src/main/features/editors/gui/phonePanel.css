@@ -243,6 +243,27 @@
   #gjs :is(#gjs-clm-tags-field, .gjs-clm-tag) {
     padding: 2px;
   }
+  /* A class: the tick box that switches it and the × that removes it share the line above its name. */
+  #gjs .gjs-clm-tag {
+    column-gap: 4px;
+  }
+  #gjs :is(.gjs-clm-tag-status, .gjs-clm-tag-close) {
+    display: grid;
+    flex: 1;
+    place-content: center;
+    height: 24px;
+  }
+  #gjs :is(.gjs-clm-tag-status, .gjs-clm-tag-close) svg {
+    width: 12px;
+  }
+  /* The browser looks up to 16px around a finger for something that reacts to it: without a :hover of their own, a tap on
+     the tick box or the name of a class would go to the × that removes it. */
+  #gjs .gjs-clm-tag-status:hover {
+    cursor: pointer;
+  }
+  #gjs .gjs-clm-tag [data-tag-name]:hover {
+    cursor: text;
+  }
 
   /* Layers: a name below the buttons of its row, and a line instead of an indent for each level. */
   #gjs .gjs-layer-item {

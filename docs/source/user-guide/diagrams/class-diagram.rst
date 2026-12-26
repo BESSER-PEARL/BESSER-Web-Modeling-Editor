@@ -197,9 +197,12 @@ has any number of Person* and *Each Person belongs to 0 or 1 Person*.
     **Navigable** checkbox. A navigable end can be reached from the class at the
     other end. When both ends are navigable the line has no arrowhead; when only
     one end is navigable, the arrowhead points at that end.
-    The forms of a generated web app ask for a required link whatever way the
-    arrow points, except for a link that has an association class or is part of
-    a circle of classes that need each other: there they follow the arrow.
+    The forms of a generated web app, from the Web Application generator or a
+    Spec-Driven run, ask for a required link whatever way the arrow points,
+    except for a link that has an association class or is part of a circle of
+    classes that need each other: there they follow the arrow. Your diagram
+    keeps its arrows, also when you save a run that changed the model to
+    GitHub (see *Saving the result to GitHub* in :doc:`../spec-driven-agent`).
 
 A new relationship starts as one to many: the class you draw it from gets ``1``
 and the other one ``0..*``. Drawn from ``Customer`` to ``Order``, it says that a

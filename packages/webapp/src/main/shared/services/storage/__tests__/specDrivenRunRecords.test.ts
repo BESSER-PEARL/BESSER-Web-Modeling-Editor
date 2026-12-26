@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   closeRunModelOffer,
   MAX_RUN_REQUEST_LENGTH,
+  readNextRunBase,
   readProjectLastRun,
   readProjectRunRequest,
   readRunModelOutcome,
@@ -19,6 +20,7 @@ import {
 } from '../specDrivenRunRecords';
 import { localStorageSpecDrivenLastRunPrefix } from '../../../constants/constant';
 import { writeLlmKey } from '../../llmKeyStorage';
+import { clearProjectGitHubLink, setProjectGitHubLink } from '../projectGitHubLink';
 
 const RUN = 'a'.repeat(32);
 
@@ -145,6 +147,22 @@ describe('the last-run record', () => {
       JSON.stringify({ runId: RUN, at: 1000, request: 'Build a task board.' }),
     );
     expect(readProjectLastRun('p1')).toEqual({ runId: RUN, at: 1000 });
+    expect(readNextRunBase('p1')).toEqual({ runId: RUN, at: 1000 });
+  });
+
+  it('can name the run that continues it on GitHub, until the link or the run is another one', () => {
+    const next = 'c'.repeat(32);
+    setProjectGitHubLink('p1', { owner: 'me', repo: 'shop', branch: 'main' });
+    writeProjectLastRun('p1', RUN, 1000, next);
+    expect(readProjectLastRun('p1')?.runId).toBe(RUN);
+    expect(readNextRunBase('p1')).toEqual({ runId: next, at: 1000 });
+
+    clearProjectGitHubLink('p1');
+    expect(readNextRunBase('p1')?.runId).toBe(RUN);
+
+    setProjectGitHubLink('p1', { owner: 'me', repo: 'shop', branch: 'main' });
+    writeProjectLastRun('p1', 'b'.repeat(32), 2000);
+    expect(readNextRunBase('p1')).toEqual({ runId: 'b'.repeat(32), at: 2000 });
   });
 });
 
