@@ -96,6 +96,12 @@ describe("BesserEditor.exportModelAsSvg", () => {
     expect(document.body.children).toHaveLength(0)
   })
 
+  it("exports a model without assessments", async () => {
+    const { assessments: _assessments, ...rest } = model()
+    const svg = await BesserEditor.exportModelAsSvg(rest as UMLModel)
+    expect(svg.clip).toEqual({ x: -15, y: -15, width: 130, height: 80 })
+  })
+
   it("runs concurrent exports side by side", async () => {
     const [a, b] = await Promise.all([
       BesserEditor.exportModelAsSvg(model()),
