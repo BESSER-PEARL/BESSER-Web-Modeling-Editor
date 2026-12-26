@@ -261,7 +261,8 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
       id: 'p1', name: 'Library', schemaVersion: 3, elementLineage: { cd1: { 'cls-book': ['req-1'] } },
       diagrams: {
         ClassDiagram: [{ id: 'cd1', title: 'Classes', description: 'What the library lends',
-          model: { version: '4.0.0', nodes: [{ id: 'cls-book', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book', fillColor: '#ffcc00' } }], edges: [] } }],
+          model: { version: '4.0.0', nodes: [{ id: 'cls-book', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book', fillColor: '#ffcc00' } }], edges: [],
+            assessments: { 'cls-book': { modelElementId: 'cls-book', elementType: 'class', score: 2 } } } }],
         AgentDiagram: [{ id: 'ad1', title: 'Agent', agentConfigForm: { llm: { provider: 'openai' } }, model: { version: '4.0.0', nodes: [], edges: [] } }],
       },
     } as never;
@@ -272,7 +273,7 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
         ClassDiagram: [{ id: 'cd1', title: 'Classes', model: { version: '4.0.0', nodes: [
           { id: 'cls-book', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book' } },
           { id: 'cls-loan', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Loan' } },
-        ], edges: [] } }],
+        ], edges: [], assessments: {} } }],
         AgentDiagram: [{ id: 'ad1', title: 'Agent', model: { version: '4.0.0', nodes: [], edges: [] } }],
       },
     } };
@@ -287,6 +288,7 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
     const taken = storeRepoModelAsProject.mock.calls[0][0] as unknown as Record<string, any>;
     expect(taken.diagrams.ClassDiagram[0].model.nodes.map((n: { id: string }) => n.id)).toEqual(['cls-book', 'cls-loan']);
     expect(taken.diagrams.ClassDiagram[0].model.nodes[0].data.fillColor).toBe('#ffcc00');
+    expect(taken.diagrams.ClassDiagram[0].model.assessments).toHaveProperty('cls-book.score', 2);
     expect(taken.diagrams.ClassDiagram[0].model).not.toHaveProperty('elements');
     expect(taken.diagrams.ClassDiagram[0].model).not.toHaveProperty('relationships');
     expect(taken.diagrams.ClassDiagram[0].description).toBe('What the library lends');
