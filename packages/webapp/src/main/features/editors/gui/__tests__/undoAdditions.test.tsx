@@ -11,7 +11,7 @@ import { registerTableComponent } from '../component-registrars/registerTableCom
 import { getTableConfig } from '../configs/tableConfig';
 import { GraphicalUIEditor } from '../GraphicalUIEditor';
 import { addMissingPages } from '../screenAdditions';
-import { setProjectWithClasses } from './projectWithClasses';
+import { setProjectWithClasses, type AssociationSpec } from './projectWithClasses';
 
 /** What the page editor starts GrapesJS with. */
 async function configOfPageEditor() {
@@ -27,9 +27,15 @@ async function configOfPageEditor() {
 /** Undo takes back what happened since the last pause. */
 const pause = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-it('takes back the pages of 40 classes, and the menu beside them, with one undo', async () => {
+it('takes back the pages of 30 classes, and the menu beside them, with one undo', async () => {
   const { undoManager } = await configOfPageEditor();
-  setProjectWithClasses(Object.fromEntries(Array.from({ length: 40 }, (_, index) => [`Kind${index}`, { attributes: [['code', 'str']] }])));
+  // Each class has links to the next two: a link takes undo steps too, so fewer classes pass the 500 GrapesJS keeps by itself
+  const indexes = Array.from({ length: 30 }, (_, index) => index);
+  setProjectWithClasses(
+    Object.fromEntries(indexes.map((index) => [`Kind${index}`, { attributes: [['code', 'str']] }])),
+    indexes.flatMap((index) => [1, 2].map((step): AssociationSpec => (
+      [[`Kind${index}`, `from${index}`, '1'], [`Kind${(index + step) % 30}`, `next${step}`, '0..*']]))),
+  );
   const editor = grapesjs.init({ headless: true, storageManager: false, undoManager });
   vi.spyOn(editor, 'refresh').mockImplementation(() => editor);
   registerButtonComponent(editor);
@@ -42,9 +48,10 @@ it('takes back the pages of 40 classes, and the menu beside them, with one undo'
   const before = pages();
 
   await addMissingPages(editor);
-  expect(pages()).toHaveLength(79);
+  expect(pages()).toHaveLength(59);
   await pause();
   editor.UndoManager.undo();
   expect(pages()).toEqual(before);
+  expect(editor.UndoManager.getStack().length).toBeGreaterThan(500);
   editor.destroy();
-});
+}, 30_000);
