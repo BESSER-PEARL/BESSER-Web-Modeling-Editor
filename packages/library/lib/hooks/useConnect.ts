@@ -212,6 +212,8 @@ const useSelectNewRelation = () => {
 const NEAR_MISS = 20
 /** Screen pixels a pointer may move during a click (as in `PortBand`). */
 const CLICK_SLOP = 4
+/** The same for a finger, which slips further. */
+const FINGER_SLOP = 10
 
 const clientPoint = (event: MouseEvent | TouchEvent) => {
   const { clientX, clientY } = "changedTouches" in event ? event.changedTouches[0] : event
@@ -222,8 +224,10 @@ export const useConnect = () => {
   const connectionStartParams = useRef<OnConnectStartParams | null>(null)
   /** Whether the pointer left the source node during the current drag. */
   const leftSourceRef = useRef(false)
-  /** Where a mouse or pen started the drag, the "+" it started on, and where it is. Null for a finger and in other diagrams. */
-  const pressRef = useRef<{ start: XYPosition; at: XYPosition; button?: Element | null } | null>(null)
+  /** Where the drag started, the "+" it started on, where the pointer is and how far from the start it got. Null in other diagrams. */
+  const pressRef = useRef<
+    { start: XYPosition; at: XYPosition; reach: number; finger: boolean; button?: Element | null } | null
+  >(null)
   const stopTrackingRef = useRef<(() => void) | null>(null)
   const { screenToFlowPosition, getIntersectingNodes, getInternalNode, getZoom } =
     useReactFlow()
@@ -259,14 +263,23 @@ export const useConnect = () => {
     [nodes, t]
   )
 
+  const trackPress = (at: XYPosition) => {
+    const press = pressRef.current
+    if (!press) return
+    press.at = at
+    press.reach = Math.max(press.reach, Math.hypot(at.x - press.start.x, at.y - press.start.y))
+  }
+
   /**
    * Whether the pointer was released where it was pressed: a click, which draws
-   * no line to whatever lies near. The click itself selects, or adds a class.
+   * no line to whatever lies near. The click itself selects, or adds a class. A
+   * finger that went further and came back draws a relation to the class itself.
    */
   const isClick = () => {
     const press = pressRef.current
     if (!press) return false
     const { start, at, button } = press
+    if (press.finger) return Math.round(press.reach) <= FINGER_SLOP
     return button
       ? button.contains(document.elementFromPoint(at.x, at.y))
       : Math.hypot(at.x - start.x, at.y - start.y) <= CLICK_SLOP
@@ -332,7 +345,9 @@ export const useConnect = () => {
     const onButton = (event.target as Element | null)?.closest?.(".besser-connect-button")
     const start = clientPoint(event)
     pressRef.current =
-      diagramType !== "ClassDiagram" || useIsFinger.getState() ? null : { start, at: start, button: onButton }
+      diagramType === "ClassDiagram"
+        ? { start, at: start, reach: 0, finger: useIsFinger.getState(), button: onButton }
+        : null
     const sourceRect = params.nodeId ? rectOf(params.nodeId) : undefined
     if (!sourceRect) return
     // A self-loop needs the pointer to leave the node and come back, so a
@@ -340,7 +355,7 @@ export const useConnect = () => {
     const fromId = params.nodeId
     const pad = onButton ? 12 + distanceToBorder(sourceRect, getDropPosition(event)) : 12
     const onMove = (e: PointerEvent) => {
-      if (pressRef.current) pressRef.current.at = { x: e.clientX, y: e.clientY }
+      trackPress({ x: e.clientX, y: e.clientY })
       // Outline a node the edge can't attach to while hovering it.
       const overEl = document
         .elementsFromPoint(e.clientX, e.clientY)
@@ -506,7 +521,7 @@ export const useConnect = () => {
       stopTrackingRef.current = null
       setConnectStart(null)
       const press = pressRef.current
-      if (press) press.at = clientPoint(event)
+      trackPress(clientPoint(event))
       const clicked = isClick()
       pressRef.current = null
       if (!connectionState.isValid && !clicked) {
@@ -525,6 +540,7 @@ export const useConnect = () => {
 
         if (
           press &&
+          !press.finger &&
           intersectingNodes.length === 0 &&
           fromNodeId &&
           connectionState.fromNode?.type === "class" &&

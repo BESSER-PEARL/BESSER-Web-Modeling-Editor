@@ -557,8 +557,8 @@
       "noScreensHint": "Pas encore d'écrans. L'application web a besoin d'au moins une page avec du contenu.",
       "addPages_one": "Ajouter une page pour {{names}}",
       "addPages_other": "Ajouter des pages pour {{names}}",
-      "addPagesHint_one": "Cette classe n'a pas encore de page. Vos autres pages reçoivent seulement un lien vers elle dans leur menu.",
-      "addPagesHint_other": "Ces classes n'ont pas encore de page. Vos autres pages reçoivent seulement des liens vers elles dans leur menu.",
+      "addPagesHint_one": "Cette classe n'a pas encore de page. Le menu qui liste vos pages reçoit un lien vers elle ; si aucune page n'a de menu ni de rangée de liens, chaque page reçoit un menu en haut, sauf une page vide ou disposée en colonnes. Rien d'autre ne change sur vos autres pages.",
+      "addPagesHint_other": "Ces classes n'ont pas encore de page. Le menu qui liste vos pages reçoit des liens vers elles ; si aucune page n'a de menu ni de rangée de liens, chaque page reçoit un menu en haut, sauf une page vide ou disposée en colonnes. Rien d'autre ne change sur vos autres pages.",
       "openClassEditor": "Ouvrir l'éditeur de classes",
       "createScreensAndGenerate": "Créer les écrans et générer",
       "emptyNote": "(vide)"
@@ -1200,6 +1200,7 @@
       "descriptionUpdate": "Mettez à jour le dépôt lié avec votre dernier code généré et votre modèle.",
       "done": "Terminé",
       "linkedTo": "Lié à",
+      "linksAsDrawnMessage": "Garder les liens du diagramme de classes tels que dessinés",
       "loadingBranches": "Chargement des branches…",
       "loadingRepositories": "Chargement des dépôts…",
       "noRepositories": "Aucun dépôt chargé. La requête a peut-être échoué.",
@@ -3617,7 +3618,7 @@
         },
         "intro": {
           "create": "Vous obtenez une page d'accueil avec des chiffres et, pour chaque classe choisie, un tableau et une page pour un enregistrement. Les parties d'une classe sont affichées sur la page de son enregistrement. Un tableau commence avec six champs au plus ; vous pouvez en ajouter d'autres dans ses réglages.",
-          "add": "Choisissez ce qu'il faut ajouter. Vos pages actuelles ne changent pas.",
+          "add": "Choisissez ce qu'il faut ajouter. Le contenu de vos pages reste. Le menu qui liste vos pages reçoit un lien vers une nouvelle page ; si aucune page n'a de menu ni de rangée de liens, chaque page reçoit un menu, sauf une page vide ou disposée en colonnes.",
           "fill": "Choisissez la classe dont cette page liste les enregistrements. Vos autres pages ne changent pas.",
           "none": "Ajoutez d'abord une classe avec des attributs dans l'éditeur de classes. Une classe abstraite n'a pas d'enregistrements : ce sont ses sous-classes qui reçoivent les pages."
         },

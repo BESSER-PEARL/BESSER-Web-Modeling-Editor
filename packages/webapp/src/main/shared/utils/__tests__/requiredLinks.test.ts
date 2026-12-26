@@ -1,6 +1,7 @@
 /** A record the generated API refuses without a link needs a field for it, whatever way the association points. */
 import { describe, expect, it } from 'vitest';
-import { withRequiredLinks } from '../requiredLinks';
+import type { BesserProject } from '../../types/project';
+import { openedLinks, withLinksAsDrawn, withRequiredLinks, withRequiredLinksInForms } from '../requiredLinks';
 
 const classNode = (id: string) => ({ id, type: 'class', data: { name: id } });
 
@@ -72,5 +73,46 @@ describe('withRequiredLinks', () => {
     const gui = { pages: [] };
     expect(withRequiredLinks(gui)).toBe(gui);
     expect(withRequiredLinks(undefined)).toBeUndefined();
+  });
+});
+
+describe('the links a run gives back', () => {
+  // The run changes the first diagram; the export it gives back holds all of them.
+  const project = () => ({
+    id: 'p1',
+    diagrams: {
+      ClassDiagram: [
+        { id: 'cd1', model: oneWay(['Use', '1', 'Reparation', '0..*'], ['Use', '0..1', 'Note', '0..*']) },
+        { id: 'cd2', model: oneWay(['Shop', '1', 'Order', '0..*']) },
+      ],
+    },
+  }) as unknown as BesserProject;
+
+  it('are as drawn again in every class diagram, in a project and in its export', () => {
+    const drawn = project();
+    const opened = openedLinks(drawn);
+    expect(opened).toEqual([{ diagram: 'cd1', edge: 'e0', end: 'source' }, { diagram: 'cd2', edge: 'e0', end: 'source' }]);
+    const sent = withRequiredLinksInForms(drawn);
+    expect(sent).not.toEqual(drawn);
+    expect(withLinksAsDrawn(sent, opened)).toEqual(drawn);
+    expect(withLinksAsDrawn({ version: '2.0.0', project: sent }, opened)).toEqual({ version: '2.0.0', project: drawn });
+  });
+
+  it('keep what the run changed, also where it removed a link or a diagram', () => {
+    const drawn = project();
+    const run = structuredClone(withRequiredLinksInForms(drawn)) as any;
+    run.diagrams.ClassDiagram.pop();
+    run.diagrams.ClassDiagram[0].model.edges[0].data.name = 'made on';
+    const expected = (project() as any).diagrams.ClassDiagram[0];
+    expected.model.edges[0].data.name = 'made on';
+    expect(withLinksAsDrawn(run, openedLinks(drawn)).diagrams.ClassDiagram).toEqual([expected]);
+    run.diagrams.ClassDiagram[0].model.edges.shift();
+    expect(withLinksAsDrawn(run, openedLinks(drawn))).toBe(run);
+  });
+
+  it('are none in a project without a class diagram, and nothing else is touched', () => {
+    expect(openedLinks({ diagrams: {} } as unknown as BesserProject)).toEqual([]);
+    const opened = openedLinks(project());
+    for (const data of [null, undefined, {}, { project: {} }, project()]) expect(withLinksAsDrawn(data, opened)).toBe(data);
   });
 });

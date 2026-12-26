@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
 import * as diagramHelpers from '../diagram-helpers';
+import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { ACTIVE_VARIANT_FIELD, BASE_SNAPSHOT_FIELD, VARIANT_FIELD } from '../../../../shared/utils/buildWebAppVersions';
 import { checkGuiModel } from '../utils/checkGuiModel';
 import { groupProblems, groupText, problemText } from '../utils/problemText';
@@ -243,4 +244,16 @@ it('tells once of a relation that a column and an input lost', () => {
     { type: 'table', attributes: { 'data-source': 'PurchaseOrder', columns: [{ field: 'seller', label: 'Seller', columnType: 'lookup', lookupEntity: 'Product', lookupField: 'title' }] } },
     { type: 'gui-form', tagName: 'form', attributes: { 'data-gui-type': 'Form', 'data-source': 'PurchaseOrder' }, components: [input] })));
   expect(groups.map(groupText)).toEqual(['The field "Seller" no longer exists. It is used on: Orders.']);
+});
+
+it('reads the stored project no more often for a page of many components', () => {
+  setShop();
+  const link = { tagName: 'a', type: 'link', attributes: { href: '/orders' } };
+  const read = vi.spyOn(ProjectStorageRepository, 'getCurrentProject');
+  const readsFor = (count: number) => {
+    read.mockClear();
+    checkGuiModel(page(...Array.from({ length: count }, () => link)));
+    return read.mock.calls.length;
+  };
+  expect(readsFor(50)).toBe(readsFor(1));
 });

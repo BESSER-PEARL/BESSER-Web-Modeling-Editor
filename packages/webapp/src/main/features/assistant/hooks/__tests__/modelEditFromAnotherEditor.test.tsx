@@ -176,6 +176,7 @@ vi.mock('../../../../shared/services/analytics/events', () => ({
 }));
 
 import { useAssistantLogic } from '../useAssistantLogic';
+import { validateDiagram } from '../../../../shared/services/validation/validateDiagram';
 
 /* ---- the workspace: editor area + assistant ---- */
 
@@ -650,6 +651,131 @@ describe('"undo that" in the chat', () => {
     await undo();
     expect(classNames(storedClassModel())).toEqual(['Book', 'Shelf']);
   }, 20000);
+
+  // The canvas gives the relations nobody edited their multiplicities (`multiplicitiesAsDrawn`) when it loads a model,
+  // but does not save them; this fake canvas does not even do that, so what is stored is what the assistant wrote.
+  const isA = { sourceClass: 'Novel', targetClass: 'Book' };
+  const added = {
+    system: {
+      action: 'inject_complete_system', replaceExisting: false,
+      systemSpec: {
+        classes: ['Book', 'Novel'].map((className) => ({ className, attributes: [], methods: [] })),
+        relationships: [{ type: 'Inheritance', ...isA }],
+      },
+    },
+    generalization: {
+      action: 'modify_model',
+      modifications: [{ action: 'add_relationship', target: isA, changes: { relationshipType: 'Inheritance' } }],
+    },
+  };
+  it.each([
+    ['system', 'GUINoCodeDiagram'],
+    ['system', 'ClassDiagram'],
+    ['generalization', 'ClassDiagram'],
+  ] as const)(
+    'stores the multiplicities the canvas shows after an added %s and after its undo, with %s open',
+    async (what, openType) => {
+      const project = libraryProject();
+      const [book] = (project.diagrams.ClassDiagram[0].model as any).nodes;
+      const relation = (id: string, extra: object, data: object) => ({
+        id, source: book.id, target: 'loan', type: 'ClassBidirectional', sourceHandle: 'right', targetHandle: 'left',
+        data: { sourceMultiplicity: '1', targetMultiplicity: '0..*', points: [], ...data }, ...extra,
+      });
+      Object.assign(project.diagrams.ClassDiagram[0].model as any, {
+        nodes: [book, { ...book, id: 'loan', position: { x: 500, y: 0 }, data: { ...book.data, name: 'Loan' } }],
+        edges: [
+          relation('unedited', {}, { multiplicitiesAsDrawn: 'source' }),
+          relation('locked', { locked: true }, { multiplicitiesAsDrawn: 'source' }),
+          relation('older', {}, {}),
+          relation('typed', {}, { sourceMultiplicity: '2..5' }),
+        ],
+      });
+      const { store, storedClassModel } = renderWorkspace(project, openType);
+      const stored = () =>
+        Object.fromEntries((storedClassModel() as any).edges.map((e: any) => [e.id, e.data.sourceMultiplicity]));
+      await waitFor(() => expect(client.onInjection).toBeDefined());
+      await act(async () => {
+        client.onInjection!({ ...added[what], diagramType: 'ClassDiagram', message: 'Added **Novel**.' });
+      });
+      await waitFor(() => expect(replies()).toContain('Added **Novel**.'), { timeout: 4000 });
+      expect(stored()).toMatchObject({ unedited: '0..1', locked: '1', older: '1', typed: '2..5' });
+
+      await act(async () => {
+        await store.dispatch(switchDiagramTypeThunk({ diagramType: openType })).unwrap();
+      });
+      expect(await undo()).toMatch(/^Undone in/);
+      expect(stored()).toEqual({ unedited: '1', locked: '1', older: '1', typed: '2..5' });
+      expect(question).not.toHaveBeenCalled();
+    },
+    10000,
+  );
+
+  describe('after one request about generalizations', () => {
+    const optional = { sourceMultiplicity: '0..1', targetMultiplicity: '0..*' };
+    /** Managers and directors are employees, and an employee has any number of loans; then the assistant changes that. */
+    async function change(modifications: object[]) {
+      const project = libraryProject();
+      const model = project.diagrams.ClassDiagram[0].model as any;
+      const [{ ...book }] = model.nodes;
+      const names = ['Manager', 'Director', 'Employee', 'Loan'];
+      model.nodes = names.map((name, index) => ({ ...book, id: name, position: { x: index * 300, y: 0 }, data: { ...book.data, name } }));
+      const edge = (source: string, target: string, type: string, data: object = {}) =>
+        ({ id: `${source}-${target}`, source, target, type, sourceHandle: 'right', targetHandle: 'left', data: { points: [], ...data } });
+      model.edges = [
+        edge('Manager', 'Employee', 'ClassInheritance'),
+        edge('Director', 'Employee', 'ClassInheritance'),
+        edge('Employee', 'Loan', 'ClassBidirectional', { ...optional, multiplicitiesAsDrawn: 'source' }),
+      ];
+      const workspace = await open(project);
+      vi.mocked(validateDiagram).mockClear();
+      await act(async () => {
+        client.onInjection!({ action: 'modify_model', diagramType: 'ClassDiagram', message: 'Changed.', modifications });
+      });
+      await waitFor(() => expect(replies()).toContain('Changed.'), { timeout: 4000 });
+      const stored = () => Object.fromEntries((workspace.storedClassModel() as any).edges.map((e: any) =>
+        [e.id, [e.type.replace('Class', ''), e.data.sourceMultiplicity, e.data.targetMultiplicity].filter(Boolean).join(' ')]));
+      return { workspace, stored };
+    }
+    const link = (sourceClass: string, relationshipType = 'Association') => ({
+      action: 'modify_relationship', target: { sourceClass, targetClass: 'Employee' },
+      changes: { relationshipType, sourceMultiplicity: null, targetMultiplicity: null },
+    });
+    const asBefore = { 'Manager-Employee': 'Inheritance', 'Director-Employee': 'Inheritance', 'Employee-Loan': 'Bidirectional 0..1 0..*' };
+    const linked = 'Bidirectional 1 0..*';
+
+    it('undoes it without a question when the user changed nothing, and has checked what was stored', async () => {
+      const { workspace, stored } = await change([link('Manager'), link('Director')]);
+      expect(stored()).toEqual({ 'Manager-Employee': linked, 'Director-Employee': linked, 'Employee-Loan': linked });
+      await waitFor(() => expect(validateDiagram).toHaveBeenCalledTimes(1));
+      expect((vi.mocked(validateDiagram).mock.calls[0][2] as any).edges).toEqual((workspace.storedClassModel() as any).edges);
+
+      expect(await undo()).toMatch(/^Undone in/);
+      expect(question).not.toHaveBeenCalled();
+      expect(stored()).toEqual(asBefore);
+    });
+
+    it('undoes it without a question when a generalization the user drew since made it optional', async () => {
+      const { workspace, stored } = await change([link('Manager'), link('Director')]);
+      // What the canvas makes of the relations then.
+      await byHand(workspace, (model) => {
+        model.edges.forEach((edge: any) => Object.assign(edge.data, optional));
+        model.edges.push({ ...model.edges[0], id: 'mine', source: 'Loan', type: 'ClassInheritance', data: { points: [] } });
+      });
+      expect(await undo()).toMatch(/^Undone in/);
+      expect(question).not.toHaveBeenCalled();
+      expect(stored()).toEqual({ ...asBefore, mine: 'Inheritance' });
+    });
+
+    it('keeps a multiplicity the user typed at a relation the request did not name', async () => {
+      const { workspace, stored } = await change([link('Manager'), link('Director')]);
+      await byHand(workspace, (model) => {
+        Object.assign(model.edges.find((edge: any) => edge.id === 'Employee-Loan').data, { sourceMultiplicity: '2..5', multiplicitiesAsDrawn: undefined });
+      });
+      expect(await undo()).toMatch(/^Undone in/);
+      expect(question).not.toHaveBeenCalled();
+      expect(stored()).toEqual({ ...asBefore, 'Employee-Loan': 'Bidirectional 2..5 0..*' });
+    });
+  });
 
   it.each([false, true])('removes the tab a change made, unless the user added to it (%s)', async (isAddedTo) => {
     const project = libraryProject();

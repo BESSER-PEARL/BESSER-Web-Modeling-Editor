@@ -197,17 +197,20 @@ has any number of Person* and *Each Person belongs to 0 or 1 Person*.
     **Navigable** checkbox. A navigable end can be reached from the class at the
     other end. When both ends are navigable the line has no arrowhead; when only
     one end is navigable, the arrowhead points at that end.
-    The forms of a generated web app ask for a required link whatever way the
-    arrow points, except for a link that has an association class or is part of
-    a circle of classes that need each other: there they follow the arrow.
+    The forms of a generated web app, from the Web Application generator or a
+    Spec-Driven run, ask for a required link whatever way the arrow points,
+    except for a link that has an association class or is part of a circle of
+    classes that need each other: there they follow the arrow. Your diagram
+    keeps its arrows, also when you save a run that changed the model to
+    GitHub (see *Saving the result to GitHub* in :doc:`../spec-driven-agent`).
 
 A new relationship starts as one to many: the class you draw it from gets ``1``
 and the other one ``0..*``. Drawn from ``Customer`` to ``Order``, it says that a
 customer has any number of orders and that an order belongs to one customer. In
 a composition the ``1`` is at the diamond, because a part has one whole. A
-generalization has no multiplicities; changed into an association in its
-properties, it starts like a new relationship. Changed by the AI assistant, it
-gets only the multiplicities the assistant sets.
+generalization has no multiplicities; changed into an association, in its
+properties or by the AI assistant, it starts like a new relationship. An end the
+assistant sets a multiplicity for has that one.
 
 The ``1`` is ``0..1`` instead:
 

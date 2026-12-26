@@ -23,6 +23,7 @@ import {
 } from '../../../shared/services/storage/specDrivenRunRecords';
 import { createDefaultProject, type BesserProject } from '../../../shared/types/project';
 import { withRunClassDiagram } from '../../../shared/services/project-import/runClassDiagram';
+import { openedLinks, withRequiredLinksInForms } from '../../../shared/utils/requiredLinks';
 import { runModelOfferState, takeRunModel } from '../runModelOffer';
 
 const get = vi.hoisted(() => vi.fn());
@@ -204,6 +205,47 @@ describe('takeRunModel', () => {
 
     await expect(takeRunModel(RUN_ID, project, { replaceEdits: false })).rejects.toMatchObject({ status: 404 });
     expect(classIds(ProjectStorageRepository.loadProject(project.id)!)).toEqual(['cls-book']);
+  });
+
+  describe('of a run that was sent a required link open', () => {
+    const link = (id: string, sourceMultiplicity: string, extra: Record<string, unknown> = {}) => ({
+      id, type: 'ClassBidirectional', source: 'cls-author', target: 'cls-book',
+      data: { sourceMultiplicity, targetMultiplicity: '0..*', sourceNavigable: false, targetNavigable: true, ...extra },
+    });
+    const edgesOf = (project: any) => project.diagrams.ClassDiagram[0].model.edges;
+    /** The project a run started from, and what the run gives back: a renamed link and a new one. */
+    const start = () => {
+      const project = libraryProject();
+      project.diagrams.ClassDiagram[0].model = {
+        ...classModel([book, classNode('cls-author', 'Author')]), edges: [link('needed', '1'), link('optional', '0..1')],
+      } as never;
+      const run = structuredClone(withRequiredLinksInForms(project));
+      expect(edgesOf(run).map(({ data }: any) => data.sourceNavigable)).toEqual([true, false]);
+      edgesOf(run)[1].data.name = 'reviewed by';
+      edgesOf(run).push(link('added by the run', '1'));
+      get.mockResolvedValue({ run_id: RUN_ID, project_export: run });
+      return project;
+    };
+    const taken = [link('needed', '1'), link('optional', '0..1', { name: 'reviewed by' }), link('added by the run', '1')];
+
+    it('keeps its arrow as drawn, and takes the other changes of the links', async () => {
+      const project = start();
+      recordRunSeedModel(RUN_ID, modelFingerprint(project), { openedLinks: openedLinks(project) });
+      expect(edgesOf(await takeRunModel(RUN_ID, project, { replaceEdits: false }))).toEqual(taken);
+    });
+
+    it('does so too when the link was changed or deleted on the canvas during the run', async () => {
+      const project = start();
+      recordRunSeedModel(RUN_ID, modelFingerprint(project), { openedLinks: openedLinks(project) });
+      edgesOf(project)[0].data.sourceMultiplicity = '0..1';
+      expect(edgesOf(await takeRunModel(RUN_ID, project, { replaceEdits: true }))).toEqual(taken);
+      edgesOf(project).shift();
+      expect(edgesOf(await takeRunModel(RUN_ID, project, { replaceEdits: true }))).toEqual(taken);
+    });
+
+    it('goes by the project when the browser no longer knows what the run started from', async () => {
+      expect(edgesOf(await takeRunModel(RUN_ID, start(), { replaceEdits: true }))).toEqual(taken);
+    });
   });
 });
 

@@ -227,8 +227,9 @@ function findLost(component: any, context: Context, known: ModelNames | undefine
 
 /** A chat widget whose agent was deleted or renamed. */
 function checkAgent({ 'agent-name': agent }: Record<string, any>): Finding[] {
+  if (!agent) return []; // most components: the agents are read from the stored project
   const choices = getAgentOptions();
-  if (!agent || findAgent(agent, choices)) return [];
+  if (findAgent(agent, choices)) return [];
   return [{ missing: 'agent', name: agent, setting: 'agent-name', choices }];
 }
 
