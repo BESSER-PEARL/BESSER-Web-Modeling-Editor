@@ -3004,6 +3004,7 @@
       "previewOf": "Files d’exemple. L’aplicació mostra els vostres registres: {{entity}}.",
       "search": "Cerca",
       "downloadCsv": "Baixa CSV",
+      "scrollSideways": "Desplaceu-vos cap al costat per veure totes les columnes",
       "record": "Registre"
     },
     "quantum": {

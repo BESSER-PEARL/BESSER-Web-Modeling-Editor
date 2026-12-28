@@ -3004,6 +3004,7 @@
       "previewOf": "Lignes d’exemple. L’application affiche vos enregistrements : {{entity}}.",
       "search": "Rechercher",
       "downloadCsv": "Télécharger en CSV",
+      "scrollSideways": "Faites défiler sur le côté pour voir toutes les colonnes",
       "record": "Enregistrement"
     },
     "quantum": {

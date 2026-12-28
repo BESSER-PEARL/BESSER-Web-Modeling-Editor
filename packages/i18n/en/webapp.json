@@ -2912,6 +2912,7 @@
       "previewOf": "Sample rows. The app shows your records: {{entity}}.",
       "search": "Search",
       "downloadCsv": "Download CSV",
+      "scrollSideways": "Scroll sideways to see all columns",
       "record": "Record"
     },
     "quantum": {
