@@ -191,7 +191,7 @@ export const describeServerError = (status: number, detail: string): ReactNode =
 
 /**
  * Checks the model before it is sent; null when it can be generated. The check says itself what is wrong, so nothing
- * is reported here. Warnings about other generators than `generator` are left out.
+ * is reported here. The backend leaves out OCL rules that only other generators than `generator` do not check.
  */
 async function checkModel(
   editor: BesserEditor | null, title: string, generator: string, override?: UMLModel,
