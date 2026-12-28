@@ -135,6 +135,9 @@ function showFindingsToast(result: ValidationResultLike): boolean {
  * `onlyProblems`: for validation run as a precondition (e.g. before Generate),
  * whose caller reports its own success -- a passing run raises no result toast.
  *
+ * `generator`: the one about to run. The backend then warns of an OCL rule that generated applications do not check
+ * only when that generator's do not; without it, when none does.
+ *
  * A result with `checkFailed: true` means the check itself did not run (the
  * validator was unreachable, the request failed or timed out): its `errors`
  * describe that failure, not the model, so a caller acting on model errors
@@ -154,7 +157,7 @@ export async function validateDiagram(
   editor: BesserEditor | null | undefined,
   diagramTitle: string,
   modelData?: any,
-  { onlyProblems = false }: { onlyProblems?: boolean } = {},
+  { onlyProblems = false, generator }: { onlyProblems?: boolean; generator?: string } = {},
 ): Promise<ValidateDiagramResult> {
   // Optionally suppress toasts for programmatic validation (e.g. GUI pre-validation)
   const suppressToasts = modelData && modelData._suppressToasts;
@@ -268,7 +271,7 @@ export async function validateDiagram(
     // Call unified validation endpoint (the API module sets the timeout)
     let result: ValidationResponse;
     try {
-      result = await postValidateDiagram({ title: diagramTitle, model: modelToSend });
+      result = await postValidateDiagram({ title: diagramTitle, model: modelToSend, ...(generator ? { generator } : {}) });
     } catch (fetchError) {
       if (fetchError instanceof DOMException && (fetchError.name === 'TimeoutError' || fetchError.name === 'AbortError')) {
         toast.dismiss(VALIDATION_TOAST_ID);

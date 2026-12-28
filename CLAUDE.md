@@ -223,7 +223,9 @@ through that index, never its internals, and a feature never imports its own ind
 from `app/` or `features/`; code several features need goes in `shared/`. That is why `llmKeyStorage` and
 `specDrivenConfig` live in `shared/`. ESLint (`no-restricted-imports` in `packages/webapp/.eslintrc.js`)
 enforces both as errors. Keep an index to what other features use, and keep lazily loaded modules out of it:
-once eager code imports an index, everything it re-exports lands in the main chunk. The two deep imports that
+once eager code imports an index, everything it re-exports lands in the main chunk. The page editor's code that the
+app needs elsewhere comes through `loadPageTools()` (`features/editors`), loaded when a project opens;
+`app/__tests__/startPageCode.test.ts` fails when the start page imports an editor. The two deep imports that
 stay for that reason carry an `eslint-disable` comment saying so.
 
 ### Redux

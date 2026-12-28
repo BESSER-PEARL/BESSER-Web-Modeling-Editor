@@ -11,7 +11,7 @@ export type ValidationResponse = components['schemas']['ValidationResponse'] & {
 const VALIDATION_TIMEOUT_MS = 120_000;
 
 /** `POST /validate-diagram`. A failure rejects with an `ApiError`, a timeout with a `TimeoutError`. */
-export const postValidateDiagram = (body: Pick<DiagramInput, 'title' | 'model'>) =>
+export const postValidateDiagram = (body: Pick<DiagramInput, 'title' | 'model' | 'generator'>) =>
   apiClient.post<ValidationResponse>('/validate-diagram', body, { timeout: VALIDATION_TIMEOUT_MS });
 
 /**
