@@ -3004,6 +3004,7 @@
       "previewOf": "Beispielzeilen. Die App zeigt Ihre Datensätze: {{entity}}.",
       "search": "Suchen",
       "downloadCsv": "CSV herunterladen",
+      "scrollSideways": "Seitlich scrollen, um alle Spalten zu sehen",
       "record": "Datensatz"
     },
     "quantum": {

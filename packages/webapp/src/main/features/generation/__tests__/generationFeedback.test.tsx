@@ -7,10 +7,11 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createDefaultProject, type SupportedDiagramType } from '../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
+import { loadPageTools } from '../../editors';
 import { GeneratorConfigDialogs } from '../dialogs/GeneratorConfigDialogs';
 import { useGeneratorExecution, type UseGeneratorExecutionReturn } from '../useGeneratorExecution';
 
@@ -75,6 +76,8 @@ const open = (dialog: 'sql' | 'django' | 'qiskit' | 'web_app_checklist') =>
 const submit = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /generate/i }));
 const errorToasts = () => [...document.querySelectorAll<HTMLElement>('.Toastify__toast--error')];
 
+// The app loads them when a project opens
+beforeAll(async () => { await loadPageTools(); });
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);

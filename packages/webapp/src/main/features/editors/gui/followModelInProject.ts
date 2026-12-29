@@ -20,31 +20,35 @@ const hasContent = (page: any): boolean => getPageVariants(page).length > 0
  * just opened, whose pages say themselves what they were written with.
  */
 export function followModelInScreens(before: BesserProject | undefined, after: BesserProject): void {
-  const followed = new Map<string, ProjectDiagram['model']>();
-  const renamed: string[] = [];
+  const renamed: { id: string; modelBefore: unknown; modelAfter: unknown }[] = [];
   for (const gui of after.diagrams.GUINoCodeDiagram ?? []) {
     if (!isGrapesJSProjectData(gui.model) || !gui.model.pages.some(hasContent)) continue;
     const earlier = before?.diagrams.GUINoCodeDiagram?.find(({ id }) => id === gui.id);
     const [modelBefore, modelAfter] = [before && earlier && classModelOf(before, earlier), classModelOf(after, gui)];
     if (modelBefore ? modelBefore === modelAfter || namesIn(modelBefore) === namesIn(modelAfter) : !gui.model.modelNames) continue;
-    renamed.push(gui.id);
-    // Without names of their own the pages were written with those from before the change
-    const known = gui.model.modelNames ? gui.model : withClassDiagram(modelBefore, () => followModelInData(gui.model as any));
-    const model = withClassDiagram(modelAfter, () => followModelInData(known));
-    if (model !== gui.model) followed.set(gui.id, model);
+    renamed.push({ id: gui.id, modelBefore, modelAfter });
   }
-  const project = followed.size > 0 && ProjectStorageRepository.loadProject(after.id);
+  // The stored pages are changed, not those in `after`: they can be newer, with the app's new name for one
+  const project = renamed.length > 0 && ProjectStorageRepository.loadProject(after.id);
   if (project) {
-    project.diagrams.GUINoCodeDiagram.filter(({ id }) => followed.has(id)).forEach((diagram) => {
-      const previous = diagram.model;
-      diagram.model = followed.get(diagram.id)!;
+    let changed = false;
+    for (const { id, modelBefore, modelAfter } of renamed) {
+      const diagram = project.diagrams.GUINoCodeDiagram.find((gui) => gui.id === id);
+      const previous = diagram?.model;
+      if (!diagram || !isGrapesJSProjectData(previous)) continue;
+      // Without names of their own the pages were written with those from before the change
+      const known = previous.modelNames ? previous : withClassDiagram(modelBefore, () => followModelInData(previous));
+      const model = withClassDiagram(modelAfter, () => followModelInData(known));
+      if (model === previous) continue;
+      diagram.model = model;
       diagram.lastUpdate = new Date().toISOString();
-      recordDiagramUpdate(project, 'GUINoCodeDiagram', diagram, previous, diagram.model, 'user');
-    });
-    ProjectStorageRepository.saveProject(project);
+      recordDiagramUpdate(project, 'GUINoCodeDiagram', diagram, previous, model, 'user');
+      changed = true;
+    }
+    if (changed) ProjectStorageRepository.saveProject(project);
   }
   // An open GUI editor holds its own copy, which its next save would write back; another tab can have changed the stored one
-  renamed.forEach((id) => window.dispatchEvent(new CustomEvent<string>(MODEL_CHANGED_EVENT, { detail: id })));
+  renamed.forEach(({ id }) => window.dispatchEvent(new CustomEvent<string>(MODEL_CHANGED_EVENT, { detail: id })));
 }
 
 /** Let the pages open in `editor` follow the class diagram when it changes under them. Returns the function that stops it. */

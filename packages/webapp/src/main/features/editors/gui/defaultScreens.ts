@@ -1,12 +1,10 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import { parseMultiplicity } from '@besser/wme';
-import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { recordDiagramUpdate } from '../../../shared/traceability/traceStore';
-import type { BesserProject } from '../../../shared/types/project';
 import {
-  APP_NAME_CLASS, appRenames, isAppHeader, isWritten, onlyText, PAGE_VERSION_FIELDS, renameHeaders, renameVersions, type AppRename,
+  APP_NAME_CLASS, isAppHeader, isWritten, onlyText, PAGE_VERSION_FIELDS, renameVersions, type AppRename,
 } from '../../../shared/utils/appNameInScreens';
 import { labelInSentence, pluralize, readableLabel } from '../../../shared/utils/displayNames';
+import { APP_RENAMED_EVENT } from './appNameInProject';
 import { addStylesheet } from './designSystem';
 import {
   getClassMetadata, getEndsByClassId, getEnumAttributes, getFormFields, getLinkedEnds, getMethodsByClassId, getScreenClasses,
@@ -435,34 +433,6 @@ const editForm = (classId: string, fields: FormField[]) => ({
   attributes: { class: 'gui-form ds-card', 'data-gui-type': 'Form', 'data-source': classId, 'data-mode': 'edit', 'data-submit-label': 'Save' },
   components: fields.map(inputFor),
 });
-
-const APP_RENAMED_EVENT = 'wme:app-renamed';
-
-/**
- * Carry the app's new name into the headers of its default screens, in the stored project and in an open GUI editor.
- * `before` and `after` are the project around the change: its own name, or a class diagram's title when it has none.
- * A header the user edited stays as it is.
- */
-export function renameAppInScreens(before: BesserProject, after: BesserProject): void {
-  const renames = appRenames(before, after);
-  const project = renames.length > 0 && ProjectStorageRepository.loadProject(after.id);
-  if (!project) return;
-  let changed = false;
-  for (const rename of renames) {
-    const diagram = project.diagrams.GUINoCodeDiagram.find(({ id }) => id === rename.diagramId);
-    if (!diagram) continue;
-    const previous = diagram.model;
-    const model = structuredClone(previous);
-    if (!renameHeaders(model, rename)) continue;
-    diagram.model = model;
-    diagram.lastUpdate = new Date().toISOString();
-    recordDiagramUpdate(project, 'GUINoCodeDiagram', diagram, previous, model, 'user');
-    changed = true;
-  }
-  if (changed) ProjectStorageRepository.saveProject(project);
-  // An open GUI editor holds its own copy, which its next save would write back.
-  renames.forEach((detail) => window.dispatchEvent(new CustomEvent<AppRename>(APP_RENAMED_EVENT, { detail })));
-}
 
 /**
  * Keep the headers of the GUI open in `editor` on the app's name. A rename is no edit of the page: it is not a step

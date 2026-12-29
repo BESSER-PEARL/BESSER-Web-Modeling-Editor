@@ -6,7 +6,7 @@
 import { listGeneratorOptions, type GeneratorOption } from '../../shared/api/generation';
 import { getActiveDiagram, type BesserProject } from '../../shared/types/project';
 import { validateJavaPackageName } from '../../shared/utils/validation';
-import { isPlainOrAbstractClassNode } from '../editors';
+import { isPlainOrAbstractClassNode } from '../../shared/utils/classNodes';
 
 export type { GeneratorOption };
 export type OptionValue = GeneratorOption['default'];

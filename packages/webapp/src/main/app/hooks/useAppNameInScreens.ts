@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { renameAppInScreens } from '../../features/editors/gui/defaultScreens';
+import { renameAppInScreens } from '../../features/editors/gui/appNameInProject';
 import { notifyError } from '../../shared/services/errors/reportError';
 import { useAppSelector } from '../store/hooks';
 import { selectProject } from '../store/workspaceSlice';

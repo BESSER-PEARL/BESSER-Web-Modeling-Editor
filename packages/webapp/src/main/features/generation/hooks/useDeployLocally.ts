@@ -17,7 +17,7 @@ export const useDeployLocally = () => {
     async (editor: BesserEditor, generatorType: string, diagramTitle: string, config?: Record<string, unknown>): Promise<void> => {
       
       // Validate diagram before generation
-      const validationResult = await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true });
+      const validationResult = await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true, generator: generatorType });
       if (!validationResult.isValid) {
         // The check has told the user what is wrong.
         // `failure` is set when the validation request itself failed, not the model.

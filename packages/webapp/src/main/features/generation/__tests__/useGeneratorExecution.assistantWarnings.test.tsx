@@ -72,6 +72,12 @@ describe('handleAssistantGenerate with validation warnings', () => {
     expect(sent('generator_failed')).toHaveLength(0);
   });
 
+  it('has the model checked for the generator that runs, so that it is not asked about others', async () => {
+    vi.mocked(globalConfirm).mockResolvedValue(false);
+    await generateFromAssistant();
+    expect(vi.mocked(validateDiagram).mock.calls[0][3]).toEqual({ onlyProblems: true, generator: 'sql' });
+  });
+
   it('generates, with the download deferred to the assistant card, when the user goes ahead', async () => {
     vi.mocked(globalConfirm).mockResolvedValue(true);
 

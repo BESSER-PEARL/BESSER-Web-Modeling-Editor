@@ -6,12 +6,13 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'react-toastify';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createDefaultProject, getActiveDiagram, type BesserProject } from '../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { generateFromProject } from '../../../shared/api/generation';
 import { setOpenGuiPagesReader } from '../../../shared/services/openGuiPages';
+import { loadPageTools } from '../../editors';
 import { GeneratorConfigDialogs } from '../dialogs/GeneratorConfigDialogs';
 import { useGeneratorExecution } from '../useGeneratorExecution';
 
@@ -79,6 +80,8 @@ const onAutoGenerate = (event: Event) => {
 };
 const onFlush = () => window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation-done', { detail: { ok: true } }));
 
+// The app loads them when a project opens
+beforeAll(async () => { await loadPageTools(); });
 beforeEach(() => {
   vi.clearAllMocks();
   requested = [];

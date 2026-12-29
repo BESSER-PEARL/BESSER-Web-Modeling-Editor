@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { SampleColumn, SampleValue } from './SampleValue';
+import { SideScroll } from './SideScroll';
 
 interface TableColumn extends SampleColumn {
   /** Where `data` has the value of the column. */
@@ -62,7 +63,9 @@ const TABLE_CSS = `
 .table-cell-short { white-space: nowrap; }
 .table-select { width: 1%; padding: 4px 4px 4px 12px; }
 .table-row { border-bottom: 1px solid var(--ds-border, #e2e8f0); }
-.table-container .table-actions { position: sticky; right: 0; width: 1%; padding: 4px 8px; background: inherit; }
+.table-container .table-actions { width: 1%; padding: 4px 8px; }
+.table-container td.table-actions { position: sticky; right: 0; background: inherit; }
+.table-container td.table-actions::before { content: ""; position: absolute; inset: 0 100% 0 auto; width: 16px; background: inherit; mask-image: linear-gradient(to right, transparent, #000); pointer-events: none; }
 .table-actions > div { display: flex; justify-content: center; gap: 2px; }
 @media (max-width: 640px) {
   .table-container { padding: 14px !important; }
@@ -77,7 +80,9 @@ const TABLE_CSS = `
   }
   .table-cell::before { content: attr(data-label); color: var(--ds-muted, #64748b); font-size: 0.93em; }
   .table-select { padding: 8px 14px; }
-  .table-container .table-actions { position: static; width: auto; padding: 0 8px; }
+  .table-container .table-actions { width: auto; padding: 0 8px; }
+  .table-container td.table-actions { position: static; }
+  .table-container td.table-actions::before { content: none; }
   .table-actions > div { justify-content: flex-end; }
   .table-actions button { min-width: 40px; min-height: 40px; }
 }`;
@@ -168,7 +173,7 @@ export const TableComponent: React.FC<TableComponentProps> = ({
         )}
       </div>
 
-      <div style={{ overflowX: 'auto', width: '100%' }}>
+      <SideScroll hint={t('editors.table.scrollSideways')}>
         <table>
           {showHeader && (
             <thead>
@@ -224,7 +229,7 @@ export const TableComponent: React.FC<TableComponentProps> = ({
             ))}
           </tbody>
         </table>
-      </div>
+      </SideScroll>
 
       {showPagination && (
         <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--ds-muted, #64748b)', fontSize: '13px' }}>

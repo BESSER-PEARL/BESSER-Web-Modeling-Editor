@@ -367,8 +367,8 @@ export const useGenerateCode = () => {
       // what gets validated.
       if (editor) {
         const validationResult = modelOverride
-          ? await validateDiagram(null, diagramTitle, modelForGeneration, { onlyProblems: true })
-          : await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true });
+          ? await validateDiagram(null, diagramTitle, modelForGeneration, { onlyProblems: true, generator: generatorType })
+          : await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true, generator: generatorType });
         if (!validationResult.isValid) {
           reportError(validationResult.message || t('generation.toasts.validationFailed'));
           return {

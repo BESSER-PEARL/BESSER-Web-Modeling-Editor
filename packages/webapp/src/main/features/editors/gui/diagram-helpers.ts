@@ -1,6 +1,7 @@
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { ClassMetadata, AttributeMetadata, EndMetadata, isNumericType, isStringType } from './utils/classBindingHelpers';
+import { isPlainOrAbstractClassNode } from '../../../shared/utils/classNodes';
 import { withRequiredLinks } from '../../../shared/utils/requiredLinks';
 import i18n from '@/main/shared/i18n';
 import { parseMultiplicity, resolveAssociationNavigability, supportsNavigability, type UMLModel } from '@besser/wme';
@@ -56,25 +57,6 @@ function getAgentDiagramModel() {
   if (!project) return undefined;
   const activeGUI = getActiveDiagram(project, 'GUINoCodeDiagram');
   return getReferencedDiagram(project, activeGUI, 'AgentDiagram')?.model;
-}
-
-/**
- * V4 ClassDiagram nodes carry attribute/method rows inline on
- * `node.data.attributes` / `node.data.methods` (each row has `id`, `name`,
- * `attributeType`, `visibility`, ...). Previously v3 had each attribute /
- * method as a separate UMLElement with `owner === classId`.
- *
- * `node.type === 'class'` covers Class | AbstractClass | Interface |
- * Enumeration; the `data.stereotype` discriminates them.
- */
-export function isPlainOrAbstractClassNode(node: any): boolean {
-  if (!node) return false;
-  if (node.type === 'class') {
-    // ClassType casing ('Abstract'); older data may be lowercase.
-    const stereo = node?.data?.stereotype;
-    return !stereo || String(stereo).toLowerCase() === 'abstract';
-  }
-  return node.type === 'Class' || node.type === 'AbstractClass';
 }
 
 function classNodeName(node: any): string {

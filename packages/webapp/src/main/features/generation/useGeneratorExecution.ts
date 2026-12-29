@@ -78,7 +78,8 @@ import {
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
-import { checkGuiModel, classesWithoutPage, findNews, groupProblems, groupText, isPlainOrAbstractClassNode, newsText } from '../editors';
+import { isPlainOrAbstractClassNode } from '../../shared/utils/classNodes';
+import { loadedPageTools, loadPageTools, type PageTools } from '../editors';
 import { readOpenGuiPages } from '../../shared/services/openGuiPages';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
@@ -190,10 +191,12 @@ export const describeServerError = (status: number, detail: string): ReactNode =
 
 /**
  * Checks the model before it is sent; null when it can be generated. The check says itself what is wrong, so nothing
- * is reported here.
+ * is reported here. The backend leaves out OCL rules that only other generators than `generator` do not check.
  */
-async function checkModel(editor: BesserEditor | null, title: string, override?: UMLModel): Promise<FailedGeneration | null> {
-  const check = await validateDiagram(override ? null : editor, title, override, { onlyProblems: true });
+async function checkModel(
+  editor: BesserEditor | null, title: string, generator: string, override?: UMLModel,
+): Promise<FailedGeneration | null> {
+  const check = await validateDiagram(override ? null : editor, title, override, { onlyProblems: true, generator });
   if (!check.isValid) {
     return {
       ok: false,
@@ -210,6 +213,7 @@ async function checkModel(editor: BesserEditor | null, title: string, override?:
 
 /** The question of the web app dialog, for a generation that has no dialog. A page can have been removed on purpose. */
 async function wantsMissingPages(guiModel: GrapesJSProjectData | undefined): Promise<boolean> {
+  const { classesWithoutPage } = await loadPageTools();
   const names = classesWithoutPage(guiModel).map(({ label }) => label);
   // As in the dialog: a GUI in which no class has a page is not about records
   return names.length > 0 && names.length < classesWithoutPage(undefined).length && globalConfirm({
@@ -261,8 +265,9 @@ export function trackGeneration(
 
 // ─── Web App checklist builder ──────────────────────────────────────────────
 
-function buildWebAppChecklist(project: BesserProject | undefined): WebAppChecklistInfo | null {
-  if (!project) return null;
+function buildWebAppChecklist(project: BesserProject | undefined, tools: PageTools | undefined): WebAppChecklistInfo | null {
+  if (!project || !tools) return null;
+  const { checkGuiModel, classesWithoutPage, findNews, groupProblems, groupText, newsText } = tools;
 
   // Resolve the active GUI diagram
   const guiDiagram = getActiveDiagram(project, 'GUINoCodeDiagram');
@@ -740,9 +745,13 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   useEffect(() => setWebAppAddPages(null), [currentProject?.id]);
 
   // ── Web App checklist (computed from current project) ─────────────────────
+  // Loaded ahead, so that the dialog opens at once. Opening it tries again and reports a failure.
+  useEffect(() => {
+    if (currentProject?.id) loadPageTools().catch(() => undefined);
+  }, [currentProject?.id]);
   const webAppChecklist = useMemo(
-    () => buildWebAppChecklist(currentProject ?? undefined),
-    // Also when the dialog opens: the pages of the open page editor are no state
+    () => buildWebAppChecklist(currentProject ?? undefined, loadedPageTools()),
+    // Also when the dialog opens: the page tools are there then, and the pages of the open page editor are no state
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [currentProject, configDialog],
   );
@@ -857,8 +866,10 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   );
 
   /** Checks a class diagram that may not be the open one. One that is not generated opens, with the list of its problems. */
-  const checkClassDiagram = useCallback(async (project: BesserProject, diagram: ProjectDiagram): Promise<FailedGeneration | null> => {
-    const refused = await checkModel(null, diagram.title, diagram.model as UMLModel);
+  const checkClassDiagram = useCallback(async (
+    project: BesserProject, diagram: ProjectDiagram, generator: GeneratorType,
+  ): Promise<FailedGeneration | null> => {
+    const refused = await checkModel(null, diagram.title, generator, diagram.model as UMLModel);
     if (!refused || refused.cause !== undefined || !mountedRef.current) return refused;
     const isOpen = project.currentDiagramType === 'ClassDiagram' && getActiveDiagram(project, 'ClassDiagram')?.id === diagram.id;
     if (!isOpen) {
@@ -883,7 +894,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       // second message to the one the check has shown.
       const runGen: typeof generateCode = async (editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg, optsArg) => {
         const model = overrideArg ?? editorArg?.model;
-        const refused = editorArg && model ? await checkModel(editorArg, titleArg, overrideArg) : null;
+        const refused = editorArg && model ? await checkModel(editorArg, titleArg, typeArg, overrideArg) : null;
         return refused ?? generateCode(null, typeArg, titleArg, cfgArg, refArg, model, {
           ...optsArg,
           describeError: describeServerError,
@@ -906,7 +917,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           // Before the page editor opens: its errors can then be shown at the classes. A site without classes has none.
           const classDiagram = getReferencedDiagram(storedProject, guiDiagram, 'ClassDiagram');
           if (classDiagram && !isUMLModelEmpty(classDiagram)) {
-            const refused = await checkClassDiagram(storedProject, classDiagram);
+            const refused = await checkClassDiagram(storedProject, classDiagram, generatorType);
             if (refused) return refused;
           }
 
@@ -1026,7 +1037,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
             reportError(t('generation.toasts.noClasses'));
             return { ok: false, error: 'The project has no class diagram with content, which this generator reads.', reason: 'wrong_context' };
           }
-          const refused = await checkClassDiagram(storedProject, storedClassDiagram);
+          const refused = await checkClassDiagram(storedProject, storedClassDiagram, generatorType);
           if (refused) return refused;
           // Smart Data Models is the jsonschema generator in smart_data mode
           // (the backend has no 'smartdata' generator), as in the switch below.
@@ -1175,6 +1186,16 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       }
       const requiredDialog = getConfigDialogForGenerator(generatorType);
       if (requiredDialog !== 'none') {
+        if (generatorType === 'web_app') {
+          try {
+            await loadPageTools(); // the checklist reads the pages with them
+          } catch (error) {
+            reportError(describeRequestFailure(error), { error });
+            track('generator_failed', { generator_type: generatorType, source: 'menu', reason: 'request', ...errorProperties(error) });
+            return;
+          }
+          if (!mountedRef.current) return;
+        }
         setConfigDialog(requiredDialog);
         // The checklist opens at once and shows the options when they are there
         if (generatorType === 'web_app') showOptions('web_app', await optionsOf('web_app'));

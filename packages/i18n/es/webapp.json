@@ -3004,6 +3004,7 @@
       "previewOf": "Filas de ejemplo. La aplicación muestra sus registros: {{entity}}.",
       "search": "Buscar",
       "downloadCsv": "Descargar CSV",
+      "scrollSideways": "Desplácese hacia el lado para ver todas las columnas",
       "record": "Registro"
     },
     "quantum": {

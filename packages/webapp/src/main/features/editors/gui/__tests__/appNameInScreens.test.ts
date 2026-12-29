@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
-import { buildDefaultScreens, descendants, followAppName, renameAppInScreens } from '../defaultScreens';
+import { buildDefaultScreens, descendants, followAppName } from '../defaultScreens';
+import { renameAppInScreens } from '../appNameInProject';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
 import { setProjectWithClasses } from './projectWithClasses';
