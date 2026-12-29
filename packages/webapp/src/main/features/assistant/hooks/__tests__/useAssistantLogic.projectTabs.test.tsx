@@ -458,6 +458,8 @@ describe('loading a GitHub repository into the open project', () => {
     await tab.reloadProject();
 
     await waitFor(() => expect(contents(tab)).toEqual(['A shoe store', 'Created Product and Brand.']));
+    // An old request read back does not count for the next generation.
+    expect(tab.messages().every((m) => m.restored)).toBe(true);
     // The restored turns stay on the project: nothing writes an empty chat over them.
     await new Promise((resolve) => setTimeout(resolve, PROJECT_CONVERSATION_WRITE_DEBOUNCE_MS + 500));
     expect(tab.project()?.assistantConversation?.turns).toHaveLength(2);
