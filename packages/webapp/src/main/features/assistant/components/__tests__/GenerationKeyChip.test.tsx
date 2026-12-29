@@ -13,7 +13,7 @@ import {
   peekSpecDrivenConfig,
   type SpecDrivenConfig,
 } from '../../../../shared/services/specDrivenConfig';
-import { writeFreeTierSelected, writeLlmKey } from '../../../../shared/services/llmKeyStorage';
+import { writeFreeTierSelected, writeLlmKey, writeSimpleLlmKey } from '../../../../shared/services/llmKeyStorage';
 
 vi.mock('../../../../shared/services/specDrivenConfig', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../../../../shared/services/specDrivenConfig')>();
@@ -49,6 +49,16 @@ describe('GenerationKeyChip', () => {
     const chip = await renderChip();
     expect(chip.textContent).toBe('OpenAI (GPT) · gpt-test-large');
     expect(chip.outerHTML).not.toContain('sk-secret-value');
+  });
+
+  it('names the second model too, on the own key only', async () => {
+    writeLlmKey('openai', 'sk-secret-value', 'gpt-test-large');
+    writeSimpleLlmKey({ provider: 'mistral', apiKey: 'second-secret', model: 'mistral-test-small' });
+    const chip = await renderChip();
+    expect(chip.textContent).toBe('OpenAI (GPT) · gpt-test-large + Mistral · mistral-test-small');
+    expect(chip.outerHTML).not.toContain('second-secret');
+    act(() => writeFreeTierSelected(true));
+    expect(chip.textContent).toBe('Free model');
   });
 
   it("shows the provider's default model when the key has none", async () => {

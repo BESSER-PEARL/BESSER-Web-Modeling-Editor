@@ -10,14 +10,18 @@ import { KeyRound, Sparkles } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { llmProviderLabel } from '../../../shared/components/byok/LlmKeyDialog';
+import { readSimpleLlmKey } from '../../../shared/services/llmKeyStorage';
 import { useGenerationKey, type GenerationKey } from '../../spec-driven';
 
 export function generationKeyLabel(key: GenerationKey, t: TFunction): string {
   if (key.tier === 'own') {
-    return t('assistant.generationKey.own', {
-      provider: llmProviderLabel(key.provider ?? ''),
-      model: key.model || t('assistant.generationKey.defaultModel'),
-    });
+    const name = (provider = '', model?: string | null) =>
+      t('assistant.generationKey.own', {
+        provider: llmProviderLabel(provider),
+        model: model || t('assistant.generationKey.defaultModel'),
+      });
+    const simple = readSimpleLlmKey();
+    return [name(key.provider, key.model), ...(simple ? [name(simple.provider, simple.model)] : [])].join(' + ');
   }
   return key.tier === 'free' ? t('assistant.generationKey.free') : t('assistant.generationKey.none');
 }

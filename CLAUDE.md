@@ -195,6 +195,8 @@ which also removes the model and base URL). It also holds `LLM_PROVIDERS`, the o
 another service accepts a key for are explicit allowlists, never derived, so a new provider is not sent to a service
 by default: `ASSISTANT_KEY_PROVIDERS` (the modeling agent's) and `KG_LLM_PROVIDERS` (the backend's `KGLLMProvider`),
 each pinned to its counterpart by `llmProviderAllowlists.test.ts`.
+The optional second model for a run's simple tasks (`readSimpleLlmKey` / `writeSimpleLlmKey`, sent as `simple_llm`)
+holds a key too, so every rule here applies to it; `clearLlmKey` removes it, and only runs on the user's own key use it.
 `provider: 'free'` is the keyless server-hosted tier, **Spec-Driven Agent only** — not offered in the
 assistant's dialog, and its opt-in flag is kept separate from the key so no placeholder can break the assistant.
 `'sponsored'` is the server-paid demo tier, set only by a `?demo=` link; neither is ever a stored key's provider.

@@ -83,6 +83,8 @@ import {
   getOrCreateAssistantSessionId,
   getPilotParticipant,
 } from '../../../shared/services/telemetry/pilotTelemetry';
+import type { components } from '../../../shared/api/generated/besser-openapi';
+import type { LlmKey } from '../../../shared/services/llmKeyStorage';
 import type { RequirementKind } from '../../../shared/types/traceability';
 import { track } from '../../../shared/services/analytics/events';
 import type {
@@ -120,6 +122,8 @@ export interface StartSpecDrivenRunParams {
   llmModel?: string;
   /** The user's OpenAI-compatible base URL for the 'local' provider. */
   baseUrl?: string;
+  /** The second model, for the run's simple tasks. Only with the user's own key. */
+  simpleLlm?: LlmKey;
   /**
    * Demo-link secret (`?demo=<token>`), sent only with provider 'sponsored'.
    * The backend refuses that tier without it — it spends the org's own key.
@@ -561,6 +565,20 @@ export function followSpecDrivenRun(
 }
 
 /**
+ * The second model on the wire: `simple_llm`, with the first model's rules per
+ * field ('local' travels as 'openai' + base_url, an unset field stays out).
+ */
+function simpleLlmBody({ provider, apiKey, model, baseUrl }: LlmKey): components['schemas']['SimpleLlmRequest'] {
+  const isLocal = provider === 'local';
+  return {
+    provider: isLocal ? 'openai' : provider,
+    api_key: apiKey,
+    ...(model && { llm_model: model }),
+    ...(isLocal && baseUrl && { base_url: baseUrl }),
+  };
+}
+
+/**
  * Start a spec-driven run and return a handle whose `events`
  * async generator yields parsed SSE events. The caller is responsible
  * for iterating and dispatching.
@@ -598,6 +616,7 @@ export function startSpecDrivenRun(
   if (params.planArchitecture === true) body.planArchitecture = true;
   if (!isServerPaid) body.api_key = params.apiKey;
   if (!isServerPaid && usesBaseUrl && params.baseUrl) body.base_url = params.baseUrl;
+  if (!isServerPaid && params.simpleLlm) body.simple_llm = simpleLlmBody(params.simpleLlm);
   // The demo secret travels with the tier it unlocks, and nowhere else.
   if (params.provider === 'sponsored' && params.demoToken) {
     body.demo_token = params.demoToken;

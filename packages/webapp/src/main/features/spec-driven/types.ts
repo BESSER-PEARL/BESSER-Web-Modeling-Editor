@@ -65,6 +65,8 @@ export interface StartEvent {
   llmModel: string;
   maxCost: number;
   maxRuntime: number;
+  /** The second model of a run started with `simple_llm`; absent without one and from older backends. */
+  simpleLlm?: { provider: string; llmModel: string } | null;
 }
 
 export interface PhaseEvent {
@@ -579,6 +581,8 @@ export interface SpecDrivenMessageState {
   runId?: string;
   provider?: string;
   model?: string;
+  /** The model of the run's simple tasks, when the server reported a second one. */
+  simpleModel?: { provider: string; model: string };
   phases: SpecDrivenPhaseView[];
   /** What the run is doing now; cleared when a phase starts or the run ends. */
   step?: SpecDrivenStepView;

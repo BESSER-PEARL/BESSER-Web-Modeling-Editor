@@ -68,6 +68,31 @@ describe('the endpoint providers', () => {
   });
 });
 
+describe('the second model', () => {
+  const simpleLlm = { provider: 'mistral', apiKey: 'second', model: 'mistral-small' };
+
+  it('travels as simple_llm, and not at all without one', async () => {
+    const own = { provider: 'openai', apiKey: 'sk-first' };
+    expect('simple_llm' in (await bodyOf(own))).toBe(false);
+    vi.restoreAllMocks();
+    expect((await bodyOf({ ...own, simpleLlm })).simple_llm).toEqual({
+      provider: 'mistral', api_key: 'second', llm_model: 'mistral-small',
+    });
+  });
+
+  it('sends a local server as openai with its base URL', async () => {
+    const body = await bodyOf({
+      provider: 'openai', apiKey: 'sk-first',
+      simpleLlm: { provider: 'local', apiKey: 'ollama', baseUrl: 'http://localhost:11434/v1' },
+    });
+    expect(body.simple_llm).toEqual({ provider: 'openai', api_key: 'ollama', base_url: 'http://localhost:11434/v1' });
+  });
+
+  it.each(['free', 'sponsored'])('never joins a server-paid run (%s)', async (provider) => {
+    expect('simple_llm' in (await bodyOf({ provider, apiKey: '', simpleLlm }))).toBe(false);
+  });
+});
+
 describe('a demo run', () => {
   it('sends the sponsored provider with the demo secret', async () => {
     const body = await bodyOf({
