@@ -166,6 +166,9 @@ export {
   parseRangeBound,
   isLengthType,
   parseMaxLength,
+  isPrecisionType,
+  isPrecisionPair,
+  parseScale,
 } from "./utils/classifierMemberDisplay"
 export type { ClassifierMemberLike } from "./utils/classifierMemberDisplay"
 export { renameTypeReferences } from "./utils/typeReferences"

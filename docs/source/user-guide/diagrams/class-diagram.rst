@@ -119,6 +119,20 @@ The length is shown in the type on the attribute row: ``+ name: str(50)``. The
 SQL, SQLAlchemy, Django, Pydantic, FastAPI backend, Spring, Supabase and JSON
 Schema generators enforce it (for example ``VARCHAR(50)`` in SQL).
 
+**Precision and scale (float only):**
+
+A ``float`` attribute can have an optional precision and scale, for numbers with a
+fixed count of digits such as an amount of money. Open the attribute's options and
+fill in **Precision** (all digits, a whole number of at least 1) and **Scale** (the
+digits after the point, from 0 up to the precision). A ``price`` with precision 10
+and scale 2 holds up to ``99999999.99``. Precision alone means a scale of 0; a scale
+without a precision is refused, and so is any other wrong entry, with a message at
+the field. Changing the attribute's type to anything but ``float`` clears both. An
+attribute without them stays a plain ``float``.
+
+They are shown in the type on the attribute row: ``+ price: float(10, 2)``, or
+``+ price: float(10)`` for a precision alone.
+
 Problems shown while you draw
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

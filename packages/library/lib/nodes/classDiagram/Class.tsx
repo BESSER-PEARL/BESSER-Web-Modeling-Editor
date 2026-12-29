@@ -52,6 +52,8 @@ const formatRow = (
     row.minValue !== undefined ||
     row.maxValue !== undefined ||
     row.maxLength !== undefined ||
+    row.precision !== undefined ||
+    row.scale !== undefined ||
     row.defaultValue !== undefined ||
     row.parameters !== undefined
   const isEnumeration = stereotype === "Enumeration"
@@ -68,6 +70,8 @@ const formatRow = (
       minValue: row.minValue,
       maxValue: row.maxValue,
       maxLength: row.maxLength,
+      precision: row.precision,
+      scale: row.scale,
       defaultValue: row.defaultValue,
       // Method rows: rebuild the `(p: type, …)` signature segment from
       // the structured parameters (bare-name + parameters[] storage).
