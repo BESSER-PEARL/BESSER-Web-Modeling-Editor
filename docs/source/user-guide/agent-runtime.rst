@@ -15,7 +15,7 @@ diagram immediately, so the settings travel with the project.
 
    Tokens, API keys and passwords entered on this page (NLP API keys, Telegram, GitHub and
    GitLab tokens, database passwords) are stored in plain text in the project and written to
-   ``config.yaml``. Anyone who receives an export of the project can read them. For the
+   ``config.yaml``. An exported project file does not hold them. For the
    :doc:`agent-simulation`, enter LLM API keys in the simulation dialog instead: those are used
    only for the session and are not stored.
 

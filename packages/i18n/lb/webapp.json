@@ -1279,7 +1279,7 @@
       "alreadyReady": "{{repo}} war schonn fir Render prett.",
       "classicHint": "De klassesche Deployment funktionéiert nach ëmmer: en baut d’App aus denge Diagrammer an engem separate Repository nei op, ouni d’Ännerunge vum Agent.",
       "description": "Stell d’App an {{repo}} online. Online geet genee de Code am Repository.",
-      "freeTier": "De gratis Render-Plang schléit d’App an, wann keen se notzt (den éischte Besuch dauert dann ongeféier eng Minutt), an hir Datebank gëtt bei all neien Deployment zréckgesat.",
+      "freeTier": "De gratis Render-Plang schléit d’App an, wann keen se notzt (den éischte Besuch dauert dann ongeféier eng Minutt). D’Donnéeë vun der App gi verluer, all Kéier wann se aschléift, nei start oder nei verëffentlecht gëtt.",
       "next": "Maach Render op, mell dech mat GitHub un a klick op Apply. Ass de Repository privat, freet Render fir d’éischt no Zougang.",
       "openRender": "Render opmaachen",
       "prepare": "{{repo}} virbereeden",
@@ -4731,6 +4731,7 @@
       "bumlExportSuccess": "B-UML-Export erfollegräich ofgeschloss",
       "noProjectData": "Keng Projetsdate fir z'exportéiere verfügbar",
       "projectExportedAs": "Projet als {{filename}} exportéiert",
+      "secretsLeftOut": "D’Schlësselen, Tokenen a Passwierder, déi am Projet fonnt goufen, sinn net am Fichier: op hirer Plaz steet {{mark}}. Äre Projet an dësem Browser behält se.",
       "projectExportFailed": "De Projet konnt net exportéiert ginn: {{error}}",
       "unmigratedLeftOut": "Net dobäi, well se an engem alen Format sinn, dat net konvertéiert konnt ginn: {{titles}}"
     },

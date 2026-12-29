@@ -48,6 +48,12 @@ describe('useImportWithAi', () => {
     expect(saved!.currentDiagramType).toBe('ClassDiagram');
   });
 
+  it('hands on what the backend left out', async () => {
+    expect((await importFrom('image')).leftOut).toEqual([]);
+    getJsonModelFromImage.mockResolvedValue({ title: 'Club', model: modelOf('Person'), warnings: [{ code: 'image-import', message: 'A dependency was left out.' }] });
+    expect((await importFrom('image')).leftOut).toEqual(['A dependency was left out.']);
+  });
+
   it('reads the picture alone: the open diagram is not sent to be merged', async () => {
     await importFrom('image');
     expect(getJsonModelFromImage).toHaveBeenCalledWith(file, 'key');

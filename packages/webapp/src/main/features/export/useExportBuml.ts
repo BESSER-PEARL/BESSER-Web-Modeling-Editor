@@ -9,6 +9,7 @@ import { exportBuml } from '../../shared/api/conversion';
 import { ApiError } from '../../shared/api/api-client';
 import { bumlFileBaseName } from '../../shared/utils/bumlFileName';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
+import { withoutSecrets } from '../../shared/utils/exportSecrets';
 import type { ExportOutcome } from './exportOutcome';
 
 /**
@@ -48,7 +49,7 @@ export const useExportBUML = () => {
       try {
         const { blob, headers } = await exportBuml({
           title: diagramTitle,
-          model: prepareAgentModelForBackend(editor.model),
+          model: withoutSecrets(prepareAgentModelForBackend(editor.model), editor.model.type === 'AgentDiagram'),
           generator: 'buml',
           ...(referenceDiagramData ? { referenceDiagramData } : {}),
         });

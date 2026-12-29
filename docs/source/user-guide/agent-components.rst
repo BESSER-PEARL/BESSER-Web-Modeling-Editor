@@ -124,9 +124,8 @@ inspect in **Raw YAML** on the :doc:`agent-runtime` page.
 .. warning::
 
    The SQL database settings, including the **Password**, are saved in plain text in the
-   project's agent configuration. Anyone who receives an export of the project can read them.
-   Use a dedicated database user with limited rights, and remove the password before sharing
-   the project.
+   project's agent configuration. An exported file holds the settings without the password.
+   Use a dedicated database user with limited rights.
 
 GUIs
 ----

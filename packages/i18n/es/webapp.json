@@ -1279,7 +1279,7 @@
       "alreadyReady": "{{repo}} ya estaba listo para Render.",
       "classicHint": "El despliegue clásico sigue funcionando: reconstruye la aplicación a partir de tus diagramas en un repositorio aparte, sin los cambios del agente.",
       "description": "Publica en línea la aplicación de {{repo}}. Lo que se publica es exactamente el código del repositorio.",
-      "freeTier": "El plan gratuito de Render suspende la aplicación cuando nadie la usa (la primera visita tarda entonces cerca de un minuto) y su base de datos se reinicia en cada redespliegue.",
+      "freeTier": "El plan gratuito de Render suspende la aplicación cuando nadie la usa (la primera visita tarda entonces cerca de un minuto). Los datos de la aplicación se pierden cada vez que se suspende, se reinicia o se vuelve a publicar.",
       "next": "Abre Render, inicia sesión con GitHub y haz clic en Apply. Si el repositorio es privado, Render pide primero acceso a él.",
       "openRender": "Abrir Render",
       "prepare": "Preparar {{repo}}",
@@ -4731,6 +4731,7 @@
       "bumlExportSuccess": "Exportación de B-UML completada correctamente",
       "noProjectData": "No hay datos de proyecto disponibles para exportar",
       "projectExportedAs": "Proyecto exportado como {{filename}}",
+      "secretsLeftOut": "Las claves, los tokens y las contraseñas encontrados en el proyecto no están en el archivo: en su lugar aparece {{mark}}. Tu proyecto en este navegador los conserva.",
       "projectExportFailed": "No se pudo exportar el proyecto: {{error}}",
       "unmigratedLeftOut": "No incluidos, porque están en un formato antiguo que no se pudo convertir: {{titles}}"
     },

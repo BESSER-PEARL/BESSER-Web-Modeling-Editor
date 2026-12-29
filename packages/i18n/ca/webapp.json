@@ -1279,7 +1279,7 @@
       "alreadyReady": "{{repo}} ja estava a punt per a Render.",
       "classicHint": "El desplegament clàssic encara funciona: reconstrueix l’aplicació a partir dels teus diagrames en un repositori a part, sense els canvis de l’agent.",
       "description": "Posa en línia l’aplicació de {{repo}}. El que es publica és exactament el codi del repositori.",
-      "freeTier": "El pla gratuït de Render suspèn l’aplicació quan ningú no la fa servir (la primera visita triga aleshores un minut aproximadament) i la base de dades es reinicia a cada redesplegament.",
+      "freeTier": "El pla gratuït de Render suspèn l’aplicació quan ningú no la fa servir (la primera visita triga aleshores un minut aproximadament). Les dades de l’aplicació es perden cada vegada que se suspèn, es reinicia o es torna a publicar.",
       "next": "Obre Render, inicia la sessió amb GitHub i fes clic a Apply. Si el repositori és privat, Render demana primer accés.",
       "openRender": "Obre Render",
       "prepare": "Prepara {{repo}}",
@@ -4731,6 +4731,7 @@
       "bumlExportSuccess": "Exportació de B-UML completada correctament",
       "noProjectData": "No hi ha dades de projecte disponibles per exportar",
       "projectExportedAs": "Projecte exportat com a {{filename}}",
+      "secretsLeftOut": "Les claus, els tokens i les contrasenyes trobats al projecte no són al fitxer: al seu lloc hi ha {{mark}}. El teu projecte en aquest navegador els conserva.",
       "projectExportFailed": "No s'ha pogut exportar el projecte: {{error}}",
       "unmigratedLeftOut": "No inclosos, perquè són en un format antic que no s'ha pogut convertir: {{titles}}"
     },
