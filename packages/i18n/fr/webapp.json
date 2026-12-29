@@ -3655,7 +3655,7 @@
         "partOf": "Partie de {{names}} : affichée sur la page de son enregistrement",
         "isLink": "Relie deux classes : affichée avec leurs enregistrements",
         "class": "Classe",
-        "replaceHint": "Vous préférez recommencer ? Les pages actuelles sont conservées jusqu'à la fermeture de cet onglet et vous pouvez les restaurer.",
+        "replaceHint": "Vous préférez recommencer ? Les pages actuelles sont conservées jusqu'à la fermeture ou au rechargement de cet onglet et vous pouvez les restaurer.",
         "replace_one": "Remplacer la page par de nouveaux écrans",
         "replace_other": "Remplacer les {{count}} pages par de nouveaux écrans",
         "restore": "Restaurer les écrans précédents",

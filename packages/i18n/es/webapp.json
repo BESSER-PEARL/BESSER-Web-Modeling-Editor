@@ -3655,7 +3655,7 @@
         "partOf": "Parte de {{names}}: se muestra en la página de su registro",
         "isLink": "Une dos clases: se muestra con sus registros",
         "class": "Clase",
-        "replaceHint": "¿Prefiere empezar de nuevo? Las páginas actuales se conservan hasta que cierre esta pestaña y puede restaurarlas.",
+        "replaceHint": "¿Prefiere empezar de nuevo? Las páginas actuales se conservan hasta que cierre o recargue esta pestaña y puede restaurarlas.",
         "replace_one": "Sustituir la página por pantallas nuevas",
         "replace_other": "Sustituir las {{count}} páginas por pantallas nuevas",
         "restore": "Restaurar las pantallas anteriores",

@@ -3655,7 +3655,7 @@
         "partOf": "Part de {{names}}: es mostra a la pàgina del seu registre",
         "isLink": "Uneix dues classes: es mostra amb els seus registres",
         "class": "Classe",
-        "replaceHint": "Prefereixes començar de nou? Les pàgines actuals es conserven fins que tanquis aquesta pestanya i les pots restaurar.",
+        "replaceHint": "Prefereixes començar de nou? Les pàgines actuals es conserven fins que tanquis o recarreguis aquesta pestanya i les pots restaurar.",
         "replace_one": "Substitueix la pàgina per pantalles noves",
         "replace_other": "Substitueix les {{count}} pàgines per pantalles noves",
         "restore": "Restaura les pantalles anteriors",

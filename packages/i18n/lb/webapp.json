@@ -3655,7 +3655,7 @@
         "partOf": "Deel vu(n) {{names}}: steet op der Säit vum Datesaz",
         "isLink": "Verbënnt zwou Klassen: steet bei hiren Datesätz",
         "class": "Klass",
-        "replaceHint": "Léiwer nei ufänken? Déi aktuell Säite bleiwen erhalen, bis Dir dësen Tab zoumaacht, an Dir kënnt se zréckhuelen.",
+        "replaceHint": "Léiwer nei ufänken? Déi aktuell Säite bleiwen erhalen, bis Dir dësen Tab zoumaacht oder nei luet, an Dir kënnt se zréckhuelen.",
         "replace_one": "D'Säit duerch nei Ecranen ersetzen",
         "replace_other": "All {{count}} Säiten duerch nei Ecranen ersetzen",
         "restore": "Déi fréier Ecranen zréckhuelen",
