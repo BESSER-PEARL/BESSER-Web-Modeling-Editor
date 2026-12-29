@@ -66,6 +66,7 @@ vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn() },
 }));
 
+import { conversationStore } from '../assistantConversationStore';
 import { useAssistantLogic } from '../useAssistantLogic';
 
 type Hook = ReturnType<typeof useAssistantLogic>;
@@ -116,7 +117,7 @@ describe('generator_result sent to the agent', () => {
 
     await triggerGenerator('sql');
 
-    expect(onGenerate).toHaveBeenCalledWith('sql', undefined);
+    expect(onGenerate).toHaveBeenCalledWith('sql', undefined, undefined);
     expect(fake.sendFrontendEvent).toHaveBeenCalledTimes(1);
     expect(fake.sendFrontendEvent).toHaveBeenCalledWith('generator_result', {
       ok: false,
@@ -125,6 +126,18 @@ describe('generator_result sent to the agent', () => {
     });
   });
 
+  it('starts the generation with the message that asked for it', async () => {
+    const onGenerate = vi.fn<OnGenerate>().mockResolvedValue({ ok: true });
+    renderHarness(onGenerate);
+    act(() => conversationStore.setMessages([
+      { id: 'u1', role: 'user', content: 'hello' }, { id: 'u2', role: 'user', content: 'django with docker' }, { id: 'a1', role: 'assistant', content: 'Starting' },
+    ]));
+
+    await triggerGenerator('django');
+
+    expect(onGenerate).toHaveBeenCalledWith('django', undefined, 'django with docker');
+    act(() => conversationStore.clear());
+  });
 });
 
 describe('a Spec-Driven run reported to the agent', () => {

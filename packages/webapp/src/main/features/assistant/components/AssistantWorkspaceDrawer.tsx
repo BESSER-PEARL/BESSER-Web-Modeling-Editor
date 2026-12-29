@@ -48,7 +48,7 @@ import { PilotSessionNotice } from '../../../shared/components/pilot/PilotSessio
 interface AssistantWorkspaceDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onTriggerGenerator?: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  onTriggerGenerator?: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
   onSwitchDiagram?: (diagramType: string) => Promise<boolean>;
   /** Show the floating trigger pill (only on the editor canvas, where it doesn't cover page content). */
   showTrigger?: boolean;

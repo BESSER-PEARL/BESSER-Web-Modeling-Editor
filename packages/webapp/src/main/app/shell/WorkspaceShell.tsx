@@ -184,7 +184,7 @@ interface WorkspaceShellProps {
   showQualityCheck?: boolean;
   generatorMode: GeneratorMenuMode;
   isGenerating?: boolean;
-  onAssistantGenerate?: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  onAssistantGenerate?: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
   onboarding?: OnboardingHook;
 }
 

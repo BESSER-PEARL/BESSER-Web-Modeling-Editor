@@ -86,14 +86,16 @@ const same = (a: OptionValue, b: OptionValue): boolean => JSON.stringify(a) === 
 
 const defaultOf = (option: GeneratorOption, defaults: OptionValues): OptionValue => defaults[option.name] ?? option.default;
 
+const isGone = (option: GeneratorOption, value: unknown, classNames: string[]): boolean =>
+  option.names === 'class' && typeof value === 'string' && !classNames.includes(value);
+
 /** What the dialog opens with: what the project keeps, but a class that is gone from the model; else the defaults. */
 export function initialValues(
   options: GeneratorOption[], defaults: OptionValues, kept: Record<string, unknown> = {}, classNames: string[] = [],
 ): OptionValues {
   return Object.fromEntries(options.map((option) => {
     const value = kept[option.name] as OptionValue | undefined;
-    const isGone = option.names === 'class' && typeof value === 'string' && !classNames.includes(value);
-    return [option.name, value === undefined || isGone ? defaultOf(option, defaults) : value];
+    return [option.name, value === undefined || isGone(option, value, classNames) ? defaultOf(option, defaults) : value];
   }));
 }
 
@@ -129,6 +131,53 @@ export function keptNames(
 export function requestConfig(defaults: OptionValues, chosen: Record<string, unknown> = {}): Record<string, unknown> | undefined {
   const config = { ...defaults, ...chosen };
   return Object.keys(config).length > 0 ? config : undefined;
+}
+
+/** What the project keeps, but a class that is gone from the model. */
+export function withoutGoneClasses(
+  options: GeneratorOption[], kept: Record<string, unknown>, classNames: string[],
+): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(kept).filter(
+    ([name, value]) => !options.some((option) => option.name === name && isGone(option, value, classNames)),
+  ));
+}
+
+/**
+ * What the assistant may send for an option the user said nothing about (`usual`; for a name also the project's own),
+ * and how a message reads that does ask for it. Anything else it sends is what the user said.
+ */
+const SENT_UNASKED: Record<string, { usual: OptionValue; asked: RegExp }> = {
+  project_name: { usual: 'besser_project', asked: /\bproject([_\s]?name)?\s*[:=]/i },
+  app_name: { usual: 'core_app', asked: /\bapp([_\s]?name)?\s*[:=]/i },
+  containerization: { usual: true, asked: /docker|container/i },
+  sql_dialect: { usual: 'sqlite', asked: /sqlite|default/i },
+  dbms: { usual: 'sqlite', asked: /sqlite|default/i },
+  mode: { usual: 'regular', asked: /regular|default/i },
+};
+
+/** The assistant's other name for an option. */
+const SENT_AS: Record<string, string> = { sql_dialect: 'dialect' };
+
+/** The assistant writes "my__shop" where the editor writes "my_shop". */
+const plain = (value: unknown): unknown => typeof value === 'string' ? value.replace(/_+/g, '_') : value;
+
+/** The `config` of a generation asked for in the chat: a kept value stays unless the user's `message` names another. */
+export function chatConfig(
+  defaults: OptionValues, kept: Record<string, unknown>, sent: Record<string, unknown>, message: string,
+): Record<string, unknown> {
+  const config: Record<string, unknown> = { ...defaults, ...sent };
+  for (const [name, value] of Object.entries(kept)) {
+    const key = name in sent ? name : SENT_AS[name] ?? name;
+    if (key in sent) {
+      const rule = SENT_UNASKED[name];
+      const given = plain(sent[key]);
+      const isUnasked = rule && (given === rule.usual || given === plain(defaults[name])) && !rule.asked.test(message);
+      if (!isUnasked) continue;
+      delete config[key];
+    }
+    config[name] = value;
+  }
+  return config;
 }
 
 /** The classes an option can name (`names: "class"`): those of the class diagram that is generated from. */

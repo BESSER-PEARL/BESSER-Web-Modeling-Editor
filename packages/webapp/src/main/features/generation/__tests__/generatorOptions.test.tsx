@@ -15,6 +15,7 @@ import { ApiError } from '../../../shared/api/api-client';
 import { generateFromDiagram, listGeneratorOptions } from '../../../shared/api/generation';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { GeneratorConfigDialogs } from '../dialogs/GeneratorConfigDialogs';
+import { chatConfig } from '../generatorOptions';
 import { useGeneratorExecution, type UseGeneratorExecutionReturn } from '../useGeneratorExecution';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn(), warn: vi.fn() } }));
@@ -40,12 +41,14 @@ const text = (name: string, fallback: string) => ({
 });
 const database = { ...text('sql_dialect', 'sqlite'), label: 'Database', choices: [{ value: 'sqlite', label: 'SQLite' }, { value: 'postgresql', label: 'PostgreSQL' }] };
 const owner = { ...text('user_root', 'User'), label: 'Class of the signed-in user', names: 'class', optional: true };
+const flag = (name: string) => ({ ...text(name, ''), type: 'boolean' as const, default: false });
 const DECLARED = {
   generators: [
     { id: 'sql', label: 'SQL', options: [database] },
     { id: 'django', label: 'Django', options: [text('project_name', 'django_project'), text('app_name', 'core_app')] },
     { id: 'supabase', label: 'Supabase', options: [owner] },
     { id: 'python', label: 'Python', options: [] },
+    { id: 'backend', label: 'Backend', options: [flag('accounts'), flag('list_search'), flag('tests')] },
   ],
 };
 
@@ -178,5 +181,59 @@ describe('the options of a generator', () => {
     expect(sent().config).toEqual({ sql_dialect: 'postgresql' });
     await act(() => hook.handleAssistantGenerate('sql', { dialect: 'mysql' }));
     expect(sent().config).toEqual({ dialect: 'mysql' });
+  });
+
+  it('chosen in the dialog go into a generation of the chat, whatever else the assistant sends', async () => {
+    await openEditor();
+    await choose('backend');
+    ['accounts', 'list_search', 'tests'].forEach((name) => fireEvent.click(screen.getByLabelText(name)));
+    await generate();
+    await act(() => hook.handleAssistantGenerate('backend', { framework: 'django' }, 'generate the backend'));
+    expect(sent().config).toEqual({ accounts: true, list_search: true, tests: true, framework: 'django' });
+  });
+
+  it('are not sent from the chat with a class the model does not have any more', async () => {
+    const { store } = await openEditor();
+    const keep = (user_root: string) => act(() => store.dispatch(setGeneratorOptionsThunk({ generator: 'supabase', options: { user_root } })));
+    await keep('Reader');
+    await act(() => hook.handleAssistantGenerate('supabase', {}, 'generate supabase'));
+    expect(sent().config).toEqual({});
+    await keep('Book');
+    await act(() => hook.handleAssistantGenerate('supabase', {}, 'generate supabase'));
+    expect(sent().config).toEqual({ user_root: 'Book' });
+  });
+
+  it('take the names of the project in the chat too, when the assistant sends none', async () => {
+    await openEditor();
+    await act(() => hook.handleAssistantGenerate('django', {}, 'generate django'));
+    expect(sent().config).toMatchObject({ project_name: 'my_shop' });
+  });
+});
+
+describe('a kept option and the config of the assistant', () => {
+  const names = { project_name: 'my_shop', app_name: 'class_diagram' };
+  // What the assistant sends for every Django request, whether the user said so or not
+  const usual = { project_name: 'my__shop', app_name: 'core_app', containerization: true };
+  const kept = { app_name: 'books', containerization: false };
+
+  it.each([
+    ['generate django', usual, { ...usual, ...kept }],
+    ['generate django with Docker', usual, { ...usual, app_name: 'books' }],
+    ['generate django, app name: core_app', usual, { ...usual, containerization: false }],
+    ['generate django, the app is called shop', { app_name: 'shop' }, { ...names, app_name: 'shop', containerization: false }],
+  ])('"%s"', (message, sentByAssistant, config) => {
+    expect(chatConfig(names, kept, sentByAssistant, message)).toEqual(config);
+  });
+
+  it('"without Docker" wins over a kept Docker', () => {
+    expect(chatConfig(names, { containerization: true }, { ...usual, containerization: false }, 'django without docker'))
+      .toMatchObject({ containerization: false });
+  });
+
+  it.each([
+    ['generate sql', { sql_dialect: 'postgresql' }],
+    ['generate sql for SQLite', { dialect: 'sqlite' }],
+  ])('"%s", where the assistant has another name for the option', (message, config) => {
+    expect(chatConfig({}, { sql_dialect: 'postgresql' }, { dialect: 'sqlite' }, message)).toEqual(config);
   });
 });

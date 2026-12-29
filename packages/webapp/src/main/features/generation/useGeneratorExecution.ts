@@ -40,6 +40,7 @@ import {
   DEFAULT_FORECASTER_CONFIG,
 } from './hooks/useGenerateCode';
 import {
+  chatConfig,
   chosenValues,
   keptNames,
   classNamesOf,
@@ -47,6 +48,7 @@ import {
   optionsOf,
   projectDefaults,
   requestConfig,
+  withoutGoneClasses,
   type GeneratorOption,
   type OptionValue,
   type OptionValues,
@@ -658,7 +660,7 @@ export interface UseGeneratorExecutionReturn {
   /** Passed to WorkspaceShell → onGenerate */
   handleGenerateRequest: (type: GeneratorType, config?: Record<string, any>) => Promise<void>;
   /** Passed to WorkspaceShell → onAssistantGenerate  and UMLAgentModeling */
-  handleAssistantGenerate: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  handleAssistantGenerate: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
   /** Passed to WorkspaceShell → onQualityCheck */
   handleQualityCheck: () => Promise<QualityCheckResult>;
   /** Passed to WorkspaceShell → onSemanticCheck */
@@ -1216,16 +1218,28 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   );
 
   const handleAssistantGenerate = useCallback(
-    async (generatorType: GeneratorType, config?: unknown): Promise<GenerationResult> =>
-      // What the chat states wins over what the project keeps
-      executeGenerator(generatorType, config && Object.keys(config).length > 0 ? config : keptOptions(generatorType) ?? config, {
+    async (generatorType: GeneratorType, sent?: unknown, message = ''): Promise<GenerationResult> => {
+      let config = sent;
+      if (currentProject) {
+        const kept = keptOptions(generatorType) ?? {};
+        const options = Object.keys(kept).length > 0 ? await optionsOf(generatorType) : [];
+        const merged = chatConfig(
+          projectDefaults(generatorType, currentProject, activeDiagram?.title),
+          withoutGoneClasses(options, kept, classNamesOf(currentProject)),
+          (sent ?? {}) as Record<string, unknown>,
+          message,
+        );
+        if (Object.keys(merged).length > 0) config = merged;
+      }
+      return executeGenerator(generatorType, config, {
         autoGenerateGuiIfEmpty: generatorType === 'web_app',
         addMissingPages: 'ask',
         // Defer the download so the assistant renders a result card with a
         // manual Download button instead of auto-saving.
         deferDownload: true,
-      }),
-    [executeGenerator, keptOptions],
+      });
+    },
+    [currentProject, activeDiagram?.title, executeGenerator, keptOptions],
   );
 
   const handleQualityCheck = useCallback(async (): Promise<QualityCheckResult> => {
