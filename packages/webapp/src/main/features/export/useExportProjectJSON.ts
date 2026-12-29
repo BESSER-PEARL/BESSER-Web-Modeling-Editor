@@ -2,6 +2,7 @@ import { BesserProject, SupportedDiagramType } from '../../shared/types/project'
 import { buildProjectExportEnvelope } from '../../shared/utils/projectExportUtils';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { downloadJson } from '../../shared/utils/download';
+import { withoutSecrets } from '../../shared/utils/exportSecrets';
 import { loadBesserVersion } from '../../shared/services/besserVersion';
 import { loadProjectTrace } from '../../shared/traceability/traceStore';
 
@@ -20,7 +21,7 @@ export async function exportProjectAsJson(
   console.log('[Export] Using project data:', projectToExport.id);
 
   if (includeTrace) await loadProjectTrace(projectToExport.id);
-  const exportData = buildProjectExportEnvelope(projectToExport, diagramTypes, { includeTrace });
+  const exportData = withoutSecrets(buildProjectExportEnvelope(projectToExport, diagramTypes, { includeTrace }));
 
   const filename = `${projectToExport.name.replace(/[^a-z0-9]/gi, '_') || 'project'}.json`;
   downloadJson(exportData, filename);

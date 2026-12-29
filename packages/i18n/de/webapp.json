@@ -1279,7 +1279,7 @@
       "alreadyReady": "{{repo}} war bereits für Render bereit.",
       "classicHint": "Das klassische Deployment funktioniert weiterhin: Es baut die App aus Ihren Diagrammen in einem separaten Repository neu, ohne die Änderungen des Agenten.",
       "description": "Stellen Sie die App in {{repo}} online. Online geht genau der Code im Repository.",
-      "freeTier": "Der kostenlose Render-Tarif versetzt die App in den Ruhezustand, wenn niemand sie nutzt (der erste Besuch dauert dann etwa eine Minute), und die Datenbank wird bei jedem neuen Deployment zurückgesetzt.",
+      "freeTier": "Der kostenlose Render-Tarif versetzt die App in den Ruhezustand, wenn niemand sie nutzt (der erste Besuch dauert dann etwa eine Minute). Die Daten der App gehen jedes Mal verloren, wenn sie in den Ruhezustand geht, neu startet oder erneut veröffentlicht wird.",
       "next": "Öffnen Sie Render, melden Sie sich mit GitHub an und klicken Sie auf Apply. Ist das Repository privat, fragt Render zuerst nach Zugriff darauf.",
       "openRender": "Render öffnen",
       "prepare": "{{repo}} vorbereiten",
@@ -4731,6 +4731,7 @@
       "bumlExportSuccess": "B-UML-Export erfolgreich abgeschlossen",
       "noProjectData": "Keine Projektdaten zum Exportieren verfügbar",
       "projectExportedAs": "Projekt exportiert als {{filename}}",
+      "secretsLeftOut": "Die im Projekt gefundenen Schlüssel, Tokens und Passwörter sind nicht in der Datei: An ihrer Stelle steht {{mark}}. Ihr Projekt in diesem Browser behält sie.",
       "projectExportFailed": "Projekt konnte nicht exportiert werden: {{error}}",
       "unmigratedLeftOut": "Nicht enthalten, da sie in einem alten Format vorliegen, das nicht konvertiert werden konnte: {{titles}}"
     },

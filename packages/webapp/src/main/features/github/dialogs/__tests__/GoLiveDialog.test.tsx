@@ -68,6 +68,11 @@ describe('GoLiveDialog — the link after Go live', () => {
     expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe(link.baseCommitSha);
   });
 
+  it('says before the first step when the data of the app is lost', () => {
+    renderDialog();
+    expect(screen.getByText(/data is lost each time it sleeps, restarts or is published again/)).toBeInTheDocument();
+  });
+
   it('reads the link from storage, not from a stale prop', async () => {
     // A save moved the base after the dialog opened; Go live must not put the old one back.
     const saved = 'd'.repeat(40);

@@ -63,6 +63,7 @@ import {
 import { normalizeProjectName } from '../../shared/utils/projectName';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
 import { downloadFile, downloadJson } from '../../shared/utils/download';
+import { withoutSecrets } from '../../shared/utils/exportSecrets';
 import type { GenerationResult } from '../../features/generation/types';
 // Direct imports: the feature barrel re-exports BafChatWrapper and its heavy deps.
 import { CredentialsDialog } from '../../features/agent-simulation/CredentialsDialog';
@@ -429,7 +430,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           reportError(t('shell.export.bumlFailed', { message: err instanceof Error ? err.message : t('shell.errors.unknown') }), { error: err });
         }
       } else {
-        const exportData = buildProjectExportEnvelope(freshProject);
+        const exportData = withoutSecrets(buildProjectExportEnvelope(freshProject));
         const projectName = sanitizeRepoName(project.name || 'project') || 'project';
         downloadJson(exportData, `${projectName}_export.json`);
         track('diagram_exported', { format: 'json', source: 'assistant' });

@@ -10,6 +10,7 @@ import { ApiError } from '../../../../shared/api/api-client';
 import { getProjectGitHubLink, setProjectGitHubLink } from '../../../../shared/services/storage/projectGitHubLink';
 
 const captureEvent = vi.hoisted(() => vi.fn());
+const account = vi.hoisted(() => ({ current: 'JDoe' }));
 const deployToRender = vi.hoisted(() => vi.fn());
 const buildPersonalizationMapping = vi.hoisted(() => vi.fn(() => [] as unknown[]));
 const reportError = vi.hoisted(() => vi.fn());
@@ -19,7 +20,7 @@ const hasPersonalizationVariants = vi.hoisted(() => vi.fn(() => false));
 
 vi.mock('../../../../shared/services/analytics/lazy-analytics', () => ({ captureEvent }));
 vi.mock('../../../../shared/hooks/useGitHubAuth', () => ({
-  useGitHubAuth: () => ({ isAuthenticated: true, githubSession: 'session', username: 'JDoe' }),
+  useGitHubAuth: () => ({ isAuthenticated: true, githubSession: 'session', username: account.current }),
 }));
 vi.mock('../../../../features/deploy/hooks/useRenderDeploy', () => ({
   useRenderDeploy: () => ({ deployToRender, isDeploying: false, deploymentResult: shownResult.current }),
@@ -59,6 +60,7 @@ async function publish(repoName = 'hospital-acme') {
 }
 
 beforeEach(() => {
+  account.current = 'JDoe';
   window.localStorage.clear();
   captureEvent.mockClear();
   deployToRender.mockReset();
@@ -252,5 +254,56 @@ describe('useDeployment on a repository others commit to', () => {
       owner: 'jdoe', repo: 'hospital-acme', head: 'besser/update-1', base: 'main',
     }));
     expect(getProjectGitHubLink('p1')?.pendingChange).toMatchObject({ pullRequestNumber: 7, pullRequestUrl: url });
+  });
+});
+
+// A deploy goes to the signed-in account. The dialog named the repository of the account before it.
+describe('useDeployment after changing the GitHub account', () => {
+  const deployAs = async (username: string, rename?: string) => {
+    account.current = username;
+    deployToRender.mockReset();
+    deployToRender.mockImplementation(async (_project, options) => ({
+      success: true, status: 'pushed', repo_name: options.repoName, owner: username, branch: 'main', files_uploaded: 1,
+      conflict_branch: null, own_commit_sha: `by-${username}`, warnings: [],
+    }));
+    const { result } = renderHook(() => useDeployment({ currentProject: project, isDeploymentAvailable: true }));
+    act(() => result.current.handleDeploymentTargetChange('webapp'));
+    if (rename) act(() => result.current.setGithubRepoName(rename));
+    const named = result.current.linkedRepo && `${result.current.linkedRepo.owner}/${result.current.linkedRepo.repo}`;
+    await act(() => result.current.handlePublishToRender());
+    const { repoName, useExisting, deployCommitShas } = deployToRender.mock.calls[0][1];
+    return { named, repoName, useExisting, deployCommitShas };
+  };
+
+  it('names and uses the repository of the account that publishes', async () => {
+    await deployAs('alice', 'shop');
+    expect(await deployAs('bob', 'bobs-shop')).toEqual({ named: null, repoName: 'bobs-shop', useExisting: false, deployCommitShas: undefined });
+    expect(await deployAs('bob')).toMatchObject({ named: 'bob/bobs-shop', repoName: 'bobs-shop', useExisting: true, deployCommitShas: ['by-bob'] });
+    expect(await deployAs('Alice')).toMatchObject({ named: 'alice/shop', repoName: 'shop', useExisting: true, deployCommitShas: ['by-alice'] });
+  });
+
+  it('uses the repository it names when the account changes while the dialog is open', async () => {
+    await deployAs('alice', 'shop');
+    await deployAs('bob', 'bobs-shop');
+    account.current = 'alice';
+    const { result, rerender } = renderHook(() => useDeployment({ currentProject: project, isDeploymentAvailable: true }));
+    act(() => result.current.handleDeploymentTargetChange('webapp'));
+    account.current = 'bob';
+    rerender();
+    expect(result.current.linkedRepo).toMatchObject({ owner: 'bob', repo: 'bobs-shop' });
+    deployToRender.mockClear();
+    await act(() => result.current.handlePublishToRender());
+    expect(deployToRender.mock.calls[0][1]).toMatchObject({ repoName: 'bobs-shop', useExisting: true });
+  });
+
+  it('"Create new instead" forgets the repository of this account only', async () => {
+    await deployAs('alice', 'shop');
+    await deployAs('bob', 'bobs-shop');
+    account.current = 'alice';
+    const { result } = renderHook(() => useDeployment({ currentProject: project, isDeploymentAvailable: true }));
+    act(() => result.current.handleCreateNewInstead());
+    act(() => result.current.handleDeploymentTargetChange('webapp'));
+    expect(result.current.linkedRepo).toBeNull();
+    expect(await deployAs('bob')).toMatchObject({ named: 'bob/bobs-shop' });
   });
 });

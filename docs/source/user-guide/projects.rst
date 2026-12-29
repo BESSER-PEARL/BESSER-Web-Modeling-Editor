@@ -256,6 +256,12 @@ want in the file, then:
 *   **Export Diagram as JSON**
 *   **Export Diagram as B-UML** (the model is validated first)
 
+The JSON and B-UML files hold none of an agent's API keys, tokens and passwords:
+``[REDACTED]`` stands in their place, and the editor says so. The project in your
+browser keeps them. Enter them again in a project you import from such a file.
+A password written by hand in the code of a tool is not recognized: read such code
+before you share the file.
+
 Project Settings
 ----------------
 
@@ -482,7 +488,8 @@ builds a web app from the diagrams into a separate repository. That is not the
 main button when the repository has no FastAPI backend (a command line tool, a
 library, another framework): its code would not be used. For a repository that
 holds only the saved project it is. Render's free
-plan puts an idle app to sleep, and its database resets on each redeploy.
+plan puts an idle app to sleep, and the app's data is lost each time it sleeps,
+restarts or is published again.
 
 Model history
 ~~~~~~~~~~~~~

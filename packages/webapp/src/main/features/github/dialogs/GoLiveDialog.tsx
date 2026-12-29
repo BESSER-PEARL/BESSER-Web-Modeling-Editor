@@ -108,7 +108,7 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
 
   const freeTierNote = t('github.goLive.freeTier', {
     defaultValue:
-      "Render's free plan puts the app to sleep when nobody uses it (the first visit then takes about a minute), and its database resets on each redeploy.",
+      "Render's free plan puts the app to sleep when nobody uses it (the first visit then takes about a minute). The app's data is lost each time it sleeps, restarts or is published again.",
   });
 
   return (
