@@ -578,7 +578,8 @@ export function useSpecDrivenTrigger(
         ...live,
         ...(opts.finishedAt ? { finishedAt: opts.finishedAt } : {}),
         ...(opts.stoppedByUser ? { stoppedByUser: true } : {}),
-        ...(opts.connectionLost ? { connectionLost: true } : {}),
+        // No event may have named the run yet, and Reconnect needs its id
+        ...(opts.connectionLost ? { connectionLost: true, runId: live.runId ?? currentRunIdRef.current } : {}),
         liveKey: undefined,
         status:
           live.status === 'running'
@@ -1083,19 +1084,21 @@ export function useSpecDrivenTrigger(
   /**
    * Show a run the server already holds on a new card, until it ends: one that
    * survived a page reload (`open` replays its events) or an interrupted one
-   * the user resumes (`open` posts the resume; `resumed` is its request).
+   * the user resumes (`open` posts the resume; `resumed` is its request), or
+   * one whose connection was lost (`reconnects`: its new card replaces the old one).
    */
   const followRun = useCallback(
     async (
       saved: { runId: string; projectId: string; startedAt: number },
       open: () => SpecDrivenRunHandle,
       resumed?: StartSpecDrivenRunParams,
+      reconnects = false,
     ) => {
       const releaseOwnership = await claimSpecDrivenRunOwnership(saved.runId, {
         ifAvailable: true,
       });
       if (!releaseOwnership) {
-        if (resumed) {
+        if (resumed || reconnects) {
           appendErrorToChat(say('runningElsewhere'));
         }
         return;
@@ -1120,6 +1123,9 @@ export function useSpecDrivenTrigger(
         return;
       }
 
+      if (reconnects) {
+        setMessages((prev) => prev.filter((m) => !(m.specDriven?.connectionLost && m.specDriven.runId === saved.runId)));
+      }
       const liveKey = createMessageId();
       dispatch(liveRunStarted({ key: liveKey }));
       const streamingId = appendAssistantMessage('', {
@@ -1232,6 +1238,7 @@ export function useSpecDrivenTrigger(
       handleSseEvent,
       reportRunFinished,
       setIsGenerating,
+      setMessages,
     ],
   );
 
@@ -1285,14 +1292,15 @@ export function useSpecDrivenTrigger(
     (runId: string) => {
       const projectId = currentProjectRef.current?.id;
       if (!projectId || isRunningRef.current || dispatch(isSpecDrivenRunActive())) return;
-      setMessages((prev) => prev.filter((m) => !(m.specDriven?.connectionLost && m.specDriven.runId === runId)));
       const saved = readActiveSpecDrivenRun(projectId);
       void followRun(
         saved?.runId === runId ? saved : { runId, projectId, startedAt: Date.now() },
         () => followSpecDrivenRun(runId, 0),
+        undefined,
+        true,
       );
     },
-    [currentProjectRef, dispatch, followRun, setMessages],
+    [currentProjectRef, dispatch, followRun],
   );
 
   /**
