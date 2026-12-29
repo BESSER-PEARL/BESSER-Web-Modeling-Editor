@@ -226,8 +226,8 @@ enforces both as errors. Keep an index to what other features use, and keep lazi
 once eager code imports an index, everything it re-exports lands in the main chunk. The page editor's code that a
 generation needs comes through `loadPageTools()` (`features/editors`), loaded when a project opens. What carries a new
 name of the app or of a class into the pages is in the main chunk instead: a rename must not wait for a download.
-`app/__tests__/startPageCode.test.ts` lists those files and fails when the start page imports more of an editor. The two deep imports that
-stay for that reason carry an `eslint-disable` comment saying so.
+`app/__tests__/startPageCode.test.ts` lists those files and fails when the start page imports more of an editor. The two
+deep imports that stay for that reason carry an `eslint-disable` comment saying so.
 
 ### Redux
 - Async thunks mutate state and persist to `ProjectStorageRepository`; use `withoutNotify()` when writing to
