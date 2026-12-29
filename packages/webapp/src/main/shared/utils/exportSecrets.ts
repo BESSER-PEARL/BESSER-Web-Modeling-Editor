@@ -28,8 +28,12 @@ const URL_PASSWORD = /(:\/\/[^\s:/?#@'"]*:)([^\s/@'"]+)(?=@)/g;
 const YAML_LINE = /^([\s#]*(?:-\s+)*)(["']?)([\w.-]+)\2(\s*:)(?:\s+([^]*))?$/;
 /** A quoted value alone, or with what closes or continues a `{...}` around it. */
 const QUOTED_VALUE = /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*')([\s,}\]]*(?:#.*)?)$/;
-/** `name: value` inside `{...}`. */
-const INLINE_ENTRY = /([{,]\s*(["']?)([\w.-]+)\2\s*:\s*)("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s"'{[,}][^,}\n]*)/g;
+/** `name: value` inside `{...}`. An unquoted value goes on after a comma or brace that nothing follows as it should. */
+const INLINE_ENTRY = new RegExp(
+  `([{,]\\s*(["']?)([\\w.-]+)\\2\\s*:\\s*)("(?:[^"\\\\]|\\\\.)*"|'(?:[^']|'')*'` +
+    `|[^\\s"'{[,}](?:[^,}\\n]|,(?!\\s|$|["'][\\w.-]+["']\\s*:|[\\w.-]+\\s*:\\s)|\\}(?![\\s,}\\]]|$))*)`,
+  'g',
+);
 
 const unquoted = (value: string): string => value.trim().replace(/^(["'])(.*)\1$/, '$2');
 const indentOf = (line: string): number => line.length - line.trimStart().length;

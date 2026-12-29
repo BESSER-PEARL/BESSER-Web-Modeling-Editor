@@ -80,5 +80,7 @@ describe('withoutSecrets', () => {
 
   it('reads YAML that is unfinished or commented out, and keeps the rest of the text', () => {
     expect(yamlOf('a: [1\n# password: s3cret\nb: {token: s3cret')).toBe(`a: [1\n# password: '${R}'\nb: {token: '${R}'`);
+    expect(yamlOf('db: {password: s3,cret}x, host: h}')).toBe(`db: {password: '${R}', host: h}`);
+    expect(yamlOf('db: {password: s3cret,host: h}')).toBe(`db: {password: '${R}',host: h}`);
   });
 });
