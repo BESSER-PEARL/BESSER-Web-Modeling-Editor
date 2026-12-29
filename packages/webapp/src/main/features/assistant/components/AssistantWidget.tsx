@@ -92,7 +92,7 @@ const PANEL_EDGE_GAP = 15;
 /* ------------------------------------------------------------------ */
 
 interface AssistantWidgetProps {
-  onAssistantGenerate?: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  onAssistantGenerate?: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
 }
 
 /* ------------------------------------------------------------------ */

@@ -116,6 +116,17 @@ describe('the rows', () => {
     expect(onChange).toHaveBeenLastCalledWith('paid = true');
   });
 
+  it('keep a stored "has no value" while another row is edited, until its own row is', () => {
+    const { onChange, change } = setUp("note = '' and status = 'Open'");
+    change(5, 'InProgress');
+    expect(onChange).toHaveBeenLastCalledWith("note = '' and status = 'InProgress'");
+    change(1, '!=');
+    expect(onChange).toHaveBeenLastCalledWith("note != '' and status = 'InProgress'");
+    change(2, 'x');
+    change(2, '');
+    expect(onChange).toHaveBeenLastCalledWith("status = 'InProgress'");
+  });
+
   it('leave a text they cannot show as it is', () => {
     const { onChange, fields, change } = setUp('status in (Open, InProgress)');
     expect(fields()).toHaveLength(1);

@@ -235,6 +235,44 @@ describe('A run whose events were lost', () => {
     expect(sseClient.startSpecDrivenRun).toHaveBeenCalledTimes(1);
   });
 
+  it('can be followed again after a Reconnect that failed too', async () => {
+    const api = mount();
+    nextStream([start()]);
+    await runToTheEnd(api);
+
+    vi.mocked(sseClient.followSpecDrivenRun).mockReturnValueOnce({
+      controller: new AbortController(),
+      abort: () => {},
+      // eslint-disable-next-line require-yield
+      events: (async function* () { throw new TypeError('Failed to fetch'); })(),
+    });
+    await act(async () => {
+      api.current!.reconnectRun(RUN);
+    });
+    await waitFor(() => expect(store.getState().specDriven.runStatus).toBe('idle'));
+    const cards = conversationStore.getMessages().filter((m) => m.specDriven).map((m) => m.specDriven);
+    expect(cards).toEqual([expect.objectContaining({ status: 'error', connectionLost: true, runId: RUN })]);
+  });
+
+  it('keeps its card, and says so, while another tab follows it', async () => {
+    const api = mount();
+    nextStream([start()]);
+    await runToTheEnd(api);
+    const locks = { request: (name: string, _: unknown, callback: (lock: unknown) => unknown) =>
+      Promise.resolve(callback(name.includes(RUN) ? null : { name })) };
+    Object.defineProperty(window.navigator, 'locks', { configurable: true, value: locks });
+    try {
+      await act(async () => {
+        api.current!.reconnectRun(RUN);
+      });
+    } finally {
+      delete (window.navigator as { locks?: unknown }).locks;
+    }
+    expect(runCards()).toEqual([expect.objectContaining({ connectionLost: true })]);
+    expect(conversationStore.getMessages().pop()).toMatchObject({ isError: true, content: expect.stringContaining('in another tab') });
+    expect(sseClient.followSpecDrivenRun).not.toHaveBeenCalled();
+  });
+
   it('is not said of a run the server ended, whose request is kept to be sent again', async () => {
     const api = mount();
     nextStream([start(), { event: 'error', code: 'UPSTREAM_LLM', message: 'The provider is down.' } as SpecDrivenEvent]);

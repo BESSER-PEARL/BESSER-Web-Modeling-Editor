@@ -33,7 +33,7 @@ import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llm
 import { readAssistantAutoScroll, writeAssistantAutoScroll } from '../../../shared/services/storage/preferencesStorage';
 import { markMessageSent, takeReplyLatency } from './replyLatency';
 import { AT_BOTTOM_TOLERANCE_PX, followsAfterScroll } from './scrollFollow';
-import { recentHistoryFrom } from './recentHistory';
+import { recentHistoryFrom, requestSinceLastGeneration } from './recentHistory';
 import {
   messagesFromProjectConversation,
   projectConversationTurns,
@@ -209,7 +209,7 @@ export interface UseAssistantLogicOptions {
    */
   switchDiagram: (targetType: string) => Promise<boolean>;
   /** Trigger code generation (optional -- not available in all contexts). */
-  onGenerate?: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  onGenerate?: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
   /**
    * Which surface mounts this hook, sent with each message: the drawer is the agentic
    * interface ('workspace'), the floating bubble the small widget ('widget').
@@ -1168,7 +1168,9 @@ export function useAssistantLogic({
       // Clearing this only AFTER the await let the step popup linger visibly for
       // the whole request; do it up front so it's gone while the code generates.
       streaming.setProgressMessage('');
-      const result = await handler(generatorType as GeneratorType, payload.config);
+      // What the user asked for: the assistant's config does not say which of its values are only defaults
+      const request = requestSinceLastGeneration(conversationStore.getMessages());
+      const result = await handler(generatorType as GeneratorType, payload.config, request);
       streaming.setProgressMessage('');
       // Deterministic generation renders in the SAME card as the Spec-Driven
       // Agent — one step, a manual Download button, and a "0 tokens" badge —
@@ -2073,7 +2075,7 @@ export function useAssistantLogic({
       assistantClient.sendHistoryWithNextMessage();
       return;
     }
-    const restored = messagesFromProjectConversation(saved, (role, content) => toKitMessage(role, content));
+    const restored = messagesFromProjectConversation(saved, (role, content) => ({ ...toKitMessage(role, content), restored: true }));
     if (restored.length === 0) return;
     setMessages(restored);
     // The agent's session for this chat is new: give it the history.

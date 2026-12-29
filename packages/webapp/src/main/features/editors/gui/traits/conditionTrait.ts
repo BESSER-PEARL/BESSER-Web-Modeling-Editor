@@ -85,14 +85,19 @@ export function createConditionEditor({ classId, value = '', onChange }: Conditi
 
   const fields = getFieldOptions(classId);
   const rows: Condition[] = parsed;
-  // A row without a value is still being filled in, and limits nothing yet.
-  const changed = () => onChange(formatConditions(rows.filter(({ field, value: text }) => field && text !== '')));
+  // The stored `name = ''` asks for the records without a value, until its row is edited.
+  const storedEmpty = new Set(rows.filter((row) => row.value === ''));
+  // Any other row without a value is still being filled in, and limits nothing yet.
+  const changed = (edited?: Condition) => {
+    if (edited) storedEmpty.delete(edited);
+    onChange(formatConditions(rows.filter((row) => row.field && (row.value !== '' || storedEmpty.has(row)))));
+  };
 
   const valueInput = (row: Condition, field?: FieldOption): HTMLElement => {
     const choices = valueChoices(field?.type);
     if (choices) {
       const list = select([{ value: '', label: t('chooseValue') }, ...choices], row.value, t('value'));
-      list.addEventListener('change', () => { row.value = list.value; changed(); });
+      list.addEventListener('change', () => { row.value = list.value; changed(row); });
       return list;
     }
     const input = document.createElement('input');
@@ -102,7 +107,7 @@ export function createConditionEditor({ classId, value = '', onChange }: Conditi
     input.value = hasDay(field?.type) && daysFromToday(row.value) !== undefined ? '' : row.value;
     input.placeholder = t('value');
     input.setAttribute('aria-label', t('value'));
-    input.addEventListener('input', () => { row.value = input.value; changed(); });
+    input.addEventListener('input', () => { row.value = input.value; changed(row); });
     return hasDay(field?.type) ? dayInput(row, input) : input;
   };
 
@@ -122,7 +127,7 @@ export function createConditionEditor({ classId, value = '', onChange }: Conditi
       // No days before today is today
       const many = Math.max(0, Math.trunc(Number(count.value)) || 0);
       row.value = kinds.value === 'today' ? relativeDay(0) : relativeDay(kinds.value === 'before' ? -many : many);
-      changed();
+      changed(row);
     };
     count.addEventListener('input', write);
     const box = document.createElement('div');
@@ -134,7 +139,7 @@ export function createConditionEditor({ classId, value = '', onChange }: Conditi
       if (kinds.value === 'date') {
         // Until a date is chosen the row limits nothing
         row.value = date.value;
-        changed();
+        changed(row);
       } else write();
       show();
     });
@@ -158,7 +163,7 @@ export function createConditionEditor({ classId, value = '', onChange }: Conditi
       );
       attribute.addEventListener('change', () => {
         Object.assign(row, { field: attribute.value, op: '=', value: '' });
-        changed();
+        changed(row);
         render();
       });
       const isTime = /^time$/i.test(field?.type ?? '');
