@@ -761,6 +761,8 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
         variant="outlined"
         label={label}
         title={hint}
+        // Half the row each, also with a message under one of them.
+        sx={{ flex: "1 1 0" }}
         value={digits.text[key]}
         error={problem !== undefined || !digits.fits}
         helperText={problem}
@@ -1129,7 +1131,11 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
           )}
           {/* Optional precision and scale: only float attributes have them. */}
           {showDigits && (
-            <div className="bp-detail-row" data-testid="attribute-precision-scale">
+            <div
+              className="bp-detail-row"
+              data-testid="attribute-precision-scale"
+              style={{ alignItems: "flex-start" }}
+            >
               {renderDigitsField(
                 "precision",
                 t("popup.attribute.precision", "Precision"),
