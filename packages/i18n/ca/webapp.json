@@ -636,6 +636,7 @@
       "title": "Opcions",
       "description": "El que trieu es desa amb aquest projecte.",
       "none": "Cap",
+      "accountsOn": "Sempre activat, perquè una pàgina té un quadre d'inici de sessió.",
       "fields": {
         "package_name": {
           "label": "Paquet",
@@ -3168,6 +3169,7 @@
         "link": "Enllaç",
         "link-block": "Quadre amb enllaç",
         "agent-component": "Xat amb un agent",
+        "login": "Quadre d'inici de sessió",
         "section": "Secció",
         "card": "Targeta",
         "grid-2col": "2 columnes",
@@ -3566,6 +3568,16 @@
           "month": "Mes",
           "year": "Any"
         }
+      },
+      "login": {
+        "ways": "Iniciar sessió amb",
+        "userPassword": "Nom d'usuari i contrasenya",
+        "hint": "L'aplicació demana llavors iniciar sessió. Les claus de Google i Microsoft es configuren on s'executa l'aplicació, mai al projecte.",
+        "title": "Inicia sessió",
+        "withProvider": "Inicia sessió amb {{provider}}",
+        "or": "o",
+        "userName": "Nom d'usuari",
+        "password": "Contrasenya"
       },
       "agentPreview": {
         "previewMode": "Mode de previsualització",

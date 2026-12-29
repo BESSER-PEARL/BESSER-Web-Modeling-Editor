@@ -636,6 +636,7 @@
       "title": "Options",
       "description": "Vos choix sont conservés avec ce projet.",
       "none": "Aucun",
+      "accountsOn": "Toujours activé, car une page contient un encadré de connexion.",
       "fields": {
         "package_name": {
           "label": "Paquet",
@@ -3168,6 +3169,7 @@
         "link": "Lien",
         "link-block": "Bloc cliquable",
         "agent-component": "Discussion avec un agent",
+        "login": "Encadré de connexion",
         "section": "Section",
         "card": "Carte",
         "grid-2col": "2 colonnes",
@@ -3566,6 +3568,16 @@
           "month": "Mois",
           "year": "Année"
         }
+      },
+      "login": {
+        "ways": "Se connecter avec",
+        "userPassword": "Nom d'utilisateur et mot de passe",
+        "hint": "L'application demande alors de se connecter. Les clés Google et Microsoft se règlent là où l'application s'exécute, jamais dans le projet.",
+        "title": "Se connecter",
+        "withProvider": "Se connecter avec {{provider}}",
+        "or": "ou",
+        "userName": "Nom d'utilisateur",
+        "password": "Mot de passe"
       },
       "agentPreview": {
         "previewMode": "Mode aperçu",

@@ -190,17 +190,58 @@ describe('GeneratorConfigDialogs — options the backend declares', () => {
     expect(handlers.onOptionChange).toHaveBeenCalledWith('root', 'Member');
   });
 
-  it('shows the options of the web app in its checklist', () => {
+  const renderWebApp = (overrides: Record<string, unknown>) => {
     const diagram = { label: 'Class Diagram', title: 'Shop', exists: true, hasContent: true, required: true };
-    renderDialogs({
+    return renderDialogs({
       webAppChecklist: {
         classDiagram: diagram, guiDiagram: diagram, agentDiagram: { ...diagram, required: false }, canGenerate: true,
         createsScreens: false, needsClasses: false, classesWithoutPages: [], expectsPages: false, variantProfiles: [], hasAnyVariant: false,
       },
-      configDialog: 'web_app_checklist', optionsGenerator: 'web_app', optionValues: { more: false },
-      generatorOptions: [option('more', { type: 'boolean', default: false })],
+      configDialog: 'web_app_checklist', optionsGenerator: 'web_app',
+      ...overrides,
     });
+  };
+
+  it('shows the options of the web app in its checklist', () => {
+    renderWebApp({ optionValues: { more: false }, generatorOptions: [option('more', { type: 'boolean', default: false })] });
     expect(screen.getByRole('checkbox', { name: 'more label' })).not.toBeChecked();
+  });
+
+  describe('with a sign-in box on a page', () => {
+    const LOGIN = { type: 'div', components: [{ type: 'login' }] };
+    const TEXT = { type: 'text' };
+    const openWith = (pages: unknown[], overrides: Record<string, unknown> = {}) => {
+      const project = createDefaultProject('Project', '', 'user');
+      project.diagrams.GUINoCodeDiagram[0].model = { pages, styles: [] } as never;
+      projectState.currentProject = project;
+      renderWebApp({
+        optionValues: { accounts: false, tests: false },
+        generatorOptions: ['accounts', 'tests'].map((name) => option(name, { type: 'boolean', default: false })),
+        ...overrides,
+      });
+      return screen.getByRole('checkbox', { name: 'accounts label' });
+    };
+    const page = (id: string, components: unknown[], more = {}) => ({ id, frames: [{ component: { type: 'wrapper', components } }], ...more });
+
+    it('shows that people sign in, and why, and leaves the other options alone', () => {
+      const accounts = openWith([page('home', [TEXT]), page('start', [LOGIN]), page('other', [LOGIN, LOGIN])]);
+      expect(accounts).toBeChecked();
+      expect(accounts).toBeDisabled();
+      expect(accounts).toHaveAccessibleDescription(`accounts description ${i18n.t('generation.options.accountsOn')}`);
+      expect(screen.getByRole('checkbox', { name: 'tests label' })).toBeEnabled();
+    });
+
+    it('leaves the choice to the user when no page has one, or a page is broken', () => {
+      const accounts = openWith([page('home', [TEXT]), null, { id: 'x' }]);
+      expect(accounts).not.toBeChecked();
+      expect(accounts).toBeEnabled();
+    });
+
+    it.each([['base', false], ['profile', true], ['all', false]])('looks at the versions of the app that are generated: %s', (webAppVersionMode, isOn) => {
+      const variants = JSON.stringify([{ id: 'v', profileId: 'u', profileName: 'Nurse', snapshot: { components: [LOGIN], css: [] } }]);
+      const accounts = openWith([page('home', [TEXT], { besserPageVariants: variants })], { webAppVersionMode, webAppSelectedProfileId: 'u' });
+      expect((accounts as HTMLButtonElement).disabled).toBe(isOn);
+    });
   });
 });
 

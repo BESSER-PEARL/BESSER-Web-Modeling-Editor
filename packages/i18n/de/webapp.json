@@ -636,6 +636,7 @@
       "title": "Optionen",
       "description": "Ihre Auswahl wird mit diesem Projekt gespeichert.",
       "none": "Keine",
+      "accountsOn": "Immer an, weil eine Seite ein Anmeldefeld hat.",
       "fields": {
         "package_name": {
           "label": "Paket",
@@ -3168,6 +3169,7 @@
         "link": "Link",
         "link-block": "Klickbarer Kasten",
         "agent-component": "Chat mit einem Agenten",
+        "login": "Anmeldefeld",
         "section": "Abschnitt",
         "card": "Karte",
         "grid-2col": "2 Spalten",
@@ -3566,6 +3568,16 @@
           "month": "Monat",
           "year": "Jahr"
         }
+      },
+      "login": {
+        "ways": "Anmelden mit",
+        "userPassword": "Benutzername und Passwort",
+        "hint": "Die App verlangt dann eine Anmeldung. Die Schlüssel von Google und Microsoft werden dort gesetzt, wo die App läuft, nie im Projekt.",
+        "title": "Anmelden",
+        "withProvider": "Mit {{provider}} anmelden",
+        "or": "oder",
+        "userName": "Benutzername",
+        "password": "Passwort"
       },
       "agentPreview": {
         "previewMode": "Vorschaumodus",

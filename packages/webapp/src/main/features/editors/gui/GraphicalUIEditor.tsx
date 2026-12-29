@@ -16,6 +16,7 @@ import { CANVAS_CSS, CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents 
 import { BINDING_SETTINGS, isDataBindable, removeUnusedBinding } from './utils/dataBinding';
 import { ensureDesignSystemStyles } from './designSystem';
 import { addImageFiles, listEmbeddedImages, withoutEmbeddedAssets } from './setup/embeddedImages';
+import { registerLoginComponent } from './component-registrars/registerLoginComponent';
 import { addBlockToPage, setupPalette } from './setup/setupPalette';
 import {
   nameBackgroundKinds,
@@ -767,6 +768,8 @@ function setupEditorFeatures(
   setupButtonText(editor);
   // Shared components, blocks and traits (also used by AgentGUIEditor).
   registerAllComponents(editor);
+  // Not for the replies of an agent: people sign in on a page
+  registerLoginComponent(editor);
   setupPalette(editor);
 
   // Return cleanup function

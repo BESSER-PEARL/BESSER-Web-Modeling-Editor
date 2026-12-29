@@ -635,6 +635,7 @@
     "options": {
       "title": "Options",
       "description": "What you choose is kept with this project.",
+      "accountsOn": "Always on, because a page has a sign-in box.",
       "none": "None"
     }
   },
@@ -3100,6 +3101,7 @@
         "link": "Link",
         "link-block": "Clickable box",
         "agent-component": "Chat with an agent",
+        "login": "Sign-in box",
         "section": "Section",
         "card": "Card",
         "grid-2col": "2 columns",
@@ -3498,6 +3500,16 @@
           "month": "Month",
           "year": "Year"
         }
+      },
+      "login": {
+        "ways": "Sign in with",
+        "userPassword": "User name and password",
+        "hint": "The app then asks people to sign in. The Google and Microsoft keys are set where the app runs, never in the project.",
+        "title": "Sign in",
+        "withProvider": "Sign in with {{provider}}",
+        "or": "or",
+        "userName": "User name",
+        "password": "Password"
       },
       "agentPreview": {
         "previewMode": "Preview Mode",
