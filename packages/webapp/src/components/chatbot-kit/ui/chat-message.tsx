@@ -224,6 +224,8 @@ export interface Message {
   specDriven?: SpecDrivenMessageState
   /** LLM usage of the exchange this message opens (or, restored from a project, closes), per agent turn. */
   turnUsage?: Record<string, AssistantTurnUsage>
+  /** True when read back from the text kept with the project, which has no result cards. */
+  restored?: boolean
 }
 
 export interface ChatMessageProps extends Message {

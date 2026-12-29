@@ -225,6 +225,18 @@ describe('a kept option and the config of the assistant', () => {
     expect(chatConfig(names, kept, sentByAssistant, message)).toEqual(config);
   });
 
+  it.each([
+    [{ containerization: false }, { containerization: true }, 'add a Container class\ngenerate django for the container port'],
+    [{ sql_dialect: 'postgresql' }, { dialect: 'sqlite' }, 'the default status is open\ngenerate sql'],
+    [{ mode: 'smart_data' }, { mode: 'regular' }, 'by default an order is open\ngenerate json schema'],
+  ])('%o stays when the words of the model only look like another value', (own, sentByAssistant, message) => {
+    expect(chatConfig({}, own, sentByAssistant, message)).toEqual(own);
+  });
+
+  it.each(['default', 'use defaults', 'generate sql with the default database'])('"%s" is SQLite', (message) => {
+    expect(chatConfig({}, { sql_dialect: 'postgresql' }, { dialect: 'sqlite' }, message)).toEqual({ dialect: 'sqlite' });
+  });
+
   it('"without Docker" wins over a kept Docker', () => {
     expect(chatConfig(names, { containerization: true }, { ...usual, containerization: false }, 'django without docker'))
       .toMatchObject({ containerization: false });

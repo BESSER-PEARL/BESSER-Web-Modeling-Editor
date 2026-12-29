@@ -142,17 +142,22 @@ export function withoutGoneClasses(
   ));
 }
 
+/** Asks for `value` or for the default; "default" alone can be about the model ("the default status is open"). */
+const asksFor = (value: string): RegExp => new RegExp(
+  `\\b${value}(?![a-z])|\\bdefaults\\b|\\bdefault (database|dialect|dbms|mode|settings|options)\\b|^\\W*(use )?(the )?default\\W*$`, 'im',
+);
+
 /**
  * What the assistant may send for an option the user said nothing about (`usual`; for a name also the project's own),
- * and how a message reads that does ask for it. Anything else it sends is what the user said.
+ * and how the messages read that do ask for it. Anything else it sends is what the user said.
  */
 const SENT_UNASKED: Record<string, { usual: OptionValue; asked: RegExp }> = {
   project_name: { usual: 'besser_project', asked: /\bproject([_\s]?name)?\s*[:=]/i },
   app_name: { usual: 'core_app', asked: /\bapp([_\s]?name)?\s*[:=]/i },
-  containerization: { usual: true, asked: /docker|container/i },
-  sql_dialect: { usual: 'sqlite', asked: /sqlite|default/i },
-  dbms: { usual: 'sqlite', asked: /sqlite|default/i },
-  mode: { usual: 'regular', asked: /regular|default/i },
+  containerization: { usual: true, asked: /docker|containeri[sz]|\b(in|as) (a )?containers?\b/i },
+  sql_dialect: { usual: 'sqlite', asked: asksFor('sqlite') },
+  dbms: { usual: 'sqlite', asked: asksFor('sqlite') },
+  mode: { usual: 'regular', asked: asksFor('regular') },
 };
 
 /** The assistant's other name for an option. */
@@ -161,7 +166,7 @@ const SENT_AS: Record<string, string> = { sql_dialect: 'dialect' };
 /** The assistant writes "my__shop" where the editor writes "my_shop". */
 const plain = (value: unknown): unknown => typeof value === 'string' ? value.replace(/_+/g, '_') : value;
 
-/** The `config` of a generation asked for in the chat: a kept value stays unless the user's `message` names another. */
+/** The `config` of a generation asked for in the chat: a kept value stays unless the user names another in `message`. */
 export function chatConfig(
   defaults: OptionValues, kept: Record<string, unknown>, sent: Record<string, unknown>, message: string,
 ): Record<string, unknown> {

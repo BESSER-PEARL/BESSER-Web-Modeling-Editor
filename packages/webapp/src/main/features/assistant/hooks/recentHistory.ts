@@ -24,3 +24,14 @@ export const recentHistoryFrom = (messages: readonly ChatKitMessage[], currentMe
   }
   return turns;
 };
+
+/**
+ * What the user said since the last generation (its result card), one message a line: the assistant asks before it
+ * generates, so the last message is often only a "yes". The last message always counts.
+ */
+export const requestSinceLastGeneration = (messages: readonly ChatKitMessage[]): string | undefined => {
+  const last = messages.map((m) => m.role).lastIndexOf('user');
+  if (last < 0) return undefined;
+  const start = messages.slice(0, last).map((m) => Boolean(m.specDriven || m.restored)).lastIndexOf(true) + 1;
+  return messages.slice(start, last + 1).filter((m) => m.role === 'user').map((m) => m.content).join('\n');
+};
