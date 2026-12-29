@@ -38,6 +38,10 @@ export interface ClassifierMemberLike {
   maxValue?: number | null
   /** Optional maximum number of characters of a str attribute. */
   maxLength?: number | null
+  /** Optional total number of digits of a float attribute (DECIMAL precision). */
+  precision?: number | null
+  /** Optional number of digits after the decimal point; needs a precision. */
+  scale?: number | null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   defaultValue?: any
   /**
@@ -215,10 +219,97 @@ export const lengthPatchForTypeChange = (
     ? { maxLength: undefined }
     : {}
 
-/** The attribute type as shown on a row: `str(50)` with a length, else the type. */
+/* -------------------------------------------------------------------------- */
+/* Attribute precision and scale (float only)                                  */
+/* -------------------------------------------------------------------------- */
+
+/** Only float attributes can carry a (precision, scale) pair. */
+export const isDecimalType = (attributeType: string | undefined): boolean =>
+  attributeType === "float"
+
+/** Whether a stored precision is usable: a whole number of at least 1. */
+const isPrecision = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 1
+
+/** Whether a stored scale is usable: a whole number of at least 0. */
+const isScale = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+
+/**
+ * Whether the pair can be stored on a float attribute: a precision of at
+ * least 1 and, when there is a scale, a scale from 0 to the precision. A
+ * scale without a precision is refused; a precision alone means scale 0.
+ */
+export const decimalFitsType = (
+  precision: unknown,
+  scale: unknown,
+  attributeType: string | undefined
+): boolean => {
+  if (precision === undefined || precision === null) {
+    return scale === undefined || scale === null
+  }
+  return (
+    isDecimalType(attributeType) &&
+    isPrecision(precision) &&
+    (scale === undefined ||
+      scale === null ||
+      (isScale(scale) && scale <= precision))
+  )
+}
+
+/**
+ * Read what the user typed into the Precision or Scale field.
+ * Returns `undefined` for an empty field (cleared), `null` for an entry that
+ * is not accepted (not a whole number, below 1 for a precision, below 0 for a
+ * scale) and the number otherwise.
+ */
+export const parseDecimalPart = (
+  raw: string,
+  part: "precision" | "scale"
+): number | null | undefined => {
+  const text = raw.trim()
+  if (text === "") return undefined
+  if (!/^\+?\d+$/.test(text)) return null
+  const value = Number(text)
+  if (!Number.isSafeInteger(value)) return null
+  return value >= (part === "precision" ? 1 : 0) ? value : null
+}
+
+/**
+ * Patch to apply with a type change: the pair is cleared (`undefined`) when
+ * the new type is not float. Empty when nothing changes.
+ */
+export const decimalPatchForTypeChange = (
+  member: Pick<ClassifierMemberLike, "precision" | "scale">,
+  nextType: string | undefined
+): { precision?: undefined; scale?: undefined } => {
+  if (isDecimalType(nextType)) return {}
+  const patch: { precision?: undefined; scale?: undefined } = {}
+  if (member.precision !== undefined && member.precision !== null) {
+    patch.precision = undefined
+  }
+  if (member.scale !== undefined && member.scale !== null) {
+    patch.scale = undefined
+  }
+  return patch
+}
+
+/**
+ * The attribute type as shown on a row: `str(50)` with a length,
+ * `float(10,2)` with a precision and scale (`float(10)` when only the
+ * precision is set), else the type.
+ */
 export const formatAttributeType = (member: ClassifierMemberLike): string => {
   const type = member.attributeType ?? ""
-  return isLengthType(type) && isLength(member.maxLength) ? `${type}(${member.maxLength})` : type
+  if (isLengthType(type) && isLength(member.maxLength)) {
+    return `${type}(${member.maxLength})`
+  }
+  if (isDecimalType(type) && isPrecision(member.precision)) {
+    return isScale(member.scale)
+      ? `${type}(${member.precision},${member.scale})`
+      : `${type}(${member.precision})`
+  }
+  return type
 }
 
 /**

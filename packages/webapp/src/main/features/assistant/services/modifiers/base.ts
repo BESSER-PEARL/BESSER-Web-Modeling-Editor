@@ -103,6 +103,9 @@ export interface ModificationChanges {
   maxValue?: number | null;
   // Optional maximum length of a str attribute (`null`: not given, 0 in modify_attribute: remove it)
   maxLength?: number | null;
+  // Optional (precision, scale) of a float attribute (`null`: not given, 0 as the precision in modify_attribute: remove the pair)
+  precision?: number | null;
+  scale?: number | null;
   // User-profile: metamodel class icon SVG for add_object (renders a UserModelIcon child)
   icon?: string;
   // User-profile criterion operator ('<' | '<=' | '==' | '>=' | '>')
@@ -123,6 +126,8 @@ export interface ModificationChanges {
     minValue?: number | null;
     maxValue?: number | null;
     maxLength?: number | null;
+    precision?: number | null;
+    scale?: number | null;
   }>;
   methods?: Array<{
     name: string;

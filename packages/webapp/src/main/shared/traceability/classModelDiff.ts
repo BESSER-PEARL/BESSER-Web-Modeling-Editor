@@ -37,6 +37,9 @@ const PROPERTY_FIELDS: Record<string, { feature: string; absent: unknown }> = {
   maxValue: { feature: 'maxValue', absent: '' },
   // The optional maximum length of a str attribute: no length is the empty value.
   maxLength: { feature: 'maxLength', absent: '' },
+  // The optional (precision, scale) of a float attribute: no pair is the empty value.
+  precision: { feature: 'precision', absent: '' },
+  scale: { feature: 'scale', absent: '' },
 };
 
 /** A constraint name made from the start of its OCL is cut at this length. */

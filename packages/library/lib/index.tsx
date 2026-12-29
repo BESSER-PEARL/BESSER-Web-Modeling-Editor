@@ -164,6 +164,9 @@ export {
   parseRangeBound,
   isLengthType,
   parseMaxLength,
+  isDecimalType,
+  decimalFitsType,
+  parseDecimalPart,
 } from "./utils/classifierMemberDisplay"
 export type { ClassifierMemberLike } from "./utils/classifierMemberDisplay"
 export { renameTypeReferences } from "./utils/typeReferences"

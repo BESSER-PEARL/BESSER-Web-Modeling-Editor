@@ -44,7 +44,10 @@ import {
 import { ClassRename } from "@/utils/typeReferences"
 import {
   attributeShorthandName,
+  decimalFitsType,
+  decimalPatchForTypeChange,
   extractMethodSignatureFromCode,
+  isDecimalType,
   isLengthType,
   isRangeType,
   isUnusableName,
@@ -52,6 +55,7 @@ import {
   mergeParameterIds,
   methodShorthandName,
   parseAttributeInput,
+  parseDecimalPart,
   parseMaxLength,
   parseMethodInput,
   parseParameterList,
@@ -408,6 +412,8 @@ const TypeField: React.FC<TypeFieldProps> = ({
 
 type RangeKey = "minValue" | "maxValue"
 const RANGE_KEYS: RangeKey[] = ["minValue", "maxValue"]
+type DecimalKey = "precision" | "scale"
+const DECIMAL_KEYS: DecimalKey[] = ["precision", "scale"]
 
 /** develop `onSubmitKeyUp`: Enter in a row's name field moves to the next row. */
 const submitOnEnter =
@@ -490,6 +496,8 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       row.minValue !== undefined ||
       row.maxValue !== undefined ||
       row.maxLength !== undefined ||
+      row.precision !== undefined ||
+      row.scale !== undefined ||
       !!row.fillColor ||
       !!row.textColor
   )
@@ -500,22 +508,25 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   // A value range only exists on int / float: a type change drops the
   // bounds that no longer fit (all of them for a non-numeric type, a
   // fractional one when the type becomes int). The same goes for the
-  // maximum length, which only a str attribute has.
+  // maximum length, which only a str attribute has, and the (precision,
+  // scale) pair, which only a float attribute has.
   const commitAttributeType = (nextType: string) => {
     onPatch({
       attributeType: nextType,
       defaultValue: undefined,
       ...rangePatchForTypeChange(row, nextType),
       ...lengthPatchForTypeChange(row, nextType),
+      ...decimalPatchForTypeChange(row, nextType),
     })
   }
 
   // The shorthand passes through transient types ("i" on the way to "int"),
-  // so the range and the length are matched to the type typed in the end.
+  // so the range, the length and the pair are matched to the type typed in the end.
   const matchLimitsToType = () => {
     const typePatch = {
       ...rangePatchForTypeChange(row, attributeType),
       ...lengthPatchForTypeChange(row, attributeType),
+      ...decimalPatchForTypeChange(row, attributeType),
     }
     if (Object.keys(typePatch).length > 0) onPatch(typePatch)
   }
@@ -637,6 +648,128 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
     "popup.attribute.maxLength",
     "Maximum length (optional)"
   )
+  // Optional (precision, scale) pair (float only), under the default value.
+  // Each field keeps a text draft. A valid pair is written as it is typed (a
+  // field that saved on blur only lost it when the panel closed with the field
+  // focused); an emptied precision is written on blur / Enter, so retyping it
+  // does not drop the scale on the way. A refused entry (not a whole number,
+  // a scale above the precision, a scale without a precision) leaves the
+  // stored pair as it was and stays visible with its error.
+  const showDecimal = !isEnumerationParent && isDecimalType(attributeType)
+  const [decimalDrafts, setDecimalDrafts] = useState<{
+    precision: string | null
+    scale: string | null
+  }>({ precision: null, scale: null })
+  useEffect(() => {
+    setDecimalDrafts({ precision: null, scale: null })
+  }, [attributeType])
+  // What the pair would be with the given drafts: a refused draft counts as
+  // the stored value, an emptied one as no value. Emptying the precision
+  // takes the stored scale with it (a scale alone is not allowed).
+  const pendingDecimal = (
+    key: DecimalKey,
+    drafts: { precision: string | null; scale: string | null }
+  ): number | undefined => {
+    const draft = drafts[key]
+    const parsed = draft === null ? null : parseDecimalPart(draft, key)
+    if (
+      key === "scale" &&
+      draft === null &&
+      drafts.precision !== null &&
+      parseDecimalPart(drafts.precision, "precision") === undefined
+    ) {
+      return undefined
+    }
+    return parsed === null ? (row[key] ?? undefined) : parsed
+  }
+  // Whether the pair the drafts make can be stored; the message when not.
+  const pairProblem = (): string | null => {
+    const precision = pendingDecimal("precision", decimalDrafts)
+    const scale = pendingDecimal("scale", decimalDrafts)
+    if (scale === undefined) return null
+    if (precision === undefined) {
+      return t("popup.attribute.scaleNeedsPrecision", "Set a precision first")
+    }
+    return decimalFitsType(precision, scale, attributeType)
+      ? null
+      : t(
+          "popup.attribute.scaleAbovePrecision",
+          "Scale must not be greater than Precision"
+        )
+  }
+  const decimalProblem = (key: DecimalKey): string | null => {
+    const draft = decimalDrafts[key]
+    if (draft === null) return null
+    if (parseDecimalPart(draft, key) === null) {
+      return key === "precision"
+        ? t(
+            "popup.attribute.precisionWholeNumber",
+            "Enter a whole number of at least 1"
+          )
+        : t(
+            "popup.attribute.scaleWholeNumber",
+            "Enter a whole number of at least 0"
+          )
+    }
+    return pairProblem()
+  }
+  const writeDecimal = (
+    drafts: { precision: string | null; scale: string | null },
+    clearing: boolean
+  ) => {
+    const precision = pendingDecimal("precision", drafts)
+    const scale = pendingDecimal("scale", drafts)
+    const patch: Partial<ClassNodeElement> = {}
+    if (precision === undefined) {
+      // No precision, no scale: only written when the field is left.
+      if (!clearing) return
+      if (row.precision !== undefined) patch.precision = undefined
+      if (row.scale !== undefined) patch.scale = undefined
+    } else {
+      if (!decimalFitsType(precision, scale, attributeType)) return
+      if (precision !== (row.precision ?? undefined)) patch.precision = precision
+      if (scale !== (row.scale ?? undefined)) patch.scale = scale
+    }
+    if (Object.keys(patch).length > 0) onPatch(patch)
+  }
+  const changeDecimal = (key: DecimalKey, text: string) => {
+    const next = { ...decimalDrafts, [key]: text }
+    setDecimalDrafts(next)
+    writeDecimal(next, false)
+  }
+  const commitDecimal = () => {
+    if (DECIMAL_KEYS.some((key) => decimalProblem(key) !== null)) return
+    writeDecimal(decimalDrafts, true)
+    setDecimalDrafts({ precision: null, scale: null })
+  }
+  const renderDecimalField = (key: DecimalKey, label: string) => {
+    const draft = decimalDrafts[key]
+    const stored = row[key]
+    const problem = decimalProblem(key)
+    return (
+      <MuiTextField
+        size="small"
+        variant="outlined"
+        label={label}
+        value={
+          draft ?? (stored === undefined || stored === null ? "" : String(stored))
+        }
+        error={problem !== null}
+        helperText={problem ?? undefined}
+        onChange={(e) => changeDecimal(key, e.target.value)}
+        onBlur={commitDecimal}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commitDecimal()
+        }}
+        inputProps={{
+          "aria-label": label,
+          "data-testid": `attribute-${key}`,
+          inputMode: "numeric",
+          autoComplete: "off",
+        }}
+      />
+    )
+  }
   const renderRangeField = (key: RangeKey, label: string) => {
     const draft = rangeDrafts[key]
     const stored = row[key]
@@ -976,6 +1109,21 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                 autoComplete: "off",
               }}
             />
+          )}
+          {/* Optional (precision, scale) of a float attribute: the digits a
+              DECIMAL column holds. It sits under the default value and the
+              maximum length. Empty fields = a plain float. */}
+          {showDecimal && (
+            <div className="bp-detail-row" data-testid="attribute-decimal">
+              {renderDecimalField(
+                "precision",
+                t("popup.attribute.precision", "Precision (optional)")
+              )}
+              {renderDecimalField(
+                "scale",
+                t("popup.attribute.scale", "Scale (optional)")
+              )}
+            </div>
           )}
           {/* Optional value range: only int / float attributes have one.
               Empty field = no bound; int bounds are whole numbers. */}

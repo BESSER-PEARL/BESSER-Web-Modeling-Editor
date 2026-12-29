@@ -97,6 +97,17 @@ export type ClassNodeElement = {
    * methods and on attributes of any other type.
    */
   maxLength?: number
+  /**
+   * Optional total number of digits of a `float` attribute (a DECIMAL
+   * precision such as 10). Unset when there is none; ignored on methods and
+   * on attributes of any other type.
+   */
+  precision?: number
+  /**
+   * Optional number of digits after the decimal point (0 to `precision`).
+   * Needs a `precision`; a precision alone means 0.
+   */
+  scale?: number
   /** Default value for attributes; ignored on methods. */
   defaultValue?: unknown
   /** Method parameters. Ignored on attribute rows. */

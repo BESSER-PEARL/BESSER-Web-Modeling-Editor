@@ -16,6 +16,7 @@ import { DiagramConverter, PositionGenerator, generateUniqueId } from './base';
 import { normalizeType } from '../shared/typeNormalization';
 import { applyValueRange } from '../shared/valueRange';
 import { applyMaxLength } from '../shared/maxLength';
+import { applyDecimal } from '../shared/decimal';
 import { CLASS_STEREOTYPE, buildClassNode, classNodeHeight, createEmptyV4Model, directionToHandle } from '../shared/v4Builders';
 
 type ClassifierMemberRow = {
@@ -33,6 +34,8 @@ type ClassifierMemberRow = {
   minValue?: number;
   maxValue?: number;
   maxLength?: number;
+  precision?: number;
+  scale?: number;
 };
 import { applyAssistantRelationshipType } from '../shared/relationshipMapping';
 
@@ -270,6 +273,8 @@ export class ClassDiagramConverter implements DiagramConverter {
       applyValueRange(row, attr);
       // Optional maximum length, only on str.
       applyMaxLength(row, attr);
+      // Optional (precision, scale), only on float.
+      applyDecimal(row, attr);
 
       rows.push(row);
     });
