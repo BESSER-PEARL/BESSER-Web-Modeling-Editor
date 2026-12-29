@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { importProjectFromJson } from '../../../../shared/services/project-import/projectImport';
 import { appNameOf } from '../../../../shared/utils/appNameInScreens';
-import { renameAppInScreens } from '../defaultScreens';
+import { renameAppInScreens } from '../appNameInProject';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn(), info: vi.fn() } }));
 

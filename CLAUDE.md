@@ -78,7 +78,7 @@ Webapp (`packages/webapp/src/main/`):
 | `app/application.tsx` | Root: routes (`/`, `/agent-config`, `/project-settings`, `*`), providers, lazy dialogs/widgets |
 | `app/shell/` | `WorkspaceShell`, top bar, sidebar, `workspace-navigation.tsx`, `menus/` (incl. `generator-menu-config.ts`) |
 | `app/store/` | `store.ts`, `workspaceSlice.ts`, `errorManagementSlice.ts`, typed hooks in `hooks.ts` |
-| `app/hooks/` | `useProject`, `useProjectBootstrap` (also `?template=<id>` links), `useStorageSync`, `useAppNameInScreens` (the header of the GUI's screens follows the project's name; logic in `shared/utils/appNameInScreens.ts`, the live editor's part in `features/editors/gui/defaultScreens.ts`) |
+| `app/hooks/` | `useProject`, `useProjectBootstrap` (also `?template=<id>` links), `useStorageSync`, `useAppNameInScreens` (the header of the GUI's screens follows the project's name; logic in `shared/utils/appNameInScreens.ts`, the stored project's part in `features/editors/gui/appNameInProject.ts`, the live editor's in `defaultScreens.ts` there), `useScreensFollowModel` (the pages follow the names of the class diagram) |
 | `features/editors/` | `EditorView.tsx` (dispatch: GUI → GrapesJS, quantum → custom, Knowledge Graph → Cytoscape, rest → BesserEditor), `uml/`, `gui/`, `quantum/`, `kg/`, `diagram-tabs/` |
 | `features/assistant/` | AI assistant: WebSocket client, `services/converters/`, `services/modifiers/`, `services/shared/v4Builders.ts` |
 | `features/inter-diagram/` | Derivations BPMN → Component → Deployment and agentic lane → Agent diagram (v4-native), the agent-diagram linker and element picker the editor calls back into, derivation warnings |
@@ -223,9 +223,10 @@ through that index, never its internals, and a feature never imports its own ind
 from `app/` or `features/`; code several features need goes in `shared/`. That is why `llmKeyStorage` and
 `specDrivenConfig` live in `shared/`. ESLint (`no-restricted-imports` in `packages/webapp/.eslintrc.js`)
 enforces both as errors. Keep an index to what other features use, and keep lazily loaded modules out of it:
-once eager code imports an index, everything it re-exports lands in the main chunk. The page editor's code that the
-app needs elsewhere comes through `loadPageTools()` (`features/editors`), loaded when a project opens;
-`app/__tests__/startPageCode.test.ts` fails when the start page imports an editor. The two deep imports that
+once eager code imports an index, everything it re-exports lands in the main chunk. The page editor's code that a
+generation needs comes through `loadPageTools()` (`features/editors`), loaded when a project opens. What carries a new
+name of the app or of a class into the pages is in the main chunk instead: a rename must not wait for a download.
+`app/__tests__/startPageCode.test.ts` lists those files and fails when the start page imports more of an editor. The two deep imports that
 stay for that reason carry an `eslint-disable` comment saying so.
 
 ### Redux

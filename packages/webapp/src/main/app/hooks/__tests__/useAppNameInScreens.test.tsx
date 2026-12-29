@@ -3,14 +3,13 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeAll, beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { store } from '../../store/store';
 import {
   addDiagramThunk, loadProjectThunk, renameDiagramThunk, selectProject, updateDiagramModelThunk, updateDiagramReferencesThunk,
 } from '../../store/workspaceSlice';
 import { createDefaultProject } from '../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { loadPageTools } from '../../../features/editors';
 import { ProjectSettingsPanel } from '../../../features/project/ProjectSettingsPanel';
 import { useAppNameInScreens } from '../useAppNameInScreens';
 import { useProject } from '../useProject';
@@ -51,8 +50,6 @@ const headers = (projectId: string) => {
   return stored;
 };
 
-// The app loads them when a project opens
-beforeAll(async () => { await loadPageTools(); });
 beforeEach(() => localStorage.clear());
 
 it('the project is renamed', async () => {

@@ -745,6 +745,10 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   useEffect(() => setWebAppAddPages(null), [currentProject?.id]);
 
   // ── Web App checklist (computed from current project) ─────────────────────
+  // Loaded ahead, so that the dialog opens at once. Opening it tries again and reports a failure.
+  useEffect(() => {
+    if (currentProject?.id) loadPageTools().catch(() => undefined);
+  }, [currentProject?.id]);
   const webAppChecklist = useMemo(
     () => buildWebAppChecklist(currentProject ?? undefined, loadedPageTools()),
     // Also when the dialog opens: the page tools are there then, and the pages of the open page editor are no state

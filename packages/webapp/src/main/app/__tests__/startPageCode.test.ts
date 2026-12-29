@@ -37,10 +37,17 @@ function startPageCode(): Map<string, string> {
   return found;
 }
 
+/** The small part of the page editor that carries a new name into the pages: a rename must not wait for a download. */
+const RENAMES = [
+  'appNameInProject', 'followModelInProject', 'followModel', 'diagram-helpers', 'utils/chartBinding', 'utils/classBindingHelpers',
+  'utils/columnEdits', 'utils/conditions', 'utils/fieldOptions', 'utils/modelNames', 'utils/recordRelations', 'utils/references',
+  'utils/traitValues',
+].map((name) => path.join(MAIN, `features/editors/gui/${name}.ts`));
+
 it('leaves the code editor, the page editor and the YAML parser for later', () => {
   const code = startPageCode();
   expect(code.size).toBeGreaterThan(300); // the walk works
-  const early = [...code].filter(([name]) => /codemirror|^js-yaml|^leaflet|^grapesjs|editors\/gui\//.test(name))
+  const early = [...code].filter(([name]) => /codemirror|^js-yaml|^leaflet|^grapesjs|editors\/gui\//.test(name) && !RENAMES.includes(name))
     .map(([name, from]) => `${path.relative(MAIN, from)} imports ${path.isAbsolute(name) ? path.relative(MAIN, name) : name}`);
   expect(early).toEqual([]);
 });
