@@ -636,6 +636,7 @@
       "title": "Optiounen",
       "description": "Är Auswiel gëtt mat dësem Projet gespäichert.",
       "none": "Keng",
+      "accountsOn": "Ëmmer un, well eng Säit en Umeldungsfeld huet.",
       "fields": {
         "package_name": {
           "label": "Package",
@@ -3168,6 +3169,7 @@
         "link": "Link",
         "link-block": "Klickbar Këscht",
         "agent-component": "Chat mat engem Agent",
+        "login": "Umeldungsfeld",
         "section": "Ofschnëtt",
         "card": "Kaart",
         "grid-2col": "2 Kolonnen",
@@ -3566,6 +3568,16 @@
           "month": "Mount",
           "year": "Joer"
         }
+      },
+      "login": {
+        "ways": "Umelle mat",
+        "userPassword": "Benotzernumm a Passwuert",
+        "hint": "D'App freet dann no enger Umeldung. D'Schlëssele vu Google a Microsoft ginn do gesat, wou d'App leeft, ni am Projet.",
+        "title": "Umellen",
+        "withProvider": "Mat {{provider}} umellen",
+        "or": "oder",
+        "userName": "Benotzernumm",
+        "password": "Passwuert"
       },
       "agentPreview": {
         "previewMode": "Virschau-Modus",

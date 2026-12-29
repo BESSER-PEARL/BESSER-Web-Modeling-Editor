@@ -13,6 +13,8 @@ interface OptionFieldsProps {
   onChange: (name: string, value: OptionValue) => void;
   /** The classes of the model, for an option that names one. */
   classNames: string[];
+  /** The yes/no options the model itself switches on, and why: they show as on and cannot be changed. */
+  alwaysOn?: Record<string, string>;
 }
 
 /** A Select item needs a value: this one stands for no value. */
@@ -27,7 +29,7 @@ export const OptionFields: React.FC<OptionFieldsProps> = ({ generator, options, 
 
 type OptionFieldProps = Omit<OptionFieldsProps, 'options'> & { option: GeneratorOption };
 
-const OptionField: React.FC<OptionFieldProps> = ({ generator, option, values, onChange, classNames }) => {
+const OptionField: React.FC<OptionFieldProps> = ({ generator, option, values, onChange, classNames, alwaysOn }) => {
   const { t } = useTranslation();
   const id = useId();
   const { name, type, choices, suggestions } = option;
@@ -39,11 +41,19 @@ const OptionField: React.FC<OptionFieldProps> = ({ generator, option, values, on
   const hint = <p id={`${id}-hint`} className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{text('description')}</p>;
 
   if (type === 'boolean') {
+    const reason = alwaysOn?.[name];
     return (
       <div className="flex items-start gap-2">
-        <Checkbox id={id} checked={value === true} onCheckedChange={(checked) => change(checked === true)} aria-describedby={`${id}-hint`} />
+        <Checkbox
+          id={id}
+          checked={value === true || Boolean(reason)}
+          disabled={Boolean(reason)}
+          onCheckedChange={(checked) => change(checked === true)}
+          aria-describedby={`${id}-hint${reason ? ` ${id}-reason` : ''}`}
+        />
         <div className="flex min-w-0 flex-col gap-1">
           <Label htmlFor={id} className="font-normal leading-4">{text('label')}</Label>
+          {reason && <p id={`${id}-reason`} className="text-xs text-foreground">{reason}</p>}
           {hint}
         </div>
       </div>

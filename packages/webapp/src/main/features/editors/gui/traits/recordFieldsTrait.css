@@ -22,3 +22,18 @@
   font-size: 12px;
   cursor: pointer;
 }
+
+.sign-in-ways p {
+  margin: 2px 0 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* The panel is narrow on a phone: a name goes below its box before it breaks */
+@media (max-width: 767.98px) {
+  .sign-in-ways label {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+}
