@@ -3655,7 +3655,7 @@
         "partOf": "Teil von {{names}}: steht auf der Seite des Datensatzes",
         "isLink": "Verbindet zwei Klassen: steht bei deren Datensätzen",
         "class": "Klasse",
-        "replaceHint": "Lieber neu anfangen? Die jetzigen Seiten bleiben erhalten, bis Sie diesen Tab schließen, und lassen sich wiederherstellen.",
+        "replaceHint": "Lieber neu anfangen? Die jetzigen Seiten bleiben erhalten, bis Sie diesen Tab schließen oder neu laden, und lassen sich wiederherstellen.",
         "replace_one": "Die Seite durch neue Bildschirme ersetzen",
         "replace_other": "Alle {{count}} Seiten durch neue Bildschirme ersetzen",
         "restore": "Vorherige Bildschirme wiederherstellen",

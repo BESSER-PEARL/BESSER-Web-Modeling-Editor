@@ -3587,7 +3587,7 @@
         "partOf": "Part of {{names}}: shown on the page of its record",
         "isLink": "Links two classes: shown with their records",
         "class": "Class",
-        "replaceHint": "Prefer to start over? The current pages are kept until you close this tab, and you can restore them.",
+        "replaceHint": "Prefer to start over? The current pages are kept until you close or reload this tab, and you can restore them.",
         "replace_one": "Replace the page by new screens",
         "replace_other": "Replace all {{count}} pages by new screens",
         "restore": "Restore the previous screens",
