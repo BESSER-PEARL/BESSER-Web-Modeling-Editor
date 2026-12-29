@@ -48,6 +48,7 @@ import {
   cancelSpecDrivenUrl,
   localStorageSpecDrivenActiveRunV1,
   sessionStorageLlmApiKey,
+  sessionStorageSimpleLlm,
   sessionStorageLlmBaseUrl,
   sessionStorageSpecDrivenFreeModel,
   sessionStorageSpecDrivenFreeTier,
@@ -861,6 +862,29 @@ describe('useSpecDrivenTrigger — invalid key error handling', () => {
     const said = (apiRef.current!.getMessages() as any[]).map((m) => m.content).join('\n');
     expect(said).toContain('refused your API key, so it was removed from this browser');
     expect(said).not.toMatch(/INVALID_KEY|401/);
+  });
+
+  it('removes both keys, and says so, when one of two different keys is refused', async () => {
+    setSessionKey('sk-ant-mine');
+    window.sessionStorage.setItem(
+      sessionStorageSimpleLlm,
+      JSON.stringify({ provider: 'openai', apiKey: 'sk-second', model: 'gpt-small' }),
+    );
+    _mockController.events = [
+      { event: 'start', runId: 'a'.repeat(32), provider: 'anthropic', llmModel: 'm', maxCost: 1.0, maxRuntime: 600 },
+      { event: 'error', code: 'INVALID_KEY', message: 'HTTP 401' },
+    ];
+    const { apiRef, store } = renderHarness();
+    await act(async () => {
+      await apiRef.current!.handleTrigger(PAYLOAD);
+    });
+    const sseClientModule = await import('../../services/specDrivenSseClient');
+    expect(vi.mocked(sseClientModule.startSpecDrivenRun).mock.lastCall![0].simpleLlm).toMatchObject({ provider: 'openai', apiKey: 'sk-second', model: 'gpt-small' });
+    expect(JSON.stringify(store.getState())).not.toContain('sk-second');
+    expect(window.sessionStorage.getItem(sessionStorageLlmApiKey)).toBeNull();
+    expect(window.sessionStorage.getItem(sessionStorageSimpleLlm)).toBeNull();
+    const said = (apiRef.current!.getMessages() as any[]).map((m) => m.content).join('\n');
+    expect(said).toContain('One of your two API keys was refused');
   });
 
   it.each(['free', 'sponsored'] as const)("keeps the user's key when the server's own key is refused (%s run)", async (provider) => {

@@ -326,6 +326,9 @@ export function applySpecDrivenEvent(
         runId: event.runId,
         provider: event.provider,
         model: event.llmModel,
+        ...(event.simpleLlm?.llmModel && {
+          simpleModel: { provider: event.simpleLlm.provider, model: event.simpleLlm.llmModel },
+        }),
         maxCost: event.maxCost,
         maxRuntime: event.maxRuntime,
       };

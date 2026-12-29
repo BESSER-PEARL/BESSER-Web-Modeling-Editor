@@ -13,7 +13,7 @@
 import React from 'react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatMessage } from '../chat-message';
@@ -113,6 +113,37 @@ describe('LiveSpecDrivenCard — store-driven rendering', () => {
       );
     });
     expect(screen.getByText(/scaffolding your app/i)).toBeTruthy();
+  });
+
+  it('names the second model when the server reports one', () => {
+    const store = makeStore();
+    store.dispatch(liveRunStarted({ key: LIVE_KEY }));
+    renderLiveStub(store);
+    const start = {
+      event: 'start' as const, runId: 'a'.repeat(32), provider: 'anthropic' as const, llmModel: 'claude-big', maxCost: 1, maxRuntime: 600,
+    };
+    act(() => { store.dispatch(liveRunEvent({ key: LIVE_KEY, event: start })); });
+    expect(screen.queryByText(/simple tasks/i)).toBeNull();
+    act(() => {
+      store.dispatch(liveRunEvent({
+        key: LIVE_KEY, event: { ...start, simpleLlm: { provider: 'mistral', llmModel: 'mistral-small' } },
+      }));
+    });
+    expect(screen.getByText('anthropic / claude-big')).toBeTruthy();
+    expect(screen.getByText('Simple tasks: mistral / mistral-small')).toBeTruthy();
+
+    // The finished card keeps both behind "Show steps".
+    act(() => {
+      store.dispatch(liveRunEvent({ key: LIVE_KEY, event: { event: 'phase', phase: 'generate', message: '' } }));
+      store.dispatch(liveRunEvent({
+        key: LIVE_KEY,
+        event: { event: 'done', runId: 'a'.repeat(32), downloadUrl: '/d', fileName: 'a.zip', isZip: true, recipe: {} },
+      }));
+    });
+    expect(screen.queryByText(/simple tasks/i)).toBeNull();
+    fireEvent.click(screen.getByText('Show steps'));
+    expect(screen.getByText('anthropic / claude-big')).toBeTruthy();
+    expect(screen.getByText('Simple tasks: mistral / mistral-small')).toBeTruthy();
   });
 
   it('falls back to the message snapshot when the live entry is gone (finalized elsewhere)', () => {

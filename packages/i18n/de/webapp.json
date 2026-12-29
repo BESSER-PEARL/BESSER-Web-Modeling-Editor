@@ -1969,6 +1969,8 @@
       "resultGone": "Der Server hält das Ergebnis dieser Generierung nicht mehr vor, deshalb kann es nicht angezeigt werden.",
       "failed": "Die Generierung wurde nicht abgeschlossen.",
       "keyRefused": "Der Modellanbieter hat Ihren API-Schlüssel abgelehnt, deshalb wurde er aus diesem Browser entfernt.",
+      "keyOfTwoRefused": "Einer Ihrer beiden API-Schlüssel wurde abgelehnt, deshalb wurden beide aus diesem Browser entfernt.",
+      "simpleModel": "Einfache Aufgaben: {{model}}",
       "keyRefusedNextFree": "Der nächste Lauf nutzt das kostenlose Modell, wenn Sie keinen anderen Schlüssel eingeben.",
       "keyRefusedNextAsk": "Der nächste Lauf fragt nach einem anderen Schlüssel.",
       "tryAgain": "Erneut versuchen",
@@ -2804,6 +2806,14 @@
       "saveFailedImages": "Die Bilder auf Ihren Seiten füllen den Browserspeicher, deshalb konnten Ihre Änderungen nicht gespeichert werden. Entfernen oder ersetzen Sie die Bilder auf der Seite „{{page}}“."
     },
     "byok": {
+      "simple": {
+        "add": "Zweites Modell für einfache Aufgaben",
+        "purpose": "Beim Generieren einer Anwendung übernimmt das Modell oben die komplexen und dieses die einfachen Aufgaben.",
+        "remove": "Zweites Modell entfernen",
+        "sameKey": "Verwendet denselben API-Schlüssel wie das Modell oben.",
+        "keyMissing": "Geben Sie einen API-Schlüssel für dieses Modell ein oder entfernen Sie es.",
+        "sameModel": "Beide Modelle sind gleich. Wählen Sie hier ein anderes oder entfernen Sie es."
+      },
       "toast": {
         "keySaved": "Schlüssel gespeichert. Generierungen verwenden {{provider}} mit {{model}}.",
         "keySavedReconnect": "Schlüssel gespeichert. Generierungen verwenden {{provider}} mit {{model}}. Der Assistent ist gerade nicht verbunden und verwendet den Schlüssel, sobald er sich wieder verbindet.",

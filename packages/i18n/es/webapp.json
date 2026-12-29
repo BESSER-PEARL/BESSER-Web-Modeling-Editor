@@ -1969,6 +1969,8 @@
       "resultGone": "El servidor ya no conserva el resultado de esta generación, por lo que no se puede mostrar.",
       "failed": "La generación no terminó.",
       "keyRefused": "El proveedor del modelo rechazó tu clave de API, así que se eliminó de este navegador.",
+      "keyOfTwoRefused": "Una de tus dos claves de API fue rechazada, así que se eliminaron ambas de este navegador.",
+      "simpleModel": "Tareas sencillas: {{model}}",
       "keyRefusedNextFree": "La próxima ejecución usa el modelo gratuito, salvo que introduzcas otra clave.",
       "keyRefusedNextAsk": "La próxima ejecución pide otra clave.",
       "tryAgain": "Reintentar",
@@ -2804,6 +2806,14 @@
       "saveFailedImages": "Las imágenes de tus páginas llenan el almacenamiento del navegador y no se pudieron guardar tus cambios. Quita o sustituye las imágenes de la página «{{page}}»."
     },
     "byok": {
+      "simple": {
+        "add": "Segundo modelo para tareas sencillas",
+        "purpose": "Al generar una aplicación, el modelo de arriba hace el trabajo complejo y este el sencillo.",
+        "remove": "Quitar el segundo modelo",
+        "sameKey": "Usa la misma clave API que el modelo de arriba.",
+        "keyMissing": "Introduce una clave API para este modelo o quítalo.",
+        "sameModel": "Los dos modelos son iguales. Elige otro aquí o quítalo."
+      },
       "toast": {
         "keySaved": "Clave guardada. Las generaciones usarán {{provider}} con {{model}}.",
         "keySavedReconnect": "Clave guardada. Las generaciones usarán {{provider}} con {{model}}. El asistente no está conectado ahora y usará la clave en cuanto se vuelva a conectar.",

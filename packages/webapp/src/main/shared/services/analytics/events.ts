@@ -177,7 +177,7 @@ export interface AnalyticsEvents {
     armed_assistant?: boolean;
     budget_set?: boolean;
   };
-  llm_key_save_failed: { reason: 'provider_mismatch' | 'custom_model_empty' | 'custom_model_invalid' | 'local_url_invalid' | 'storage'; provider?: string };
+  llm_key_save_failed: { reason: 'provider_mismatch' | 'custom_model_empty' | 'custom_model_invalid' | 'local_url_invalid' | 'key_missing' | 'same_model' | 'storage'; provider?: string };
   llm_key_removed: { provider?: string };
   free_tier_selected: { model?: string; surface?: string };
 

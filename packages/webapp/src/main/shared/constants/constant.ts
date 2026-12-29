@@ -124,6 +124,9 @@ export const sessionStorageLlmModel = localStoragePrefix + 'llm_model';
 // default (its OPENAI_BASE_URL env, or the SDK default). A gateway provider
 // ('pia') has none: the server resolves it from its model catalog.
 export const sessionStorageLlmBaseUrl = localStoragePrefix + 'llm_base_url';
+// The optional second model for a Spec-Driven run's simple tasks: provider, key,
+// model and base URL as one JSON object. Holds a key, so the same rules apply.
+export const sessionStorageSimpleLlm = localStoragePrefix + 'llm_simple';
 
 // User-chosen run budget (NOT secret — still session-scoped so it sits
 // next to the key/model it applies to). Values are plain numbers

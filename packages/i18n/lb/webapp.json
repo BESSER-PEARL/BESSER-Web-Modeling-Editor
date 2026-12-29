@@ -1969,6 +1969,8 @@
       "resultGone": "De Server hält d'Resultat vun dëser Generatioun net méi, dofir kann et net gewise ginn.",
       "failed": "D'Generatioun ass net fäerdeg ginn.",
       "keyRefused": "De Modell-Ubidder huet Ären API-Schlëssel refuséiert, dofir gouf en aus dësem Browser geläscht.",
+      "keyOfTwoRefused": "Ee vun Ären zwee API-Schlëssele gouf refuséiert, dofir goufe béid aus dësem Browser geläscht.",
+      "simpleModel": "Einfach Aufgaben: {{model}}",
       "keyRefusedNextFree": "Deen nächste Laf benotzt de gratis Modell, ausser Dir gitt en anere Schlëssel an.",
       "keyRefusedNextAsk": "Deen nächste Laf freet no engem anere Schlëssel.",
       "tryAgain": "Nach eng Kéier probéieren",
@@ -2804,6 +2806,14 @@
       "saveFailedImages": "D’Biller op Äre Säite fëllen de Browser-Späicher, dowéinst konnten Är Ännerungen net gespäichert ginn. Huelt d’Biller op der Säit „{{page}}“ ewech oder ersetzt se."
     },
     "byok": {
+      "simple": {
+        "add": "Zweete Modell fir einfach Aufgaben",
+        "purpose": "Wann eng Applikatioun generéiert gëtt, mécht de Modell uewen déi komplex Aarbecht an dësen déi einfach.",
+        "remove": "Zweete Modell ewechhuelen",
+        "sameKey": "Benotzt deeselwechten API-Schlëssel wéi de Modell uewen.",
+        "keyMissing": "Gitt en API-Schlëssel fir dëse Modell an oder huelt en ewech.",
+        "sameModel": "Béid Modeller sinn d'selwecht. Wielt hei en aneren oder huelt en ewech."
+      },
       "toast": {
         "keySaved": "Schlëssel gespäichert. Generatioune benotzen {{provider}} mat {{model}}.",
         "keySavedReconnect": "Schlëssel gespäichert. Generatioune benotzen {{provider}} mat {{model}}. Den Assistent ass grad net verbonnen a benotzt de Schlëssel, soubal e sech nees verbënnt.",

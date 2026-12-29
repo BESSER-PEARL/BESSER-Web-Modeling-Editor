@@ -114,6 +114,8 @@ import {
   readFreeTierModel,
   readFreeTierSelected,
   readLlmBudget,
+  readLlmKey,
+  readSimpleLlmKey,
   writeFreeTierSelected,
 } from '../../../shared/services/llmKeyStorage';
 import {
@@ -1015,6 +1017,9 @@ export function useSpecDrivenTrigger(
           const usedProvider = dispatch(readLiveSpecDrivenRun(run.liveKey))?.provider;
           const ownKeyRefused =
             event.code === 'INVALID_KEY' && usedProvider !== 'free' && usedProvider !== 'sponsored';
+          // The event does not say which of two keys was refused, so both go.
+          const simpleKey = readSimpleLlmKey()?.apiKey;
+          const refusedText = simpleKey && simpleKey !== readLlmKey()?.apiKey ? 'keyOfTwoRefused' : 'keyRefused';
           if (ownKeyRefused) {
             clearLlmKey();
             dispatch(setApiKeyPresent(false));
@@ -1034,7 +1039,7 @@ export function useSpecDrivenTrigger(
             appendErrorToChat(
               `❌ ${i18n.t('assistant.runCard.failed')} ${
                 ownKeyRefused
-                  ? `${i18n.t('assistant.runCard.keyRefused')} ${i18n.t(`assistant.runCard.${nextRun}`)}`
+                  ? `${i18n.t(`assistant.runCard.${refusedText}`)} ${i18n.t(`assistant.runCard.${nextRun}`)}`
                   : event.message
               }`,
             );
@@ -1334,6 +1339,7 @@ export function useSpecDrivenTrigger(
       const demoToken = tierChoice.tier === 'sponsored' ? tierChoice.demoToken : null;
       const freeSelected = tierChoice.tier === 'free';
       const key = tierChoice.tier === 'own_key' ? tierChoice.key : null;
+      const simpleLlm = (key && readSimpleLlmKey()) ?? undefined;
       if (tierChoice.tier === 'none') {
         track('spec_run_blocked', { reason: 'needs_key' });
         dispatch(openByokDialog(payload));
@@ -1617,6 +1623,7 @@ export function useSpecDrivenTrigger(
         apiKey: demoToken || freeSelected ? '' : (key?.apiKey ?? ''),
         llmModel,
         baseUrl: demoToken || freeSelected ? undefined : key?.baseUrl,
+        simpleLlm,
         demoToken: demoToken ?? undefined,
         maxCostUsd: budget?.maxCostUsd,
         maxRuntimeSeconds: budget?.maxRuntimeSeconds,

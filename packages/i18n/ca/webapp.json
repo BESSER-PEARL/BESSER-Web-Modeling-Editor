@@ -1969,6 +1969,8 @@
       "resultGone": "El servidor ja no conserva el resultat d'aquesta generació, per això no es pot mostrar.",
       "failed": "La generació no ha acabat.",
       "keyRefused": "El proveïdor del model ha rebutjat la teva clau d'API, per això s'ha eliminat d'aquest navegador.",
+      "keyOfTwoRefused": "Una de les teves dues claus d'API ha estat rebutjada, per això s'han eliminat totes dues d'aquest navegador.",
+      "simpleModel": "Tasques senzilles: {{model}}",
       "keyRefusedNextFree": "La propera execució fa servir el model gratuït, tret que introdueixis una altra clau.",
       "keyRefusedNextAsk": "La propera execució demana una altra clau.",
       "tryAgain": "Torna-ho a provar",
@@ -2804,6 +2806,14 @@
       "saveFailedImages": "Les imatges de les teves pàgines omplen l'emmagatzematge del navegador i no s'han pogut desar els canvis. Treu o substitueix les imatges de la pàgina «{{page}}»."
     },
     "byok": {
+      "simple": {
+        "add": "Segon model per a tasques senzilles",
+        "purpose": "En generar una aplicació, el model de dalt fa la feina complexa i aquest la senzilla.",
+        "remove": "Treu el segon model",
+        "sameKey": "Fa servir la mateixa clau API que el model de dalt.",
+        "keyMissing": "Introdueix una clau API per a aquest model o treu-lo.",
+        "sameModel": "Els dos models són iguals. Tria'n un altre aquí o treu-lo."
+      },
       "toast": {
         "keySaved": "Clau desada. Les generacions faran servir {{provider}} amb {{model}}.",
         "keySavedReconnect": "Clau desada. Les generacions faran servir {{provider}} amb {{model}}. L'assistent no està connectat ara mateix i farà servir la clau quan es torni a connectar.",

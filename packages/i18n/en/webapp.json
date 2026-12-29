@@ -1877,6 +1877,8 @@
       "resultGone": "The server no longer keeps the result of this generation, so it cannot be shown.",
       "failed": "The generation did not finish.",
       "keyRefused": "The model provider refused your API key, so it was removed from this browser.",
+      "keyOfTwoRefused": "One of your two API keys was refused, so both were removed from this browser.",
+      "simpleModel": "Simple tasks: {{model}}",
       "keyRefusedNextFree": "The next run uses the free model unless you enter another key.",
       "keyRefusedNextAsk": "The next run asks for another key.",
       "tryAgain": "Try again",
@@ -2712,6 +2714,14 @@
       "saveFailedImages": "The pictures in your pages fill the browser storage, so your changes could not be saved. Remove or replace the pictures on the page “{{page}}”."
     },
     "byok": {
+      "simple": {
+        "add": "Second model for simple tasks",
+        "purpose": "When an app is generated, the model above does the complex work and this one the simple work.",
+        "remove": "Remove the second model",
+        "sameKey": "Uses the same API key as the model above.",
+        "keyMissing": "Enter an API key for this model, or remove it.",
+        "sameModel": "Both models are the same. Choose another one here, or remove it."
+      },
       "toast": {
         "keySaved": "Key saved. Generations will use {{provider}} with {{model}}.",
         "keySavedReconnect": "Key saved. Generations will use {{provider}} with {{model}}. The assistant is not connected right now and will use the key once it reconnects.",

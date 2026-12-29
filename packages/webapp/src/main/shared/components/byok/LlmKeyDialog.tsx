@@ -16,7 +16,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { ChevronDown, KeyRound } from 'lucide-react';
+import { ChevronDown, KeyRound, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SecretInput } from '@/components/ui/secret-input';
@@ -38,16 +38,20 @@ import {
   readFreeTierSelected,
   readLlmBudget,
   readLlmKey,
+  readSimpleLlmKey,
   requestAssistantKeyArm,
   writeFreeTierModel,
   writeFreeTierSelected,
   writeLlmBudget,
   writeLlmKey,
+  writeSimpleLlmKey,
   type KeyProvider,
+  type LlmKey,
   type LlmProvider,
 } from '../../services/llmKeyStorage';
+import { getDemoToken } from '../../services/demoMode';
 import { isPilotSession } from '@/main/shared/services/telemetry/pilotTelemetry';
-import { track } from '@/main/shared/services/analytics/events';
+import { track, type AnalyticsEvents } from '@/main/shared/services/analytics/events';
 import {
   defaultFreeModelId,
   preferredFreeModelId,
@@ -382,6 +386,67 @@ function _providerLabel(
   return found ? found.label : t('shared.byok.otherProvider', 'the other provider');
 }
 
+type LlmKeySaveProblem = AnalyticsEvents['llm_key_save_failed']['reason'];
+
+/** What the user has entered for one model, before it is checked and saved. */
+interface ModelDraft {
+  provider: LlmProvider;
+  /** The typed key, trimmed. */
+  apiKey: string;
+  modelChoice: string;
+  customModel: string;
+  baseUrl: string;
+}
+
+/** The second model's draft; it is never the keyless tier. */
+type SimpleDraft = ModelDraft & { provider: KeyProvider };
+
+/** The model id a draft stands for, or '' for the backend's default. */
+const _effectiveModel = (draft: Pick<ModelDraft, 'modelChoice' | 'customModel'>): string =>
+  draft.modelChoice === CUSTOM_MODEL_VALUE ? draft.customModel.trim() : draft.modelChoice;
+
+/** A provider's models, with a field for an id that is not among them. */
+const ModelPicker: React.FC<{
+  id: string;
+  provider: LlmProvider;
+  presets: ModelPresets;
+  choice: string;
+  custom: string;
+  onChoice: (choice: string) => void;
+  onCustom: (custom: string) => void;
+}> = ({ id, provider, presets, choice, custom, onChoice, onCustom }) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Label htmlFor={id}>{t('shared.byok.model', 'Model (optional)')}</Label>
+      <select
+        id={id}
+        value={choice}
+        onChange={(e) => onChoice(e.target.value)}
+        className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
+      >
+        <option value={DEFAULT_MODEL_VALUE}>{t('shared.byok.modelRecommended', 'Recommended default')}</option>
+        {presets[provider].map((p) => (
+          <option key={p.value} value={p.value}>
+            {p.label}
+          </option>
+        ))}
+      </select>
+      {choice === CUSTOM_MODEL_VALUE && (
+        <Input
+          id={`${id}-custom`}
+          type="text"
+          value={custom}
+          onChange={(e) => onCustom(e.target.value)}
+          placeholder={t('shared.byok.modelExample', 'e.g. {{example}}', { example: CUSTOM_MODEL_EXAMPLE[provider] })}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      )}
+    </>
+  );
+};
+
 /** The places that open the key dialog. */
 export type LlmKeyDialogSurface = 'assistant' | 'spec_driven' | 'kg_refine' | 'project_settings';
 
@@ -410,6 +475,9 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   const [modelChoice, setModelChoice] = useState<string>(DEFAULT_MODEL_VALUE);
   const [customModel, setCustomModel] = useState<string>('');
   const [baseUrl, setBaseUrl] = useState<string>('');
+  // The optional second model, for a run's simple tasks; null until the user adds one.
+  const [simple, setSimple] = useState<SimpleDraft | null>(null);
+  const [simpleError, setSimpleError] = useState<string | null>(null);
   const [budgetOpen, setBudgetOpen] = useState<boolean>(false);
   const [maxCostInput, setMaxCostInput] = useState<string>(
     String(RUN_BUDGET_FALLBACK.defaultCostUsd),
@@ -484,6 +552,30 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     // server's.
     const storedBase = stored?.provider === 'local' ? stored.baseUrl ?? '' : '';
     setBaseUrl(nextProvider === 'local' ? storedBase || DEFAULT_LOCAL_BASE_URL : '');
+    const second = readSimpleLlmKey();
+    setSimple(
+      second && offered.some((p) => p.value === second.provider)
+        ? newSimpleDraft(second.provider, presets, second)
+        : null,
+    );
+  };
+
+  /** A second model on `provider`, with what is stored for it, else that provider's first choice. */
+  const newSimpleDraft = (next: KeyProvider, presets: ModelPresets, stored?: LlmKey): SimpleDraft => {
+    const { choice, custom } = _classifyStoredModel(next, stored?.model, presets);
+    return {
+      provider: next,
+      apiKey: '',
+      modelChoice: choice,
+      customModel: custom,
+      baseUrl: next === 'local' ? stored?.baseUrl || DEFAULT_LOCAL_BASE_URL : '',
+    };
+  };
+
+  const changeSimple = (next: SimpleDraft | null) => {
+    modelTouchedRef.current = true;
+    setSimple(next);
+    setSimpleError(null);
   };
 
   // Fetch the free-tier advertisement when the dialog opens; hydrate the
@@ -539,6 +631,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     if (!open) return;
     setApiKey('');
     setSaveError(null);
+    setSimpleError(null);
     setRemovePending(false);
     setProviderLockedByUser(false);
     providerLockedRef.current = false;
@@ -588,6 +681,17 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   // The free tier needs no key, so it is always saveable when selected.
   const canSave = isFreeProvider || trimmedKey.length > 0 || removePending;
 
+  // Only a generation on the user's own key uses a second model, so it is not
+  // offered on the server-paid tiers, nor where the run settings are hidden.
+  const simpleOffered = showRunBudget && !isFreeProvider && getDemoToken() === null;
+  const simpleSharesKey = simple?.provider === provider;
+  // Like the first key: an empty field keeps the key stored for that provider.
+  const simpleStoredKey =
+    simple && !removePending
+      ? [readSimpleLlmKey(), readLlmKey()].find((k) => k?.provider === simple.provider)?.apiKey ?? ''
+      : '';
+  const simpleOption = providerOptions.find((p) => p.value === simple?.provider);
+
   const selectedProvider = useMemo(
     () =>
       providerOptions.find((p) => p.value === provider) ??
@@ -636,19 +740,87 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     }
   };
 
-  const resolveEffectiveModel = (): string => {
-    if (modelChoice === CUSTOM_MODEL_VALUE) {
-      return customModel.trim();
+  const effectiveModel = _effectiveModel({ modelChoice, customModel });
+
+  /** Why a model cannot be saved as entered, or null. Both models follow the same rules. */
+  const draftProblem = (draft: ModelDraft): { reason: LlmKeySaveProblem; message: string } | null => {
+    const detected = _inferProviderFromKey(draft.apiKey);
+    if (!_isCustomEndpoint(draft.provider) && detected !== null && detected !== draft.provider) {
+      return {
+        reason: 'provider_mismatch',
+        message: t(
+          'shared.byok.error.mismatch',
+          'This key looks like {{detected}} but the Provider is set to {{selected}}. Change one so they match, or paste a different key.',
+          {
+            detected: _providerLabel(detected, providerOptions, t),
+            selected: _providerLabel(draft.provider, providerOptions, t),
+          },
+        ),
+      };
     }
-    return modelChoice;
+    if (draft.modelChoice === CUSTOM_MODEL_VALUE) {
+      const model = _effectiveModel(draft);
+      if (!model) {
+        return {
+          reason: 'custom_model_empty',
+          message: t('shared.byok.error.customEmpty', 'Custom model ID is empty — pick a preset or type a model name.'),
+        };
+      }
+      if (!/^[A-Za-z0-9_.\-/]+$/.test(model)) {
+        return {
+          reason: 'custom_model_invalid',
+          message: t('shared.byok.error.customInvalid', 'Model ID may only contain letters, digits, dashes, dots, underscores, or slashes.'),
+        };
+      }
+    }
+    // Only 'local' carries a base URL (the user's server); the server resolves
+    // pia's from its model catalog. Validate the local URL shape.
+    if (draft.provider === 'local') {
+      const url = draft.baseUrl.trim();
+      if (!url) {
+        return {
+          reason: 'local_url_invalid',
+          message: t('shared.byok.error.localUrlMissing', 'Enter your local server URL, e.g. {{url}}', { url: DEFAULT_LOCAL_BASE_URL }),
+        };
+      }
+      if (!/^https?:\/\//i.test(url)) {
+        return {
+          reason: 'local_url_invalid',
+          message: t('shared.byok.error.localUrlScheme', 'Local server URL must start with http:// or https://'),
+        };
+      }
+    }
+    return null;
   };
 
-  const effectiveModel = resolveEffectiveModel();
-  const modelFormatInvalid =
-    modelChoice === CUSTOM_MODEL_VALUE &&
-    effectiveModel.length > 0 &&
-    !/^[A-Za-z0-9_.\-/]+$/.test(effectiveModel);
-  const modelMissing = modelChoice === CUSTOM_MODEL_VALUE && effectiveModel.length === 0;
+  /** The second model as it will be stored, or why it cannot be. */
+  const resolveSimple = (draft: SimpleDraft): LlmKey | { reason: LlmKeySaveProblem; message: string } => {
+    const shared = draft.provider === provider;
+    const model = _effectiveModel(draft);
+    const problem = draftProblem(shared ? { ...draft, apiKey: '', baseUrl } : { ...draft, apiKey: draft.apiKey.trim() });
+    if (problem) return problem;
+    const key = shared ? trimmedKey : draft.apiKey.trim() || simpleStoredKey;
+    if (!key) {
+      return {
+        reason: 'key_missing',
+        message: t('shared.byok.simple.keyMissing', 'Enter an API key for this model, or remove it.'),
+      };
+    }
+    // "Recommended default" is the model the catalog marks as the provider's default.
+    const defaultModel = catalog.find((p) => p.id === provider)?.models.find((m) => m.default)?.id;
+    if (shared && (model || defaultModel) === (effectiveModel || defaultModel)) {
+      return {
+        reason: 'same_model',
+        message: t('shared.byok.simple.sameModel', 'Both models are the same. Choose another one here, or remove it.'),
+      };
+    }
+    return {
+      provider: draft.provider,
+      apiKey: key,
+      model: model || undefined,
+      baseUrl: draft.provider === 'local' ? (shared ? baseUrl : draft.baseUrl).trim() : undefined,
+    };
+  };
 
   // Persist the Spec-Driven run budget (clamped; the server enforces the real
   // hard caps regardless). Shared by the BYOK and free-tier save paths.
@@ -726,46 +898,22 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
       onOpenChange(false);
       return;
     }
-    if (providerMismatch) {
-      track('llm_key_save_failed', { reason: 'provider_mismatch', provider });
-      setSaveError(
-        t(
-          'shared.byok.error.mismatch',
-          'This key looks like {{detected}} but the Provider is set to {{selected}}. Change one so they match, or paste a different key.',
-          { detected: _providerLabel(inferredProvider, providerOptions, t), selected: selectedProvider.label },
-        ),
-      );
+    const problem = draftProblem({ provider, apiKey: typedKey, modelChoice, customModel, baseUrl });
+    if (problem) {
+      track('llm_key_save_failed', { reason: problem.reason, provider });
+      setSaveError(problem.message);
       return;
     }
-    if (modelMissing) {
-      track('llm_key_save_failed', { reason: 'custom_model_empty', provider });
-      setSaveError(t('shared.byok.error.customEmpty', 'Custom model ID is empty — pick a preset or type a model name.'));
+    const simpleKey = simpleOffered && simple ? resolveSimple(simple) : null;
+    if (simpleKey && 'reason' in simpleKey) {
+      track('llm_key_save_failed', { reason: simpleKey.reason, provider: simple?.provider });
+      setSimpleError(simpleKey.message);
       return;
     }
-    if (modelFormatInvalid) {
-      track('llm_key_save_failed', { reason: 'custom_model_invalid', provider });
-      setSaveError(
-        t('shared.byok.error.customInvalid', 'Model ID may only contain letters, digits, dashes, dots, underscores, or slashes.'),
-      );
-      return;
-    }
-    // Only 'local' carries a base URL (the user's server); the server resolves
-    // pia's from its model catalog. Validate the local URL shape.
-    let effectiveBaseUrl: string | undefined;
-    if (provider === 'local') {
-      effectiveBaseUrl = baseUrl.trim();
-      if (!effectiveBaseUrl) {
-        track('llm_key_save_failed', { reason: 'local_url_invalid', provider });
-        setSaveError(t('shared.byok.error.localUrlMissing', 'Enter your local server URL, e.g. {{url}}', { url: DEFAULT_LOCAL_BASE_URL }));
-        return;
-      }
-      if (!/^https?:\/\//i.test(effectiveBaseUrl)) {
-        track('llm_key_save_failed', { reason: 'local_url_invalid', provider });
-        setSaveError(t('shared.byok.error.localUrlScheme', 'Local server URL must start with http:// or https://'));
-        return;
-      }
-    }
-    const saved = writeLlmKey(provider, trimmedKey, effectiveModel, effectiveBaseUrl);
+    const effectiveBaseUrl = provider === 'local' ? baseUrl.trim() : undefined;
+    const saved =
+      writeLlmKey(provider, trimmedKey, effectiveModel, effectiveBaseUrl) &&
+      (!simpleOffered || writeSimpleLlmKey(simpleKey));
     if (!saved) {
       track('llm_key_save_failed', { reason: 'storage', provider });
       setSaveError(
@@ -1020,12 +1168,13 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
 
           {!isFreeProvider && (
           <div className="space-y-1.5">
-            <Label htmlFor="llm-key-model">{t('shared.byok.model', 'Model (optional)')}</Label>
-            <select
+            <ModelPicker
               id="llm-key-model"
-              value={modelChoice}
-              onChange={(e) => {
-                const next = e.target.value;
+              provider={provider}
+              presets={modelPresets}
+              choice={modelChoice}
+              custom={customModel}
+              onChoice={(next) => {
                 modelTouchedRef.current = true;
                 setModelChoice(next);
                 if (next !== CUSTOM_MODEL_VALUE) {
@@ -1033,29 +1182,11 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                 }
                 setSaveError(null);
               }}
-              className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
-            >
-              <option value={DEFAULT_MODEL_VALUE}>{t('shared.byok.modelRecommended', 'Recommended default')}</option>
-              {modelPresets[provider].map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            {modelChoice === CUSTOM_MODEL_VALUE && (
-              <Input
-                id="llm-key-model-custom"
-                type="text"
-                value={customModel}
-                onChange={(e) => {
-                  setCustomModel(e.target.value);
-                  setSaveError(null);
-                }}
-                placeholder={t('shared.byok.modelExample', 'e.g. {{example}}', { example: CUSTOM_MODEL_EXAMPLE[provider] })}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            )}
+              onCustom={(next) => {
+                setCustomModel(next);
+                setSaveError(null);
+              }}
+            />
             <p className="text-xs text-muted-foreground">
               {t(
                 'shared.byok.modelHelp',
@@ -1064,6 +1195,110 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
             </p>
           </div>
           )}
+
+          {simpleOffered && (!removePending || trimmedKey.length > 0) && (simple === null ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (isKeyProvider(provider)) changeSimple(newSimpleDraft(provider, modelPresets));
+              }}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              {t('shared.byok.simple.add', 'Second model for simple tasks')}
+            </button>
+          ) : (
+            <div
+              role="group"
+              aria-label={t('shared.byok.simple.add', 'Second model for simple tasks')}
+              className="space-y-3 rounded-md border border-border px-3 py-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  {t('shared.byok.simple.purpose', 'When an app is generated, the model above does the complex work and this one the simple work.')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => changeSimple(null)}
+                  aria-label={t('shared.byok.simple.remove', 'Remove the second model')}
+                  title={t('shared.byok.simple.remove', 'Remove the second model')}
+                  className="shrink-0 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="llm-simple-provider">{t('shared.byok.provider', 'Provider')}</Label>
+                <select
+                  id="llm-simple-provider"
+                  value={simple.provider}
+                  onChange={(e) => changeSimple(newSimpleDraft(e.target.value as KeyProvider, modelPresets))}
+                  className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  {providerOptions.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                {simpleSharesKey && (
+                  <p className="text-xs text-muted-foreground">
+                    {t('shared.byok.simple.sameKey', 'Uses the same API key as the model above.')}
+                  </p>
+                )}
+              </div>
+              {!simpleSharesKey && simple.provider === 'local' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="llm-simple-base-url">{t('shared.byok.localUrl', 'Local server URL')}</Label>
+                  <Input
+                    id="llm-simple-base-url"
+                    type="text"
+                    value={simple.baseUrl}
+                    onChange={(e) => changeSimple({ ...simple, baseUrl: e.target.value })}
+                    placeholder={DEFAULT_LOCAL_BASE_URL}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </div>
+              )}
+              {!simpleSharesKey && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="llm-simple-api-key">{t('shared.byok.apiKey', 'API Key')}</Label>
+                  <SecretInput
+                    id="llm-simple-api-key"
+                    value={simple.apiKey}
+                    onChange={(e) => changeSimple({ ...simple, apiKey: e.target.value })}
+                    placeholder={simpleOption?.placeholder}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={simpleError ? true : undefined}
+                    aria-describedby={simpleError ? 'llm-simple-error' : undefined}
+                  />
+                  {!simple.apiKey.trim() && simpleStoredKey && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('shared.byok.keyKept', 'Your saved key is kept. Leave this empty to change only the model.')}
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <ModelPicker
+                  id="llm-simple-model"
+                  provider={simple.provider}
+                  presets={modelPresets}
+                  choice={simple.modelChoice}
+                  custom={simple.customModel}
+                  onChoice={(next) => changeSimple({ ...simple, modelChoice: next, customModel: '' })}
+                  onCustom={(next) => changeSimple({ ...simple, customModel: next })}
+                />
+              </div>
+              {simpleError && (
+                <p id="llm-simple-error" role="alert" className="text-xs text-destructive">
+                  {simpleError}
+                </p>
+              )}
+            </div>
+          ))}
 
           {showRunBudget && (
             <div className="rounded-md border border-border">
