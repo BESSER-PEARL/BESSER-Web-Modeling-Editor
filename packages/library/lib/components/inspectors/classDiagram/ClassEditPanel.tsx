@@ -57,6 +57,8 @@ import {
   attributeShorthandName,
   extractMethodSignatureFromCode,
   isLengthType,
+  isPrecisionPair,
+  isPrecisionType,
   isRangeType,
   isUnusableName,
   lengthPatchForTypeChange,
@@ -67,6 +69,8 @@ import {
   parseMethodInput,
   parseParameterList,
   parseRangeBound,
+  parseScale,
+  precisionPatchForTypeChange,
   rangePatchForTypeChange,
   sanitizeIdentifier,
   sanitizeNumericDefault,
@@ -429,6 +433,8 @@ const TypeField: React.FC<TypeFieldProps> = ({
 type RangeKey = "minValue" | "maxValue"
 const RANGE_KEYS: RangeKey[] = ["minValue", "maxValue"]
 
+type DigitsKey = "precision" | "scale"
+
 /** develop `onSubmitKeyUp`: Enter in a row's name field moves to the next row. */
 const submitOnEnter =
   (onSubmit?: () => void) => (e: KeyboardEvent<HTMLElement>) => {
@@ -526,6 +532,8 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       row.minValue !== undefined ||
       row.maxValue !== undefined ||
       row.maxLength !== undefined ||
+      row.precision !== undefined ||
+      row.scale !== undefined ||
       !!row.fillColor ||
       !!row.textColor
   )
@@ -536,13 +544,15 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   // A value range only exists on int / float: a type change drops the
   // bounds that no longer fit (all of them for a non-numeric type, a
   // fractional one when the type becomes int). The same goes for the
-  // maximum length, which only a str attribute has.
+  // maximum length, which only a str attribute has, and for precision and
+  // scale, which only a float has.
   const commitAttributeType = (nextType: string) => {
     onPatch({
       attributeType: nextType,
       defaultValue: undefined,
       ...rangePatchForTypeChange(row, nextType),
       ...lengthPatchForTypeChange(row, nextType),
+      ...precisionPatchForTypeChange(row, nextType),
     })
   }
 
@@ -558,11 +568,12 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   }
 
   // The shorthand passes through transient types ("i" on the way to "int"),
-  // so the range and the length are matched to the type typed in the end.
+  // so the limits are matched to the type typed in the end.
   const matchLimitsToType = () => {
     const typePatch = {
       ...rangePatchForTypeChange(row, attributeType),
       ...lengthPatchForTypeChange(row, attributeType),
+      ...precisionPatchForTypeChange(row, attributeType),
     }
     if (Object.keys(typePatch).length > 0) onPatch(typePatch)
   }
@@ -684,6 +695,88 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
     "popup.attribute.maxLength",
     "Maximum length (optional)"
   )
+  // Optional precision and scale (float only), written as they are typed like
+  // the length, but only when the two fit together: a refused entry, or a scale
+  // that waits for its precision, stays in its field with the reason.
+  const showDigits = !isEnumerationParent && isPrecisionType(attributeType)
+  const [digitsDrafts, setDigitsDrafts] = useState<
+    Partial<Record<DigitsKey, string>>
+  >({})
+  useEffect(() => {
+    setDigitsDrafts({})
+  }, [attributeType])
+  const readDigits = (drafts: Partial<Record<DigitsKey, string>>) => {
+    const text = {
+      precision: drafts.precision ?? String(row.precision ?? ""),
+      scale: drafts.scale ?? String(row.scale ?? ""),
+    }
+    const typed = {
+      precision: parseMaxLength(text.precision),
+      scale: parseScale(text.scale),
+    }
+    // Next to a refused entry the other field is matched to the stored number.
+    const pending = {
+      precision: typed.precision === null ? (row.precision ?? undefined) : typed.precision,
+      scale: typed.scale === null ? (row.scale ?? undefined) : typed.scale,
+    }
+    return { text, typed, pending, fits: isPrecisionPair(pending.precision, pending.scale) }
+  }
+  const digits = readDigits(digitsDrafts)
+  const changeDigits = (key: DigitsKey, text: string) => {
+    const drafts = { ...digitsDrafts, [key]: text }
+    setDigitsDrafts(drafts)
+    const { pending, fits } = readDigits(drafts)
+    const changed =
+      pending.precision !== (row.precision ?? undefined) ||
+      pending.scale !== (row.scale ?? undefined)
+    if (fits && changed) onPatch(pending)
+  }
+  // What is stored needs no draft any more; what was refused stays visible.
+  const settleDigits = () => {
+    if (!digits.fits) return
+    setDigitsDrafts((d) => ({
+      precision: digits.typed.precision === null ? d.precision : undefined,
+      scale: digits.typed.scale === null ? d.scale : undefined,
+    }))
+  }
+  const digitsProblem = (key: DigitsKey): string | undefined => {
+    if (key === "precision") {
+      return digits.typed.precision === null
+        ? t("popup.attribute.maxLengthWholeNumber", "Enter a whole number of at least 1")
+        : undefined
+    }
+    if (digits.typed.scale !== null && digits.fits) return undefined
+    return digits.typed.scale !== null && digits.pending.precision === undefined
+      ? t("popup.attribute.scaleNeedsPrecision", "Enter the precision too")
+      : t(
+          "popup.attribute.scaleUpToPrecision",
+          "Enter a whole number from 0 up to the precision"
+        )
+  }
+  const renderDigitsField = (key: DigitsKey, label: string, hint: string) => {
+    const problem = digitsProblem(key)
+    return (
+      <MuiTextField
+        size="small"
+        variant="outlined"
+        label={label}
+        title={hint}
+        value={digits.text[key]}
+        error={problem !== undefined || !digits.fits}
+        helperText={problem}
+        onChange={(e) => changeDigits(key, e.target.value)}
+        onBlur={settleDigits}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") settleDigits()
+        }}
+        inputProps={{
+          "aria-label": label,
+          inputMode: "numeric",
+          autoComplete: "off",
+        }}
+      />
+    )
+  }
   const renderRangeField = (key: RangeKey, label: string) => {
     const draft = rangeDrafts[key]
     const stored = row[key]
@@ -1033,6 +1126,21 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                 autoComplete: "off",
               }}
             />
+          )}
+          {/* Optional precision and scale: only float attributes have them. */}
+          {showDigits && (
+            <div className="bp-detail-row" data-testid="attribute-precision-scale">
+              {renderDigitsField(
+                "precision",
+                t("popup.attribute.precision", "Precision"),
+                t("popup.attribute.precisionHint", "All digits, before and after the point")
+              )}
+              {renderDigitsField(
+                "scale",
+                t("popup.attribute.scale", "Scale"),
+                t("popup.attribute.scaleHint", "Digits after the point")
+              )}
+            </div>
           )}
           {/* Optional value range: only int / float attributes have one.
               Empty field = no bound; int bounds are whole numbers. */}

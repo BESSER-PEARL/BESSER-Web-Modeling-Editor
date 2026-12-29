@@ -38,6 +38,9 @@ export interface ClassifierMemberLike {
   maxValue?: number | null
   /** Optional maximum number of characters of a str attribute. */
   maxLength?: number | null
+  /** Optional precision (all digits) and scale (digits after the point) of a float attribute. */
+  precision?: number | null
+  scale?: number | null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   defaultValue?: any
   /**
@@ -215,10 +218,49 @@ export const lengthPatchForTypeChange = (
     ? { maxLength: undefined }
     : {}
 
-/** The attribute type as shown on a row: `str(50)` with a length, else the type. */
+/* -------------------------------------------------------------------------- */
+/* Attribute precision and scale (float only)                                  */
+/* -------------------------------------------------------------------------- */
+
+/** Only float attributes can carry a precision and a scale. */
+export const isPrecisionType = (attributeType: string | undefined): boolean =>
+  attributeType === "float"
+
+/**
+ * Whether the two can be stored together: neither, a precision alone (scale 0),
+ * or a precision with a scale from 0 up to it. A scale alone cannot.
+ */
+export const isPrecisionPair = (precision: unknown, scale: unknown): boolean => {
+  const noScale = scale === undefined || scale === null
+  if (precision === undefined || precision === null) return noScale
+  return isLength(precision) && (noScale || ((scale === 0 || isLength(scale)) && scale <= precision))
+}
+
+/** Read what the user typed into the Scale field: as `parseMaxLength`, and 0 is accepted too. */
+export const parseScale = (raw: string): number | null | undefined =>
+  /^\+?0+$/.test(raw.trim()) ? 0 : parseMaxLength(raw)
+
+/** Patch to apply with a type change: both are cleared when the new type is not float. */
+export const precisionPatchForTypeChange = (
+  member: Pick<ClassifierMemberLike, "precision" | "scale">,
+  nextType: string | undefined
+): { precision?: undefined; scale?: undefined } =>
+  (member.precision ?? member.scale ?? undefined) !== undefined && !isPrecisionType(nextType)
+    ? { precision: undefined, scale: undefined }
+    : {}
+
+/**
+ * The attribute type as shown on a row: `str(50)` with a length, `float(10, 2)`
+ * with a precision and a scale, `float(10)` with a precision alone, else the type.
+ */
 export const formatAttributeType = (member: ClassifierMemberLike): string => {
   const type = member.attributeType ?? ""
-  return isLengthType(type) && isLength(member.maxLength) ? `${type}(${member.maxLength})` : type
+  if (isLengthType(type) && isLength(member.maxLength)) return `${type}(${member.maxLength})`
+  const { precision, scale } = member
+  if (isPrecisionType(type) && isLength(precision) && isPrecisionPair(precision, scale)) {
+    return `${type}(${[precision, scale ?? []].flat().join(", ")})`
+  }
+  return type
 }
 
 /**
