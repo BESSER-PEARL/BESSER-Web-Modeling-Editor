@@ -1,3 +1,4 @@
+import i18n from '../../../../shared/i18n';
 import type { BESSERModel } from '../UMLModelingService';
 import type { DiagramModifier, ModelModification } from './base';
 
@@ -10,6 +11,25 @@ export interface ChangeOutcome {
 }
 
 const sameModel = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** A model without the sizes and empty lists an edit fills in on the way: they are no change to its content. */
+const contentOf = (model: unknown) =>
+  JSON.stringify(model, (key, value) =>
+    ['width', 'height', 'measured'].includes(key) || (Array.isArray(value) && value.length === 0) ? undefined : value);
+
+const nothingChanged = () =>
+  i18n.t('assistant.edit.nothingChanged', {
+    defaultValue: 'nothing changed, the diagram already has this or the chat cannot change it',
+  });
+
+/** Whether an edit changes the content of `model`. */
+function changesContent(modifier: DiagramModifier, model: BESSERModel, edit: ModelModification): boolean {
+  try {
+    return contentOf(modifier.applyModification(model, edit)) !== contentOf(model);
+  } catch {
+    return false;
+  }
+}
 
 /** Every `id` in a model: boxes, connections, rows and off-canvas components. */
 function idsIn(value: unknown, found = new Set<string>()): Set<string> {
@@ -54,8 +74,9 @@ function namesIn({ target, changes }: ModelModification): string {
 
 /**
  * Apply one requested change. `before` is the model the batch started from: a removal that finds
- * nothing is done when an earlier change removed its target, and is skipped otherwise. An edit whose
- * `owner` is refused keeps its other fields.
+ * nothing is done when an earlier change removed its target, and is skipped otherwise; so is an edit
+ * that changes nothing, unless an earlier change already did it. An edit whose `owner` is refused
+ * keeps its other fields.
  */
 export function applyChange(
   modifier: DiagramModifier,
@@ -67,8 +88,11 @@ export function applyChange(
   let skipped: string;
   try {
     const model = modifier.applyModification(current, modification);
-    if (!isRemoval || !sameModel(current, model)) return { model, applied: true };
-    skipped = `nothing in the diagram matches ${namesIn(modification) || 'this removal'}`;
+    if (isRemoval ? !sameModel(current, model) : contentOf(current) !== contentOf(model)) return { model, applied: true };
+    if (!isRemoval && changesContent(modifier, before, modification)) return { model: current, applied: true };
+    skipped = isRemoval
+      ? `nothing in the diagram matches ${namesIn(modification) || 'this removal'}`
+      : nothingChanged();
   } catch (error) {
     skipped = error instanceof Error ? error.message.replace(/\.+$/, '') : '';
   }
@@ -77,7 +101,8 @@ export function applyChange(
   const { owner, ...others } = modification.changes ?? {};
   if (owner && modification.action.startsWith('modify_')) {
     const rest = applyChange(modifier, before, current, { ...modification, changes: others });
-    if (!rest.applied || wasIn(modifier, before, { ...modification, changes: { owner } })) return rest;
+    const failed = !rest.applied && rest.skipped !== nothingChanged();
+    if (failed || wasIn(modifier, before, { ...modification, changes: { owner } })) return rest;
     return { model: rest.model, applied: !sameModel(current, rest.model), skipped };
   }
   return { model: current, applied: false, skipped };

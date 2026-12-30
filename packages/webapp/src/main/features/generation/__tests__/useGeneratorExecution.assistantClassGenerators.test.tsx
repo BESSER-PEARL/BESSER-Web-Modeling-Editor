@@ -77,3 +77,40 @@ describe('class-diagram generators the assistant requests', () => {
     expect(download).not.toHaveBeenCalled();
   });
 });
+
+describe('the agent generator the assistant requests', () => {
+  const AGENT_MODEL = {
+    version: '4.0.0', id: 'ad', title: 'Greeter', type: 'AgentDiagram', edges: [], assessments: {},
+    nodes: [{ id: 's1', type: 'AgentState', position: { x: 0, y: 0 }, width: 160, height: 100, data: { name: 'welcome', bodies: [], fallbackBodies: [] } }],
+  };
+  const withAgent = (open: 'ClassDiagram' | 'AgentDiagram' | 'GUINoCodeDiagram') => {
+    const created = projectWithClassDiagram();
+    created.diagrams.AgentDiagram[0] = { ...created.diagrams.AgentDiagram[0], title: 'Greeter', model: AGENT_MODEL as never };
+    created.currentDiagramType = open;
+    project.current = created;
+    return created;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(validateDiagram).mockResolvedValue({ isValid: true, errors: [], warnings: [] } as never);
+    vi.mocked(generateFromDiagram).mockResolvedValue({ blob: new Blob(['code']), headers: new Headers() } as never);
+  });
+
+  it.each([['ClassDiagram', { model: CLASS_MODEL }], ['GUINoCodeDiagram', null], ['AgentDiagram', { model: AGENT_MODEL }]] as const)(
+    'generates the agent diagram while the %s is open',
+    async (open, editor) => {
+      withAgent(open);
+      expect(await generate(editor, 'agent')).toMatchObject({ ok: true });
+      const [body] = vi.mocked(generateFromDiagram).mock.calls[0];
+      expect(body).toMatchObject({ generator: 'agent', title: 'Greeter' });
+      expect(body.model).toMatchObject({ type: 'AgentDiagram', nodes: [{ data: { name: 'welcome' } }] });
+    },
+  );
+
+  it('says so when the agent diagram is empty, and generates nothing', async () => {
+    withAgent('ClassDiagram').diagrams.AgentDiagram[0].model = { ...AGENT_MODEL, nodes: [] } as never;
+    expect(await generate({ model: CLASS_MODEL }, 'agent')).toMatchObject({ ok: false, reason: 'wrong_context' });
+    expect(generateFromDiagram).not.toHaveBeenCalled();
+  });
+});

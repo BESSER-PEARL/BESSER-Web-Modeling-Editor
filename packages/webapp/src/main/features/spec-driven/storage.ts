@@ -198,6 +198,22 @@ export function clearActiveSpecDrivenRun(expectedRunId?: string): void {
   }
 }
 
+/** Forget the project's runs that started before `startedAt`: a newer one has finished, and they are not its base any more. */
+export function clearOlderSpecDrivenRuns(projectId: string, startedAt: number): void {
+  if (!_hasLocalStorage()) return;
+  try {
+    const storage = window.localStorage;
+    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? '');
+    for (const key of keys) {
+      const version = key === localStorageSpecDrivenActiveRunV1 ? 1 : key.startsWith(localStorageSpecDrivenActiveRunV2Prefix) ? 2 : null;
+      const record = version && _parseActiveSpecDrivenRun(storage.getItem(key), version);
+      if (record && record.projectId === projectId && record.startedAt < startedAt) storage.removeItem(key);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /*  Run ownership across tabs                                          */
 /* ------------------------------------------------------------------ */

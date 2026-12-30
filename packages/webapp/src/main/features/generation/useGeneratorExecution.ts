@@ -247,7 +247,7 @@ export function trackGeneration(
   if (result.ok) {
     track('generator_used', {
       ...base,
-      ...(result.fromStoredModel ? { diagram_type: 'ClassDiagram', from_stored_model: true } : {}),
+      ...(result.fromStoredModel ? { diagram_type: generatorType === 'agent' ? 'AgentDiagram' : 'ClassDiagram', from_stored_model: true } : {}),
       ...getModelMetrics(context.project ?? undefined),
     });
     return;
@@ -867,17 +867,18 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     [currentProject, dispatch, location.pathname, navigate, t],
   );
 
-  /** Checks a class diagram that may not be the open one. One that is not generated opens, with the list of its problems. */
-  const checkClassDiagram = useCallback(async (
+  /** Checks a diagram that may not be the open one. One that is not generated opens, with the list of its problems. */
+  const checkStoredDiagram = useCallback(async (
     project: BesserProject, diagram: ProjectDiagram, generator: GeneratorType,
+    diagramType: 'ClassDiagram' | 'AgentDiagram' = 'ClassDiagram',
   ): Promise<FailedGeneration | null> => {
     const refused = await checkModel(null, diagram.title, generator, diagram.model as UMLModel);
     if (!refused || refused.cause !== undefined || !mountedRef.current) return refused;
-    const isOpen = project.currentDiagramType === 'ClassDiagram' && getActiveDiagram(project, 'ClassDiagram')?.id === diagram.id;
+    const isOpen = project.currentDiagramType === diagramType && getActiveDiagram(project, diagramType)?.id === diagram.id;
     if (!isOpen) {
       keepValidationFindingsFor(diagram.id);
-      const index = project.diagrams.ClassDiagram.findIndex(({ id }) => id === diagram.id);
-      await dispatch(openDiagramThunk({ diagramType: 'ClassDiagram', index }));
+      const index = project.diagrams[diagramType].findIndex(({ id }) => id === diagram.id);
+      await dispatch(openDiagramThunk({ diagramType, index }));
     }
     if (location.pathname !== '/') navigate('/');
     openValidationFindings();
@@ -919,7 +920,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           // Before the page editor opens: its errors can then be shown at the classes. A site without classes has none.
           const classDiagram = getReferencedDiagram(storedProject, guiDiagram, 'ClassDiagram');
           if (classDiagram && !isUMLModelEmpty(classDiagram)) {
-            const refused = await checkClassDiagram(storedProject, classDiagram, generatorType);
+            const refused = await checkStoredDiagram(storedProject, classDiagram, generatorType);
             if (refused) return refused;
           }
 
@@ -1039,7 +1040,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
             reportError(t('generation.toasts.noClasses'));
             return { ok: false, error: 'The project has no class diagram with content, which this generator reads.', reason: 'wrong_context' };
           }
-          const refused = await checkClassDiagram(storedProject, storedClassDiagram, generatorType);
+          const refused = await checkStoredDiagram(storedProject, storedClassDiagram, generatorType);
           if (refused) return refused;
           // Smart Data Models is the jsonschema generator in smart_data mode
           // (the backend has no 'smartdata' generator), as in the switch below.
@@ -1056,6 +1057,24 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           );
           if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
           return overrideResult.ok ? { ...overrideResult, fromStoredModel: true } : overrideResult;
+        }
+
+        // The assistant asks for the agent from any editor too; the Generate menu lists it on the agent diagram only.
+        if (generatorType === 'agent' && !options?.agentModelOverride && currentProject.currentDiagramType !== 'AgentDiagram') {
+          const storedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+          const storedAgent = getActiveDiagram(storedProject, 'AgentDiagram');
+          if (!storedAgent || isUMLModelEmpty(storedAgent)) {
+            reportError(t('generation.toasts.noAgent'));
+            return { ok: false, error: 'The project has no agent diagram with content, which this generator reads.', reason: 'wrong_context' };
+          }
+          const refused = await checkStoredDiagram(storedProject, storedAgent, generatorType, 'AgentDiagram');
+          if (refused) return refused;
+          const agentResult = await runGen(
+            null, 'agent', storedAgent.title || activeDiagramTitle, config as AgentConfig, undefined,
+            storedAgent.model as UMLModel, { traceDiagramId: storedAgent.id },
+          );
+          if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+          return agentResult.ok ? { ...agentResult, fromStoredModel: true } : agentResult;
         }
 
         if (isQuantumContext || isGuiContext) {
@@ -1123,7 +1142,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     },
     [
       currentProject, editor, generateCode, activeDiagram, activeDiagramTitle,
-      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext, ensureGuiForAssistantWebAppGeneration, checkClassDiagram, t,
+      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext, ensureGuiForAssistantWebAppGeneration, checkStoredDiagram, t,
     ],
   );
 

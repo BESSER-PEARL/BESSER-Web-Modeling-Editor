@@ -722,7 +722,7 @@ export function useAssistantLogic({
   // check itself (including a `failure` result) fails open, sends nothing and
   // leaves the model exactly as applied.
   // Function declaration (hoisted) so the injection hook above can reference it.
-  function handleModelApplied(info: { action: string; diagramType: string; model: any }) {
+  function handleModelApplied(info: { action: string; diagramType: string; diagramId?: string; model: any }) {
     void (async () => {
       try {
         if (info.diagramType !== 'ClassDiagram') return;
@@ -764,13 +764,16 @@ export function useAssistantLogic({
           settleAutoFixProgress(autoFixRemainingMessage(errors), true);
           return;
         }
+        const context = workspaceContextWithoutDigest();
+        // The diagram that was changed, not the one that is open by now. It may be gone: closed, or of a project that was left.
+        const index = context.projectSnapshot?.diagrams.ClassDiagram?.findIndex((d) => d.id === info.diagramId) ?? -1;
+        if (info.diagramId && index < 0) return;
         autoFixRef.current.attempted = true;
         autoFixRef.current.fixInFlight = true;
         autoFixRef.current.issues = errors;
         const progressMessage = toKitMessage('assistant', autoFixInProgressMessage(errors), { isProgress: true });
         autoFixRef.current.progressMessageId = progressMessage.id;
         setMessages((prev) => [...prev, progressMessage]);
-        const context = workspaceContextWithoutDigest();
         const repairRequest =
           '[auto-fix] The last change left the diagram with validation errors. ' +
           'Fix exactly these, changing only what is necessary:\n' +
@@ -780,6 +783,10 @@ export function useAssistantLogic({
         const sent = assistantClient.sendMessage(repairRequest, 'ClassDiagram', {
           ...context,
           activeDiagramType: 'ClassDiagram',
+          ...(info.diagramId && {
+            activeDiagramId: info.diagramId,
+            currentDiagramIndices: { ...context.currentDiagramIndices, ClassDiagram: index },
+          }),
           activeModel: info.model,
         });
         if (sent === 'error') {
