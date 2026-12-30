@@ -26,6 +26,7 @@ import { GlobalConfirmProvider } from '../../../../shared/services/confirm/Globa
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { BesserEditorProvider } from '../besser-editor-context';
 import { BesserEditorComponent } from '../BesserEditorComponent';
+// eslint-disable-next-line no-restricted-imports -- what the GitHub autosave writes
 import { useFlushEditorModel } from '../../../github/hooks/useFlushEditorModel';
 import oldProject from '../../../../shared/services/storage/__tests__/fixtures/project-before-quantum-bpmn.json';
 

@@ -42,7 +42,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       <DialogPrimitive.Portal>
         <DialogOverlay />
         <DialogContentBase
-          className={cn(dialogContentBaseClass, 'max-w-md')}
+          className={cn(dialogContentBaseClass, 'max-w-md', focusesNoButton && 'focus-visible:outline-none')}
           onEscapeKeyDown={onDismiss}
           onOpenAutoFocus={(event) => {
             if (!focusesNoButton) return;
