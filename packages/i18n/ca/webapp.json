@@ -4644,6 +4644,12 @@
     "userProfileForm": {
       "locked": "Aquest diagrama o un dels seus elements està bloquejat. Desbloqueja'l al llenç per editar-hi el perfil."
     },
+    "changedInOtherTab": {
+      "title": "«{{title}}» s'ha modificat en una altra pestanya",
+      "description": "Has modificat aquest diagrama aquí al mateix temps. Només pot quedar una versió: si conserves aquesta, es perden els canvis de l'altra pestanya; si carregues l'altra, es perd el teu últim canvi aquí.",
+      "keepThis": "Conserva aquesta versió",
+      "loadOther": "Carrega l'altra versió"
+    },
     "legacyDiagram": {
       "openedReadOnly": "No s'ha pogut convertir el diagrama «{{title}}» al format actual. S'ha obert en mode de només lectura i la versió desada no es modifica.",
       "saveRefused": "El diagrama «{{title}}» té un format antic que no s'ha pogut convertir, per tant no es pot modificar.",

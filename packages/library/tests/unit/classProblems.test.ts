@@ -133,6 +133,19 @@ describe("classProblems", () => {
     expect(classProblems(accepted).size).toBe(0)
   })
 
+  it("accepts every spelling of a primitive type the generators read, in any capitals", () => {
+    const spellings = [
+      "Int", "INTEGER", "Long", "short", "Str", "text", "char", "real", "Decimal", "Bool",
+      "LocalDate", "localdatetime", "Timestamp", "LocalTime", "Duration", " text ", "ANY",
+    ]
+    const rows = (types: string[]) => types.map((attributeType, i) => ({ id: `r${i}`, name: `n${i}`, attributeType }))
+    expect(classProblems([cls("a", "A", rows(spellings))]).size).toBe(0)
+    // What they refuse is still marked, with its repair.
+    expect(classProblems([cls("a", "A", rows(["texte", "object", "flaot", "int[]"]))]).get("a")!.map((p) => p.subject)).toEqual(
+      ["texte", "object", "flaot", "int[]"]
+    )
+  })
+
   it("computes a list of nodes once, and not again when the nodes only moved", () => {
     const drawn = [...nodes, cls("shelf", "Shelf")]
     const read = classProblems(drawn)
