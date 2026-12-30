@@ -99,6 +99,24 @@ describe('diffClassModel', () => {
     expect(diffClassModel(limited, limited)).toEqual([]);
   });
 
+  it('reports a precision and scale set, changed and cleared on a float attribute', () => {
+    const plain = model([cls('c1', 'Product'), attr('a1', 'c1', 'price', { attributeType: 'float' })]);
+    const pair = model([cls('c1', 'Product'), attr('a1', 'c1', 'price', { attributeType: 'float', precision: 10, scale: 2 })]);
+    expect(diffClassModel(plain, pair).map((c) => [c.elementType, c.feature, c.oldValue, c.newValue])).toEqual([
+      ['Property', 'precision', '', '10'],
+      ['Property', 'scale', '', '2'],
+    ]);
+    const wider = model([cls('c1', 'Product'), attr('a1', 'c1', 'price', { attributeType: 'float', precision: 12, scale: 2 })]);
+    expect(diffClassModel(pair, wider).map((c) => [c.feature, c.oldValue, c.newValue])).toEqual([
+      ['precision', '10', '12'],
+    ]);
+    expect(diffClassModel(pair, plain).map((c) => [c.feature, c.oldValue, c.newValue])).toEqual([
+      ['precision', '10', ''],
+      ['scale', '2', ''],
+    ]);
+    expect(diffClassModel(pair, pair)).toEqual([]);
+  });
+
   it('treats a bound of zero as a value, not as no bound', () => {
     const plain = model([cls('c1', 'Person'), attr('a1', 'c1', 'age', { attributeType: 'int' })]);
     const zero = model([cls('c1', 'Person'), attr('a1', 'c1', 'age', { attributeType: 'int', minValue: 0 })]);
