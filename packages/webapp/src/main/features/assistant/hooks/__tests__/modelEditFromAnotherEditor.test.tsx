@@ -598,6 +598,31 @@ describe('"undo that" in the chat', () => {
     expect(question).not.toHaveBeenCalled();
   });
 
+  it.each([[true, 'Mine'], [false, 'Theirs']])('waits while the user picks between two browser tabs, then undoes in that version (keep: %s)', async (keepsThis, expected) => {
+    const project = libraryProject();
+    const { store, storedClassModel, visible } = await open(project);
+    await addClass(project.diagrams.ClassDiagram[0].id, 'Genre', 't1');
+    await nextCanvasEventSaved(visible()!);
+    let answer!: (value: boolean) => void;
+    question.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    const named = (name: string) => JSON.parse(JSON.stringify(storedClassModel()).replaceAll('"Book"', `"${name}"`));
+    const theirs = ProjectStorageRepository.loadProject(project.id)!;
+    theirs.diagrams.ClassDiagram[0].model = named('Theirs');
+    act(() => visible()!.applyModel(named('Mine')));
+    localStorage.setItem(`besser_project_${project.id}`, JSON.stringify(theirs));
+    await act(async () => { await store.dispatch(syncProjectFromOtherTab(ProjectStorageRepository.loadProject(project.id)!)); });
+
+    const count = replies().length;
+    act(() => client.onAction.forEach((handler) => handler({ action: 'undo_last_change', turnId: 'undo' })));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 200)));
+    expect([classNames(storedClassModel()), classNames(visible()!.model)]).toEqual([['Theirs', 'Genre'], ['Mine', 'Genre']]);
+    await act(async () => answer(keepsThis));
+    await waitFor(() => expect(replies().length).toBe(count + 1));
+    expect(replies().at(-1)).toMatch(/^Undone in/);
+    await nextCanvasEventSaved(visible()!);
+    expect([classNames(storedClassModel()), classNames(visible()!.model)]).toEqual([[expected], [expected]]);
+  });
+
   it('opens the tab of the change, and undoes all diagrams of one message', async () => {
     const project = libraryProject();
     project.diagrams.ClassDiagram.push({ ...createEmptyDiagram('Loans', UMLDiagramType.ClassDiagram), id: 'loans-tab' });

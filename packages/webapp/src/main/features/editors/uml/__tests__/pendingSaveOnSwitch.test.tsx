@@ -296,6 +296,29 @@ describe('a diagram changed in another browser tab', () => {
     expect(names(editors[1])).toBe('Beta');
   });
 
+  it.each([
+    ['this version', true, 'Mine'],
+    ['the other version', false, 'Theirs'],
+  ])('is shown by the editor opened while the user was asked, once %s is picked', async (_label, keepsThis, expected) => {
+    const { project, store, editors } = await openProject();
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    await otherTab(project, store, theirClass).arrive();
+    for (const index of [1, 0]) {
+      await otherTab(project, store, (p) => (p.currentDiagramIndices.ClassDiagram = index)).arrive();
+      await waitFor(() => expect(editors).toHaveLength(3 - index));
+    }
+    expect(names(editors[2])).toBe('Theirs');
+    act(() => editors[2].edit(editors[2].model)); // measured by the canvas
+    await act(async () => answer(keepsThis));
+    await settled();
+    expect([stored(project), names(editors[2])]).toEqual([[expected, 'Beta'], expected]);
+
+    act(() => editors[2].edit({ ...editors[2].model, nodes: [...editors[2].model.nodes, ...withClass({}, 'Next').nodes] }));
+    await settled();
+    expect(stored(project)).toEqual([`${expected},Next`, 'Beta']);
+    expect(asked).toHaveLength(1);
+  });
+
   // Two tabs that open a diagram for the first time both store the sizes they measured
   it.each([['after', true], ['before', false]] as const)('is not asked about when both tabs made the same change, saved %s its news arrive', async (_label, arrivesFirst) => {
     const { project, store, editors } = await openProject();
