@@ -88,6 +88,7 @@ describe('buildTraceDigest', () => {
     expect(d.recording).toBe(true);
     expect(d.counts.operations).toEqual({ ModelingSession: 2, CodeGeneration: 2, RequirementExtraction: 1, Conversation: 0 });
     expect(d.counts.artifacts).toBe(12);
+    expect(d.counts.requirements).toBe(2);
     expect(d.counts.outOfDateLinks).toBeGreaterThanOrEqual(2);
     expect(d.recentOperations!.map((o) => o.id)).toEqual(['rename', 'run2', 'run1', 'm', 'x']);
     expect(d.recentOperations![0]).toMatchObject({ type: 'ModelingSession', status: 'SUCCEEDED', by: ['Person:Ada'], tools: ['editor'], summary: 'summary of rename' });
@@ -167,6 +168,9 @@ describe('buildTraceDigest', () => {
     expect(a.generations).toBeUndefined();
     expect(a.requirements!.length).toBeLessThan(full.requirements!.length);
     expect(a.requirements).toEqual(full.requirements!.slice(0, a.requirements!.length));
+    // The total says that some are left out: by the cap, and by the bound.
+    expect(full.requirements).toHaveLength(TRACE_DIGEST_CAPS.requirements);
+    expect([full.counts.requirements, a.counts.requirements]).toEqual([62, 62]);
     expect(a.outOfDate).toEqual(full.outOfDate);
   });
 

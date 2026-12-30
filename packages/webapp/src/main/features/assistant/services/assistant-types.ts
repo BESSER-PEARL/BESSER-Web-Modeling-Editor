@@ -53,6 +53,8 @@ export interface AssistantWorkspaceContext {
   traceabilityEnabled?: boolean;
   /** This editor can take back the assistant's last change (`undo_last_change`); the agent sends the action only then. */
   supportsUndo?: boolean;
+  /** This editor generates the agent from the project's agent diagram, also while another diagram is open. */
+  generatesStoredAgent?: boolean;
   /** What the next Spec-Driven run would use; never the key. */
   generationKey?: GenerationKey;
   /** The page and element open in the GUI editor, while it is the open editor. */
