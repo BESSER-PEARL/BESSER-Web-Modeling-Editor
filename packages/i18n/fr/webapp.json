@@ -594,6 +594,7 @@
       "openNnEditor": "Ouvrez l'éditeur de diagramme NN avant de générer du code de réseau de neurones.",
       "switchToUmlDiagram": "Passez à un diagramme UML pour utiliser ce générateur.",
       "noClasses": "Ce générateur lit le diagramme de classes, et le vôtre n'a pas encore de classes. Dessinez d'abord vos classes.",
+      "noAgent": "Ce générateur lit le diagramme d'agent, et le vôtre est encore vide. Dessinez d'abord votre agent.",
       "noUmlEditor": "Aucune instance d'éditeur UML disponible. Ouvrez d'abord un diagramme UML.",
       "switchToObjectOrUserDiagram": "Passez à un diagramme d'objets ou un diagramme utilisateur pour utiliser le générateur JSON Object.",
       "generationFailed": "Le code n'a pas pu être généré. Réessayez.",
@@ -1280,7 +1281,7 @@
       "alreadyReady": "{{repo}} était déjà prêt pour Render.",
       "classicHint": "Le déploiement classique fonctionne toujours : il reconstruit l’application à partir de vos diagrammes dans un dépôt séparé, sans les modifications de l’agent.",
       "description": "Mettez en ligne l’application de {{repo}}. Ce qui est mis en ligne est exactement le code du dépôt.",
-      "freeTier": "L’offre gratuite de Render met l’application en veille quand personne ne l’utilise (la première visite prend alors environ une minute), et sa base de données est réinitialisée à chaque redéploiement.",
+      "freeTier": "L’offre gratuite de Render met l’application en veille quand personne ne l’utilise (la première visite prend alors environ une minute). Les données de l’application sont perdues à chaque mise en veille, redémarrage ou nouvelle publication.",
       "next": "Ouvrez Render, connectez-vous avec GitHub et cliquez sur Apply. Si le dépôt est privé, Render demande d’abord l’accès.",
       "openRender": "Ouvrir Render",
       "prepare": "Préparer {{repo}}",
@@ -2154,7 +2155,9 @@
       "severalLinks": "Plusieurs connexions correspondent : {{names}}. Précisez laquelle.",
       "linkNotFound": "Il n'y a pas de connexion « {{wanted}} » entre « {{source}} » et « {{target}} », seulement : {{names}}.",
       "linkGone": "Cette connexion n'est plus dans le diagramme.",
-      "sameNameLinks": "Plusieurs connexions correspondent et se ressemblent : {{name}}. Modifiez celle que vous voulez sur le canevas."
+      "sameNameLinks": "Plusieurs connexions correspondent et se ressemblent : {{name}}. Modifiez celle que vous voulez sur le canevas.",
+      "nothingChanged": "rien n'a changé, le diagramme contient déjà cela ou le chat ne peut pas le modifier",
+      "unclearText": "On ne sait pas lequel de ces textes modifier dans « {{name}} » : {{texts}}. Dites ce que chacun doit devenir."
     },
     "leaveRun": {
       "title": "Arrêter la génération en cours ?",
@@ -4666,6 +4669,12 @@
     "userProfileForm": {
       "locked": "Ce diagramme ou l'un de ses éléments est verrouillé. Déverrouillez-le sur le canevas pour modifier le profil ici."
     },
+    "changedInOtherTab": {
+      "title": "« {{title}} » a été modifié dans un autre onglet",
+      "description": "Vous avez modifié ce diagramme ici au même moment. Une seule version peut rester : gardez celle-ci et les modifications de l'autre onglet sont perdues, ou chargez l'autre et votre dernière modification ici est perdue.",
+      "keepThis": "Garder cette version",
+      "loadOther": "Charger l'autre version"
+    },
     "legacyDiagram": {
       "openedReadOnly": "Le diagramme « {{title}} » n'a pas pu être converti au format actuel. Il est ouvert en lecture seule et votre version enregistrée reste inchangée.",
       "saveRefused": "Le diagramme « {{title}} » utilise un ancien format qui n'a pas pu être converti ; il ne peut donc pas être modifié.",
@@ -4753,6 +4762,7 @@
       "bumlExportSuccess": "Export B-UML terminé avec succès",
       "noProjectData": "Aucune donnée de projet disponible à exporter",
       "projectExportedAs": "Projet exporté sous {{filename}}",
+      "secretsLeftOut": "Les clés, jetons et mots de passe trouvés dans le projet ne sont pas dans le fichier : {{mark}} les remplace. Votre projet dans ce navigateur les conserve.",
       "projectExportFailed": "Échec de l'export du projet : {{error}}",
       "unmigratedLeftOut": "Non inclus, car ils sont dans un ancien format qui n'a pas pu être converti : {{titles}}"
     },

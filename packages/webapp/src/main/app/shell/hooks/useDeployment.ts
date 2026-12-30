@@ -53,17 +53,30 @@ const defaultRepoNameForTarget = (projectName: string, target: DeploymentTarget)
   return baseName || 'besser-webapp';
 };
 
+const isOwnedBy = (repo: { owner: string } | null, username: string): boolean =>
+  repo?.owner.toLowerCase() === username.toLowerCase();
+
+/** Where the last deploy of another account is kept once a second account deploys the project. */
+const targetOfAccount = (target: DeploymentTarget, username: string): string => `${target}@${username.toLowerCase()}`;
+
+/** The last deploy of the signed-in user: a deploy always goes to their account, so another account's is not theirs. */
+const deployedRepoOf = (projectId: string, target: DeploymentTarget, username: string | null | undefined) => {
+  const deployed = LocalStorageRepository.getDeployLinkedRepo(projectId, target);
+  if (!deployed || !username || isOwnedBy(deployed, username)) return deployed;
+  return LocalStorageRepository.getDeployLinkedRepo(projectId, targetOfAccount(target, username));
+};
+
 // The repo an earlier deploy used, else, for the web app, the project's own repo when the
-// signed-in user owns it (deploys go to their account): one repository per project.
+// signed-in user owns it: one repository per project and account.
 const linkedRepoFor = (
   projectId: string,
   target: DeploymentTarget,
   username: string | null | undefined,
 ): { owner: string; repo: string } | null => {
-  const deployed = LocalStorageRepository.getDeployLinkedRepo(projectId, target);
+  const deployed = deployedRepoOf(projectId, target, username);
   if (deployed || target !== 'webapp' || !username) return deployed;
   const link = getProjectGitHubLink(projectId);
-  return link && link.owner.toLowerCase() === username.toLowerCase() ? { owner: link.owner, repo: link.repo } : null;
+  return link && isOwnedBy(link, username) ? { owner: link.owner, repo: link.repo } : null;
 };
 
 interface RepoName {
@@ -77,7 +90,7 @@ const isSameRepo = (a: RepoName | null, b: RepoName | null): boolean =>
 /** The commits a deploy to `repo` starts from: the project's last sync, and the last deploys. */
 const deployBase = (projectId: string, target: DeploymentTarget, repo: RepoName | null) => {
   const link = getProjectGitHubLink(projectId);
-  const deployed = LocalStorageRepository.getDeployLinkedRepo(projectId, target);
+  const deployed = deployedRepoOf(projectId, target, repo?.owner);
   return {
     baseCommitSha: isSameRepo(link, repo) ? link?.baseCommitSha : undefined,
     deployCommitShas: isSameRepo(deployed, repo)
@@ -95,7 +108,11 @@ const rememberDeploy = (
 ): void => {
   const repo = { owner: result.owner, repo: result.repo_name };
   const isConflict = result.status === 'conflict';
-  const previous = LocalStorageRepository.getDeployLinkedRepo(project.id, target);
+  const previous = deployedRepoOf(project.id, target, repo.owner);
+  const last = LocalStorageRepository.getDeployLinkedRepo(project.id, target);
+  if (last && !isOwnedBy(last, repo.owner)) {
+    LocalStorageRepository.setDeployLinkedRepo(project.id, targetOfAccount(target, last.owner), last);
+  }
   LocalStorageRepository.setDeployLinkedRepo(project.id, target, {
     ...repo,
     branch: result.branch,
@@ -339,7 +356,7 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
     const startedAt = performance.now();
     const result = await deployToRender(projectForPayload, {
       // An existing repository is addressed by its exact name, which may hold a dot.
-      repoName: useExistingRepo ? githubRepoName.trim() : sanitizeRepoName(githubRepoName),
+      repoName: useExistingRepo ? (linkedRepo?.repo ?? githubRepoName.trim()) : sanitizeRepoName(githubRepoName),
       description: githubRepoDescription.trim() || defaultDescriptionForTarget(deploymentTarget),
       isPrivate: githubRepoPrivate,
       githubSession,
@@ -406,12 +423,15 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
 
   const handleCreateNewInstead = useCallback(() => {
     if (currentProject?.id) {
-      LocalStorageRepository.clearDeployLinkedRepo(currentProject.id, deploymentTarget);
+      const last = LocalStorageRepository.getDeployLinkedRepo(currentProject.id, deploymentTarget);
+      // Another account's deploy stays known for that account.
+      if (!username || isOwnedBy(last, username)) LocalStorageRepository.clearDeployLinkedRepo(currentProject.id, deploymentTarget);
+      if (username) LocalStorageRepository.clearDeployLinkedRepo(currentProject.id, targetOfAccount(deploymentTarget, username));
     }
     setLinkedRepo(null);
     setUseExistingRepo(false);
     setGithubRepoName(defaultRepoNameForTarget(currentProject?.name || '', deploymentTarget));
-  }, [currentProject, deploymentTarget]);
+  }, [currentProject, deploymentTarget, username]);
 
   return {
     // State

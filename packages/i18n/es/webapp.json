@@ -594,6 +594,7 @@
       "openNnEditor": "Abre el editor de diagramas NN antes de generar código de red neuronal.",
       "switchToUmlDiagram": "Cambia a un diagrama UML para usar este generador.",
       "noClasses": "Este generador lee el diagrama de clases, y el tuyo aún no tiene clases. Dibuja primero tus clases.",
+      "noAgent": "Este generador lee el diagrama de agente, y el tuyo aún está vacío. Dibuja primero tu agente.",
       "noUmlEditor": "No hay ninguna instancia del editor UML disponible. Abre primero un diagrama UML.",
       "switchToObjectOrUserDiagram": "Cambia a un diagrama de objetos o un diagrama de usuario para usar el generador JSON Object.",
       "generationFailed": "No se pudo generar el código. Inténtalo de nuevo.",
@@ -1280,7 +1281,7 @@
       "alreadyReady": "{{repo}} ya estaba listo para Render.",
       "classicHint": "El despliegue clásico sigue funcionando: reconstruye la aplicación a partir de tus diagramas en un repositorio aparte, sin los cambios del agente.",
       "description": "Publica en línea la aplicación de {{repo}}. Lo que se publica es exactamente el código del repositorio.",
-      "freeTier": "El plan gratuito de Render suspende la aplicación cuando nadie la usa (la primera visita tarda entonces cerca de un minuto) y su base de datos se reinicia en cada redespliegue.",
+      "freeTier": "El plan gratuito de Render suspende la aplicación cuando nadie la usa (la primera visita tarda entonces cerca de un minuto). Los datos de la aplicación se pierden cada vez que se suspende, se reinicia o se vuelve a publicar.",
       "next": "Abre Render, inicia sesión con GitHub y haz clic en Apply. Si el repositorio es privado, Render pide primero acceso a él.",
       "openRender": "Abrir Render",
       "prepare": "Preparar {{repo}}",
@@ -2154,7 +2155,9 @@
       "severalLinks": "Hay más de una conexión que coincide: {{names}}. Indica cuál.",
       "linkNotFound": "No hay ninguna conexión «{{wanted}}» entre «{{source}}» y «{{target}}», solo: {{names}}.",
       "linkGone": "Esa conexión ya no está en el diagrama.",
-      "sameNameLinks": "Hay varias conexiones que coinciden y son iguales: {{name}}. Cambia la que quieras en el lienzo."
+      "sameNameLinks": "Hay varias conexiones que coinciden y son iguales: {{name}}. Cambia la que quieras en el lienzo.",
+      "nothingChanged": "no ha cambiado nada, el diagrama ya lo tiene o el chat no puede cambiarlo",
+      "unclearText": "No está claro cuál de estos textos hay que cambiar en '{{name}}': {{texts}}. Di cómo debe quedar cada uno."
     },
     "leaveRun": {
       "title": "¿Detener la generación en curso?",
@@ -4666,6 +4669,12 @@
     "userProfileForm": {
       "locked": "Este diagrama o uno de sus elementos está bloqueado. Desbloquéalo en el lienzo para editar aquí el perfil."
     },
+    "changedInOtherTab": {
+      "title": "«{{title}}» se modificó en otra pestaña",
+      "description": "Has modificado este diagrama aquí al mismo tiempo. Solo puede quedar una versión: si conservas esta, se pierden los cambios de la otra pestaña; si cargas la otra, se pierde tu último cambio aquí.",
+      "keepThis": "Conservar esta versión",
+      "loadOther": "Cargar la otra versión"
+    },
     "legacyDiagram": {
       "openedReadOnly": "No se pudo convertir el diagrama «{{title}}» al formato actual. Se ha abierto en modo de solo lectura y tu versión guardada no se modifica.",
       "saveRefused": "El diagrama «{{title}}» tiene un formato antiguo que no se pudo convertir, por lo que no se puede modificar.",
@@ -4753,6 +4762,7 @@
       "bumlExportSuccess": "Exportación de B-UML completada correctamente",
       "noProjectData": "No hay datos de proyecto disponibles para exportar",
       "projectExportedAs": "Proyecto exportado como {{filename}}",
+      "secretsLeftOut": "Las claves, los tokens y las contraseñas encontrados en el proyecto no están en el archivo: en su lugar aparece {{mark}}. Tu proyecto en este navegador los conserva.",
       "projectExportFailed": "No se pudo exportar el proyecto: {{error}}",
       "unmigratedLeftOut": "No incluidos, porque están en un formato antiguo que no se pudo convertir: {{titles}}"
     },

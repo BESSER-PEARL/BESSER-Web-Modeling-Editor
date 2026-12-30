@@ -83,6 +83,26 @@ export const PRIMITIVE_TYPES: { value: string; label: string }[] = [
   { value: "any", label: "any" },
 ]
 
+/**
+ * The words BESSER reads as a primitive type, in any capitals
+ * (`VALID_PRIMITIVE_TYPES` in the backend's `constants.py`).
+ */
+const PRIMITIVE_WORDS = new Set([
+  "str", "string", "text", "char",
+  "int", "integer", "long", "short",
+  "float", "double", "real", "number", "decimal",
+  "bool", "boolean",
+  "date", "localdate",
+  "datetime", "localdatetime", "timestamp",
+  "time", "localtime",
+  "timedelta", "duration",
+  "any",
+])
+
+/** Whether the generators read this type as a primitive one, also where the editor keeps it as written. */
+export const isPrimitiveWord = (type: string): boolean =>
+  PRIMITIVE_WORDS.has(type.trim().toLowerCase())
+
 export const isPrimitiveType = (t: string | undefined): boolean =>
   !!t && PRIMITIVE_TYPES.some((p) => p.value === t)
 

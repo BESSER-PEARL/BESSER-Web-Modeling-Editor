@@ -85,8 +85,8 @@ import { useAssistantLogic } from '../useAssistantLogic';
 import { writeProjectLastRun } from '../../../../shared/services/storage/specDrivenRunRecords';
 import { writeChangeTargetChoice } from '../../../../shared/services/storage/assistantStorage';
 
-async function renderWith(project: BesserProject, editor?: unknown) {
-  const workspace = { ...workspaceReducer(undefined, { type: 'init' }), project };
+async function renderWith(project: BesserProject, editor?: unknown, activeDiagramType: string = 'ClassDiagram') {
+  const workspace = { ...workspaceReducer(undefined, { type: 'init' }), project, activeDiagramType };
   const reducer = combineReducers({ workspace: workspaceReducer, errors: errorReducer, specDriven: specDrivenReducer });
   const store = configureStore({ reducer, preloadedState: { workspace } as never });
   const api: { current: ReturnType<typeof useAssistantLogic> | null } = { current: null };
@@ -155,5 +155,30 @@ describe('context.changeTarget of a typed message', () => {
     const submit = await renderWith(project);
     await submit('make it nicer');
     expect(sentTarget()).toBe('model');
+  });
+});
+
+describe('a message sent while the user is asked which version of the pages stays', () => {
+  it('waits for the choice', async () => {
+    localStorage.clear();
+    const project = { ...recording(false), currentDiagramType: 'GUINoCodeDiagram' } as BesserProject;
+    let choose!: () => void;
+    const onFlush = (event: Event) => {
+      (event as CustomEvent).detail.waitFor = new Promise<void>((resolve) => { choose = resolve; });
+    };
+    window.addEventListener('wme:flush-gui-for-generation', onFlush);
+    try {
+      const submit = await renderWith(project, undefined, 'GUINoCodeDiagram');
+      const submitted = submit('make it nicer');
+      await waitFor(() => expect(choose).toBeDefined());
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(_client.sent).toEqual([]);
+
+      choose();
+      await submitted;
+      expect(_client.sent.map((one) => one.message)).toEqual(['make it nicer']);
+    } finally {
+      window.removeEventListener('wme:flush-gui-for-generation', onFlush);
+    }
   });
 });

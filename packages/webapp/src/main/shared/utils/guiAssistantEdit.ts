@@ -47,6 +47,12 @@ export interface GuiLoadRequest {
   onAsk?: () => void;
 }
 
+/** What the open editor is asked with when it is to save its pages now. */
+export interface GuiFlushRequest {
+  /** Set by the editor while the user is asked which version stays, this one or the one of another browser tab. */
+  waitFor?: Promise<void>;
+}
+
 export interface GuiLoadResult {
   ok: boolean;
   error?: string;

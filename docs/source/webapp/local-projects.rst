@@ -144,6 +144,11 @@ save from the other tab: where it brings a v3 model for a diagram this tab holds
 as a non-empty v4 model, the tab keeps its own diagram, saves it back and asks
 the user to reload the other tab (``useStorageSync``).
 
+When another tab changes the model of the diagram on the UML canvas or of the pages in the page editor, the editor
+shows that model at once, with the same zoom or the same open page and a new undo history. When an edit made here is
+not saved yet, or the other tab's change has not arrived when it is saved, the user is asked which of the two versions
+stays (``BesserEditorComponent``, ``watchOtherTab`` in ``GraphicalUIEditor``).
+
 To make a rollback safe, ``ProjectStorageRepository.loadProject`` copies the
 stored JSON of any project that still contains v3 models to
 ``besser_project_<id>_v3backup`` **before** converting it. The copy is written

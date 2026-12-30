@@ -594,6 +594,7 @@
       "openNnEditor": "Obre l'editor de diagrames de xarxa neuronal abans de generar codi de xarxa neuronal.",
       "switchToUmlDiagram": "Canvia a un diagrama UML per utilitzar aquest generador.",
       "noClasses": "Aquest generador llegeix el diagrama de classes, i el teu encara no té classes. Dibuixa primer les teves classes.",
+      "noAgent": "Aquest generador llegeix el diagrama d'agent, i el teu encara és buit. Dibuixa primer el teu agent.",
       "noUmlEditor": "No hi ha cap instància de l'editor UML disponible. Obre primer un diagrama UML.",
       "switchToObjectOrUserDiagram": "Canvia a un diagrama d'objectes o un diagrama d'usuari per utilitzar el generador JSON Object.",
       "generationFailed": "No s'ha pogut generar el codi. Torna-ho a provar.",
@@ -1280,7 +1281,7 @@
       "alreadyReady": "{{repo}} ja estava a punt per a Render.",
       "classicHint": "El desplegament clàssic encara funciona: reconstrueix l’aplicació a partir dels teus diagrames en un repositori a part, sense els canvis de l’agent.",
       "description": "Posa en línia l’aplicació de {{repo}}. El que es publica és exactament el codi del repositori.",
-      "freeTier": "El pla gratuït de Render suspèn l’aplicació quan ningú no la fa servir (la primera visita triga aleshores un minut aproximadament) i la base de dades es reinicia a cada redesplegament.",
+      "freeTier": "El pla gratuït de Render suspèn l’aplicació quan ningú no la fa servir (la primera visita triga aleshores un minut aproximadament). Les dades de l’aplicació es perden cada vegada que se suspèn, es reinicia o es torna a publicar.",
       "next": "Obre Render, inicia la sessió amb GitHub i fes clic a Apply. Si el repositori és privat, Render demana primer accés.",
       "openRender": "Obre Render",
       "prepare": "Prepara {{repo}}",
@@ -2154,7 +2155,9 @@
       "severalLinks": "Hi ha més d'una connexió que coincideix: {{names}}. Indica quina.",
       "linkNotFound": "No hi ha cap connexió «{{wanted}}» entre «{{source}}» i «{{target}}», només: {{names}}.",
       "linkGone": "Aquesta connexió ja no és al diagrama.",
-      "sameNameLinks": "Hi ha diverses connexions que coincideixen i són iguals: {{name}}. Canvia la que vulguis al llenç."
+      "sameNameLinks": "Hi ha diverses connexions que coincideixen i són iguals: {{name}}. Canvia la que vulguis al llenç.",
+      "nothingChanged": "no ha canviat res, el diagrama ja ho té o el xat no ho pot canviar",
+      "unclearText": "No és clar quin d'aquests textos cal canviar a '{{name}}': {{texts}}. Digues com ha de quedar cadascun."
     },
     "leaveRun": {
       "title": "Vols aturar la generació en curs?",
@@ -4666,6 +4669,12 @@
     "userProfileForm": {
       "locked": "Aquest diagrama o un dels seus elements està bloquejat. Desbloqueja'l al llenç per editar-hi el perfil."
     },
+    "changedInOtherTab": {
+      "title": "«{{title}}» s'ha modificat en una altra pestanya",
+      "description": "Has modificat aquest diagrama aquí al mateix temps. Només pot quedar una versió: si conserves aquesta, es perden els canvis de l'altra pestanya; si carregues l'altra, es perd el teu últim canvi aquí.",
+      "keepThis": "Conserva aquesta versió",
+      "loadOther": "Carrega l'altra versió"
+    },
     "legacyDiagram": {
       "openedReadOnly": "No s'ha pogut convertir el diagrama «{{title}}» al format actual. S'ha obert en mode de només lectura i la versió desada no es modifica.",
       "saveRefused": "El diagrama «{{title}}» té un format antic que no s'ha pogut convertir, per tant no es pot modificar.",
@@ -4753,6 +4762,7 @@
       "bumlExportSuccess": "Exportació de B-UML completada correctament",
       "noProjectData": "No hi ha dades de projecte disponibles per exportar",
       "projectExportedAs": "Projecte exportat com a {{filename}}",
+      "secretsLeftOut": "Les claus, els tokens i les contrasenyes trobats al projecte no són al fitxer: al seu lloc hi ha {{mark}}. El teu projecte en aquest navegador els conserva.",
       "projectExportFailed": "No s'ha pogut exportar el projecte: {{error}}",
       "unmigratedLeftOut": "No inclosos, perquè són en un format antic que no s'ha pogut convertir: {{titles}}"
     },

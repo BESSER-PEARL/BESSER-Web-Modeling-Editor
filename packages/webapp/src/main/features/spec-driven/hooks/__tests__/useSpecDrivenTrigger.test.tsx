@@ -42,7 +42,8 @@ import { useSpecDrivenTrigger, type SpecDrivenRunResult } from '../useSpecDriven
 import * as plannedArchitecture from '../../plannedArchitecture';
 import { sanitizeMessageForPersist } from '../../../assistant';
 import { SseHttpError } from '../../../../shared/api/sseClient';
-import { readProjectRunRequest } from '../../../../shared/services/storage/specDrivenRunRecords';
+import { readActiveSpecDrivenRun } from '../../storage';
+import { readProjectLastRun, readProjectRunRequest } from '../../../../shared/services/storage/specDrivenRunRecords';
 import type { SpecDrivenEvent, TriggerSpecDrivenPayload } from '../../types';
 import {
   cancelSpecDrivenUrl,
@@ -389,6 +390,45 @@ describe('useSpecDrivenTrigger — durable reload recovery', () => {
     expect(
       window.localStorage.getItem(localStorageSpecDrivenActiveRunV1),
     ).toBeNull();
+  });
+
+  describe('a run whose connection was lost, after another run was asked for', () => {
+    const LOST = 'a'.repeat(32);
+    const NEWER = 'b'.repeat(32);
+    const started = (runId: string): SpecDrivenEvent =>
+      ({ event: 'start', runId, provider: 'anthropic', llmModel: 'claude-sonnet-4-6', maxCost: 1, maxRuntime: 600, sequence: 1 });
+    const finished = (runId: string): SpecDrivenEvent =>
+      ({ event: 'done', runId, downloadUrl: `/download/${runId}`, fileName: 'app.zip', isZip: true, recipe: {}, sequence: 2 });
+
+    /** Loses `LOST`, asks for `NEWER` that ends with `end`, then reloads while the server still has `LOST` finished. */
+    async function loseThenRunThenReload(end: SpecDrivenEvent) {
+      setSessionKey();
+      const page = renderHarness();
+      for (const [runId, events] of [[LOST, [started(LOST)]], [NEWER, [started(NEWER), end]]] as const) {
+        _mockController.acceptedRunId = runId;
+        _mockController.events = [...events];
+        await act(async () => { await page.apiRef.current!.handleTrigger(PAYLOAD); });
+        await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+      }
+      page.unmount();
+      _mockController.followEvents = [started(LOST), finished(LOST)];
+      const reloaded = renderHarness();
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+      return (reloaded.apiRef.current!.getMessages() as any[]).filter((m) => m.specDriven);
+    }
+
+    it('does not come back as the base of the next edit once the newer run finished', async () => {
+      const cards = await loseThenRunThenReload(finished(NEWER));
+      expect(readProjectLastRun('test-project')?.runId).toBe(NEWER);
+      expect(cards).toHaveLength(0);
+      expect(readActiveSpecDrivenRun('test-project')).toBeNull();
+    });
+
+    it('is still followed when the newer run failed', async () => {
+      const cards = await loseThenRunThenReload({ event: 'error', code: 'INTERNAL', message: 'It broke.' } as SpecDrivenEvent);
+      expect(readProjectLastRun('test-project')?.runId).toBe(LOST);
+      expect(cards).toHaveLength(1);
+    });
   });
 });
 

@@ -721,8 +721,9 @@ export class AssistantClient {
         const isLocal = params.provider === 'local';
         const wireProvider = isLocal ? 'openai' : params.provider;
         if (wireProvider) message.user_api_provider = wireProvider;
-        if (params.model) message.user_api_model = params.model;
-        if (isLocal && params.baseUrl) message.user_api_base = params.baseUrl;
+        // Empty when there is none: the agent keeps what an earlier key sent until it is replaced.
+        message.user_api_model = params.model || '';
+        message.user_api_base = (isLocal && params.baseUrl) || '';
       }
       this.ws.send(
         JSON.stringify({

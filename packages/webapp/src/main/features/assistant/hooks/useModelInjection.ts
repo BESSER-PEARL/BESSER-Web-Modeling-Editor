@@ -311,7 +311,7 @@ export interface UseModelInjectionOptions {
   /** Called after an assistant model update was successfully applied, with
    *  the model as it now stands. Used by the orchestrator's post-injection
    *  validate-and-repair loop. Must never throw into the injection path. */
-  onModelApplied?: (info: { action: string; diagramType: string; model: any }) => void;
+  onModelApplied?: (info: { action: string; diagramType: string; diagramId?: string; model: any }) => void;
   /** Called when an assistant model update could not be applied. Returns true
    *  when it reported the failure itself, which skips the generic error reply. */
   onModelApplyFailed?: (info: { action: string; diagramType?: string; turnId?: string }) => boolean;
@@ -946,7 +946,12 @@ export function useModelInjection({
       // ask the agent to repair its own output (validate-and-repair loop).
       if (onModelApplied && appliedModel) {
         try {
-          onModelApplied({ action: command.action, diagramType: targetDiagramType, model: appliedModel });
+          onModelApplied({
+            action: command.action,
+            diagramType: targetDiagramType,
+            diagramId: createdTab?.diagram.id ?? targetDiagramId,
+            model: appliedModel,
+          });
         } catch (hookError) {
           console.warn('[useModelInjection] onModelApplied hook failed:', hookError);
         }

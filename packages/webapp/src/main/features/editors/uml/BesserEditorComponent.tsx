@@ -21,9 +21,14 @@ import { consumeElementFocusRequest, focusElementOnCanvas } from '../../../share
 import {
   updateDiagramModelThunk,
   type DiagramTarget,
+  bumpEditorRevision,
+  isSavedByOtherTab,
+  isStored,
+  syncProjectFromStorage,
   selectActiveDiagram,
   selectEditorOptions,
   selectEditorRevision,
+  selectOtherTabRevision,
   selectStateMachineDiagrams,
   selectQuantumCircuitDiagrams,
   selectProject,
@@ -31,7 +36,9 @@ import {
   openDiagramThunk,
   selectNNDiagrams,
 } from '../../../app/store/workspaceSlice';
+import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { notifyError, reportError } from '../../../shared/services/errors/reportError';
+import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { getAgentComponents } from '../../../shared/utils/projectExportUtils';
 import { isAgenticModeEnabled } from '../../../shared/perspectives';
 import { useAgentDiagramLinker, useElementPickerProvider } from '../../inter-diagram';
@@ -49,11 +56,15 @@ export const BesserEditorComponent: React.FC = () => {
   const lastHandledRevisionRef = useRef(0);
   // The diagram the mounted editor shows and saves to (the active one in Redux may already be the next).
   const shownDiagramRef = useRef<DiagramTarget | null>(null);
+  // The diagram the user is asked about, because two browser tabs changed it: its saves wait for the answer.
+  const askedAboutRef = useRef<DiagramTarget | null>(null);
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
   const reduxDiagram = useAppSelector(selectActiveDiagram);
   const options = useAppSelector(selectEditorOptions);
   const editorRevision = useAppSelector(selectEditorRevision);
+  const otherTabRevision = useAppSelector(selectOtherTabRevision);
+  const seenOtherTabRevisionRef = useRef(otherTabRevision);
   const stateMachineDiagrams = useAppSelector(selectStateMachineDiagrams);
   const quantumCircuitDiagrams = useAppSelector(selectQuantumCircuitDiagrams);
   const project = useAppSelector(selectProject);
@@ -163,6 +174,71 @@ export const BesserEditorComponent: React.FC = () => {
     return run;
   }, []);
 
+  /** Puts the stored model on the open canvas, with the same zoom and a new undo history. */
+  const showStoredModel = useCallback(() => {
+    const editor = editorRef.current;
+    const diagram = selectActiveDiagram(store.getState());
+    // Another diagram became the active one: its editor is being set up.
+    if (editor && diagram?.id !== shownDiagramRef.current?.diagramId) return;
+    if (!editor || modelSubscriptionRef.current === null || !isUMLModel(diagram?.model)) {
+      dispatch(bumpEditorRevision());
+      return;
+    }
+    const view = editor.canvasView;
+    editor.model = diagram.model;
+    cancelPendingSave(); // what was loaded is no edit
+    if (view) editor.restoreView(view);
+  }, [cancelPendingSave, dispatch, store]);
+
+  /** Saves an edit of the canvas; where another browser tab changed the diagram meanwhile, the user picks the version. */
+  const saveEdit = useCallback(
+    async (model: UMLModel, target: DiagramTarget, isOutdated?: boolean) => {
+      if (askedAboutRef.current?.diagramId === target.diagramId) return;
+      const project = selectProject(store.getState());
+      if (!(isOutdated ?? isSavedByOtherTab(project, target)) || isStored(model, target)) {
+        await dispatch(updateDiagramModelThunk({ model, target }));
+        return;
+      }
+      askedAboutRef.current = target;
+      const title = project?.diagrams[target.diagramType].find((d) => d.id === target.diagramId)?.title ?? '';
+      const keepsThis = await globalConfirm({
+        title: t('editors.changedInOtherTab.title', { title }),
+        description: t('editors.changedInOtherTab.description'),
+        confirmLabel: t('editors.changedInOtherTab.keepThis'),
+        cancelLabel: t('editors.changedInOtherTab.loadOther'),
+      });
+      askedAboutRef.current = null;
+      const shownEditor = shownDiagramRef.current === target ? editorRef.current : null;
+      if (keepsThis) {
+        await dispatch(updateDiagramModelThunk({ model: shownEditor?.model ?? model, target }));
+      } else if (shownEditor && selectProject(store.getState())?.id === target.projectId) {
+        const stored = ProjectStorageRepository.loadProject(target.projectId);
+        if (stored) dispatch(syncProjectFromStorage(stored));
+        showStoredModel();
+      }
+    },
+    [dispatch, showStoredModel, store, t],
+  );
+  const saveEditRef = useRef(saveEdit);
+  saveEditRef.current = saveEdit;
+
+  // Another browser tab changed the shown diagram: show that, or ask when an edit made here is not saved yet.
+  // Declared before the setup effect, which saves a pending edit when the other tab also opened another diagram.
+  useEffect(() => {
+    if (otherTabRevision === seenOtherTabRevisionRef.current) return;
+    seenOtherTabRevisionRef.current = otherTabRevision;
+    const editor = editorRef.current;
+    const target = shownDiagramRef.current;
+    // The answer to an open question takes what is stored by then.
+    if (askedAboutRef.current && askedAboutRef.current.diagramId === target?.diagramId) return;
+    if (editor && target && debouncedSaveRef.current) {
+      cancelPendingSave();
+      saveEditRef.current(editor.model, target, true).catch(notifyError('Diagram save'));
+    } else {
+      showStoredModel();
+    }
+  }, [cancelPendingSave, otherTabRevision, showStoredModel]);
+
   // Flush any pending debounced save synchronously. Redux has usually moved to
   // the next diagram by now, so the save names the diagram it belongs to; the
   // thunk drops it when that diagram or its project is gone.
@@ -176,11 +252,11 @@ export const BesserEditorComponent: React.FC = () => {
       // editor.model is a synchronous getter on the current state — by
       // dispatching the thunk inline (no await), we hand the latest model
       // to Redux before destroy() rips the editor down.
-      dispatch(updateDiagramModelThunk({ model: editor.model, target }));
+      saveEditRef.current(editor.model, target).catch(notifyError('Diagram save'));
     } catch (error) {
       console.warn('Failed to flush pending UML save on cleanup:', error);
     }
-  }, [cancelPendingSave, dispatch]);
+  }, [cancelPendingSave]);
 
   const rememberView = useCallback(() => {
     const editor = editorRef.current;
@@ -422,7 +498,7 @@ export const BesserEditorComponent: React.FC = () => {
         if (debouncedSaveRef.current) clearTimeout(debouncedSaveRef.current);
         debouncedSaveRef.current = setTimeout(() => {
           debouncedSaveRef.current = null;
-          if (shown) dispatch(updateDiagramModelThunk({ model, target: shown }));
+          if (shown) saveEditRef.current(model, shown).catch(notifyError('Diagram save'));
         }, 300);
       });
 

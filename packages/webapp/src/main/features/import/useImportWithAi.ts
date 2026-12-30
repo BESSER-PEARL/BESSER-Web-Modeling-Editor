@@ -30,13 +30,20 @@ const SOURCES = {
   },
 } as const;
 
+export interface AiImportResult {
+  diagramType: SupportedDiagramType;
+  message: string;
+  /** What the picture or file shows and the diagram does not hold, a sentence each. */
+  leftOut: string[];
+}
+
 /** Add the class diagram an AI model reads from a file to the open project, beside the diagrams it has. */
 export const useImportWithAi = () => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
 
   return useCallback(
-    async (from: AiImportSource, file: File, apiKey: string): Promise<{ diagramType: SupportedDiagramType; message: string }> => {
+    async (from: AiImportSource, file: File, apiKey: string): Promise<AiImportResult> => {
       const source = SOURCES[from];
       try {
         const opened = ProjectStorageRepository.getCurrentProject();
@@ -64,7 +71,11 @@ export const useImportWithAi = () => {
           model,
           description: (answer as { description?: string }).description || t(source.description, { diagramType }),
         }, source.generator);
-        return { diagramType, message: t(source.success, { diagramType, projectName: project.name }) };
+        return {
+          diagramType,
+          message: t(source.success, { diagramType, projectName: project.name }),
+          leftOut: (answer.warnings ?? []).map((warning) => String(warning.message)),
+        };
       } catch (error) {
         const message = error instanceof Error ? error.message : t('import.errors.unknownDuringImport');
         dispatch(displayError(t('import.errors.title'), t(source.failure, { message })));

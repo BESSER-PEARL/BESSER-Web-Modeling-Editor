@@ -12,16 +12,20 @@ import { UMLDiagramType } from '@besser/wme';
 
 import {
   addDiagramThunk,
+  isSavedByOtherTab,
   loadProjectThunk,
   removeDiagramThunk,
   switchDiagramIndexThunk,
+  syncProjectFromOtherTab,
   syncProjectFromStorage,
   workspaceReducer,
 } from '../../../../app/store/workspaceSlice';
 import { createDefaultProject, createEmptyDiagram, type BesserProject } from '../../../../shared/types/project';
+import { setGlobalConfirmHandler, type GlobalConfirmOptions } from '../../../../shared/services/confirm/globalConfirm';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { BesserEditorProvider } from '../besser-editor-context';
 import { BesserEditorComponent } from '../BesserEditorComponent';
+import oldProject from '../../../../shared/services/storage/__tests__/fixtures/project-before-quantum-bpmn.json';
 
 vi.mock('../../../inter-diagram', () => ({
   useAgentDiagramLinker: () => null,
@@ -29,17 +33,29 @@ vi.mock('../../../inter-diagram', () => ({
 }));
 vi.mock('../../../traceability', () => ({ useTraceabilityProvider: () => null }));
 
-type FakeEditor = { model: any; edit: (model: unknown) => void };
+type FakeEditor = { model: any; restored: unknown[]; edit: (model: unknown) => void };
 
 vi.mock('@besser/wme', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@besser/wme')>();
   class FakeEditor {
     nextRender = Promise.resolve();
-    model: unknown = undefined;
+    private shown: unknown = undefined;
     private onChange?: (model: unknown) => void;
+    canvasView = { x: 5, y: 6, zoom: 0.5 };
+    restored: unknown[] = [];
+    // As the real one: subscribers hear of a model that is loaded, too.
+    get model() {
+      return this.shown;
+    }
+    set model(model: unknown) {
+      this.shown = model;
+      this.onChange?.(model);
+    }
     edit(model: unknown) {
       this.model = model;
-      this.onChange?.(model);
+    }
+    restoreView(view: unknown) {
+      this.restored.push(view);
     }
     subscribeToModelChange(callback: (model: unknown) => void) {
       this.onChange = callback;
@@ -178,5 +194,160 @@ describe('a diagram deleted in another browser tab', () => {
 
     expect(editors[1].model.nodes[0].data.name).toBe('Beta');
     expect(stored(project)).toEqual(['Beta']);
+  });
+});
+
+/**
+ * Two browser tabs show the same diagram. The canvas kept the model it was opened with, and its next edit saved that
+ * whole model over what the other tab had added.
+ */
+describe('a diagram changed in another browser tab', () => {
+  const asked: GlobalConfirmOptions[] = [];
+  let answer: (keepsThis: boolean) => void = () => {};
+  beforeEach(() => {
+    asked.length = 0;
+    setGlobalConfirmHandler((options) => {
+      asked.push(options);
+      return new Promise<boolean>((resolve) => (answer = resolve));
+    });
+  });
+  afterEach(() => setGlobalConfirmHandler(null));
+
+  const names = (editor: FakeEditor) => editor.model.nodes.map((n: any) => n.data.name).join();
+  const settled = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 350)));
+  /** The other tab stores a change of the first diagram; `arrive` is its `storage` event reaching this tab. */
+  const otherTab = (project: BesserProject, store: Awaited<ReturnType<typeof openProject>>['store'], change: (p: BesserProject) => void) => {
+    const theirs = structuredClone(ProjectStorageRepository.loadProject(project.id)!);
+    change(theirs);
+    localStorage.setItem(`besser_project_${project.id}`, JSON.stringify(theirs));
+    return {
+      arrive: () => act(async () => { await store.dispatch(syncProjectFromOtherTab(ProjectStorageRepository.loadProject(project.id)!)); }),
+    };
+  };
+  const theirClass = (p: BesserProject) => {
+    p.diagrams.ClassDiagram[0].model = withClass(p.diagrams.ClassDiagram[0].model, 'Theirs');
+  };
+
+  it('is shown on the open canvas with the same view, and the next edit starts from it', async () => {
+    const { project, store, editors } = await openProject();
+    await otherTab(project, store, theirClass).arrive();
+
+    expect(editors).toHaveLength(1);
+    expect(names(editors[0])).toBe('Theirs');
+    expect(editors[0].restored).toEqual([{ x: 5, y: 6, zoom: 0.5 }]);
+    const written = localStorage.getItem(`besser_project_${project.id}`);
+    await settled();
+    // Showing it is no edit: nothing is saved, so two tabs do not answer each other for ever.
+    expect(localStorage.getItem(`besser_project_${project.id}`)).toBe(written);
+
+    act(() => editors[0].edit({ ...editors[0].model, nodes: [...editors[0].model.nodes, ...withClass({}, 'Mine').nodes] }));
+    await settled();
+    expect(stored(project)).toEqual(['Theirs,Mine', 'Beta']);
+    expect(asked).toEqual([]);
+  });
+
+  it.each([
+    ['keeps this version', true, 'Mine'],
+    ['loads the other version', false, 'Theirs'],
+  ])('is asked about when an edit here is not saved yet: the user %s', async (_label, keepsThis, expected) => {
+    const { project, store, editors } = await openProject();
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    await otherTab(project, store, theirClass).arrive();
+    await settled();
+
+    expect(asked).toHaveLength(1);
+    expect(stored(project)).toEqual(['Theirs', 'Beta']);
+
+    await act(async () => answer(keepsThis));
+    await settled();
+    expect(stored(project)).toEqual([expected, 'Beta']);
+    expect(names(editors[0])).toBe(expected);
+    expect(asked).toHaveLength(1);
+  });
+
+  it('is asked about when the edit is saved before the change of the other tab arrives', async () => {
+    const { project, store, editors } = await openProject();
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    const change = otherTab(project, store, theirClass);
+    await settled();
+
+    expect(asked).toHaveLength(1);
+    expect(stored(project)).toEqual(['Theirs', 'Beta']);
+    await change.arrive();
+    expect(asked).toHaveLength(1);
+    await act(async () => answer(false));
+    expect(names(editors[0])).toBe('Theirs');
+  });
+
+  it('keeps the unsaved edit when the other tab also opened another diagram', async () => {
+    const { project, store, editors } = await openProject();
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    await otherTab(project, store, theirClass).arrive();
+    await otherTab(project, store, (p) => (p.currentDiagramIndices.ClassDiagram = 1)).arrive();
+    await waitFor(() => expect(editors).toHaveLength(2));
+    expect(names(editors[1])).toBe('Beta');
+
+    await act(async () => answer(true));
+    await settled();
+    expect(stored(project)).toEqual(['Mine', 'Beta']);
+    expect(names(editors[1])).toBe('Beta');
+  });
+
+  // Two tabs that open a diagram for the first time both store the sizes they measured
+  it.each([['after', true], ['before', false]] as const)('is not asked about when both tabs made the same change, saved %s its news arrive', async (_label, arrivesFirst) => {
+    const { project, store, editors } = await openProject();
+    act(() => editors[0].edit(withClass(editors[0].model, 'Theirs')));
+    const change = otherTab(project, store, theirClass);
+    if (arrivesFirst) await change.arrive();
+    await settled();
+    await change.arrive();
+    expect(asked).toEqual([]);
+    expect(stored(project)).toEqual(['Theirs', 'Beta']);
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    await settled();
+    expect(stored(project)).toEqual(['Mine', 'Beta']);
+    expect(asked).toEqual([]);
+  });
+
+  it('is asked about when the other tab opened another diagram in the same moment', async () => {
+    const { project, store, editors } = await openProject();
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    await otherTab(project, store, (p) => { theirClass(p); p.currentDiagramIndices.ClassDiagram = 1; }).arrive();
+    await settled();
+    expect(asked).toHaveLength(1);
+    expect(stored(project)).toEqual(['Theirs', 'Beta']);
+    await act(async () => answer(true));
+    await settled();
+    expect(stored(project)).toEqual(['Mine', 'Beta']);
+  });
+
+  it('is left alone, and nothing is asked, when the other tab changed something else', async () => {
+    const { project, store, editors } = await openProject();
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    await otherTab(project, store, (p) => {
+      p.name = 'Renamed';
+      p.diagrams.ClassDiagram[1].model = withClass(p.diagrams.ClassDiagram[1].model, 'Gamma');
+    }).arrive();
+    await settled();
+    expect(asked).toEqual([]);
+    expect(stored(project)).toEqual(['Mine', 'Gamma']);
+    expect(ProjectStorageRepository.loadProject(project.id)!.name).toBe('Renamed');
+  });
+
+  it('is not suspected in a project saved by an older version, which is converted again each time it is read', () => {
+    const v3Models = import.meta.glob<{ default: any }>('../../../../../../../library/tests/fixtures/v3/*.json', { eager: true });
+    const models = Object.values(v3Models).map((file) => file.default).filter((m) => m?.type === 'ClassDiagram' || m?.type === 'AgentDiagram');
+    expect(models.length).toBeGreaterThan(1);
+    for (const model of models) {
+      const project: any = structuredClone(oldProject);
+      const { id: _id, ...withoutId } = model;
+      project.diagrams[model.type][0].model = withoutId;
+      localStorage.setItem(`besser_project_${project.id}`, JSON.stringify(project));
+      const opened = ProjectStorageRepository.loadProject(project.id)!;
+      const target = { projectId: project.id, diagramType: model.type, diagramId: project.diagrams[model.type][0].id };
+      expect((opened.diagrams[target.diagramType as 'ClassDiagram'][0].model as any).nodes.length).toBeGreaterThan(0);
+      vi.spyOn(Date, 'now').mockReturnValueOnce(1);
+      expect(isSavedByOtherTab(opened, target)).toBe(false);
+    }
   });
 });

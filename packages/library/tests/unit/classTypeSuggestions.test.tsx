@@ -189,6 +189,26 @@ describe("problems of a class", () => {
     expect(typed()).toEqual(["price: flaot", "shelf: Shelf"])
   })
 
+  it("keeps the default and the limits that fit when a type is repaired, and undoes it in one step", async () => {
+    const before: ClassNodeElement[] = [
+      { id: "a1", name: "price", attributeType: "flot", defaultValue: "5", minValue: 0.5, maxLength: 9 },
+      { id: "a2", name: "genre", attributeType: "genre", defaultValue: "NOVEL" },
+    ]
+    const { attributes, store } = open("Book", before)
+    // Every change is a step of its own, on a fast machine as on a slow one.
+    store.getState().undoManager!.captureTimeout = 0
+    await user.click(screen.getByRole("button", { name: "Use float" }))
+    expect(attributes()[0]).toMatchObject({ attributeType: "float", defaultValue: "5", minValue: 0.5 })
+    expect(attributes()[0].maxLength).toBeUndefined()
+    act(() => store.getState().undo())
+    expect(attributes()).toEqual(before)
+
+    await user.click(screen.getByRole("button", { name: "Use Genre" }))
+    expect(attributes()[1]).toMatchObject({ attributeType: "Genre", defaultValue: "NOVEL" })
+    act(() => store.getState().undo())
+    expect(attributes()).toEqual(before)
+  })
+
   it("says which attribute name is used twice", () => {
     open("Book", [
       { id: "a1", name: "title", attributeType: "str" },
@@ -280,6 +300,26 @@ describe("moving an attribute to another class", () => {
     act(() => store.getState().undo())
     expect(attributes().map((a) => a.id)).toEqual(["a1", "a2"])
     expect(of("Author")).toEqual([])
+  })
+})
+
+describe("moving an attribute when a class is locked", () => {
+  const openMenu = () => {
+    const menu = document.querySelector('[aria-label="Move to class…"]')!
+    fireEvent.mouseDown(menu.closest(".MuiInputBase-root")!.querySelector('[role="combobox"]')!)
+  }
+  const born: ClassNodeElement = { id: "a1", name: "born", attributeType: "date", isOptional: true }
+  const locked = { ...cls("Shelf"), locked: true } as Node
+
+  it("names the locked class as such and does not offer it", async () => {
+    const { store, attributes } = open("Book", [born], [locked])
+    openMenu()
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Author", "Shelf (Locked)"])
+    const option = screen.getByRole("option", { name: "Shelf (Locked)" })
+    expect(option).toHaveAttribute("aria-disabled", "true")
+    fireEvent.click(option)
+    expect(attributes()).toEqual([born])
+    expect((store.getState().nodes.find((n) => n.id === "Shelf")!.data as unknown as ClassNodeProps).attributes).toEqual([])
   })
 })
 

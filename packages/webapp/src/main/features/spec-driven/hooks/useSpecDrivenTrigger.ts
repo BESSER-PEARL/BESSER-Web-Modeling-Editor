@@ -103,6 +103,7 @@ import {
   claimSpecDrivenProjectRun,
   claimSpecDrivenRunOwnership,
   clearActiveSpecDrivenRun,
+  clearOlderSpecDrivenRuns,
   readActiveSpecDrivenRun,
   readNextRunBase,
   writeActiveSpecDrivenRun,
@@ -802,6 +803,8 @@ export function useSpecDrivenTrigger(
               setLastRunForProject({ projectId: run.projectId, runId: doneRunId, at: finishedAt }),
             );
             writeProjectLastRun(run.projectId, doneRunId, finishedAt);
+            // A lost run this one was asked for instead of would replace it as the base when it is followed after a reload.
+            clearOlderSpecDrivenRuns(run.projectId, activeRunStartedAtRef.current);
           }
           if (doneRunId) noteGeneration();
           // For a run whose `architecture` event this editor missed; otherwise the diagram was handed over then.

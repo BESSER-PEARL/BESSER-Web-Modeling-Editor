@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useImportWithAi } from '../../../features/import/useImportWithAi';
 import type { AssistantImportMode } from '../../../features/assistant/components/AssistantImportDialog';
 import type { BesserProject } from '../../../shared/types/project';
+import { globalAlert } from '../../../shared/services/confirm/globalConfirm';
 import { readLlmKey, writeLlmKey } from '../../../shared/services/llmKeyStorage';
 
 /**
@@ -90,11 +91,15 @@ export function useAssistantImport({ currentProject }: UseAssistantImportOptions
     const format = assistantImportMode === 'image' ? 'image' : 'kg_file';
     try {
       const result = await importWithAi(assistantImportMode, assistantSelectedFile, assistantApiKey);
-      toast.success(result.message);
+      if (result.leftOut.length === 0) toast.success(result.message);
       track('diagram_imported', { format, diagram_type: result.diagramType, source: 'ai' });
       // Becomes the app's one BYOK key (sessionStorage only) unless one is set.
       if (!readLlmKey()) writeLlmKey('openai', assistantApiKey);
       resetAssistantImportDialog();
+      if (result.leftOut.length > 0) {
+        const list = result.leftOut.map((text) => `• ${text}`).join('\n');
+        void globalAlert({ title: result.message, description: `${t('import.text.leftOut')}\n\n${list}` });
+      }
     } catch (error) {
       reportError(t('assistant.import.errors.importFailed', {
         error: error instanceof Error ? error.message : t('assistant.errors.unknownError'),

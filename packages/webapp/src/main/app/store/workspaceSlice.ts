@@ -74,6 +74,9 @@ export interface WorkspaceState {
 
   // Lifecycle — monotonic counter; editors reinit when this bumps
   editorRevision: number;
+  // Counts the changes another browser tab made to the open diagram. The UML canvas and the page editor still show the
+  // one before; the circuit and graph editors take the new one from the project.
+  otherTabRevision: number;
 
   // Loading / error
   loading: boolean;
@@ -117,6 +120,7 @@ function buildInitialState(): WorkspaceState {
     activeDiagram,
     editorOptions,
     editorRevision: 0,
+    otherTabRevision: 0,
     loading: false,
     error: null,
   };
@@ -320,6 +324,26 @@ export type DiagramModelUpdate = Partial<Pick<ProjectDiagram, 'model' | 'title' 
 };
 
 export type DiagramTarget = { projectId: string; diagramType: SupportedDiagramType; diagramId: string };
+
+/** Whether two models are stored as the same one (a v3 model gets another id each time it is lifted). */
+const isSameModel = (a: ProjectDiagram['model'], b: ProjectDiagram['model']): boolean =>
+  JSON.stringify({ ...a, id: '' }) === JSON.stringify({ ...b, id: '' });
+
+const modelOf = (project: BesserProject | null, target: DiagramTarget) =>
+  project?.diagrams[target.diagramType].find((d) => d.id === target.diagramId)?.model;
+
+/** Whether storage holds this model already, as when two tabs open a diagram and both measure its boxes. */
+export const isStored = (model: ProjectDiagram['model'], target: DiagramTarget): boolean => {
+  const stored = modelOf(ProjectStorageRepository.loadProject(target.projectId), target);
+  return !!stored && isSameModel(stored, model);
+};
+
+/** Whether storage holds another model of a diagram than this tab: another tab saved it, and its event is still on the way. */
+export const isSavedByOtherTab = (project: BesserProject | null, target: DiagramTarget): boolean => {
+  if (project?.id !== target.projectId) return false;
+  const stored = modelOf(ProjectStorageRepository.loadProject(project.id), target);
+  return !!stored && !isSameModel(stored, modelOf(project, target));
+};
 
 export const updateDiagramModelThunk = createAsyncThunk(
   'workspace/updateDiagramModel',
@@ -938,6 +962,9 @@ const workspaceSlice = createSlice({
   name: 'workspace',
   initialState: buildInitialState(),
   reducers: {
+    diagramChangedInOtherTab(state) {
+      state.otherTabRevision += 1;
+    },
     bumpEditorRevision(state) {
       state.editorRevision += 1;
     },
@@ -1339,7 +1366,12 @@ export const syncProjectFromOtherTab =
     if (active && active.id !== getState().workspace.activeDiagram?.id) {
       await setupBridgeForActiveDiagram(project, active, project.currentDiagramType);
     }
+    const { activeDiagram: shown, activeDiagramType: shownType } = getState().workspace;
     dispatch(workspaceSlice.actions.syncProjectFromStorage(project));
+    const theirs = project.diagrams[shownType].find((d) => d.id === shown?.id);
+    if (shown && theirs && !isSameModel(shown.model, theirs.model)) {
+      dispatch(workspaceSlice.actions.diagramChangedInOtherTab());
+    }
   };
 
 export const {
@@ -1366,6 +1398,7 @@ export const selectActiveDiagramType = (state: { workspace: WorkspaceState }) =>
 export const selectActiveDiagramIndex = (state: { workspace: WorkspaceState }) => state.workspace.activeDiagramIndex;
 export const selectEditorOptions = (state: { workspace: WorkspaceState }) => state.workspace.editorOptions;
 export const selectEditorRevision = (state: { workspace: WorkspaceState }) => state.workspace.editorRevision;
+export const selectOtherTabRevision = (state: { workspace: WorkspaceState }) => state.workspace.otherTabRevision;
 export const selectWorkspaceLoading = (state: { workspace: WorkspaceState }) => state.workspace.loading;
 export const selectWorkspaceError = (state: { workspace: WorkspaceState }) => state.workspace.error;
 

@@ -595,6 +595,7 @@
       "openBpmnEditor": "Open a BPMN diagram before exporting BPMN 2.0 XML.",
       "switchToUmlDiagram": "Switch to a UML diagram to use this generator.",
       "noClasses": "This generator reads the class diagram, and yours has no classes yet. Draw your classes first.",
+      "noAgent": "This generator reads the agent diagram, and yours is still empty. Draw your agent first.",
       "noUmlEditor": "No UML editor instance available. Open a UML diagram first.",
       "switchToObjectOrUserDiagram": "Switch to an Object Diagram or User Diagram to use the JSON Object generator.",
       "generationFailed": "The code could not be generated. Try again.",
@@ -1249,7 +1250,7 @@
     },
     "goLive": {
       "title": "Go live",
-      "freeTier": "Render's free plan puts the app to sleep when nobody uses it (the first visit then takes about a minute), and its database resets on each redeploy.",
+      "freeTier": "Render's free plan puts the app to sleep when nobody uses it (the first visit then takes about a minute). The app's data is lost each time it sleeps, restarts or is published again.",
       "description": "Put the app in {{repo}} online. What goes live is exactly the code in the repository.",
       "step1": "BESSER adds Render's deploy file to {{repo}}, written for the app's folders.",
       "step2": "You open Render, sign in and click Apply, once.",
@@ -2062,7 +2063,9 @@
       "severalLinks": "More than one connection fits: {{names}}. Say which one you mean.",
       "linkNotFound": "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}.",
       "linkGone": "That connection is no longer in the diagram.",
-      "sameNameLinks": "Several connections fit and look the same: {{name}}. Change the one you mean on the canvas."
+      "sameNameLinks": "Several connections fit and look the same: {{name}}. Change the one you mean on the canvas.",
+      "nothingChanged": "nothing changed, the diagram already has this or the chat cannot change it",
+      "unclearText": "It is not clear which of these to change in '{{name}}': {{texts}}. Say what each of them should be."
     },
     "leaveRun": {
       "title": "Stop the running generation?",
@@ -4574,6 +4577,12 @@
     "userProfileForm": {
       "locked": "This diagram or one of its elements is locked. Unlock it on the canvas to edit the profile here."
     },
+    "changedInOtherTab": {
+      "title": "“{{title}}” was changed in another tab",
+      "description": "You changed this diagram here at the same time. Only one version can stay: keep this one, and the changes from the other tab are lost, or load the other one, and your last change here is lost.",
+      "keepThis": "Keep this version",
+      "loadOther": "Load the other version"
+    },
     "legacyDiagram": {
       "openedReadOnly": "Diagram \"{{title}}\" could not be converted to the current format. It is open read-only and your saved version is kept unchanged.",
       "saveRefused": "Diagram \"{{title}}\" is in an old format that could not be converted, so it cannot be changed.",
@@ -4661,6 +4670,7 @@
       "bumlExportSuccess": "BUML export completed successfully",
       "noProjectData": "No project data available to export",
       "projectExportedAs": "Project exported as {{filename}}",
+      "secretsLeftOut": "The keys, tokens and passwords found in the project are not in the file: {{mark}} stands in their place. Your project in this browser keeps them.",
       "projectExportFailed": "Failed to export project: {{error}}",
       "unmigratedLeftOut": "Not included, because they are in an old format that could not be converted: {{titles}}"
     },

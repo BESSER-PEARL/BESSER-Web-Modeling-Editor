@@ -16,8 +16,9 @@
  *   - The entry state is a `StateInitialNode` marker wired to the state by
  *     an `AgentStateTransitionInit` edge (one marker, one init edge).
  */
-import { AgentComponentType, normalizeAgentComponents } from '@besser/wme';
+import { AgentComponentType, normalizeAgentComponents, resolveReplyType } from '@besser/wme';
 import type { BesserEdge, BesserNode, UMLModel } from '@besser/wme';
+import i18n from '../../../../shared/i18n';
 import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { renameIntentInTransitions } from '../../../agent-components';
@@ -42,6 +43,70 @@ function componentsOf(model: BESSERModel): Record<string, AgentComponentEntry> {
   const m = model as UMLModel;
   if (!m.components) m.components = {};
   return m.components as Record<string, AgentComponentEntry>;
+}
+
+/** Replies that send their own words: 'text' in a change can mean any of them, as the assistant is not told which. */
+const WORDED = new Set(['text', 'ws_markdown', 'ws_html', 'ws_speech']);
+
+const kindOf = (replyType: string) => (WORDED.has(replyType) ? 'text' : replyType);
+const wordsOf = (reply: AgentChanges): string => String(reply.text || reply.name || reply.ws_message || reply.code || '').trim();
+/** Without the fields the assistant left out (null). */
+const given = (fields: AgentChanges): AgentChanges => Object.fromEntries(Object.entries(fields).filter(([, value]) => value != null));
+
+function unclear(name: unknown, texts: string[]): Error {
+  return new Error(i18n.t('assistant.edit.unclearText', {
+    defaultValue: "It is not clear which of these to change in '{{name}}': {{texts}}. Say what each of them should be.",
+    name,
+    texts: texts.join('; '),
+    interpolation: { escapeValue: false },
+  }));
+}
+
+/** `row` with what `reply` gives: its other settings stay, unless it becomes another kind of reply. */
+function changedReply(row: AgentBodyRow, reply: AgentChanges): AgentBodyRow {
+  const rowType = resolveReplyType(row);
+  const words = reply.text || reply.ws_message;
+  const asked = reply.replyType || 'text';
+  const keepsType = asked === 'text' && (!words || WORDED.has(rowType) || wordsOf(reply) === wordsOf(row));
+  const replyType = keepsType ? rowType : asked;
+  const built = buildAgentStateBody({ ...reply, text: words, replyType }, row.id);
+  if (replyType !== rowType) return built;
+  const isGiven = (key: string) => (key in reply && key !== 'replyType') || (!!words && ['name', 'ws_message', 'code'].includes(key));
+  return { ...row, ...Object.fromEntries(Object.entries(built).filter(([key]) => isGiven(key))) };
+}
+
+/**
+ * `rows` as `replies` lists them. A reply with the words of a row is that row; each other one takes the
+ * place of a row that is not listed, in their order, or is added. Fewer replies than such rows replace
+ * the ones of their kind when that leaves no choice. No row is dropped: the assistant does not see them all.
+ */
+function changedReplies(state: unknown, rows: AgentBodyRow[], replies: AgentChanges[]): AgentBodyRow[] {
+  const result = [...rows];
+  const open = rows.map((_, index) => index);
+  const change = (index: number, reply: AgentChanges) => {
+    result[index] = changedReply(rows[index], reply);
+    open.splice(open.indexOf(index), 1);
+  };
+  const fresh = replies.filter((reply) => {
+    const same = open.find((index) => wordsOf(reply) && wordsOf(rows[index]) === wordsOf(reply));
+    if (same === undefined) return true;
+    change(same, reply);
+    return false;
+  });
+  const fits = (index: number, reply: AgentChanges) =>
+    reply.replyType
+      ? kindOf(resolveReplyType(rows[index])) === kindOf(reply.replyType)
+      : Object.keys(reply).some((key) => (key === 'text' ? WORDED.has(resolveReplyType(rows[index])) : key in rows[index]));
+  const places = fresh.length < open.length ? open.filter((index) => fresh.some((reply) => fits(index, reply))) : [...open];
+  if (fresh.length < open.length && places.length !== fresh.length) {
+    throw unclear(state, rows.map((row) => wordsOf(row) || resolveReplyType(row)));
+  }
+  for (const reply of fresh) {
+    const [index] = places.splice(Math.max(places.findIndex((place) => fits(place, reply)), 0), 1);
+    if (index !== undefined) change(index, reply);
+    else result.push(buildAgentStateBody(reply, ModifierHelpers.generateUniqueId('body')));
+  }
+  return result;
 }
 
 /** What tells a transition apart from another between the same states: its intent, condition or event. */
@@ -85,6 +150,13 @@ export class AgentDiagramModifier implements DiagramModifier {
     // Older models kept intents, LLMs, ... on the canvas (`nodes`); move them into
     // `components` first so every action below works on one format.
     const updatedModel = normalizeAgentComponents(ModifierHelpers.cloneModel(model) as UMLModel) as BESSERModel;
+    const moved = JSON.stringify(updatedModel);
+    const result = this.applyTo(updatedModel, modification);
+    // The move alone is no change that was asked for.
+    return JSON.stringify(result) === moved ? model : result;
+  }
+
+  private applyTo(updatedModel: BESSERModel, modification: ModelModification): BESSERModel {
     // add_llm/add_tool/add_skill/add_workspace/add_gui are agent-only actions, not in the shared union.
     const action: string = modification.action;
 
@@ -254,13 +326,47 @@ export class AgentDiagramModifier implements DiagramModifier {
     const node = (stateId ? ModifierHelpers.findNodeById(model, stateId) : undefined) ||
       (stateName ? this.findStateNode(model, stateName) : undefined);
     if (!node) throw new Error(`State not found: ${stateName || stateId}`);
-    if (modification.changes.name) {
-      (node.data as any).name = modification.changes.name;
+    const data = node.data as any;
+    const { name, replies, ...reply } = given(modification.changes);
+    const rows: AgentBodyRow[] = Array.isArray(data.bodies) ? data.bodies : [];
+    const isReply = reply.text || reply.ws_message || reply.replyType || rows.some((row) => Object.keys(reply).some((key) => key in row));
+    const wanted: AgentChanges[] = replies?.length
+      ? replies.map((one: unknown) => (typeof one === 'string' ? { text: one } : given(one as AgentChanges)))
+      : isReply ? [reply] : [];
+    if (wanted.length > 0) {
+      data.bodies = changedReplies(data.name, rows, wanted);
+      if (data.bodies.length !== rows.length) {
+        node.height = agentStateHeight(data.bodies.length + (data.fallbackBodies?.length ?? 0));
+        node.measured = { width: node.width, height: node.height };
+      }
     }
+    if (name) data.name = name;
     return model;
   }
 
-  /** Rename an intent and/or append a training phrase (`changes.text`). */
+  /**
+   * The training phrases as `phrases` lists them: a listed one stays, each new one takes the place of one
+   * that is not listed, or is added. Several phrases that are all new are the whole list.
+   */
+  private changePhrases(model: BESSERModel, intent: AgentComponentEntry, phrases: string[]): void {
+    const components = componentsOf(model);
+    const wanted = [...new Set(phrases.map((phrase) => String(phrase ?? '').trim()).filter(Boolean))];
+    const bodies = (Array.isArray(intent.bodies) ? (intent.bodies as string[]) : []).filter((id) => components[id]);
+    const names = bodies.map((id) => components[id].name.trim());
+    const fresh = wanted.filter((phrase) => !names.includes(phrase));
+    const open = bodies.filter((_, i) => !wanted.includes(names[i]));
+    if (fresh.length === 0) return;
+    if (fresh.length < open.length && (fresh.length === 1 || fresh.length < wanted.length)) throw unclear(intent.name, names);
+    fresh.forEach((phrase, i) => {
+      if (open[i]) components[open[i]].name = phrase;
+      else this.addIntentTrainingPhrase(model, intent, phrase);
+    });
+    const dropped = open.slice(fresh.length);
+    dropped.forEach((id) => delete components[id]);
+    intent.bodies = (intent.bodies as string[]).filter((id) => !dropped.includes(id));
+  }
+
+  /** Rename an intent, change its description or training phrases, and/or append a phrase (`changes.text`). */
   private modifyIntent(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { intentId, intentName } = modification.target;
     const intent = this.findIntent(model, intentId, intentName);
@@ -269,6 +375,9 @@ export class AgentDiagramModifier implements DiagramModifier {
     const oldName = intent.name;
     const newName = modification.changes.name;
     if (newName) intent.name = newName;
+    const { trainingPhrases, intentDescription } = modification.changes as AgentChanges;
+    if (Array.isArray(trainingPhrases)) this.changePhrases(model, intent, trainingPhrases);
+    if (intentDescription) intent.intent_description = intentDescription;
     if (modification.changes.text) this.addIntentTrainingPhrase(model, intent, modification.changes.text);
     // Transitions name their intent. Another intent may still answer to the old name: leave them then.
     return newName && !this.findIntent(model, undefined, oldName)
@@ -369,7 +478,7 @@ export class AgentDiagramModifier implements DiagramModifier {
       buildTransitionConditionData({
         ...changes,
         condition: changes.condition || 'auto',
-        intentName: changes.intentName || changes.conditionValue || changes.name,
+        intentName: changes.intentName || changes.conditionValue || target.intentName || changes.name,
       }),
     );
 

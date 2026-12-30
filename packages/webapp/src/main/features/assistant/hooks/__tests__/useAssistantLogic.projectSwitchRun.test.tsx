@@ -199,7 +199,10 @@ it('says so when the server no longer keeps the run it was stopped in', async ()
   act(() => { store.dispatch(syncProjectFromStorage(library)); });
 
   await waitFor(() => expect(cards()[0]?.specDriven?.status).toBe('error'));
-  const chat = JSON.stringify(conversationStore.getMessages());
+  // The texts only: a random message id may hold these digits, too.
+  const chat = conversationStore.getMessages()
+    .flatMap((m) => [m.content, ...(m.specDriven?.warnings ?? []).map((warning) => warning.message)])
+    .join('\n');
   expect(chat).toContain('no longer keeps the result');
   expect(chat).not.toContain('410');
 });

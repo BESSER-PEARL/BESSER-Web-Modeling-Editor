@@ -594,6 +594,7 @@
       "openNnEditor": "Öffnen Sie den NN-Diagramm-Editor, bevor Sie Code für neuronale Netze generieren.",
       "switchToUmlDiagram": "Wechseln Sie zu einem UML-Diagramm, um diesen Generator zu verwenden.",
       "noClasses": "Dieser Generator liest das Klassendiagramm, und Ihres hat noch keine Klassen. Zeichnen Sie zuerst Ihre Klassen.",
+      "noAgent": "Dieser Generator liest das Agentendiagramm, und Ihres ist noch leer. Zeichnen Sie zuerst Ihren Agenten.",
       "noUmlEditor": "Keine UML-Editor-Instanz verfügbar. Öffnen Sie zuerst ein UML-Diagramm.",
       "switchToObjectOrUserDiagram": "Wechseln Sie zu einem Objekt- oder Benutzerdiagramm, um den JSON-Objektgenerator zu verwenden.",
       "generationFailed": "Der Code konnte nicht generiert werden. Bitte versuchen Sie es erneut.",
@@ -1280,7 +1281,7 @@
       "alreadyReady": "{{repo}} war bereits für Render bereit.",
       "classicHint": "Das klassische Deployment funktioniert weiterhin: Es baut die App aus Ihren Diagrammen in einem separaten Repository neu, ohne die Änderungen des Agenten.",
       "description": "Stellen Sie die App in {{repo}} online. Online geht genau der Code im Repository.",
-      "freeTier": "Der kostenlose Render-Tarif versetzt die App in den Ruhezustand, wenn niemand sie nutzt (der erste Besuch dauert dann etwa eine Minute), und die Datenbank wird bei jedem neuen Deployment zurückgesetzt.",
+      "freeTier": "Der kostenlose Render-Tarif versetzt die App in den Ruhezustand, wenn niemand sie nutzt (der erste Besuch dauert dann etwa eine Minute). Die Daten der App gehen jedes Mal verloren, wenn sie in den Ruhezustand geht, neu startet oder erneut veröffentlicht wird.",
       "next": "Öffnen Sie Render, melden Sie sich mit GitHub an und klicken Sie auf Apply. Ist das Repository privat, fragt Render zuerst nach Zugriff darauf.",
       "openRender": "Render öffnen",
       "prepare": "{{repo}} vorbereiten",
@@ -2154,7 +2155,9 @@
       "severalLinks": "Mehr als eine Verbindung passt: {{names}}. Geben Sie an, welche Sie meinen.",
       "linkNotFound": "Zwischen „{{source}}“ und „{{target}}“ gibt es keine Verbindung „{{wanted}}“, nur: {{names}}.",
       "linkGone": "Diese Verbindung ist nicht mehr im Diagramm.",
-      "sameNameLinks": "Mehrere Verbindungen passen und sehen gleich aus: {{name}}. Ändern Sie die gemeinte auf der Zeichenfläche."
+      "sameNameLinks": "Mehrere Verbindungen passen und sehen gleich aus: {{name}}. Ändern Sie die gemeinte auf der Zeichenfläche.",
+      "nothingChanged": "nichts wurde geändert, das Diagramm enthält das schon oder der Chat kann es nicht ändern",
+      "unclearText": "Es ist nicht klar, welcher dieser Texte in '{{name}}' geändert werden soll: {{texts}}. Sagen Sie, wie jeder davon lauten soll."
     },
     "leaveRun": {
       "title": "Laufende Generierung stoppen?",
@@ -4666,6 +4669,12 @@
     "userProfileForm": {
       "locked": "Dieses Diagramm oder eines seiner Elemente ist gesperrt. Entsperren Sie es auf der Arbeitsfläche, um das Profil hier zu bearbeiten."
     },
+    "changedInOtherTab": {
+      "title": "„{{title}}“ wurde in einem anderen Tab geändert",
+      "description": "Sie haben dieses Diagramm gleichzeitig hier geändert. Nur eine Version kann bleiben: Behalten Sie diese, gehen die Änderungen aus dem anderen Tab verloren; laden Sie die andere, geht Ihre letzte Änderung hier verloren.",
+      "keepThis": "Diese Version behalten",
+      "loadOther": "Andere Version laden"
+    },
     "legacyDiagram": {
       "openedReadOnly": "Das Diagramm „{{title}}“ konnte nicht in das aktuelle Format konvertiert werden. Es ist schreibgeschützt geöffnet und Ihre gespeicherte Version bleibt unverändert.",
       "saveRefused": "Das Diagramm „{{title}}“ liegt in einem alten Format vor, das nicht konvertiert werden konnte, daher kann es nicht geändert werden.",
@@ -4753,6 +4762,7 @@
       "bumlExportSuccess": "B-UML-Export erfolgreich abgeschlossen",
       "noProjectData": "Keine Projektdaten zum Exportieren verfügbar",
       "projectExportedAs": "Projekt exportiert als {{filename}}",
+      "secretsLeftOut": "Die im Projekt gefundenen Schlüssel, Tokens und Passwörter sind nicht in der Datei: An ihrer Stelle steht {{mark}}. Ihr Projekt in diesem Browser behält sie.",
       "projectExportFailed": "Projekt konnte nicht exportiert werden: {{error}}",
       "unmigratedLeftOut": "Nicht enthalten, da sie in einem alten Format vorliegen, das nicht konvertiert werden konnte: {{titles}}"
     },
