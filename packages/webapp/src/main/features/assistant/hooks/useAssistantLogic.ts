@@ -74,7 +74,7 @@ import {
   setProjectConversation,
   recordAssistantTurnUsage,
 } from '../../../app/store/workspaceSlice';
-import { BesserEditorContext } from '../../editors';
+import { BesserEditorContext, untilVersionsPicked } from '../../editors';
 import {
   UMLModelingService,
   RateLimiterService,
@@ -1117,6 +1117,9 @@ export function useAssistantLogic({
       });
       return;
     }
+
+    // The rest changes, opens or reads diagrams: it waits for the version the user picks, as an injection does.
+    if (payload.action !== 'agent_error') await untilVersionsPicked();
 
     // The user asked in the chat to take back the assistant's last change.
     if (payload.action === 'undo_last_change') {

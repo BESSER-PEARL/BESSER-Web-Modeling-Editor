@@ -47,7 +47,7 @@ import i18n from '../../../shared/i18n';
 import type { MessageMeta, SuggestedAction } from './useAssistantLogic';
 import { stopTimer, startTimer } from './useStreamingResponse';
 import { canAssistantWriteTo } from '../services/assistantSupport';
-import { diagramShownBy, untilVersionsPicked } from '../../editors';
+import { diagramShownBy, isAskedAbout, untilVersionsPicked } from '../../editors';
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -846,6 +846,8 @@ export function useModelInjection({
           // After a switch, through the editor the switch mounted; without one, re-created below.
           const switchedEditor =
             service && switchedDiagram ? await editorShownAfterSwitch(targetDiagramType, targetDiagramId) : null;
+          // Asked about since the change was computed: compute it again, from the version that stays.
+          if (isAskedAbout()) return await handleInjection(command);
           if (service && (!switchedDiagram || switchedEditor)) {
             assertTargetStillShown();
             if (switchedEditor) service.updateEditorReference(switchedEditor);
@@ -863,6 +865,7 @@ export function useModelInjection({
             // A freshly generated complete diagram is ELK-arranged; incremental edits keep their positions.
             if (command.action === 'inject_complete_system' && !mergeIntoCurrent) {
               newModel = await layoutGeneratedDiagram(newModel, targetDiagramType);
+              if (isAskedAbout()) return await handleInjection(command);
             }
             assertTargetStillShown();
             if (liveEditor && liveEditor === editorRef.current && modelingServiceRef.current) {
@@ -913,6 +916,7 @@ export function useModelInjection({
           }
           applied = true;
         } else {
+          if (isAskedAbout()) return await handleInjection(command);
           // Editor-not-ready fallback: persist straight to storage. This also
           // bypasses the GUI editor's load path, so mark agent text editable
           // before persisting so the reloaded GUI is double-click editable.
@@ -1040,6 +1044,7 @@ export function useModelInjection({
 
   /** Undo one edit of any other diagram, keeping what the user did since; where both changed the same, the user decides. */
   const undoModelEdit = async (edit: AssistantEdit): Promise<Undone> => {
+    await untilVersionsPicked();
     const live = currentModelRef.current;
     const title = edit.title ?? edit.diagramType;
     let undone = undoMerge(edit.model, edit.base, live, { title });
@@ -1052,6 +1057,8 @@ export function useModelInjection({
         confirmLabel: i18n.t('assistant.guiEdit.undoClashReplace'),
         cancelLabel: i18n.t('assistant.guiEdit.undoClashKeep'),
       });
+      // The question about the versions took the place of this one: start again from the version that stays.
+      if (isAskedAbout()) return undoModelEdit(edit);
       if (!replace) {
         kept = undone.clashes;
         undone = undoMerge(edit.model, edit.base, live, { title, keep: true });
@@ -1079,6 +1086,8 @@ export function useModelInjection({
 
   /** Undo the edits of one request (the newest first) and say, per diagram, what became of them. */
   const undoEdits = async (edits: AssistantEdit[], note = '') => {
+    // Undone before the user has picked a version, the diagram would lose the one on the canvas.
+    await untilVersionsPicked();
     const parts: string[] = [];
     for (const diagramId of new Set(edits.map((edit) => edit.diagramId))) {
       const own = edits.filter((edit) => edit.diagramId === diagramId);

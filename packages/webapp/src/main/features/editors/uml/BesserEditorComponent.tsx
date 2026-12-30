@@ -198,7 +198,7 @@ export const BesserEditorComponent: React.FC = () => {
         return;
       }
       const title = project?.diagrams[target.diagramType].find((d) => d.id === target.diagramId)?.title ?? '';
-      await askWhichVersion(target.diagramId, title, async (keepsThis) => {
+      await askWhichVersion(store, target, title, async (keepsThis) => {
         const shownEditor = shownDiagramRef.current === target ? editorRef.current : null;
         if (keepsThis) {
           await dispatch(updateDiagramModelThunk({ model: shownEditor?.model ?? model, target }));
@@ -207,6 +207,7 @@ export const BesserEditorComponent: React.FC = () => {
           if (stored) dispatch(syncProjectFromStorage(stored));
           showStoredModel();
         }
+        return !!shownEditor;
       });
     },
     [dispatch, showStoredModel, store],
@@ -488,6 +489,8 @@ export const BesserEditorComponent: React.FC = () => {
           }
         }
         if (debouncedSaveRef.current) clearTimeout(debouncedSaveRef.current);
+        debouncedSaveRef.current = null;
+        if (shown && isAskedAbout(shown.diagramId)) return; // the answer decides what is stored
         debouncedSaveRef.current = setTimeout(() => {
           debouncedSaveRef.current = null;
           if (shown) saveEditRef.current(model, shown).catch(notifyError('Diagram save'));

@@ -1,3 +1,6 @@
+import type { Store } from '@reduxjs/toolkit';
+import type { RootState } from '../../app/store/store';
+import { diagramChangedInOtherTab, selectActiveDiagram, selectProject, type DiagramTarget } from '../../app/store/workspaceSlice';
 import i18n from '../../shared/i18n';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 
@@ -12,15 +15,27 @@ export async function untilVersionsPicked(): Promise<void> {
   while (open.size > 0) await Promise.allSettled(open.values());
 }
 
-/** Two browser tabs changed a diagram: ask which version stays, and let `settle` put it in place. */
-export function askWhichVersion(diagramId: string, title: string, settle: (keepsThis: boolean) => Promise<void> | void): Promise<void> {
+/**
+ * Two browser tabs changed a diagram: ask which version stays, and let `settle` put it in place. It returns whether the
+ * editor that asked is still the open one. If not, an editor opened for the diagram meanwhile shows what is stored now.
+ */
+export function askWhichVersion(
+  store: Pick<Store<RootState>, 'dispatch' | 'getState'>,
+  { projectId, diagramId }: DiagramTarget,
+  title: string,
+  settle: (keepsThis: boolean) => Promise<boolean> | boolean,
+): Promise<void> {
   const settled = globalConfirm({
     title: i18n.t('editors.changedInOtherTab.title', { title }),
     description: i18n.t('editors.changedInOtherTab.description'),
     confirmLabel: i18n.t('editors.changedInOtherTab.keepThis'),
     cancelLabel: i18n.t('editors.changedInOtherTab.loadOther'),
     needsAnswer: true,
-  }).then(settle).finally(() => open.delete(diagramId));
+  }).then(settle).finally(() => open.delete(diagramId)).then((isStillOpen) => {
+    const state = store.getState();
+    if (isStillOpen || selectProject(state)?.id !== projectId || selectActiveDiagram(state)?.id !== diagramId) return;
+    store.dispatch(diagramChangedInOtherTab());
+  });
   open.set(diagramId, settled);
   return settled;
 }

@@ -116,7 +116,12 @@ describe('useGitHubAutosave', () => {
     const flushEditor = vi.fn();
     const sync = makeSync();
     const { rerender } = renderHook(() => useGitHubAutosave({ sync, flushEditor }));
-    const settled = askWhichVersion('d1', 'Library', () => { stable.project.currentProject = { ...project }; });
+    const settled = askWhichVersion(
+      { getState: () => ({ workspace: { project: null } }) } as never,
+      { projectId: 'p1', diagramType: 'ClassDiagram', diagramId: 'd1' },
+      'Library',
+      () => { stable.project.currentProject = { ...project }; return true; },
+    );
     await vi.advanceTimersByTimeAsync(2 * AUTOSAVE_MIN_INTERVAL_MS);
     expect(flushEditor).not.toHaveBeenCalled();
     expect(sync.save).not.toHaveBeenCalled();

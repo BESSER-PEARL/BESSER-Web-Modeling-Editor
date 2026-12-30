@@ -43,7 +43,7 @@ import { ProjectStorageRepository } from '../../../shared/services/storage/Proje
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { downloadFile } from '../../../shared/utils/download';
 import { globalAlert, globalConfirm } from '../../../shared/services/confirm/globalConfirm';
-import { askWhichVersion } from '../otherTabQuestion';
+import { askWhichVersion, isAskedAbout, untilVersionsPicked } from '../otherTabQuestion';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
@@ -314,8 +314,11 @@ export function watchOtherTab(
     setSaveStatus('saved');
   };
 
-  const ask = (mine: GrapesJSProjectData, title: string) => askWhichVersion(target.diagramId, title, (keepsThis) => {
-    if (!keepsThis) return takeOver();
+  const ask = (mine: GrapesJSProjectData, title: string) => askWhichVersion(store, target, title, (keepsThis) => {
+    if (!keepsThis) {
+      takeOver();
+      return isOpen;
+    }
     const model = isOpen ? currentGui(editor) : mine;
     storePages(target.projectId, target.diagramId, model);
     otherTab.saved(model);
@@ -323,6 +326,7 @@ export function watchOtherTab(
     setSaveStatus('saved');
     const { project, diagram } = read();
     if (isOpen && project && diagram) guiTraceRecorderOf(editor).record(project, diagram, model);
+    return isOpen;
   });
 
   const compare = async () => {
@@ -338,6 +342,8 @@ export function watchOtherTab(
   const otherTab: OtherTab = {
     settle() {
       if (settling) return settling;
+      // An earlier editor of these pages asks: this one shows what is stored once that is answered
+      if (isAskedAbout(target.diagramId)) return untilVersionsPicked();
       if (holdsStoredPages.get(editor) === false) return undefined;
       const state = store.getState();
       if (selectOtherTabRevision(state) === seenRevision && !isSavedByOtherTab(selectProject(state), target)) return undefined;
@@ -386,7 +392,9 @@ export async function loadAssistantGui(
   await new Promise<void>((resolve) => editor.onReady(() => resolve()));
   // The answer would be merged with a part of the pages, and stored
   if (holdsStoredPages.get(editor) === false) throw new Error(i18n.t('editors.gui.pagesNotOpened'));
-  await otherTabs.get(editor)?.settle();
+  const settling = otherTabs.get(editor)?.settle();
+  if (settling) request.onAsk?.();
+  await settling;
   await endTyping(editor);
 
   const isUntouched = (now: any, before: any): boolean =>
@@ -413,6 +421,13 @@ export async function loadAssistantGui(
       confirmLabel: i18n.t(`assistant.guiEdit.${question}Replace`),
       cancelLabel: i18n.t(`assistant.guiEdit.${question}Keep`),
     });
+    // The question about the versions took the place of this one: start again from the version that stays
+    const picking = otherTabs.get(editor)?.settle();
+    if (picking) {
+      versions.reopen();
+      await picking;
+      return loadAssistantGui(editor, request, loaded);
+    }
     if (!replace) {
       merged = mergeGuiEdit({ ...edit, keep: clashes.map((page) => page.id) });
       keptPages = clashes.map((page) => page.name);
