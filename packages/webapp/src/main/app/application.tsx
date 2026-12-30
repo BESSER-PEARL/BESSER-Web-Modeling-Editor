@@ -22,6 +22,7 @@ import { useKgRouting } from './hooks/useKgRouting';
 import { LazyOverlay } from '../shared/components/loading/LazyOverlay';
 import { SuspenseFallback } from '../shared/components/loading/SuspenseFallback';
 import { GlobalConfirmProvider } from '../shared/services/confirm/GlobalConfirmProvider';
+import { RepoResyncHost } from '../features/project/RepoResyncHost';
 import { ErrorBoundary } from '../shared/components/error-handling/AppErrorBoundary';
 import { NotFound } from '../shared/components/NotFound';
 import { useAppDispatch, useAppSelector } from './store/hooks';
@@ -403,6 +404,7 @@ function AppContentInner() {
         <SpecDrivenPushDialogHost />
       </LazyOverlay>
       <ToastContainer />
+      <RepoResyncHost />
       <GlobalConfirmProvider />
     </BesserEditorProvider>
   );

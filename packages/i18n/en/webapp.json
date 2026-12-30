@@ -647,6 +647,8 @@
       "description": "Give the source again (a dump or a connection). It is read and compared with the diagram the last import left; what the source changed is merged into your diagram and your own edits stay. Nothing changes until you apply.",
       "compare": "Compare",
       "apply": "Apply",
+      "recordOnly": "Apply turns trace recording on and links each table of the source to the class recovered from it.",
+      "fromRepoDescription": "The .sql file of this project's repository on GitHub was read again and compared with the diagram the last import left. What it changed is merged into your diagram and your own edits stay. Nothing changes until you apply.",
       "unchanged": "The source has not changed since the last import. Your diagram is left as it is.",
       "changes_one": "The source changed {{count}} element:",
       "changes_other": "The source changed {{count}} elements:",
@@ -1073,6 +1075,12 @@
     }
   },
   "github": {
+    "importTrace": {
+      "label": "Record a trace of this import",
+      "hint": "Applies when the repository has no BESSER model of its own and has a .sql file BESSER reads. Turns trace recording on and links each table to the class recovered from it. If the repository is already open as a project made from that file, the file is read again and merged into it, and recording starts when you apply. Off by default.",
+      "alreadyOpen": "This repository is already open as a project that was not made from its .sql file, so it was not read again and no trace was recorded.",
+      "repoHasModel": "This repository holds a saved BESSER model, so that model was loaded and its .sql file was not read. No trace was recorded."
+    },
     "defaultRepoDescription": "BESSER project: {{name}}",
     "connect": {
       "button": "Connect GitHub",

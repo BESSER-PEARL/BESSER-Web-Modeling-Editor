@@ -123,7 +123,7 @@ import {
   requestOfRunCard,
 } from '../../spec-driven';
 import type { TriggerSpecDrivenPayload } from '../../spec-driven';
-import { openSaveToGitHub } from '../../github';
+import { keepGithubSourceImport, openSaveToGitHub } from '../../github';
 import {
   continueFromGithubRepo,
   describeOpenedRepo,
@@ -1272,6 +1272,8 @@ export function useAssistantLogic({
         });
         if (result.ok && result.projectId) {
           await dispatch(loadProjectThunk(result.projectId)).unwrap();
+          // The chat has no box to tick, so the report is kept and no trace is recorded.
+          await keepGithubSourceImport(dispatch, result, false);
           if (result.runId) {
             dispatch(
               setLastRunForProject({

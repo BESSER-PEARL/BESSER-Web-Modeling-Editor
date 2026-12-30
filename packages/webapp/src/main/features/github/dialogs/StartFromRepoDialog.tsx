@@ -12,11 +12,14 @@ import { Github, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { toast } from 'react-toastify';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { useProject } from '../../../app/hooks/useProject';
 import { writeContinueFromGithubIntent } from '../../../shared/services/storage/githubStorage';
 import { useGitHubAuth } from '../../../shared/hooks/useGitHubAuth';
 import { RepoBrowser, type RepoChoice } from '../../../shared/components/github/RepoBrowser';
+import { RecordImportTraceOption } from '../../../shared/components/RecordImportTraceOption';
+import { keepGithubSourceImport } from '../keepSourceImport';
 import { continueFromGithubRepo, describeOpenedRepo } from '../../../shared/services/github/continueFromGithub';
 import { setLastRunForProject, userKeepsRun } from '../../spec-driven';
 import { track } from '../../../shared/services/analytics/events';
@@ -46,6 +49,7 @@ export const StartFromRepoDialog: React.FC<StartFromRepoDialogProps> = ({ open, 
   const { isAuthenticated, isChecking, githubSession, login } = useGitHubAuth();
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
+  const [recordTrace, setRecordTrace] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const openRepo = async (owner: string, repo: string, branch?: string) => {
@@ -54,12 +58,14 @@ export const StartFromRepoDialog: React.FC<StartFromRepoDialogProps> = ({ open, 
     setBusy(true);
     setError(null);
     try {
-      const result = await continueFromGithubRepo({ owner, repo, branch, githubSession, source: 'start_dialog' });
+      const result = await continueFromGithubRepo({ owner, repo, branch, githubSession, source: 'start_dialog', recordTrace });
       if (!result.ok || !result.projectId) {
         setError(result.error ?? t('github.startFromRepo.failed', { defaultValue: 'Could not open this repository.' }));
         return;
       }
       await loadProject(result.projectId);
+      await keepGithubSourceImport(dispatch, result, recordTrace);
+      if (result.reused && recordTrace && !result.resyncPending) toast.info(t(result.loadedRepoModel ? 'github.importTrace.repoHasModel' : 'github.importTrace.alreadyOpen'));
       if (result.runId) {
         dispatch(setLastRunForProject({ projectId: result.projectId, runId: result.runId, at: Date.now() }));
       }
@@ -143,6 +149,14 @@ export const StartFromRepoDialog: React.FC<StartFromRepoDialogProps> = ({ open, 
                 {t('github.startFromRepo.open', { defaultValue: 'Open' })}
               </Button>
             </form>
+            <RecordImportTraceOption
+              id="start-record-trace"
+              checked={recordTrace}
+              onCheckedChange={setRecordTrace}
+              label={t('github.importTrace.label')}
+              hint={t('github.importTrace.hint')}
+              disabled={busy}
+            />
             <RepoBrowser
               githubSession={githubSession}
               actionLabel={t('github.startFromRepo.open', { defaultValue: 'Open' })}

@@ -38,7 +38,9 @@ import { emitDeliveryEvent } from '../telemetry/pilotTelemetry';
 import { PROJECT_EXPORT_VERSION } from '../../utils/projectExportUtils';
 import { escapeMarkdownText, markdownCode } from '../../utils/markdownText';
 import { importRepoAsRun, type ImportedRun, type RepoAnalysis, type RepoRecap } from '../../api/github';
+import { dbResyncRecovery } from '../../api/reverse';
 import { pullRepoIntoProject } from './pullRepoIntoProject';
+import { setPendingRepoResync } from './pendingRepoResync';
 import { writeProjectLastRun } from '../storage/specDrivenRunRecords';
 import { errorProperties, track } from '../analytics/events';
 
@@ -64,6 +66,13 @@ export interface ContinueFromGithubResult {
   reused?: boolean;
   /** That project had unsaved model changes and the user kept them instead of pulling. */
   keptLocalChanges?: boolean;
+  /** The repo holds a BESSER model of its own, so that model was loaded and no `.sql` file was read. */
+  loadedRepoModel?: boolean;
+  /**
+   * The repo's `.sql` file was read again and merged into that project; the user reviews the merge before it is
+   * applied (`RepoResyncHost`), once the project is open.
+   */
+  resyncPending?: boolean;
   /** Where the repo's app stands, when a Spec-Driven run was pushed to it. */
   recap?: RepoRecap | null;
   error?: string;
@@ -126,12 +135,12 @@ function envelopeForCodeRepo(response: ImportedRun): unknown {
   };
 }
 
-/** The local project already linked to `owner/repo` (GitHub names ignore case), or null. */
-export function findProjectLinkedTo(owner: string, repo: string): BesserProject | null {
+/** The local project already linked to `owner/repo` (GitHub names ignore case), or null. Its name and id only: load it for more. */
+export function findProjectLinkedTo(owner: string, repo: string): ReturnType<typeof ProjectStorageRepository.getAllProjects>[number] | null {
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   for (const project of ProjectStorageRepository.getAllProjects()) {
     const link = getProjectGitHubLink(project.id);
-    if (link && same(link.owner, owner) && same(link.repo, repo)) return project as BesserProject;
+    if (link && same(link.owner, owner) && same(link.repo, repo)) return project;
   }
   return null;
 }
@@ -165,31 +174,110 @@ async function importAskingForAiReading(
   return importRepoAsRun(githubSession, owner, repo, response.branch, { allowAiReading: true });
 }
 
-/** Open the repo in the project already linked to it; unsaved model changes are replaced only on confirm. */
+/** Whether the user agrees to replace the model changes they have not pushed with the repo's model. */
+const confirmReplacingLocalChanges = (): Promise<boolean> =>
+  globalConfirm({
+    title: i18n.t('github.linked.pullConfirmTitle', { defaultValue: 'Replace your local changes?' }),
+    description: i18n.t('github.linked.pullConfirmDescription', {
+      defaultValue: 'Pulling loads the version on GitHub and discards the changes you have not pushed yet.',
+    }),
+    confirmLabel: i18n.t('github.linked.pullConfirmAction', { defaultValue: 'Pull and discard changes' }),
+    cancelLabel: i18n.t('github.linked.keepLocalChanges', { defaultValue: 'Keep my changes' }),
+    variant: 'danger',
+  });
+
+/** The user kept their changes instead of pulling the repo's model. */
+class KeptLocalChanges extends Error {}
+
+const classModelOf = (project: BesserProject): Record<string, unknown> | undefined =>
+  project.diagrams?.ClassDiagram?.[project.currentDiagramIndices?.ClassDiagram ?? 0]?.model as unknown as Record<string, unknown> | undefined;
+
+const hasNoClasses = (model: Record<string, unknown> | undefined): boolean =>
+  !!model && Array.isArray(model.nodes) && model.nodes.length === 0;
+
+/**
+ * Where a re-read of the repo's `.sql` file starts from: a project made from such a file keeps what that read left,
+ * and a project whose class diagram is still empty (opened before the file could be read) starts from that empty
+ * diagram, so everything the file holds arrives as new.
+ */
+const sqlBaseOf = (project: BesserProject): Record<string, unknown> | undefined => {
+  if (project.sourceImport?.kind === 'ddl') return project.sourceImport.baseDiagram as Record<string, unknown> | undefined;
+  const ours = classModelOf(project);
+  return hasNoClasses(ours) ? ours : undefined;
+};
+
+/**
+ * The repo has no model but a `.sql` file it was read from again: merge that read into the project's class diagram
+ * as a re-sync does (base = what the last read left, ours = the diagram as edited, theirs = this read), and leave the
+ * result for the user to review. False when there is nothing to merge: no `.sql` read, or a project not made from one.
+ */
+async function resyncFromRepo(
+  project: BesserProject,
+  imported: ImportedRun,
+  recordTrace: boolean,
+): Promise<boolean> {
+  const base = sqlBaseOf(project);
+  const read = imported.source_import;
+  if (imported.has_model || !base || !read || !imported.proposed_diagram) return false;
+  const ours = classModelOf(project);
+  if (!ours) return false;
+  // Laid out as the first read was, so the classes it adds do not pile up at the origin (layout is not compared).
+  const proposal = (await withLaidOutProposal(imported)).proposed_diagram as NonNullable<ImportedRun['proposed_diagram']>;
+  const response = await dbResyncRecovery({
+    base,
+    ours,
+    theirs: proposal.model as unknown as Record<string, unknown>,
+    warnings: read.warnings,
+    trace: read.trace,
+    modelName: proposal.title,
+  });
+  setPendingRepoResync({ projectId: project.id, fileName: read.name, recordTrace, response });
+  return true;
+}
+
+/**
+ * Open the repo in the project already linked to it. A repo with a model replaces the project's model (unsaved
+ * changes only on confirm). A repo without one, read from its `.sql` file, is merged into a project made from that
+ * file the way a re-sync merges: the user's edits stay and the changes wait for review.
+ */
 async function continueInLinkedProject(
   project: BesserProject,
-  args: { branch?: string; githubSession: string },
+  args: { branch?: string; githubSession: string; recordTrace?: boolean },
 ): Promise<ContinueFromGithubResult> {
   const link = getProjectGitHubLink(project.id) as ProjectGitHubLink;
   const opened = { ok: true, projectId: project.id, owner: link.owner, repo: link.repo, reused: true };
-  if (hasUnsyncedModelChanges(project, link)) {
-    const replace = await globalConfirm({
-      title: i18n.t('github.linked.pullConfirmTitle', { defaultValue: 'Replace your local changes?' }),
-      description: i18n.t('github.linked.pullConfirmDescription', {
-        defaultValue: 'Pulling loads the version on GitHub and discards the changes you have not pushed yet.',
-      }),
-      confirmLabel: i18n.t('github.linked.pullConfirmAction', { defaultValue: 'Pull and discard changes' }),
-      cancelLabel: i18n.t('github.linked.keepLocalChanges', { defaultValue: 'Keep my changes' }),
-      variant: 'danger',
-    });
-    if (!replace) return { ...opened, branch: link.branch, keptLocalChanges: true };
+  // A project made from the repo's `.sql` file is asked only once the repo turns out to have a model: until then
+  // its edits are not at risk, they are merged.
+  const mayMerge = !!sqlBaseOf(project);
+  if (!mayMerge && hasUnsyncedModelChanges(project, link)) {
+    if (!(await confirmReplacingLocalChanges())) return { ...opened, branch: link.branch, keptLocalChanges: true };
   }
-  const imported = await pullRepoIntoProject(args.githubSession, { ...link, branch: args.branch ?? link.branch }, project.id);
+  let imported: ImportedRun;
+  try {
+    imported = await pullRepoIntoProject(
+      args.githubSession,
+      { ...link, branch: args.branch ?? link.branch },
+      project.id,
+      mayMerge
+        ? async (repo) => {
+          if (repo.has_model && hasUnsyncedModelChanges(project, link) && !(await confirmReplacingLocalChanges())) {
+            throw new KeptLocalChanges();
+          }
+        }
+        : undefined,
+    );
+  } catch (error) {
+    if (error instanceof KeptLocalChanges) return { ...opened, branch: link.branch, keptLocalChanges: true };
+    throw error;
+  }
+  const resyncPending = await resyncFromRepo(project, imported, args.recordTrace === true);
   return {
     ...opened,
     ...(imported.has_code !== false ? { runId: imported.run_id } : {}),
     branch: imported.branch,
     recap: imported.recap,
+    ...(resyncPending ? { resyncPending } : {}),
+    ...(imported.has_model ? { loadedRepoModel: true } : {}),
   };
 }
 
@@ -205,6 +293,8 @@ export async function continueFromGithubRepo(args: {
    * plain import: no run is recorded and no `runId` returned.
    */
   primeNextRun?: boolean;
+  /** The user asked for a trace of the `.sql` read: a re-read of a linked project's file turns recording on when applied. */
+  recordTrace?: boolean;
 }): Promise<ContinueFromGithubResult> {
   const source = args.source ?? 'hub';
   const primeNextRun = args.primeNextRun ?? true;
@@ -213,7 +303,9 @@ export async function continueFromGithubRepo(args: {
     // copy would diverge from it, each with its own base commit.
     const linked = findProjectLinkedTo(args.owner, args.repo);
     if (linked) {
-      const result = await continueInLinkedProject(linked, args);
+      const project = ProjectStorageRepository.loadProject(linked.id);
+      if (!project) throw new Error(`The project ${linked.name} linked to ${args.owner}/${args.repo} could not be loaded.`);
+      const result = await continueInLinkedProject(project, args);
       track('github_repo_opened', {
         source,
         reused: true,
@@ -419,6 +511,13 @@ function describeLeftOut({ skipped_relationships: skipped = [], left_out: leftOu
 export function describeOpenedRepo(result: ContinueFromGithubResult): string {
   const repo = `**${escapeMarkdownText(`${result.owner}/${result.repo}`)}**`;
   if (result.reused) {
+    if (result.resyncPending) {
+      return withRecap(
+        `Opened your project linked to ${repo}. Its .sql file was read again: review what changed in the dialog, ` +
+          'then apply it. Your own edits to the diagram stay.',
+        result.recap,
+      );
+    }
     return result.keptLocalChanges
       ? `Opened your project linked to ${repo}, with your unsaved changes. ` +
           'Use **Get latest** in the GitHub menu when you want the version on GitHub.'

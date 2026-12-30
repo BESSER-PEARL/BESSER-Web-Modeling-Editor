@@ -52,13 +52,13 @@ export function pullInterruption(start: PullStart): Extract<SpecRunStopReason, '
  * maybe picked by the user); the link keeps it while the model is still there.
  *
  * Throws, having written nothing, when the project or its link changed during the import, or when `beforeStore`,
- * called once the import is there, does.
+ * called (and awaited) with the import once it is there, does.
  */
 export async function pullRepoIntoProject(
   githubSession: string,
   target: ProjectGitHubLink,
   projectId: string,
-  beforeStore?: () => void,
+  beforeStore?: (imported: ImportedRun) => void | Promise<void>,
 ): Promise<ImportedRun> {
   const start = pullStart(projectId);
   const imported = await importRepoAsRun(githubSession, target.owner, target.repo, target.branch, {
@@ -69,7 +69,7 @@ export async function pullRepoIntoProject(
       defaultValue: 'The GitHub version was not loaded: the project or its GitHub link changed meanwhile. Please try again.',
     }));
   }
-  beforeStore?.();
+  await beforeStore?.(imported);
   const current = getProjectGitHubLink(projectId);
   applyImportedRepo(imported, current ? { ...target, pendingChange: current.pendingChange } : target, projectId);
   return imported;

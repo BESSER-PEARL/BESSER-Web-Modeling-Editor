@@ -9,6 +9,7 @@ type DbImportRequest = components['schemas']['DbImportRequest'];
 type DbImportResponse = components['schemas']['DbImportResponse'];
 type DbResyncRequest = components['schemas']['DbResyncRequest'];
 type DbResyncResponse = components['schemas']['DbResyncResponse'];
+type DbRecoveryResyncRequest = components['schemas']['DbRecoveryResyncRequest'];
 
 /** Reading a schema is quick; a live database may still be slow to answer. */
 const DB_IMPORT_TIMEOUT_MS = 120_000;
@@ -28,3 +29,10 @@ export const dbToDomainModel = (body: DbImportRequest) =>
  */
 export const dbResync = (body: DbResyncRequest) =>
   apiClient.post<DbResyncResponse>('/reverse/resync', body, { timeout: DB_IMPORT_TIMEOUT_MS });
+
+/**
+ * `POST /reverse/resync-recovery`: the same merge as `dbResync` for a source that was already read, such as the `.sql`
+ * file of a repository the import of the repo read (`theirs` is that recovery, with its `warnings` and `trace`).
+ */
+export const dbResyncRecovery = (body: DbRecoveryResyncRequest) =>
+  apiClient.post<DbResyncResponse>('/reverse/resync-recovery', body, { timeout: DB_IMPORT_TIMEOUT_MS });

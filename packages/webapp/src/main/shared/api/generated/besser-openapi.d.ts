@@ -1047,6 +1047,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/reverse/resync-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Db Resync Recovery Endpoint
+         * @description The re-sync of ``/resync`` for a source that was already read, such as the ``.sql`` file of a repository the
+         *     import of the repo read: ``theirs`` is that recovery, with its ``warnings`` and ``trace``, and is merged into
+         *     ``ours`` against ``base`` the same way. The response is the one of ``/resync``.
+         */
+        post: operations["db_resync_recovery_endpoint_besser_api_reverse_resync_recovery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/kg/config": {
         parameters: {
             query?: never;
@@ -2532,6 +2554,50 @@ export interface components {
             trace: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * DbRecoveryResyncRequest
+         * @description Merge a recovery that was already read (a repository's ``.sql`` file, read when the repo was imported) into the
+         *     model the user has been editing: a re-sync that needs no source text.
+         */
+        DbRecoveryResyncRequest: {
+            /**
+             * Base
+             * @description The class diagram model as the last import or re-sync left it
+             */
+            base: {
+                [key: string]: unknown;
+            };
+            /**
+             * Ours
+             * @description The class diagram model as it is now in the editor
+             */
+            ours: {
+                [key: string]: unknown;
+            };
+            /**
+             * Theirs
+             * @description The class diagram model recovered from the source just now
+             */
+            theirs: {
+                [key: string]: unknown;
+            };
+            /**
+             * Warnings
+             * @description The features not covered yet of that read
+             */
+            warnings?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Trace
+             * @description The trace file of that read
+             */
+            trace?: {
+                [key: string]: unknown;
+            };
+            /** Modelname */
+            modelName?: string | null;
         };
         /**
          * DbResyncRequest
@@ -6317,6 +6383,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DbResyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DbResyncResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    db_resync_recovery_endpoint_besser_api_reverse_resync_recovery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DbRecoveryResyncRequest"];
             };
         };
         responses: {

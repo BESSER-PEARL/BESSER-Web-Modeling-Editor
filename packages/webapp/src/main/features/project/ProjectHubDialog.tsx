@@ -27,6 +27,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { FormField } from '@/components/ui/form-field';
 import { Checkbox } from '@/components/ui/checkbox';
+import { RecordImportTraceOption } from '../../shared/components/RecordImportTraceOption';
+import { keepGithubSourceImport } from '../github';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { setSourceImportThunk } from '../../app/store/workspaceSlice';
 import { BesserProject, InterfaceMode, PerspectiveSettings, SourceImportReport, SupportedDiagramType } from '../../shared/types/project';
@@ -830,7 +832,9 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     if (await dispatch(userKeepsRun({ repo: { owner, repo } }))) return;
     try {
       setIsBusy(true);
-      const result = await continueFromGithubRepo({ owner, repo, branch, githubSession, source: 'hub', primeNextRun: false });
+      const result = await continueFromGithubRepo({
+        owner, repo, branch, githubSession, source: 'hub', primeNextRun: false, recordTrace: recordImportTrace,
+      });
       if (!result.ok || !result.projectId) {
         track('project_creation_failed', { via: 'github', reason: 'request' });
         setGithubError(result.error ?? t('project.hub.github.errors.generic', { defaultValue: 'Could not continue from this repository.' }));
@@ -838,12 +842,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       }
       await loadProject(result.projectId);
       // A model read from the repo's .sql file keeps its deviations and trace, as an import from data does.
-      if (result.sourceImport) {
-        await dispatch(setSourceImportThunk({
-          report: result.sourceImport.report,
-          trace: recordImportTrace ? result.sourceImport.trace : undefined,
-        })).unwrap();
-      }
+      await keepGithubSourceImport(dispatch, result, recordImportTrace);
       // A repo a local project already links to is pulled into it: no new project.
       if (!result.reused) {
         const opened = ProjectStorageRepository.loadProject(result.projectId);
@@ -856,6 +855,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
         defaultValue: 'Continuing from {{repo}}.',
         repo: `${owner}/${repo}`,
       }));
+      if (result.reused && recordImportTrace && !result.resyncPending) toast.info(t(result.loadedRepoModel ? 'github.importTrace.repoHasModel' : 'github.importTrace.alreadyOpen'));
     } catch (error) {
       const message =
         error instanceof Error ? error.message : t('project.hub.github.errors.generic', { defaultValue: 'Could not continue from this repository.' });
@@ -1548,24 +1548,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                         {dbRead ? (
                           <>
                             <DatabaseDeviations deviations={dbRead.deviations} />
-                            <label
-                              htmlFor="db-record-trace"
-                              className="flex cursor-pointer items-start gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2.5"
-                            >
-                              <Checkbox
-                                id="db-record-trace"
-                                className="mt-0.5"
-                                checked={recordImportTrace}
-                                onCheckedChange={(next) => setRecordImportTrace(next === true)}
-                                data-testid="db-record-trace"
-                              />
-                              <span className="min-w-0 text-sm">
-                                {t('project.hub.spreadsheet.dbRecordTrace')}
-                                <span className="mt-0.5 block text-xs text-muted-foreground">
-                                  {t('project.hub.spreadsheet.dbRecordTraceHint')}
-                                </span>
-                              </span>
-                            </label>
+                            <RecordImportTraceOption
+                              id="db-record-trace"
+                              checked={recordImportTrace}
+                              onCheckedChange={setRecordImportTrace}
+                              label={t('project.hub.spreadsheet.dbRecordTrace')}
+                              hint={t('project.hub.spreadsheet.dbRecordTraceHint')}
+                            />
                             <Button
                               onClick={() => void handleStartFromDatabase()}
                               disabled={isBusy || !spreadsheetValidation.isValid}
@@ -1676,6 +1665,15 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
           )}
 
           {step === 'github' && isGithubAuthenticated && githubSession && (
+            <>
+            <RecordImportTraceOption
+              id="github-record-trace"
+              checked={recordImportTrace}
+              onCheckedChange={setRecordImportTrace}
+              label={t('github.importTrace.label')}
+              hint={t('github.importTrace.hint')}
+              disabled={isBusy}
+            />
             <RepoBrowser
               githubSession={githubSession}
               actionLabel={t('project.hub.github.continue', { defaultValue: 'Continue' })}
@@ -1687,6 +1685,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                 defaultValue: 'No BESSER model yet. BESSER reads its code and proposes one for you to accept.',
               })}
             />
+            </>
           )}
         </div>
         )}

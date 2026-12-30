@@ -12,7 +12,10 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn() } }));
 vi.mock('../../../shared/services/errors/reportError', () => ({ reportError: vi.fn() }));
 vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => dispatch }));
-vi.mock('../../../app/store/workspaceSlice', () => ({ applyResyncThunk: (arg: unknown) => ({ arg }) }));
+vi.mock('../../../app/store/workspaceSlice', () => ({
+  applyResyncThunk: (arg: unknown) => ({ arg }),
+  setTraceabilityEnabledThunk: (enabled: boolean) => ({ enabled }),
+}));
 vi.mock('../../../shared/traceability/traceStore', () => ({
   isTraceabilityEnabled: () => traced(),
   loadProjectTrace: () => Promise.resolve({}),
@@ -96,5 +99,63 @@ describe('ReSyncDialog', () => {
     fireEvent.change(screen.getByTestId('source'), { target: { value: 'CREATE TABLE t (id INT);' } });
     fireEvent.click(screen.getByTestId('resync-compare'));
     expect(await screen.findByTestId('resync-migration')).toHaveTextContent('ADD COLUMN "colour"');
+  });
+
+  describe('opened on a repository\'s .sql file that was read already', () => {
+    const response = {
+      unchanged: false, model: { elements: { a: 3 } }, recovery: { elements: { r: 2 } }, trace: { operations: [1] }, conflicts: [],
+      changes: [{ kind: 'class_added', elementId: 'db:table:coupon', name: 'coupon', detail: '' }],
+    } as never;
+
+    it('starts at the review with no source to give, and applies under the file name of the read', async () => {
+      render(<ReSyncDialog project={project} open onOpenChange={() => undefined}
+        read={{ response, fileName: 'shop.sql', recordTrace: false }} />);
+      expect(await screen.findByTestId('resync-result')).toBeTruthy();
+      expect(screen.queryByTestId('source')).toBeNull();
+      fireEvent.click(screen.getByTestId('resync-apply'));
+      await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(1));
+      const { arg } = dispatch.mock.calls[0][0];
+      expect(arg.merged).toEqual({ elements: { a: 3 } });
+      expect(arg.report.name).toBe('shop.sql');
+      expect(arg.report.baseDiagram).toEqual({ elements: { r: 2 } });
+      expect(arg.trace).toEqual({ operations: [1] });
+    });
+
+    it('turns recording on before the merge when a trace was asked for and the project has none', async () => {
+      render(<ReSyncDialog project={project} open onOpenChange={() => undefined}
+        read={{ response, fileName: 'shop.sql', recordTrace: true }} />);
+      fireEvent.click(await screen.findByTestId('resync-apply'));
+      await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(2));
+      expect(dispatch.mock.calls[0][0]).toEqual({ enabled: true });
+      expect(dispatch.mock.calls[1][0].arg.merged).toEqual({ elements: { a: 3 } });
+    });
+
+    it('does not touch recording when the project records already', async () => {
+      traced.mockReturnValue(true);
+      render(<ReSyncDialog project={project} open onOpenChange={() => undefined}
+        read={{ response, fileName: 'shop.sql', recordTrace: true }} />);
+      fireEvent.click(await screen.findByTestId('resync-apply'));
+      await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(1));
+      expect(dispatch.mock.calls[0][0].arg).toBeDefined();
+    });
+
+    it('still applies an unchanged read when its trace was asked for, and only then', async () => {
+      const same = { unchanged: true, model: { elements: { a: 1 } }, recovery: {}, trace: {}, changes: [], conflicts: [] } as never;
+      const first = render(<ReSyncDialog project={project} open onOpenChange={() => undefined}
+        read={{ response: same, fileName: 'shop.sql', recordTrace: true }} />);
+      expect((await screen.findByTestId('resync-apply') as HTMLButtonElement).disabled).toBe(false);
+      first.unmount();
+      render(<ReSyncDialog project={project} open onOpenChange={() => undefined}
+        read={{ response: same, fileName: 'shop.sql', recordTrace: false }} />);
+      expect((await screen.findByTestId('resync-apply') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('lists the generated files the changes reach', async () => {
+      traced.mockReturnValue(true);
+      affected.mockReturnValue([{ path: 'tables.sql', lines: [[10, 15]] }]);
+      render(<ReSyncDialog project={project} open onOpenChange={() => undefined}
+        read={{ response, fileName: 'shop.sql', recordTrace: false }} />);
+      expect(await screen.findByTestId('resync-affected')).toHaveTextContent('tables.sql (10-15)');
+    });
   });
 });

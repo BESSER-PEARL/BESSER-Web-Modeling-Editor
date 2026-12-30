@@ -13,8 +13,10 @@ vi.mock('../../../services/project-import/projectImport', () => ({
 }));
 const localProjects: { id: string; name: string; diagrams: Record<string, unknown> }[] = [];
 vi.mock('../../../services/storage/ProjectStorageRepository', () => ({
-  ProjectStorageRepository: { getAllProjects: () => localProjects, loadProject: () => null, getLatestProjectId: () => null },
+  ProjectStorageRepository: { getAllProjects: () => localProjects.map(({ id, name }) => ({ id, name })), loadProject: (id: string) => localProjects.find((project) => project.id === id) ?? null, getLatestProjectId: () => null },
 }));
+const dbResyncRecovery = vi.fn();
+vi.mock('../../../api/reverse', () => ({ dbResyncRecovery: (...args: unknown[]) => dbResyncRecovery(...args) }));
 const track = vi.fn();
 vi.mock('../../analytics/events', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../analytics/events')>()),
@@ -32,6 +34,7 @@ import {
   setProjectGitHubLink,
 } from '../../../services/storage/projectGitHubLink';
 import { readProjectLastRun } from '../../storage/specDrivenRunRecords';
+import { getPendingRepoResync, setPendingRepoResync } from '../pendingRepoResync';
 
 const HEAD = 'b'.repeat(40);
 const RUN = 'f'.repeat(32);
@@ -43,6 +46,8 @@ afterEach(() => {
   storeRepoModelAsProject.mockClear();
   importRepoAsRun.mockReset();
   importProjectFromJson.mockClear();
+  dbResyncRecovery.mockReset();
+  setPendingRepoResync(null);
   track.mockClear();
 });
 
@@ -514,5 +519,97 @@ describe('the recap of a repo', () => {
   it('the link keeps the recap across a reload', () => {
     setProjectGitHubLink('p1', { owner: 'ana', repo: 'library', branch: 'main', hasCode: true, recap });
     expect(getProjectGitHubLink('p1')).toMatchObject({ hasCode: true, recap });
+  });
+});
+
+describe('continueFromGithubRepo — a repo without a model, read from its .sql file, in the project made from it', () => {
+  const OLD = 'a'.repeat(40);
+  const BASE = { nodes: [{ id: 'db:table:tag' }], edges: [] };
+  const OURS = { nodes: [{ id: 'db:table:tag', renamed: true }], edges: [] };
+  const THEIRS = { nodes: [{ id: 'db:table:tag' }, { id: 'db:table:coupon' }], edges: [] };
+  const warnings = [{ code: 'index', message: 'an index', object: 'tag', line: 4, limit: 'model' }];
+  const sqlProject = (sourceImport: unknown) => ({
+    id: 'p-sql', name: 'shop', currentDiagramIndices: { ClassDiagram: 0 },
+    diagrams: { ClassDiagram: [{ id: 'd1', model: OURS }] } as Record<string, unknown>, sourceImport,
+  });
+  const link = (project: ReturnType<typeof sqlProject>) => {
+    localProjects.push(project as never);
+    markProjectGitHubSynced({ owner: 'me', repo: 'shop', branch: 'main' }, project as never, OLD);
+  };
+  const read = {
+    run_id: RUN, has_model: false, has_code: false, owner: 'me', repo: 'shop', branch: 'main', commit_sha: HEAD,
+    proposed_diagram: { title: 'shop', model: THEIRS },
+    source_import: { kind: 'ddl', dialect: 'mysql', name: 'shop.sql', warnings, trace: { operations: [1] } },
+  };
+  const merge = { unchanged: false, model: {}, changes: [], conflicts: [] };
+
+  it('merges the read into the diagram as a re-sync does and leaves the review for the user', async () => {
+    const project = sqlProject({ kind: 'ddl', baseDiagram: BASE });
+    link(project);
+    project.diagrams = { ClassDiagram: [{ id: 'd1', model: { ...OURS, edited: true } }] };
+    importRepoAsRun.mockResolvedValue(read);
+    dbResyncRecovery.mockResolvedValue(merge);
+
+    const result = await continueFromGithubRepo({ owner: 'me', repo: 'shop', githubSession: 's', recordTrace: true });
+
+    expect(result).toMatchObject({ ok: true, projectId: 'p-sql', reused: true, resyncPending: true });
+    expect(dbResyncRecovery).toHaveBeenCalledWith({
+      base: BASE, ours: { ...OURS, edited: true }, theirs: THEIRS, warnings, trace: { operations: [1] }, modelName: 'shop',
+    });
+    expect(getPendingRepoResync()).toEqual({ projectId: 'p-sql', fileName: 'shop.sql', recordTrace: true, response: merge });
+    // the user's edits are not at risk: nothing is replaced, so nothing is asked
+    expect(globalConfirm).not.toHaveBeenCalled();
+    expect(getProjectGitHubLink('p-sql')?.baseCommitSha).toBe(HEAD);
+    expect(describeOpenedRepo(result)).toContain('review what changed');
+  });
+
+  it('merges nothing for a project that was not made from a .sql file', async () => {
+    link(sqlProject(undefined));
+    importRepoAsRun.mockResolvedValue(read);
+
+    const result = await continueFromGithubRepo({ owner: 'me', repo: 'shop', githubSession: 's', recordTrace: true });
+
+    expect(result).toMatchObject({ ok: true, reused: true });
+    expect(result.resyncPending).toBeUndefined();
+    expect(dbResyncRecovery).not.toHaveBeenCalled();
+    expect(getPendingRepoResync()).toBeNull();
+  });
+
+  it('merges the read into a project whose class diagram is still empty, which no earlier read made', async () => {
+    const empty = { nodes: [], edges: [] };
+    const project = sqlProject(undefined);
+    project.diagrams = { ClassDiagram: [{ id: 'd1', model: empty }] };
+    link(project);
+    importRepoAsRun.mockResolvedValue(read);
+    dbResyncRecovery.mockResolvedValue(merge);
+
+    const result = await continueFromGithubRepo({ owner: 'me', repo: 'shop', githubSession: 's', recordTrace: true });
+
+    expect(result).toMatchObject({ ok: true, reused: true, resyncPending: true });
+    expect(dbResyncRecovery).toHaveBeenCalledWith(expect.objectContaining({ base: empty, ours: empty }));
+    expect(getPendingRepoResync()).toMatchObject({ projectId: 'p-sql', fileName: 'shop.sql', recordTrace: true });
+  });
+
+  it('merges nothing for a project made from a live database', async () => {
+    link(sqlProject({ kind: 'live', baseDiagram: BASE }));
+    importRepoAsRun.mockResolvedValue(read);
+    await continueFromGithubRepo({ owner: 'me', repo: 'shop', githubSession: 's' });
+    expect(dbResyncRecovery).not.toHaveBeenCalled();
+  });
+
+  it('asks before replacing the edits only when the repo has a model by now, and keeps them on no', async () => {
+    const project = sqlProject({ kind: 'ddl', baseDiagram: BASE });
+    link(project);
+    project.diagrams = { ClassDiagram: [{ id: 'd1', model: { ...OURS, edited: true } }] };
+    importRepoAsRun.mockResolvedValue({ ...read, has_model: true, project: { project: {} } });
+    globalConfirm.mockResolvedValueOnce(false);
+
+    const result = await continueFromGithubRepo({ owner: 'me', repo: 'shop', githubSession: 's' });
+
+    expect(globalConfirm).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ ok: true, reused: true, keptLocalChanges: true });
+    expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+    expect(dbResyncRecovery).not.toHaveBeenCalled();
+    expect(getProjectGitHubLink('p-sql')?.baseCommitSha).toBe(OLD);
   });
 });

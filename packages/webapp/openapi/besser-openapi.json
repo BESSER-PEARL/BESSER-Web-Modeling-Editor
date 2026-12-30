@@ -2626,6 +2626,48 @@
         }
       }
     },
+    "/besser_api/reverse/resync-recovery": {
+      "post": {
+        "tags": [
+          "reverse engineering"
+        ],
+        "summary": "Db Resync Recovery Endpoint",
+        "description": "The re-sync of ``/resync`` for a source that was already read, such as the ``.sql`` file of a repository the\nimport of the repo read: ``theirs`` is that recovery, with its ``warnings`` and ``trace``, and is merged into\n``ours`` against ``base`` the same way. The response is the one of ``/resync``.",
+        "operationId": "db_resync_recovery_endpoint_besser_api_reverse_resync_recovery_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DbRecoveryResyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DbResyncResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/kg/config": {
       "get": {
         "tags": [
@@ -5540,6 +5582,63 @@
         ],
         "title": "DbImportResponse",
         "description": "The recovered class diagram, its deviations (``warnings``) and the trace of the recovery."
+      },
+      "DbRecoveryResyncRequest": {
+        "properties": {
+          "base": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Base",
+            "description": "The class diagram model as the last import or re-sync left it"
+          },
+          "ours": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Ours",
+            "description": "The class diagram model as it is now in the editor"
+          },
+          "theirs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Theirs",
+            "description": "The class diagram model recovered from the source just now"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "The features not covered yet of that read"
+          },
+          "trace": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Trace",
+            "description": "The trace file of that read"
+          },
+          "modelName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base",
+          "ours",
+          "theirs"
+        ],
+        "title": "DbRecoveryResyncRequest",
+        "description": "Merge a recovery that was already read (a repository's ``.sql`` file, read when the repo was imported) into the\nmodel the user has been editing: a re-sync that needs no source text."
       },
       "DbResyncRequest": {
         "properties": {
