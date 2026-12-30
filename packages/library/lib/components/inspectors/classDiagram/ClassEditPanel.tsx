@@ -43,6 +43,7 @@ import {
   isPrimitiveType,
   normalizeType,
 } from "@/utils/typeNormalization"
+import { isLocked } from "@/utils/locks"
 import { ClassRename } from "@/utils/typeReferences"
 import {
   ClassProblem,
@@ -471,7 +472,7 @@ interface AttributeRowProps {
   /** What the generators refuse about this row. */
   problems?: ClassProblem[]
   /** The other classes of the diagram, to which the attribute can be moved. */
-  otherClasses?: { id: string; name: string }[]
+  otherClasses?: { id: string; name: string; locked: boolean }[]
   onMoveTo?: (classId: string) => void
 }
 
@@ -847,7 +848,14 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       )}
       <ClassProblemHints
         problems={problems}
-        onRepair={({ repair }) => commitAttributeType(repair)}
+        // The type was only misspelt: the default was given for the one meant.
+        onRepair={({ repair }) =>
+          onPatch({
+            attributeType: repair,
+            ...rangePatchForTypeChange(row, repair),
+            ...lengthPatchForTypeChange(row, repair),
+          })
+        }
       />
 
       {/* Enumeration literals carry no flags or default value — the
@@ -1065,9 +1073,9 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                 }}
                 MenuProps={FIELD_MENU_PROPS}
               >
-                {otherClasses.map(({ id, name }) => (
-                  <MenuItem key={id} value={id}>
-                    {name}
+                {otherClasses.map(({ id, name, locked }) => (
+                  <MenuItem key={id} value={id} disabled={locked}>
+                    {locked ? `${name} (${t("lock.locked", "Locked")})` : name}
                   </MenuItem>
                 ))}
               </Select>
@@ -1959,7 +1967,11 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         n.id !== elementId &&
         (n.data as ClassNodeProps).stereotype !== "Enumeration"
     )
-    .map((n) => ({ id: n.id, name: String((n.data as ClassNodeProps).name ?? "") }))
+    .map((n) => ({
+      id: n.id,
+      name: String((n.data as ClassNodeProps).name ?? ""),
+      locked: isLocked(n),
+    }))
     .filter(({ name }) => name)
     .sort((a, b) => a.name.localeCompare(b.name))
 
@@ -2082,13 +2094,15 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
 
   // One store update: the move is one undo step, and nobody sees the
   // attribute in neither class or in both. A class has one identifier, so the
-  // moved attribute is none where the other class has its own.
+  // moved attribute is none where the other class has its own. A locked class
+  // takes nothing in, so the attribute stays where it is.
   const moveAttributeTo = (attrId: string, classId: string) => {
     setNodes((nodes) => {
       const row = (
         nodes.find((n) => n.id === elementId)?.data as ClassNodeProps | undefined
       )?.attributes.find((a) => a.id === attrId)
-      if (!row || !nodes.some((n) => n.id === classId)) return nodes
+      const target = nodes.find((n) => n.id === classId)
+      if (!row || !target || isLocked(target)) return nodes
       const withRows = (n: (typeof nodes)[number], attributes: ClassNodeElement[], grow: number) => ({
         ...n,
         data: { ...n.data, attributes },

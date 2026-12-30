@@ -4,7 +4,7 @@
  * only; nothing of it is stored.
  */
 import type { Node } from "@xyflow/react"
-import { PRIMITIVE_TYPES, normalizeType } from "./typeNormalization"
+import { PRIMITIVE_TYPES, isPrimitiveWord, normalizeType } from "./typeNormalization"
 
 interface Row {
   id: string
@@ -179,7 +179,7 @@ export const classProblems = (nodes: readonly Node[]): Map<string, ClassProblem[
       seen.add(name)
       // A row without a type is a `str`; a literal has none.
       const type = (row.attributeType ?? "").trim()
-      if (!isEnumeration(node) && type && !known.has(type)) {
+      if (!isEnumeration(node) && type && !known.has(type) && !isPrimitiveWord(type)) {
         const repair = nearestType(type, types)
         problems.push({ kind: "unknownType", rowId: row.id, subject: type, ...(repair && { repair }) })
       }
