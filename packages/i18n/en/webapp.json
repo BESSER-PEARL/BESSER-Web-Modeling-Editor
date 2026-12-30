@@ -731,8 +731,9 @@
         "dbRecordTrace": "Record a trace of this import",
         "dbRecordTraceHint": "Turns trace recording on for the new project and links each database item to the model element recovered from it. Off by default.",
         "dbSubmit": "Create from database",
-        "dbNoDeviations": "No deviations found in what was read.",
-        "dbDeviationsTitle": "Detected {{count}} deviations between the source and the model",
+        "dbNoDeviations": "No features left uncovered in what was read.",
+        "dbDeviationsTitle": "Features not covered yet: {{count}}",
+        "dbDeviationsSubtitle": "Following aspects may be lost due to limited support",
         "dbDeviationsHint": "The tag says what lacks it: B-UML itself (model) or the code generators (generator).",
         "dbLine": "line {{line}}",
         "dbLimit_model": "model",
@@ -867,7 +868,7 @@
       "noProject": "Open or create a project to edit settings.",
       "sourceImport": {
         "title": "Source import report",
-        "description": "Deviations found when {{source}} ({{dialect}}) was read on {{date}}. This is a snapshot of that import: it does not change when you edit the model.",
+        "description": "Features not covered yet, found when {{source}} ({{dialect}}) was read on {{date}}. This is a snapshot of that import: it does not change when you edit the model.",
         "kind_live": "a live database",
         "kind_ddl": "a SQL dump"
       },
