@@ -7,6 +7,9 @@ import {
   setProjectGitHubLink,
   type ProjectGitHubLink,
 } from '../../../../shared/services/storage/projectGitHubLink';
+import { setGlobalConfirmHandler } from '../../../../shared/services/confirm/globalConfirm';
+// eslint-disable-next-line no-restricted-imports -- asks the question, which only an editor does
+import { askWhichVersion } from '../../../editors/otherTabQuestion';
 import { AUTOSAVE_DEBOUNCE_MS, AUTOSAVE_MIN_INTERVAL_MS } from '../../autosave/GitHubAutosaveController';
 import { getAutosaveStatus } from '../../autosave/autosaveStatus';
 import { autosavePause, useGitHubAutosave } from '../useGitHubAutosave';
@@ -104,6 +107,31 @@ describe('useGitHubAutosave', () => {
     vi.mocked(sync.save).mock.calls[0][1]?.();
     expect(flushEditor).toHaveBeenCalledTimes(1);
     expect(getAutosaveStatus('p1')).toMatchObject({ phase: 'idle', lastSavedAt: Date.now() });
+  });
+
+  it('waits while the user is asked which version of a diagram stays, and saves after the answer', async () => {
+    storeLink({ ...LINK, autoSave: true });
+    let answer!: (keepsThis: boolean) => void;
+    setGlobalConfirmHandler(() => new Promise((resolve) => { answer = resolve; }));
+    const flushEditor = vi.fn();
+    const sync = makeSync();
+    const { rerender } = renderHook(() => useGitHubAutosave({ sync, flushEditor }));
+    const settled = askWhichVersion(
+      { getState: () => ({ workspace: { project: null } }) } as never,
+      { projectId: 'p1', diagramType: 'ClassDiagram', diagramId: 'd1' },
+      'Library',
+      () => { stable.project.currentProject = { ...project }; return true; },
+    );
+    await vi.advanceTimersByTimeAsync(2 * AUTOSAVE_MIN_INTERVAL_MS);
+    expect(flushEditor).not.toHaveBeenCalled();
+    expect(sync.save).not.toHaveBeenCalled();
+
+    answer(false);
+    await settled;
+    rerender();
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS);
+    expect(sync.save).toHaveBeenCalledTimes(1);
+    setGlobalConfirmHandler(null);
   });
 
   it('does not commit when the stored model matches the synced one', async () => {

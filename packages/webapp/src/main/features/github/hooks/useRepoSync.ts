@@ -36,6 +36,7 @@ import {
   subscribeRepoSync,
   type SyncCheckError,
 } from '../../../shared/services/github/repoSyncStatus';
+import { isAskedAbout } from '../../editors';
 import { setLastRunForProject } from '../../spec-driven';
 import { useGitHubAuth } from '../../../shared/hooks/useGitHubAuth';
 import { trackGitHubAction } from '../githubAnalytics';
@@ -230,7 +231,7 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
         const stopIfEdited = () => {
           flushEditor?.();
           const latest = ProjectStorageRepository.loadProject(projectId);
-          if (hasUnsavedPageEdits() || (latest && modelFingerprint(latest) !== modelFingerprint(project))) throw new EditedMeanwhileError();
+          if (hasUnsavedPageEdits() || isAskedAbout() || (latest && modelFingerprint(latest) !== modelFingerprint(project))) throw new EditedMeanwhileError();
         };
         try {
           stopIfEdited();

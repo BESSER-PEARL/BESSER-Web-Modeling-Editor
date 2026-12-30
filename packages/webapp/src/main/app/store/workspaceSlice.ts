@@ -1376,6 +1376,7 @@ export const syncProjectFromOtherTab =
 
 export const {
   bumpEditorRevision,
+  diagramChangedInOtherTab,
   setProjectAttribution,
   setProjectConversation,
   recordAssistantTurnUsage,

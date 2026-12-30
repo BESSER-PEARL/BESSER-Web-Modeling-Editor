@@ -62,7 +62,7 @@ const targetOfAccount = (target: DeploymentTarget, username: string): string => 
 /** The last deploy of the signed-in user: a deploy always goes to their account, so another account's is not theirs. */
 const deployedRepoOf = (projectId: string, target: DeploymentTarget, username: string | null | undefined) => {
   const deployed = LocalStorageRepository.getDeployLinkedRepo(projectId, target);
-  if (!deployed || !username || isOwnedBy(deployed, username)) return deployed;
+  if (!username || isOwnedBy(deployed, username)) return deployed;
   return LocalStorageRepository.getDeployLinkedRepo(projectId, targetOfAccount(target, username));
 };
 

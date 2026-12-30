@@ -306,4 +306,16 @@ describe('useDeployment after changing the GitHub account', () => {
     expect(result.current.linkedRepo).toBeNull();
     expect(await deployAs('bob')).toMatchObject({ named: 'bob/bobs-shop' });
   });
+
+  it('finds the repository of an account again after another one chose "Create new instead"', async () => {
+    await deployAs('alice', 'shop');
+    await deployAs('bob', 'bobs-shop');
+    const { result } = renderHook(() => useDeployment({ currentProject: project, isDeploymentAvailable: true }));
+    act(() => result.current.handleCreateNewInstead());
+    act(() => result.current.handleDeploymentTargetChange('webapp'));
+    expect(result.current.linkedRepo).toBeNull();
+    expect(await deployAs('alice')).toMatchObject({ named: 'alice/shop', repoName: 'shop', useExisting: true, deployCommitShas: ['by-alice'] });
+    expect(await deployAs('bob', 'bobs-second')).toMatchObject({ named: null, useExisting: false });
+    expect(await deployAs('alice')).toMatchObject({ named: 'alice/shop' });
+  });
 });

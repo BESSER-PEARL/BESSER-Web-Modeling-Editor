@@ -2,12 +2,15 @@
  * Two browser tabs show the same pages. The page editor kept the pages it was opened with, and its next save wrote them
  * all over what the other tab had saved.
  */
+import { createElement } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import grapesjs, { type Editor } from 'grapesjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { store } from '../../../../app/store/store';
 import { selectProject, syncProjectFromOtherTab, syncProjectFromStorage } from '../../../../app/store/workspaceSlice';
-import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
-import { setGlobalConfirmHandler, type GlobalConfirmOptions } from '../../../../shared/services/confirm/globalConfirm';
+import { createDefaultProject, normalizeToGrapesJSProjectData, type BesserProject } from '../../../../shared/types/project';
+import { GlobalConfirmProvider } from '../../../../shared/services/confirm/GlobalConfirmProvider';
+import { globalAlert, setGlobalConfirmHandler, type GlobalConfirmOptions } from '../../../../shared/services/confirm/globalConfirm';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { hasUnsavedPageEdits, saveUnsavedPageEdits, UNSAVED_PAGE_EDITS_EVENT } from '../../../../shared/utils/unsavedPageEdits';
 import { answerFlushRequest, answerUnsavedEdits, loadAssistantGui, saveToDiagram, setupProjectStorageIntegration, watchOtherTab, type LoadedGui } from '../GraphicalUIEditor';
@@ -58,6 +61,16 @@ const holds = (model: unknown) => ['Typed', 'Theirs', 'Newest'].filter((word) =>
 const storedWords = () => holds(read().diagrams.GUINoCodeDiagram[0].model);
 const theirPage = (theirs: BesserProject) => { theirs.diagrams.GUINoCodeDiagram[0].model = gui('Books', 'Loans', 'Theirs') as never; };
 
+/** The page editor as the component opens it. */
+async function openEditor() {
+  editor = grapesjs.init({ headless: true, storageManager: { type: 'remote', autoload: false, autosave: false } });
+  setupProjectStorageIntegration(editor, setSaveStatus, { current: null }, { current: null });
+  const target = { projectId: project.id, diagramType: 'GUINoCodeDiagram' as const, diagramId: project.diagrams.GUINoCodeDiagram[0].id };
+  otherTab = watchOtherTab(editor, store, target, loaded, { cancelSave, setSaveStatus });
+  await editor.load();
+  otherTab.saved(normalizeToGrapesJSProjectData(editor.getProjectData()));
+}
+
 beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
@@ -73,16 +86,12 @@ beforeEach(async () => {
   store.dispatch(syncProjectFromStorage(read()));
   // As `useStorageSync` does
   stopSync = ProjectStorageRepository.onProjectChange(() => store.dispatch(syncProjectFromStorage(read())));
-  editor = grapesjs.init({ headless: true, storageManager: { type: 'remote', autoload: false, autosave: false } });
-  setupProjectStorageIntegration(editor, setSaveStatus, { current: null }, { current: null });
-  const target = { projectId: project.id, diagramType: 'GUINoCodeDiagram' as const, diagramId: project.diagrams.GUINoCodeDiagram[0].id };
-  otherTab = watchOtherTab(editor, store, target, loaded, { cancelSave, setSaveStatus });
-  await editor.load();
-  otherTab.saved(editor.getProjectData() as never);
+  await openEditor();
   await editor.store(); // the editor's own form of the pages
   await nextTask(); // GrapesJS drops a save right after another one
 });
 afterEach(() => {
+  cleanup();
   document.body.innerHTML = '';
   stopSync();
   editor.destroy();
@@ -133,6 +142,73 @@ describe('pages saved in another browser tab', () => {
     add('Next');
     await editor.store();
     expect([stored(), asked.length]).toEqual([`${expected},Next`, 1]);
+  });
+
+  const dismissals: [string, () => unknown][] = [
+    ['Escape', () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })],
+    ['a click outside', () => fireEvent.pointerDown(document.body)],
+    ['a newer dialog', () => {
+      act(() => { void globalAlert({ title: 'Newer' }); });
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    }],
+  ];
+  it.each(dismissals.flatMap(([how, dismiss]) => [
+    [how, dismiss, 'Keep this version', 'Books,Loans,Mine'] as const,
+    [how, dismiss, 'Load the other version', 'Books,Loans,Theirs'] as const,
+  ]))('stay asked about after %s, until a button is clicked', async (_how, dismiss, button, expected) => {
+    render(createElement(GlobalConfirmProvider));
+    add('Mine');
+    await change(theirPage).arrive();
+    act(() => { void otherTab.settle(); });
+    await act(nextTask);
+    await act(nextTask); // the dialog listens for clicks outside one task after it is drawn
+    dismiss();
+    await act(nextTask);
+    await editor.store();
+    expect([stored(), shown()]).toEqual(['Books,Loans,Theirs', 'Books,Loans,Mine']);
+
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    await act(nextTask);
+    expect([stored(), shown()]).toEqual([expected, expected]);
+  });
+
+  it.each([
+    ['this version', true, 'Books,Loans,Mine'],
+    ['the other version', false, 'Books,Loans,Theirs'],
+  ])('are shown by the editor opened while the user was asked, once %s is picked', async (_label, keepsThis, expected) => {
+    add('Mine');
+    await change(theirPage).arrive();
+    void otherTab.settle();
+    await nextTask();
+    otherTab.close(); // the other tab opened another diagram and came back
+    editor.destroy();
+    await openEditor();
+    expect(shown()).toBe('Books,Loans,Theirs');
+    void saveToDiagram(editor, project.id, project.diagrams.GUINoCodeDiagram[0].id);
+    expect([asked.length, stored()]).toEqual([1, 'Books,Loans,Theirs']);
+
+    answer(keepsThis);
+    await nextTask();
+    await otherTab.settle(); // as the component does when the other tab changed the pages
+    expect([stored(), shown()]).toEqual([expected, expected]);
+    await nextTask();
+    add('Next');
+    await editor.store();
+    expect([stored(), asked.length]).toEqual([`${expected},Next`, 1]);
+  });
+
+  it('are asked about before the assistant changes them, for as long as the user takes', async () => {
+    const base = editor.getProjectData();
+    editor.getModel().set('ready', true); // a headless editor never says so
+    add('Mine');
+    change(theirPage);
+    const onAsk = vi.fn();
+    const done = loadAssistantGui(editor, { base, model: { ...base, pages: [...base.pages, page('Answer')] }, onAsk } as never, loaded);
+    await nextTask();
+    expect([asked.length, onAsk.mock.calls.length, stored()]).toEqual([1, 1, 'Books,Loans,Theirs']);
+    answer(true);
+    await done;
+    expect(stored().split(',').sort()).toEqual(['Answer', 'Books', 'Loans', 'Mine']);
   });
 
   it('are asked about when the save comes before the news of the other tab', async () => {

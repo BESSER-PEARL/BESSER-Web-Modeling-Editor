@@ -8,6 +8,10 @@ export interface ConfirmDialogProps {
   open: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Escape or a click outside; the same as Cancel by default. */
+  onDismiss?: () => void;
+  /** For a question that comes up by itself: a key typed at that moment must not press a button. */
+  focusesNoButton?: boolean;
   title: string;
   description: string;
   confirmLabel?: string;
@@ -23,6 +27,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   open,
   onConfirm,
   onCancel,
+  onDismiss = onCancel,
+  focusesNoButton = false,
   title,
   description,
   confirmLabel = 'Confirm',
@@ -32,12 +38,17 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   children,
 }) => {
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onCancel(); }}>
+    <DialogPrimitive.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onDismiss(); }}>
       <DialogPrimitive.Portal>
         <DialogOverlay />
         <DialogContentBase
-          className={cn(dialogContentBaseClass, 'max-w-md')}
-          onEscapeKeyDown={onCancel}
+          className={cn(dialogContentBaseClass, 'max-w-md', focusesNoButton && 'focus-visible:outline-none')}
+          onEscapeKeyDown={onDismiss}
+          onOpenAutoFocus={(event) => {
+            if (!focusesNoButton) return;
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          }}
         >
           <div className="flex flex-col gap-2">
             <DialogPrimitive.Title className="text-lg font-semibold leading-none tracking-tight">

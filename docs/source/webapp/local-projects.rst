@@ -147,7 +147,10 @@ the user to reload the other tab (``useStorageSync``).
 When another tab changes the model of the diagram on the UML canvas or of the pages in the page editor, the editor
 shows that model at once, with the same zoom or the same open page and a new undo history. When an edit made here is
 not saved yet, or the other tab's change has not arrived when it is saved, the user is asked which of the two versions
-stays (``BesserEditorComponent``, ``watchOtherTab`` in ``GraphicalUIEditor``).
+stays (``BesserEditorComponent``, ``watchOtherTab`` in ``GraphicalUIEditor``). Only a click on one of the two buttons
+answers: Escape and a click outside do nothing, and the question comes back after a newer dialog. Until then the
+editor's saves, the GitHub autosave and the assistant, its undo included, leave the diagram alone, and an editor opened
+for it meanwhile shows the version that was picked (``features/editors/otherTabQuestion.ts``).
 
 To make a rollback safe, ``ProjectStorageRepository.loadProject`` copies the
 stored JSON of any project that still contains v3 models to
