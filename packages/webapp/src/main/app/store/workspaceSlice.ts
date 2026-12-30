@@ -74,7 +74,8 @@ export interface WorkspaceState {
 
   // Lifecycle — monotonic counter; editors reinit when this bumps
   editorRevision: number;
-  // Counts the changes another browser tab made to the diagram on the UML canvas, which still shows the one before
+  // Counts the changes another browser tab made to the open diagram. The UML canvas and the page editor still show the
+  // one before; the circuit and graph editors take the new one from the project.
   otherTabRevision: number;
 
   // Loading / error
@@ -328,12 +329,20 @@ export type DiagramTarget = { projectId: string; diagramType: SupportedDiagramTy
 const isSameModel = (a: ProjectDiagram['model'], b: ProjectDiagram['model']): boolean =>
   JSON.stringify({ ...a, id: '' }) === JSON.stringify({ ...b, id: '' });
 
+const modelOf = (project: BesserProject | null, target: DiagramTarget) =>
+  project?.diagrams[target.diagramType].find((d) => d.id === target.diagramId)?.model;
+
+/** Whether storage holds this model already, as when two tabs open a diagram and both measure its boxes. */
+export const isStored = (model: ProjectDiagram['model'], target: DiagramTarget): boolean => {
+  const stored = modelOf(ProjectStorageRepository.loadProject(target.projectId), target);
+  return !!stored && isSameModel(stored, model);
+};
+
 /** Whether storage holds another model of a diagram than this tab: another tab saved it, and its event is still on the way. */
 export const isSavedByOtherTab = (project: BesserProject | null, target: DiagramTarget): boolean => {
   if (project?.id !== target.projectId) return false;
-  const modelIn = (p: BesserProject | null) => p?.diagrams[target.diagramType].find((d) => d.id === target.diagramId)?.model;
-  const stored = modelIn(ProjectStorageRepository.loadProject(project.id));
-  return !!stored && !isSameModel(stored, modelIn(project));
+  const stored = modelOf(ProjectStorageRepository.loadProject(project.id), target);
+  return !!stored && !isSameModel(stored, modelOf(project, target));
 };
 
 export const updateDiagramModelThunk = createAsyncThunk(
@@ -1357,12 +1366,10 @@ export const syncProjectFromOtherTab =
     if (active && active.id !== getState().workspace.activeDiagram?.id) {
       await setupBridgeForActiveDiagram(project, active, project.currentDiagramType);
     }
-    const shown = getState().workspace.activeDiagram;
+    const { activeDiagram: shown, activeDiagramType: shownType } = getState().workspace;
     dispatch(workspaceSlice.actions.syncProjectFromStorage(project));
-    const { activeDiagram, activeDiagramType } = getState().workspace;
-    // The page, circuit and graph editors follow the project themselves.
-    const isOnCanvas = toUMLDiagramType(activeDiagramType) !== null;
-    if (isOnCanvas && shown && activeDiagram?.id === shown.id && !isSameModel(shown.model, activeDiagram.model)) {
+    const theirs = project.diagrams[shownType].find((d) => d.id === shown?.id);
+    if (shown && theirs && !isSameModel(shown.model, theirs.model)) {
       dispatch(workspaceSlice.actions.diagramChangedInOtherTab());
     }
   };

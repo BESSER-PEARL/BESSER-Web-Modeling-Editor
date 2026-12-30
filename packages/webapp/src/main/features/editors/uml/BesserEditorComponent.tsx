@@ -23,6 +23,7 @@ import {
   type DiagramTarget,
   bumpEditorRevision,
   isSavedByOtherTab,
+  isStored,
   syncProjectFromStorage,
   selectActiveDiagram,
   selectEditorOptions,
@@ -194,7 +195,7 @@ export const BesserEditorComponent: React.FC = () => {
     async (model: UMLModel, target: DiagramTarget, isOutdated?: boolean) => {
       if (askedAboutRef.current?.diagramId === target.diagramId) return;
       const project = selectProject(store.getState());
-      if (!(isOutdated ?? isSavedByOtherTab(project, target))) {
+      if (!(isOutdated ?? isSavedByOtherTab(project, target)) || isStored(model, target)) {
         await dispatch(updateDiagramModelThunk({ model, target }));
         return;
       }

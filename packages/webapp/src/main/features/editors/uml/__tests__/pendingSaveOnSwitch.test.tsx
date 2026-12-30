@@ -293,6 +293,34 @@ describe('a diagram changed in another browser tab', () => {
     expect(names(editors[1])).toBe('Beta');
   });
 
+  // Two tabs that open a diagram for the first time both store the sizes they measured
+  it.each([['after', true], ['before', false]] as const)('is not asked about when both tabs made the same change, saved %s its news arrive', async (_label, arrivesFirst) => {
+    const { project, store, editors } = await openProject();
+    act(() => editors[0].edit(withClass(editors[0].model, 'Theirs')));
+    const change = otherTab(project, store, theirClass);
+    if (arrivesFirst) await change.arrive();
+    await settled();
+    await change.arrive();
+    expect(asked).toEqual([]);
+    expect(stored(project)).toEqual(['Theirs', 'Beta']);
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    await settled();
+    expect(stored(project)).toEqual(['Mine', 'Beta']);
+    expect(asked).toEqual([]);
+  });
+
+  it('is asked about when the other tab opened another diagram in the same moment', async () => {
+    const { project, store, editors } = await openProject();
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    await otherTab(project, store, (p) => { theirClass(p); p.currentDiagramIndices.ClassDiagram = 1; }).arrive();
+    await settled();
+    expect(asked).toHaveLength(1);
+    expect(stored(project)).toEqual(['Theirs', 'Beta']);
+    await act(async () => answer(true));
+    await settled();
+    expect(stored(project)).toEqual(['Mine', 'Beta']);
+  });
+
   it('is left alone, and nothing is asked, when the other tab changed something else', async () => {
     const { project, store, editors } = await openProject();
     act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
