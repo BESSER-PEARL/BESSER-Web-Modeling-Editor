@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { FormField } from '@/components/ui/form-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ApiError } from '../../shared/api/api-client';
-import { dbToDomainModel } from '../../shared/api/reverse';
+import { dbResync, dbToDomainModel } from '../../shared/api/reverse';
 import type { components } from '../../shared/api/generated/besser-openapi';
 import type { DeviationLimit, SourceImportDeviation } from '../../shared/types/project';
 
@@ -70,6 +70,23 @@ export const deviationsOf = (response: DiagramExportResponse): DatabaseDeviation
 export async function requestDatabaseDiagram(value: DatabaseSourceValue, fallbackMessage: string) {
   try {
     return await dbToDomainModel({ kind: value.kind, dialect: value.dialect, source: value.source.trim(), name: (value.fileName ?? DUMP_NAME).slice(0, MAX_NAME_CHARS) });
+  } catch (error) {
+    throw new Error((error instanceof ApiError ? error.detail : undefined) ?? fallbackMessage);
+  }
+}
+
+/** Read the source again and merge what changed into the open class diagram (`base` is the last import's). */
+export async function requestDatabaseResync(
+  value: DatabaseSourceValue,
+  base: Record<string, unknown>,
+  ours: Record<string, unknown>,
+  fallbackMessage: string,
+) {
+  try {
+    return await dbResync({
+      kind: value.kind, dialect: value.dialect, source: value.source.trim(),
+      name: (value.fileName ?? DUMP_NAME).slice(0, MAX_NAME_CHARS), base, ours,
+    });
   } catch (error) {
     throw new Error((error instanceof ApiError ? error.detail : undefined) ?? fallbackMessage);
   }

@@ -29,6 +29,7 @@ import { useFieldValidation } from '../../shared/hooks/useFieldValidation';
 import { DIAGRAM_TYPE_BADGE } from '../../shared/constants/diagramTypeStyles';
 import { useAppDispatch } from '../../app/store/hooks';
 import { DatabaseDeviations } from './DatabaseSourceFields';
+import { ReSyncDialog } from './ReSyncDialog';
 import { applyPerspectivePresetThunk, setPerspectiveEnabledThunk } from '../../app/store/workspaceSlice';
 import { LlmKeyDialog } from '../../shared/components/byok/LlmKeyDialog';
 import { readLlmKey } from '../../shared/services/llmKeyStorage';
@@ -56,6 +57,7 @@ export const ProjectSettingsPanel: React.FC = () => {
   const diagramLabel = (type: SupportedDiagramType): string =>
     DIAGRAM_NAV_LABEL_KEY[type] ? t(DIAGRAM_NAV_LABEL_KEY[type]) : String(type).replace('Diagram', '');
   const [isExporting, setIsExporting] = useState(false);
+  const [resyncOpen, setResyncOpen] = useState(false);
   const [showInstancedObjects, setShowInstancedObjects] = useState(false);
   const [showIconView, setShowIconView] = useState(false);
   const [showAssociationNames, setShowAssociationNames] = useState(false);
@@ -288,6 +290,14 @@ export const ProjectSettingsPanel: React.FC = () => {
                 </CardHeader>
                 <CardContent>
                   <DatabaseDeviations deviations={currentProject.sourceImport.deviations} />
+                  {currentProject.sourceImport.baseDiagram && (
+                    <>
+                      <Button variant="outline" size="sm" className="mt-3" onClick={() => setResyncOpen(true)} data-testid="resync-open">
+                        {t('project.resync.open')}
+                      </Button>
+                      <ReSyncDialog project={currentProject} open={resyncOpen} onOpenChange={setResyncOpen} />
+                    </>
+                  )}
                 </CardContent>
               </Card>
             )}

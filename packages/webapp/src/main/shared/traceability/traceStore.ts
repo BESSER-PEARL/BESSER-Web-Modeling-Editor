@@ -602,6 +602,7 @@ export const MODEL_GENERATORS = {
   agentVariant: 'BESSER agent personalization',
   kgToClass: 'BESSER knowledge graph to class diagram converter',
   bpmnToComponent: 'BESSER BPMN to component diagram derivation',
+  dbResync: 'BESSER database re-sync',
   componentToDeployment: 'BESSER component to deployment diagram derivation',
   laneToAgent: 'BESSER BPMN lane to agent derivation',
 } as const;
@@ -1057,4 +1058,18 @@ export function recordGenerationTrace(projectId: string, received: unknown): boo
   if (!fragment) return false;
   void updateProjectTrace(projectId, (trace) => mergeTraceFragment(trace, fragment));
   return true;
+}
+
+/**
+ * A recovery's root model artifact is the diagram's own one (`diagramId`), so the import and the editor's records
+ * of the diagram are one card in the lineage, not two.
+ */
+export function anchorRecoveryToDiagram(received: unknown, diagramId: string): unknown {
+  const trace = received as { artifacts?: Array<Record<string, unknown>> };
+  if (!Array.isArray(trace?.artifacts)) return received;
+  return {
+    ...trace,
+    artifacts: trace.artifacts.map((a) =>
+      a.type === 'ModelArtifact' && a.elementType === 'DomainModel' && !a.parentId ? { ...a, elementId: diagramId } : a),
+  };
 }

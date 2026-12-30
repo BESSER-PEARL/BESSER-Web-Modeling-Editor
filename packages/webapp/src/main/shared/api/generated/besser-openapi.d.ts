@@ -1024,6 +1024,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/reverse/resync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Db Resync Endpoint
+         * @description Reads the source again and merges what changed into the class diagram being edited. ``base`` is the diagram
+         *     the last import left, ``ours`` the one in the editor. ``changes`` lists what changed in the source by element id;
+         *     ``conflicts`` lists elements both sides changed differently (the user's version is kept). When nothing changed
+         *     in the source, ``ours`` is returned as is.
+         */
+        post: operations["db_resync_endpoint_besser_api_reverse_resync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/kg/config": {
         parameters: {
             query?: never;
@@ -2511,6 +2534,120 @@ export interface components {
             };
         };
         /**
+         * DbResyncRequest
+         * @description Read the source again and merge what changed into the model the user has been editing.
+         */
+        DbResyncRequest: {
+            /**
+             * Kind
+             * @description live: connect to a database (source is its URL); ddl: read a .sql dump (source is its text)
+             * @enum {string}
+             */
+            kind: "live" | "ddl";
+            /**
+             * Source
+             * Format: password
+             * @description A database URL such as mysql+pymysql://user:pw@host/db, or the SQL text
+             */
+            source: string;
+            /**
+             * Dialect
+             * @description Dialect of a dump (kind=ddl)
+             * @default mysql
+             * @enum {string}
+             */
+            dialect: "mysql" | "sqlite" | "postgresql";
+            /**
+             * Name
+             * @description Name of the dump, kept in the trace (kind=ddl)
+             * @default dump.sql
+             */
+            name: string;
+            /** Modelname */
+            modelName?: string | null;
+            /**
+             * Base
+             * @description The class diagram model (``model`` of the response) as the last import or re-sync left it
+             */
+            base: {
+                [key: string]: unknown;
+            };
+            /**
+             * Ours
+             * @description The class diagram model as it is now in the editor
+             */
+            ours: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * DbResyncResponse
+         * @description The merged class diagram, what changed in the source, and what needs a decision.
+         */
+        DbResyncResponse: {
+            /** Title */
+            title: string;
+            /** Model */
+            model: {
+                [key: string]: unknown;
+            };
+            /** Diagramtype */
+            diagramType: string;
+            /** Exportedat */
+            exportedAt: string;
+            /**
+             * Version
+             * @default 1.0.0
+             */
+            version: string;
+            /** Warnings */
+            warnings: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Trace
+             * @description Trace file (the frontend's TraceFile): one ModelExtraction from the database items to the recovered elements. A fragment: the editor merges it into the project's trace.
+             */
+            trace: {
+                [key: string]: unknown;
+            };
+            /**
+             * Changes
+             * @description What changed in the source since the last import
+             */
+            changes: components["schemas"]["ResyncChange"][];
+            /**
+             * Conflicts
+             * @description Elements changed on both sides; the user's is kept
+             */
+            conflicts: components["schemas"]["ResyncConflict"][];
+            /**
+             * Unchanged
+             * @description The source gave the same model as at the last import
+             */
+            unchanged: boolean;
+            /**
+             * Origins
+             * @description Per element id: ``source`` (as the last import made it) or ``manual`` (added or edited in the editor since)
+             */
+            origins: {
+                [key: string]: string;
+            };
+            /**
+             * Recovery
+             * @description The source as just read: what the next re-sync takes as ``base``
+             */
+            recovery: {
+                [key: string]: unknown;
+            };
+            /**
+             * Migration
+             * @description SQLite statements that bring a database generated from the last import's diagram to the merged one (comments for what needs a table rebuild)
+             * @default
+             */
+            migration: string;
+        };
+        /**
          * DeployToGitHubResponse
          * @description Response model for GitHub deployment.
          */
@@ -3762,6 +3899,35 @@ export interface components {
          * @enum {string}
          */
         RequirementKind: "data" | "uniqueness" | "validation" | "rule" | "computed" | "transition" | "action" | "ui" | "integration" | "quality" | "technical";
+        /**
+         * ResyncChange
+         * @description One change of the source since the last import, by element id.
+         */
+        ResyncChange: {
+            /** Kind */
+            kind: string;
+            /** Elementid */
+            elementId: string;
+            /** Name */
+            name: string;
+            /** Ownerid */
+            ownerId?: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+        };
+        /**
+         * ResyncConflict
+         * @description An element both the source and the user changed differently; the user's version is kept.
+         */
+        ResyncConflict: {
+            /** Elementid */
+            elementId: string;
+            /** Name */
+            name?: string | null;
+        };
         /**
          * RunArchitectureResponse
          * @description Body of ``GET /besser_api/spec-driven/download/{run_id}/architecture``.
@@ -6107,6 +6273,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DbImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    db_resync_endpoint_besser_api_reverse_resync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DbResyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DbResyncResponse"];
                 };
             };
             /** @description Validation Error */

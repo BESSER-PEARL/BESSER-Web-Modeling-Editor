@@ -789,6 +789,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       name: dbSource.kind === 'ddl' ? dbSource.fileName ?? 'dump.sql' : undefined,
       importedAt: new Date().toISOString(),
       deviations: dbRead.deviations,
+      baseDiagram: (dbRead.diagram as { model?: Record<string, unknown> }).model,
     };
     await createProjectFromGeneratedDiagram(
       'database',

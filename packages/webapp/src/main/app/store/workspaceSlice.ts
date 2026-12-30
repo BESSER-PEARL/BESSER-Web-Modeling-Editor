@@ -29,6 +29,8 @@ import { getUserMetaModelV4 } from '@besser/wme';
 import i18n from '../../shared/i18n';
 import { addTurnUsage } from '../../shared/utils/assistantUsage';
 import {
+  anchorRecoveryToDiagram,
+  MODEL_GENERATORS,
   recordDiagramCreated,
   recordDiagramDeleted,
   recordDiagramRenamed,
@@ -421,8 +423,44 @@ export const setSourceImportThunk = createAsyncThunk(
     ProjectStorageRepository.withoutNotify(() => {
       ProjectStorageRepository.saveProject({ ...project, settings, sourceImport: report });
     });
-    if (trace) recordGenerationTrace(project.id, { ...(trace as object), projectId: project.id });
+    if (trace) {
+      const diagram = getActiveDiagram(project, 'ClassDiagram');
+      const anchored = diagram ? anchorRecoveryToDiagram(trace, diagram.id) : trace;
+      recordGenerationTrace(project.id, { ...(anchored as object), projectId: project.id });
+    }
     return { report, traceabilityEnabled: trace ? true : undefined };
+  },
+);
+
+/**
+ * Apply a re-sync: the merged class diagram replaces the project's, and the import report moves to the new read
+ * (`report.baseDiagram` is the source as just read, never the user's merged diagram). With the read's `trace`, it is
+ * merged into the project's trace when recording is on.
+ */
+export const applyResyncThunk = createAsyncThunk(
+  'workspace/applyResync',
+  async (
+    { merged, report, trace }: { merged: Record<string, unknown>; report: SourceImportReport; trace?: unknown },
+    { getState },
+  ) => {
+    const { project } = (getState() as { workspace: WorkspaceState }).workspace;
+    if (!project) throw new Error('No active project');
+    const current = getActiveDiagram(project, 'ClassDiagram');
+    if (!current) throw new Error('The project has no class diagram');
+    const index = project.currentDiagramIndices.ClassDiagram ?? 0;
+    const updated: ProjectDiagram = { ...current, model: merged as unknown as ProjectDiagram['model'], lastUpdate: new Date().toISOString() };
+    let success = false;
+    ProjectStorageRepository.withoutNotify(() => {
+      success = ProjectStorageRepository.updateDiagram(project.id, 'ClassDiagram', updated, index);
+      const saved = ProjectStorageRepository.loadProject(project.id);
+      if (success && saved) ProjectStorageRepository.saveProject({ ...saved, sourceImport: report });
+    });
+    if (!success) throw new Error('Failed to update diagram');
+    recordDiagramUpdate(project, 'ClassDiagram', updated, current.model, updated.model, { generator: MODEL_GENERATORS.dbResync });
+    if (trace && project.settings.traceabilityEnabled) {
+      recordGenerationTrace(project.id, { ...(anchorRecoveryToDiagram(trace, current.id) as object), projectId: project.id });
+    }
+    return { diagram: updated, index, report };
   },
 );
 
@@ -1330,6 +1368,13 @@ const workspaceSlice = createSlice({
         if (action.payload.traceabilityEnabled) {
           state.project.settings = { ...state.project.settings, traceabilityEnabled: true };
         }
+      })
+      .addCase(applyResyncThunk.fulfilled, (state, action) => {
+        const { diagram, index, report } = action.payload;
+        if (!state.project) return;
+        state.project.diagrams.ClassDiagram[index] = diagram;
+        state.project.sourceImport = report;
+        if (state.activeDiagramType === 'ClassDiagram' && state.activeDiagramIndex === index) state.activeDiagram = diagram;
       })
       .addCase(setTraceabilityEnabledThunk.fulfilled, (state, action) => {
         if (state.project) {

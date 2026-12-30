@@ -2584,6 +2584,48 @@
         }
       }
     },
+    "/besser_api/reverse/resync": {
+      "post": {
+        "tags": [
+          "reverse engineering"
+        ],
+        "summary": "Db Resync Endpoint",
+        "description": "Reads the source again and merges what changed into the class diagram being edited. ``base`` is the diagram\nthe last import left, ``ours`` the one in the editor. ``changes`` lists what changed in the source by element id;\n``conflicts`` lists elements both sides changed differently (the user's version is kept). When nothing changed\nin the source, ``ours`` is returned as is.",
+        "operationId": "db_resync_endpoint_besser_api_reverse_resync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DbResyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DbResyncResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/kg/config": {
       "get": {
         "tags": [
@@ -5498,6 +5540,183 @@
         ],
         "title": "DbImportResponse",
         "description": "The recovered class diagram, its deviations (``warnings``) and the trace of the recovery."
+      },
+      "DbResyncRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "live",
+              "ddl"
+            ],
+            "title": "Kind",
+            "description": "live: connect to a database (source is its URL); ddl: read a .sql dump (source is its text)"
+          },
+          "source": {
+            "type": "string",
+            "format": "password",
+            "title": "Source",
+            "description": "A database URL such as mysql+pymysql://user:pw@host/db, or the SQL text",
+            "writeOnly": true
+          },
+          "dialect": {
+            "type": "string",
+            "enum": [
+              "mysql",
+              "sqlite",
+              "postgresql"
+            ],
+            "title": "Dialect",
+            "description": "Dialect of a dump (kind=ddl)",
+            "default": "mysql"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "description": "Name of the dump, kept in the trace (kind=ddl)",
+            "default": "dump.sql"
+          },
+          "modelName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelname"
+          },
+          "base": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Base",
+            "description": "The class diagram model (``model`` of the response) as the last import or re-sync left it"
+          },
+          "ours": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Ours",
+            "description": "The class diagram model as it is now in the editor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source",
+          "base",
+          "ours"
+        ],
+        "title": "DbResyncRequest",
+        "description": "Read the source again and merge what changed into the model the user has been editing."
+      },
+      "DbResyncResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "model": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Model"
+          },
+          "diagramType": {
+            "type": "string",
+            "title": "Diagramtype"
+          },
+          "exportedAt": {
+            "type": "string",
+            "title": "Exportedat"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "1.0.0"
+          },
+          "warnings": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warnings"
+          },
+          "trace": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Trace",
+            "description": "Trace file (the frontend's TraceFile): one ModelExtraction from the database items to the recovered elements. A fragment: the editor merges it into the project's trace."
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ResyncChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "What changed in the source since the last import"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ResyncConflict"
+            },
+            "type": "array",
+            "title": "Conflicts",
+            "description": "Elements changed on both sides; the user's is kept"
+          },
+          "unchanged": {
+            "type": "boolean",
+            "title": "Unchanged",
+            "description": "The source gave the same model as at the last import"
+          },
+          "origins": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Origins",
+            "description": "Per element id: ``source`` (as the last import made it) or ``manual`` (added or edited in the editor since)"
+          },
+          "recovery": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Recovery",
+            "description": "The source as just read: what the next re-sync takes as ``base``"
+          },
+          "migration": {
+            "type": "string",
+            "title": "Migration",
+            "description": "SQLite statements that bring a database generated from the last import's diagram to the merged one (comments for what needs a table rebuild)",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "model",
+          "diagramType",
+          "exportedAt",
+          "version",
+          "warnings",
+          "trace",
+          "changes",
+          "conflicts",
+          "unchanged",
+          "origins",
+          "recovery",
+          "migration"
+        ],
+        "title": "DbResyncResponse",
+        "description": "The merged class diagram, what changed in the source, and what needs a decision."
       },
       "DeployToGitHubResponse": {
         "properties": {
@@ -8533,6 +8752,71 @@
         ],
         "title": "RequirementKind",
         "description": "What a :class:`RequirementArtifact` asks for, which decides the models that can realize it.\n\nThe values are lowercase because the same words name a requirement's kind in the modeling\nagent's protocol and the Spec-Driven Agent's requirements ledger."
+      },
+      "ResyncChange": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "elementId": {
+            "type": "string",
+            "title": "Elementid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ownerId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ownerid"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "elementId",
+          "name"
+        ],
+        "title": "ResyncChange",
+        "description": "One change of the source since the last import, by element id."
+      },
+      "ResyncConflict": {
+        "properties": {
+          "elementId": {
+            "type": "string",
+            "title": "Elementid"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "elementId"
+        ],
+        "title": "ResyncConflict",
+        "description": "An element both the source and the user changed differently; the user's version is kept."
       },
       "RunArchitectureResponse": {
         "properties": {
