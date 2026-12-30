@@ -118,6 +118,8 @@ import {
   readLlmKey,
   readSimpleLlmKey,
   writeFreeTierSelected,
+  writeSimpleLlmKey,
+  type LlmKey,
 } from '../../../shared/services/llmKeyStorage';
 import {
   followSpecDrivenRun,
@@ -148,6 +150,16 @@ import type {
 
 /** What the chat and the toasts say about a run, in the user's language. */
 const say = (key: string, values?: Record<string, unknown>): string => i18n.t(`assistant.runChat.${key}`, values);
+
+/** How the server's notices start that say the run's second model is of no use: its key was refused, or it cannot be built. */
+const SECOND_MODEL_REFUSED = /^The second model('s API key was refused| cannot be used)/;
+
+/** Remove the second model the server refused, unless another one was saved since the run was `sent`. */
+function removeRefusedSecondModel(message: string, sent: LlmKey | undefined): boolean {
+  const stored = readSimpleLlmKey();
+  if (!SECOND_MODEL_REFUSED.test(message) || !sent || stored?.provider !== sent.provider || stored.apiKey !== sent.apiKey) return false;
+  return writeSimpleLlmKey(null);
+}
 
 // Longest we're willing to wait after a COST_CAP or TIMEOUT warning
 // before we give up on the backend sending a `done` event and
@@ -606,7 +618,14 @@ export function useSpecDrivenTrigger(
   const handleSseEvent = useCallback(
     async (
       event: SpecDrivenEvent,
-      run: { liveKey: string; streamingId: string; projectId: string; mode?: SpecDrivenMode },
+      run: {
+        liveKey: string;
+        streamingId: string;
+        projectId: string;
+        mode?: SpecDrivenMode;
+        /** The second model this page sent with the run; unknown for a run found again after a reload. */
+        simpleLlm?: LlmKey;
+      },
     ): Promise<void> => {
       if (abortRequestedRef.current) return;
       // A finalized run accepts no more events: once its slice entry is
@@ -977,6 +996,10 @@ export function useSpecDrivenTrigger(
             event.code === 'INCOMPLETE'
           ) {
             track('spec_run_warning', { code: event.code });
+            // The run goes on with the first model, whose key is good.
+            if (removeRefusedSecondModel(event.message, run.simpleLlm)) {
+              appendAssistantMessage(i18n.t('assistant.runCard.secondModelRemoved'));
+            }
             // Non-terminal — the stream continues; the `done` event will
             // follow. The slice reducer already recorded the notice on
             // the card (COST_CAP deliberately silently: its message
@@ -1018,13 +1041,16 @@ export function useSpecDrivenTrigger(
           }
           // A key of the server (free tier, demo link) is not the user's to lose.
           const usedProvider = dispatch(readLiveSpecDrivenRun(run.liveKey))?.provider;
+          const secondModelRemoved = removeRefusedSecondModel(event.message, run.simpleLlm);
           const ownKeyRefused =
-            event.code === 'INVALID_KEY' && usedProvider !== 'free' && usedProvider !== 'sponsored';
-          // The event does not say which of two keys was refused, so both go.
-          const simpleKey = readSimpleLlmKey()?.apiKey;
-          const refusedText = simpleKey && simpleKey !== readLlmKey()?.apiKey ? 'keyOfTwoRefused' : 'keyRefused';
+            event.code === 'INVALID_KEY' && !SECOND_MODEL_REFUSED.test(event.message) &&
+            usedProvider !== 'free' && usedProvider !== 'sponsored';
+          // On the first model's provider the second one uses the refused key, too.
+          const second = readSimpleLlmKey();
+          const keptSecond = second?.provider !== readLlmKey()?.provider ? second : null;
           if (ownKeyRefused) {
             clearLlmKey();
+            if (keptSecond) writeSimpleLlmKey(keptSecond);
             dispatch(setApiKeyPresent(false));
           }
           clearFailsafeTimer();
@@ -1042,8 +1068,8 @@ export function useSpecDrivenTrigger(
             appendErrorToChat(
               `❌ ${i18n.t('assistant.runCard.failed')} ${
                 ownKeyRefused
-                  ? `${i18n.t(`assistant.runCard.${refusedText}`)} ${i18n.t(`assistant.runCard.${nextRun}`)}`
-                  : event.message
+                  ? `${i18n.t(`assistant.runCard.${keptSecond ? 'keyOfTwoRefused' : 'keyRefused'}`)} ${i18n.t(`assistant.runCard.${nextRun}`)}`
+                  : secondModelRemoved ? i18n.t('assistant.runCard.secondModelRemoved') : event.message
               }`,
             );
             reportError(i18n.t('assistant.runCard.failed'));
@@ -1171,6 +1197,7 @@ export function useSpecDrivenTrigger(
         streamingId,
         projectId: saved.projectId,
         mode: resumed?.mode,
+        simpleLlm: resumed?.simpleLlm,
       };
       let terminalEventSeen = false;
       try {
@@ -1686,7 +1713,7 @@ export function useSpecDrivenTrigger(
 
       abortRef.current = handle.abort;
 
-      const runCtx = { liveKey, streamingId, projectId: runProject.id, mode: runDecision.mode };
+      const runCtx = { liveKey, streamingId, projectId: runProject.id, mode: runDecision.mode, simpleLlm };
       let terminalEventSeen = false;
       let eventsReceived = 0;
       try {

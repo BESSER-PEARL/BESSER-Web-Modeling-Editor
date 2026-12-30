@@ -206,16 +206,16 @@ export function clearLlmKey(): void {
 
 /**
  * The optional second model, which a Spec-Driven run uses for its simple tasks,
- * or `null`: it only exists beside a first key. On the first key's provider it
- * takes that key (and base URL), so replacing the first key reaches both.
+ * or `null`. On the first key's provider it takes that key (and base URL), so
+ * replacing the first key reaches both. It stays when the first key was refused.
  */
 export function readSimpleLlmKey(): LlmKey | null {
+  if (!_hasSessionStorage()) return null;
   const first = readLlmKey();
-  if (!first) return null;
   try {
     const stored = JSON.parse(window.sessionStorage.getItem(sessionStorageSimpleLlm) ?? 'null') as LlmKey | null;
     if (!stored?.apiKey || !isKeyProvider(stored.provider)) return null;
-    const { apiKey, baseUrl } = stored.provider === first.provider ? first : stored;
+    const { apiKey, baseUrl } = stored.provider === first?.provider ? first : stored;
     return { provider: stored.provider, apiKey, model: stored.model || undefined, baseUrl: baseUrl || undefined };
   } catch {
     return null;

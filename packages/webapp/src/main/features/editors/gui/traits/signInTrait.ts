@@ -20,7 +20,10 @@ export function registerSignInTrait(editor: Editor): void {
       return row;
     });
     const hint = document.createElement('p');
-    hint.textContent = i18n.t('editors.gui.login.hint');
+    const hints = ['hint'];
+    if (!chosen.includes('password')) hints.push('passwordStays');
+    if (chosen.some((way) => way !== 'password')) hints.push('providerNeeds');
+    hint.textContent = hints.map((key) => i18n.t(`editors.gui.login.${key}`)).join(' ');
     el.replaceChildren(...rows, hint);
   };
 

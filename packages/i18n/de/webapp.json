@@ -1970,7 +1970,8 @@
       "resultGone": "Der Server hält das Ergebnis dieser Generierung nicht mehr vor, deshalb kann es nicht angezeigt werden.",
       "failed": "Die Generierung wurde nicht abgeschlossen.",
       "keyRefused": "Der Modellanbieter hat Ihren API-Schlüssel abgelehnt, deshalb wurde er aus diesem Browser entfernt.",
-      "keyOfTwoRefused": "Einer Ihrer beiden API-Schlüssel wurde abgelehnt, deshalb wurden beide aus diesem Browser entfernt.",
+      "keyOfTwoRefused": "Der Schlüssel Ihres ersten Modells wurde abgelehnt, deshalb wurde er aus diesem Browser entfernt. Der Schlüssel Ihres zweiten Modells ist noch gespeichert.",
+      "secondModelRemoved": "Das zweite Modell konnte nicht verwendet werden, deshalb wurde es aus diesem Browser entfernt. Der Schlüssel Ihres ersten Modells ist noch gespeichert.",
       "simpleModel": "Einfache Aufgaben: {{model}}",
       "keyRefusedNextFree": "Der nächste Lauf nutzt das kostenlose Modell, wenn Sie keinen anderen Schlüssel eingeben.",
       "keyRefusedNextAsk": "Der nächste Lauf fragt nach einem anderen Schlüssel.",
@@ -2811,7 +2812,7 @@
     "byok": {
       "simple": {
         "add": "Zweites Modell für einfache Aufgaben",
-        "purpose": "Beim Generieren einer Anwendung übernimmt das Modell oben die komplexen und dieses die einfachen Aufgaben.",
+        "purpose": "Beim Generieren einer Anwendung übernimmt das Modell oben die komplexen und dieses die einfachen Aufgaben. Mit Anthropic, OpenAI oder Mistral oben kostet das meist mehr, nicht weniger.",
         "remove": "Zweites Modell entfernen",
         "sameKey": "Verwendet denselben API-Schlüssel wie das Modell oben.",
         "keyMissing": "Geben Sie einen API-Schlüssel für dieses Modell ein oder entfernen Sie es.",
@@ -3585,9 +3586,12 @@
       "login": {
         "ways": "Anmelden mit",
         "userPassword": "Benutzername und Passwort",
-        "hint": "Die App verlangt dann eine Anmeldung. Die Schlüssel von Google und Microsoft werden dort gesetzt, wo die App läuft, nie im Projekt.",
+        "hint": "Die App verlangt dann eine Anmeldung.",
+        "providerNeeds": "Google und Microsoft brauchen Schlüssel, die dort gesetzt werden, wo die App läuft, nie im Projekt. Ein Administrator fügt vorher jede Person per E-Mail hinzu. Die README.md der App nennt die Schritte.",
+        "passwordStays": "Ein kleiner Link zu Benutzername und Passwort bleibt: Das erste Konto braucht ihn.",
         "title": "Anmelden",
         "withProvider": "Mit {{provider}} anmelden",
+        "withUserName": "Mit Benutzername anmelden",
         "or": "oder",
         "userName": "Benutzername",
         "password": "Passwort"

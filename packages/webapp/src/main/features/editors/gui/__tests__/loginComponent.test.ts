@@ -93,9 +93,15 @@ describe('its settings', () => {
   });
 
   it('say that the app then asks for a sign-in and where the keys go', () => {
-    const hint = settingsOf(load({ type: 'login' })[0]).elInput.querySelector('p')!.textContent;
-    expect(hint).toContain('asks people to sign in');
-    expect(hint).toContain('never in the project');
+    const settings = settingsOf(load({ type: 'login' })[0]);
+    const hint = () => settings.elInput.querySelector('p')!.textContent;
+    expect(hint()).toBe('The app then asks people to sign in.');
+    settings.click('Google');
+    expect(hint()).toContain('never in the project');
+    expect(hint()).toContain('adds each person by e-mail');
+    expect(hint()).not.toContain('small link');
+    settings.click('User name and password');
+    expect(hint()).toContain('A small link to user name and password stays');
   });
 });
 
@@ -130,5 +136,8 @@ it('looks like the sign-in of an app, with the title as text', () => {
   expect(both.querySelector('h2')!.textContent).toBe('<img src=x>');
   expect(both.querySelector('img')).toBeNull();
   expect(both.textContent).toBe('<img src=x>Sign in with GoogleorUser namePasswordSign in');
+  // Switched off, the user name stays behind a link, as in the app
+  expect(draw({ 'data-providers': 'google,microsoft', 'data-password': 'false' }).textContent)
+    .toBe('Sign inSign in with GoogleSign in with MicrosoftSign in with a user name');
   expect(draw({ 'data-title': '' }).textContent).toBe('User namePasswordSign in');
 });

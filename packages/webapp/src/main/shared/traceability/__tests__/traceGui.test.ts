@@ -53,6 +53,13 @@ describe('the GUI diff', () => {
     expect(diffGuiModel(undefined, gui, LIBRARY).slice(1).map((c) => c.elementType)).toEqual(['RecordDetails', 'DataList']);
   });
 
+  it('traces a sign-in box', () => {
+    const gui = { pages: [page('p1', 'Start', [{ type: 'login', attributes: { id: 'l1', 'data-providers': 'google' } }])] };
+    expect(diffGuiModel({ pages: [page('p1', 'Start', [])] }, gui)).toMatchObject([
+      { kind: 'CREATED', elementType: 'LoginComponent', elementId: 'l1', parentElementId: 'p1' },
+    ]);
+  });
+
   it('traces pages and the components with a persistent id that show, edit or act on data', () => {
     const changes = diffGuiModel(undefined, GUI, LIBRARY);
     expect(changes.map((c) => [c.kind, c.elementType, c.name, c.parentElementId])).toEqual([

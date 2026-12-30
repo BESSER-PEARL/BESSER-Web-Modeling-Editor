@@ -1878,7 +1878,8 @@
       "resultGone": "The server no longer keeps the result of this generation, so it cannot be shown.",
       "failed": "The generation did not finish.",
       "keyRefused": "The model provider refused your API key, so it was removed from this browser.",
-      "keyOfTwoRefused": "One of your two API keys was refused, so both were removed from this browser.",
+      "keyOfTwoRefused": "The key of your first model was refused, so it was removed from this browser. The key of your second model is still saved.",
+      "secondModelRemoved": "The second model could not be used, so it was removed from this browser. The key of your first model is still saved.",
       "simpleModel": "Simple tasks: {{model}}",
       "keyRefusedNextFree": "The next run uses the free model unless you enter another key.",
       "keyRefusedNextAsk": "The next run asks for another key.",
@@ -2719,7 +2720,7 @@
     "byok": {
       "simple": {
         "add": "Second model for simple tasks",
-        "purpose": "When an app is generated, the model above does the complex work and this one the simple work.",
+        "purpose": "When an app is generated, the model above does the complex work and this one the simple work. With Anthropic, OpenAI or Mistral above, this usually costs more, not less.",
         "remove": "Remove the second model",
         "sameKey": "Uses the same API key as the model above.",
         "keyMissing": "Enter an API key for this model, or remove it.",
@@ -3517,9 +3518,12 @@
       "login": {
         "ways": "Sign in with",
         "userPassword": "User name and password",
-        "hint": "The app then asks people to sign in. The Google and Microsoft keys are set where the app runs, never in the project.",
+        "hint": "The app then asks people to sign in.",
+        "providerNeeds": "Google and Microsoft need keys, set where the app runs, never in the project. An administrator adds each person by e-mail first. The app's README.md has the steps.",
+        "passwordStays": "A small link to user name and password stays: the first account needs it.",
         "title": "Sign in",
         "withProvider": "Sign in with {{provider}}",
+        "withUserName": "Sign in with a user name",
         "or": "or",
         "userName": "User name",
         "password": "Password"

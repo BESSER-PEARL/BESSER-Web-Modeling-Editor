@@ -72,12 +72,17 @@ Sign-in
 
 Put a **Sign-in box** on a page when people have to sign in to your application. It is in the first group of the blocks. Its settings:
 
-*   **Sign in with**: Google, Microsoft, and user name and password. At least one of them stays chosen.
+*   **Sign in with**: Google, Microsoft, and user name and password. At least one of them stays chosen. Without user name and password, a small link **Sign in with a user name** stays in the box: the first account, which is the administrator, signs in that way.
 *   **Title**: the heading of the box. Empty, it is "Sign in".
 
 One box is enough to make the whole application ask for a sign-in. In the **Web Application** dialog the option **People sign in** is then on and cannot be switched off. A second box, on the same page or on another one, does no harm.
 
-Google and Microsoft each give you keys for your application. Set them where the application runs. They are never part of the project, so you can share its file.
+Google and Microsoft each need two things before anyone can sign in with them:
+
+*   **Keys**, which you get when you register your application there. Set them as environment variables where the application runs: ``GOOGLE_CLIENT_ID`` and ``GOOGLE_CLIENT_SECRET``; ``MICROSOFT_CLIENT_ID``, ``MICROSOFT_CLIENT_SECRET`` and ``MICROSOFT_TENANT``. Without them the button does not show. They are never part of the project, so you can share its file.
+*   **The people**: the administrator adds each person in the application, under **Manage accounts**, **Add person by e-mail**. Anyone else is refused.
+
+Once the application is online, also set ``APP_URL`` and ``API_URL`` to its addresses. The ``README.md`` of the downloaded application has all the steps.
 
 When the Class Diagram Changes
 ------------------------------

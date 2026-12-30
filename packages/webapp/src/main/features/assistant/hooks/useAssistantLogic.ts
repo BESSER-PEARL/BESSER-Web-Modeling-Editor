@@ -1762,7 +1762,7 @@ export function useAssistantLogic({
       const modelSnapshot = modelingServiceRef.current?.getCurrentModel() || context.activeModel;
       startTimer('response', 'Agent response time');
       startTimer('total', 'Total round-trip (response + render)');
-      const sendResult = assistantClient.sendMessage(messageText, context.activeDiagramType, context, attachments, surface);
+      const sendResult = assistantClient.sendMessage(messageText, context.activeDiagramType, context, attachments, surface, !normalizedInput);
       if (sendResult !== 'error') {
         rememberGuiOf(context.projectSnapshot, sendResult === 'sent' ? assistantClient.turnId : null);
         void recordAssistantRequest(currentProjectRef.current, displayText);

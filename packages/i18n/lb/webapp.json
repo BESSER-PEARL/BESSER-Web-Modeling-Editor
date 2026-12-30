@@ -1970,7 +1970,8 @@
       "resultGone": "De Server hält d'Resultat vun dëser Generatioun net méi, dofir kann et net gewise ginn.",
       "failed": "D'Generatioun ass net fäerdeg ginn.",
       "keyRefused": "De Modell-Ubidder huet Ären API-Schlëssel refuséiert, dofir gouf en aus dësem Browser geläscht.",
-      "keyOfTwoRefused": "Ee vun Ären zwee API-Schlëssele gouf refuséiert, dofir goufe béid aus dësem Browser geläscht.",
+      "keyOfTwoRefused": "De Schlëssel vun Ärem éischte Modell gouf refuséiert, dofir gouf en aus dësem Browser geläscht. De Schlëssel vun Ärem zweete Modell ass nach gespäichert.",
+      "secondModelRemoved": "Den zweete Modell konnt net benotzt ginn, dofir gouf en aus dësem Browser geläscht. De Schlëssel vun Ärem éischte Modell ass nach gespäichert.",
       "simpleModel": "Einfach Aufgaben: {{model}}",
       "keyRefusedNextFree": "Deen nächste Laf benotzt de gratis Modell, ausser Dir gitt en anere Schlëssel an.",
       "keyRefusedNextAsk": "Deen nächste Laf freet no engem anere Schlëssel.",
@@ -2811,7 +2812,7 @@
     "byok": {
       "simple": {
         "add": "Zweete Modell fir einfach Aufgaben",
-        "purpose": "Wann eng Applikatioun generéiert gëtt, mécht de Modell uewen déi komplex Aarbecht an dësen déi einfach.",
+        "purpose": "Wann eng Applikatioun generéiert gëtt, mécht de Modell uewen déi komplex Aarbecht an dësen déi einfach. Mat Anthropic, OpenAI oder Mistral uewen kascht dat meeschtens méi, net manner.",
         "remove": "Zweete Modell ewechhuelen",
         "sameKey": "Benotzt deeselwechten API-Schlëssel wéi de Modell uewen.",
         "keyMissing": "Gitt en API-Schlëssel fir dëse Modell an oder huelt en ewech.",
@@ -3585,9 +3586,12 @@
       "login": {
         "ways": "Umelle mat",
         "userPassword": "Benotzernumm a Passwuert",
-        "hint": "D'App freet dann no enger Umeldung. D'Schlëssele vu Google a Microsoft ginn do gesat, wou d'App leeft, ni am Projet.",
+        "hint": "D'App freet dann no enger Umeldung.",
+        "providerNeeds": "Google a Microsoft brauche Schlësselen, déi do gesat ginn, wou d'App leeft, ni am Projet. En Administrateur setzt virdrun all Persoun per E-Mail derbäi. D'README.md vun der App erkläert d'Schrëtt.",
+        "passwordStays": "E klenge Link op Benotzernumm a Passwuert bleift: den éischte Kont brauch en.",
         "title": "Umellen",
         "withProvider": "Mat {{provider}} umellen",
+        "withUserName": "Mat engem Benotzernumm umellen",
         "or": "oder",
         "userName": "Benotzernumm",
         "password": "Passwuert"
