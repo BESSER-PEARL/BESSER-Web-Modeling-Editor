@@ -10,6 +10,7 @@ import {
   sessionStorageLlmApiKey,
   sessionStorageLlmProvider,
   sessionStorageLlmBaseUrl,
+  sessionStorageLlmModel,
 } from '../../../../shared/constants/constant';
 import { AssistantClient } from '../AssistantClient';
 
@@ -66,7 +67,27 @@ describe('AssistantClient — BYOK re-arm on connect', () => {
     expect(JSON.parse(sent[0]).message).toEqual({
       user_api_key: 'sk-gateway',
       user_api_provider: 'pia',
+      user_api_model: '',
+      user_api_base: '',
     });
+  });
+
+  it('takes back the model and the address of the key it replaces', () => {
+    // As the agent keeps them: each value of a frame is merged into what the socket has.
+    const { sent, rearm } = connectedClient();
+    const kept = () => sent.reduce((all, frame) => ({ ...all, ...JSON.parse(frame).message }), {} as Record<string, string>);
+    window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-local');
+    window.sessionStorage.setItem(sessionStorageLlmProvider, 'local');
+    window.sessionStorage.setItem(sessionStorageLlmModel, 'llama-local');
+    window.sessionStorage.setItem(sessionStorageLlmBaseUrl, 'http://localhost:11434/v1');
+    rearm();
+    expect(kept()).toMatchObject({ user_api_provider: 'openai', user_api_model: 'llama-local', user_api_base: 'http://localhost:11434/v1' });
+
+    window.sessionStorage.clear();
+    window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-ant');
+    window.sessionStorage.setItem(sessionStorageLlmProvider, 'anthropic');
+    rearm();
+    expect(kept()).toEqual({ user_api_key: 'sk-ant', user_api_provider: 'anthropic', user_api_model: '', user_api_base: '' });
   });
 
   it('clears instead of re-sending a stored key whose provider is off the assistant allowlist', () => {
