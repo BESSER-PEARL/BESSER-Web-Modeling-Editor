@@ -27,6 +27,7 @@ import { getSpecDrivenConfig } from '../../../shared/services/specDrivenConfig';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { countModelElements } from '../../../shared/utils/modelElementCount';
+import type { GuiFlushRequest } from '../../../shared/utils/guiAssistantEdit';
 import type { ChatMessageProps, Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
@@ -923,16 +924,18 @@ export function useAssistantLogic({
     return editorRef.current?.getSelectedElements() ?? [];
   }
 
-  /** The GUI editor saves two seconds after an edit; a request carries what is on screen now. */
-  function saveOpenGui() {
-    if (currentDiagramTypeRef.current === 'GUINoCodeDiagram') {
-      window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation'));
-    }
+  /** The GUI editor saves two seconds after an edit; a request carries what is on screen now, or the version the user
+   *  picks when another browser tab changed the pages too. */
+  async function saveOpenGui() {
+    if (currentDiagramTypeRef.current !== 'GUINoCodeDiagram') return;
+    const request: GuiFlushRequest = {};
+    window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation', { detail: request }));
+    await request.waitFor?.catch(() => undefined); // the editor logs it
   }
 
   /** The open GUI, as it is on screen now. */
-  function savedPages() {
-    saveOpenGui();
+  async function savedPages() {
+    await saveOpenGui();
     const project = ProjectStorageRepository.getCurrentProject();
     const gui = project && getActiveDiagram(project, 'GUINoCodeDiagram');
     return gui && { projectId: project.id, id: gui.id, title: gui.title, model: gui.model };
@@ -1441,7 +1444,7 @@ export function useAssistantLogic({
         return;
       }
       setMessages((prev) => [...prev, toKitMessage('assistant', t('assistant.generatingGui'))]);
-      const pagesBefore = savedPages();
+      const pagesBefore = await savedPages();
       const result = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
         const timeout = setTimeout(() => {
           window.removeEventListener('wme:assistant-auto-generate-gui-done', onDone);
@@ -1461,7 +1464,7 @@ export function useAssistantLogic({
             ? payload.message
             : t('assistant.guiGenerated'));
         setMessages((prev) => [...prev, guiMsg]);
-        const pages = savedPages();
+        const pages = await savedPages();
         if (pagesBefore && pages) {
           rememberEdit({
             projectId: pages.projectId, diagramType: 'GUINoCodeDiagram', diagramId: pages.id, title: pages.title,
@@ -1754,7 +1757,7 @@ export function useAssistantLogic({
         }
       }
 
-      saveOpenGui();
+      await saveOpenGui();
       const context = workspaceContextWithoutDigest();
       const modelSnapshot = modelingServiceRef.current?.getCurrentModel() || context.activeModel;
       startTimer('response', 'Agent response time');
@@ -1842,7 +1845,7 @@ export function useAssistantLogic({
       voicePlaceholderIdRef.current = voicePlaceholder.id;
       setMessages((prev) => [...prev, voicePlaceholder]);
 
-      saveOpenGui();
+      await saveOpenGui();
       const context = workspaceContextWithoutDigest();
       const mimeType = audioBlob.type || 'audio/wav';
       const sendResult = assistantClient.sendVoiceMessage(

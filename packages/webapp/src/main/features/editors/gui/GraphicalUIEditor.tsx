@@ -47,7 +47,7 @@ import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import {
-  mergeGuiEdit, pageToShow, sameGuiPage, sameGuiPart, type GuiLoadRequest, type GuiLoadResult,
+  mergeGuiEdit, pageToShow, sameGuiPage, sameGuiPart, type GuiFlushRequest, type GuiLoadRequest, type GuiLoadResult,
 } from '../../../shared/utils/guiAssistantEdit';
 import { BASE_SNAPSHOT_FIELD, getPageVariants, VARIANT_FIELD, VERSION_FIELDS } from '../../../shared/utils/buildWebAppVersions';
 import { setGuiFocusReader } from '../../../shared/services/guiFocus';
@@ -146,16 +146,36 @@ const holdsStoredPages = new WeakMap<Editor, boolean>();
 
 /**
  * Save the GUI to the diagram this editor was opened for. Another diagram or project may be the open one by now, and an
- * imported copy of a project has the same diagram ids.
+ * imported copy of a project has the same diagram ids. Where another browser tab changed the pages, what is stored is
+ * decided when the returned promise ends.
  */
-export function saveToDiagram(editor: Editor, projectId: string, diagramId: string): void {
+export function saveToDiagram(editor: Editor, projectId: string, diagramId: string): Promise<void> | undefined {
   if (holdsStoredPages.get(editor) === false) throw new Error('The page editor has not loaded the stored pages');
-  if (otherTabs.get(editor)?.settle()) return;
+  const settling = otherTabs.get(editor)?.settle();
+  if (settling) return settling;
   const data = editor.getProjectData();
   if (!isGrapesJSProjectData(data)) return;
   const model = projectForStorage(editor, data);
   storePages(projectId, diagramId, model);
   otherTabs.get(editor)?.saved(model);
+}
+
+/**
+ * Save what is on screen now, for a generation or a message to the assistant. While the user is asked which version
+ * stays, the answer waits too. Uses the event pattern (not window.editor, which is DEV-only) so it works in prod.
+ */
+export async function answerFlushRequest(event: Event, save: () => Promise<void> | undefined): Promise<void> {
+  let detail: { ok: boolean; error?: string } = { ok: true };
+  try {
+    const settling = save();
+    const request = (event as CustomEvent<GuiFlushRequest | null>).detail;
+    if (settling && request) request.waitFor = settling;
+    if (settling) await settling; // without a question the answer comes at once
+  } catch (error) {
+    console.warn('[GraphicalUIEditor] flush-for-generation failed:', error);
+    detail = { ok: false, error: error instanceof Error ? error.message : 'Unknown error' };
+  }
+  window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation-done', { detail }));
 }
 
 function storePages(projectId: string, diagramId: string, model: GrapesJSProjectData): void {
@@ -176,11 +196,28 @@ export interface LoadedGui {
   gui?: { given: GrapesJSProjectData[]; written: GrapesJSProjectData };
 }
 
+/** The view of a text while it is typed in. */
+type TypedText = {
+  disableEditing?(): Promise<void>;
+  syncContent(options: { content: string }): Promise<void>;
+  getChildrenContainer(): HTMLElement;
+  lastContent?: string;
+};
+const typedText = (editor: Editor) => editor.getEditing()?.view as unknown as TypedText | undefined;
+
+/** Text being typed is in the model only once its editing ends, or once the field of a panel is left. */
+const endTyping = async (editor: Editor): Promise<void> => {
+  await typedText(editor)?.disableEditing?.();
+  const field = document.activeElement as HTMLElement | null;
+  if (editor.getContainer()?.contains(field)) field?.blur();
+};
+
 /** Keeps the pages open here and those another browser tab saves from erasing each other. */
 interface OtherTab {
   /**
    * Call it before a save. Where another tab saved the pages meanwhile, they come into the editor, or the user picks a
    * version when an edit made here is not saved yet: there is nothing left to save then, and the promise ends with it.
+   * Until then every call gets the same promise, so there is one question.
    */
   settle(): Promise<void> | undefined;
   /** The editor holds what is stored: `model`, as it writes it. */
@@ -204,17 +241,15 @@ export function watchOtherTab(
   let takenOver: string | undefined;
   let seenRevision = selectOtherTabRevision(store.getState());
   let isOpen = true;
-  let question: Promise<void> | undefined;
+  let settling: Promise<void> | undefined;
 
   const read = () => {
     const project = ProjectStorageRepository.loadProject(target.projectId);
     return { project, diagram: project?.diagrams.GUINoCodeDiagram.find((d) => d.id === target.diagramId) };
   };
 
-  const takeOver = async () => {
-    // Its text is in the model only once the editing ends
-    const editing = editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined;
-    if (editing?.disableEditing) await editing.disableEditing();
+  // Without a wait inside, so that no edit comes between the comparison and the other tab's pages
+  const takeOver = () => {
     const { project, diagram } = read();
     if (!isOpen || !project || !isGrapesJSProjectData(diagram?.model)) return;
     store.dispatch(syncProjectFromStorage(project));
@@ -257,25 +292,43 @@ export function watchOtherTab(
     if (isOpen && project && diagram) guiTraceRecorderOf(editor).record(project, diagram, model);
   };
 
+  const compare = async () => {
+    // An editor that closes cannot wait: `close` has put the text into the model
+    if (isOpen) await endTyping(editor);
+    const { diagram } = read();
+    if (!diagram) return;
+    const mine = currentGui(editor);
+    if (JSON.stringify(mine) === written || sameGuiPart(mine, diagram.model)) takeOver();
+    else await ask(mine, diagram.title);
+  };
+
   const otherTab: OtherTab = {
     settle() {
-      if (question) return question;
+      if (settling) return settling;
       if (holdsStoredPages.get(editor) === false) return undefined;
       const state = store.getState();
       if (selectOtherTabRevision(state) === seenRevision && !isSavedByOtherTab(selectProject(state), target)) return undefined;
       const { diagram } = read();
       if (!diagram) return undefined;
-      const mine = currentGui(editor);
-      if (JSON.stringify(mine) === written || sameGuiPart(mine, diagram.model)) return takeOver();
-      question = ask(mine, diagram.title).finally(() => { question = undefined; });
-      return question;
+      // The first save of a project only writes its pages in the editor's own form: no reason to interrupt who types here
+      if (written && sameGuiPart(diagram.model, JSON.parse(written))) {
+        seenRevision = selectOtherTabRevision(state);
+        return undefined;
+      }
+      settling = compare().finally(() => { settling = undefined; });
+      return settling;
     },
     saved(model) {
       written = JSON.stringify(model);
       takenOver = undefined;
     },
     isTakenOver: (model) => takenOver !== undefined && JSON.stringify(model) === takenOver,
-    close() { isOpen = false; },
+    close() {
+      const text = typedText(editor);
+      const content = text?.getChildrenContainer().innerHTML;
+      if (text && content !== undefined && content !== text.lastContent) void text.syncContent({ content }); // given the content, it does not wait
+      isOpen = false;
+    },
   };
   otherTabs.set(editor, otherTab);
   return otherTab;
@@ -299,8 +352,7 @@ export async function loadAssistantGui(
   // The answer would be merged with a part of the pages, and stored
   if (holdsStoredPages.get(editor) === false) throw new Error(i18n.t('editors.gui.pagesNotOpened'));
   await otherTabs.get(editor)?.settle();
-  // Text being typed is in the model only once its editing ends.
-  await (editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined)?.disableEditing?.();
+  await endTyping(editor);
 
   const isUntouched = (now: any, before: any): boolean =>
     sameGuiPage(now, before) ||
@@ -524,24 +576,8 @@ export const GraphicalUIEditor: React.FC = () => {
         window.dispatchEvent(new CustomEvent('wme:assistant-load-gui-model-done', { detail: result }));
       };
 
-      // Save what is on screen now, for a generation or a message to the assistant.
-      // Uses the event pattern (not window.editor, which is DEV-only) so it works in prod.
-      const handleFlushForGeneration = () => {
-        try {
-          if (mountProject && mountDiagramId) saveToDiagram(editor, mountProject.id, mountDiagramId);
-          window.dispatchEvent(
-            new CustomEvent('wme:flush-gui-for-generation-done', { detail: { ok: true } }),
-          );
-        } catch (error) {
-          const message = error instanceof Error ? error.message : 'Unknown error';
-          console.warn('[GraphicalUIEditor] flush-for-generation failed:', error);
-          window.dispatchEvent(
-            new CustomEvent('wme:flush-gui-for-generation-done', {
-              detail: { ok: false, error: message },
-            }),
-          );
-        }
-      };
+      const handleFlushForGeneration = (event: Event) =>
+        void answerFlushRequest(event, () => (mountProject && mountDiagramId ? saveToDiagram(editor, mountProject.id, mountDiagramId) : undefined));
 
       openEditor = editor;
       setGuiFocusReader(() => readFocus(editor));

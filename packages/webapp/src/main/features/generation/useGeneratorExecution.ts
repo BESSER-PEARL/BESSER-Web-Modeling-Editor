@@ -87,6 +87,7 @@ import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUti
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
 import { countModelElements } from '../../shared/utils/modelElementCount';
+import type { GuiFlushRequest } from '../../shared/utils/guiAssistantEdit';
 import {
   buildAllWebAppVersions,
   collectVariantProfiles,
@@ -463,7 +464,10 @@ function flushGuiForGeneration(timeoutMs = 8000): Promise<{ ok: boolean; error?:
       timeoutMs,
     );
     window.addEventListener('wme:flush-gui-for-generation-done', onDone as EventListener);
-    window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation'));
+    const request: GuiFlushRequest = {};
+    window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation', { detail: request }));
+    // The user is asked which version of the pages stays: that takes as long as it takes
+    if (request.waitFor) clearTimeout(timeoutId);
   });
 }
 

@@ -112,6 +112,25 @@ describe('Web Application checklist', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('waits, longer than for an editor that does not answer, while the user is asked which version of the pages stays', async () => {
+    window.removeEventListener('wme:flush-gui-for-generation', onFlush);
+    const asks = (event: Event) => { (event as CustomEvent).detail.waitFor = new Promise(() => {}); };
+    window.addEventListener('wme:flush-gui-for-generation', asks);
+    vi.useFakeTimers();
+    try {
+      openDialog({ nodes: [node('c1', 'Cake')] });
+      fireEvent.click(screen.getByRole('button', { name: 'Create screens and generate' }));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(autoGenerate).not.toHaveBeenCalled();
+      expect(generateFromProject).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      window.removeEventListener('wme:flush-gui-for-generation', asks);
+    }
+    onFlush(); // the user has chosen
+    await waitFor(() => expect(generateFromProject).toHaveBeenCalledTimes(1));
+  });
+
   it('warns of nothing when nothing is wrong, and starts on the button that goes on', () => {
     openDialog({ nodes: [node('c1', 'Cake')] });
     const dialog = screen.getByRole('dialog');

@@ -9,7 +9,7 @@ import { selectProject, syncProjectFromOtherTab, syncProjectFromStorage } from '
 import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
 import { setGlobalConfirmHandler, type GlobalConfirmOptions } from '../../../../shared/services/confirm/globalConfirm';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
-import { loadAssistantGui, saveToDiagram, setupProjectStorageIntegration, watchOtherTab, type LoadedGui } from '../GraphicalUIEditor';
+import { answerFlushRequest, loadAssistantGui, saveToDiagram, setupProjectStorageIntegration, watchOtherTab, type LoadedGui } from '../GraphicalUIEditor';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), warning: vi.fn() } }));
 
@@ -42,6 +42,19 @@ function change(edit: (theirs: BesserProject) => void) {
   localStorage.setItem(`besser_project_${project.id}`, JSON.stringify(theirs));
   return { arrive: () => syncProjectFromOtherTab(read())(store.dispatch, store.getState) };
 }
+/** A double-click into the text of the open page, as GrapesJS handles it. Typed text is only on the screen at first. */
+async function startTyping(): Promise<(text: string) => void> {
+  const text = editor.Pages.getSelected()!.getMainComponent().components().at(0) as any;
+  const em = editor.getModel() as any;
+  const view = new (editor.Components.getType('text')!.view as any)({ model: text, config: { ...em.Components.config, em } });
+  text.view = view; // a headless editor draws nothing
+  document.body.append(view.render().el);
+  await view.onActive(new MouseEvent('dblclick'));
+  expect(editor.getEditing()).toBe(text);
+  return (typed) => view.el.append(typed);
+}
+const holds = (model: unknown) => ['Typed', 'Theirs', 'Newest'].filter((word) => JSON.stringify(model).includes(word)).join();
+const storedWords = () => holds(read().diagrams.GUINoCodeDiagram[0].model);
 const theirPage = (theirs: BesserProject) => { theirs.diagrams.GUINoCodeDiagram[0].model = gui('Books', 'Loans', 'Theirs') as never; };
 
 beforeEach(async () => {
@@ -69,6 +82,7 @@ beforeEach(async () => {
   await nextTask(); // GrapesJS drops a save right after another one
 });
 afterEach(() => {
+  document.body.innerHTML = '';
   stopSync();
   editor.destroy();
   setGlobalConfirmHandler(null);
@@ -185,5 +199,111 @@ describe('pages saved in another browser tab', () => {
     await editor.store();
     expect(stored()).toBe('Books,Loans,Theirs');
     expect(setSaveStatus).toHaveBeenLastCalledWith('error');
+  });
+});
+
+describe('text being typed while another browser tab saves the pages', () => {
+  const save = () => saveToDiagram(editor, project.id, project.diagrams.GUINoCodeDiagram[0].id);
+
+  it.each([
+    ['keeps this version', true, 'Typed'],
+    ['loads the other version', false, 'Theirs'],
+  ])('is asked about: the user %s', async (_label, keepsThis, expected) => {
+    (await startTyping())(' Typed');
+    await change(theirPage).arrive();
+    const settled = otherTab.settle();
+    await nextTask();
+    expect([asked.length, storedWords()]).toEqual([1, 'Theirs']);
+
+    answer(keepsThis);
+    await settled;
+    expect([storedWords(), holds(editor.getProjectData())]).toEqual([expected, expected]);
+    await nextTask();
+    await editor.store();
+    expect([storedWords(), asked.length]).toEqual([expected, 1]);
+  });
+
+  it('is asked about in a field of a panel too, which hands its text over when it is left', async () => {
+    const panel = document.body.appendChild(document.createElement('div'));
+    const field = panel.appendChild(document.createElement('input'));
+    vi.spyOn(editor, 'getContainer').mockReturnValue(panel);
+    field.onblur = () => editor.Pages.get('Books')!.getMainComponent().components().at(0).addAttributes({ title: field.value });
+    field.focus();
+    field.value = 'Typed';
+    await change(theirPage).arrive();
+    const settled = otherTab.settle();
+    await nextTask();
+    expect(asked).toHaveLength(1);
+    answer(true);
+    await settled;
+    expect(storedWords()).toBe('Typed');
+  });
+
+  it('is nothing to ask about when nothing was typed', async () => {
+    await startTyping();
+    await change(theirPage).arrive();
+    await otherTab.settle();
+    expect([asked.length, shown(), editor.getEditing()]).toEqual([0, 'Books,Loans,Theirs', undefined]);
+  });
+
+  it('goes on when the other tab saved the same pages, written another way', async () => {
+    const type = await startTyping();
+    await change((theirs) => {
+      const { pages, ...rest } = theirs.diagrams.GUINoCodeDiagram[0].model as any;
+      theirs.diagrams.GUINoCodeDiagram[0].model = { ...rest, pages } as never;
+    }).arrive();
+    expect(otherTab.settle()).toBeUndefined();
+    type(' Typed');
+    await (editor.getEditing()!.view as any).disableEditing();
+    await editor.store();
+    expect([asked.length, storedWords()]).toEqual([0, 'Typed']);
+  });
+
+  it('is asked about once when the other tab saves again and a save comes in between', async () => {
+    (await startTyping())(' Typed');
+    await change(theirPage).arrive();
+    const settled = otherTab.settle();
+    const joined = [save(), otherTab.settle()]; // the editing has not ended yet
+    await nextTask();
+    await change((theirs) => { theirs.diagrams.GUINoCodeDiagram[0].model = gui('Books', 'Newest') as never; }).arrive();
+    joined.push(otherTab.settle(), save());
+    await editor.store();
+    expect([asked.length, storedWords(), joined.every((one) => one === settled)]).toEqual([1, 'Newest', true]);
+
+    answer(false);
+    await settled;
+    expect([asked.length, shown(), otherTab.settle()]).toEqual([1, 'Books,Newest', undefined]);
+  });
+
+  it.each([[true, 'Typed'], [false, 'Theirs']])('is asked about when the editor is closed meanwhile (keep: %s)', async (keepsThis, expected) => {
+    (await startTyping())(' Typed');
+    await change(theirPage).arrive();
+    otherTab.close();
+    const settled = save();
+    editor.Pages.getAll().slice().forEach((one) => editor.Pages.remove(one)); // as destroying it does
+    expect([asked.length, storedWords()]).toEqual([1, 'Theirs']);
+    answer(keepsThis);
+    await settled;
+    expect(storedWords()).toBe(expected);
+  });
+
+  it('holds back the answer to a generation or a message until the user has chosen', async () => {
+    const answers: unknown[] = [];
+    const onDone = (event: Event) => answers.push((event as CustomEvent).detail);
+    window.addEventListener('wme:flush-gui-for-generation-done', onDone);
+    const request: { waitFor?: Promise<void> } = {};
+    (await startTyping())(' Typed');
+    await change(theirPage).arrive();
+    const answered = answerFlushRequest(new CustomEvent('flush', { detail: request }), save);
+    await nextTask();
+    expect([asked.length, answers, request.waitFor]).toEqual([1, [], expect.any(Promise)]);
+
+    answer(true);
+    await answered;
+    expect([answers, storedWords()]).toEqual([[{ ok: true }], 'Typed']);
+
+    void answerFlushRequest(new CustomEvent('flush'), save); // nothing to wait for: answered at once
+    expect(answers).toHaveLength(2);
+    window.removeEventListener('wme:flush-gui-for-generation-done', onDone);
   });
 });
