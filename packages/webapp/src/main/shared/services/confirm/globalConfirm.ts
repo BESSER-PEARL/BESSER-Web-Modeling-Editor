@@ -18,6 +18,11 @@ export interface GlobalConfirmOptions {
   signal?: AbortSignal;
   /** A notice, not a question: only the confirm button (labelled OK by default). */
   alert?: boolean;
+  /**
+   * Both buttons lose something: only a click on one of them answers. Escape and a click outside do nothing, and the
+   * question comes back after a newer dialog.
+   */
+  needsAnswer?: boolean;
 }
 
 export interface GlobalPromptOptions {

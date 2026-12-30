@@ -6,7 +6,7 @@
 import React from 'react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UMLDiagramType } from '@besser/wme';
 
@@ -21,10 +21,12 @@ import {
   workspaceReducer,
 } from '../../../../app/store/workspaceSlice';
 import { createDefaultProject, createEmptyDiagram, type BesserProject } from '../../../../shared/types/project';
-import { setGlobalConfirmHandler, type GlobalConfirmOptions } from '../../../../shared/services/confirm/globalConfirm';
+import { globalConfirm, setGlobalConfirmHandler, type GlobalConfirmOptions } from '../../../../shared/services/confirm/globalConfirm';
+import { GlobalConfirmProvider } from '../../../../shared/services/confirm/GlobalConfirmProvider';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { BesserEditorProvider } from '../besser-editor-context';
 import { BesserEditorComponent } from '../BesserEditorComponent';
+import { useFlushEditorModel } from '../../../github/hooks/useFlushEditorModel';
 import oldProject from '../../../../shared/services/storage/__tests__/fixtures/project-before-quantum-bpmn.json';
 
 vi.mock('../../../inter-diagram', () => ({
@@ -332,6 +334,59 @@ describe('a diagram changed in another browser tab', () => {
     expect(asked).toEqual([]);
     expect(stored(project)).toEqual(['Mine', 'Gamma']);
     expect(ProjectStorageRepository.loadProject(project.id)!.name).toBe('Renamed');
+  });
+
+  it.each([[true, 'Mine'], [false, 'Theirs']])('is not written by a GitHub autosave before the answer (keep: %s)', async (keepsThis, expected) => {
+    const { project, store, editors } = await openProject();
+    const { result: flush } = renderHook(() => useFlushEditorModel(), {
+      wrapper: ({ children }) => (
+        <BesserEditorProvider value={{ editor: editors[0] as any, setEditor: () => {} }}><Provider store={store}>{children}</Provider></BesserEditorProvider>
+      ),
+    });
+    act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+    await otherTab(project, store, theirClass).arrive();
+    await act(async () => flush.current());
+    expect(stored(project)).toEqual(['Theirs', 'Beta']);
+
+    await act(async () => answer(keepsThis));
+    await settled();
+    expect([stored(project), names(editors[0])]).toEqual([[expected, 'Beta'], expected]);
+    act(() => editors[0].edit(withClass(editors[0].model, 'Next')));
+    await act(async () => flush.current());
+    expect(stored(project)).toEqual(['Next', 'Beta']);
+  });
+
+  describe('in the real dialog', () => {
+    const newer = async () => {
+      let first: Promise<boolean>;
+      act(() => { first = globalConfirm({ title: 'Newer?', description: '' }); });
+      expect(screen.getByText('Newer?')).toBeTruthy();
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(await first!).toBe(false);
+    };
+    const dismissals: [string, () => unknown][] = [
+      ['Escape', () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })],
+      ['a click outside', () => fireEvent.pointerDown(document.body)],
+      ['a newer dialog', newer],
+    ];
+    it.each(dismissals.flatMap(([how, dismiss]) => [
+      [how, dismiss, 'Keep this version', 'Mine'] as const,
+      [how, dismiss, 'Load the other version', 'Theirs'] as const,
+    ]))('stays a question after %s, until a button is clicked', async (_how, dismiss, button, expected) => {
+      const { project, store, editors } = await openProject();
+      render(<GlobalConfirmProvider />);
+      act(() => editors[0].edit(withClass(editors[0].model, 'Mine')));
+      await otherTab(project, store, theirClass).arrive();
+      await settled();
+      await dismiss();
+      await settled();
+      expect([stored(project), names(editors[0])]).toEqual([['Theirs', 'Beta'], 'Mine']);
+
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      await settled();
+      expect([stored(project), names(editors[0])]).toEqual([[expected, 'Beta'], expected]);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 
   it('is not suspected in a project saved by an older version, which is converted again each time it is read', () => {

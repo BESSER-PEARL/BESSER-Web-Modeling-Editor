@@ -23,7 +23,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { InjectionCommand } from '../../services';
-import { switchDiagramIndexThunk, switchDiagramTypeThunk, workspaceReducer } from '../../../../app/store/workspaceSlice';
+import { switchDiagramIndexThunk, switchDiagramTypeThunk, syncProjectFromOtherTab, workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { specDrivenReducer } from '../../../../features/spec-driven';
 import { BesserEditorProvider } from '../../../editors';
@@ -54,6 +54,7 @@ interface FakeEditorInstance {
   model: any;
   ready: Promise<void>;
   destroyed: boolean;
+  applyModel(model: any): void;
   emitChange(): void;
 }
 
@@ -389,6 +390,30 @@ describe('assistant class-diagram edit while another editor is open', () => {
     expect(classNames(storedClassModel(1))).toEqual(expect.arrayContaining(['Book', 'Genre']));
     expect(classNames(storedClassModel(0))).toEqual(['Book']);
     expect(classNames(visible()!.model)).toEqual(expect.arrayContaining(['Book', 'Genre']));
+  });
+
+  it.each([[true, ['Mine', 'Genre']], [false, ['Theirs', 'Genre']]])('waits while the user picks between two browser tabs, then changes that version (keep: %s)', async (keepsThis, expected) => {
+    const project = libraryProject();
+    const { store, storedClassModel, visible } = renderWorkspace(project);
+    await waitFor(() => expect(visible()).toBeDefined());
+    let answer!: (value: boolean) => void;
+    setGlobalConfirmHandler(() => new Promise((resolve) => { answer = resolve; }));
+    const named = (name: string) => JSON.parse(JSON.stringify(storedClassModel()).replaceAll('"Book"', `"${name}"`));
+    const theirs = structuredClone(project);
+    theirs.diagrams.ClassDiagram[0].model = named('Theirs');
+
+    act(() => visible()!.applyModel(named('Mine')));
+    localStorage.setItem(`besser_project_${project.id}`, JSON.stringify(theirs));
+    await act(async () => { await store.dispatch(syncProjectFromOtherTab(ProjectStorageRepository.loadProject(project.id)!)); });
+    act(() => client.onInjection!(addGenre(project.diagrams.ClassDiagram[0].id)));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 200)));
+    expect([classNames(storedClassModel()), classNames(visible()!.model)]).toEqual([['Theirs'], ['Mine']]);
+
+    await act(async () => answer(keepsThis));
+    await waitFor(() => expect(replyShown()).toBe(true));
+    await nextCanvasEventSaved(visible()!);
+    expect([classNames(storedClassModel()), classNames(visible()!.model)]).toEqual([expected, expected]);
+    setGlobalConfirmHandler(null);
   });
 
   // No class editor this session: the assistant has no modeling service and

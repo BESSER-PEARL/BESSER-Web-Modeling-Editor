@@ -47,7 +47,7 @@ import i18n from '../../../shared/i18n';
 import type { MessageMeta, SuggestedAction } from './useAssistantLogic';
 import { stopTimer, startTimer } from './useStreamingResponse';
 import { canAssistantWriteTo } from '../services/assistantSupport';
-import { diagramShownBy } from '../../editors';
+import { diagramShownBy, untilVersionsPicked } from '../../editors';
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -483,6 +483,9 @@ export function useModelInjection({
       if (!canAssistantWriteTo(targetDiagramType)) {
         throw new Error('the assistant cannot edit a Knowledge Graph; use Import or Refine KG instead');
       }
+
+      // Changed before the user has picked a version, the diagram would lose the one on the canvas.
+      await untilVersionsPicked();
 
       const targetIsUml = isUmlDiagramType(targetDiagramType);
       let applied = false;

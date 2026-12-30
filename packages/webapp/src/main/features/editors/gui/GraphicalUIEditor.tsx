@@ -43,6 +43,7 @@ import { ProjectStorageRepository } from '../../../shared/services/storage/Proje
 import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { downloadFile } from '../../../shared/utils/download';
 import { globalAlert, globalConfirm } from '../../../shared/services/confirm/globalConfirm';
+import { askWhichVersion } from '../otherTabQuestion';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
@@ -313,13 +314,7 @@ export function watchOtherTab(
     setSaveStatus('saved');
   };
 
-  const ask = async (mine: GrapesJSProjectData, title: string) => {
-    const keepsThis = await globalConfirm({
-      title: i18n.t('editors.changedInOtherTab.title', { title }),
-      description: i18n.t('editors.changedInOtherTab.description'),
-      confirmLabel: i18n.t('editors.changedInOtherTab.keepThis'),
-      cancelLabel: i18n.t('editors.changedInOtherTab.loadOther'),
-    });
+  const ask = (mine: GrapesJSProjectData, title: string) => askWhichVersion(target.diagramId, title, (keepsThis) => {
     if (!keepsThis) return takeOver();
     const model = isOpen ? currentGui(editor) : mine;
     storePages(target.projectId, target.diagramId, model);
@@ -328,7 +323,7 @@ export function watchOtherTab(
     setSaveStatus('saved');
     const { project, diagram } = read();
     if (isOpen && project && diagram) guiTraceRecorderOf(editor).record(project, diagram, model);
-  };
+  });
 
   const compare = async () => {
     // An editor that closes cannot wait: `close` has put the text into the model

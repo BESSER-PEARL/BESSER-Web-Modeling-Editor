@@ -71,4 +71,37 @@ describe('GlobalConfirmProvider', () => {
     act(() => screen.getByRole('button', { name: 'Cancel' }).click());
     await expect(name).resolves.toBeNull();
   });
+
+  describe('a question that needs an answer', () => {
+    const ask = (title: string) => {
+      const answers: boolean[] = [];
+      act(() => { void globalConfirm({ title, description: 'x', cancelLabel: 'Other', needsAnswer: true }).then((value) => answers.push(value)); });
+      return answers;
+    };
+
+    it('presses no button for a key typed as it comes up', () => {
+      render(<GlobalConfirmProvider />);
+      ask('Which?');
+      expect(document.activeElement).toBe(screen.getByRole('dialog'));
+    });
+
+    it('comes back after each newer dialog, which keep their own answers', async () => {
+      render(<GlobalConfirmProvider />);
+      const older = ask('Older?');
+      const newer = ask('Newer?');
+      const stop = new AbortController();
+      let run: Promise<boolean>;
+      act(() => { run = globalConfirm({ title: 'Run?', description: 'x', signal: stop.signal }); });
+      act(() => stop.abort());
+      await expect(run!).resolves.toBe(false);
+
+      expect(screen.getByText('Newer?')).toBeTruthy();
+      await act(async () => screen.getByRole('button', { name: 'Other' }).click());
+      expect([older, newer]).toEqual([[], [false]]);
+      expect(screen.getByText('Older?')).toBeTruthy();
+      await act(async () => screen.getByRole('button', { name: 'Confirm' }).click());
+      expect([older, newer]).toEqual([[true], [false]]);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
 });

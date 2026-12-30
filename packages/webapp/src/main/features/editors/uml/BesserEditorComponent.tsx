@@ -36,7 +36,7 @@ import {
   openDiagramThunk,
   selectNNDiagrams,
 } from '../../../app/store/workspaceSlice';
-import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
+import { askWhichVersion, isAskedAbout } from '../otherTabQuestion';
 import { notifyError, reportError } from '../../../shared/services/errors/reportError';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { getAgentComponents } from '../../../shared/utils/projectExportUtils';
@@ -56,8 +56,6 @@ export const BesserEditorComponent: React.FC = () => {
   const lastHandledRevisionRef = useRef(0);
   // The diagram the mounted editor shows and saves to (the active one in Redux may already be the next).
   const shownDiagramRef = useRef<DiagramTarget | null>(null);
-  // The diagram the user is asked about, because two browser tabs changed it: its saves wait for the answer.
-  const askedAboutRef = useRef<DiagramTarget | null>(null);
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
   const reduxDiagram = useAppSelector(selectActiveDiagram);
@@ -193,31 +191,25 @@ export const BesserEditorComponent: React.FC = () => {
   /** Saves an edit of the canvas; where another browser tab changed the diagram meanwhile, the user picks the version. */
   const saveEdit = useCallback(
     async (model: UMLModel, target: DiagramTarget, isOutdated?: boolean) => {
-      if (askedAboutRef.current?.diagramId === target.diagramId) return;
+      if (isAskedAbout(target.diagramId)) return;
       const project = selectProject(store.getState());
       if (!(isOutdated ?? isSavedByOtherTab(project, target)) || isStored(model, target)) {
         await dispatch(updateDiagramModelThunk({ model, target }));
         return;
       }
-      askedAboutRef.current = target;
       const title = project?.diagrams[target.diagramType].find((d) => d.id === target.diagramId)?.title ?? '';
-      const keepsThis = await globalConfirm({
-        title: t('editors.changedInOtherTab.title', { title }),
-        description: t('editors.changedInOtherTab.description'),
-        confirmLabel: t('editors.changedInOtherTab.keepThis'),
-        cancelLabel: t('editors.changedInOtherTab.loadOther'),
+      await askWhichVersion(target.diagramId, title, async (keepsThis) => {
+        const shownEditor = shownDiagramRef.current === target ? editorRef.current : null;
+        if (keepsThis) {
+          await dispatch(updateDiagramModelThunk({ model: shownEditor?.model ?? model, target }));
+        } else if (shownEditor && selectProject(store.getState())?.id === target.projectId) {
+          const stored = ProjectStorageRepository.loadProject(target.projectId);
+          if (stored) dispatch(syncProjectFromStorage(stored));
+          showStoredModel();
+        }
       });
-      askedAboutRef.current = null;
-      const shownEditor = shownDiagramRef.current === target ? editorRef.current : null;
-      if (keepsThis) {
-        await dispatch(updateDiagramModelThunk({ model: shownEditor?.model ?? model, target }));
-      } else if (shownEditor && selectProject(store.getState())?.id === target.projectId) {
-        const stored = ProjectStorageRepository.loadProject(target.projectId);
-        if (stored) dispatch(syncProjectFromStorage(stored));
-        showStoredModel();
-      }
     },
-    [dispatch, showStoredModel, store, t],
+    [dispatch, showStoredModel, store],
   );
   const saveEditRef = useRef(saveEdit);
   saveEditRef.current = saveEdit;
@@ -230,7 +222,7 @@ export const BesserEditorComponent: React.FC = () => {
     const editor = editorRef.current;
     const target = shownDiagramRef.current;
     // The answer to an open question takes what is stored by then.
-    if (askedAboutRef.current && askedAboutRef.current.diagramId === target?.diagramId) return;
+    if (target && isAskedAbout(target.diagramId)) return;
     if (editor && target && debouncedSaveRef.current) {
       cancelPendingSave();
       saveEditRef.current(editor.model, target, true).catch(notifyError('Diagram save'));
