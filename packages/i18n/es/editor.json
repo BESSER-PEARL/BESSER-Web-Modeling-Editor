@@ -291,6 +291,7 @@
       "scaleHint": "Dígitos después de la coma",
       "scaleNeedsPrecision": "Introduce también la precisión",
       "scaleUpToPrecision": "Introduce un número entero entre 0 y la precisión",
+      "digitsAtMost": "Como máximo {{max}}",
       "visibility": "Visibilidad",
       "literalName": "Nombre del literal",
       "name": "Nombre del atributo",

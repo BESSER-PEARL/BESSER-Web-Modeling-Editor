@@ -291,6 +291,7 @@
       "scaleHint": "Digits after the point",
       "scaleNeedsPrecision": "Enter the precision too",
       "scaleUpToPrecision": "Enter a whole number from 0 up to the precision",
+      "digitsAtMost": "At most {{max}}",
       "visibility": "Visibility",
       "literalName": "Literal name",
       "name": "Attribute name",

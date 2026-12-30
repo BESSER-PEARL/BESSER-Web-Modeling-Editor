@@ -291,6 +291,7 @@
       "scaleHint": "Zifferen no dem Komma",
       "scaleNeedsPrecision": "Gitt och d'Präzisioun an",
       "scaleUpToPrecision": "Gitt eng ganz Zuel vun 0 bis zur Präzisioun an",
+      "digitsAtMost": "Héchstens {{max}}",
       "visibility": "Visibilitéit",
       "literalName": "Numm vum Literal",
       "name": "Numm vum Attribut",

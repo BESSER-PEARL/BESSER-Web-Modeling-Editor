@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../../shared/api/api-client';
 import {
   getProjectGitHubLink,
+  hasUnsyncedModelChanges,
   modelContentFingerprint,
   modelFingerprint,
   setProjectGitHubLink,
@@ -17,7 +18,9 @@ import {
   withoutPlannedDiagrams,
   writeProjectLastRun,
 } from '../../../../shared/services/storage/specDrivenRunRecords';
-import type { BesserProject } from '../../../../shared/types/project';
+import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
+import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
+import { UNSAVED_PAGE_EDITS_EVENT, type UnsavedPageEditsRequest } from '../../../../shared/utils/unsavedPageEdits';
 import { openedLinks, withRequiredLinksInForms } from '../../../../shared/utils/requiredLinks';
 import { readChangeTarget } from '../../../assistant';
 import { describePushError, useSpecDrivenGithubPush } from '../useSpecDrivenGithubPush';
@@ -540,6 +543,110 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
 
     expect(confirm.fn).toHaveBeenCalledTimes(1);
     expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+  });
+});
+
+describe('useSpecDrivenGithubPush — what is edited while the push runs', () => {
+  const BASE = 'a'.repeat(40);
+  const PUSHED = 'c'.repeat(40);
+  const node = (id: string) => ({ id, type: 'class', position: { x: 0, y: 0 }, data: { name: id, attributes: [], methods: [] } });
+  let sent: BesserProject;
+  /** Edits the stored project, as an editor that is open during the push does. */
+  const edit = (change: (project: BesserProject) => void) => {
+    const now = ProjectStorageRepository.loadProject(sent.id)!;
+    change(now);
+    ProjectStorageRepository.saveProject(now);
+  };
+  const addBlock = (project: BesserProject) => { (project.diagrams.GUINoCodeDiagram[0].model as any).pages = [{ id: 'home', name: 'Added' }]; };
+  const addClass = (project: BesserProject, id: string) => { (project.diagrams.ClassDiagram[0].model as any).nodes.push(node(id)); };
+  const withClass = (project: BesserProject, id: string) => { const copy = structuredClone(project); addClass(copy, id); return copy; };
+
+  /** Pushes the run, which added the class Loan; `during` happens before GitHub answers. */
+  const push = async (during: () => void, answer: Record<string, unknown> = {}) => {
+    post.mockImplementation(async () => {
+      during();
+      return {
+        success: true, repo_url: '', owner: 'me', repo_name: 'library', is_first_push: false, files_uploaded: 3, branch: 'main',
+        commit_sha: PUSHED, status: 'pushed', conflict_branch: null, pull_request_url: null, base_run_id: null, warnings: [],
+        project_export: { project: withClass(sent, 'Loan') }, ...answer,
+      };
+    });
+    const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: sent }));
+    await act(async () => {
+      await result.current.dialog.push({ useExisting: true, repoName: 'library', isPrivate: true });
+    });
+    const taken = storeRepoModelAsProject.mock.calls.at(-1)?.[0] as unknown as BesserProject | undefined;
+    return taken && {
+      classes: (taken.diagrams.ClassDiagram[0].model as any).nodes.map((n: { id: string }) => n.id).join(),
+      page: (taken.diagrams.GUINoCodeDiagram[0].model as any).pages[0]?.name,
+      object: taken.diagrams.ObjectDiagram[0].title,
+    };
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    const created = createDefaultProject('Library', '', 'me');
+    addClass(created, 'Book');
+    ProjectStorageRepository.saveProject(created);
+    sent = ProjectStorageRepository.loadProject(created.id)!;
+    setProjectGitHubLink(sent.id, { owner: 'me', repo: 'library', branch: 'main', baseCommitSha: BASE, syncedModel: modelFingerprint(sent) });
+    recordRunSeedModel(RUN_ID, modelFingerprint(sent), { baseCommitSha: BASE });
+    [post, get].forEach((call) => call.mockReset());
+    storeRepoModelAsProject.mockClear();
+    confirm.fn.mockClear();
+    confirm.answer = false;
+  });
+
+  it("stays next to the run's class, without a question, and counts as not saved to GitHub", async () => {
+    const taken = await push(() => edit((project) => { addBlock(project); project.diagrams.ObjectDiagram[0].title = 'Renamed'; }));
+    expect(taken).toEqual({ classes: 'Book,Loan', page: 'Added', object: 'Renamed' });
+    expect(confirm.fn).not.toHaveBeenCalled();
+    const link = getProjectGitHubLink(sent.id)!;
+    expect(link.baseCommitSha).toBe(PUSHED);
+    expect(hasUnsyncedModelChanges(ProjectStorageRepository.loadProject(sent.id)!, link)).toBe(true);
+  });
+
+  it('stays when the page editor had not saved it yet', async () => {
+    const onAsked = (event: Event) => { if ((event as CustomEvent<UnsavedPageEditsRequest>).detail.save) edit(addBlock); };
+    window.addEventListener(UNSAVED_PAGE_EDITS_EVENT, onAsked);
+    const taken = await push(() => undefined);
+    window.removeEventListener(UNSAVED_PAGE_EDITS_EVENT, onAsked);
+    expect(taken).toMatchObject({ classes: 'Book,Loan', page: 'Added' });
+  });
+
+  it('stays after a pull-request push too', async () => {
+    const taken = await push(() => edit(addBlock), { status: 'pull_request', pull_request_branch: 'run' });
+    expect(taken).toMatchObject({ classes: 'Book,Loan', page: 'Added' });
+  });
+
+  it('is asked about when it is in the class diagram, which the run changed too', async () => {
+    expect(await push(() => edit((project) => addClass(project, 'Mine')))).toBeUndefined();
+    expect(confirm.fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays when the canvas held the run's model already", async () => {
+    addClass(sent, 'Loan');
+    ProjectStorageRepository.saveProject(sent);
+    recordRunResultModel(RUN_ID, modelContentFingerprint(sent));
+    expect(await push(() => edit(addBlock))).toBeUndefined();
+    expect(confirm.fn).not.toHaveBeenCalled();
+    expect(hasUnsyncedModelChanges(ProjectStorageRepository.loadProject(sent.id)!, getProjectGitHubLink(sent.id)!)).toBe(true);
+  });
+
+  describe('and GitHub merged the push with what others changed', () => {
+    const merged = { status: 'merged', base_run_id: 'f'.repeat(32) };
+    beforeEach(() => get.mockImplementation(async () => ({ project: withClass(withClass(sent, 'Loan'), 'Theirs') })));
+
+    it("stays with the run's class; the branch is ahead, for Save and merge", async () => {
+      expect(await push(() => edit(addBlock), merged)).toMatchObject({ classes: 'Book,Loan', page: 'Added' });
+      expect(getProjectGitHubLink(sent.id)?.baseCommitSha).toBe(BASE);
+      expect(readProjectLastRun(sent.id)?.runId).not.toBe(merged.base_run_id);
+    });
+
+    it('is loaded when nothing was edited', async () => {
+      expect(await push(() => undefined, merged)).toMatchObject({ classes: 'Book,Loan,Theirs' });
+      expect(getProjectGitHubLink(sent.id)).toMatchObject({ baseCommitSha: PUSHED, baselinePending: true });
+    });
   });
 });
 

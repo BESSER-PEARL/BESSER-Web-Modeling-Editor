@@ -189,6 +189,13 @@ describe("attribute max length — entry", () => {
     }
   )
 
+  it("puts the length back when what is typed is refused in the end", async () => {
+    const { store } = renderPanel([attribute("str", { maxLength: 80 })])
+    await userEvent.clear(lengthField())
+    await userEvent.type(lengthField(), "5x")
+    expect(getAttr(store).maxLength).toBe(80)
+  })
+
   it("clears the length when the field is emptied", () => {
     const { store } = renderPanel([attribute("str", { maxLength: 50 })])
     expect(lengthField()).toHaveValue("50")

@@ -291,6 +291,7 @@
       "scaleHint": "Ziffern nach dem Komma",
       "scaleNeedsPrecision": "Geben Sie auch die Präzision ein",
       "scaleUpToPrecision": "Geben Sie eine ganze Zahl von 0 bis zur Präzision ein",
+      "digitsAtMost": "Höchstens {{max}}",
       "visibility": "Sichtbarkeit",
       "literalName": "Literalname",
       "name": "Attributname",
