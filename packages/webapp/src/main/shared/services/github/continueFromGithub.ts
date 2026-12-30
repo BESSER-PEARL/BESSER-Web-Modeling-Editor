@@ -33,7 +33,7 @@ import {
   type ProjectGitHubLink,
 } from '../storage/projectGitHubLink';
 import { layoutModel } from '@besser/wme';
-import { isUMLModel, type BesserProject } from '../../types/project';
+import { isUMLModel, type BesserProject, type SourceImportDeviation, type SourceImportReport } from '../../types/project';
 import { emitDeliveryEvent } from '../telemetry/pilotTelemetry';
 import { PROJECT_EXPORT_VERSION } from '../../utils/projectExportUtils';
 import { escapeMarkdownText, markdownCode } from '../../utils/markdownText';
@@ -56,6 +56,8 @@ export interface ContinueFromGithubResult {
   analysis?: RepoAnalysis;
   /** True when the project opened with a model BESSER proposed from the code. */
   proposedModel?: boolean;
+  /** Set when the proposed model was read from a `.sql` file of the repo: its report and trace, for the caller to keep. */
+  sourceImport?: { report: SourceImportReport; trace: unknown };
   /** The server's explanation when no model could be proposed (e.g. the AI reading failed). */
   message?: string;
   /** The repo opened in the local project already linked to it, not a new one. */
@@ -65,6 +67,29 @@ export interface ContinueFromGithubResult {
   /** Where the repo's app stands, when a Spec-Driven run was pushed to it. */
   recap?: RepoRecap | null;
   error?: string;
+}
+
+/** The import report and trace of a proposal read from the repo's `.sql` file; none for a proposal read from code. */
+function sourceImportOf(response: ImportedRun): ContinueFromGithubResult['sourceImport'] {
+  const source = response.source_import;
+  if (!source || !response.proposed_diagram) return undefined;
+  const deviations = source.warnings.map((warning): SourceImportDeviation => ({
+    code: String(warning.code ?? ''),
+    message: String(warning.message ?? ''),
+    object: String(warning.object ?? ''),
+    line: typeof warning.line === 'number' ? warning.line : null,
+    limit: warning.limit === 'model' || warning.limit === 'generator' ? warning.limit : null,
+  }));
+  const report: SourceImportReport = {
+    source: 'database',
+    kind: 'ddl',
+    dialect: source.dialect,
+    name: source.name,
+    importedAt: new Date().toISOString(),
+    deviations,
+    baseDiagram: response.proposed_diagram.model,
+  };
+  return { report, trace: source.trace };
 }
 
 /** The id of the class diagram that holds a proposed model in the new project. */
@@ -262,6 +287,7 @@ export async function continueFromGithubRepo(args: {
         analysis: response.analysis ?? undefined,
         proposedModel: !!response.proposed_diagram,
         message: response.message || undefined,
+        sourceImport: sourceImportOf(response),
       }),
     };
   } catch (error) {

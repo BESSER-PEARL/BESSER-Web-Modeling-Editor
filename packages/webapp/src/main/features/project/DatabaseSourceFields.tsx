@@ -249,6 +249,7 @@ export const DatabaseDeviations: React.FC<DatabaseDeviationsProps> = ({ deviatio
       <p className="text-sm font-semibold tracking-tight">
         {t('project.hub.spreadsheet.dbDeviationsTitle', { count: deviations.length })}
       </p>
+      <p className="text-sm font-normal">{t('project.hub.spreadsheet.dbDeviationsSubtitle')}</p>
       <p className="text-xs text-muted-foreground">{t('project.hub.spreadsheet.dbDeviationsHint')}</p>
       <ul className="max-h-56 overflow-y-auto rounded-lg border border-border/40 bg-background/80 text-xs">
         {deviations.map((deviation, index) => (

@@ -837,6 +837,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
         return;
       }
       await loadProject(result.projectId);
+      // A model read from the repo's .sql file keeps its deviations and trace, as an import from data does.
+      if (result.sourceImport) {
+        await dispatch(setSourceImportThunk({
+          report: result.sourceImport.report,
+          trace: recordImportTrace ? result.sourceImport.trace : undefined,
+        })).unwrap();
+      }
       // A repo a local project already links to is pulled into it: no new project.
       if (!result.reused) {
         const opened = ProjectStorageRepository.loadProject(result.projectId);

@@ -180,6 +180,28 @@ describe('continueFromGithubRepo', () => {
     expect(text).toContain('**Accept model**');
   });
 
+  it('hands over the report and trace of a model read from a .sql file of the repo', async () => {
+    const model = { version: '4.0.0', type: 'ClassDiagram', nodes: [{ id: 'a', type: 'class', position: { x: 0, y: 0 }, width: 160, height: 100, data: { name: 'customer', attributes: [], methods: [] } }], edges: [], assessments: {} };
+    const trace = { artifacts: [], links: [] };
+    importRepoAsRun.mockResolvedValue({
+      run_id: RUN, project: null, has_model: false,
+      owner: 'me', repo: 'shop', branch: 'main', commit_sha: HEAD,
+      analysis: ANALYSIS, proposed_diagram: { title: 'shop model', model, diagramType: 'ClassDiagram' },
+      source_import: {
+        kind: 'ddl', dialect: 'mysql', name: 'db/schema.sql', trace,
+        warnings: [{ code: 'index', message: 'Index is not held', object: 'customer.idx', line: 7, limit: 'model' }],
+      },
+    });
+
+    const result = await continueFromGithubRepo({ owner: 'me', repo: 'shop', githubSession: 's' });
+
+    expect(result.sourceImport?.trace).toBe(trace);
+    expect(result.sourceImport?.report).toMatchObject({
+      source: 'database', kind: 'ddl', dialect: 'mysql', name: 'db/schema.sql', baseDiagram: model,
+      deviations: [{ code: 'index', object: 'customer.idx', line: 7, limit: 'model' }],
+    });
+  });
+
   it('says the AI reading failed instead of claiming there was nothing to read', async () => {
     // Live on experimental: the AI reading of ArmenSl/MVC-Java-App timed out, and the chat
     // still said "I found no data classes I can read".

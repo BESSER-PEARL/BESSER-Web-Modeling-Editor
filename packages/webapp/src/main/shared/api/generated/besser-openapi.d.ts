@@ -3167,6 +3167,7 @@ export interface components {
             commit_sha: string;
             analysis: components["schemas"]["CodeAnalysisResponse"] | null;
             proposed_diagram: components["schemas"]["ProposedDiagramResponse"] | null;
+            source_import: components["schemas"]["SourceImportResponse"] | null;
             /** Message */
             message: string | null;
             /**
@@ -4442,6 +4443,26 @@ export interface components {
              * @enum {string}
              */
             push_mode: "commit" | "pull_request";
+        };
+        /**
+         * SourceImportResponse
+         * @description The ``.sql`` file a proposed diagram was read from, with what the model cannot hold and the trace.
+         */
+        SourceImportResponse: {
+            /** Kind */
+            kind: string;
+            /** Dialect */
+            dialect: string;
+            /** Name */
+            name: string;
+            /** Warnings */
+            warnings: {
+                [key: string]: unknown;
+            }[];
+            /** Trace */
+            trace: {
+                [key: string]: unknown;
+            };
         };
         /** SpecDrivenCapsResponse */
         SpecDrivenCapsResponse: {

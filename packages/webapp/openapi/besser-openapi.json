@@ -6984,6 +6984,16 @@
               }
             ]
           },
+          "source_import": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceImportResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "message": {
             "anyOf": [
               {
@@ -7028,6 +7038,7 @@
           "commit_sha",
           "analysis",
           "proposed_diagram",
+          "source_import",
           "message",
           "ai_reading_offered",
           "has_code",
@@ -9988,6 +9999,45 @@
         ],
         "title": "SmartPushDeployConfig",
         "description": "Deployment target for ``POST /besser_api/spec-driven/push-to-github``.\n\nMirrors the ``deploy_config`` block the existing ``/deploy-webapp``\nendpoint reads from its body, but as a typed model. ``is_private``\ndefaults to ``True`` — a spec-driven generation run is customized,\nunreviewed LLM output and should not be world-readable by accident."
+      },
+      "SourceImportResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "dialect": {
+            "type": "string",
+            "title": "Dialect"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "trace": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Trace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "dialect",
+          "name",
+          "warnings",
+          "trace"
+        ],
+        "title": "SourceImportResponse",
+        "description": "The ``.sql`` file a proposed diagram was read from, with what the model cannot hold and the trace."
       },
       "SpecDrivenCapsResponse": {
         "properties": {
