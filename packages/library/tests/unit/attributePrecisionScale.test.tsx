@@ -155,11 +155,16 @@ describe("precision and scale — typed digit by digit", () => {
   /** Types over what is in the field, slower than undo joins edits into one step. */
   const typeOver = async (store: StoreApi<DiagramStore>, name: "Precision" | "Scale", text: string) => {
     store.getState().initializeUndoManager()
-    await userEvent.clear(field(name))
+    // Found and clicked once, as a user does; again for every digit is too slow on CI.
+    const user = userEvent.setup()
+    const input = field(name)
+    await user.click(input)
+    await user.clear(input)
     for (const digit of text) {
       store.getState().undoManager!.stopCapturing()
-      await userEvent.type(field(name), digit)
+      await user.keyboard(digit)
     }
+    expect(input).toHaveValue(text)
   }
 
   it.each([
