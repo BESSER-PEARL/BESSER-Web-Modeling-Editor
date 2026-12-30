@@ -11,9 +11,13 @@ import { Hint } from '../components/Hint';
 import { EVIDENCE_STROKES, OUT_OF_DATE_STROKE } from './lineageLook';
 import { ZOOM_LEVELS } from './types';
 
+import { ORIGIN_COLOURS } from './OriginDot';
+
 interface LineageToolbarProps {
   index: TraceIndex;
   projectLineage: Lineage;
+  /** Add the source / user colours to the legend (an imported project). */
+  showOrigins?: boolean;
   root: string | null;
   onRootChange: (artifactId: string | null) => void;
   history: boolean;
@@ -28,7 +32,7 @@ interface LineageToolbarProps {
 
 /** The lineage's controls: where it starts, history, folding, zoom and full screen, and the legend. */
 export const LineageToolbar: React.FC<LineageToolbarProps> = ({
-  index, projectLineage, root, onRootChange, history, onHistoryChange, onExpandAll, onCollapseAll, zoom, onZoomChange,
+  index, projectLineage, showOrigins, root, onRootChange, history, onHistoryChange, onExpandAll, onCollapseAll, zoom, onZoomChange,
   fullScreen, onToggleFullScreen,
 }) => {
   const { t } = useTranslation();
@@ -77,13 +81,13 @@ export const LineageToolbar: React.FC<LineageToolbarProps> = ({
           </Button>
         </div>
       </div>
-      <LineageLegend />
+      <LineageLegend showOrigins={showOrigins} />
     </div>
   );
 };
 
 /** What the connectors' strokes and marks mean, each entry explained by its tooltip. */
-const LineageLegend: React.FC = () => {
+const LineageLegend: React.FC<{ showOrigins?: boolean }> = ({ showOrigins }) => {
   const { t } = useTranslation();
   const line = (className: string, dashed = false) => (
     <svg width="22" height="8" aria-hidden className="shrink-0">
@@ -103,6 +107,12 @@ const LineageLegend: React.FC = () => {
       {entry('outOfDate', <>{line(OUT_OF_DATE_STROKE)}<AlertTriangle className="size-3 text-warning" aria-hidden /></>)}
       {entry('upstreamChanged', line(OUT_OF_DATE_STROKE, true))}
       {entry('width')}
+      {showOrigins && (
+        <span className="flex items-center gap-1">
+          <span className={`size-2 rounded-full ${ORIGIN_COLOURS.manual}`} aria-hidden />
+          {t('traceability.lineage.origin.manual')}
+        </span>
+      )}
     </div>
   );
 };

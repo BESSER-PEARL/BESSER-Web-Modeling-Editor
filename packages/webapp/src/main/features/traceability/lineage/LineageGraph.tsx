@@ -9,6 +9,7 @@ import {
   EVIDENCE_STROKES, OUT_OF_DATE_STROKE, PILL_HEIGHT, bundleLook, formatConfidence, hasPill, isAiEdge, lookOf, pillWidth, placePills,
 } from './lineageLook';
 import { LineageRowView } from './LineageRowView';
+import { elementOriginOf, type ElementOrigin } from '../../../shared/traceability/elementOrigins';
 import type { LineageSelection } from './types';
 import { useConnectorLayout } from './useConnectorLayout';
 
@@ -18,6 +19,8 @@ interface LineageGraphProps {
   root: string | null;
   selected: LineageSelection | null;
   zoom: number;
+  /** Who last made each model element of an imported project: the source or the user. */
+  origins?: Map<string, ElementOrigin>;
   onSelectNode: (row: LineageRow) => void;
   onSelectEdge: (linkId: string) => void;
   onToggle: (artifactId: string) => void;
@@ -26,7 +29,7 @@ interface LineageGraphProps {
 
 /** The lineage canvas: cards in columns, connectors between their rows, and pills on the connectors. */
 export const LineageGraph: React.FC<LineageGraphProps> = ({
-  index, layout, root, selected, zoom, onSelectNode, onSelectEdge, onToggle, onExpand,
+  index, layout, root, selected, zoom, origins, onSelectNode, onSelectEdge, onToggle, onExpand,
 }) => {
   const { t } = useTranslation();
   const { content, register, connectors, size } = useConnectorLayout(layout, zoom);
@@ -121,6 +124,7 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
                         root={row.subject.id === root}
                         selected={row.subject.id === selectedNode}
                         anchor={register(row.subject.id)}
+                        origin={elementOriginOf(row, origins)}
                         onSelect={() => onSelectNode(row)}
                         onToggle={() => onToggle(row.subject.id)}
                       />

@@ -5535,6 +5535,19 @@
       "history": "Show history",
       "historyHint": "Off: only the project as it is now (the newest run of each generator). On: also older generations and deleted elements, with their trace links.",
       "file": "Generated file",
+      "sourceFile": "Source file",
+      "source": {
+        "title": "Source code",
+        "pick": "Pick a table in the source file to see the code it was read from.",
+        "noContent": "The source text was not kept, so its lines cannot be shown.",
+        "uncovered": "Features not covered yet"
+      },
+      "deviationMark_one": "{{count}} feature not covered yet: the model cannot hold it",
+      "deviationMark_other": "{{count}} features not covered yet: the model cannot hold them",
+      "origin": {
+        "source": "As the import made it",
+        "manual": "Manual: drawn or edited by you"
+      },
       "code": "code",
       "prompt": "prompt",
       "requirement": "{{kind}} requirement",

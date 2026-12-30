@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 import type { TraceIndex } from '../../../shared/traceability/traceQueries';
 import { isDeleted } from '../../../shared/traceability/traceQueries';
 import type { LineageRow } from '../../../shared/traceability/lineage';
+import { OriginDot } from './OriginDot';
+import type { ElementOrigin } from '../../../shared/traceability/elementOrigins';
 import { describeRow, partsLabel } from './lineageLabels';
 
 /** Indentation per depth of a row inside its card (Tailwind needs the class names spelled out). */
@@ -16,12 +18,14 @@ interface LineageRowViewProps {
   root: boolean;
   selected: boolean;
   anchor: (element: HTMLElement | null) => void;
+  /** Whether the source or the user made this model element (imported projects only). */
+  origin?: ElementOrigin;
   onSelect: () => void;
   onToggle: () => void;
 }
 
 /** One row of a lineage card: its fold button, its name (which selects it) and its out-of-date mark. */
-export const LineageRowView: React.FC<LineageRowViewProps> = ({ index, row, root, selected, anchor, onSelect, onToggle }) => {
+export const LineageRowView: React.FC<LineageRowViewProps> = ({ index, row, root, selected, anchor, origin, onSelect, onToggle }) => {
   const { t, i18n } = useTranslation();
   const { subject, depth } = row;
   const header = depth === 0;
@@ -81,6 +85,7 @@ export const LineageRowView: React.FC<LineageRowViewProps> = ({ index, row, root
         )}
       </button>
       {!subtitle && count}
+      {origin === 'manual' && <OriginDot origin={origin} />}
       {row.outOfDate && (
         <AlertTriangle className="size-3.5 shrink-0 text-warning" role="img" aria-label={t('traceability.status.outOfDate')} />
       )}

@@ -228,12 +228,30 @@ function upstreamChanged(index: TraceIndex, artifactId: string): boolean {
   return changed;
 }
 
+/**
+ * Whether the edits to the target of a recovery link (source -> the model recovered from it) have since been
+ * generated into code. Editing a recovered model is expected; the link stays out of date only until a generation
+ * has read the model after its last edit.
+ */
+function carriedIntoCode(index: TraceIndex, link: TraceLink): boolean {
+  if (index.operations.get(link.operationId)?.type !== 'ModelExtraction') return false;
+  const lastEdit = index.latestChangeBelow.get(link.targetId) ?? '';
+  let top = index.artifacts.get(link.targetId);
+  for (let steps = 0; top?.parentId && steps <= MAX_PARENT_DEPTH; steps += 1) top = index.artifacts.get(top.parentId);
+  if (!top) return false;
+  return withDescendants(index, top.id).some((part) =>
+    (index.linksBySource.get(part.id) ?? []).some(
+      (generated) => index.operations.get(generated.operationId)?.type === 'CodeGeneration' && generated.timestamp > lastEdit,
+    ),
+  );
+}
+
 /** `TraceLink./outOfDate`: why the link may no longer hold, empty while it holds
  *  (`TraceModel.out_of_date` in the metamodel). */
 export function outOfDate(index: TraceIndex, link: TraceLink): OutOfDateReason[] {
   const reasons: OutOfDateReason[] = [];
   if (hasChangedSince(index, link.sourceId, link)) reasons.push('SOURCE_CHANGED');
-  if (hasChangedSince(index, link.targetId, link)) reasons.push('TARGET_CHANGED');
+  if (hasChangedSince(index, link.targetId, link) && !carriedIntoCode(index, link)) reasons.push('TARGET_CHANGED');
   if (upstreamChanged(index, link.sourceId)) reasons.push('UPSTREAM_CHANGED');
   return reasons;
 }

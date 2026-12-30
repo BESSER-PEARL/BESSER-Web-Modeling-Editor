@@ -3,17 +3,22 @@ import type { TraceArtifact, TraceEvidence } from '../../../shared/types/traceab
 import { isCodeArtifact, isModelArtifact, isPromptArtifact, isRequirementArtifact } from '../../../shared/types/traceability';
 import type { TraceIndex } from '../../../shared/traceability/traceQueries';
 import { isDiagram, qualifiedName } from '../../../shared/traceability/traceQueries';
+import { inRecoverySource, isRecoverySource } from '../../../shared/traceability/sourceDeviations';
 import type { LineageRow, LineageSubject } from '../../../shared/traceability/lineage';
 import { elementTypeLabel, formatTime, operationLabel, requirementLabel } from '../traceLabels';
 
 /** Display text for the lineage's rows, nodes and links. */
 
-/** What a node is called: a code fragment by its lines, a card by its name, a part by its own name. */
+/** What a node is called: a generated code fragment by its lines, a card by its name, a part (a source's table too) by its own name. */
 export const nodeLabel = (t: TFunction, index: TraceIndex, artifact: TraceArtifact, nested = false): string => {
-  if (isCodeArtifact(artifact) && artifact.startLine !== undefined) {
+  if (isCodeArtifact(artifact) && artifact.startLine !== undefined && !inRecoverySource(index, artifact)) {
     return t('traceability.lineage.lines', { start: artifact.startLine, end: artifact.endLine });
   }
-  return isModelArtifact(artifact) && !nested ? qualifiedName(index, artifact) : artifact.name;
+  if (isModelArtifact(artifact) && !nested) return qualifiedName(index, artifact);
+  // A source table's parts are named `table.part`; under the table's own row the prefix says nothing.
+  const parent = artifact.parentId ? index.artifacts.get(artifact.parentId) : undefined;
+  const prefix = parent && isCodeArtifact(artifact) && inRecoverySource(index, artifact) ? `${parent.name}.` : '';
+  return prefix && artifact.name.startsWith(prefix) ? artifact.name.slice(prefix.length) : artifact.name;
 };
 
 /** What the parts of a row are called: a run's files, a file's fragments, a diagram's elements, an element's members. */
@@ -77,6 +82,8 @@ export function describeRow(t: TFunction, index: TraceIndex, row: LineageRow, lo
   if (isModelArtifact(artifact)) return { label, subtitle: elementTypeLabel(t, artifact.elementType) };
   if (isPromptArtifact(artifact)) return { label, subtitle: t('traceability.lineage.prompt') };
   if (isRequirementArtifact(artifact)) return { label, subtitle: requirementLabel(t, artifact.kind) };
+  // A source a model was recovered from is not a generated file.
+  if (depth === 0 && isRecoverySource(index, artifact)) return { label, subtitle: t('traceability.lineage.sourceFile') };
   // A file outside a run card says when it was generated; inside one, the run says it.
   if (depth === 0) return { label, subtitle: [t('traceability.lineage.file'), codeRun(index, artifact, locale)].filter(Boolean).join(' · ') };
   return { label };

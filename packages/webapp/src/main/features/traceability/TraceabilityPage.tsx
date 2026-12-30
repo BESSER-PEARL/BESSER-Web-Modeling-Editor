@@ -10,6 +10,8 @@ import { useAppDispatch } from '../../app/store/hooks';
 import { setPlanArchitectureThunk, setTraceabilityEnabledThunk } from '../../app/store/workspaceSlice';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import { lineageOf } from '../../shared/traceability/lineage';
+import { elementOrigins } from '../../shared/traceability/elementOrigins';
+import { getActiveDiagram } from '../../shared/types/project';
 import { indexTrace, resolveArtifactId } from '../../shared/traceability/traceQueries';
 import { clearTraceLoadProblem, useTraceLoadProblem } from '../../shared/traceability/traceLoadStatus';
 import { deleteProjectTrace, isTraceabilityEnabled, loadProjectTrace, useProjectTrace } from '../../shared/traceability/traceStore';
@@ -39,6 +41,15 @@ export const TraceabilityPage: React.FC = () => {
   // The whole project's lineage, as it is now: the header's figures, the Lineage view and its picker share it.
   const projectLineage = useMemo(() => (index ? lineageOf(index, null, { history: false }) : null), [index]);
   const summary = useMemo(() => (index && projectLineage ? traceSummary(index, projectLineage) : null), [index, projectLineage]);
+  // Who last made each element of an imported class diagram: the source, or the user.
+  const origins = useMemo(
+    () => {
+      const base = currentProject?.sourceImport?.baseDiagram;
+      if (!currentProject || !base) return undefined;
+      return elementOrigins(base, getActiveDiagram(currentProject, 'ClassDiagram')?.model as unknown as Record<string, unknown> | undefined);
+    },
+    [currentProject],
+  );
   const url = useTraceabilityUrlState(projectId);
 
   if (!currentProject) {
@@ -200,6 +211,8 @@ export const TraceabilityPage: React.FC = () => {
                   rootId={root}
                   onRootChange={showLineage}
                   onOpenElement={openElement}
+                  deviations={currentProject?.sourceImport?.deviations}
+                  origins={origins}
                 />
               )}
               {url.tab === 'requirements' && (
