@@ -1,0 +1,118 @@
+Version 9.1.0
+=============
+
+This release goes with BESSER v9.1.0 and Modeling Agent v8.4.0. The `BESSER
+release notes
+<https://besser.readthedocs.io/en/latest/releases/v9/v9.1.0.html>`_ cover the
+whole release; this page lists what changes in the editor.
+
+Before you upgrade
+------------------
+
+1. **Deploy the BESSER backend and its generation worker first, then this
+   editor, then the modeling agent.** GitHub sign-in, the imports and the
+   options of the generators need the new backend.
+2. **Serve the editor over https** (or on ``localhost``) if people sign in to
+   GitHub. On another plain http address the editor says that the sign-in needs
+   https.
+3. **Ask people to reload the tabs they had open.** An old tab does not send
+   the GitHub sign-in to the AI features on the server's key, so they are
+   refused there.
+4. Deploy the modeling agent soon after. Until then, "delete the reject
+   transition" can still remove a second one between the same states.
+
+Projects open with the same diagrams, pages and texts. The colours of their
+screens come from a theme now, and the dropdown of a required field starts at
+"Select". The page editor no longer imports pasted HTML.
+
+From a diagram to an app
+------------------------
+
+* **Build the screens without code.** An overview, a list page and a record
+  page for each class, in one step. Then change them by hand or in the chat:
+  conditions, sort order, column formats, forms, menus and a theme for the
+  whole app.
+* **Pages follow the class diagram.** A renamed attribute is followed. What was
+  deleted is listed, with a choice to repair or remove it.
+* **One dialog for the options of the generators**, kept with the project.
+  "People sign in" for web apps is one of them. Your choices count too when you
+  generate from the chat, where a value you name wins.
+* **A sign-in box for your pages.** A new block of the page editor, with
+  Google, Microsoft, or user name and password. "People sign in" is then on for
+  the web app.
+* **After the download, the editor gives one command** that unpacks and starts
+  the web app.
+* **All problems of a model are in one list** that opens the element.
+* **Show one record, or a list of cards.** New blocks of the page editor, and
+  Preview follows the links between pages.
+* If you replace all pages, you can restore the old ones until you close or
+  reload the browser tab.
+
+Class diagram
+-------------
+
+* **A "+" on each side of a class** adds a connected class or draws a relation,
+  with a mouse. A line dropped on an empty place adds a class there. On a phone
+  the toolbar of a class has "Link".
+* **A new relation starts as one to many**, ``1`` to ``0..*``, or ``0..1`` to
+  ``0..*`` with inheritance or between classes that need each other. It says in
+  words what it means, "Each Trail has exactly 1 Hike", and can be turned round.
+* **SQL scripts, PlantUML and draw.io files become an arranged class diagram**
+  in a new tab. One read from a picture or a knowledge graph is a new diagram
+  too; it changed the one that was open.
+* **A B-UML file can update the diagram it came from** and keep its layout.
+* **Float attributes can have a precision and a scale.** A price with 10 and 2
+  is drawn as ``float(10, 2)``. A pair that does not fit is refused with the
+  reason.
+* Text attributes can have a maximum length. Ctrl+K (Cmd+K on a Mac) finds an
+  element in any canvas diagram.
+
+Nothing is lost by surprise
+---------------------------
+
+* An edit made just before you switch, add or delete a diagram is kept. So is
+  the last edit of a quantum circuit or a knowledge graph before you leave it,
+  and a saved circuit opens with its gates as drawn.
+* **The same project in two browser tabs.** Each tab shows what the other one
+  saved. If both changed a diagram, the editor asks which version stays, and
+  autosave and the assistant wait for the answer.
+* **Exports hold no agent keys.** A project saved as JSON or Python has
+  ``[REDACTED]`` where its agents have keys, tokens and passwords. The project
+  in the browser keeps them.
+* Pages edited during a push to GitHub are kept, and restoring an older version
+  brings back its pages.
+* **The assistant changes only what you named.** It keeps multiplicities and
+  defaults, says what it could not do, and a request is undone as a whole,
+  until you reload the page.
+* Changes are saved after you take the model of a Spec-Driven run into the
+  editor. The editor failed with "Editor setup failed", and later edits were
+  lost.
+* Deploying to GitHub again says when newer commits were merged, or when the
+  deploy waits on a branch, and what a merge would remove.
+* Opening another project during a Spec-Driven run stops the run, so the editor
+  asks first. After a lost connection, **Reconnect** follows the run again.
+* Removing an intent of an agent removes its transitions too, with Undo.
+* The export dialog starts with all diagrams selected.
+* When a repository is imported, the chat lists what its code has and the model
+  cannot hold.
+
+Look, phone and examples
+------------------------
+
+* **One look for the whole editor**, light and dark: neutral greys with teal,
+  and fields that look locked when they are.
+* **The page editor can be used on a phone**, and a tap no longer deletes or
+  links a class next to the one you meant.
+* **Examples open with one click** from the first screen, and those that did
+  not build, start or answer do now. A multi-agent project is new in the
+  gallery.
+* A table that is wider than its place in the page editor says "Scroll sideways
+  to see all columns" and has a scrollbar.
+* Restart in the agent simulator works every time.
+* The AI key dialog can take a second model for simple tasks. With Anthropic,
+  OpenAI or Mistral it usually costs more, and the dialog says so. When one of
+  two keys is refused, only that one is removed.
+* The result of a Spec-Driven run says what was built and how to start it, for
+  any kind of software.
+* A local Django deploy shows the user name and the new password of the
+  administrator. Note it before you close the message.

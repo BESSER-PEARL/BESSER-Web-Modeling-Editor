@@ -9,6 +9,7 @@ changes belong in the
 .. toctree::
    :maxdepth: 1
 
+   v9.1.0
    v9.0.0
    v8.9.4
    v8.9.3
