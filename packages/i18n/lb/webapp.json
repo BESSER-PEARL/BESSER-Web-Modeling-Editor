@@ -4644,6 +4644,12 @@
     "userProfileForm": {
       "locked": "Dësen Diagramm oder ee vu sengen Elementer ass gespaart. Spärt en op der Zeechefläch op, fir de Profil hei ze beaarbechten."
     },
+    "changedInOtherTab": {
+      "title": "„{{title}}“ gouf an engem aneren Tab geännert",
+      "description": "Dir hutt dëst Diagramm gläichzäiteg hei geännert. Nëmmen eng Versioun ka bleiwen: Wann Dir dës behaalt, ginn d'Ännerungen aus deem aneren Tab verluer; wann Dir déi aner luet, geet Är lescht Ännerung hei verluer.",
+      "keepThis": "Dës Versioun behalen",
+      "loadOther": "Déi aner Versioun lueden"
+    },
     "legacyDiagram": {
       "openedReadOnly": "D'Diagramm „{{title}}“ konnt net an dat aktuellt Format konvertéiert ginn. Et ass just ze liesen opgemaach an Är gespäichert Versioun bleift onverännert.",
       "saveRefused": "D'Diagramm „{{title}}“ ass an engem alen Format, dat net konvertéiert konnt ginn, dofir kann et net geännert ginn.",

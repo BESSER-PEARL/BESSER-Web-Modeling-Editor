@@ -4644,6 +4644,12 @@
     "userProfileForm": {
       "locked": "Dieses Diagramm oder eines seiner Elemente ist gesperrt. Entsperren Sie es auf der Arbeitsfläche, um das Profil hier zu bearbeiten."
     },
+    "changedInOtherTab": {
+      "title": "„{{title}}“ wurde in einem anderen Tab geändert",
+      "description": "Sie haben dieses Diagramm gleichzeitig hier geändert. Nur eine Version kann bleiben: Behalten Sie diese, gehen die Änderungen aus dem anderen Tab verloren; laden Sie die andere, geht Ihre letzte Änderung hier verloren.",
+      "keepThis": "Diese Version behalten",
+      "loadOther": "Andere Version laden"
+    },
     "legacyDiagram": {
       "openedReadOnly": "Das Diagramm „{{title}}“ konnte nicht in das aktuelle Format konvertiert werden. Es ist schreibgeschützt geöffnet und Ihre gespeicherte Version bleibt unverändert.",
       "saveRefused": "Das Diagramm „{{title}}“ liegt in einem alten Format vor, das nicht konvertiert werden konnte, daher kann es nicht geändert werden.",

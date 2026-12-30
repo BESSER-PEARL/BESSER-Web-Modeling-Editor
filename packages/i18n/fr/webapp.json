@@ -4644,6 +4644,12 @@
     "userProfileForm": {
       "locked": "Ce diagramme ou l'un de ses éléments est verrouillé. Déverrouillez-le sur le canevas pour modifier le profil ici."
     },
+    "changedInOtherTab": {
+      "title": "« {{title}} » a été modifié dans un autre onglet",
+      "description": "Vous avez modifié ce diagramme ici au même moment. Une seule version peut rester : gardez celle-ci et les modifications de l'autre onglet sont perdues, ou chargez l'autre et votre dernière modification ici est perdue.",
+      "keepThis": "Garder cette version",
+      "loadOther": "Charger l'autre version"
+    },
     "legacyDiagram": {
       "openedReadOnly": "Le diagramme « {{title}} » n'a pas pu être converti au format actuel. Il est ouvert en lecture seule et votre version enregistrée reste inchangée.",
       "saveRefused": "Le diagramme « {{title}} » utilise un ancien format qui n'a pas pu être converti ; il ne peut donc pas être modifié.",

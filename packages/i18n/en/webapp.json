@@ -4552,6 +4552,12 @@
     "userProfileForm": {
       "locked": "This diagram or one of its elements is locked. Unlock it on the canvas to edit the profile here."
     },
+    "changedInOtherTab": {
+      "title": "“{{title}}” was changed in another tab",
+      "description": "You changed this diagram here at the same time. Only one version can stay: keep this one, and the changes from the other tab are lost, or load the other one, and your last change here is lost.",
+      "keepThis": "Keep this version",
+      "loadOther": "Load the other version"
+    },
     "legacyDiagram": {
       "openedReadOnly": "Diagram \"{{title}}\" could not be converted to the current format. It is open read-only and your saved version is kept unchanged.",
       "saveRefused": "Diagram \"{{title}}\" is in an old format that could not be converted, so it cannot be changed.",
