@@ -59,7 +59,7 @@ describe('buildAssistantTraceDigest: when a digest is sent', () => {
 });
 
 describe('AssistantClient sends the digest', () => {
-  const digest: TraceDigest = { schemaVersion: 1, recording: true, counts: { artifacts: 1, links: 0, outOfDateLinks: 0, operations: { ModelingSession: 1, CodeGeneration: 0, RequirementExtraction: 0, Conversation: 0 } } };
+  const digest: TraceDigest = { schemaVersion: 1, recording: true, counts: { artifacts: 1, links: 0, outOfDateLinks: 0, requirements: 0, operations: { ModelingSession: 1, CodeGeneration: 0, RequirementExtraction: 0, Conversation: 0 } } };
 
   it('gives the context provider the message and keeps traceDigest in the merged context (the whitelist)', () => {
     const provider = vi.fn(() => ({ activeDiagramType: 'ClassDiagram', traceDigest: digest }));

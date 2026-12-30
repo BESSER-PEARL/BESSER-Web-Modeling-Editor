@@ -67,6 +67,7 @@ import { GenerateScreensDialog, type ScreensRequest } from './GenerateScreensDia
 import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import { hasGuiBaseline, setGuiBaseline } from '../../../shared/traceability/traceStore';
+import { UNSAVED_PAGE_EDITS_EVENT, type UnsavedPageEditsRequest } from '../../../shared/utils/unsavedPageEdits';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import grapesjsLocaleLb from './i18n/grapesjsLocaleLb';
@@ -180,6 +181,14 @@ export async function answerFlushRequest(event: Event, save: () => Promise<void>
   window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation-done', { detail }));
 }
 
+/** Another version is about to take the place of the project (`unsavedPageEdits.ts`): say what is not saved, or save it. */
+export function answerUnsavedEdits(editor: Editor, event: Event, save: () => Promise<void> | undefined): void {
+  const request = (event as CustomEvent<UnsavedPageEditsRequest>).detail;
+  if (!typedText(editor)) leaveField(editor); // while text is typed in the page, that would stop the typing
+  request.found = otherTabs.get(editor)?.hasEdits();
+  if (request.found && request.save) request.waitFor = endTyping(editor).then(save);
+}
+
 function storePages(projectId: string, diagramId: string, model: GrapesJSProjectData): void {
   const diagram = ProjectStorageRepository.loadProject(projectId)?.diagrams.GUINoCodeDiagram?.find((d) => d.id === diagramId);
   if (!diagram) return;
@@ -221,12 +230,23 @@ type TypedText = {
 };
 const typedText = (editor: Editor) => editor.getEditing()?.view as unknown as TypedText | undefined;
 
+/** The text being typed, when the model does not hold it yet. */
+const unsavedText = (editor: Editor) => {
+  const text = typedText(editor);
+  const content = text?.getChildrenContainer().innerHTML;
+  return text && content !== undefined && content !== text.lastContent ? { text, content } : undefined;
+};
+
 /** Text being typed is in the model only once its editing ends, or once the field of a panel is left. */
 const endTyping = async (editor: Editor): Promise<void> => {
   await typedText(editor)?.disableEditing?.();
+  leaveField(editor);
+};
+
+function leaveField(editor: Editor): void {
   const field = document.activeElement as HTMLElement | null;
   if (editor.getContainer()?.contains(field)) field?.blur();
-};
+}
 
 /** Keeps the pages open here and those another browser tab saves from erasing each other. */
 interface OtherTab {
@@ -240,6 +260,8 @@ interface OtherTab {
   saved(model: GrapesJSProjectData): void;
   /** Whether `model` is only what was taken over from the other tab: saving it would make the two answer each other. */
   isTakenOver(model: GrapesJSProjectData): boolean;
+  /** Whether the editor holds an edit, or text being typed, that the project does not. */
+  hasEdits(): boolean;
   /** The editor is about to be destroyed: nothing is put into it any more. */
   close(): void;
 }
@@ -339,10 +361,12 @@ export function watchOtherTab(
       takenOver = undefined;
     },
     isTakenOver: (model) => takenOver !== undefined && JSON.stringify(model) === takenOver,
+    hasEdits: () =>
+      !!holdsStoredPages.get(editor) && written !== ''
+      && (!!unsavedText(editor) || JSON.stringify(currentGui(editor)) !== written),
     close() {
-      const text = typedText(editor);
-      const content = text?.getChildrenContainer().innerHTML;
-      if (text && content !== undefined && content !== text.lastContent) void text.syncContent({ content }); // given the content, it does not wait
+      const unsaved = unsavedText(editor);
+      if (unsaved) void unsaved.text.syncContent({ content: unsaved.content }); // given the content, it does not wait
       isOpen = false;
     },
   };
@@ -594,8 +618,9 @@ export const GraphicalUIEditor: React.FC = () => {
         window.dispatchEvent(new CustomEvent('wme:assistant-load-gui-model-done', { detail: result }));
       };
 
-      const handleFlushForGeneration = (event: Event) =>
-        void answerFlushRequest(event, () => (mountProject && mountDiagramId ? saveToDiagram(editor, mountProject.id, mountDiagramId) : undefined));
+      const saveNow = () => (mountProject && mountDiagramId ? saveToDiagram(editor, mountProject.id, mountDiagramId) : undefined);
+      const handleFlushForGeneration = (event: Event) => void answerFlushRequest(event, saveNow);
+      const handleUnsavedEdits = (event: Event) => answerUnsavedEdits(editor, event, saveNow);
 
       openEditor = editor;
       setGuiFocusReader(() => readFocus(editor));
@@ -603,6 +628,7 @@ export const GraphicalUIEditor: React.FC = () => {
       window.addEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
       window.addEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
       window.addEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
+      window.addEventListener(UNSAVED_PAGE_EDITS_EVENT, handleUnsavedEdits);
       const stopFollowingAppName = followAppName(editor, mountDiagramId);
       const stopFollowingModel = followModelWhileOpen(editor, mountDiagramId);
       const stopGivingWay = giveWayToReplacedProject(editor, mountProject?.id, () => setReplacedCount((count) => count + 1));
@@ -682,6 +708,7 @@ export const GraphicalUIEditor: React.FC = () => {
         window.removeEventListener('wme:assistant-auto-generate-gui', handleAssistantAutoGenerate as EventListener);
         window.removeEventListener('wme:assistant-load-gui-model', handleAssistantLoadModel as EventListener);
         window.removeEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
+        window.removeEventListener(UNSAVED_PAGE_EDITS_EVENT, handleUnsavedEdits);
         editor.off('load page:select component:add component:remove undo redo', deferEmptyCheck);
         stopFollowingAppName();
         stopFollowingModel();

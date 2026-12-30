@@ -26,6 +26,8 @@ function drawBox(ways: SignInWay[], hasTitle: boolean): string {
   if (ways.includes('password') && ways.length > 1) {
     parts.splice(-1, 0, `<div style="text-align:center;color:var(--ds-muted,#64748b);font-size:14px">${t('or')}</div>`);
   }
+  // The app keeps this way in: its first account has a password
+  if (!ways.includes('password')) parts.push(`<div style="text-align:center;text-decoration:underline">${t('withUserName')}</div>`);
   return `<div style="display:flex;flex-direction:column;gap:14px">${hasTitle ? TITLE : ''}${parts.join('')}</div>`;
 }
 

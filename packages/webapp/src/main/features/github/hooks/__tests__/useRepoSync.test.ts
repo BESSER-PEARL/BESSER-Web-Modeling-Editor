@@ -9,6 +9,7 @@ import {
 } from '../../../../shared/services/storage/projectGitHubLink';
 import type { SyncStatus } from '../../../../shared/api/github';
 import { setProjectAttribution } from '../../../../app/store/workspaceSlice';
+import { UNSAVED_PAGE_EDITS_EVENT, type UnsavedPageEditsRequest } from '../../../../shared/utils/unsavedPageEdits';
 import { useRepoSync } from '../useRepoSync';
 
 const BASE = 'a'.repeat(40);
@@ -173,6 +174,47 @@ describe('useRepoSync', () => {
 
     expect(pullRepoIntoProject).not.toHaveBeenCalled();
     expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe(BASE);
+  });
+
+  describe('while the merge is on its way', () => {
+    /** Saves, and does `edit` before the import returns. */
+    const saveAnd = async (edit: () => void) => {
+      api.getSyncStatus.mockResolvedValue(status());
+      api.saveModel.mockResolvedValue({ success: true, commit_sha: SAVED, message: '', status: 'merged', conflict_branch: null });
+      const written = vi.fn();
+      pullRepoIntoProject.mockImplementation(async (_session, _link, _id, beforeStore?: () => void) => {
+        edit();
+        beforeStore?.();
+        written();
+        return { has_code: true, run_id: 'r' };
+      });
+      const { result } = renderHook(() => useRepoSync());
+      let saved: unknown;
+      await act(async () => {
+        saved = await result.current.save('Autosave');
+      });
+      expect(saved).toMatchObject({ status: 'merged' });
+      expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe(BASE);
+      return written;
+    };
+
+    it('keeps an edit that is saved', async () => {
+      const written = await saveAnd(() => {
+        storedProject = { ...project, diagrams: { ClassDiagram: [{ model: { v: 2 } }] } };
+      });
+      expect(written).not.toHaveBeenCalled();
+    });
+
+    it('keeps an edit the page editor has not saved yet', async () => {
+      const onAsked = (event: Event) => { (event as CustomEvent<UnsavedPageEditsRequest>).detail.found = true; };
+      const written = await saveAnd(() => window.addEventListener(UNSAVED_PAGE_EDITS_EVENT, onAsked));
+      window.removeEventListener(UNSAVED_PAGE_EDITS_EVENT, onAsked);
+      expect(written).not.toHaveBeenCalled();
+    });
+
+    it('loads the merge when nothing is edited', async () => {
+      expect(await saveAnd(() => undefined)).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('loads the merge when nothing was edited while the save ran', async () => {

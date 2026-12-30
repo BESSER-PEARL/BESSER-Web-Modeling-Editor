@@ -2,6 +2,7 @@ import type { CodeArtifact, ModelArtifact, TraceArtifact, TraceEvidence, TraceFi
 import { changesOf, isCodeArtifact, isModelArtifact, isPromptArtifact, isRequirementArtifact, toolIdsOf } from '../types/traceability';
 import { lineageOf } from './lineage';
 import { requirementCoverage } from './requirementCoverage';
+import type { RequirementRow } from './requirementCoverage';
 import type { TraceIndex } from './traceQueries';
 import {
   generatedFrom, historyOf, isDeleted, isDiagram, MAX_PARENT_DEPTH, outOfDate, qualifiedName, resolveArtifactId, withDescendants,
@@ -112,6 +113,8 @@ export interface TraceDigest {
     artifacts: number;
     links: number;
     outOfDateLinks: number;
+    /** All current requirements: the digest lists only the first of them. */
+    requirements: number;
     operations: Record<TraceDigestOperationType, number>;
   };
   recentOperations?: TraceDigestOperation[];
@@ -443,9 +446,11 @@ function recentOperations(index: TraceIndex, newest: TraceOperation[], options: 
     });
 }
 
-function requirementsOf(index: TraceIndex): TraceDigestRequirement[] {
-  // The requirements of the extraction whose model still stands, as the page shows them.
-  const rows = requirementCoverage(index).groups.filter((g) => g.current).flatMap((g) => g.rows);
+/** The requirements of the extraction whose model still stands, as the page shows them. */
+const currentRequirements = (index: TraceIndex): RequirementRow[] =>
+  requirementCoverage(index).groups.filter((g) => g.current).flatMap((g) => g.rows);
+
+function requirementsOf(index: TraceIndex, rows: RequirementRow[]): TraceDigestRequirement[] {
   return rows
     .slice(0, TRACE_DIGEST_CAPS.requirements)
     .map((row): TraceDigestRequirement => {
@@ -530,10 +535,14 @@ function digestBaseOf(trace: TraceFile, index: TraceIndex): DigestBase {
       };
     });
 
+  const requirements = currentRequirements(index);
   const base: DigestBase = {
-    counts: { artifacts: summary.artifacts, links: summary.links, outOfDateLinks: summary.outOfDateLinks, operations },
+    counts: {
+      artifacts: summary.artifacts, links: summary.links, outOfDateLinks: summary.outOfDateLinks,
+      requirements: requirements.length, operations,
+    },
     newestOperations: [...trace.operations].sort(byNewest((o) => o.startedAt)).slice(0, TRACE_DIGEST_CAPS.recentOperations),
-    requirements: requirementsOf(index),
+    requirements: requirementsOf(index, requirements),
     outOfDate,
     generations: generationsOf(index),
   };

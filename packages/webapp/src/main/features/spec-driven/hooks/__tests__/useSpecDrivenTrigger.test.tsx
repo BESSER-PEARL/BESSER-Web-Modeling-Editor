@@ -904,27 +904,76 @@ describe('useSpecDrivenTrigger — invalid key error handling', () => {
     expect(said).not.toMatch(/INVALID_KEY|401/);
   });
 
-  it('removes both keys, and says so, when one of two different keys is refused', async () => {
+  /** One run with a first and a second model, answered with `events`: what is stored and said after it. */
+  const runWithTwo = async (second: Record<string, string>, ...events: any[]) => {
     setSessionKey('sk-ant-mine');
-    window.sessionStorage.setItem(
-      sessionStorageSimpleLlm,
-      JSON.stringify({ provider: 'openai', apiKey: 'sk-second', model: 'gpt-small' }),
-    );
+    window.sessionStorage.setItem(sessionStorageSimpleLlm, JSON.stringify(second));
     _mockController.events = [
       { event: 'start', runId: 'a'.repeat(32), provider: 'anthropic', llmModel: 'm', maxCost: 1.0, maxRuntime: 600 },
-      { event: 'error', code: 'INVALID_KEY', message: 'HTTP 401' },
+      ...events,
     ];
     const { apiRef, store } = renderHarness();
     await act(async () => {
       await apiRef.current!.handleTrigger(PAYLOAD);
     });
+    expect(JSON.stringify(store.getState())).not.toContain(second.apiKey);
+    return {
+      first: window.sessionStorage.getItem(sessionStorageLlmApiKey),
+      second: JSON.parse(window.sessionStorage.getItem(sessionStorageSimpleLlm) ?? 'null'),
+      said: (apiRef.current!.getMessages() as any[]).map((m) => m.content).join('\n'),
+      apiKeyInStore: store.getState().specDriven.apiKeyInStore,
+    };
+  };
+  const OPENAI = { provider: 'openai', apiKey: 'sk-second', model: 'gpt-small' };
+  const REFUSED_FIRST = { event: 'error', code: 'INVALID_KEY', message: 'HTTP 401' };
+  const REFUSED_SECOND = {
+    event: 'error', code: 'INCOMPLETE',
+    message: "The second model's API key was refused (openai/gpt-small): the first model does the simple steps of this run instead.",
+  };
+
+  it('keeps the second key and its model when the first key is refused', async () => {
+    const after = await runWithTwo(OPENAI, REFUSED_FIRST);
     const sseClientModule = await import('../../services/specDrivenSseClient');
-    expect(vi.mocked(sseClientModule.startSpecDrivenRun).mock.lastCall![0].simpleLlm).toMatchObject({ provider: 'openai', apiKey: 'sk-second', model: 'gpt-small' });
-    expect(JSON.stringify(store.getState())).not.toContain('sk-second');
-    expect(window.sessionStorage.getItem(sessionStorageLlmApiKey)).toBeNull();
-    expect(window.sessionStorage.getItem(sessionStorageSimpleLlm)).toBeNull();
-    const said = (apiRef.current!.getMessages() as any[]).map((m) => m.content).join('\n');
-    expect(said).toContain('One of your two API keys was refused');
+    expect(vi.mocked(sseClientModule.startSpecDrivenRun).mock.lastCall![0].simpleLlm).toMatchObject(OPENAI);
+    expect(after).toMatchObject({ first: null, second: OPENAI, apiKeyInStore: false });
+    expect(after.said).toContain('The key of your first model was refused');
+    expect(after.said).toContain('The key of your second model is still saved');
+  });
+
+  it('keeps the first key when the second one is refused, and the run goes on', async () => {
+    const after = await runWithTwo(OPENAI, REFUSED_SECOND, ...HAPPY_EVENTS.slice(1));
+    expect(after).toMatchObject({ first: 'sk-ant-mine', second: null });
+    expect(after.said).toContain('The second model could not be used, so it was removed');
+    expect(after.said).toContain('✅');
+  });
+
+  it('keeps the first key when the second model cannot be built', async () => {
+    const after = await runWithTwo(OPENAI, { ...REFUSED_FIRST, message: 'The second model cannot be used: no key' });
+    expect(after).toMatchObject({ first: 'sk-ant-mine', second: null });
+    expect(after.said).toContain('The key of your first model is still saved');
+  });
+
+  it('removes a refused key that both models use', async () => {
+    const after = await runWithTwo({ provider: 'anthropic', apiKey: 'sk-ant-mine', model: 'claude-small' }, REFUSED_FIRST);
+    expect(after).toMatchObject({ first: null, second: null });
+    expect(after.said).toContain('refused your API key, so it was removed');
+  });
+
+  it('keeps both keys when the second model only failed or costs more', async () => {
+    const after = await runWithTwo(
+      OPENAI,
+      { ...REFUSED_SECOND, message: 'With a second model this run usually costs more, not less: ...' },
+      { ...REFUSED_SECOND, message: 'The second model (openai/gpt-small) did not do a simple step, gap analysis: the call failed.' },
+      ...HAPPY_EVENTS.slice(1),
+    );
+    expect(after).toMatchObject({ first: 'sk-ant-mine', second: OPENAI });
+  });
+
+  it('keeps a second key saved while the run was going on', async () => {
+    const corrected = { ...OPENAI, apiKey: 'sk-corrected' };
+    const save = { get event() { window.sessionStorage.setItem(sessionStorageSimpleLlm, JSON.stringify(corrected)); return 'phase'; }, phase: 'generate', message: '' };
+    const after = await runWithTwo(OPENAI, save, REFUSED_SECOND, ...HAPPY_EVENTS.slice(1));
+    expect(after).toMatchObject({ first: 'sk-ant-mine', second: corrected });
   });
 
   it.each(['free', 'sponsored'] as const)("keeps the user's key when the server's own key is refused (%s run)", async (provider) => {

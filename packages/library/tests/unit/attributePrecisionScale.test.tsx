@@ -3,13 +3,15 @@
  * class inspector, what they refuse, the type change and the canvas row.
  */
 import { describe, it, expect } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import * as Y from "yjs"
 import type { Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
 import { DiagramStoreContext } from "@/store/context"
 import { createDiagramStore, DiagramStore } from "@/store/diagramStore"
+import { createMetadataStore } from "@/store/metadataStore"
+import { YjsSyncClass } from "@/sync/yjsSyncClass"
 import { ClassEditPanel } from "@/components/inspectors/classDiagram/ClassEditPanel"
 import { ClassNodeElement, ClassNodeProps } from "@/types"
 import {
@@ -23,7 +25,9 @@ const renderPanel = (
   extra: Partial<ClassNodeElement> = {},
   data: Partial<ClassNodeProps> = {}
 ) => {
-  const store = createDiagramStore(new Y.Doc())
+  const doc = new Y.Doc()
+  const store = createDiagramStore(doc)
+  new YjsSyncClass(doc, store, createMetadataStore(doc)) // an undo reaches the store through it
   const price = {
     id: "a1",
     name: "price",
@@ -144,6 +148,57 @@ describe("precision and scale — entry", () => {
   it("says what is wrong with a pair that came from a file", () => {
     renderPanel({ precision: 2, scale: 5 })
     expect(screen.getByText(UP_TO_PRECISION)).toBeInTheDocument()
+  })
+})
+
+describe("precision and scale — typed digit by digit", () => {
+  /** Types over what is in the field, slower than undo joins edits into one step. */
+  const typeOver = async (store: StoreApi<DiagramStore>, name: "Precision" | "Scale", text: string) => {
+    store.getState().initializeUndoManager()
+    // Found and clicked once, as a user does; again for every digit is too slow on CI.
+    const user = userEvent.setup()
+    const input = field(name)
+    await user.click(input)
+    await user.clear(input)
+    for (const digit of text) {
+      store.getState().undoManager!.stopCapturing()
+      await user.keyboard(digit)
+    }
+    expect(input).toHaveValue(text)
+  }
+
+  it.each([
+    ["Scale", "10", UP_TO_PRECISION],
+    ["Scale", "31", "At most 30"],
+    ["Precision", "2.5", "Enter a whole number of at least 1"],
+    ["Precision", "39", "At most 38"],
+    ["Precision", "99999999999999999999", "At most 38"],
+  ] as const)("a refused %s of %s changes nothing", async (name, entry, reason) => {
+    const { store, unmount } = renderPanel({ precision: 5, scale: 2 })
+    await typeOver(store, name, entry)
+    expect(screen.getByText(reason)).toBeInTheDocument()
+    fireEvent.blur(field(name))
+    unmount()
+    expect(pairOf(store)).toEqual([5, 2])
+    expect(store.getState().canUndo).toBe(false)
+  })
+
+  it("an accepted entry is one step to undo", async () => {
+    const { store } = renderPanel({ precision: 20, scale: 2 })
+    await typeOver(store, "Scale", "12")
+    fireEvent.keyDown(field("Scale"), { key: "Enter" })
+    expect(pairOf(store)).toEqual([20, 12])
+    act(() => store.getState().undo())
+    expect(pairOf(store)).toEqual([20, 2])
+  })
+
+  it("takes the largest, and leaves a larger one from a file", () => {
+    const { store } = renderPanel({ precision: 50, scale: 40 })
+    expect(field("Precision")).toHaveValue("50")
+    enter("Scale", "30")
+    expect(pairOf(store)).toEqual([50, 30])
+    enter("Precision", "38")
+    expect(pairOf(store)).toEqual([38, 30])
   })
 })
 

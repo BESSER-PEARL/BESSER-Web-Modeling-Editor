@@ -45,6 +45,7 @@ type QueuedMessage =
     context?: Partial<AssistantWorkspaceContext>;
     attachments?: FileAttachmentPayload[];
     clientMode?: AssistantClientMode;
+    onlyFiles?: boolean;
   }
   | {
     kind: 'voice';
@@ -232,6 +233,7 @@ const mergeContexts = (
     lastGeneration: override?.lastGeneration || base?.lastGeneration,
     changeTarget: override?.changeTarget || base?.changeTarget,
     supportsUndo: true,
+    generatesStoredAgent: true,
   };
 };
 
@@ -624,14 +626,16 @@ export class AssistantClient {
     context?: Partial<AssistantWorkspaceContext>,
     attachments?: FileAttachmentPayload[],
     clientMode?: AssistantClientMode,
+    /** The user attached files and typed nothing: `message` is the editor's own sentence. */
+    onlyFiles?: boolean,
   ): SendStatus {
     const type = diagramType || 'ClassDiagram';
     if (!this.isConnected || !this.ws) {
-      this.enqueueMessage({ kind: 'text', clientMessageId: '', message, diagramType: type, context, attachments, clientMode });
+      this.enqueueMessage({ kind: 'text', clientMessageId: '', message, diagramType: type, context, attachments, clientMode, onlyFiles });
       return 'queued';
     }
     try {
-      this.sendPayload(this.buildUserPayload(message, type, context, attachments, clientMode));
+      this.sendPayload(this.buildUserPayload(message, type, context, attachments, clientMode, onlyFiles));
       return 'sent';
     } catch (error) {
       console.error('Failed to send assistant message', error);
@@ -888,6 +892,7 @@ export class AssistantClient {
     contextOverride?: Partial<AssistantWorkspaceContext>,
     attachments?: FileAttachmentPayload[],
     clientMode?: AssistantClientMode,
+    onlyFiles?: boolean,
   ): Record<string, any> {
     const baseContext = this.contextProvider?.(message);
     const context = compactContextPayload(
@@ -920,6 +925,7 @@ export class AssistantClient {
     };
     if (attachments && attachments.length > 0) {
       payload.attachments = attachments;
+      if (onlyFiles) payload.onlyFiles = true;
     }
     if (this.sendHistoryOnNextMessage) {
       this.sendHistoryOnNextMessage = false;
@@ -1381,7 +1387,7 @@ export class AssistantClient {
         if (item.kind === 'voice') {
           this.sendPayload(this.buildVoicePayload(item.audioBase64, item.mimeType, item.diagramType, item.context, item.clientMode));
         } else {
-          this.sendPayload(this.buildUserPayload(item.message, item.diagramType, item.context, item.attachments, item.clientMode));
+          this.sendPayload(this.buildUserPayload(item.message, item.diagramType, item.context, item.attachments, item.clientMode, item.onlyFiles));
         }
       } catch {
         // Re-queue on failure (with dedup) so it's retried on next reconnect.

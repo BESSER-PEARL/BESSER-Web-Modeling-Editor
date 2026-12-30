@@ -636,7 +636,8 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     setProviderLockedByUser(false);
     providerLockedRef.current = false;
     modelTouchedRef.current = false;
-    setKeyPresent(readLlmKey() !== null);
+    // A second model's key can be left alone, and can be removed then, too.
+    setKeyPresent((readLlmKey() ?? readSimpleLlmKey()) !== null);
     applyStoredSelection(catalog);
     const budget = readLlmBudget();
     setMaxCostInput(String(budget?.maxCostUsd ?? budgetBounds.defaultCostUsd));
@@ -1215,7 +1216,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
             >
               <div className="flex items-start justify-between gap-2">
                 <p className="text-xs text-muted-foreground">
-                  {t('shared.byok.simple.purpose', 'When an app is generated, the model above does the complex work and this one the simple work.')}
+                  {t('shared.byok.simple.purpose', 'When an app is generated, the model above does the complex work and this one the simple work. With Anthropic, OpenAI or Mistral above, this usually costs more, not less.')}
                 </p>
                 <button
                   type="button"

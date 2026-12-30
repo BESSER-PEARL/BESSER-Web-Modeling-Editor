@@ -9,7 +9,8 @@ import { selectProject, syncProjectFromOtherTab, syncProjectFromStorage } from '
 import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
 import { setGlobalConfirmHandler, type GlobalConfirmOptions } from '../../../../shared/services/confirm/globalConfirm';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
-import { answerFlushRequest, loadAssistantGui, saveToDiagram, setupProjectStorageIntegration, watchOtherTab, type LoadedGui } from '../GraphicalUIEditor';
+import { hasUnsavedPageEdits, saveUnsavedPageEdits, UNSAVED_PAGE_EDITS_EVENT } from '../../../../shared/utils/unsavedPageEdits';
+import { answerFlushRequest, answerUnsavedEdits, loadAssistantGui, saveToDiagram, setupProjectStorageIntegration, watchOtherTab, type LoadedGui } from '../GraphicalUIEditor';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), warning: vi.fn() } }));
 
@@ -305,5 +306,58 @@ describe('text being typed while another browser tab saves the pages', () => {
     void answerFlushRequest(new CustomEvent('flush'), save); // nothing to wait for: answered at once
     expect(answers).toHaveLength(2);
     window.removeEventListener('wme:flush-gui-for-generation-done', onDone);
+  });
+});
+
+describe('an edit that is not saved yet when another version is about to take the place of the project', () => {
+  const onAsked = (event: Event) =>
+    answerUnsavedEdits(editor, event, () => saveToDiagram(editor, project.id, project.diagrams.GUINoCodeDiagram[0].id));
+  beforeEach(() => window.addEventListener(UNSAVED_PAGE_EDITS_EVENT, onAsked));
+  afterEach(() => window.removeEventListener(UNSAVED_PAGE_EDITS_EVENT, onAsked));
+
+  it('is told, and saved when asked to', async () => {
+    add('Mine');
+    expect([hasUnsavedPageEdits(), stored()]).toEqual([true, 'Books,Loans']);
+    await saveUnsavedPageEdits();
+    expect([hasUnsavedPageEdits(), stored()]).toEqual([false, 'Books,Loans,Mine']);
+  });
+
+  it('can be text that is still being typed, which goes on when it is only asked about', async () => {
+    const type = await startTyping();
+    const canvas = document.body.appendChild(document.createElement('input')); // has the focus while text is typed
+    vi.spyOn(editor, 'getContainer').mockReturnValue(document.body);
+    canvas.focus();
+    expect(hasUnsavedPageEdits()).toBe(false);
+    type(' Typed');
+    expect([hasUnsavedPageEdits(), storedWords(), !!editor.getEditing()]).toEqual([true, '', true]);
+    expect(document.activeElement).toBe(canvas);
+    await saveUnsavedPageEdits();
+    expect(storedWords()).toBe('Typed');
+  });
+
+  it('can be in a field of a panel, which hands its text over when it is left', () => {
+    const panel = document.body.appendChild(document.createElement('div'));
+    const field = panel.appendChild(document.createElement('input'));
+    vi.spyOn(editor, 'getContainer').mockReturnValue(panel);
+    field.onblur = () => editor.Pages.get('Books')!.getMainComponent().components().at(0).addAttributes({ title: 'Typed' });
+    field.focus();
+    expect(hasUnsavedPageEdits()).toBe(true);
+  });
+
+  it('is none, and nothing is written, when nothing was edited', async () => {
+    const before = raw();
+    await saveUnsavedPageEdits();
+    expect([hasUnsavedPageEdits(), raw()]).toEqual([false, before]);
+  });
+
+  it('waits for the answer when another browser tab changed the pages too', async () => {
+    add('Mine');
+    await change(theirPage).arrive();
+    const saved = saveUnsavedPageEdits();
+    await nextTask();
+    expect(asked).toHaveLength(1);
+    answer(true);
+    await saved;
+    expect(stored()).toBe('Books,Loans,Mine');
   });
 });

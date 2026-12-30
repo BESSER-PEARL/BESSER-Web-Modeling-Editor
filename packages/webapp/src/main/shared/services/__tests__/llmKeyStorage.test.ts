@@ -137,9 +137,11 @@ describe('clearLlmKey', () => {
 });
 
 describe('the second model', () => {
-  it('needs a first key, and ignores what is not a stored key', () => {
+  it('stays without a first key, also taken out of kept text, and ignores what is not a stored key', () => {
     writeSimpleLlmKey({ provider: 'openai', apiKey: 'sk-test-second' });
-    expect(readSimpleLlmKey()).toBeNull();
+    expect(readSimpleLlmKey()).toMatchObject({ provider: 'openai', apiKey: 'sk-test-second' });
+    expect(readLlmKey()).toBeNull();
+    expect(llmKeyRedactor()('a sk-test-second b')).toBe('a [API key removed] b');
     writeLlmKey('anthropic', 'sk-ant-test-000');
     expect(readSimpleLlmKey()).toMatchObject({ provider: 'openai', apiKey: 'sk-test-second' });
     for (const raw of ['{', 'null', '7', '{"provider":"free","apiKey":"x"}', '{"provider":"openai"}']) {

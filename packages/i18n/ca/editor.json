@@ -291,6 +291,7 @@
       "scaleHint": "Dígits després de la coma",
       "scaleNeedsPrecision": "Introdueix també la precisió",
       "scaleUpToPrecision": "Introdueix un nombre enter entre 0 i la precisió",
+      "digitsAtMost": "Com a màxim {{max}}",
       "visibility": "Visibilitat",
       "literalName": "Nom del literal",
       "name": "Nom de l'atribut",
