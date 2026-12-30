@@ -595,6 +595,7 @@
       "openBpmnEditor": "Open a BPMN diagram before exporting BPMN 2.0 XML.",
       "switchToUmlDiagram": "Switch to a UML diagram to use this generator.",
       "noClasses": "This generator reads the class diagram, and yours has no classes yet. Draw your classes first.",
+      "noAgent": "This generator reads the agent diagram, and yours is still empty. Draw your agent first.",
       "noUmlEditor": "No UML editor instance available. Open a UML diagram first.",
       "switchToObjectOrUserDiagram": "Switch to an Object Diagram or User Diagram to use the JSON Object generator.",
       "generationFailed": "The code could not be generated. Try again.",
@@ -2059,7 +2060,9 @@
       "severalLinks": "More than one connection fits: {{names}}. Say which one you mean.",
       "linkNotFound": "There is no '{{wanted}}' between '{{source}}' and '{{target}}', only: {{names}}.",
       "linkGone": "That connection is no longer in the diagram.",
-      "sameNameLinks": "Several connections fit and look the same: {{name}}. Change the one you mean on the canvas."
+      "sameNameLinks": "Several connections fit and look the same: {{name}}. Change the one you mean on the canvas.",
+      "nothingChanged": "nothing changed, the diagram already has this or the chat cannot change it",
+      "unclearText": "It is not clear which of these to change in '{{name}}': {{texts}}. Say what each of them should be."
     },
     "leaveRun": {
       "title": "Stop the running generation?",

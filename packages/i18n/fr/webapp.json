@@ -594,6 +594,7 @@
       "openNnEditor": "Ouvrez l'éditeur de diagramme NN avant de générer du code de réseau de neurones.",
       "switchToUmlDiagram": "Passez à un diagramme UML pour utiliser ce générateur.",
       "noClasses": "Ce générateur lit le diagramme de classes, et le vôtre n'a pas encore de classes. Dessinez d'abord vos classes.",
+      "noAgent": "Ce générateur lit le diagramme d'agent, et le vôtre est encore vide. Dessinez d'abord votre agent.",
       "noUmlEditor": "Aucune instance d'éditeur UML disponible. Ouvrez d'abord un diagramme UML.",
       "switchToObjectOrUserDiagram": "Passez à un diagramme d'objets ou un diagramme utilisateur pour utiliser le générateur JSON Object.",
       "generationFailed": "Le code n'a pas pu être généré. Réessayez.",
@@ -2151,7 +2152,9 @@
       "severalLinks": "Plusieurs connexions correspondent : {{names}}. Précisez laquelle.",
       "linkNotFound": "Il n'y a pas de connexion « {{wanted}} » entre « {{source}} » et « {{target}} », seulement : {{names}}.",
       "linkGone": "Cette connexion n'est plus dans le diagramme.",
-      "sameNameLinks": "Plusieurs connexions correspondent et se ressemblent : {{name}}. Modifiez celle que vous voulez sur le canevas."
+      "sameNameLinks": "Plusieurs connexions correspondent et se ressemblent : {{name}}. Modifiez celle que vous voulez sur le canevas.",
+      "nothingChanged": "rien n'a changé, le diagramme contient déjà cela ou le chat ne peut pas le modifier",
+      "unclearText": "On ne sait pas lequel de ces textes modifier dans « {{name}} » : {{texts}}. Dites ce que chacun doit devenir."
     },
     "leaveRun": {
       "title": "Arrêter la génération en cours ?",
