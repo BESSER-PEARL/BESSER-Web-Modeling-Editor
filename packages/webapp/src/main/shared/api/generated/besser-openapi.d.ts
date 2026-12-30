@@ -3833,12 +3833,14 @@ export interface components {
             verifier: string;
         };
         /**
-         * SimpleLlmRequest
-         * @description The second model of a run (``simple_llm``): it does the simple work, the
-         *     request's own model the complex work. Each field follows the rules of the
-         *     request's field of the same name.
+         * SimpleLLM
+         * @description A run's second, cheaper model, which does its simple steps (``simple_llm``).
+         *
+         *     With a Claude, OpenAI or Mistral first model it usually makes the run cost more, not less.
          */
-        SimpleLlmRequest: {
+        SimpleLLM: {
+            /** Api Key */
+            api_key?: string | null;
             /**
              * Provider
              * @default anthropic
@@ -3847,8 +3849,6 @@ export interface components {
             provider: "anthropic" | "openai" | "mistral" | "nebius" | "free" | "sponsored" | "pia" | "gateway";
             /** Llm Model */
             llm_model?: string | null;
-            /** Api Key */
-            api_key?: string | null;
             /** Base Url */
             base_url?: string | null;
         };
@@ -3966,8 +3966,11 @@ export interface components {
          *     llm_model
          *         Optional model override (e.g. ``claude-sonnet-4-5``, ``gpt-4o``).
          *     simple_llm
-         *         Optional second model for the simple work. Left out or null, the one
-         *         model above does everything.
+         *         Optional second, cheaper model for the simple steps of the run: an
+         *         object with ``provider``, ``llm_model``, ``api_key`` and ``base_url``
+         *         under the same rules. Left out or null, the run uses one model. With
+         *         a Claude, OpenAI or Mistral first model, whose provider's own cheap
+         *         model already does these steps, the run usually costs more, not less.
          *     max_cost_usd
          *         Soft cap for LLM spend in USD. Clamped to the server hard cap.
          *     max_runtime_seconds
@@ -3995,6 +3998,18 @@ export interface components {
          *         (opt-in per project, off by default; one more model call).
          */
         SmartGenerateRequest: {
+            /** Api Key */
+            api_key?: string | null;
+            /**
+             * Provider
+             * @default anthropic
+             * @enum {string}
+             */
+            provider: "anthropic" | "openai" | "mistral" | "nebius" | "free" | "sponsored" | "pia" | "gateway";
+            /** Llm Model */
+            llm_model?: string | null;
+            /** Base Url */
+            base_url?: string | null;
             project: components["schemas"]["ProjectInput"];
             /** Instructions */
             instructions: string;
@@ -4017,19 +4032,7 @@ export interface components {
              * @default false
              */
             planArchitecture: boolean;
-            /** Api Key */
-            api_key?: string | null;
-            /**
-             * Provider
-             * @default anthropic
-             * @enum {string}
-             */
-            provider: "anthropic" | "openai" | "mistral" | "nebius" | "free" | "sponsored" | "pia" | "gateway";
-            /** Llm Model */
-            llm_model?: string | null;
-            /** Base Url */
-            base_url?: string | null;
-            simple_llm?: components["schemas"]["SimpleLlmRequest"] | null;
+            simple_llm?: components["schemas"]["SimpleLLM"] | null;
             /**
              * Max Cost Usd
              * @default 5

@@ -568,7 +568,7 @@ export function followSpecDrivenRun(
  * The second model on the wire: `simple_llm`, with the first model's rules per
  * field ('local' travels as 'openai' + base_url, an unset field stays out).
  */
-function simpleLlmBody({ provider, apiKey, model, baseUrl }: LlmKey): components['schemas']['SimpleLlmRequest'] {
+function simpleLlmBody({ provider, apiKey, model, baseUrl }: LlmKey): components['schemas']['SimpleLLM'] {
   const isLocal = provider === 'local';
   return {
     provider: isLocal ? 'openai' : provider,
