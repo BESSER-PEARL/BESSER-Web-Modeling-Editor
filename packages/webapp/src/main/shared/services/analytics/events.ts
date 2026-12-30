@@ -22,6 +22,7 @@ export type ProjectCreationSource =
   | 'template'
   | 'spreadsheet'
   | 'sdmx'
+  | 'database'
   | 'github'
   | 'file_import'
   | 'url_import';

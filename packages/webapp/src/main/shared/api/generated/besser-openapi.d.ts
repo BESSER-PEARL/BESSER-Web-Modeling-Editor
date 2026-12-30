@@ -1001,6 +1001,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/reverse/db-to-domain-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Db To Domain Model Endpoint
+         * @description Recovers a class diagram from the schema of a live database (``kind=live``, only when the server
+         *     allows it) or of a ``.sql`` dump (``kind=ddl``). Each thing the model cannot hold (a length, an
+         *     index, a check, a view, ...) is a ``warnings`` entry: what is not listed is identical to the source.
+         *     ``trace`` links each database item to the model element recovered from it.
+         */
+        post: operations["db_to_domain_model_endpoint_besser_api_reverse_db_to_domain_model_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/kg/config": {
         parameters: {
             query?: never;
@@ -2421,6 +2444,71 @@ export interface components {
              * @default main
              */
             branch: string;
+        };
+        /**
+         * DbImportRequest
+         * @description Import a class diagram from the schema of a database or of a ``.sql`` dump.
+         */
+        DbImportRequest: {
+            /**
+             * Kind
+             * @description live: connect to a database (source is its URL); ddl: read a .sql dump (source is its text)
+             * @enum {string}
+             */
+            kind: "live" | "ddl";
+            /**
+             * Source
+             * Format: password
+             * @description A database URL such as mysql+pymysql://user:pw@host/db, or the SQL text
+             */
+            source: string;
+            /**
+             * Dialect
+             * @description Dialect of a dump (kind=ddl)
+             * @default mysql
+             * @enum {string}
+             */
+            dialect: "mysql" | "sqlite" | "postgresql";
+            /**
+             * Name
+             * @description Name of the dump, kept in the trace (kind=ddl)
+             * @default dump.sql
+             */
+            name: string;
+            /** Modelname */
+            modelName?: string | null;
+        };
+        /**
+         * DbImportResponse
+         * @description The recovered class diagram, its deviations (``warnings``) and the trace of the recovery.
+         */
+        DbImportResponse: {
+            /** Title */
+            title: string;
+            /** Model */
+            model: {
+                [key: string]: unknown;
+            };
+            /** Diagramtype */
+            diagramType: string;
+            /** Exportedat */
+            exportedAt: string;
+            /**
+             * Version
+             * @default 1.0.0
+             */
+            version: string;
+            /** Warnings */
+            warnings: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Trace
+             * @description Trace file (the frontend's TraceFile): one ModelExtraction from the database items to the recovered elements. A fragment: the editor merges it into the project's trace.
+             */
+            trace: {
+                [key: string]: unknown;
+            };
         };
         /**
          * DeployToGitHubResponse
@@ -5986,6 +6074,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    db_to_domain_model_endpoint_besser_api_reverse_db_to_domain_model_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DbImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DbImportResponse"];
                 };
             };
             /** @description Validation Error */

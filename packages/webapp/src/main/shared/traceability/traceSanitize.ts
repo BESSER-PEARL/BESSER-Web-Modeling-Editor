@@ -66,7 +66,7 @@ const text = (value: string, max = MAX_TEXT_CHARS) => (value.length > max ? `${v
 const ACTOR_TYPES = new Set(['Person', 'Agent']);
 const TOOL_TYPES = new Set(['Editor', 'CodeGenerator', 'ModelGenerator', 'LLM']);
 const STATUSES = new Set(['PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'TIMED_OUT']);
-const OPERATION_TYPES = new Set(['ModelingSession', 'CodeGeneration', 'RequirementExtraction', 'Conversation']);
+const OPERATION_TYPES = new Set(['ModelingSession', 'CodeGeneration', 'RequirementExtraction', 'ModelExtraction', 'Conversation']);
 const CHANGE_KINDS = new Set(['CREATED', 'UPDATED', 'DELETED']);
 const KINDS = new Set<string>(REQUIREMENT_KINDS);
 

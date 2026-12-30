@@ -2542,6 +2542,48 @@
         }
       }
     },
+    "/besser_api/reverse/db-to-domain-model": {
+      "post": {
+        "tags": [
+          "reverse engineering"
+        ],
+        "summary": "Db To Domain Model Endpoint",
+        "description": "Recovers a class diagram from the schema of a live database (``kind=live``, only when the server\nallows it) or of a ``.sql`` dump (``kind=ddl``). Each thing the model cannot hold (a length, an\nindex, a check, a view, ...) is a ``warnings`` entry: what is not listed is identical to the source.\n``trace`` links each database item to the model element recovered from it.",
+        "operationId": "db_to_domain_model_endpoint_besser_api_reverse_db_to_domain_model_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DbImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DbImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/kg/config": {
       "get": {
         "tags": [
@@ -5340,6 +5382,122 @@
         ],
         "title": "CreateRepoForProjectResponse",
         "description": "Response for creating repo with project."
+      },
+      "DbImportRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "live",
+              "ddl"
+            ],
+            "title": "Kind",
+            "description": "live: connect to a database (source is its URL); ddl: read a .sql dump (source is its text)"
+          },
+          "source": {
+            "type": "string",
+            "format": "password",
+            "title": "Source",
+            "description": "A database URL such as mysql+pymysql://user:pw@host/db, or the SQL text",
+            "writeOnly": true
+          },
+          "dialect": {
+            "type": "string",
+            "enum": [
+              "mysql",
+              "sqlite",
+              "postgresql"
+            ],
+            "title": "Dialect",
+            "description": "Dialect of a dump (kind=ddl)",
+            "default": "mysql"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "description": "Name of the dump, kept in the trace (kind=ddl)",
+            "default": "dump.sql"
+          },
+          "modelName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "source"
+        ],
+        "title": "DbImportRequest",
+        "description": "Import a class diagram from the schema of a database or of a ``.sql`` dump."
+      },
+      "DbImportResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "model": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Model"
+          },
+          "diagramType": {
+            "type": "string",
+            "title": "Diagramtype"
+          },
+          "exportedAt": {
+            "type": "string",
+            "title": "Exportedat"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "1.0.0"
+          },
+          "warnings": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warnings"
+          },
+          "trace": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Trace",
+            "description": "Trace file (the frontend's TraceFile): one ModelExtraction from the database items to the recovered elements. A fragment: the editor merges it into the project's trace."
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "model",
+          "diagramType",
+          "exportedAt",
+          "version",
+          "warnings",
+          "trace"
+        ],
+        "title": "DbImportResponse",
+        "description": "The recovered class diagram, its deviations (``warnings``) and the trace of the recovery."
       },
       "DeployToGitHubResponse": {
         "properties": {

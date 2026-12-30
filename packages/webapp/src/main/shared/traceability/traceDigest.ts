@@ -509,7 +509,11 @@ function digestBaseOf(trace: TraceFile, index: TraceIndex): DigestBase {
   const lineage = lineageOf(index, null, { history: false });
   const summary = traceSummary(index, lineage);
   const operations = Object.fromEntries(OPERATION_TYPES.map((type) => [type, 0])) as Record<TraceDigestOperationType, number>;
-  for (const operation of trace.operations) operations[operation.type] += 1;
+  // The digest contract (shared with the assistant) names four operation types; a recovery from a source
+  // (ModelExtraction) is not one of them, so it is not counted.
+  for (const operation of trace.operations) {
+    if (operation.type !== 'ModelExtraction') operations[operation.type] += 1;
+  }
 
   const outOfDate = lineage.edges
     .filter((edge) => edge.outOfDate.length > 0)

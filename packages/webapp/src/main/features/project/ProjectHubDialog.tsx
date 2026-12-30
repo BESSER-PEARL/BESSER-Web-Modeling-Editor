@@ -28,7 +28,8 @@ import { Badge } from '@/components/ui/badge';
 import { FormField } from '@/components/ui/form-field';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { BesserProject, InterfaceMode, PerspectiveSettings, SupportedDiagramType } from '../../shared/types/project';
+import { setSourceImportThunk } from '../../app/store/workspaceSlice';
+import { BesserProject, InterfaceMode, PerspectiveSettings, SourceImportReport, SupportedDiagramType } from '../../shared/types/project';
 import { trackInterfaceChoice, trackProjectCreated } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure, type ProjectCreationSource } from '../../shared/services/analytics/events';
 import { FirstRunLanding } from './FirstRunLanding';
@@ -56,6 +57,16 @@ import { importProject } from '../../shared/services/project-import/projectImpor
 import { normalizeProjectName } from '../../shared/utils/projectName';
 import { validateProjectName } from '../../shared/utils/validation';
 import { csvToDomainModel } from '../../shared/api/conversion';
+import {
+  DEFAULT_DATABASE_SOURCE,
+  DatabaseDeviations,
+  DatabaseSourceFields,
+  isDatabaseSourceComplete,
+  deviationsOf,
+  requestDatabaseDiagram,
+  type DatabaseDeviation,
+  type DatabaseSourceValue,
+} from './DatabaseSourceFields';
 import { ApiError } from '../../shared/api/api-client';
 import { readPreferredInterface, writePreferredInterface } from '../../shared/services/storage/preferencesStorage';
 import { cancelAssistantOpenOnLoad, requestAssistantOpenOnLoad } from '../../shared/services/storage/assistantStorage';
@@ -172,7 +183,11 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   const [spreadsheetPerspectiveKey, setSpreadsheetPerspectiveKey] = useState<string>(DEFAULT_PERSPECTIVE_KEY);
   const [spreadsheetFiles, setSpreadsheetFiles] = useState<File[]>([]);
   // The "From data" step reads files (CSV/XLSX) or the structure of an SDMX dataflow.
-  const [dataSource, setDataSource] = useState<'files' | 'sdmx'>('files');
+  const [dataSource, setDataSource] = useState<'files' | 'sdmx' | 'database'>('files');
+  const [dbSource, setDbSource] = useState<DatabaseSourceValue>(DEFAULT_DATABASE_SOURCE);
+  // The schema as read, shown with its deviations before the project is created.
+  const [recordImportTrace, setRecordImportTrace] = useState(false);
+  const [dbRead, setDbRead] = useState<{ diagram: unknown; trace: unknown; deviations: DatabaseDeviation[] } | null>(null);
   const [sdmxSource, setSdmxSource] = useState<SdmxSourceValue>(DEFAULT_SDMX_SOURCE);
   const sdmxProviders = useSdmxProviders(step === 'spreadsheet' && dataSource === 'sdmx');
   const [isBusy, setIsBusy] = useState(false);
@@ -266,6 +281,8 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     setSpreadsheetFiles([]);
     setDataSource('files');
     setSdmxSource(DEFAULT_SDMX_SOURCE);
+    setDbSource(DEFAULT_DATABASE_SOURCE);
+    setDbRead(null);
     setGithubError(null);
     createValidation.resetTouched();
     spreadsheetValidation.resetTouched();
@@ -650,9 +667,10 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
    * dataflow id, a provider that is down) leaves no empty project behind.
    */
   const createProjectFromGeneratedDiagram = async (
-    via: Extract<ProjectCreationSource, 'spreadsheet' | 'sdmx'>,
+    via: Extract<ProjectCreationSource, 'spreadsheet' | 'sdmx' | 'database'>,
     requestDiagram: () => Promise<unknown>,
     messages: { importFailed: string },
+    afterImport?: () => Promise<unknown>,
   ) => {
     const name = normalizeProjectName(spreadsheetForm.name);
     const description = spreadsheetForm.description.trim();
@@ -677,6 +695,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       });
 
       await importDiagramToProject(generatedDiagramFile);
+      await afterImport?.();
       trackProjectCreated('model', via);
       refreshProjects();
       closeWithProject();
@@ -735,6 +754,47 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       'sdmx',
       () => requestSdmxDiagram(sdmxSource, t('project.hub.toasts.sdmxGenerateFailed')),
       { importFailed: 'project.hub.toasts.sdmxImportFailed' },
+    );
+  };
+
+  /** Read the schema and show what the model cannot hold; the project is created by the next click. */
+  const handleReadDatabase = async () => {
+    try {
+      setIsBusy(true);
+      const response = await requestDatabaseDiagram(dbSource, t('project.hub.toasts.dbReadFailed'));
+      // The trace is kept apart from the diagram, which is imported as a diagram file.
+      const { trace, ...diagram } = response;
+      setDbRead({ diagram, trace, deviations: deviationsOf(response) });
+    } catch (error) {
+      trackFailure('project_creation_failed', error, { via: 'database', reason: 'request' });
+      reportError(
+        t('project.hub.toasts.dbImportFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }),
+        { error },
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleStartFromDatabase = async () => {
+    const errors = spreadsheetValidation.touchAll();
+    if (Object.keys(errors).length > 0 || !dbRead) {
+      track('project_creation_failed', { via: 'database', reason: 'invalid_input' });
+      return;
+    }
+    const report: SourceImportReport = {
+      source: 'database',
+      kind: dbSource.kind,
+      dialect: dbSource.dialect,
+      name: dbSource.kind === 'ddl' ? dbSource.fileName ?? 'dump.sql' : undefined,
+      importedAt: new Date().toISOString(),
+      deviations: dbRead.deviations,
+    };
+    await createProjectFromGeneratedDiagram(
+      'database',
+      async () => dbRead.diagram,
+      { importFailed: 'project.hub.toasts.dbImportFailed' },
+      () => dispatch(setSourceImportThunk({ report, trace: recordImportTrace ? dbRead.trace : undefined })).unwrap(),
     );
   };
 
@@ -1402,6 +1462,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                         {([
                           { key: 'files' as const, icon: FileSpreadsheet, label: t('project.hub.spreadsheet.sourceTabFiles') },
                           { key: 'sdmx' as const, icon: Database, label: t('project.hub.spreadsheet.sourceTabSdmx') },
+                          { key: 'database' as const, icon: Database, label: t('project.hub.spreadsheet.sourceTabDatabase') },
                         ]).map(({ key, icon: Icon, label }) => {
                           const active = dataSource === key;
                           return (
@@ -1412,9 +1473,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                               size="sm"
                               role="radio"
                               aria-checked={active}
-                              onClick={() => setDataSource(key)}
+                              onClick={() => {
+                                setDataSource(key);
+                                setDbRead(null);
+                              }}
                               disabled={isBusy}
-                              className="gap-2"
+                              className={`gap-2 ${key === 'database' ? 'col-span-2' : ''}`}
                               data-testid={`data-source-${key}`}
                             >
                               <Icon className="size-4" />
@@ -1460,6 +1524,59 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                           {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
                           {t('project.hub.spreadsheet.submit')}
                         </Button>
+                      </>
+                    ) : dataSource === 'database' ? (
+                      <>
+                        <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
+                          <DatabaseSourceFields
+                            value={dbSource}
+                            onChange={(next) => {
+                              setDbSource(next);
+                              setDbRead(null);
+                            }}
+                            disabled={isBusy}
+                          />
+                        </div>
+                        {dbRead ? (
+                          <>
+                            <DatabaseDeviations deviations={dbRead.deviations} />
+                            <label
+                              htmlFor="db-record-trace"
+                              className="flex cursor-pointer items-start gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2.5"
+                            >
+                              <Checkbox
+                                id="db-record-trace"
+                                className="mt-0.5"
+                                checked={recordImportTrace}
+                                onCheckedChange={(next) => setRecordImportTrace(next === true)}
+                                data-testid="db-record-trace"
+                              />
+                              <span className="min-w-0 text-sm">
+                                {t('project.hub.spreadsheet.dbRecordTrace')}
+                                <span className="mt-0.5 block text-xs text-muted-foreground">
+                                  {t('project.hub.spreadsheet.dbRecordTraceHint')}
+                                </span>
+                              </span>
+                            </label>
+                            <Button
+                              onClick={() => void handleStartFromDatabase()}
+                              disabled={isBusy || !spreadsheetValidation.isValid}
+                              className="w-full gap-2"
+                            >
+                              {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                              {t('project.hub.spreadsheet.dbSubmit')}
+                            </Button>
+                          </>
+                        ) : (
+                          <Button
+                            onClick={() => void handleReadDatabase()}
+                            disabled={isBusy || !isDatabaseSourceComplete(dbSource)}
+                            className="w-full gap-2"
+                          >
+                            {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Database className="size-4" />}
+                            {t('project.hub.spreadsheet.dbRead')}
+                          </Button>
+                        )}
                       </>
                     ) : (
                       <>

@@ -14,12 +14,13 @@ export const elementTypeLabel = (t: TFunction, elementType: string): string =>
   t(`traceability.elementTypes.${elementType}`, { defaultValue: elementType });
 
 /** The Timeline's filter of an operation: its class, for display. */
-export type OperationKind = 'modeling' | 'generation' | 'extraction' | 'conversation';
+export type OperationKind = 'modeling' | 'generation' | 'extraction' | 'recovery' | 'conversation';
 
 const OPERATION_KINDS: Record<TraceOperation['type'], OperationKind> = {
   ModelingSession: 'modeling',
   CodeGeneration: 'generation',
   RequirementExtraction: 'extraction',
+  ModelExtraction: 'recovery',
   Conversation: 'conversation',
 };
 
@@ -52,6 +53,7 @@ export const operationLabel = (t: TFunction, operation: TraceOperation, index: T
       : t('traceability.operations.generationUnknown');
   }
   if (operation.type === 'RequirementExtraction') return t('traceability.operations.extraction');
+  if (operation.type === 'ModelExtraction') return t('traceability.operations.modelExtraction');
   if (operation.type === 'Conversation') return t('traceability.operations.conversation');
   // A template, an import or a derivation is credited to the model generator that wrote it, not to the user.
   const generator = derivedBy(operation, index);

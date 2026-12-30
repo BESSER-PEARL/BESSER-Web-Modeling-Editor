@@ -338,6 +338,31 @@ export interface ElementAttribution {
 }
 
 // New centralized project structure
+/** Which part of BESSER lacks what a deviation is about (backend `DeviationLimit`); null when undecided. */
+export type DeviationLimit = 'model' | 'generator' | null;
+
+/** One way the model recovered from a source differs from it (a `warnings` entry of the import response). */
+export interface SourceImportDeviation {
+  code: string;
+  message: string;
+  object: string;
+  line: number | null;
+  limit: DeviationLimit;
+}
+
+/** The report of a database / SQL import, kept with the project it created. */
+export interface SourceImportReport {
+  source: 'database';
+  /** `ddl` (a `.sql` dump) or `live`; never the connection URL. */
+  kind: 'ddl' | 'live';
+  dialect: string;
+  /** The dump's file name, or `dump.sql` when it was pasted; absent for a live database. */
+  name?: string;
+  /** When the source was read (ISO 8601). */
+  importedAt: string;
+  deviations: SourceImportDeviation[];
+}
+
 export interface BesserProject {
   id: string;
   type: 'Project';
@@ -397,6 +422,9 @@ export interface BesserProject {
      */
     publishAssistantConversation?: boolean;
   };
+  /** What the project's first model was read from, with the deviations found at that moment. A snapshot of the
+   *  import: it is not updated when the model changes. Optional, so no schema bump. */
+  sourceImport?: SourceImportReport;
   /** derivedDiagramId → ElementLineageMap. Sidecar; populated
    *  by the inter-diagram derivation hooks after the derived diagram
    *  is added. Survives import/export. */

@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import { reportError } from '../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../shared/services/analytics/events';
 import { useTranslation } from 'react-i18next';
-import { Download, FolderKanban, KeyRound, Layers3, Monitor, Settings, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Download, FileSearch, FolderKanban, KeyRound, Layers3, Monitor, Settings, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useProject } from '../../app/hooks/useProject';
 import {
   ALL_DIAGRAM_TYPES,
@@ -28,6 +28,7 @@ import { validateProjectName } from '../../shared/utils/validation';
 import { useFieldValidation } from '../../shared/hooks/useFieldValidation';
 import { DIAGRAM_TYPE_BADGE } from '../../shared/constants/diagramTypeStyles';
 import { useAppDispatch } from '../../app/store/hooks';
+import { DatabaseDeviations } from './DatabaseSourceFields';
 import { applyPerspectivePresetThunk, setPerspectiveEnabledThunk } from '../../app/store/workspaceSlice';
 import { LlmKeyDialog } from '../../shared/components/byok/LlmKeyDialog';
 import { readLlmKey } from '../../shared/services/llmKeyStorage';
@@ -268,6 +269,28 @@ export const ProjectSettingsPanel: React.FC = () => {
                 </div>
               </CardContent>
             </Card>
+
+            {/* What the project was imported from, with the deviations found then (database / SQL import). */}
+            {currentProject.sourceImport && (
+              <Card data-testid="source-import-report">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center gap-2">
+                    <FileSearch className="size-4 text-brand" />
+                    <CardTitle className="text-base">{t('project.settings.sourceImport.title')}</CardTitle>
+                  </div>
+                  <CardDescription>
+                    {t('project.settings.sourceImport.description', {
+                      source: currentProject.sourceImport.name ?? t(`project.settings.sourceImport.kind_${currentProject.sourceImport.kind}`),
+                      dialect: currentProject.sourceImport.dialect,
+                      date: new Date(currentProject.sourceImport.importedAt).toLocaleString(),
+                    })}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <DatabaseDeviations deviations={currentProject.sourceImport.deviations} />
+                </CardContent>
+              </Card>
+            )}
 
             {/* Display */}
             <Card>

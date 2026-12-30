@@ -1,7 +1,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { AlertTriangle, Bot, ChevronDown, ChevronRight, Code2, ListChecks, MessagesSquare, Pencil, Wand2, X } from 'lucide-react';
+import { AlertTriangle, Bot, ChevronDown, ChevronRight, Code2, Database, ListChecks, MessagesSquare, Pencil, Wand2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,10 +30,11 @@ const OPERATION_ICONS: Record<OperationKind, React.ReactNode> = {
   modeling: <Pencil className="size-4" />,
   generation: <Code2 className="size-4" />,
   extraction: <ListChecks className="size-4" />,
+  recovery: <Database className="size-4" />,
   conversation: <MessagesSquare className="size-4" />,
 };
 
-const FILTERS: Array<OperationKind | 'all'> = ['all', 'modeling', 'generation', 'extraction', 'conversation'];
+const FILTERS: Array<OperationKind | 'all'> = ['all', 'modeling', 'generation', 'extraction', 'recovery', 'conversation'];
 const ALL_ACTORS = '__all_actors__';
 /** Operations shown at first, and added by each "Show more": a long history renders a page at a time. */
 export const TIMELINE_PAGE_SIZE = 50;
@@ -287,6 +288,8 @@ const OperationCard: React.FC<OperationCardProps> = ({ operation, index, open, o
             ? t('traceability.timeline.linkCount', { count: linkCount })
             : operation.type === 'RequirementExtraction'
               ? t('traceability.timeline.requirementCount', { count: requirements.length })
+            : operation.type === 'ModelExtraction'
+              ? t('traceability.timeline.linkCount', { count: index.linksByOperation.get(operation.id)?.length ?? 0 })
             : operation.type === 'Conversation'
               ? t('traceability.timeline.messageCount', { count: logsOf(operation).length })
               : t('traceability.timeline.changeCount', { count: changesOf(operation).length })}
@@ -314,6 +317,10 @@ const OperationCard: React.FC<OperationCardProps> = ({ operation, index, open, o
             <GenerationSummary operation={operation} index={index} onOpenElement={onOpenElement} />
           ) : operation.type === 'RequirementExtraction' ? (
             <RequirementList requirements={requirements} />
+          ) : operation.type === 'ModelExtraction' ? (
+            <p className="text-xs text-muted-foreground">
+              {t('traceability.timeline.recoverySummary', { items: operation.reads.length, elements: operation.writes.length })}
+            </p>
           ) : operation.type === 'Conversation' ? (
             <ol className="space-y-1.5">
               {logsOf(operation).map((log) => (

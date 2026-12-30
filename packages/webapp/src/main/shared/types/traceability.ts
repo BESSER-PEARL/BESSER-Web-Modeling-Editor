@@ -180,6 +180,12 @@ export interface RequirementExtractionOperation extends OperationBase {
   type: 'RequirementExtraction';
 }
 
+/** A model recovered from a source that is not a model (a database schema, a `.sql` dump): it reads the source's
+ *  items as code artifacts and writes the recovered elements (a reverse Transformation in the metamodel). */
+export interface ModelExtractionOperation extends OperationBase {
+  type: 'ModelExtraction';
+}
+
 /** A dialogue between a user and an agent: each turn is a call to the agent's LLM, holding the turn's
  *  messages. It writes the prompts something was derived from, or nothing; what a turn leads to (an
  *  extraction, an edit, a generation) is a separate operation. */
@@ -192,6 +198,7 @@ export type TraceOperation =
   | ModelingSessionOperation
   | CodeGenerationOperation
   | RequirementExtractionOperation
+  | ModelExtractionOperation
   | ConversationOperation;
 
 export const isModelingSession = (operation: TraceOperation | undefined): operation is ModelingSessionOperation =>
