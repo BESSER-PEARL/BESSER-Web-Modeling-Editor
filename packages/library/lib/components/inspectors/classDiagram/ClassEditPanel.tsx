@@ -435,6 +435,8 @@ type RangeKey = "minValue" | "maxValue"
 const RANGE_KEYS: RangeKey[] = ["minValue", "maxValue"]
 
 type DigitsKey = "precision" | "scale"
+/** The most the generated databases take; a file may hold more, which stays. */
+const MAX_DIGITS: Record<DigitsKey, number> = { precision: 38, scale: 30 }
 
 /** develop `onSubmitKeyUp`: Enter in a row's name field moves to the next row. */
 const submitOnEnter =
@@ -662,19 +664,20 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   // field shows what is typed, but a valid entry is written to the row as it
   // is typed (like the default value): a field that saved on blur only lost
   // the length when the panel closed with the field still focused. A refused
-  // entry (not a positive whole number) leaves the stored length as it was
-  // and shows its error.
+  // entry (not a positive whole number) puts back the length from before the
+  // typing and shows its error.
   const showLength = !isEnumerationParent && isLengthType(attributeType)
   const [lengthDraft, setLengthDraft] = useState<string | null>(null)
   useEffect(() => {
     setLengthDraft(null)
   }, [attributeType])
+  const lengthBeforeDraft = useRef<number | undefined>(undefined)
   const changeLength = (text: string) => {
+    if (lengthDraft === null) lengthBeforeDraft.current = row.maxLength ?? undefined
     setLengthDraft(text)
     const parsed = parseMaxLength(text)
-    if (parsed !== null && parsed !== (row.maxLength ?? undefined)) {
-      onPatch({ maxLength: parsed })
-    }
+    const maxLength = parsed === null ? lengthBeforeDraft.current : parsed
+    if (maxLength !== (row.maxLength ?? undefined)) onPatch({ maxLength })
   }
   const draftedLength =
     lengthDraft === null ? null : parseMaxLength(lengthDraft)
@@ -696,9 +699,10 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
     "popup.attribute.maxLength",
     "Maximum length (optional)"
   )
-  // Optional precision and scale (float only), written as they are typed like
-  // the length, but only when the two fit together: a refused entry, or a scale
-  // that waits for its precision, stays in its field with the reason.
+  // Optional precision and scale (float only), written once the field is left
+  // (blur, Enter or the panel closing): the first digits of an entry are no
+  // number of their own. Only when the two fit together: a refused entry, or a
+  // scale that waits for its precision, stays in its field with the reason.
   const showDigits = !isEnumerationParent && isPrecisionType(attributeType)
   const [digitsDrafts, setDigitsDrafts] = useState<
     Partial<Record<DigitsKey, string>>
@@ -706,14 +710,18 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   useEffect(() => {
     setDigitsDrafts({})
   }, [attributeType])
-  const readDigits = (drafts: Partial<Record<DigitsKey, string>>) => {
+  const hasTooManyDigits = (key: DigitsKey) => {
+    const text = (digitsDrafts[key] ?? "").trim()
+    return /^\+?\d+$/.test(text) && Number(text) > MAX_DIGITS[key]
+  }
+  const readDigits = () => {
     const text = {
-      precision: drafts.precision ?? String(row.precision ?? ""),
-      scale: drafts.scale ?? String(row.scale ?? ""),
+      precision: digitsDrafts.precision ?? String(row.precision ?? ""),
+      scale: digitsDrafts.scale ?? String(row.scale ?? ""),
     }
     const typed = {
-      precision: parseMaxLength(text.precision),
-      scale: parseScale(text.scale),
+      precision: hasTooManyDigits("precision") ? null : parseMaxLength(text.precision),
+      scale: hasTooManyDigits("scale") ? null : parseScale(text.scale),
     }
     // Next to a refused entry the other field is matched to the stored number.
     const pending = {
@@ -722,25 +730,37 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
     }
     return { text, typed, pending, fits: isPrecisionPair(pending.precision, pending.scale) }
   }
-  const digits = readDigits(digitsDrafts)
-  const changeDigits = (key: DigitsKey, text: string) => {
-    const drafts = { ...digitsDrafts, [key]: text }
-    setDigitsDrafts(drafts)
-    const { pending, fits } = readDigits(drafts)
-    const changed =
-      pending.precision !== (row.precision ?? undefined) ||
-      pending.scale !== (row.scale ?? undefined)
-    if (fits && changed) onPatch(pending)
-  }
+  const digits = readDigits()
   // What is stored needs no draft any more; what was refused stays visible.
   const settleDigits = () => {
     if (!digits.fits) return
+    const { pending } = digits
+    if (
+      pending.precision !== (row.precision ?? undefined) ||
+      pending.scale !== (row.scale ?? undefined)
+    ) {
+      onPatch(pending)
+    }
     setDigitsDrafts((d) => ({
       precision: digits.typed.precision === null ? d.precision : undefined,
       scale: digits.typed.scale === null ? d.scale : undefined,
     }))
   }
+  // A panel that closes gives the focused field no blur.
+  const settleOnClose = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    settleOnClose.current =
+      showDigits && Object.values(digitsDrafts).some((d) => d !== undefined)
+        ? settleDigits
+        : null
+  })
+  useEffect(() => () => settleOnClose.current?.(), [])
   const digitsProblem = (key: DigitsKey): string | undefined => {
+    if (hasTooManyDigits(key)) {
+      return t("popup.attribute.digitsAtMost", "At most {{max}}", {
+        max: MAX_DIGITS[key],
+      })
+    }
     if (key === "precision") {
       return digits.typed.precision === null
         ? t("popup.attribute.maxLengthWholeNumber", "Enter a whole number of at least 1")
@@ -767,7 +787,10 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
         value={digits.text[key]}
         error={problem !== undefined || !digits.fits}
         helperText={problem}
-        onChange={(e) => changeDigits(key, e.target.value)}
+        onChange={(e) => {
+          const text = e.target.value
+          setDigitsDrafts((d) => ({ ...d, [key]: text }))
+        }}
         onBlur={settleDigits}
         onKeyDown={(e) => {
           if (e.key === "Enter") settleDigits()

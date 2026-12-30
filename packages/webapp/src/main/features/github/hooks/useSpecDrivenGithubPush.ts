@@ -41,6 +41,7 @@ import { buildGitHubExportEnvelope, type ProjectExportEnvelope } from '../../../
 import {
   getProjectGitHubLink,
   markProjectGitHubSynced,
+  modelFingerprint,
   setPendingGitHubChange,
   setProjectGitHubLink,
   type ProjectGitHubLink,
@@ -62,6 +63,7 @@ import {
   readSpecDrivenPushIntent,
   writeSpecDrivenPushIntent,
 } from '../../../shared/services/storage/githubStorage';
+import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { emitDeliveryEvent } from '../../../shared/services/telemetry/pilotTelemetry';
 import { isTraceabilityEnabled, useProjectTrace } from '../../../shared/traceability/traceStore';
 import { diagramHasContent, getActiveDiagram, publishesAssistantConversation } from '../../../shared/types/project';
@@ -69,6 +71,7 @@ import type { BesserProject } from '../../../shared/types/project';
 import { isDefaultDiagramTitle } from '../../../shared/utils/diagramTitles';
 import { isDefaultProjectName } from '../../../shared/utils/projectName';
 import { withLinksAsDrawn, type OpenedLink } from '../../../shared/utils/requiredLinks';
+import { saveUnsavedPageEdits } from '../../../shared/utils/unsavedPageEdits';
 import { setPublishAssistantConversation } from '../../../app/store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { AppDispatch } from '../../../app/store/store';
@@ -184,6 +187,12 @@ function withPushedRunModel(project: BesserProject, runExport: Record<string, un
     throw error;
   }
 }
+
+/** Project `project` as it is stored now, with what was edited since `project` was read. */
+const projectNow = (project: BesserProject): BesserProject => ProjectStorageRepository.loadProject(project.id) ?? project;
+
+const classDiagramsFingerprint = (project: BesserProject): string =>
+  modelFingerprint({ ...project, diagrams: { ClassDiagram: project.diagrams?.ClassDiagram } } as BesserProject);
 
 /** The link at `sha` with the project's model counted as not saved there. */
 const linkedWithUnsavedModel = (link: ProjectGitHubLink, sha: string): ProjectGitHubLink => {
@@ -306,36 +315,57 @@ export async function pushRunToRepo(
         ? { hasCode: true, recap: res.recap ?? undefined }
         : {}),
     };
+    // After a merge the branch can hold what others changed. Read before the project is, so that no edit comes between.
+    const merged = res.status === 'merged'
+      ? loadModel(githubSession, res.owner, res.repo_name, link.branch).then((branch) => withLinksAsDrawn(branch.project, opened))
+      : null;
+    await merged?.catch(() => undefined); // reported below, where it is needed
     // The run changed the model; it replaces the canvas only if the canvas
     // still holds the model the run started from, or the user agrees. A canvas
     // that took it from the run's card already holds it: nothing to take or ask.
-    const holdsRunModel = !!res.project_export && projectHoldsRunResult(id, project);
+    // The editors stay open during the push: what counts is the project as it is now.
+    const current = projectNow(project);
+    const holder = res.project_export ? [project, current].find((held) => projectHoldsRunResult(id, held)) : undefined;
+    const holdsRunModel = !!holder;
     // Only the class diagram the run changed is taken: the rest of its export is the generation request's.
-    const runProject = res.project_export && !holdsRunModel ? withPushedRunModel(project, res.project_export) : null;
-    const takeRunModel = !!runProject && (await mayReplaceWithRunModel(id, project));
+    // So an edit elsewhere during the push is no reason to ask.
+    const judged = classDiagramsFingerprint(current) === classDiagramsFingerprint(project) ? project : current;
+    const takeRunModel = !!res.project_export && !holdsRunModel && !!withPushedRunModel(current, res.project_export)
+      && (await mayReplaceWithRunModel(id, judged));
     // The user kept their model: the run's card folds its offer of the run's.
     const keepsOwnModel = !!res.project_export && !holdsRunModel && !takeRunModel;
     if (keepsOwnModel) closeRunModelOffer(id);
-    // After a merge the branch can hold what others changed. When its model is the one this push sent, nobody did.
-    const onBranch = res.status === 'merged' && !keepsOwnModel
-      ? withLinksAsDrawn((await loadModel(githubSession, res.owner, res.repo_name, link.branch)).project, opened)
-      : null;
+    // When the model on the branch is the one this push sent, nobody else changed it.
+    const onBranch = keepsOwnModel ? null : await merged;
     const isAsSent = res.status === 'pushed' || (!!onBranch && isSameProject(onBranch, res.project_export ?? projectExport));
+    if (takeRunModel || (onBranch && !isAsSent)) await saveUnsavedPageEdits();
+    const latest = projectNow(project);
+    const runProject = takeRunModel && res.project_export ? withPushedRunModel(latest, res.project_export) : null;
+    const wasEdited = modelFingerprint(latest) !== modelFingerprint(project);
+    // Loading the merge would drop what was edited during the push: the branch stays ahead instead, as after a save.
+    const staysBehind = !isAsSent && !!onBranch && wasEdited;
     if (isAsSent && res.project_export && !holdsRunModel) {
-      if (takeRunModel && runProject) {
+      if (runProject) {
         // Load what the repo now holds, so the editor shows it and a later save cannot revert it.
         const updated = storeRepoModelAsProject(runProject, project.id);
         recordRunResult(id, updated);
-        markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
+        if (wasEdited) setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
+        else markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
         await loadProject(project.id);
       } else {
         // The user's model stays, unsaved against the run's commit until they save it.
         setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
       }
     } else if (isAsSent) {
-      markProjectGitHubSynced(link, project, res.commit_sha);
+      markProjectGitHubSynced(link, holder ?? project, res.commit_sha);
     } else if (res.status === 'merged' && keepsOwnModel) {
       setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
+    } else if (staysBehind) {
+      setProjectGitHubLink(project.id, link);
+      if (runProject) {
+        recordRunResult(id, storeRepoModelAsProject(runProject, project.id));
+        await loadProject(project.id);
+      }
     } else if (res.status === 'merged') {
       // The branch now holds this run and the commits made since: load
       // that model, and start the next run from that code.
@@ -357,7 +387,7 @@ export async function pushRunToRepo(
           createdAt: new Date().toISOString(),
         });
       }
-      if (takeRunModel && runProject) {
+      if (runProject) {
         // The run's code has the model it changed: show that model, unsaved
         // against the branch until its pull request is merged.
         const updated = storeRepoModelAsProject(runProject, project.id);
@@ -365,7 +395,7 @@ export async function pushRunToRepo(
         await loadProject(project.id);
       }
     }
-    if (res.base_run_id && (isAsSent || onBranch)) {
+    if (res.base_run_id && (isAsSent || onBranch) && !staysBehind) {
       const lastRun = readProjectLastRun(project.id);
       if (isAsSent && lastRun?.runId === id) {
         writeProjectLastRun(project.id, id, lastRun.at, res.base_run_id);
@@ -375,7 +405,7 @@ export async function pushRunToRepo(
         dispatch(setLastRunForProject({ projectId: project.id, runId: res.base_run_id, at }));
       }
     }
-    if (!drawn && (res.status === 'pushed' || res.status === 'merged')) {
+    if (!drawn && !staysBehind && (res.status === 'pushed' || res.status === 'merged')) {
       // GitHub still has them open: the model counts as unsaved, and saving it puts them right.
       setProjectGitHubLink(project.id, linkedWithUnsavedModel(getProjectGitHubLink(project.id) ?? link, res.commit_sha));
     }

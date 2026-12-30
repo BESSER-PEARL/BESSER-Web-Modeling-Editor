@@ -45,6 +45,16 @@ describe('pullRepoIntoProject: what changed during the import', () => {
     expect(writeProjectLastRun).not.toHaveBeenCalled();
   });
 
+  it('writes nothing when the caller stops it once the import is there', async () => {
+    setProjectGitHubLink('p1', LINK);
+    api.importRepoAsRun.mockResolvedValue(imported('buml/diagrams.json'));
+
+    await expect(pullRepoIntoProject('s', LINK, 'p1', () => { throw new Error('edited'); })).rejects.toThrow('edited');
+
+    expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe(LINK.baseCommitSha);
+    expect(writeProjectLastRun).not.toHaveBeenCalled();
+  });
+
   it('writes nothing when another project opened meanwhile', async () => {
     setProjectGitHubLink('p1', LINK);
     api.importRepoAsRun.mockImplementation(async () => {

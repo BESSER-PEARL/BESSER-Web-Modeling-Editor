@@ -291,6 +291,7 @@
       "scaleHint": "Chiffres après la virgule",
       "scaleNeedsPrecision": "Saisissez aussi la précision",
       "scaleUpToPrecision": "Saisissez un nombre entier de 0 jusqu'à la précision",
+      "digitsAtMost": "Au maximum {{max}}",
       "visibility": "Visibilité",
       "literalName": "Nom du littéral",
       "name": "Nom de l'attribut",
