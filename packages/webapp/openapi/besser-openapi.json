@@ -8725,6 +8725,65 @@
         "title": "SignInCodeRequest",
         "description": "Body of ``POST /auth/session``."
       },
+      "SimpleLLM": {
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "openai",
+              "mistral",
+              "nebius",
+              "free",
+              "sponsored",
+              "pia",
+              "gateway"
+            ],
+            "title": "Provider",
+            "default": "anthropic"
+          },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Model"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          }
+        },
+        "type": "object",
+        "title": "SimpleLLM",
+        "description": "A run's second, cheaper model, which does its simple steps (``simple_llm``).\n\nWith a Claude, OpenAI or Mistral first model it usually makes the run cost more, not less."
+      },
       "SimulationLimitsResponse": {
         "properties": {
           "memoryMb": {
@@ -8962,57 +9021,6 @@
       },
       "SmartGenerateRequest": {
         "properties": {
-          "project": {
-            "$ref": "#/components/schemas/ProjectInput"
-          },
-          "instructions": {
-            "type": "string",
-            "maxLength": 64000,
-            "minLength": 1,
-            "title": "Instructions"
-          },
-          "requirements": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/RequirementInput"
-                },
-                "type": "array",
-                "maxItems": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Requirements"
-          },
-          "followup_states_nothing_new": {
-            "type": "boolean",
-            "title": "Followup States Nothing New",
-            "default": false
-          },
-          "actorName": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actorname"
-          },
-          "traceabilityEnabled": {
-            "type": "boolean",
-            "title": "Traceabilityenabled",
-            "default": false
-          },
-          "planArchitecture": {
-            "type": "boolean",
-            "title": "Planarchitecture",
-            "default": false
-          },
           "api_key": {
             "anyOf": [
               {
@@ -9064,6 +9072,67 @@
               }
             ],
             "title": "Base Url"
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectInput"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 64000,
+            "minLength": 1,
+            "title": "Instructions"
+          },
+          "requirements": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RequirementInput"
+                },
+                "type": "array",
+                "maxItems": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirements"
+          },
+          "followup_states_nothing_new": {
+            "type": "boolean",
+            "title": "Followup States Nothing New",
+            "default": false
+          },
+          "actorName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actorname"
+          },
+          "traceabilityEnabled": {
+            "type": "boolean",
+            "title": "Traceabilityenabled",
+            "default": false
+          },
+          "planArchitecture": {
+            "type": "boolean",
+            "title": "Planarchitecture",
+            "default": false
+          },
+          "simple_llm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimpleLLM"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max_cost_usd": {
             "type": "number",
@@ -9185,7 +9254,7 @@
           "instructions"
         ],
         "title": "SmartGenerateRequest",
-        "description": "Body of ``POST /besser_api/spec-driven/generate``.\n\nAttributes\n----------\nproject\n    The full ``ProjectInput`` payload (same shape as the existing\n    ``/generate-output-from-project`` endpoint).\ninstructions\n    Natural-language description of what to build. Typically refined\n    by the modeling agent before being sent.\napi_key\n    The user's Anthropic, OpenAI, Mistral, or Nebius Token Factory API\n    key. BYOK — sent only\n    in the POST body, never in the URL, never logged, never persisted.\nprovider\n    Which provider the key is for.\nllm_model\n    Optional model override (e.g. ``claude-sonnet-4-5``, ``gpt-4o``).\nmax_cost_usd\n    Soft cap for LLM spend in USD. Clamped to the server hard cap.\nmax_runtime_seconds\n    Soft cap for total wall-clock runtime. Clamped to the server hard cap.\nrequirements\n    Optional requirements the modeling assistant extracted from the\n    user's request. When given, the requirements ledger is built from\n    them instead of extracting its own, and each verdict names its\n    requirement's trace id. Left out, the run extracts them.\nfollowup_states_nothing_new\n    True when the modeling assistant judged that the newest message of\n    ``instructions`` (a retry, a fix) states nothing new: it does not stop\n    ``requirements`` from being used for the request before it.\nactorName\n    Optional name of the person starting the run (the project owner), the\n    Person the run's trace (``done.trace``) records besides the agent.\n    Left out, the trace names only the Spec-Driven Agent.\ntraceabilityEnabled\n    Whether the project records traces (opt-in, off by default). Only\n    then does the run build its trace, send it as ``done.trace`` and ship\n    it in the ZIP.\nplanArchitecture\n    Whether the run first plans the app's architecture, hands it over as a\n    Component diagram (``done.architecture``) and writes the code to it\n    (opt-in per project, off by default; one more model call)."
+        "description": "Body of ``POST /besser_api/spec-driven/generate``.\n\nAttributes\n----------\nproject\n    The full ``ProjectInput`` payload (same shape as the existing\n    ``/generate-output-from-project`` endpoint).\ninstructions\n    Natural-language description of what to build. Typically refined\n    by the modeling agent before being sent.\napi_key\n    The user's Anthropic, OpenAI, Mistral, or Nebius Token Factory API\n    key. BYOK — sent only\n    in the POST body, never in the URL, never logged, never persisted.\nprovider\n    Which provider the key is for.\nllm_model\n    Optional model override (e.g. ``claude-sonnet-4-5``, ``gpt-4o``).\nsimple_llm\n    Optional second, cheaper model for the simple steps of the run: an\n    object with ``provider``, ``llm_model``, ``api_key`` and ``base_url``\n    under the same rules. Left out or null, the run uses one model. With\n    a Claude, OpenAI or Mistral first model, whose provider's own cheap\n    model already does these steps, the run usually costs more, not less.\nmax_cost_usd\n    Soft cap for LLM spend in USD. Clamped to the server hard cap.\nmax_runtime_seconds\n    Soft cap for total wall-clock runtime. Clamped to the server hard cap.\nrequirements\n    Optional requirements the modeling assistant extracted from the\n    user's request. When given, the requirements ledger is built from\n    them instead of extracting its own, and each verdict names its\n    requirement's trace id. Left out, the run extracts them.\nfollowup_states_nothing_new\n    True when the modeling assistant judged that the newest message of\n    ``instructions`` (a retry, a fix) states nothing new: it does not stop\n    ``requirements`` from being used for the request before it.\nactorName\n    Optional name of the person starting the run (the project owner), the\n    Person the run's trace (``done.trace``) records besides the agent.\n    Left out, the trace names only the Spec-Driven Agent.\ntraceabilityEnabled\n    Whether the project records traces (opt-in, off by default). Only\n    then does the run build its trace, send it as ``done.trace`` and ship\n    it in the ZIP.\nplanArchitecture\n    Whether the run first plans the app's architecture, hands it over as a\n    Component diagram (``done.architecture``) and writes the code to it\n    (opt-in per project, off by default; one more model call)."
       },
       "SmartPreviewModelSummaryResponse": {
         "properties": {

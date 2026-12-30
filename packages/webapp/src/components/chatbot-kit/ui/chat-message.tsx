@@ -1895,6 +1895,7 @@ function SpecDrivenCard({
     runId,
     provider,
     model,
+    simpleModel,
     phases,
     step,
     checklist,
@@ -2110,6 +2111,13 @@ function SpecDrivenCard({
   const canPush = canRedownload && !pushExpired
   const showFooter = showMeter || showStop || canRedownload
   const canViewFiles = canRedownload || canDetDownload
+
+  const simpleTasksLine = simpleModel
+    ? t("assistant.runCard.simpleModel", {
+        defaultValue: "Simple tasks: {{model}}",
+        model: `${simpleModel.provider} / ${simpleModel.model}`,
+      })
+    : null
 
   // Completed run: collapse the big phased card to a SMALL inline line with a
   // compact download button (the process timeline is no longer useful once the
@@ -2489,6 +2497,12 @@ function SpecDrivenCard({
           </div>
         ) : null}
 
+        {showSteps && simpleTasksLine ? (
+          <div className="break-words border-t border-border/40 px-3 py-2 text-[11px] text-muted-foreground">
+            <div>{[provider, model].filter(Boolean).join(" / ")}</div>
+            <div>{simpleTasksLine}</div>
+          </div>
+        ) : null}
         {/* Run timeline — hidden by default, revealed via "Show steps" so users
             can still inspect the phases and tool calls after the run ends. */}
         {showSteps && phases.length > 0 ? (
@@ -2571,6 +2585,11 @@ function SpecDrivenCard({
                 {runId.slice(0, 8)}…
               </span>
             ) : null}
+          </div>
+        ) : null}
+        {simpleTasksLine ? (
+          <div className="mt-0.5 break-words pl-[22px] text-[11px] text-muted-foreground">
+            {simpleTasksLine}
           </div>
         ) : null}
       </div>

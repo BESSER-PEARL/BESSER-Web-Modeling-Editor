@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import i18n from '../../../../shared/i18n';
-import { autoGenerateGUIFromClassDiagram, loadAssistantGui, saveToDiagram, setupProjectStorageIntegration } from '../GraphicalUIEditor';
+import { storeRepoModelAsProject } from '../../../../shared/services/project-import/projectImport';
+import { autoGenerateGUIFromClassDiagram, giveWayToReplacedProject, loadAssistantGui, saveToDiagram, setupProjectStorageIntegration } from '../GraphicalUIEditor';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), warning: vi.fn() } }));
 vi.mock('../../../../shared/services/validation/validateDiagram', () => ({
@@ -120,6 +121,32 @@ describe('a page editor that could not load the stored pages', () => {
     await editor.store();
     expect(save).toThrow();
     expect(ProjectStorageRepository.loadProject(project.id)!.diagrams.GUINoCodeDiagram[0].model).toEqual(gui(...pages));
+  });
+});
+
+describe('a version of the repository that takes the place of the project', () => {
+  it('is not overwritten by the page editor that is open, which opens its pages again', async () => {
+    open(page('Books'), page('Loans'));
+    const version = structuredClone(project);
+    await editor.load();
+    const reopen = vi.fn();
+    const stop = giveWayToReplacedProject(editor, project.id, reopen);
+    editor.Pages.add({ id: 'Authors', name: 'Authors' });
+    await editor.store();
+    expect(storedPages()).toEqual(['Books', 'Loans', 'Authors']);
+
+    // Another project, opened from its repository meanwhile
+    storeRepoModelAsProject({ ...structuredClone(version), name: 'Other' }, 'other');
+    ProjectStorageRepository.setLatestProjectId(project.id);
+    expect(reopen).not.toHaveBeenCalled();
+    save();
+
+    storeRepoModelAsProject(version, project.id);
+    expect(reopen).toHaveBeenCalledTimes(1);
+    expect(save).toThrow();
+    await editor.store();
+    expect(storedPages()).toEqual(['Books', 'Loans']);
+    stop();
   });
 });
 

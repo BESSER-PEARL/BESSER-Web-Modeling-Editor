@@ -636,6 +636,7 @@
       "title": "Optionen",
       "description": "Ihre Auswahl wird mit diesem Projekt gespeichert.",
       "none": "Keine",
+      "accountsOn": "Immer an, weil eine Seite ein Anmeldefeld hat.",
       "fields": {
         "package_name": {
           "label": "Paket",
@@ -1968,6 +1969,8 @@
       "resultGone": "Der Server hält das Ergebnis dieser Generierung nicht mehr vor, deshalb kann es nicht angezeigt werden.",
       "failed": "Die Generierung wurde nicht abgeschlossen.",
       "keyRefused": "Der Modellanbieter hat Ihren API-Schlüssel abgelehnt, deshalb wurde er aus diesem Browser entfernt.",
+      "keyOfTwoRefused": "Einer Ihrer beiden API-Schlüssel wurde abgelehnt, deshalb wurden beide aus diesem Browser entfernt.",
+      "simpleModel": "Einfache Aufgaben: {{model}}",
       "keyRefusedNextFree": "Der nächste Lauf nutzt das kostenlose Modell, wenn Sie keinen anderen Schlüssel eingeben.",
       "keyRefusedNextAsk": "Der nächste Lauf fragt nach einem anderen Schlüssel.",
       "tryAgain": "Erneut versuchen",
@@ -2803,6 +2806,14 @@
       "saveFailedImages": "Die Bilder auf Ihren Seiten füllen den Browserspeicher, deshalb konnten Ihre Änderungen nicht gespeichert werden. Entfernen oder ersetzen Sie die Bilder auf der Seite „{{page}}“."
     },
     "byok": {
+      "simple": {
+        "add": "Zweites Modell für einfache Aufgaben",
+        "purpose": "Beim Generieren einer Anwendung übernimmt das Modell oben die komplexen und dieses die einfachen Aufgaben.",
+        "remove": "Zweites Modell entfernen",
+        "sameKey": "Verwendet denselben API-Schlüssel wie das Modell oben.",
+        "keyMissing": "Geben Sie einen API-Schlüssel für dieses Modell ein oder entfernen Sie es.",
+        "sameModel": "Beide Modelle sind gleich. Wählen Sie hier ein anderes oder entfernen Sie es."
+      },
       "toast": {
         "keySaved": "Schlüssel gespeichert. Generierungen verwenden {{provider}} mit {{model}}.",
         "keySavedReconnect": "Schlüssel gespeichert. Generierungen verwenden {{provider}} mit {{model}}. Der Assistent ist gerade nicht verbunden und verwendet den Schlüssel, sobald er sich wieder verbindet.",
@@ -3168,6 +3179,7 @@
         "link": "Link",
         "link-block": "Klickbarer Kasten",
         "agent-component": "Chat mit einem Agenten",
+        "login": "Anmeldefeld",
         "section": "Abschnitt",
         "card": "Karte",
         "grid-2col": "2 Spalten",
@@ -3567,6 +3579,16 @@
           "year": "Jahr"
         }
       },
+      "login": {
+        "ways": "Anmelden mit",
+        "userPassword": "Benutzername und Passwort",
+        "hint": "Die App verlangt dann eine Anmeldung. Die Schlüssel von Google und Microsoft werden dort gesetzt, wo die App läuft, nie im Projekt.",
+        "title": "Anmelden",
+        "withProvider": "Mit {{provider}} anmelden",
+        "or": "oder",
+        "userName": "Benutzername",
+        "password": "Passwort"
+      },
       "agentPreview": {
         "previewMode": "Vorschaumodus",
         "greeting": "Hallo! Ich bin {{agentName}}. Wie kann ich Ihnen helfen?",
@@ -3633,7 +3655,7 @@
         "partOf": "Teil von {{names}}: steht auf der Seite des Datensatzes",
         "isLink": "Verbindet zwei Klassen: steht bei deren Datensätzen",
         "class": "Klasse",
-        "replaceHint": "Lieber neu anfangen? Die jetzigen Seiten bleiben erhalten, bis Sie diesen Tab schließen, und lassen sich wiederherstellen.",
+        "replaceHint": "Lieber neu anfangen? Die jetzigen Seiten bleiben erhalten, bis Sie diesen Tab schließen oder neu laden, und lassen sich wiederherstellen.",
         "replace_one": "Die Seite durch neue Bildschirme ersetzen",
         "replace_other": "Alle {{count}} Seiten durch neue Bildschirme ersetzen",
         "restore": "Vorherige Bildschirme wiederherstellen",

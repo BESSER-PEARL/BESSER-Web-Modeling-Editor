@@ -445,6 +445,9 @@ export async function importProjectFromBUML(file: File): Promise<BesserProject> 
 const UNSUPPORTED_STRUCTURE = 'Invalid project file format - unsupported structure';
 const INVALID_PROJECT = 'This file is not a valid BESSER project.';
 
+/** Sent with the project's id once a repository's version took its place: an open page editor holds the former pages. */
+export const PROJECT_REPLACED_EVENT = 'wme:project-replaced';
+
 /**
  * Store a repository's model file (`buml/diagrams.json`, a V2 export envelope,
  * or an older repo's bare project file) as the project `projectId`, replacing
@@ -460,6 +463,7 @@ export function storeRepoModelAsProject(data: unknown, projectId: string): Besse
   const ownUsage = local?.assistantUsage?.[projectId];
   const merged = ownUsage ? { ...restored, assistantUsage: { ...restored.assistantUsage, [projectId]: ownUsage } } : restored;
   const project = storeImportedProject(merged, personalization);
+  window.dispatchEvent(new CustomEvent<string>(PROJECT_REPLACED_EVENT, { detail: projectId }));
   // A later push bundles the local trace: without the repo's operations, the three-way merge would delete them.
   // A project that records no trace takes none, or a pull would bring back a cleared one.
   const trace = (data as { trace?: unknown }).trace;

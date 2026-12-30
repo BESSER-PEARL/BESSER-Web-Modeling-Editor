@@ -421,12 +421,25 @@ export const followModelInReply = (gui: GrapesJSProjectData): GrapesJSProjectDat
   return followStored(gui, newNames);
 });
 
+const storedPages = (gui: GrapesJSProjectData): PageAccess[] => (gui.pages ?? []).map((page) => ({
+  roots: (page.frames ?? []).map((frame: any) => storedPart(frame.component)),
+  get: (field) => page[field],
+  set: (field, value) => { page[field] = value; },
+}));
+
+/** The classes that stored pages refer to, by id or by name, each as often as they do. */
+export function classesOnPages(gui: GrapesJSProjectData): string[] {
+  const classes: string[] = [];
+  const note: Names = {
+    source: (reference) => { classes.push(reference); return reference; },
+    field: (_classId, field) => field, end: (_classId, role) => role, method: (_classId, method) => method, value: (_classId, _field, value) => value,
+  };
+  storedPages(gui).forEach((page) => followPage(readOnlyPage(page), note));
+  return classes;
+}
+
 function followStored(gui: GrapesJSProjectData, newNames?: NamesById): GrapesJSProjectData {
   const copy = structuredClone(gui);
-  const { isChanged, modelNames } = followPages((copy.pages ?? []).map((page): PageAccess => ({
-    roots: (page.frames ?? []).map((frame: any) => storedPart(frame.component)),
-    get: (field) => page[field],
-    set: (field, value) => { page[field] = value; },
-  })), gui.modelNames, newNames);
+  const { isChanged, modelNames } = followPages(storedPages(copy), gui.modelNames, newNames);
   return isChanged || !isSame(modelNames, gui.modelNames) ? { ...copy, modelNames } : gui;
 }

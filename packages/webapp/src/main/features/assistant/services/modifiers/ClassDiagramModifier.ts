@@ -32,6 +32,7 @@ import { normalizeType } from '../shared/typeNormalization';
 import { renameTypeReferences } from '../shared/renameTypeReferences';
 import { applyValueRange, patchValueRange } from '../shared/valueRange';
 import { applyMaxLength, patchMaxLength } from '../shared/maxLength';
+import { applyPrecisionScale, patchPrecisionScale } from '../shared/precisionScale';
 import {
   CLASS_NODE_TYPE,
   CLASS_STEREOTYPE,
@@ -59,6 +60,9 @@ type ClassifierMember = {
   maxValue?: number;
   /** Optional maximum length of a str attribute. */
   maxLength?: number;
+  /** Optional precision and scale of a float attribute. */
+  precision?: number;
+  scale?: number;
   [k: string]: unknown;
 };
 
@@ -317,6 +321,7 @@ export class ClassDiagramModifier implements DiagramModifier {
       if ((attrSpec as any).isId) row.isId = true;
       applyValueRange(row, attrSpec as any);
       applyMaxLength(row, attrSpec as any);
+      applyPrecisionScale(row, attrSpec);
       attrRows.push(row);
     }
     (node.data as any).attributes = attrRows;
@@ -440,6 +445,7 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (modification.changes.isId) row.isId = true;
     applyValueRange(row, modification.changes);
     applyMaxLength(row, modification.changes);
+    applyPrecisionScale(row, modification.changes);
 
     data.attributes.push(row);
     this.recalculateClassHeight(node);
@@ -524,6 +530,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     patchValueRange(row, modification.changes);
     // The maximum length: a number sets it, 0 removes it, null or absent leaves it; a type other than str drops it.
     patchMaxLength(row, modification.changes);
+    // Precision and scale: numbers set them, precision 0 removes both; a type other than float drops them.
+    patchPrecisionScale(row, modification.changes);
 
     return model;
   }

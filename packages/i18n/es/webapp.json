@@ -636,6 +636,7 @@
       "title": "Opciones",
       "description": "Lo que elija se guarda con este proyecto.",
       "none": "Ninguno",
+      "accountsOn": "Siempre activado, porque una página tiene un cuadro de inicio de sesión.",
       "fields": {
         "package_name": {
           "label": "Paquete",
@@ -1968,6 +1969,8 @@
       "resultGone": "El servidor ya no conserva el resultado de esta generación, por lo que no se puede mostrar.",
       "failed": "La generación no terminó.",
       "keyRefused": "El proveedor del modelo rechazó tu clave de API, así que se eliminó de este navegador.",
+      "keyOfTwoRefused": "Una de tus dos claves de API fue rechazada, así que se eliminaron ambas de este navegador.",
+      "simpleModel": "Tareas sencillas: {{model}}",
       "keyRefusedNextFree": "La próxima ejecución usa el modelo gratuito, salvo que introduzcas otra clave.",
       "keyRefusedNextAsk": "La próxima ejecución pide otra clave.",
       "tryAgain": "Reintentar",
@@ -2803,6 +2806,14 @@
       "saveFailedImages": "Las imágenes de tus páginas llenan el almacenamiento del navegador y no se pudieron guardar tus cambios. Quita o sustituye las imágenes de la página «{{page}}»."
     },
     "byok": {
+      "simple": {
+        "add": "Segundo modelo para tareas sencillas",
+        "purpose": "Al generar una aplicación, el modelo de arriba hace el trabajo complejo y este el sencillo.",
+        "remove": "Quitar el segundo modelo",
+        "sameKey": "Usa la misma clave API que el modelo de arriba.",
+        "keyMissing": "Introduce una clave API para este modelo o quítalo.",
+        "sameModel": "Los dos modelos son iguales. Elige otro aquí o quítalo."
+      },
       "toast": {
         "keySaved": "Clave guardada. Las generaciones usarán {{provider}} con {{model}}.",
         "keySavedReconnect": "Clave guardada. Las generaciones usarán {{provider}} con {{model}}. El asistente no está conectado ahora y usará la clave en cuanto se vuelva a conectar.",
@@ -3168,6 +3179,7 @@
         "link": "Enlace",
         "link-block": "Cuadro con enlace",
         "agent-component": "Chat con un agente",
+        "login": "Cuadro de inicio de sesión",
         "section": "Sección",
         "card": "Tarjeta",
         "grid-2col": "2 columnas",
@@ -3567,6 +3579,16 @@
           "year": "Año"
         }
       },
+      "login": {
+        "ways": "Iniciar sesión con",
+        "userPassword": "Nombre de usuario y contraseña",
+        "hint": "La aplicación pide entonces iniciar sesión. Las claves de Google y Microsoft se configuran donde se ejecuta la aplicación, nunca en el proyecto.",
+        "title": "Iniciar sesión",
+        "withProvider": "Iniciar sesión con {{provider}}",
+        "or": "o",
+        "userName": "Nombre de usuario",
+        "password": "Contraseña"
+      },
       "agentPreview": {
         "previewMode": "Modo de vista previa",
         "greeting": "¡Hola! Soy {{agentName}}. ¿En qué puedo ayudarte?",
@@ -3633,7 +3655,7 @@
         "partOf": "Parte de {{names}}: se muestra en la página de su registro",
         "isLink": "Une dos clases: se muestra con sus registros",
         "class": "Clase",
-        "replaceHint": "¿Prefiere empezar de nuevo? Las páginas actuales se conservan hasta que cierre esta pestaña y puede restaurarlas.",
+        "replaceHint": "¿Prefiere empezar de nuevo? Las páginas actuales se conservan hasta que cierre o recargue esta pestaña y puede restaurarlas.",
         "replace_one": "Sustituir la página por pantallas nuevas",
         "replace_other": "Sustituir las {{count}} páginas por pantallas nuevas",
         "restore": "Restaurar las pantallas anteriores",

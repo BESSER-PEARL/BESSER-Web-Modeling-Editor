@@ -91,6 +91,58 @@ it('follows the class diagram the pages are of, not the other one of the project
   expect(tableOf(1)).toMatchObject({ filter: "genre = 'NOVEL' and poet.name = 'Ada'", columns: [{}, { field: 'poet' }] });
 });
 
+describe('a second class diagram with classes of the same names', () => {
+  /** The same classes with ids of their own, as a copy that was pasted has. */
+  const copyOf = (diagram: any) => JSON.parse(JSON.stringify(diagram)
+    .replace(/"(id|source|target)":"/g, '"$1":"copy-')) as BesserProject['diagrams']['ClassDiagram'][0];
+  const addSecond = () => change((project) => {
+    project.diagrams.ClassDiagram.push(copyOf(project.diagrams.ClassDiagram[0]));
+    project.currentDiagramIndices.ClassDiagram = 1;
+  });
+  const renameInSecond = () => change((project) => {
+    const { nodes } = project.diagrams.ClassDiagram[1].model as any;
+    const book = nodes.find(({ id }: any) => id === 'copy-Book').data;
+    book.name = 'Novel';
+    book.attributes[0].name = 'heading';
+  });
+
+  it('leaves the pages of the first as they are when it is made, renamed and left', () => {
+    followModelInScreens(undefined, current());
+    const before = structuredClone(guiOf());
+    addSecond();
+    renameInSecond();
+    change((project) => { project.currentDiagramIndices.ClassDiagram = 0; });
+    expect(guiOf()).toEqual(before);
+    expect(current().diagrams.GUINoCodeDiagram[0].references).toEqual({ ClassDiagram: 'cd1' });
+    // Its own class diagram still leads
+    change((project) => { (project.diagrams.ClassDiagram[0].model as any).nodes.find(({ id }: any) => id === 'Book').data.attributes[0].name = 'caption'; });
+    expect(tableOf().columns[0].field).toBe('caption');
+  });
+
+  it('leaves them also in a project that was saved with the second one open', () => {
+    const project = current();
+    project.diagrams.ClassDiagram.push(copyOf(project.diagrams.ClassDiagram[0]));
+    project.currentDiagramIndices.ClassDiagram = 1;
+    ProjectStorageRepository.saveProject(project);
+    const before = structuredClone(guiOf());
+    followModelInScreens(undefined, current());
+    renameInSecond();
+    expect(guiOf()).toEqual(before);
+  });
+
+  it('gives no reference to pages without a class', () => {
+    change((project) => { (guiOf(project).pages[0].frames[0].component.components = [{ type: 'text', content: 'Welcome' }]); });
+    addSecond();
+    expect(current().diagrams.GUINoCodeDiagram[0].references).toBeUndefined();
+  });
+
+  it('is followed once the user chooses it', () => {
+    addSecond();
+    change((project) => { project.diagrams.GUINoCodeDiagram[0].references = { ClassDiagram: 'copy-cd1' }; });
+    expect(tableOf()['data-source']).toBe('copy-Book');
+  });
+});
+
 it('writes nothing when the names of the class diagram stay, or when an older project is only opened', () => {
   const save = vi.spyOn(ProjectStorageRepository, 'saveProject');
   const before = current();

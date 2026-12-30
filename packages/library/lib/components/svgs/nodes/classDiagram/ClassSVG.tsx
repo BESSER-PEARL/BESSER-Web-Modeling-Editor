@@ -83,6 +83,8 @@ export const ClassSVG = ({
       row.minValue !== undefined ||
       row.maxValue !== undefined ||
       row.maxLength !== undefined ||
+      row.precision !== undefined ||
+      row.scale !== undefined ||
       row.defaultValue !== undefined ||
       row.parameters !== undefined
     if (!hasStructuredFields && !isEnumerationStereotype) return row
@@ -103,6 +105,8 @@ export const ClassSVG = ({
         minValue: row.minValue,
         maxValue: row.maxValue,
         maxLength: row.maxLength,
+        precision: row.precision,
+        scale: row.scale,
         defaultValue: row.defaultValue,
         // Method rows: rebuild the `(p: type, …)` signature segment from
         // the structured parameters (bare-name + parameters[] storage).

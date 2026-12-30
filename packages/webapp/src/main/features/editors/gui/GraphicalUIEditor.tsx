@@ -16,6 +16,7 @@ import { CANVAS_CSS, CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents 
 import { BINDING_SETTINGS, isDataBindable, removeUnusedBinding } from './utils/dataBinding';
 import { ensureDesignSystemStyles } from './designSystem';
 import { addImageFiles, listEmbeddedImages, withoutEmbeddedAssets } from './setup/embeddedImages';
+import { registerLoginComponent } from './component-registrars/registerLoginComponent';
 import { addBlockToPage, setupPalette } from './setup/setupPalette';
 import {
   nameBackgroundKinds,
@@ -44,13 +45,14 @@ import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import {
   mergeGuiEdit, pageToShow, sameGuiPage, sameGuiPart, type GuiLoadRequest, type GuiLoadResult,
 } from '../../../shared/utils/guiAssistantEdit';
+import { PROJECT_REPLACED_EVENT } from '../../../shared/services/project-import/projectImport';
 import { BASE_SNAPSHOT_FIELD, getPageVariants, VARIANT_FIELD, VERSION_FIELDS } from '../../../shared/utils/buildWebAppVersions';
 import { setGuiFocusReader } from '../../../shared/services/guiFocus';
 import { setOpenGuiPagesReader } from '../../../shared/services/openGuiPages';
 import { appNameOf } from '../../../shared/utils/appNameInScreens';
 import { buildDefaultScreens, followAppName } from './defaultScreens';
 import { addMissingPages, applyAdditions, fillPage, hasContent } from './screenAdditions';
-import { canRestoreScreens, keepScreens, restoreScreens } from './screensBackup';
+import { canRestoreScreens, keepScreens, noteMadeScreens, restoreScreens } from './screensBackup';
 import { GuiProblems, liveModel } from './GuiProblems';
 import { followModel, followModelInData, followModelInReply } from './followModel';
 import { followModelWhileOpen } from './followModelInProject';
@@ -148,6 +150,20 @@ export function saveToDiagram(editor: Editor, projectId: string, diagramId: stri
   });
   // Saving a project makes it the open one
   if (openProjectId) ProjectStorageRepository.setLatestProjectId(openProjectId);
+}
+
+/**
+ * Once a restored or pulled version took the place of the stored project, what the editor holds is not saved any more, and
+ * `reopen` is to open the pages of that version. Returns the function that stops it.
+ */
+export function giveWayToReplacedProject(editor: Editor, projectId: string | undefined, reopen: () => void): () => void {
+  const onReplaced = (event: Event) => {
+    if ((event as CustomEvent<string>).detail !== projectId) return;
+    holdsStoredPages.set(editor, false);
+    reopen();
+  };
+  window.addEventListener(PROJECT_REPLACED_EVENT, onReplaced);
+  return () => window.removeEventListener(PROJECT_REPLACED_EVENT, onReplaced);
 }
 
 /** The GUI last loaded, as it was given or stored and as the editor writes it back, which is not the same JSON. */
@@ -304,6 +320,8 @@ export const GraphicalUIEditor: React.FC = () => {
   // survives via the remote StorageManager (autosave/autoload) plus the unmount
   // flush; the only tradeoff is that undo history resets on a language switch.
   const [lang, setLang] = useState(i18n.language);
+  /** How often another version took the place of the stored pages: the editor opens them again. */
+  const [replacedCount, setReplacedCount] = useState(0);
 
   useEffect(() => {
     const handleLanguageChanged = (lng: string) => setLang(lng);
@@ -413,6 +431,7 @@ export const GraphicalUIEditor: React.FC = () => {
       window.addEventListener('wme:flush-gui-for-generation', handleFlushForGeneration as EventListener);
       const stopFollowingAppName = followAppName(editor, mountDiagramId);
       const stopFollowingModel = followModelWhileOpen(editor, mountDiagramId);
+      const stopGivingWay = giveWayToReplacedProject(editor, mountProject?.id, () => setReplacedCount((count) => count + 1));
 
       // Empty-page state: re-check after anything that can add/remove components or switch pages.
       const updateEmptyState = () => {
@@ -490,6 +509,7 @@ export const GraphicalUIEditor: React.FC = () => {
         editor.off('load page:select component:add component:remove undo redo', deferEmptyCheck);
         stopFollowingAppName();
         stopFollowingModel();
+        stopGivingWay();
         editor.off('block:drag:start', onBlockDragStart);
         editor.off('block:drag:stop', onBlockDragStop);
         document.body.classList.remove('gui-dragging-block');
@@ -522,7 +542,7 @@ export const GraphicalUIEditor: React.FC = () => {
     };
     // `lang` is a dependency so switching language remounts the editor and every
     // GrapesJS registrar/config re-runs in the new language (see the `lang` state above).
-  }, [lang]);
+  }, [lang, replacedCount]);
 
   useEffect(() => setStatusSlot(document.getElementById('editor-status')), []);
 
@@ -767,6 +787,8 @@ function setupEditorFeatures(
   setupButtonText(editor);
   // Shared components, blocks and traits (also used by AgentGUIEditor).
   registerAllComponents(editor);
+  // Not for the replies of an agent: people sign in on a page
+  registerLoginComponent(editor);
   setupPalette(editor);
 
   // Return cleanup function
@@ -1323,7 +1345,11 @@ const ActionToast: React.FC<{ message: string; action?: { label: string; run: ()
 /** Replace all pages by the default screens; those there were can be restored. */
 async function replaceScreens(editor: Editor, appName: string, classIds?: string[]): Promise<number> {
   if (editor.Pages.getAll().some(hasContent)) keepScreens(editor);
-  return buildDefaultScreens(editor, appName, classIds);
+  const count = await buildDefaultScreens(editor, appName, classIds);
+  // The new fields get the ids of their attributes
+  followModel(editor);
+  noteMadeScreens(editor);
+  return count;
 }
 
 /** Thrown once the class diagram failed validation; its errors are already shown in a dialog. */

@@ -21,6 +21,7 @@ import type { WebAppVersionMode } from '../../../shared/utils/buildWebAppVersion
 import type { ForecasterConfig, QiskitConfig, QiskitProvider } from '../hooks/useGenerateCode';
 import type { GeneratorOption, OptionValue, OptionValues } from '../generatorOptions';
 import { OptionFields } from './OptionFields';
+import { appHasSignIn } from './signInPages';
 import { generatorMenuName } from '../../../app/shell/menus/generator-menu-config';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
 import type { ConfigDialog } from '../generator-dialog-config';
@@ -273,6 +274,11 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
           : (typeof llmBlock?.name === 'string' ? llmBlock.name : undefined),
     });
   }, [configDialog, activeAgentDiagram]);
+
+  const hasSignIn = useMemo(
+    () => configDialog === 'web_app_checklist' && appHasSignIn(currentProject, webAppVersionMode, webAppSelectedProfileId),
+    [configDialog, currentProject, webAppVersionMode, webAppSelectedProfileId],
+  );
   const agentPlatformLabel = useMemo(() => {
     switch (agentSystemConfig?.agentPlatform) {
       case 'websocket':
@@ -758,6 +764,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                     values={optionValues}
                     onChange={onOptionChange}
                     classNames={optionClassNames}
+                    alwaysOn={hasSignIn ? { accounts: t('generation.options.accountsOn') } : undefined}
                   />
                 </div>
               )}

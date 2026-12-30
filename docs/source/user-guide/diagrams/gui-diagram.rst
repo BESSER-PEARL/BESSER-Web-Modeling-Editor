@@ -67,6 +67,18 @@ Each input has a **Label** (you can also type it on the page) and **Saved as**, 
 
 Forms designed by the assistant have the same settings and keep their design.
 
+Sign-in
+-------
+
+Put a **Sign-in box** on a page when people have to sign in to your application. It is in the first group of the blocks. Its settings:
+
+*   **Sign in with**: Google, Microsoft, and user name and password. At least one of them stays chosen.
+*   **Title**: the heading of the box. Empty, it is "Sign in".
+
+One box is enough to make the whole application ask for a sign-in. In the **Web Application** dialog the option **People sign in** is then on and cannot be switched off. A second box, on the same page or on another one, does no harm.
+
+Google and Microsoft each give you keys for your application. Set them where the application runs. They are never part of the project, so you can share its file.
+
 When the Class Diagram Changes
 ------------------------------
 

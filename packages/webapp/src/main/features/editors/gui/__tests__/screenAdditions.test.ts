@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from 'grapesjs';
 import { toast } from 'react-toastify';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
-import { runScreensRequest } from '../GraphicalUIEditor';
+import { autoGenerateGUIFromClassDiagram, runScreensRequest } from '../GraphicalUIEditor';
 import { applyAdditions, fillPage, findAdditions, removePage } from '../screenAdditions';
 import { canRestoreScreens, keepScreens, restoreScreens } from '../screensBackup';
 import { buildDefaultScreens, descendants } from '../defaultScreens';
@@ -15,6 +15,7 @@ import libraryProject from '../../../../templates/pattern/project/library_full_s
 import { setProjectWithClasses } from './projectWithClasses';
 import { contentOf, menuOf, ofType, pageNames, pageNamed, setShop, shopEditor, SHOP_CLASSES, texts, withClass } from './screens';
 
+vi.mock('../../../../shared/services/validation/validateDiagram', () => ({ validateDiagram: async () => ({ isValid: true, errors: [], warnings: [] }) }));
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn(), success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 
 let editor: Editor;
@@ -239,6 +240,53 @@ describe('replacing every page', () => {
     expect(texts(withClass(contentOf(editor, 'Customers'), 'screen-title'))).toEqual(['Our clients']);
     await restoreScreens(editor);
     expect(pageNames(editor)).toContain('Reviews');
+  });
+
+  const clientsTitle = () => withClass(contentOf(editor, 'Customers'), 'screen-title')[0];
+  const replaceAll = () => {
+    editor.getModel().set('ready', true); // a headless editor never says so
+    return autoGenerateGUIFromClassDiagram(editor);
+  };
+  const isByHand = () => pageNames(editor).includes('Customers') && texts([clientsTitle()])[0] === 'Our clients';
+
+  it('twice brings the pages made by hand back, not those of the first time', async () => {
+    clientsTitle().components('Our clients');
+    await replaceAll();
+    await replaceAll();
+    expect(isByHand()).toBe(false);
+    await restoreScreens(editor);
+    expect(isByHand()).toBe(true);
+  });
+
+  it('keeps every version that was edited, and goes one further back each time', async () => {
+    clientsTitle().components('Our clients');
+    await replaceAll();
+    clientsTitle().components('Edited');
+    await replaceAll();
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      await restoreScreens(editor);
+      seen.push(...texts([clientsTitle()]));
+    }
+    expect(seen).toEqual(['Edited', 'Our clients', 'Customers', 'Edited']);
+  });
+
+  it('in another GUI diagram leaves what this one can restore', async () => {
+    clientsTitle().components('Our clients');
+    await replaceAll();
+    const project = ProjectStorageRepository.getCurrentProject()!;
+    project.diagrams.GUINoCodeDiagram.push({ ...structuredClone(project.diagrams.GUINoCodeDiagram[0]), id: 'gui2', title: 'Second' });
+    const show = (index: number) => {
+      project.currentDiagramIndices.GUINoCodeDiagram = index;
+      ProjectStorageRepository.saveProject(project);
+    };
+    show(1);
+    expect(canRestoreScreens()).toBe(false);
+    clientsTitle().components('Edited');
+    await replaceAll();
+    show(0);
+    await restoreScreens(editor);
+    expect(isByHand()).toBe(true);
   });
 
   it('says that nothing was restored without an open editor or in another project, and keeps the pages', async () => {
