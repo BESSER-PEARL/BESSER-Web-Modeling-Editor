@@ -195,10 +195,15 @@ describe("problems of a class", () => {
       { id: "a2", name: "genre", attributeType: "genre", defaultValue: "NOVEL" },
     ]
     const { attributes, store } = open("Book", before)
+    // Every change is a step of its own, on a fast machine as on a slow one.
+    store.getState().undoManager!.captureTimeout = 0
     await user.click(screen.getByRole("button", { name: "Use float" }))
-    await user.click(screen.getByRole("button", { name: "Use Genre" }))
     expect(attributes()[0]).toMatchObject({ attributeType: "float", defaultValue: "5", minValue: 0.5 })
     expect(attributes()[0].maxLength).toBeUndefined()
+    act(() => store.getState().undo())
+    expect(attributes()).toEqual(before)
+
+    await user.click(screen.getByRole("button", { name: "Use Genre" }))
     expect(attributes()[1]).toMatchObject({ attributeType: "Genre", defaultValue: "NOVEL" })
     act(() => store.getState().undo())
     expect(attributes()).toEqual(before)
