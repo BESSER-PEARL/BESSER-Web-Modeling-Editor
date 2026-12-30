@@ -1970,7 +1970,8 @@
       "resultGone": "Le serveur ne conserve plus le résultat de cette génération : il ne peut pas être affiché.",
       "failed": "La génération ne s'est pas terminée.",
       "keyRefused": "Le fournisseur du modèle a refusé votre clé API ; elle a été supprimée de ce navigateur.",
-      "keyOfTwoRefused": "L'une de vos deux clés API a été refusée ; les deux ont été supprimées de ce navigateur.",
+      "keyOfTwoRefused": "La clé de votre premier modèle a été refusée ; elle a été supprimée de ce navigateur. La clé de votre deuxième modèle reste enregistrée.",
+      "secondModelRemoved": "Le deuxième modèle n'a pas pu être utilisé ; il a été supprimé de ce navigateur. La clé de votre premier modèle reste enregistrée.",
       "simpleModel": "Tâches simples : {{model}}",
       "keyRefusedNextFree": "La prochaine exécution utilise le modèle gratuit, sauf si vous saisissez une autre clé.",
       "keyRefusedNextAsk": "La prochaine exécution demande une autre clé.",
@@ -2811,7 +2812,7 @@
     "byok": {
       "simple": {
         "add": "Deuxième modèle pour les tâches simples",
-        "purpose": "Lors de la génération d'une application, le modèle ci-dessus fait le travail complexe et celui-ci le travail simple.",
+        "purpose": "Lors de la génération d'une application, le modèle ci-dessus fait le travail complexe et celui-ci le travail simple. Avec Anthropic, OpenAI ou Mistral ci-dessus, cela coûte généralement plus cher, pas moins.",
         "remove": "Retirer le deuxième modèle",
         "sameKey": "Utilise la même clé API que le modèle ci-dessus.",
         "keyMissing": "Saisissez une clé API pour ce modèle ou retirez-le.",
@@ -3585,9 +3586,12 @@
       "login": {
         "ways": "Se connecter avec",
         "userPassword": "Nom d'utilisateur et mot de passe",
-        "hint": "L'application demande alors de se connecter. Les clés Google et Microsoft se règlent là où l'application s'exécute, jamais dans le projet.",
+        "hint": "L'application demande alors de se connecter.",
+        "providerNeeds": "Google et Microsoft exigent des clés, réglées là où l'application s'exécute, jamais dans le projet. Un administrateur ajoute d'abord chaque personne par e-mail. Le README.md de l'application décrit les étapes.",
+        "passwordStays": "Un petit lien vers le nom d'utilisateur et le mot de passe reste : le premier compte en a besoin.",
         "title": "Se connecter",
         "withProvider": "Se connecter avec {{provider}}",
+        "withUserName": "Se connecter avec un nom d'utilisateur",
         "or": "ou",
         "userName": "Nom d'utilisateur",
         "password": "Mot de passe"

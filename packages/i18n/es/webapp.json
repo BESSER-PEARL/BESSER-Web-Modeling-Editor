@@ -1970,7 +1970,8 @@
       "resultGone": "El servidor ya no conserva el resultado de esta generación, por lo que no se puede mostrar.",
       "failed": "La generación no terminó.",
       "keyRefused": "El proveedor del modelo rechazó tu clave de API, así que se eliminó de este navegador.",
-      "keyOfTwoRefused": "Una de tus dos claves de API fue rechazada, así que se eliminaron ambas de este navegador.",
+      "keyOfTwoRefused": "La clave de tu primer modelo fue rechazada, así que se eliminó de este navegador. La clave de tu segundo modelo sigue guardada.",
+      "secondModelRemoved": "No se pudo usar el segundo modelo, así que se eliminó de este navegador. La clave de tu primer modelo sigue guardada.",
       "simpleModel": "Tareas sencillas: {{model}}",
       "keyRefusedNextFree": "La próxima ejecución usa el modelo gratuito, salvo que introduzcas otra clave.",
       "keyRefusedNextAsk": "La próxima ejecución pide otra clave.",
@@ -2811,7 +2812,7 @@
     "byok": {
       "simple": {
         "add": "Segundo modelo para tareas sencillas",
-        "purpose": "Al generar una aplicación, el modelo de arriba hace el trabajo complejo y este el sencillo.",
+        "purpose": "Al generar una aplicación, el modelo de arriba hace el trabajo complejo y este el sencillo. Con Anthropic, OpenAI o Mistral arriba, esto suele costar más, no menos.",
         "remove": "Quitar el segundo modelo",
         "sameKey": "Usa la misma clave API que el modelo de arriba.",
         "keyMissing": "Introduce una clave API para este modelo o quítalo.",
@@ -3585,9 +3586,12 @@
       "login": {
         "ways": "Iniciar sesión con",
         "userPassword": "Nombre de usuario y contraseña",
-        "hint": "La aplicación pide entonces iniciar sesión. Las claves de Google y Microsoft se configuran donde se ejecuta la aplicación, nunca en el proyecto.",
+        "hint": "La aplicación pide entonces iniciar sesión.",
+        "providerNeeds": "Google y Microsoft necesitan claves, que se configuran donde se ejecuta la aplicación, nunca en el proyecto. Un administrador añade antes a cada persona por correo electrónico. El README.md de la aplicación explica los pasos.",
+        "passwordStays": "Queda un pequeño enlace a nombre de usuario y contraseña: la primera cuenta lo necesita.",
         "title": "Iniciar sesión",
         "withProvider": "Iniciar sesión con {{provider}}",
+        "withUserName": "Iniciar sesión con un nombre de usuario",
         "or": "o",
         "userName": "Nombre de usuario",
         "password": "Contraseña"

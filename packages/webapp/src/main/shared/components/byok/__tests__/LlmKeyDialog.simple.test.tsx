@@ -148,6 +148,32 @@ describe('LlmKeyDialog — a second model for simple tasks', () => {
     expect(window.sessionStorage.getItem(SIMPLE_KEY)).toBeNull();
   });
 
+  it('is still there, and can be removed, when only the first key was refused', () => {
+    const second = { provider: 'mistral', apiKey: 'mistral-second', model: 'mistral-small' } as const;
+    writeSimpleLlmKey(second);
+    open();
+    expect(byId('llm-simple-provider').value).toBe('mistral');
+    expect(byId('llm-simple-model').value).toBe('mistral-small');
+    set('llm-key-api-key', 'sk-ant-new');
+    save();
+    expect(readLlmKey()?.apiKey).toBe('sk-ant-new');
+    expect(readSimpleLlmKey()).toEqual(second);
+
+    window.sessionStorage.clear();
+    writeSimpleLlmKey(second);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove key' }));
+    save();
+    expect(window.sessionStorage.getItem(SIMPLE_KEY)).toBeNull();
+  });
+
+  it('says that it usually costs more with a first model that has a cheap one of its own', () => {
+    open();
+    expect(screen.queryByText(/usually costs more/)).toBeNull();
+    fireEvent.click(add()!);
+    expect(screen.getByText(/With Anthropic, OpenAI or Mistral above, this usually costs more, not less/)).toBeTruthy();
+  });
+
   it('is not offered on the free tier or a demo link', async () => {
     open();
     await screen.findByRole('option', { name: /^free/i });
