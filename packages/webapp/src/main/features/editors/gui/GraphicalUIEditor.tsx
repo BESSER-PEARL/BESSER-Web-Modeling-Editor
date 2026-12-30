@@ -1,6 +1,8 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useStore } from 'react-redux';
 import type { Editor } from 'grapesjs';
+import type { Store } from '@reduxjs/toolkit';
 import { toast } from 'react-toastify';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import '../../../shared/styles/grapesjs-styles.css';
@@ -8,8 +10,11 @@ import './phonePanel.css';
 import { getClassOptions, getAttributeOptionsByClassId, getClassMetadata, getScreenClasses } from './diagram-helpers';
 import { GuiEmptyState } from './GuiEmptyState';
 import { NavigationMapDialog } from './navigation/NavigationMapDialog';
-import { useAppDispatch } from '../../../app/store/hooks';
-import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
+import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
+import type { RootState } from '../../../app/store/store';
+import {
+  isSavedByOtherTab, selectOtherTabRevision, selectProject, switchDiagramTypeThunk, syncProjectFromStorage, type DiagramTarget,
+} from '../../../app/store/workspaceSlice';
 import { escapeHtml, openVersionsOf, setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
 import { followPagesInVersions, keepCopiesTogether, pointAtCopy } from './navigation/pageOperations';
 import { CANVAS_CSS, CANVAS_FRAME_CONTENT, CANVAS_STYLES, registerAllComponents } from './registerAllComponents';
@@ -59,6 +64,7 @@ import { dropFormerTableHeight } from './component-registrars/registerTableCompo
 import { GenerateScreensDialog, type ScreensRequest } from './GenerateScreensDialog';
 import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
+import { hasGuiBaseline, setGuiBaseline } from '../../../shared/traceability/traceStore';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import grapesjsLocaleLb from './i18n/grapesjsLocaleLb';
@@ -116,6 +122,13 @@ function prepareLoadedGui(editor: Editor): void {
   });
 }
 
+/** Puts a whole GUI in the place of the one in the editor. */
+function replaceGui(editor: Editor, gui: GrapesJSProjectData): void {
+  [...editor.Pages.getAll()].forEach((page) => editor.Pages.remove(page));
+  editor.loadProjectData(structuredClone(gui));
+  prepareLoadedGui(editor);
+}
+
 /** The open page and the place of the selected element in it. */
 export function readFocus(editor: Editor) {
   const pageName = editor.Pages.getSelected()?.getName();
@@ -137,13 +150,21 @@ const holdsStoredPages = new WeakMap<Editor, boolean>();
  */
 export function saveToDiagram(editor: Editor, projectId: string, diagramId: string): void {
   if (holdsStoredPages.get(editor) === false) throw new Error('The page editor has not loaded the stored pages');
+  if (otherTabs.get(editor)?.settle()) return;
   const data = editor.getProjectData();
+  if (!isGrapesJSProjectData(data)) return;
+  const model = projectForStorage(editor, data);
+  storePages(projectId, diagramId, model);
+  otherTabs.get(editor)?.saved(model);
+}
+
+function storePages(projectId: string, diagramId: string, model: GrapesJSProjectData): void {
   const diagram = ProjectStorageRepository.loadProject(projectId)?.diagrams.GUINoCodeDiagram?.find((d) => d.id === diagramId);
-  if (!diagram || !isGrapesJSProjectData(data)) return;
+  if (!diagram) return;
   const openProjectId = ProjectStorageRepository.getLatestProjectId();
   ProjectStorageRepository.updateDiagramById(projectId, 'GUINoCodeDiagram', {
     ...diagram,
-    model: projectForStorage(editor, data),
+    model,
     lastUpdate: new Date().toISOString(),
   });
   // Saving a project makes it the open one
@@ -153,6 +174,111 @@ export function saveToDiagram(editor: Editor, projectId: string, diagramId: stri
 /** The GUI last loaded, as it was given or stored and as the editor writes it back, which is not the same JSON. */
 export interface LoadedGui {
   gui?: { given: GrapesJSProjectData[]; written: GrapesJSProjectData };
+}
+
+/** Keeps the pages open here and those another browser tab saves from erasing each other. */
+interface OtherTab {
+  /**
+   * Call it before a save. Where another tab saved the pages meanwhile, they come into the editor, or the user picks a
+   * version when an edit made here is not saved yet: there is nothing left to save then, and the promise ends with it.
+   */
+  settle(): Promise<void> | undefined;
+  /** The editor holds what is stored: `model`, as it writes it. */
+  saved(model: GrapesJSProjectData): void;
+  /** Whether `model` is only what was taken over from the other tab: saving it would make the two answer each other. */
+  isTakenOver(model: GrapesJSProjectData): boolean;
+  /** The editor is about to be destroyed: nothing is put into it any more. */
+  close(): void;
+}
+
+const otherTabs = new WeakMap<Editor, OtherTab>();
+
+export function watchOtherTab(
+  editor: Editor,
+  store: Pick<Store<RootState>, 'dispatch' | 'getState'>,
+  target: DiagramTarget,
+  loaded: LoadedGui,
+  { cancelSave, setSaveStatus }: { cancelSave: () => void; setSaveStatus: (status: 'saved' | 'error') => void },
+): OtherTab {
+  let written = '';
+  let takenOver: string | undefined;
+  let seenRevision = selectOtherTabRevision(store.getState());
+  let isOpen = true;
+  let question: Promise<void> | undefined;
+
+  const read = () => {
+    const project = ProjectStorageRepository.loadProject(target.projectId);
+    return { project, diagram: project?.diagrams.GUINoCodeDiagram.find((d) => d.id === target.diagramId) };
+  };
+
+  const takeOver = async () => {
+    // Its text is in the model only once the editing ends
+    const editing = editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined;
+    if (editing?.disableEditing) await editing.disableEditing();
+    const { project, diagram } = read();
+    if (!isOpen || !project || !isGrapesJSProjectData(diagram?.model)) return;
+    store.dispatch(syncProjectFromStorage(project));
+    seenRevision = selectOtherTabRevision(store.getState());
+    const openPage = String(editor.Pages.getSelected()?.getId() ?? '');
+    try {
+      replaceGui(editor, nameFormParts(structuredClone(diagram.model)));
+    } catch (error) {
+      // As after a load that failed: the editor holds a part of the pages
+      holdsStoredPages.set(editor, false);
+      setSaveStatus('error');
+      reportError(i18n.t('editors.gui.pagesNotOpened'), { error, autoClose: false, toastId: 'gui-pages-not-opened' });
+      return;
+    }
+    if (editor.Pages.get(openPage)) editor.Pages.select(openPage);
+    editor.UndoManager.clear();
+    const now = currentGui(editor);
+    loaded.gui = { given: [diagram.model], written: now };
+    written = takenOver = JSON.stringify(now);
+    // The other tab recorded its edits itself
+    if (hasGuiBaseline(target.diagramId)) setGuiBaseline(target.diagramId, editor.getProjectData());
+    cancelSave(); // what was loaded is no edit
+    setSaveStatus('saved');
+  };
+
+  const ask = async (mine: GrapesJSProjectData, title: string) => {
+    const keepsThis = await globalConfirm({
+      title: i18n.t('editors.changedInOtherTab.title', { title }),
+      description: i18n.t('editors.changedInOtherTab.description'),
+      confirmLabel: i18n.t('editors.changedInOtherTab.keepThis'),
+      cancelLabel: i18n.t('editors.changedInOtherTab.loadOther'),
+    });
+    if (!keepsThis) return takeOver();
+    const model = isOpen ? currentGui(editor) : mine;
+    storePages(target.projectId, target.diagramId, model);
+    otherTab.saved(model);
+    seenRevision = selectOtherTabRevision(store.getState());
+    setSaveStatus('saved');
+    const { project, diagram } = read();
+    if (isOpen && project && diagram) guiTraceRecorderOf(editor).record(project, diagram, model);
+  };
+
+  const otherTab: OtherTab = {
+    settle() {
+      if (question) return question;
+      if (holdsStoredPages.get(editor) === false) return undefined;
+      const state = store.getState();
+      if (selectOtherTabRevision(state) === seenRevision && !isSavedByOtherTab(selectProject(state), target)) return undefined;
+      const { diagram } = read();
+      if (!diagram) return undefined;
+      const mine = currentGui(editor);
+      if (JSON.stringify(mine) === written || sameGuiPart(mine, diagram.model)) return takeOver();
+      question = ask(mine, diagram.title).finally(() => { question = undefined; });
+      return question;
+    },
+    saved(model) {
+      written = JSON.stringify(model);
+      takenOver = undefined;
+    },
+    isTakenOver: (model) => takenOver !== undefined && JSON.stringify(model) === takenOver,
+    close() { isOpen = false; },
+  };
+  otherTabs.set(editor, otherTab);
+  return otherTab;
 }
 
 const pageOf = (gui: GrapesJSProjectData | undefined, id: unknown) => gui?.pages.find((page: any) => page.id === id);
@@ -172,6 +298,7 @@ export async function loadAssistantGui(
   await new Promise<void>((resolve) => editor.onReady(() => resolve()));
   // The answer would be merged with a part of the pages, and stored
   if (holdsStoredPages.get(editor) === false) throw new Error(i18n.t('editors.gui.pagesNotOpened'));
+  await otherTabs.get(editor)?.settle();
   // Text being typed is in the model only once its editing ends.
   await (editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined)?.disableEditing?.();
 
@@ -222,9 +349,7 @@ export async function loadAssistantGui(
 
   const putIntoEditor = (gui: GrapesJSProjectData) => {
     const before = [...editor.Pages.getAll()];
-    before.forEach((page) => editor.Pages.remove(page));
-    editor.loadProjectData(structuredClone(gui));
-    prepareLoadedGui(editor);
+    replaceGui(editor, gui);
     followPagesInVersions(editor, before);
   };
   const heldPages = holdsStoredPages.get(editor);
@@ -259,11 +384,13 @@ export async function loadAssistantGui(
   const project = ProjectStorageRepository.getCurrentProject();
   const diagram = project && getActiveDiagram(project, 'GUINoCodeDiagram');
   if (project && diagram) {
+    const model = currentGui(editor);
     ProjectStorageRepository.updateDiagram(project.id, 'GUINoCodeDiagram', {
       ...diagram,
-      model: currentGui(editor),
+      model,
       lastUpdate: new Date().toISOString(),
     });
+    otherTabs.get(editor)?.saved(model);
     guiTraceRecorderOf(editor).recordLoaded(project, diagram, request.source ?? 'assistant');
   }
   // The menus follow in every version, so a page where only the menu changed is the same in all.
@@ -295,6 +422,8 @@ export const GraphicalUIEditor: React.FC = () => {
   /** Opened by the wand button, or for the empty page that is open. */
   const [screensDialog, setScreensDialog] = useState<'all' | 'open-page' | null>(null);
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
+  const otherTabRevision = useAppSelector(selectOtherTabRevision);
   const saveIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   // Track the active language so a switch remounts the editor (see the init
@@ -352,6 +481,15 @@ export const GraphicalUIEditor: React.FC = () => {
       editor.Commands.add('auto-generate-gui', { run: () => setScreensDialog('all') });
 
       const loaded: LoadedGui = {};
+      const otherTab = mountProject && mountDiagramId
+        ? watchOtherTab(editor, store, { projectId: mountProject.id, diagramType: 'GUINoCodeDiagram', diagramId: mountDiagramId }, loaded, {
+          cancelSave: () => {
+            if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+            saveTimeoutRef.current = null;
+          },
+          setSaveStatus,
+        })
+        : undefined;
       const handleAssistantAutoGenerate = async (event: Event) => {
         try {
           const onlyMissing = (event as CustomEvent<{ onlyMissing?: boolean } | null>).detail?.onlyMissing;
@@ -453,11 +591,13 @@ export const GraphicalUIEditor: React.FC = () => {
         prepareLoadedGui(editor);
         const stored = mountDiagram?.model;
         if (isGrapesJSProjectData(stored)) loaded.gui = { given: [stored], written: currentGui(editor) };
+        otherTab?.saved(loaded.gui?.written ?? currentGui(editor));
         setIsEditorLoaded(true);
       });
 
       // Store cleanup so the synchronous teardown can call it
       cleanupFn = () => {
+        otherTab?.close();
         // Clear save interval
         if (saveIntervalRef.current) {
           clearInterval(saveIntervalRef.current);
@@ -523,6 +663,11 @@ export const GraphicalUIEditor: React.FC = () => {
     // `lang` is a dependency so switching language remounts the editor and every
     // GrapesJS registrar/config re-runs in the new language (see the `lang` state above).
   }, [lang]);
+
+  // Another browser tab changed the open pages: show them, or ask when an edit made here is not saved yet.
+  useEffect(() => {
+    if (isEditorLoaded && editorRef.current) void otherTabs.get(editorRef.current)?.settle();
+  }, [otherTabRevision, isEditorLoaded]);
 
   useEffect(() => setStatusSlot(document.getElementById('editor-status')), []);
 
@@ -906,7 +1051,14 @@ export function setupProjectStorageIntegration(
           return;
         }
 
+        const otherTab = otherTabs.get(editor);
+        if (otherTab?.settle()) return;
+
         const grapesData = projectForStorage(editor, data);
+        if (otherTab?.isTakenOver(grapesData)) {
+          setSaveStatus('saved');
+          return;
+        }
         const targetDiagram = activeDiagram || getActiveDiagram(project, 'GUINoCodeDiagram');
         const updated = ProjectStorageRepository.updateDiagram(
           project.id,
@@ -921,6 +1073,7 @@ export function setupProjectStorageIntegration(
         if (updated) {
           // Redux sync happens automatically via useStorageSync
           setSaveStatus('saved');
+          otherTab?.saved(grapesData);
           if (targetDiagram) guiTraceRecorderOf(editor).record(project, targetDiagram, grapesData);
         } else {
           console.error('[Storage] Failed to save data');
