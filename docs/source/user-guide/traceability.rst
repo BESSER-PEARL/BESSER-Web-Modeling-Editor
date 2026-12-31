@@ -193,6 +193,17 @@ selected, the side panel gives an overview: how many cards and links, how many
 links may be out of date, and the list of connectors with the same
 ``×N (⚠ M out of date)`` counts.
 
+Imported sources
+^^^^^^^^^^^^^^^^
+
+A project made from a database or a ``.sql`` file (see :doc:`import-database`)
+can record where each model element was recovered from. Its Timeline has the
+filter **Recovered from source**, and the Lineage starts from a **Source file**
+card: pick a table there, or the class it became, and the panel on the left shows
+the lines of the source it was read from, with the features not covered yet that
+sit on them marked and listed. The link from the source to the model is **out of
+date** once you edit the model, until a generation has read the edited model.
+
 Requirements
 ~~~~~~~~~~~~
 

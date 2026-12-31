@@ -54,6 +54,21 @@ Data model
    when the chat is cleared or cut to its latest 50 turns, and still written to
    ``buml/diagrams.json`` when the chat is left out of the repository.
 
+``BesserProject.sourceImport``
+   Optional (``SourceImportReport``). What the project's first model was read
+   from: ``kind`` (``ddl`` for a ``.sql`` dump, ``live`` for a database), the
+   ``dialect``, the dump's ``name`` (absent for a live database), ``importedAt``,
+   and the ``deviations`` found then (``code``, ``message``, ``object``, ``line``
+   and ``limit``: ``model`` or ``generator``). A snapshot: it is not updated when
+   the model changes. Two more fields are internal: ``baseDiagram``, the class
+   diagram as the import left it, which a re-sync compares the edited diagram
+   with, and ``generatedWith``, the ids of the generators that ran on the model,
+   in the order they first ran, which the application view is built from. The
+   connection URL of a live import is never stored. It is the only place the
+   source is recorded: the Settings card *Source import report* and the Re-sync
+   button read it, and a project without it has neither. See
+   :doc:`../user-guide/import-database`.
+
 ``multiplicitiesAsDrawn`` (on ``edge.data`` in a class diagram)
    Optional, ``"source"`` or ``"target"``: nobody has edited the multiplicities
    of this relationship, which was drawn from the class at that end. The editor

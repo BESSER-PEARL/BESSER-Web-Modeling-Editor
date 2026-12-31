@@ -60,6 +60,17 @@ Dependency presets:
 A Component's popup also has a **Realizes** field that links the Component to
 classes, interfaces, or enumerations defined in other diagrams of the project.
 
+Component Diagrams of an Imported Database
+------------------------------------------
+
+A project created from a database or a ``.sql`` file (see
+:doc:`../import-database`) can get two Component diagrams drawn by the import
+instead of by hand: the first shows the database, its groups of tables and the
+application to be generated, and a second, titled *Pipeline view*, reports what
+each step of the import cannot carry. Their elements have ids starting with
+``db:``; the Pipeline view is rebuilt on every re-sync, and your own elements in
+either diagram are never touched.
+
 Derived Component Diagrams
 --------------------------
 

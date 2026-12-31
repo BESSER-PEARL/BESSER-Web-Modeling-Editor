@@ -8,6 +8,7 @@ Manage your work
    :maxdepth: 1
 
    projects
+   import-database
    diagrams/index
    traceability
 

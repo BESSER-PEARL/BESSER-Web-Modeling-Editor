@@ -59,6 +59,11 @@ start:
     ``ECB,EXR,1.0``). The backend reads the dataflow's structure, its dimensions
     and codelists, and turns it into a class diagram: an ``Observation`` class,
     an enumeration per small codelist and a class per large or hierarchical one.
+
+  * *Database / SQL*: a class diagram from the schema of a ``.sql`` dump or a
+    live database, with the features the model cannot hold yet listed, and
+    optionally Component diagrams and a trace of the import. See
+    :doc:`import-database`.
 * **Import Project** — load an exported ``.json`` or a B-UML ``.py`` file.
 * **Continue from GitHub** — reopen a GitHub repository, BESSER-made or not, and
   keep building on it (see `Continuing from a GitHub repository`_).
@@ -514,3 +519,7 @@ another class diagram of the project. Either way the repo is linked at the impor
 so the :doc:`Spec-Driven Agent <spec-driven-agent>` can keep editing that
 application. If a project in this browser is already linked to
 that repository, the hub pulls into that project instead of making a copy.
+
+A repository with no BESSER model that holds a ``.sql`` file BESSER can read is
+imported from that file like a dump, with the same report and the option to record
+a trace (see :doc:`import-database`).

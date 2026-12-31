@@ -32,7 +32,7 @@ The *File* menu provides project and diagram management:
 - *New Project…* and *Open Project…*: Open the project hub, where you create a project or open a recent one. A project can hold up to five diagrams of each of the twelve types: Class, Object, State Machine, Agent, BPMN, Component, Deployment, User, Neural Network, GUI No-Code, Knowledge Graph and Quantum Circuit (see :doc:`diagrams/index`).
 - *Import*: Bring in existing work:
 
-  - *Project file*, *From Data…* (a class diagram from spreadsheet files or a statistics API) and *From GitHub…* open a project.
+  - *Project file*, *From Data…* (a class diagram from spreadsheet files, a statistics API, or the schema of a database or ``.sql`` dump: see :doc:`import-database`) and *From GitHub…* open a project.
   - *Diagram file*: Add a single diagram to the current project from ``.json``, ``.py``, ``.bpmn`` or ``.xml``. A B-UML ``.py`` file you exported and edited can update its diagram and keep the layout (see :doc:`projects`).
   - *Class Diagram from* ▸ *Image…*: Use AI to convert a picture of a class diagram into a model.
   - *Class Diagram from* ▸ *Knowledge Graph…*: Use AI to derive a class diagram from a knowledge graph file (TTL/RDF/JSON).

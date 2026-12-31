@@ -172,6 +172,100 @@ deployment.
   There are no separate project/diagram slices.
 - Menu components (``app/shell/menus/``) are where top-bar actions are defined.
 
+Where the database import lives
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The path from an existing database or ``.sql`` file to a class diagram, a trace
+and Component diagrams (user guide: :doc:`../user-guide/import-database`) spans
+the editor and the BESSER backend. Read the backend page first: the mapping
+rules, the round-trip check and the trace are built there (``besser/BUML/notations/db_to_buml``,
+documented in ``model_building/db_to_buml.rst`` of the BESSER docs). The editor
+only asks for them and keeps the result.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 38 62
+
+   * - File (under ``packages/webapp/src/main/``)
+     - Job
+   * - ``shared/api/reverse.ts``
+     - The four calls: ``/reverse/db-to-domain-model`` (import),
+       ``/reverse/resync`` (source given again), ``/reverse/resync-recovery``
+       (source already read, as for a repository's ``.sql``) and
+       ``/reverse/application-view`` (View B after a generation). Types come from
+       ``shared/api/generated/besser-openapi.d.ts``.
+   * - ``features/project/DatabaseSourceFields.tsx``
+     - The source form (dump or live, dialect), the import and re-sync requests,
+       and ``DatabaseDeviations``, the list of features not covered yet, shared
+       by the import tab and the Settings card.
+   * - ``features/project/ProjectHubDialog.tsx``
+     - The *Database / SQL* tab: reads the schema, shows the list, creates the
+       project.
+   * - ``features/project/ReSyncDialog.tsx``, ``RepoResyncHost.tsx``
+     - The re-sync review. The host shows it for a repository re-read from
+       GitHub (``shared/services/github/pendingRepoResync.ts`` holds the result
+       between the call and the dialog).
+   * - ``features/project/ProjectSettingsPanel.tsx``
+     - The *Source import report* card, *Clear generated parts*, the re-sync
+       button.
+   * - ``app/store/workspaceSlice.ts``
+     - ``setSourceImportThunk`` (keeps the report, the trace and the Component
+       diagrams), ``applyResyncThunk`` (merges the source's changes).
+   * - ``shared/utils/mergeComponentDiagram.ts``
+     - Merges the drawn Component diagram into the project's, by ``db:`` id, and
+       refreshes the Pipeline view (``PIPELINE_DIAGRAM_TITLE``).
+   * - ``shared/utils/applicationViewRequest.ts``
+     - Builds the ``application-view`` request once a generator has run.
+   * - ``features/github/keepSourceImport.ts``,
+       ``shared/services/github/continueFromGithub.ts``
+     - The same import for a repository's ``.sql`` file.
+   * - ``shared/components/RecordImportTraceOption.tsx``
+     - The *Record a trace* checkbox of the hub and the GitHub dialog.
+   * - ``shared/traceability/sourceDeviations.ts``, ``resyncImpact.ts``
+     - Lineage helpers: which artifact is a recovery source, which generated
+       files a re-sync reaches.
+   * - ``features/traceability/lineage/SourceCodePanel.tsx``,
+       ``DeviationMarks.tsx``
+     - The source code panel of the Lineage view and its marks.
+
+Things to know before you change it:
+
+- **The wire contract belongs to the backend.** A field of the import, re-sync or
+  application-view response is added in the backend first, then the OpenAPI
+  document is regenerated (``npm run api:generate``) and the type here follows.
+  Never edit ``besser-openapi.d.ts`` by hand.
+- **User-visible name.** The UI says *Features not covered yet*; the code and
+  the API keep ``deviation``. Do not rename the identifiers, and do not put
+  "deviation" in a string a user reads.
+- **The URL of a live import is a credential.** It is sent to the backend and
+  never stored, logged or put in the report; keep it out of error messages.
+- **``baseDiagram`` is what makes a re-sync possible.** The three-way merge
+  compares the source's new read, the diagram the import left and the diagram as
+  the user edited it. Anything that rewrites ``baseDiagram`` other than an applied
+  re-sync loses the user's edits on the next one.
+- **Component diagram elements with ``db:`` ids belong to the import.** The merge
+  replaces them when the build changed; the user's own elements have other ids and
+  are never touched. A new generated element needs a ``db:`` id.
+- **Strings.** English is complete in ``packages/i18n/en/webapp.json``
+  (``project.hub.spreadsheet.db*``, ``project.resync.*``,
+  ``project.settings.sourceImport.*``, ``github.importTrace.*``,
+  ``traceability.lineage.source.*``); other locales fall back to English.
+  ``node scripts/i18n-check.mjs`` fails on a missing English key.
+- **Tests** sit next to the code: ``features/project/__tests__``
+  (``DatabaseSourceFields``, ``ReSyncDialog``, ``RepoResyncHost``),
+  ``app/store/__tests__/sourceImport.test.ts``,
+  ``shared/utils/__tests__/mergeComponentDiagram.test.ts``,
+  ``shared/traceability/__tests__/resyncImpact.test.ts``.
+
+Left open on purpose (decide before you build on them):
+
+- Reopening a repository that is linked to a project made by an earlier import.
+- The message for a composite primary key is short.
+- Whether a column's minimum and maximum are read from the schema.
+- The backend has its own ``read_sql``; the two readers should converge.
+- Lineage labels such as ``order.total`` could be shortened to ``total``.
+- Data migration, data export and impact analysis were left out of this feature.
+
 
 Server (``packages/server``)
 -----------------------------
