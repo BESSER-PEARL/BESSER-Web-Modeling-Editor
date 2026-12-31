@@ -259,7 +259,19 @@ export function recordElementChanges(trace: TraceFile, changes: ElementChange[],
     trace.operations.splice(trace.operations.indexOf(session), 1);
     return;
   }
-  linkBindings(trace, session, changes.filter((c) => c.kind === 'CREATED' || c.feature === 'bindings'), ctx);
+  // A generator run reconciles what it touches with the classes it reads, so every touched element is linked
+  // again (an update of an existing page too), with the pages and tables that hold it.
+  // What a generator run deleted it replaced (a renamed attribute's column): the links that derived it are moot.
+  if (ctx.generatorName) {
+    const deleted = new Set(changes.filter((c) => c.kind === 'DELETED').map((c) => findModelArtifact(trace, c.elementId)?.id));
+    trace.traceLinks = trace.traceLinks.filter((link) => !deleted.has(link.targetId));
+  }
+  const linked = ctx.generatorName
+    ? changes.filter((c) => c.kind !== 'DELETED')
+    : changes.filter((c) => c.kind === 'CREATED' || c.feature === 'bindings');
+  const linkedIds = linked.flatMap((c) => withAncestors(trace, c.elementId, !!ctx.generatorName));
+  linkBindings(trace, session, linkedIds, ctx);
+  if (ctx.generatorName) dropUnboundLinks(trace, linkedIds, ctx);
   if (ctx.source === 'assistant' && ctx.request) {
     const touched = changes.filter((c) => c.kind !== 'DELETED').map((c) => findModelArtifact(trace, c.elementId)!);
     if (ctx.requirements) linkRequirements(trace, session, ctx, ctx.request, ctx.requirements);
@@ -272,19 +284,50 @@ export function recordElementChanges(trace: TraceFile, changes: ElementChange[],
   }
 }
 
+/** The element's id, then (when `withParents`) the ids of the elements that hold it, up to its diagram's page. */
+function withAncestors(trace: TraceFile, elementId: string, withParents: boolean): string[] {
+  const ids = [elementId];
+  if (!withParents) return ids;
+  let artifact = findModelArtifact(trace, elementId);
+  for (let steps = 0; artifact?.parentId && steps < MAX_PARENT_DEPTH; steps += 1) {
+    const parent = trace.artifacts.find((a) => a.id === artifact!.parentId);
+    if (!isModelArtifact(parent) || !parent.parentId) break; // the diagram itself is not an element of it
+    ids.push(parent.elementId);
+    artifact = parent;
+  }
+  return ids;
+}
+
 /**
- * Link each element of `changes` to what it is bound to in another model (`ctx.bindings`): a GUI table to the
+ * A generator run states what each element it derived again is bound to now (`ctx.bindings`): the links the run
+ * made earlier from what it no longer shows (the cards of a class a user deleted from a page) are moot, so they go.
+ * Only links made by the binding rule go: a link with other evidence (an AI decision) stays.
+ */
+function dropUnboundLinks(trace: TraceFile, elementIds: string[], ctx: RecordContext): void {
+  if (!ctx.bindings) return;
+  const rule = ctx.bindingRule ?? GUI_BINDING_RULE;
+  for (const elementId of new Set(elementIds)) {
+    const target = findModelArtifact(trace, elementId);
+    if (!target) continue;
+    const bound = new Set((ctx.bindings.get(elementId) ?? []).map((b) => findModelArtifact(trace, b.elementId)?.id));
+    trace.traceLinks = trace.traceLinks.filter((link) =>
+      link.targetId !== target.id || bound.has(link.sourceId) || !link.evidence.every((e) => e.type === 'RuleEvidence' && e.rule === rule));
+  }
+}
+
+/**
+ * Link each element of `elementIds` to what it is bound to in another model (`ctx.bindings`): a GUI table to the
  * class it shows, a column's attribute. The operation reads those elements; the evidence is the binding. A link
  * already there is not repeated (a generator run makes it again); one to an element no longer bound stays, as
  * what the element was derived from then (the edit since marks it out of date).
  */
-function linkBindings(trace: TraceFile, operation: TraceOperation, changes: ElementChange[], ctx: RecordContext): void {
+function linkBindings(trace: TraceFile, operation: TraceOperation, elementIds: string[], ctx: RecordContext): void {
   if (!ctx.bindings || !ctx.boundModel) return;
   const boundModel = ensureModelArtifact(trace, ctx.boundModel.id, ctx.boundModel.modelType, ctx.boundModel.title, undefined, ctx.now);
-  for (const change of changes) {
-    const target = findModelArtifact(trace, change.elementId);
+  for (const elementId of new Set(elementIds)) {
+    const target = findModelArtifact(trace, elementId);
     if (!target) continue;
-    for (const bound of ctx.bindings.get(change.elementId) ?? []) {
+    for (const bound of ctx.bindings.get(elementId) ?? []) {
       const owner = bound.parent
         ? ensureModelArtifact(trace, bound.parent.elementId, bound.parent.elementType, bound.parent.name, boundModel.id, ctx.now)
         : undefined;
