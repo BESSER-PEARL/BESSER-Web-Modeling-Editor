@@ -43,6 +43,45 @@ What the button does later depends on the pages:
 * **The open page is empty**: **Fill page** puts the list of one class on it and leaves the other pages alone.
 * **You want to start over**: **Replace all pages by new screens** keeps the pages it replaces until you close or reload the browser tab. **Restore the previous screens**, in the message and in the dialog, brings them back, also after you left the diagram and opened it again. After more than one replacement it goes one step further back each time, past generated pages you did not change. The GUI the pages belong to has to be open; otherwise a message says that nothing was restored.
 
+Naming the Pages
+----------------
+
+The user guide describes the dialog (:doc:`../user-guide/diagrams/gui-diagram`, *Name the
+pages*). What the code does:
+
+* ``features/editors/gui/screenNames.ts`` decides the names. A ``ScreenNaming`` is a
+  ``mode`` (``default``, ``prefix`` or ``suffix``), the ``text`` of the word and ``custom``, the names
+  the user gave, by class id. ``pageNamesOf(cls, naming)`` returns the names of one
+  class's pages (``list``, the candidates for ``record``, and ``label``, what the class is called in the
+  texts of its pages). The word is joined **as typed**, with no separator of its own, and the result is
+  trimmed; a blank word is none. A custom name wins over the word, and the record page of a custom name is
+  ``<name> details``, or ``<name> record`` when the name already ends in "details".
+* The page remembers how it was named in the GrapesJS page property ``page_naming``
+  (``PageNaming``: ``classId``, ``how`` = ``prefix``, ``suffix`` or ``custom``, and the ``text``). It is
+  absent on a page called as its class is. Pages are tied to classes by id, so the class
+  diagram keeps its names. ``namingOfPage`` reads it; ``inheritedNaming(pages)`` is the word the pages
+  already carry, which pages added later get too.
+* ``defaultScreens.ts`` (``buildDefaultScreens(editor, appName, listed, naming)``) and ``screenAdditions.ts``
+  (``applyAdditions(editor, chosen, naming)``) build pages from ``pageNamesOf``; ``namedRef`` puts the naming
+  on the page reference, and ``addPage`` sets ``page_naming``.
+* ``screenRenames.ts`` renames pages that exist: ``pagesOfClasses`` lists each class with the name of its
+  page, ``renamePages`` renames it and gives the texts that repeat the name (title, back links, the card of the
+  overview) the new one, and keeps the page of one record unrenamed when another page already has the name
+  (``recordsKept`` in the message). It sets or clears ``page_naming``: a page given the class's own name again is
+  not marked.
+* ``GenerateScreensDialog.tsx`` produces a ``ScreensRequest`` (``create``, ``add`` with optional ``naming`` and
+  ``renames``, ``fill``, ``restore``) and ``GraphicalUIEditor.tsx`` runs it. In ``add``, pages are renamed
+  **first**, so pages added in the same request are placed among the names the pages have now. The request
+  carries ``naming`` only when it differs from what it implies (nothing for ``create``, the inherited word for
+  ``add``).
+* **Known limit:** *Replace all pages by new screens* sends ``create`` without ``naming``, so the pages start from the
+  class names again. Making it apply the dialog's names is an open improvement.
+* The trace reads ``page_naming`` (``namingRule`` in ``shared/traceability/guiModelDiff.ts``) and links the page
+  to its class with a rule that starts with ``PAGE_NAMED_RULE`` ("Page named by the user"): see :doc:`../webapp/traceability-recording`.
+* Tests: ``features/editors/gui/__tests__/screenNaming.test.ts``, ``GenerateScreensDialog.test.tsx`` and
+  ``guiRegenerationTrace.test.ts``; ``shared/traceability/__tests__/traceGui.test.ts``. Strings are under
+  ``editors.gui.generateScreens.naming`` in ``packages/i18n/en/webapp.json``.
+
 When the Class Diagram Changes
 ------------------------------
 

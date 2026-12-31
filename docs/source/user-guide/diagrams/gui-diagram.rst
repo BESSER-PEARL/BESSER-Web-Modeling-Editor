@@ -104,6 +104,48 @@ If a page still names a class, attribute or relation that is gone from the class
 
 If the GUI diagram has screens and a class has none, for example one you added to an example project, the dialog offers **Add a page for** that class. The menu that lists your pages gets a link to it; when no page has a menu or a row of links to pages, each page gets a menu at the top, except an empty page or one laid out in columns. Nothing else changes on your other pages: a page in columns, and a menu of your own that does not list your pages, stay as they are, so link to the new page from there yourself. Untick it to generate the screens you have.
 
+Name the pages
+~~~~~~~~~~~~~~
+
+By default a page is called after its class: "Customers" for the table of the
+class ``Customer``, and "Customer" and "Customer details" for the page of one
+record. The dialog of the wand (**Create screens from your classes**, or **Page
+names** once the GUI has pages) lets you call them otherwise, without touching the
+class diagram, which keeps its names:
+
+* **Names** chooses *As in the class diagram*, *Put a word before every name* or
+  *Put a word after every name*. The **Word** is joined to each name **exactly as
+  typed**: ``Shop_`` gives ``Shop_Customers``, ``Shop`` followed by a space gives
+  ``Shop Customers``, and ``Shop`` alone gives ``ShopCustomers``. Type the space
+  or the underscore you want. A blank word means none.
+* The table under it lists each class with its **Page name**. Edit a name to call
+  that page something of your own, such as "Your details" for ``Customer``. A name
+  you typed is used as it is: the word does not go on it. The page of one record is
+  named for you from it ("Your books details" for "Your books", "Your details
+  record" for "Your details") and cannot be edited there.
+* **Create screens** builds the pages with these names. Two pages never get the
+  same name: where a name is taken, the page gets a free one.
+
+In a GUI that has pages, the same dialog shows **Pages in the GUI**: each class
+with the name of its page. Change a name and choose **Rename pages**: the page's
+menu entries, its title and the links to it follow, and the message lists what was
+renamed. The button stays off while two pages would have the same name, and the
+row says "Another page has this name". Choosing a word here proposes new names for
+the pages you have too, except for those with a name of your own; change any
+proposal before you confirm. If a page of one record cannot take its new name because
+another page has it, it keeps its name and the message says so. New pages you add
+for new classes in the same dialog are named like the ones you have, with the word
+they already carry.
+
+**Replace all pages by new screens** starts from the class names again: the names
+you gave are not kept. Use **Restore the previous screens** to get them back.
+
+With traceability on, each page keeps the class it was named for and how: the
+Lineage link from the class to the page is drawn in **sky blue** with the legend
+entry **Renamed** (see :doc:`../traceability`). Select the link to read how the page
+was named, for example *the class "Customer" is called "Your details" in the GUI
+(custom name)*.
+
 The generator produces:
 
 *   **Backend**: FastAPI application with SQLAlchemy.

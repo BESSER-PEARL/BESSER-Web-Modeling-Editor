@@ -113,6 +113,33 @@ The GUI editor and the store compare a GUI with one baseline (``setGuiBaseline``
 assistant wrote is recorded once, and what the GUI generator produced is recorded when it ends, not
 attributed to the user's next auto-save.
 
+GUI regeneration and page names
+-------------------------------
+
+Pages are linked to the classes they show (a binding). Three rules of the recorder keep those links true when the GUI is
+generated again; they apply only to a run that derives the **whole** GUI from the class diagram (**Replace all pages
+by new screens**, or creating the screens of an empty GUI). ``GraphicalUIEditor.tsx`` says so with
+``traceRecorder.beginDerivation({ all: true })``, which reaches ``recordGuiDiagramUpdate(..., derivedAll)`` in
+``traceStore.ts`` as ``rederivesAll`` and ``presentElementIds`` of the ``RecordContext``. Adding pages for new classes
+does not set it.
+
+* **Confirm** (``confirmedByRun``): an element the run rebuilt unchanged, whose link into it is out of date because its class was
+  edited, is linked again. Without it a page that needed no change stays out of date after its class was renamed.
+* **Vanish** (``vanishedByRun``): a recorded element of the diagram that the new GUI does not hold
+  (``guiElementIds`` of ``guiModelDiff.ts``) is recorded as ``DELETED``, deepest first, whether or not its removal
+  was seen. The recorder compares with an in-memory baseline per diagram; an edit it missed leaves a ghost element
+  that nothing can rebuild, and a link into it stays out of date for ever.
+* **Unbind** (``dropUnboundLinks``): links the run made earlier by a binding rule from what the page no longer shows
+  are removed. Links with other evidence (an AI decision) stay.
+
+A page the user named otherwise than its class (``page_naming``, see :doc:`../editor/gui_editor`) is linked from the
+class by a ``RuleEvidence`` whose rule starts with ``PAGE_NAMED_RULE`` and says how
+(``Page named by the user: the class "Customer" is called "Your details" in the GUI (custom name)``).
+It counts as a binding rule in the three rules above. The Lineage view draws such a link in sky blue
+(``NAMED_STROKE`` and ``isNamedEdge`` in ``features/traceability/lineage/lineageLook.ts``, the legend entry *Renamed*)
+unless it is out of date, which stays amber. Tests: ``guiRegenerationTrace.test.ts``, ``traceGui.test.ts``,
+``LineageView.test.tsx``.
+
 The assistant's model
 ---------------------
 

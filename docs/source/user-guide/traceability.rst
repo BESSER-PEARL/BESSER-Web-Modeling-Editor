@@ -164,6 +164,13 @@ its tooltip:
    Made by an AI decision (the assistant or an AI-based generator); its pill
    shows "AI" and the confidence.
 
+**Renamed** (sky-blue line)
+   The link from a class to a GUI page that the user named otherwise than the
+   class: a custom name, or a word put before or after it (see
+   :doc:`diagrams/gui-diagram`). Select the link to read how the page was named.
+   It is not a problem: it only shows that the two names differ on purpose. A
+   link that is out of date stays amber.
+
 **Out of date** (amber line, warning sign)
    One end of the link changed after the link was made, so the code or model
    it points to may no longer match.
@@ -228,6 +235,13 @@ When the summary shows links that may be out of date:
 
 A link from an element you deleted on purpose does not count: the current view
 leaves deleted elements out.
+
+For the pages of a GUI, **Replace all pages by new screens** (the wand in the GUI
+editor) is that regeneration. It derives every page from the class diagram as it is
+now, so after you renamed a class the links to its pages are up to date again,
+including the pages that did not need to change, and pages that are no longer in the
+GUI are recorded as deleted even when the removal had gone unseen. Adding pages for
+new classes derives only those pages and leaves the other links as they are.
 
 Ask the assistant about the trace
 ---------------------------------
