@@ -638,6 +638,9 @@
       "description": "Är Auswiel gëtt mat dësem Projet gespäichert.",
       "none": "Keng",
       "accountsOn": "Ëmmer un, well eng Säit en Umeldungsfeld huet.",
+      "more": "Méi Optiounen",
+      "commas": "Trennt méi Nimm mat Kommaen.",
+      "needsMethod": "Eng Auswiel, déi net ugekräizt ka ginn, brauch eng HTTP-Method, déi aus ass.",
       "fields": {
         "package_name": {
           "label": "Package",
@@ -645,7 +648,17 @@
         },
         "backend": {
           "label": "Klasse fir eng Web-API",
-          "description": "Schreift d'Klasse fir d'Ufroe vun enger API, genannt <Klass>Create, déi Verknäppungen als IDen uginn"
+          "description": "Schreift d'Klasse fir d'Ufroe vun enger API, genannt <Klass>Create, déi Verknäppungen als IDen uginn",
+          "docker": {
+            "description": "Schreift och en Dockerfile, deen en Image vun der API baut"
+          },
+          "launcher": {
+            "label": "Mat python main_api.py starten",
+            "description": "Schléisst main_api.py mat den Zeilen of, déi se starten; ouni si mécht dat uvicorn main_api:app"
+          },
+          "extra_routes": {
+            "description": "Routen nieft Uleeën, Liesen, Änneren, Läschen a Sichen: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<Enn>/; Keng = keng weider Route; Automatesch = all, well net bekannt ass, wien d'API opruft"
+          }
         },
         "nested_creations": {
           "label": "Verknäppten Objete matt uleeën",
@@ -728,6 +741,41 @@
         "ocl_check_constraints": {
           "label": "Reegelen, déi d'Datebank préift",
           "description": "Schreift déi einfach OCL-Reegele vum Modell als CHECK-Bedéngunge vun den Tabellen"
+        },
+        "components": {
+          "label": "Zousätzlech Komponenten",
+          "description": "Komponenten, déi geschriwwe ginn, och wa keng Säit se benotzt, fir Ären eegene Code, zum Beispill FormBlock"
+        },
+        "docker_name": {
+          "label": "Numm an Docker",
+          "description": "Numm vun de Container vun der App a vum Volume mat hiren Datesätz, amplaz vum Numm vum Dossier: Appen an Dossiere mam selwechten Numm behalen dann hir eege Datesätz. Ënner engem neien Numm start d'App ouni Datesätz"
+        },
+        "docker": {
+          "label": "Docker-Fichieren",
+          "description": "Schreift docker-compose.yml an d'Dockerfilen"
+        },
+        "extra_routes": {
+          "label": "Zousätzlech Routen",
+          "description": "Routen nieft Uleeën, Liesen, Änneren, Läschen a Sichen: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<Enn>/; Keng = keng weider Route; Automatesch = déi, déi d'Säite benotzen",
+          "choices": {
+            "auto": "Automatesch",
+            "none": "Keng",
+            "bulk": "Méi Datesätz op eemol",
+            "paginated": "Säite vun enger Lëscht",
+            "links": "Verknäppunge vun engem Datesaz"
+          }
+        },
+        "docs": {
+          "label": "README an API.md",
+          "description": "Schreift README.md (wéi een d'App start) an API.md (hir Routen); api_contract.json gëtt ëmmer geschriwwen"
+        },
+        "launcher": {
+          "label": "Mat start.py starten",
+          "description": "Schreift start.py a schléisst main_api.py mat den Zeilen of, déi se starten; d'Docker-Fichiere brauchen se"
+        },
+        "remove_left_out": {
+          "label": "Ewechhuelen, wat d'Astellungen ewechloossen",
+          "description": "Nei Generéieren hält d'Routen an d'Fichieren, déi d'App huet an d'Astellungen ewechloossen, an eng Warnung zielt se op. Dës Optioun hëlt se ewech"
         }
       }
     }

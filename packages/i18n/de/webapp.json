@@ -638,6 +638,9 @@
       "description": "Ihre Auswahl wird mit diesem Projekt gespeichert.",
       "none": "Keine",
       "accountsOn": "Immer an, weil eine Seite ein Anmeldefeld hat.",
+      "more": "Weitere Optionen",
+      "commas": "Mehrere Namen mit Kommas trennen.",
+      "needsMethod": "Eine Auswahl, die sich nicht ankreuzen lässt, braucht eine HTTP-Methode, die aus ist.",
       "fields": {
         "package_name": {
           "label": "Paket",
@@ -645,7 +648,17 @@
         },
         "backend": {
           "label": "Klassen für eine Web-API",
-          "description": "Schreibt die Klassen für die Anfragen einer API, benannt <Klasse>Create, die Verknüpfungen als IDs angeben"
+          "description": "Schreibt die Klassen für die Anfragen einer API, benannt <Klasse>Create, die Verknüpfungen als IDs angeben",
+          "docker": {
+            "description": "Schreibt auch ein Dockerfile, das ein Image der API baut"
+          },
+          "launcher": {
+            "label": "Mit python main_api.py starten",
+            "description": "Beendet main_api.py mit den Zeilen, die sie starten; ohne sie startet uvicorn main_api:app die API"
+          },
+          "extra_routes": {
+            "description": "Routen neben Anlegen, Lesen, Ändern, Löschen und Suchen: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<Ende>/; Keine = keine weitere Route; Automatisch = alle, da nicht bekannt ist, wer die API aufruft"
+          }
         },
         "nested_creations": {
           "label": "Verknüpfte Objekte mit anlegen",
@@ -728,6 +741,41 @@
         "ocl_check_constraints": {
           "label": "Regeln, die die Datenbank prüft",
           "description": "Schreibt die einfachen OCL-Regeln des Modells als CHECK-Bedingungen der Tabellen"
+        },
+        "components": {
+          "label": "Zusätzliche Komponenten",
+          "description": "Komponenten, die geschrieben werden, obwohl keine Seite sie nutzt, für eigenen Code, zum Beispiel FormBlock"
+        },
+        "docker_name": {
+          "label": "Name in Docker",
+          "description": "Name der Container der App und des Volumes mit ihren Datensätzen, anstelle des Ordnernamens: Apps in Ordnern mit gleichem Namen behalten dann ihre eigenen Datensätze. Unter einem neuen Namen startet die App ohne Datensätze"
+        },
+        "docker": {
+          "label": "Docker-Dateien",
+          "description": "Schreibt docker-compose.yml und die Dockerfiles"
+        },
+        "extra_routes": {
+          "label": "Zusätzliche Routen",
+          "description": "Routen neben Anlegen, Lesen, Ändern, Löschen und Suchen: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<Ende>/; Keine = keine weitere Route; Automatisch = die, die die Seiten nutzen",
+          "choices": {
+            "auto": "Automatisch",
+            "none": "Keine",
+            "bulk": "Mehrere Datensätze auf einmal",
+            "paginated": "Seiten einer Liste",
+            "links": "Verknüpfungen eines Datensatzes"
+          }
+        },
+        "docs": {
+          "label": "README und API.md",
+          "description": "Schreibt README.md (wie die App gestartet wird) und API.md (ihre Routen); api_contract.json wird immer geschrieben"
+        },
+        "launcher": {
+          "label": "Mit start.py starten",
+          "description": "Schreibt start.py und beendet main_api.py mit den Zeilen, die sie starten; die Docker-Dateien brauchen sie"
+        },
+        "remove_left_out": {
+          "label": "Entfernen, was die Einstellungen weglassen",
+          "description": "Erneutes Generieren behält Routen und Dateien, die die App hat und die Einstellungen weglassen, und eine Warnung nennt sie. Diese Option entfernt sie"
         }
       }
     }

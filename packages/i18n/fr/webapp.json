@@ -638,6 +638,9 @@
       "description": "Vos choix sont conservés avec ce projet.",
       "none": "Aucun",
       "accountsOn": "Toujours activé, car une page contient un encadré de connexion.",
+      "more": "Plus d'options",
+      "commas": "Séparez plusieurs noms par des virgules.",
+      "needsMethod": "Un choix qui ne peut pas être coché a besoin d'une méthode HTTP désactivée.",
       "fields": {
         "package_name": {
           "label": "Paquet",
@@ -645,7 +648,17 @@
         },
         "backend": {
           "label": "Classes pour une API web",
-          "description": "Écrit les classes des requêtes d'une API, nommées <Classe>Create, qui donnent les liens sous forme d'identifiants"
+          "description": "Écrit les classes des requêtes d'une API, nommées <Classe>Create, qui donnent les liens sous forme d'identifiants",
+          "docker": {
+            "description": "Écrit aussi un Dockerfile qui construit une image de l'API"
+          },
+          "launcher": {
+            "label": "Démarrer avec python main_api.py",
+            "description": "Termine main_api.py par les lignes qui la démarrent ; sans elles, uvicorn main_api:app le fait"
+          },
+          "extra_routes": {
+            "description": "Routes en plus de créer, lire, modifier, supprimer et rechercher : bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<fin>/ ; Aucune = pas d'autre route ; Automatique = toutes, car on ne sait pas qui appelle l'API"
+          }
         },
         "nested_creations": {
           "label": "Créer les objets liés en même temps",
@@ -728,6 +741,41 @@
         "ocl_check_constraints": {
           "label": "Règles vérifiées par la base de données",
           "description": "Écrit les contraintes OCL simples du modèle comme contraintes CHECK des tables"
+        },
+        "components": {
+          "label": "Composants supplémentaires",
+          "description": "Composants à écrire même si aucune page ne les utilise, pour votre propre code, par exemple FormBlock"
+        },
+        "docker_name": {
+          "label": "Nom dans Docker",
+          "description": "Nom des conteneurs de l'application et du volume de ses enregistrements, à la place du nom du dossier : des applications dans des dossiers du même nom gardent alors chacune leurs enregistrements. Sous un nouveau nom, l'application démarre sans enregistrements"
+        },
+        "docker": {
+          "label": "Fichiers Docker",
+          "description": "Écrit docker-compose.yml et les Dockerfiles"
+        },
+        "extra_routes": {
+          "label": "Routes supplémentaires",
+          "description": "Routes en plus de créer, lire, modifier, supprimer et rechercher : bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<fin>/ ; Aucune = pas d'autre route ; Automatique = celles que les pages utilisent",
+          "choices": {
+            "auto": "Automatique",
+            "none": "Aucune",
+            "bulk": "Plusieurs enregistrements à la fois",
+            "paginated": "Pages d'une liste",
+            "links": "Liens d'un enregistrement"
+          }
+        },
+        "docs": {
+          "label": "README et API.md",
+          "description": "Écrit README.md (comment lancer l'application) et API.md (ses routes) ; api_contract.json est toujours écrit"
+        },
+        "launcher": {
+          "label": "Démarrer avec start.py",
+          "description": "Écrit start.py et termine main_api.py par les lignes qui la démarrent ; les fichiers Docker en ont besoin"
+        },
+        "remove_left_out": {
+          "label": "Retirer ce que les réglages excluent",
+          "description": "Une nouvelle génération garde les routes et les fichiers que l'application a et que les réglages excluent, et un avertissement les énumère. Cette option les retire"
         }
       }
     }
