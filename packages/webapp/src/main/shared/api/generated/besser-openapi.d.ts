@@ -2632,6 +2632,10 @@ export interface components {
             optional: boolean;
             /** Needs */
             needs: string | null;
+            /** Alone */
+            alone: string[];
+            /** More */
+            more: boolean;
         };
         /**
          * GeneratorOptions
