@@ -9,6 +9,11 @@ import { getCustomColorsFromData } from "@/utils/layoutUtils"
 import { isAgentStereotype } from "@/utils/agenticTokens"
 import { AgenticBotIcon } from "@/components/svgs/icons/agentic"
 import { DEFAULT_COMPONENT_STEREOTYPE } from "@/nodes/componentDiagram/stereotypeDefaults"
+import { TaggedValues } from "./TaggedValues"
+
+// With a tagged-values compartment the header sits at the top, as in a subsystem, and the compartment starts under it.
+const COMPONENT_HEADER_Y = 25
+const COMPONENT_TAGS_TOP = 52
 
 interface Props extends SVGComponentProps {
   data: ComponentNodeProps
@@ -31,6 +36,7 @@ export const ComponentNodeSVG: React.FC<Props> = ({
   const stereotype = data.stereotype ?? DEFAULT_COMPONENT_STEREOTYPE
 
   const { fillColor, strokeColor, textColor } = getCustomColorsFromData(data)
+  const hasTags = (data.shownTags ?? []).some((key) => data.tags && key in data.tags)
 
   return (
     <svg
@@ -78,7 +84,18 @@ export const ComponentNodeSVG: React.FC<Props> = ({
           showStereotype={!!isComponentHeaderShown && !!stereotype}
           width={width}
           height={height}
+          sideReserve={hasTags ? 48 : undefined}
+          verticalAnchor={hasTags ? "top" : "center"}
+          topAnchorY={COMPONENT_HEADER_Y}
           fill={textColor}
+        />
+
+        <TaggedValues
+          tags={data.tags}
+          shownTags={data.shownTags}
+          width={width}
+          top={COMPONENT_TAGS_TOP}
+          color={textColor}
         />
       </g>
 

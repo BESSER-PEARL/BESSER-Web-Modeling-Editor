@@ -9,6 +9,7 @@ import { workspaceReducer } from '../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../app/store/errorManagementSlice';
 import { createDefaultProject, BesserProject } from '../../../shared/types/project';
 import { perspectivesFromDiagramList } from '../../../shared/perspectives';
+import * as reverse from '../../../shared/api/reverse';
 
 // ── Mocks ────────────────────────────────────────────────────────────────
 
@@ -334,6 +335,29 @@ describe('ProjectSettingsPanel', () => {
     expect(
       screen.getByText('Show one draggable instance per class in the Object Diagram palette'),
     ).toBeInTheDocument();
+  });
+
+  describe('generated parts of an imported database', () => {
+    const imported = (generatedWith?: string[]): BesserProject => ({
+      ...createProjectWithContent(),
+      sourceImport: { source: 'database', kind: 'ddl', dialect: 'mysql', importedAt: '2026-01-01T00:00:00Z', deviations: [], generatedWith },
+    });
+
+    it('offers to clear them only once a generator ran', () => {
+      setupUseProject({ currentProject: imported([]) });
+      renderWithStore(imported([]));
+      expect(screen.queryByTestId('clear-generated-parts')).not.toBeInTheDocument();
+    });
+
+    it('asks for the imported database alone when cleared', () => {
+      const project = imported(['sql', 'django']);
+      const call = vi.spyOn(reverse, 'applicationView').mockResolvedValue({ componentDiagram: { nodes: [], edges: [] }, comparison: null } as never);
+      setupUseProject({ currentProject: project });
+      renderWithStore(project);
+      fireEvent.click(screen.getByTestId('clear-generated-parts'));
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(call.mock.calls[0][0].generated).toEqual([]);
+    });
   });
 
   describe('analytics', () => {

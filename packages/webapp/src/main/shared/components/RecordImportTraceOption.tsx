@@ -10,7 +10,7 @@ interface RecordImportTraceOptionProps {
   disabled?: boolean;
 }
 
-/** The "Record a trace of this import" box of the imports that read a database schema (live, a .sql file, a repo). */
+/** A box of the imports that read a database schema (live, a .sql file, a repo): record a trace, draw the component diagrams. */
 export const RecordImportTraceOption: React.FC<RecordImportTraceOptionProps> = ({
   id, checked, onCheckedChange, label, hint, disabled,
 }) => (

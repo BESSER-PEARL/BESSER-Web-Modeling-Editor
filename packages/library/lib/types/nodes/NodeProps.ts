@@ -251,11 +251,19 @@ export type ComponentNodeProps = {
   processModelRefs?: string[]
   /** Id of the agent diagram that defines this component. */
   agentModelRef?: string
+  /** UML tagged values of the element (`key` -> text or list of texts). */
+  tags?: Record<string, string | string[]>
+  /** The keys of `tags` drawn as a compartment under the header, in order; none when absent. */
+  shownTags?: string[]
 } & DefaultNodeProps
 
 export type ComponentSubsystemNodeProps = {
   isComponentSubsystemHeaderShown: boolean
   stereotype?: string
+  /** UML tagged values of the element (`key` -> text or list of texts). */
+  tags?: Record<string, string | string[]>
+  /** The keys of `tags` drawn as a compartment under the header, in order; none when absent. */
+  shownTags?: string[]
 } & DefaultNodeProps
 
 export type DeploymentNodeProps = {

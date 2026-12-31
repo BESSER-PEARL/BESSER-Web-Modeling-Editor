@@ -30,7 +30,7 @@ import { DIAGRAM_TYPE_BADGE } from '../../shared/constants/diagramTypeStyles';
 import { useAppDispatch } from '../../app/store/hooks';
 import { DatabaseDeviations } from './DatabaseSourceFields';
 import { ReSyncDialog } from './ReSyncDialog';
-import { applyPerspectivePresetThunk, setPerspectiveEnabledThunk } from '../../app/store/workspaceSlice';
+import { applyPerspectivePresetThunk, refreshApplicationViewThunk, setPerspectiveEnabledThunk } from '../../app/store/workspaceSlice';
 import { LlmKeyDialog } from '../../shared/components/byok/LlmKeyDialog';
 import { readLlmKey } from '../../shared/services/llmKeyStorage';
 import { setApiKeyPresent } from '../spec-driven';
@@ -69,6 +69,15 @@ export const ProjectSettingsPanel: React.FC = () => {
 
   const { currentProject, loading, error, updateProject, exportProject } = useProject();
   const dispatch = useAppDispatch();
+  const clearGeneratedParts = useCallback(() => {
+    dispatch(refreshApplicationViewThunk({ generator: null }))
+      .unwrap()
+      .then(() => toast.success(t('project.settings.sourceImport.clearGeneratedDone')))
+      .catch((error: unknown) => {
+        console.warn('The generated parts could not be cleared.', error);
+        toast.error(t('project.settings.sourceImport.clearGeneratedFailed'));
+      });
+  }, [dispatch, t]);
 
   const perspectives = currentProject?.settings?.perspectives;
   const enabledPerspectiveCount = useMemo(
@@ -290,6 +299,14 @@ export const ProjectSettingsPanel: React.FC = () => {
                 </CardHeader>
                 <CardContent>
                   <DatabaseDeviations deviations={currentProject.sourceImport.deviations} />
+                  {!!currentProject.sourceImport.generatedWith?.length && (
+                    <div className="mt-3">
+                      <Button variant="outline" size="sm" onClick={clearGeneratedParts} data-testid="clear-generated-parts">
+                        {t('project.settings.sourceImport.clearGenerated')}
+                      </Button>
+                      <p className="mt-1 text-xs text-muted-foreground">{t('project.settings.sourceImport.clearGeneratedHint')}</p>
+                    </div>
+                  )}
                   {currentProject.sourceImport.baseDiagram && (
                     <>
                       <Button variant="outline" size="sm" className="mt-3" onClick={() => setResyncOpen(true)} data-testid="resync-open">

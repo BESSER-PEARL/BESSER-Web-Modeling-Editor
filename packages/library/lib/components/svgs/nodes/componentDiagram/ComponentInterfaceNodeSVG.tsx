@@ -48,11 +48,12 @@ export const ComponentInterfaceNodeSVG: React.FC<Props> = ({
           data-socket-only={socketOnly || undefined}
         />
 
-        {/* Name Text */}
+        {/* Name text, centred under the ball: beside it, the name ran into the box the interface hangs on and
+            over the connector leaving the ball sideways. */}
         <CustomText
-          x={width + 2}
-          y={-10}
-          textAnchor="start"
+          x={width / 2}
+          y={height + 4}
+          textAnchor="middle"
           fontWeight="bold"
           dominantBaseline="hanging"
           fill={textColor}

@@ -18,7 +18,7 @@ import { useGeneratorExecution, type UseGeneratorExecutionReturn } from '../useG
 const project = vi.hoisted(() => ({ current: null as unknown }));
 
 vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => () => ({ unwrap: () => Promise.resolve() }), useAppSelector: vi.fn() }));
-vi.mock('../../../app/store/workspaceSlice', () => ({ switchDiagramTypeThunk: vi.fn(), setGeneratorOptionsThunk: vi.fn() }));
+vi.mock('../../../app/store/workspaceSlice', () => ({ switchDiagramTypeThunk: vi.fn(), setGeneratorOptionsThunk: vi.fn(), refreshApplicationViewThunk: vi.fn() }));
 vi.mock('../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: project.current }) }));
 vi.mock('../../../shared/services/file-download/useFileDownload', () => ({ useFileDownload: () => vi.fn() }));
 vi.mock('../../../shared/services/githubStarPrompt', () => ({ promptForGitHubStarOnce: vi.fn() }));

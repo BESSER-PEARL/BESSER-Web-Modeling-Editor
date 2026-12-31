@@ -5,7 +5,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const dispatch = vi.hoisted(() => vi.fn(async (_action: unknown) => undefined));
+// Awaitable, and `.unwrap()` for the thunks whose outcome the hook reads (the application view after a generation).
+const dispatch = vi.hoisted(() => vi.fn((_action: unknown) => Object.assign(Promise.resolve(undefined), { unwrap: () => Promise.resolve(undefined) })));
 const openDiagram = vi.hoisted(() => vi.fn((target: object) => ({ open: target })));
 const postValidateDiagram = vi.hoisted(() => vi.fn());
 const generateFromDiagram = vi.hoisted(() => vi.fn());

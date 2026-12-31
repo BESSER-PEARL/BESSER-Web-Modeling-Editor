@@ -16,7 +16,7 @@ const project = vi.hoisted(() => ({ current: null as unknown }));
 
 vi.mock('react-router-dom', () => ({ useLocation: () => ({ pathname: '/' }), useNavigate: () => vi.fn() }));
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
-vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn(), useAppSelector: vi.fn() }));
+vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn(() => ({ unwrap: () => Promise.resolve() })), useAppSelector: vi.fn() }));
 vi.mock('../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: project.current }) }));
 vi.mock('../hooks/useGenerateCode', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../hooks/useGenerateCode')>()),

@@ -7,6 +7,7 @@ import { SVGComponentProps } from "@/types/SVG"
 import { ComponentSubsystemNodeProps } from "@/types"
 import { getCustomColorsFromData } from "@/utils/layoutUtils"
 import { DEFAULT_SUBSYSTEM_STEREOTYPE } from "@/nodes/componentDiagram/stereotypeDefaults"
+import { TaggedValues } from "./TaggedValues"
 
 interface Props extends SVGComponentProps {
   data: ComponentSubsystemNodeProps
@@ -18,6 +19,8 @@ const SUBSYSTEM_SIDE_RESERVE = 48
 // Develop's subsystem header line (y = 25) keeps the name above children
 // laid out from the top of the body.
 const SUBSYSTEM_HEADER_Y = 25
+// The tagged-values compartment starts under the header (stereotype line + name).
+const SUBSYSTEM_TAGS_TOP = 52
 
 export const ComponentSubsystemNodeSVG: React.FC<Props> = ({
   id,
@@ -82,6 +85,14 @@ export const ComponentSubsystemNodeSVG: React.FC<Props> = ({
           verticalAnchor="top"
           topAnchorY={SUBSYSTEM_HEADER_Y}
           fill={textColor}
+        />
+
+        <TaggedValues
+          tags={data.tags}
+          shownTags={data.shownTags}
+          width={width}
+          top={SUBSYSTEM_TAGS_TOP}
+          color={textColor}
         />
       </g>
 

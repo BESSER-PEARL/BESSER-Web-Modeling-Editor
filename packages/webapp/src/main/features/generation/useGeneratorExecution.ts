@@ -65,7 +65,7 @@ import {
 } from '../../shared/services/storage/local-storage-repository';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
-import { openDiagramThunk, setGeneratorOptionsThunk, switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
+import { openDiagramThunk, refreshApplicationViewThunk, setGeneratorOptionsThunk, switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
 import { confirmValidationWarnings } from '../../shared/services/validation/confirmValidationWarnings';
 import { validateDiagram, type ValidateDiagramResult } from '../../shared/services/validation/validateDiagram';
 import { keepValidationFindingsFor, openValidationFindings } from '../../shared/services/validation/validationFindings';
@@ -1160,9 +1160,17 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         source: options?.deferDownload ? 'assistant' : 'menu',
         durationMs: elapsedMs(startedAt),
       });
+      if (result.ok) {
+        // The application view of an imported project grows with the generators that ran. The generation itself
+        // succeeded, so a failure here is reported, not thrown.
+        dispatch(refreshApplicationViewThunk({ generator: generatorType })).unwrap().catch((error: unknown) => {
+          console.warn('The application view could not be updated after the generation.', error);
+          toast.warn(t('generation.toasts.applicationViewNotUpdated'));
+        });
+      }
       return result;
     },
-    [currentProject, executeGeneratorUntracked, whileGenerating],
+    [currentProject, dispatch, executeGeneratorUntracked, t, whileGenerating],
   );
 
   // ── Options the backend declares ───────────────────────────────────────────

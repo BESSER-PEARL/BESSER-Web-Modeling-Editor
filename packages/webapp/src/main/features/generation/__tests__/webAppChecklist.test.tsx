@@ -22,7 +22,7 @@ const switchDiagramType = vi.hoisted(() => vi.fn());
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn(), warn: vi.fn() } }));
 vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => dispatch, useAppSelector: vi.fn() }));
-vi.mock('../../../app/store/workspaceSlice', () => ({ switchDiagramTypeThunk: switchDiagramType }));
+vi.mock('../../../app/store/workspaceSlice', () => ({ switchDiagramTypeThunk: switchDiagramType, refreshApplicationViewThunk: vi.fn() }));
 vi.mock('../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: project.current }) }));
 vi.mock('../hooks/useDeployLocally', () => ({ useDeployLocally: () => vi.fn() }));
 vi.mock('../../../shared/services/file-download/useFileDownload', () => ({ useFileDownload: () => vi.fn() }));

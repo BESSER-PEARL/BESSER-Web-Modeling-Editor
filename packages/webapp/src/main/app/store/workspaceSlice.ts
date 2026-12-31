@@ -28,6 +28,9 @@ import { DeepPartial } from '../../shared/utils/types';
 import { getUserMetaModelV4 } from '@besser/wme';
 import i18n from '../../shared/i18n';
 import { addTurnUsage } from '../../shared/utils/assistantUsage';
+import { mergeComponentDiagram, refreshPipelineDiagram } from '../../shared/utils/mergeComponentDiagram';
+import { applicationView } from '../../shared/api/reverse';
+import { applicationViewRequest } from '../../shared/utils/applicationViewRequest';
 import {
   anchorRecoveryToDiagram,
   MODEL_GENERATORS,
@@ -410,13 +413,72 @@ export const updateDiagramModelThunk = createAsyncThunk(
 );
 
 /**
+ * Write the component diagram of an imported database into the project's first Component diagram, merged by id
+ * with what is there (see `mergeComponentDiagram`). Storage only: the caller puts the result in the store.
+ */
+function saveImportedComponentDiagram(project: BesserProject, incoming: Record<string, unknown>): ProjectDiagram | undefined {
+  const current = project.diagrams.ComponentDiagram?.[0];
+  if (!current) return undefined;
+  const model = mergeComponentDiagram(current.model as unknown as Record<string, unknown>, incoming);
+  const updated: ProjectDiagram = { ...current, model: model as unknown as ProjectDiagram['model'], lastUpdate: new Date().toISOString() };
+  let saved = false;
+  ProjectStorageRepository.withoutNotify(() => {
+    saved = ProjectStorageRepository.updateDiagram(project.id, 'ComponentDiagram', updated, 0);
+  });
+  if (!saved) {
+    console.warn('The component diagram of the imported database could not be saved.');
+    return undefined;
+  }
+  return updated;
+}
+
+/** The title of the Component diagram that holds View A, how BESSER processes the imported source. */
+export const PIPELINE_DIAGRAM_TITLE = 'Pipeline view';
+
+/**
+ * Write the pipeline diagram (View A) of an imported database into the project's Component diagram titled
+ * `PIPELINE_DIAGRAM_TITLE`, creating it next to the application view (the first one) when absent. The diagram the
+ * user has open stays open. Storage only: the caller puts the result in the store.
+ */
+function saveImportedPipelineDiagram(project: BesserProject, incoming: Record<string, unknown>): { diagram: ProjectDiagram; index: number } | undefined {
+  let index = (project.diagrams.ComponentDiagram ?? []).findIndex((diagram) => diagram.title === PIPELINE_DIAGRAM_TITLE);
+  let current: ProjectDiagram | undefined = index >= 0 ? project.diagrams.ComponentDiagram[index] : undefined;
+  let saved = false;
+  ProjectStorageRepository.withoutNotify(() => {
+    if (!current) {
+      const added = ProjectStorageRepository.addDiagram(project.id, 'ComponentDiagram', PIPELINE_DIAGRAM_TITLE);
+      if (!added) return;
+      ({ index, diagram: current } = added);
+      const stored = ProjectStorageRepository.loadProject(project.id);
+      if (stored) {
+        stored.currentDiagramIndices.ComponentDiagram = project.currentDiagramIndices.ComponentDiagram ?? 0;
+        ProjectStorageRepository.saveProject(stored);
+      }
+    }
+    const model = refreshPipelineDiagram(current.model as unknown as Record<string, unknown>, incoming);
+    current = { ...current, model: model as unknown as ProjectDiagram['model'], lastUpdate: new Date().toISOString() };
+    saved = ProjectStorageRepository.updateDiagram(project.id, 'ComponentDiagram', current, index);
+  });
+  if (!saved || !current) {
+    console.warn('The pipeline diagram of the imported database could not be saved.');
+    return undefined;
+  }
+  return { diagram: current, index };
+}
+
+/** Put a saved pipeline diagram in the store's project, at its index. */
+function placePipelineDiagram(project: BesserProject, saved: { diagram: ProjectDiagram; index: number }) {
+  project.diagrams.ComponentDiagram[saved.index] = saved.diagram;
+}
+
+/**
  * Keep the report of the database import that created the open project (view-only, no revision bump). With the
  * import's `trace` (the recovery: database item -> model element), the project records its trace from now on and
  * starts with that one, as when a project file with a trace is imported.
  */
 export const setSourceImportThunk = createAsyncThunk(
   'workspace/setSourceImport',
-  async ({ report, trace }: { report: SourceImportReport; trace?: unknown }, { getState }) => {
+  async ({ report, trace, components, pipeline }: { report: SourceImportReport; trace?: unknown; components?: Record<string, unknown>; pipeline?: Record<string, unknown> }, { getState }) => {
     const { project } = (getState() as { workspace: WorkspaceState }).workspace;
     if (!project) throw new Error('No active project');
     const settings = trace ? { ...project.settings, traceabilityEnabled: true } : project.settings;
@@ -428,19 +490,46 @@ export const setSourceImportThunk = createAsyncThunk(
       const anchored = diagram ? anchorRecoveryToDiagram(trace, diagram.id) : trace;
       recordGenerationTrace(project.id, { ...(anchored as object), projectId: project.id });
     }
-    return { report, traceabilityEnabled: trace ? true : undefined };
+    const componentDiagram = components ? saveImportedComponentDiagram(project, components) : undefined;
+    const pipelineDiagram = pipeline ? saveImportedPipelineDiagram(project, pipeline) : undefined;
+    return { report, traceabilityEnabled: trace ? true : undefined, componentDiagram, pipelineDiagram };
   },
 );
 
 /**
- * Apply a re-sync: the merged class diagram replaces the project's, and the import report moves to the new read
+ * After a generator ran on an imported project: ask the backend for the application view (View B) with every generator
+ * that has run, and merge it by id into the project's first Component diagram. Nothing happens for a project that was
+ * not imported, or for a generator that does not read the class diagram. Returns the comparison with the plan of
+ * View A (planned outputs that did not run, generators that ran unplanned). A null generator forgets every earlier
+ * run: the view is the imported database alone.
+ */
+export const refreshApplicationViewThunk = createAsyncThunk(
+  'workspace/refreshApplicationView',
+  async ({ generator }: { generator: string | null }, { getState }) => {
+    const { project } = (getState() as { workspace: WorkspaceState }).workspace;
+    const request = project ? applicationViewRequest(project, generator, PIPELINE_DIAGRAM_TITLE) : undefined;
+    if (!project?.sourceImport || !request) return undefined;
+    const response = await applicationView(request);
+    const componentDiagram = saveImportedComponentDiagram(project, response.componentDiagram);
+    const report = { ...project.sourceImport, generatedWith: request.generated };
+    ProjectStorageRepository.withoutNotify(() => {
+      const saved = ProjectStorageRepository.loadProject(project.id);
+      if (saved) ProjectStorageRepository.saveProject({ ...saved, sourceImport: report });
+    });
+    return { report, componentDiagram, comparison: response.comparison ?? undefined };
+  },
+);
+
+/**
+ * Apply a re-sync: the merged class diagram replaces the project's (the component diagrams of the source are merged by
+ * id), and the import report moves to the new read
  * (`report.baseDiagram` is the source as just read, never the user's merged diagram). With the read's `trace`, it is
  * merged into the project's trace when recording is on.
  */
 export const applyResyncThunk = createAsyncThunk(
   'workspace/applyResync',
   async (
-    { merged, report, trace }: { merged: Record<string, unknown>; report: SourceImportReport; trace?: unknown },
+    { merged, report, trace, components, pipeline }: { merged: Record<string, unknown>; report: SourceImportReport; trace?: unknown; components?: Record<string, unknown>; pipeline?: Record<string, unknown> },
     { getState },
   ) => {
     const { project } = (getState() as { workspace: WorkspaceState }).workspace;
@@ -460,7 +549,9 @@ export const applyResyncThunk = createAsyncThunk(
     if (trace && project.settings.traceabilityEnabled) {
       recordGenerationTrace(project.id, { ...(anchorRecoveryToDiagram(trace, current.id) as object), projectId: project.id });
     }
-    return { diagram: updated, index, report };
+    const componentDiagram = components ? saveImportedComponentDiagram(project, components) : undefined;
+    const pipelineDiagram = pipeline ? saveImportedPipelineDiagram(project, pipeline) : undefined;
+    return { diagram: updated, index, report, componentDiagram, pipelineDiagram };
   },
 );
 
@@ -1365,14 +1456,23 @@ const workspaceSlice = createSlice({
       .addCase(setSourceImportThunk.fulfilled, (state, action) => {
         if (!state.project) return;
         state.project.sourceImport = action.payload.report;
+        if (action.payload.componentDiagram) state.project.diagrams.ComponentDiagram[0] = action.payload.componentDiagram;
+        if (action.payload.pipelineDiagram) placePipelineDiagram(state.project, action.payload.pipelineDiagram);
         if (action.payload.traceabilityEnabled) {
           state.project.settings = { ...state.project.settings, traceabilityEnabled: true };
         }
       })
+      .addCase(refreshApplicationViewThunk.fulfilled, (state, action) => {
+        if (!state.project || !action.payload) return;
+        state.project.sourceImport = action.payload.report;
+        if (action.payload.componentDiagram) state.project.diagrams.ComponentDiagram[0] = action.payload.componentDiagram;
+      })
       .addCase(applyResyncThunk.fulfilled, (state, action) => {
-        const { diagram, index, report } = action.payload;
+        const { diagram, index, report, componentDiagram, pipelineDiagram } = action.payload;
         if (!state.project) return;
         state.project.diagrams.ClassDiagram[index] = diagram;
+        if (componentDiagram) state.project.diagrams.ComponentDiagram[0] = componentDiagram;
+        if (pipelineDiagram) placePipelineDiagram(state.project, pipelineDiagram);
         state.project.sourceImport = report;
         if (state.activeDiagramType === 'ClassDiagram' && state.activeDiagramIndex === index) state.activeDiagram = diagram;
       })

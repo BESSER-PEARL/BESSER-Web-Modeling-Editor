@@ -364,6 +364,9 @@ export interface SourceImportReport {
   /** The class diagram as the import left it (not shown): what the editor's diagram is compared with to tell
    *  an element still as the source made it from one the user added or edited. */
   baseDiagram?: Record<string, unknown>;
+  /** The ids of the generators that ran on the imported model, in the order they first ran: what the application
+   *  view (View B) is built from. */
+  generatedWith?: string[];
 }
 
 export interface BesserProject {

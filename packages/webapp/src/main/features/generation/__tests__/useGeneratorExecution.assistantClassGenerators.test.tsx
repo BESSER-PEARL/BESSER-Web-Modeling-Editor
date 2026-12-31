@@ -18,7 +18,7 @@ const download = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', () => ({ useLocation: () => ({ pathname: '/' }), useNavigate: () => vi.fn() }));
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn(), warn: vi.fn() } }));
-vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn(), useAppSelector: vi.fn() }));
+vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn(() => ({ unwrap: () => Promise.resolve() })), useAppSelector: vi.fn() }));
 vi.mock('../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: project.current }) }));
 vi.mock('../hooks/useDeployLocally', () => ({ useDeployLocally: () => vi.fn() }));
 vi.mock('../../../shared/services/file-download/useFileDownload', () => ({ useFileDownload: () => download }));

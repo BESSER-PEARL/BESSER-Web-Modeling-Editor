@@ -100,6 +100,8 @@ export const ReSyncDialog: React.FC<ReSyncDialogProps> = ({ project, open, onOpe
       await dispatch(applyResyncThunk({
         merged: result.model as Record<string, unknown>,
         trace: result.trace,
+        components: result.componentDiagram ?? undefined,
+        pipeline: result.pipelineDiagram ?? undefined,
         report: {
           ...imported,
           name: read ? read.fileName : source.kind === 'ddl' ? source.fileName ?? imported.name : imported.name,
