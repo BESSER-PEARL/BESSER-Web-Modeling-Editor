@@ -57,6 +57,9 @@ Choose a target
      - BESSER Agent
      - Agent, with its components configured
 
+The dialog of a generator shows its main settings first; the rarely needed ones
+are under **More options**, which is open when the project already changed one.
+
 For the full list and generator options, use the
 `BESSER generator catalogue <https://besser.readthedocs.io/en/latest/generators.html>`_.
 

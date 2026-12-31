@@ -638,6 +638,9 @@
       "description": "El que trieu es desa amb aquest projecte.",
       "none": "Cap",
       "accountsOn": "Sempre activat, perquè una pàgina té un quadre d'inici de sessió.",
+      "more": "Més opcions",
+      "commas": "Separeu diversos noms amb comes.",
+      "needsMethod": "Una opció que no es pot marcar necessita un mètode HTTP que està desactivat.",
       "fields": {
         "package_name": {
           "label": "Paquet",
@@ -645,7 +648,17 @@
         },
         "backend": {
           "label": "Classes per a una API web",
-          "description": "Escriu les classes de les peticions d'una API, anomenades <Classe>Create, que indiquen els enllaços com a identificadors"
+          "description": "Escriu les classes de les peticions d'una API, anomenades <Classe>Create, que indiquen els enllaços com a identificadors",
+          "docker": {
+            "description": "Escriu també un Dockerfile que construeix una imatge de l'API"
+          },
+          "launcher": {
+            "label": "Iniciar amb python main_api.py",
+            "description": "Acaba main_api.py amb les línies que la inicien; sense elles, ho fa uvicorn main_api:app"
+          },
+          "extra_routes": {
+            "description": "Rutes a més de crear, llegir, modificar, eliminar i cercar: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<extrem>/; Cap = cap altra ruta; Automàtic = totes, perquè no se sap qui crida l'API"
+          }
         },
         "nested_creations": {
           "label": "Crear els objectes enllaçats alhora",
@@ -728,6 +741,41 @@
         "ocl_check_constraints": {
           "label": "Regles que comprova la base de dades",
           "description": "Escriu les restriccions OCL senzilles del model com a restriccions CHECK de les taules"
+        },
+        "components": {
+          "label": "Components addicionals",
+          "description": "Components que s'escriuen encara que cap pàgina els usi, per al vostre propi codi, per exemple FormBlock"
+        },
+        "docker_name": {
+          "label": "Nom a Docker",
+          "description": "Nom dels contenidors de l'aplicació i del volum amb els seus registres, en lloc del nom de la carpeta: així, les aplicacions en carpetes amb el mateix nom conserven els seus propis registres. Amb un nom nou, l'aplicació comença sense registres"
+        },
+        "docker": {
+          "label": "Fitxers de Docker",
+          "description": "Escriu docker-compose.yml i els Dockerfiles"
+        },
+        "extra_routes": {
+          "label": "Rutes addicionals",
+          "description": "Rutes a més de crear, llegir, modificar, eliminar i cercar: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<extrem>/; Cap = cap altra ruta; Automàtic = les que usen les pàgines",
+          "choices": {
+            "auto": "Automàtic",
+            "none": "Cap",
+            "bulk": "Diversos registres alhora",
+            "paginated": "Pàgines d'una llista",
+            "links": "Enllaços d'un registre"
+          }
+        },
+        "docs": {
+          "label": "README i API.md",
+          "description": "Escriu README.md (com executar l'aplicació) i API.md (les seves rutes); api_contract.json s'escriu sempre"
+        },
+        "launcher": {
+          "label": "Iniciar amb start.py",
+          "description": "Escriu start.py i acaba main_api.py amb les línies que la inicien; els fitxers de Docker les necessiten"
+        },
+        "remove_left_out": {
+          "label": "Treure el que la configuració exclou",
+          "description": "En generar de nou es conserven les rutes i els fitxers que l'aplicació té i la configuració exclou, i un avís els enumera. Aquesta opció els treu"
         }
       }
     }

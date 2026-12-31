@@ -638,6 +638,9 @@
       "description": "Lo que elija se guarda con este proyecto.",
       "none": "Ninguno",
       "accountsOn": "Siempre activado, porque una página tiene un cuadro de inicio de sesión.",
+      "more": "Más opciones",
+      "commas": "Separe varios nombres con comas.",
+      "needsMethod": "Una opción que no se puede marcar necesita un método HTTP que está desactivado.",
       "fields": {
         "package_name": {
           "label": "Paquete",
@@ -645,7 +648,17 @@
         },
         "backend": {
           "label": "Clases para una API web",
-          "description": "Escribe las clases de las peticiones de una API, llamadas <Clase>Create, que indican los enlaces como identificadores"
+          "description": "Escribe las clases de las peticiones de una API, llamadas <Clase>Create, que indican los enlaces como identificadores",
+          "docker": {
+            "description": "Escribe también un Dockerfile que construye una imagen de la API"
+          },
+          "launcher": {
+            "label": "Iniciar con python main_api.py",
+            "description": "Termina main_api.py con las líneas que la inician; sin ellas, lo hace uvicorn main_api:app"
+          },
+          "extra_routes": {
+            "description": "Rutas además de crear, leer, modificar, eliminar y buscar: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<extremo>/; Ninguna = ninguna otra ruta; Automático = todas, porque no se sabe quién llama a la API"
+          }
         },
         "nested_creations": {
           "label": "Crear los objetos enlazados a la vez",
@@ -728,6 +741,41 @@
         "ocl_check_constraints": {
           "label": "Reglas que comprueba la base de datos",
           "description": "Escribe las restricciones OCL sencillas del modelo como restricciones CHECK de las tablas"
+        },
+        "components": {
+          "label": "Componentes adicionales",
+          "description": "Componentes que se escriben aunque ninguna página los use, para su propio código, por ejemplo FormBlock"
+        },
+        "docker_name": {
+          "label": "Nombre en Docker",
+          "description": "Nombre de los contenedores de la aplicación y del volumen con sus registros, en lugar del nombre de la carpeta: así, las aplicaciones en carpetas con el mismo nombre conservan sus propios registros. Con un nombre nuevo, la aplicación empieza sin registros"
+        },
+        "docker": {
+          "label": "Archivos de Docker",
+          "description": "Escribe docker-compose.yml y los Dockerfiles"
+        },
+        "extra_routes": {
+          "label": "Rutas adicionales",
+          "description": "Rutas además de crear, leer, modificar, eliminar y buscar: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<extremo>/; Ninguna = ninguna otra ruta; Automático = las que usan las páginas",
+          "choices": {
+            "auto": "Automático",
+            "none": "Ninguna",
+            "bulk": "Varios registros a la vez",
+            "paginated": "Páginas de una lista",
+            "links": "Enlaces de un registro"
+          }
+        },
+        "docs": {
+          "label": "README y API.md",
+          "description": "Escribe README.md (cómo ejecutar la aplicación) y API.md (sus rutas); api_contract.json se escribe siempre"
+        },
+        "launcher": {
+          "label": "Iniciar con start.py",
+          "description": "Escribe start.py y termina main_api.py con las líneas que la inician; los archivos de Docker las necesitan"
+        },
+        "remove_left_out": {
+          "label": "Quitar lo que los ajustes excluyen",
+          "description": "Al generar de nuevo se conservan las rutas y los archivos que la aplicación tiene y los ajustes excluyen, y una advertencia los enumera. Esta opción los quita"
         }
       }
     }
