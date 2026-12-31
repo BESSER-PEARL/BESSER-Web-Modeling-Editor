@@ -53,6 +53,7 @@ const DECLARED = {
     { id: 'django', label: 'Django', options: [text('project_name', 'django_project'), text('app_name', 'core_app')] },
     { id: 'supabase', label: 'Supabase', options: [owner] },
     { id: 'python', label: 'Python', options: [] },
+    { id: 'spring', label: 'Spring', options: [{ ...list('extra_routes', ['auto', 'none', ...ROUTES]), default: ROUTES }] }, // as an older backend: neither alone nor more
     { id: 'backend', label: 'Backend', options: [
       flag('accounts'), flag('list_search'), flag('tests'), flag('docker'), list('http_methods', ['GET', 'POST', 'PUT', 'DELETE']),
       { ...list('extra_routes', ['auto', 'none', ...ROUTES], { alone: ['auto', 'none'] }), default: ROUTES, more: true },
@@ -297,6 +298,16 @@ describe('the options of an app', () => {
     expect(box('bulk')).toBeDisabled();
     await generate();
     expect(sent().config).toEqual({ extra_routes: ['bulk'] });
+  });
+
+  it('of an older backend, which sends neither alone nor more, are all on the screen and sent as chosen', async () => {
+    await openEditor();
+    await choose('spring');
+    expect(screen.queryByText('More options')).not.toBeInTheDocument();
+    click('auto');
+    expect(routes()).toEqual(['auto', ...ROUTES]);
+    await generate();
+    expect(sent().config).toMatchObject({ extra_routes: ['auto', ...ROUTES] });
   });
 
   it('drops the routes whose methods are off, and does not offer them', async () => {

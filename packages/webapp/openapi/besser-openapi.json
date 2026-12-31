@@ -5897,6 +5897,17 @@
               }
             ],
             "title": "Needs"
+          },
+          "alone": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alone"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
           }
         },
         "type": "object",
@@ -5910,7 +5921,9 @@
           "default",
           "names",
           "optional",
-          "needs"
+          "needs",
+          "alone",
+          "more"
         ],
         "title": "GeneratorOptionInfo",
         "description": "One option of a generator, as ``besser/generators/registry.py`` declares it."
