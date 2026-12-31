@@ -82,12 +82,61 @@ export function projectDefaults(generator: string, project: BesserProject, diagr
 
 // ─── Values ─────────────────────────────────────────────────────────────────
 
-const same = (a: OptionValue, b: OptionValue): boolean => JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: OptionValue, b: OptionValue): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 const defaultOf = (option: GeneratorOption, defaults: OptionValues): OptionValue => defaults[option.name] ?? option.default;
 
 const isGone = (option: GeneratorOption, value: unknown, classNames: string[]): boolean =>
   option.names === 'class' && typeof value === 'string' && !classNames.includes(value);
+
+/** The other name of an option: the assistant's, or the one a project keeps it under from an older version. */
+const OTHER_NAMES: Record<string, string> = { sql_dialect: 'dialect', docker: 'docker_image' };
+
+/** What the project keeps, with a value under an option's old name moved to the name the backend declares now. */
+export function underCurrentNames(options: GeneratorOption[], kept: Record<string, unknown> = {}): Record<string, unknown> {
+  const declares = (name: string) => options.some((option) => option.name === name);
+  const current = { ...kept };
+  for (const [name, former] of Object.entries(OTHER_NAMES)) {
+    if (!(former in kept) || !declares(name) || declares(former)) continue;
+    delete current[former];
+    if (!(name in kept)) current[name] = kept[former];
+  }
+  return current;
+}
+
+/** The HTTP methods each group of `extra_routes` has routes of (BESSER `check_app_settings`, `generators/settings.py`). */
+const ROUTE_METHODS: Record<string, string[]> = {
+  bulk: ['POST', 'DELETE'], paginated: ['GET'], links: ['GET', 'POST', 'DELETE'],
+};
+
+/** Whether `choice` has nothing to write, because every HTTP method it needs is off. */
+export function lacksMethods(values: OptionValues, name: string, choice: string): boolean {
+  const methods = values.http_methods;
+  return name === 'extra_routes' && choice in ROUTE_METHODS && Array.isArray(methods)
+    && !ROUTE_METHODS[choice].some((method) => methods.includes(method));
+}
+
+/** What changes when the user sets `name`: also the settings that BESSER refuses together with it. */
+export function changesWith(values: OptionValues, name: string, value: OptionValue): OptionValues {
+  const changes: OptionValues = { [name]: value };
+  const next = { ...values, ...changes };
+  // The Docker files start the app with its launcher
+  if (name === 'docker' && value === true && next.launcher === false) changes.launcher = true;
+  if (name === 'launcher' && value === false && next.docker === true) changes.docker = false;
+  const routes = next.extra_routes;
+  // All groups together are the default, which goes with any methods
+  if (Array.isArray(routes) && !Object.keys(ROUTE_METHODS).every((group) => routes.includes(group))) {
+    const usable = routes.filter((route) => !lacksMethods(next, 'extra_routes', String(route)));
+    if (usable.length < routes.length) changes.extra_routes = usable.length > 0 ? usable : ['none'];
+  }
+  return changes;
+}
+
+/** The names typed for a list without fixed choices, or null for none. */
+const namesIn = (text: string): string[] | null => {
+  const names = [...new Set(text.split(',').map((name) => name.trim()).filter(Boolean))];
+  return names.length > 0 ? names : null;
+};
 
 /** What the dialog opens with: what the project keeps, but a class that is gone from the model; else the defaults. */
 export function initialValues(
@@ -110,7 +159,8 @@ export function chosenValues(
   const chosen: OptionValues = {};
   for (const option of options) {
     const given = values[option.name];
-    const value = typeof given === 'string' ? given.trim() || null : given ?? null;
+    const value = typeof given !== 'string' ? given ?? null
+      : option.type === 'array' ? namesIn(given) : given.trim() || null;
     if (value === null && !option.optional) continue;
     if (same(value, defaultOf(option, defaults)) && !changed.has(option.name)) continue;
     chosen[option.name] = value;
@@ -160,9 +210,6 @@ const SENT_UNASKED: Record<string, { usual: OptionValue; asked: RegExp }> = {
   mode: { usual: 'regular', asked: asksFor('regular') },
 };
 
-/** The assistant's other name for an option. */
-const SENT_AS: Record<string, string> = { sql_dialect: 'dialect' };
-
 /** The assistant writes "my__shop" where the editor writes "my_shop". */
 const plain = (value: unknown): unknown => typeof value === 'string' ? value.replace(/_+/g, '_') : value;
 
@@ -172,7 +219,7 @@ export function chatConfig(
 ): Record<string, unknown> {
   const config: Record<string, unknown> = { ...defaults, ...sent };
   for (const [name, value] of Object.entries(kept)) {
-    const key = name in sent ? name : SENT_AS[name] ?? name;
+    const key = name in sent ? name : OTHER_NAMES[name] ?? name;
     if (key in sent) {
       const rule = SENT_UNASKED[name];
       const given = plain(sent[key]);

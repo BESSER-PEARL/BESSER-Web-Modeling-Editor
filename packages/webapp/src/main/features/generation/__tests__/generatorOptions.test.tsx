@@ -8,6 +8,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createProjectThunk, setGeneratorOptionsThunk, updateDiagramModelThunk, workspaceReducer } from '../../../app/store/workspaceSlice';
@@ -42,13 +43,22 @@ const text = (name: string, fallback: string) => ({
 const database = { ...text('sql_dialect', 'sqlite'), label: 'Database', choices: [{ value: 'sqlite', label: 'SQLite' }, { value: 'postgresql', label: 'PostgreSQL' }] };
 const owner = { ...text('user_root', 'User'), label: 'Class of the signed-in user', names: 'class', optional: true };
 const flag = (name: string) => ({ ...text(name, ''), type: 'boolean' as const, default: false });
+const list = (name: string, choices: string[], more = {}) => ({
+  ...text(name, ''), type: 'array' as const, choices: choices.map((value) => ({ value, label: value })), default: choices, ...more,
+});
+const ROUTES = ['bulk', 'paginated', 'links'];
 const DECLARED = {
   generators: [
     { id: 'sql', label: 'SQL', options: [database] },
     { id: 'django', label: 'Django', options: [text('project_name', 'django_project'), text('app_name', 'core_app')] },
     { id: 'supabase', label: 'Supabase', options: [owner] },
     { id: 'python', label: 'Python', options: [] },
-    { id: 'backend', label: 'Backend', options: [flag('accounts'), flag('list_search'), flag('tests')] },
+    { id: 'backend', label: 'Backend', options: [
+      flag('accounts'), flag('list_search'), flag('tests'), flag('docker'), list('http_methods', ['GET', 'POST', 'PUT', 'DELETE']),
+      { ...list('extra_routes', ['auto', 'none', ...ROUTES], { alone: ['auto', 'none'] }), default: ROUTES, more: true },
+      { ...list('components', []), default: null, more: true }, { ...flag('launcher'), default: true, more: true },
+    ] },
+    { id: 'web_app', label: 'Web app', options: [flag('tests'), { ...list('components', []), default: null, more: true }] },
   ],
 };
 
@@ -207,6 +217,139 @@ describe('the options of a generator', () => {
     await openEditor();
     await act(() => hook.handleAssistantGenerate('django', {}, 'generate django'));
     expect(sent().config).toMatchObject({ project_name: 'my_shop' });
+  });
+});
+
+describe('the options of an app', () => {
+  // By label: a query by role takes a second here on a busy machine
+  const box = (name: string) => screen.getByLabelText(name);
+  const click = (...names: string[]) => names.forEach((name) => fireEvent.click(box(name)));
+  const ticked = (names: string[]) => names.filter((name) => (box(name) as HTMLInputElement).checked);
+  const routes = () => ticked(['auto', 'none', ...ROUTES]);
+  const fold = () => screen.getByText('More options');
+  const openWith = async (kept?: Record<string, unknown>) => {
+    const editor = await openEditor();
+    if (kept) await act(() => editor.store.dispatch(setGeneratorOptionsThunk({ generator: 'backend', options: kept })));
+    await choose('backend');
+    return editor;
+  };
+
+  it('folds the rarely needed ones until they are asked for', async () => {
+    await openWith();
+    expect(fold()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByLabelText('docker')).toBeInTheDocument();
+    expect(screen.queryByLabelText('components')).not.toBeInTheDocument();
+    fireEvent.click(fold());
+    expect(screen.getByLabelText('components')).toBeInTheDocument();
+    fireEvent.click(fold());
+    expect(screen.queryByLabelText('components')).not.toBeInTheDocument();
+    await generate();
+    expect(sent().config).toBeUndefined();
+  });
+
+  it('unfolds them with the keyboard, and Enter there generates nothing', async () => {
+    await openWith();
+    const user = userEvent.setup();
+    while (document.activeElement !== fold()) await user.tab();
+    await user.keyboard('{Enter}');
+    expect(fold()).toHaveAttribute('aria-expanded', 'true');
+    await user.tab();
+    expect(box('auto')).toHaveFocus();
+    await user.keyboard(' ');
+    expect(routes()).toEqual(['auto']);
+    expect(generateFromDiagram).not.toHaveBeenCalled();
+  });
+
+  it('shows a folded one at once when the project changed it', async () => {
+    await openWith({ components: ['FormBlock', 'TableBlock'] });
+    expect(fold()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('components')).toHaveValue('FormBlock, TableBlock');
+  });
+
+  it('shows it in the web app too, opened again after the project changed', async () => {
+    const { store } = await openEditor();
+    // Not in act: the checklist is on the screen before its options are, as in the app
+    const openChecklist = async () => {
+      hook.handleGenerateRequest('web_app');
+      await waitFor(() => expect(fold()).toBeInTheDocument(), { timeout: 20_000 });
+    };
+    await openChecklist();
+    expect(fold()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await act(() => store.dispatch(setGeneratorOptionsThunk({ generator: 'web_app', options: { components: ['FormBlock'] } })));
+    await openChecklist();
+    await waitFor(() => expect(screen.getByLabelText('components')).toHaveValue('FormBlock'));
+    expect(fold()).toHaveAttribute('aria-expanded', 'true');
+  }, 30_000);
+
+  it('a value that stands by itself clears the others, a route clears it, and one always stays', async () => {
+    await openWith();
+    fireEvent.click(fold());
+    expect(routes()).toEqual(ROUTES);
+    click('auto');
+    expect(routes()).toEqual(['auto']);
+    expect(box('auto')).toBeDisabled();
+    click('none');
+    expect(routes()).toEqual(['none']);
+    click('links', 'bulk');
+    expect(routes()).toEqual(['bulk', 'links']);
+    click('links');
+    expect(box('bulk')).toBeDisabled();
+    await generate();
+    expect(sent().config).toEqual({ extra_routes: ['bulk'] });
+  });
+
+  it('drops the routes whose methods are off, and does not offer them', async () => {
+    await openWith({ extra_routes: ['bulk', 'paginated'] });
+    click('POST', 'DELETE');
+    expect(routes()).toEqual(['paginated']);
+    expect(box('bulk')).toBeDisabled();
+    expect(screen.getByText(/needs an HTTP method that is off/)).toBeInTheDocument();
+    click('GET');
+    expect(routes()).toEqual(['none']);
+    await generate();
+    expect(sent().config).toEqual({ http_methods: ['PUT'], extra_routes: ['none'] });
+  });
+
+  it('keeps the launcher on with the Docker files, and shows it', async () => {
+    await openWith();
+    fireEvent.click(fold());
+    click('launcher', 'docker');
+    expect(ticked(['launcher', 'docker'])).toEqual(['launcher', 'docker']);
+    click('launcher');
+    expect(ticked(['launcher', 'docker'])).toEqual([]);
+    fireEvent.click(fold());
+    click('docker');
+    expect(fold()).toHaveAttribute('aria-expanded', 'true');
+    expect(box('launcher')).toBeChecked();
+  });
+
+  it('sends the names typed for a list as a list, and nothing for none', async () => {
+    const { kept } = await openWith();
+    fireEvent.click(fold());
+    fireEvent.change(screen.getByLabelText('components'), { target: { value: ' FormBlock, TableBlock,, FormBlock,' } });
+    await generate();
+    expect(sent().config).toEqual({ components: ['FormBlock', 'TableBlock'] });
+    await choose('backend');
+    fireEvent.change(screen.getByLabelText('components'), { target: { value: ' , ' } });
+    await generate();
+    expect(sent().config).toBeUndefined();
+    expect(kept()).toEqual({});
+  });
+
+  it('counts a value kept under the old name of an option, in the dialog and in the chat', async () => {
+    const { kept } = await openWith({ docker_image: true });
+    await act(() => hook.handleAssistantGenerate('backend', {}, 'generate the backend'));
+    expect(sent().config).toEqual({ docker: true });
+    await act(() => hook.handleAssistantGenerate('backend', { docker_image: false }, 'without docker'));
+    expect(sent().config).toEqual({ docker_image: false });
+    expect(box('docker')).toBeChecked();
+    await generate();
+    expect(sent().config).toEqual({ docker: true });
+    await choose('backend');
+    click('docker');
+    await generate();
+    expect(kept()).toEqual({ backend: { docker: false } });
   });
 });
 

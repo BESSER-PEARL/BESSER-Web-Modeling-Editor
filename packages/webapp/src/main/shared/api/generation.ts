@@ -9,7 +9,8 @@ import type { components, operations } from './generated/besser-openapi';
 
 export type DiagramInput = components['schemas']['DiagramInput'];
 
-export type GeneratorOption = components['schemas']['GeneratorOptionInfo'];
+/** `alone`: the values that stand by themselves; `more`: rarely needed, shown folded. An older backend sends neither. */
+export type GeneratorOption = components['schemas']['GeneratorOptionInfo'] & { alone?: string[]; more?: boolean };
 
 /** `GET /generators`: every generator with the options it takes. */
 export const listGeneratorOptions = () =>

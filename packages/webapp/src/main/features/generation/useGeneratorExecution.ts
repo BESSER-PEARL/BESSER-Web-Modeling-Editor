@@ -48,6 +48,7 @@ import {
   optionsOf,
   projectDefaults,
   requestConfig,
+  underCurrentNames,
   withoutGoneClasses,
   type GeneratorOption,
   type OptionValue,
@@ -1179,14 +1180,15 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     if (!currentProject || !mountedRef.current) return;
     setShownOptions({ generator, options });
     changedOptionsRef.current = new Set();
-    setOptionValues(initialValues(options, projectDefaults(generator, currentProject, activeDiagram?.title), keptOptions(generator), classNamesOf(currentProject)));
+    const kept = underCurrentNames(options, keptOptions(generator));
+    setOptionValues(initialValues(options, projectDefaults(generator, currentProject, activeDiagram?.title), kept, classNamesOf(currentProject)));
   }, [currentProject, activeDiagram?.title, keptOptions]);
 
   /** Keeps what the dialog shows for `generator` with the project, and returns the `config` of its request. */
   const keepShownOptions = useCallback(async (generator: GeneratorType): Promise<Record<string, unknown> | undefined> => {
     if (!currentProject) return undefined;
     const defaults = projectDefaults(generator, currentProject, activeDiagram?.title);
-    const kept = keptOptions(generator) ?? {};
+    const kept = underCurrentNames(shownOptions?.options ?? [], keptOptions(generator));
     // Options that could not be loaded leave what the project keeps
     if (shownOptions?.generator !== generator || shownOptions.options.length === 0) return requestConfig(defaults, kept);
     // What the user set in this dialog or an earlier one stays, also when it is the default again
@@ -1220,6 +1222,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
             return;
           }
           if (!mountedRef.current) return;
+          setShownOptions(null); // not those of the last time, until this project's are there
         }
         setConfigDialog(requiredDialog);
         // The checklist opens at once and shows the options when they are there
@@ -1248,7 +1251,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         const options = Object.keys(kept).length > 0 ? await optionsOf(generatorType) : [];
         const merged = chatConfig(
           projectDefaults(generatorType, currentProject, activeDiagram?.title),
-          withoutGoneClasses(options, kept, classNamesOf(currentProject)),
+          withoutGoneClasses(options, underCurrentNames(options, kept), classNamesOf(currentProject)),
           (sent ?? {}) as Record<string, unknown>,
           message,
         );
