@@ -6,6 +6,7 @@ import { GenerateScreensDialog } from '../GenerateScreensDialog';
 import { GuiProblems } from '../GuiProblems';
 import * as diagramHelpers from '../diagram-helpers';
 import { setProjectWithClasses } from './projectWithClasses';
+import { buildDefaultScreens } from '../defaultScreens';
 import { contentOf, headlessEditor, ofType, pageNamed, pageNames, setShop, shopEditor, SHOP_ASSOCIATIONS, SHOP_CLASSES, SHOP_ENUMS, withClass } from './screens';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
@@ -58,6 +59,129 @@ describe('the dialog that makes pages from the class diagram', () => {
     fireEvent.click(box(/Product/));
     click(/create/i);
     expect(onRequest).toHaveBeenCalledWith({ kind: 'create', classIds: ['PurchaseOrder', 'Customer', 'Review'] });
+  });
+});
+
+describe('the names of the pages in the dialog', () => {
+  const nameOf = (className: string) => screen.getByRole('textbox', { name: `Page name for ${className}` }) as HTMLInputElement;
+  const type = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } });
+
+  it('shows the page each class gets, and asks for nothing else when the names are left as they are', () => {
+    editor.destroy();
+    editor = headlessEditor();
+    const onRequest = open();
+    expect(['Purchase order', 'Customer', 'Product'].map((name) => nameOf(name).value)).toEqual(['Purchase orders', 'Customers', 'Products']);
+    expect(screen.queryByRole('textbox', { name: 'Word' })).toBeNull();
+    click(/create/i);
+    expect(onRequest).toHaveBeenCalledWith({ kind: 'create', classIds: ['PurchaseOrder', 'Customer', 'Product'] });
+  });
+
+  it('takes the name the user types for one class, and no row for a class that is not chosen', () => {
+    editor.destroy();
+    editor = headlessEditor();
+    const onRequest = open();
+    type(nameOf('Customer'), '  Your details ');
+    fireEvent.click(box(/Product/));
+    expect(screen.queryByRole('textbox', { name: 'Page name for Product' })).toBeNull();
+    click(/create/i);
+    expect(onRequest).toHaveBeenCalledWith({
+      kind: 'create', classIds: ['PurchaseOrder', 'Customer'], naming: { mode: 'default', text: '', custom: { Customer: 'Your details' } },
+    });
+  });
+
+  it('forgets a name that was typed and cleared again', () => {
+    editor.destroy();
+    editor = headlessEditor();
+    const onRequest = open();
+    type(nameOf('Customer'), 'Clients');
+    type(nameOf('Customer'), '');
+    expect(nameOf('Customer').placeholder).toBe('Customers');
+    click(/create/i);
+    expect(onRequest).toHaveBeenCalledWith({ kind: 'create', classIds: ['PurchaseOrder', 'Customer', 'Product'] });
+  });
+
+  it('starts from the word the pages there have, changes every name with it, and lets a typed name win', async () => {
+    editor.destroy();
+    editor = headlessEditor();
+    setShop();
+    await buildDefaultScreens(editor, 'Online Shop', undefined, { mode: 'prefix', text: 'My ', custom: {} });
+    setShop({ Supplier: { attributes: [['name', 'str']] } });
+    const onRequest = open();
+    expect(nameOf('Supplier').value).toBe('My Suppliers');
+    type(screen.getByRole('textbox', { name: 'Word' }), 'Our ');
+    expect(nameOf('Supplier').value).toBe('Our Suppliers');
+    type(nameOf('Supplier'), 'Vendors');
+    type(screen.getByRole('textbox', { name: 'Word' }), 'Their ');
+    expect(nameOf('Supplier').value).toBe('Vendors');
+    click(/add/i);
+    const word = { mode: 'prefix', text: 'Their ' };
+    expect(onRequest).toHaveBeenCalledWith({
+      kind: 'add', additions: [expect.objectContaining({ id: 'screens:Supplier' })], naming: { mode: 'prefix', text: 'Their ', custom: { Supplier: 'Vendors' } },
+      // The pages there are get the word too, each with the name of its class
+      renames: [
+        { classId: 'PurchaseOrder', name: 'Their Purchase orders', word }, { classId: 'Customer', name: 'Their Customers', word },
+        { classId: 'Product', name: 'Their Products', word }, { classId: 'Review', name: 'Their Review', word },
+      ],
+    });
+  });
+
+  it('shows the word for the pages there are, proposes the names it makes, lets a typed name and a name of the user win', async () => {
+    editor.destroy();
+    editor = headlessEditor();
+    setShop();
+    await buildDefaultScreens(editor, 'Online Shop', undefined, { mode: 'default', text: '', custom: { Customer: 'Your details' } });
+    const onRequest = open();
+    const current = (className: string) => screen.getByRole('textbox', { name: `Rename the page of ${className}` }) as HTMLInputElement;
+    // A word: every page there is gets the name of its class with it, except the page the user named
+    fireEvent.click(screen.getByRole('combobox', { name: 'Names' }));
+    fireEvent.click(screen.getByRole('option', { name: /after every name/i }));
+    type(screen.getByRole('textbox', { name: 'Word' }), ' app');
+    expect(['Purchase order', 'Customer', 'Product', 'Review'].map((name) => current(name).value)).toEqual(['Purchase orders app', 'Your details', 'Products app', 'Review app']);
+    type(current('Product'), 'Goods');
+    click(/rename pages/i);
+    const word = { mode: 'suffix', text: ' app' };
+    expect(onRequest).toHaveBeenCalledWith({
+      kind: 'add', additions: [], naming: { mode: 'suffix', text: ' app', custom: {} },
+      renames: [{ classId: 'PurchaseOrder', name: 'Purchase orders app', word }, { classId: 'Product', name: 'Goods' }, { classId: 'Review', name: 'Review app', word }],
+    });
+  });
+
+  it('shows each class with the name of its page now, and asks for a rename of the pages typed over only', () => {
+    const current = (className: string) => screen.getByRole('textbox', { name: `Rename the page of ${className}` }) as HTMLInputElement;
+    const onRequest = open();
+    expect(['Purchase order', 'Customer', 'Product', 'Review'].map((name) => current(name).value)).toEqual(['Purchase orders', 'Customers', 'Products', 'Review']);
+    // Nothing to add and nothing renamed: nothing to confirm
+    expect(screen.getByRole('button', { name: 'Rename pages' })).toBeDisabled();
+    type(current('Customer'), ' Your details ');
+    click(/rename pages/i);
+    expect(onRequest).toHaveBeenCalledWith({ kind: 'add', additions: [], renames: [{ classId: 'Customer', name: 'Your details' }] });
+  });
+
+  it('refuses a name that another page has, and a name typed back to what it was is no rename', () => {
+    const current = (className: string) => screen.getByRole('textbox', { name: `Rename the page of ${className}` }) as HTMLInputElement;
+    const onRequest = open();
+    type(current('Customer'), 'products');
+    expect(screen.getByText('Another page has this name')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rename pages' })).toBeDisabled();
+    type(current('Customer'), 'Customers');
+    expect(screen.queryByText('Another page has this name')).toBeNull();
+    expect(onRequest).not.toHaveBeenCalled();
+  });
+
+  it('renames pages and adds screens in one request', () => {
+    setShop({ Supplier: { attributes: [['name', 'str']] } });
+    const onRequest = open();
+    type(screen.getByRole('textbox', { name: 'Rename the page of Product' }), 'Goods');
+    click(/^add$/i);
+    expect(onRequest).toHaveBeenCalledWith({
+      kind: 'add', additions: [expect.objectContaining({ id: 'screens:Supplier' })], renames: [{ classId: 'Product', name: 'Goods' }],
+    });
+  });
+
+  it('leaves the name of a page that is filled', () => {
+    editor.Pages.select(editor.Pages.add({ id: 'extra', name: 'Extra' })!);
+    open({ fillOpenPage: true });
+    expect(screen.queryByRole('textbox', { name: /Page name for/ })).toBeNull();
   });
 });
 

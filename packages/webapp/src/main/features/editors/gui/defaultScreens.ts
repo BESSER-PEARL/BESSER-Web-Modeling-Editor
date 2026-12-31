@@ -10,6 +10,7 @@ import {
   getClassMetadata, getEndsByClassId, getEnumAttributes, getFormFields, getLinkedEnds, getMethodsByClassId, getScreenClasses,
   type FormField, type MethodMetadata, type ScreenClass,
 } from './diagram-helpers';
+import { NO_NAMING, pageNamesOf, type ClassPageNames, type PageNaming, type ScreenNaming } from './screenNames';
 import { inputFor } from './setup/formTypes';
 import type { AttributeMetadata, EndMetadata } from './utils/classBindingHelpers';
 import { CURRENT_LINK_CSS } from './theme/theme';
@@ -85,6 +86,8 @@ export interface PageRef {
   id: string;
   name: string;
   route: string;
+  /** Set when the page is not called as its class is: kept on the page for the trace (`page_naming`). */
+  naming?: PageNaming;
 }
 
 const MAX_CARDS = 8;
@@ -105,9 +108,6 @@ export const box = (className: string, components: object[], tagName = 'div') =>
 /** What the address of a page of this name has behind the "/". */
 export const slugOf = (name: string): string => routeFromName(name).slice(1) || 'page';
 
-/** The page of one record is called as the class is; where another page has that name ("Diagnosis"), its details. */
-export const recordPageNames = ({ label }: ScreenClass): string[] => [readableLabel(label), `${readableLabel(label)} details`];
-
 export const isRecordPageOf = (page: Page, classId: string): boolean => page.get('record_class' as any) === classId;
 
 /** Hands out page names, routes and ids that no page has yet: the first free one of the names, else the last with a number. */
@@ -124,6 +124,10 @@ export function freePageRefs(taken: Page[]): (...names: string[]) => PageRef {
   };
 }
 
+/** A free page reference for one of `wanted` names of a class's pages, with how the page came by a name of its own. */
+export const namedRef = (freeRef: ReturnType<typeof freePageRefs>, { naming }: ClassPageNames, ...wanted: string[]): PageRef =>
+  ({ ...freeRef(...wanted), ...(naming && { naming }) });
+
 export const refOf = (page: Page | undefined): PageRef | undefined =>
   page && { id: page.getId(), name: page.getName(), route: pageRoute(page) };
 
@@ -132,17 +136,26 @@ export const toManyEnds = (classId: string): EndMetadata[] => getEndsByClassId(c
 /**
  * Replace the GUI's pages with the default screens. `listed` are the ids of the classes that get a page in the menu;
  * without it, the classes that stand alone: the parts of others and links between them are on the pages of those.
- * `appName` is the app's name as its users read it. Resolves to the number of pages, once the result is saved.
+ * `appName` is the app's name as its users read it. `naming` says what the pages are called when that is not what their
+ * classes are called. Resolves to the number of pages, once the result is saved.
  */
-export async function buildDefaultScreens(editor: Editor, appName: string, listed = standaloneClassIds()): Promise<number> {
+export async function buildDefaultScreens(
+  editor: Editor, appName: string, listed = standaloneClassIds(), naming: ScreenNaming = NO_NAMING,
+): Promise<number> {
   const freeRef = freePageRefs([]);
   const overview = freeRef(START_PAGE);
-  const classes = getScreenClasses()
-    .map((cls): ClassPages => ({ ...cls, list: listed.includes(cls.value) ? freeRef(readableLabel(pluralize(cls.label))) : undefined }))
+  const screenClasses = getScreenClasses();
+  const names = new Map(screenClasses.map((cls) => [cls.value, pageNamesOf(cls, naming)]));
+  const classes = screenClasses
+    .map((cls): ClassPages => ({
+      ...cls,
+      label: names.get(cls.value)!.label,
+      list: listed.includes(cls.value) ? namedRef(freeRef, names.get(cls.value)!, names.get(cls.value)!.list) : undefined,
+    }))
     // A part that has records of its own needs a page to show them on, and a link that says something one to open
     .map((cls) => (cls.list || (cls.partOf.length > 0 && toManyEnds(cls.value).length > 0)
       || (cls.isLink && getClassMetadata(cls.value)!.attributes.length > 0)
-      ? { ...cls, record: freeRef(...recordPageNames(cls)) } : cls));
+      ? { ...cls, record: namedRef(freeRef, names.get(cls.value)!, ...names.get(cls.value)!.record) } : cls));
   const lists = menuLinks(classes);
   const menu = [overview, ...lists];
   // The pages come in the order of the menu; a class that is not in it stays behind the class it followed
@@ -199,9 +212,9 @@ export function classesWithoutPage(gui: unknown): ScreenClass[] {
 /** `root` and everything in it. `Component.find` needs a page that was shown, which a new one was not. */
 export const descendants = (root: Component): Component[] => [root, ...root.components().models.flatMap(descendants)];
 
-function addPage(editor: Editor, { id, name, route }: PageRef, settings: object = {}): Page {
+function addPage(editor: Editor, { id, name, route, naming }: PageRef, settings: object = {}): Page {
   const page = editor.Pages.add({ id, name })!;
-  page.set({ route_path: route, ...settings } as any);
+  page.set({ route_path: route, ...(naming && { page_naming: naming }), ...settings } as any);
   return page;
 }
 

@@ -29,6 +29,8 @@ export interface GuiComponentLike {
 export interface GuiPageLike {
   id?: string;
   name?: string;
+  /** Set on a page the user named otherwise than its class is called (`PageNaming` of the GUI editor). */
+  page_naming?: { classId?: unknown; how?: unknown; text?: unknown };
   frames?: Array<{ component?: GuiComponentLike }>;
 }
 
@@ -60,6 +62,9 @@ const COMPONENT_METACLASSES: Record<string, string> = {
 const INPUT_TYPES = new Set(['input', 'textarea', 'select', 'checkbox', 'radio']);
 /** The attributes that name a component, in order of preference. */
 const NAME_ATTRIBUTES = ['chart-title', 'metric-title', 'title', 'agent-title', 'button-label', 'field-name'];
+
+/** Why a page is linked from a class that it is called otherwise than: the user chose its name (the rule goes on to say how). */
+export const PAGE_NAMED_RULE = 'Page named by the user';
 
 /** A table column's `columnType` -> B-UML metaclass. */
 export const COLUMN_METACLASSES: Record<string, string> = {
@@ -153,6 +158,8 @@ export interface BoundElement {
   name: string;
   /** Its owner (an attribute's or method's class), when it has one. */
   parent?: { elementId: string; elementType: string; name: string };
+  /** Why the link to it holds, when that is more than the binding (the user named the page after it). */
+  rule?: string;
 }
 
 /** Resolves the bindings of a GUI against a class diagram (by id, else by name). */
@@ -305,6 +312,11 @@ export function diffGuiModel(
   return diffSnapshots(snapshotsOf(guiElements(previous, classes)), snapshotsOf(guiElements(next, classes)));
 }
 
+/** The ids of the traced elements `model` holds (the ids their changes are recorded under). */
+export function guiElementIds(model: GuiModelLike | null | undefined, classModel?: ClassModelLike | null): Set<string> {
+  return new Set(guiElements(model, new ClassIndex(classModel)).keys());
+}
+
 /** The class-diagram elements each traced element of `model` is bound to, by GUI element id; an element bound
  *  to nothing that `classModel` has is left out. */
 export function guiBindings(
@@ -348,7 +360,23 @@ export function pageSources(
     const page = pageOf(id);
     result.set(page, (result.get(page) ?? new Map()).set(resolved.elementId, resolved));
   }
+  // The class a page was named for is linked by how it was named, which says why the page is not called as the class is.
+  for (const page of model?.pages ?? []) {
+    const named = namingRule(page, classes);
+    if (!named) continue;
+    result.set(text(page.id), (result.get(text(page.id)) ?? new Map()).set(named.elementId, named));
+  }
   return new Map([...result].map(([page, bound]) => [page, [...bound.values()]]));
+}
+
+/** The class `page` was named for, with the rule that says how the page got its name; none for a page called as its class is. */
+function namingRule(page: GuiPageLike, classes: ClassIndex): BoundElement | undefined {
+  const { classId, how, text: word } = page.page_naming ?? {};
+  if (!text(page.id) || typeof classId !== 'string' || !['prefix', 'suffix', 'custom'].includes(String(how))) return undefined;
+  const bound = classes.resolve({ kind: 'class', ref: classId });
+  if (!bound) return undefined;
+  const way = how === 'custom' ? 'custom name' : `${how} "${text(word)}"`;
+  return { ...bound, rule: `${PAGE_NAMED_RULE}: the class "${bound.name}" is called "${text(page.name)}" in the GUI (${way})` };
 }
 
 /** Whether a GrapesJS component type is traced (so the GUI editor gives it a persistent id). */

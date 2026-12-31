@@ -3642,17 +3642,15 @@
       "generateScreens": {
         "title": {
           "create": "Ecranen aus Äre Klassen erstellen",
-          "add": "Ecranen fir nei Klassen dobäisetzen",
+          "add": "Säitennimm",
           "fill": "Dës Säit fëllen",
           "none": "Keng Klassen ze weisen"
         },
         "intro": {
           "create": "Dir kritt eng Startsäit mat Zuelen a fir all gewielte Klass eng Tabell an eng Säit fir een Datesaz. D'Deeler vun enger Klass stinn op der Säit vun hirem Datesaz. Eng Tabell fänkt mat héchstens sechs Felder un; anerer kënnt Dir an hiren Astellungen derbäisetzen.",
-          "add": "Wielt, wat dobäikomme soll. Den Inhalt vun Äre Säite bleift. Eng nei Säit gëtt am Menü mat Äre Säite verlinkt; huet keng Säit e Menü oder eng Rei vu Linken, kritt all Säit e Menü, ausser eidel Säiten a Säiten, déi a Kolonnen opgebaut sinn.",
           "fill": "Wielt d'Klass, där hir Datesätz dës Säit oplëscht. Är aner Säite bleiwen, wéi se sinn.",
           "none": "Setzt fir d'éischt am Klasseneditor eng Klass mat Attributer dobäi. Eng abstrakt Klass huet keng eegen Datesätz, dofir kréien hir Ënnerklassen d'Säiten."
         },
-        "upToDate": "Är Säite weisen all Klass vum Klassendiagramm mat alle Felder.",
         "groups": {
           "screens": "Klassen",
           "record": "Eng Säit fir een Datesaz opzemaachen",

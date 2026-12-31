@@ -31,8 +31,9 @@ export interface GuiTraceRecorder {
   recordLoaded(project: BesserProject, diagram: ProjectDiagram, source: GuiChangeSource): void;
   /** Record a save of `model` (the editor's project data) to `diagram`. */
   record(project: BesserProject, diagram: ProjectDiagram, model: unknown, source?: GuiChangeSource): void;
-  /** The saves until `endDerivation` are the GUI generator's: one run, recorded when it ends. */
-  beginDerivation(): void;
+  /** The saves until `endDerivation` are the GUI generator's: one run, recorded when it ends. `all`: the run derives the
+   *  whole GUI from the class diagram, so what it rebuilt as it was is confirmed (linked again), not left as it was. */
+  beginDerivation(options?: { all?: boolean }): void;
   endDerivation(): void;
 }
 
@@ -80,6 +81,8 @@ export function guiTraceRecorderOf(editor: Editor, projectOf?: () => BesserProje
   let isRecording: boolean | undefined;
   /** The generator run's last save, recorded when the run ends. */
   let derived: { project: BesserProject; diagram: ProjectDiagram } | undefined;
+  /** Whether a run under way derives the whole GUI. */
+  let derivesAll = false;
   recorder = {
     start() {
       const project = currentProject();
@@ -118,8 +121,9 @@ export function guiTraceRecorderOf(editor: Editor, projectOf?: () => BesserProje
       }
       recordGuiDiagramUpdate(project, diagram, undefined, model, source ?? 'user');
     },
-    beginDerivation() {
+    beginDerivation(options) {
       deriving += 1;
+      if (options?.all) derivesAll = true;
     },
     endDerivation() {
       deriving = Math.max(0, deriving - 1);
@@ -127,11 +131,13 @@ export function guiTraceRecorderOf(editor: Editor, projectOf?: () => BesserProje
       const project = derived?.project ?? currentProject();
       const diagram = derived?.diagram ?? (project ? getActiveDiagram(project, 'GUINoCodeDiagram') : undefined);
       derived = undefined;
+      const all = derivesAll;
+      derivesAll = false;
       if (!project || !diagram || !isTraceabilityEnabled(project)) return;
       // What the editor holds now is the generator's result, saved or not: an auto-save debounced past the run's
       // end then finds nothing new, instead of recording the generator's work as the user's.
       ensureAllTracedIds(editor);
-      recordGuiDiagramUpdate(project, diagram, undefined, editor.getProjectData(), 'derivation');
+      recordGuiDiagramUpdate(project, diagram, undefined, editor.getProjectData(), 'derivation', all);
     },
   };
   recorders.set(editor, recorder);

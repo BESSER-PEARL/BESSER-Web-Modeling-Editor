@@ -3642,17 +3642,15 @@
       "generateScreens": {
         "title": {
           "create": "Crea pantalles a partir de les teves classes",
-          "add": "Afegeix pantalles per a les classes noves",
+          "add": "Noms de les pàgines",
           "fill": "Omple aquesta pàgina",
           "none": "No hi ha classes per mostrar"
         },
         "intro": {
           "create": "Obtindràs una pàgina d'inici amb xifres i, per a cada classe que triïs, una taula i una pàgina per a un registre. Les parts d'una classe es mostren a la pàgina del seu registre. Una taula comença amb sis camps com a màxim; pots afegir-ne d'altres als seus paràmetres.",
-          "add": "Tria què vols afegir. El contingut de les teves pàgines es conserva. El menú que llista les teves pàgines rep un enllaç a una pàgina nova; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú, excepte una pàgina buida o disposada en columnes.",
           "fill": "Tria la classe de la qual aquesta pàgina mostra els registres. Les altres pàgines no canvien.",
           "none": "Afegeix primer una classe amb atributs a l'editor de classes. Una classe abstracta no té registres propis, per això les pàgines són per a les seves subclasses."
         },
-        "upToDate": "Les teves pàgines mostren totes les classes del diagrama, amb tots els seus camps.",
         "groups": {
           "screens": "Classes",
           "record": "Una pàgina per obrir un registre",

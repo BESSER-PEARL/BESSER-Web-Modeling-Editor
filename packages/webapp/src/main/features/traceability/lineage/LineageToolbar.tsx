@@ -8,7 +8,7 @@ import type { TraceIndex } from '../../../shared/traceability/traceQueries';
 import type { Lineage } from '../../../shared/traceability/lineage';
 import { LineageRootPicker } from '../LineageRootPicker';
 import { Hint } from '../components/Hint';
-import { EVIDENCE_STROKES, OUT_OF_DATE_STROKE } from './lineageLook';
+import { EVIDENCE_STROKES, NAMED_STROKE, OUT_OF_DATE_STROKE } from './lineageLook';
 import { ZOOM_LEVELS } from './types';
 
 interface LineageToolbarProps {
@@ -100,6 +100,7 @@ const LineageLegend: React.FC = () => {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {entry('rule', line(EVIDENCE_STROKES.RuleEvidence))}
       {entry('aiLabelled', line(EVIDENCE_STROKES.AIEvidence))}
+      {entry('named', line(NAMED_STROKE))}
       {entry('outOfDate', <>{line(OUT_OF_DATE_STROKE)}<AlertTriangle className="size-3 text-warning" aria-hidden /></>)}
       {entry('upstreamChanged', line(OUT_OF_DATE_STROKE, true))}
       {entry('width')}

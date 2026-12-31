@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { diffGuiModel, guiBindings, isTracedComponent, pageSources } from '../guiModelDiff';
+import { diffGuiModel, guiBindings, guiElementIds, isTracedComponent, PAGE_NAMED_RULE, pageSources } from '../guiModelDiff';
 import type { GuiComponentLike, GuiModelLike } from '../guiModelDiff';
 import { diffClassModel } from '../classModelDiff';
 import type { ClassModelLike } from '../classModelDiff';
@@ -256,6 +256,48 @@ describe('incremental updates by the GUI generator', () => {
     expect(staleLinks(trace)).toContain('Book->Book');
   });
 
+  it('confirms what a run that derives everything again rebuilt as it was, once its class was edited', () => {
+    const trace = emptyTraceFile('p');
+    const first = withColumns([TITLE]);
+    derive(trace, undefined, first, LIBRARY, T(0));
+    editClasses(trace, LIBRARY, LIBRARY_ISBN, T(1));
+    // The GUI comes out the same: nothing changed in it, but the run derived it from the class as it is now
+    const next = (rederivesAll: boolean) => recordElementChanges(trace, diffGuiModel(first, first, LIBRARY_ISBN), {
+      ...ctx, now: T(2), generatorName: GUI_GENERATOR_NAME, rederivesAll,
+      bindings: new Map([...guiBindings(first, LIBRARY_ISBN), ...pageSources(first, LIBRARY_ISBN)]),
+    });
+    next(false);
+    expect(staleLinks(trace)).toContain('Book->Book');
+    next(true);
+    expect(staleLinks(trace)).toEqual([]);
+    // Once nothing is out of date the run records nothing more
+    const sessions = trace.operations.length;
+    next(true);
+    expect(trace.operations).toHaveLength(sessions);
+  });
+
+  it('records as deleted what a run that derives everything again no longer finds, though its removal went unseen', () => {
+    const trace = emptyTraceFile('p');
+    const both: GuiModelLike = { pages: [page('p1', 'Book', [table('t1'), table('t2')])] };
+    const one: GuiModelLike = { pages: [page('p1', 'Book', [table('t1')])] };
+    derive(trace, undefined, both, LIBRARY, T(0));
+    editClasses(trace, LIBRARY, LIBRARY_ISBN, T(1));
+    // The recorder's last version already lacked t2 (it was removed while the trace was not following), so the diff is empty
+    const run = (presentElementIds?: Set<string>) => recordElementChanges(trace, diffGuiModel(one, one, LIBRARY_ISBN), {
+      ...ctx, now: T(2), generatorName: GUI_GENERATOR_NAME, rederivesAll: true, presentElementIds,
+      bindings: new Map([...guiBindings(one, LIBRARY_ISBN), ...pageSources(one, LIBRARY_ISBN)]),
+    });
+    const t2 = () => trace.artifacts.find((a) => isModelArtifact(a) && a.elementId === 't2')!;
+    run();
+    expect(isDeleted(indexTrace(trace), t2().id)).toBe(false);
+    expect(staleLinks(trace)).toContain('Book->Table of Book');
+    run(guiElementIds(one, LIBRARY_ISBN));
+    const index = indexTrace(trace);
+    expect(isDeleted(index, t2().id)).toBe(true);
+    expect(isDeleted(index, trace.artifacts.find((a) => isModelArtifact(a) && a.elementId === 't1')!.id)).toBe(false);
+    expect(staleLinks(trace)).toEqual([]);
+  });
+
   it('flags the page when the user edits it by hand after an update', () => {
     const trace = emptyTraceFile('p');
     const first = withColumns([TITLE]);
@@ -326,6 +368,66 @@ describe('a page the generator fills again', () => {
     const next: GuiModelLike = { pages: [page('p1', 'Overview', [tableOf('t1', 'book', 'title'), tableOf('t3', 'book', 'pages')]), gui.pages![1]] };
     run(trace, gui, next, '2026-11-11T10:01:00.000Z');
     expect(trace.traceLinks.filter((l) => nameOf(trace, l.targetId) === 'Authors').map((l) => nameOf(trace, l.sourceId))).toEqual(['Author']);
+  });
+});
+
+describe('a page the user named', () => {
+  const named = (name: string, naming?: Record<string, unknown>): GuiModelLike => ({
+    pages: [{ ...page('p1', name, [table('t1')]), ...(naming && { page_naming: naming }) } as GuiModelLike['pages'] extends (infer P)[] | undefined ? P : never],
+  });
+  const run = (trace: TraceFile, previous: GuiModelLike | undefined, next: GuiModelLike, now: string) =>
+    recordElementChanges(trace, diffGuiModel(previous, next, LIBRARY), {
+      ...ctx, now, generatorName: GUI_GENERATOR_NAME, bindings: new Map([...guiBindings(next, LIBRARY), ...pageSources(next, LIBRARY)]),
+    });
+  /** The rule of the link from the class Book to the page, which says why the page is called as it is. */
+  const isScreen = (trace: TraceFile, artifactId: string) => {
+    const artifact = trace.artifacts.find((a) => a.id === artifactId);
+    return !!artifact && isModelArtifact(artifact) && artifact.elementType === 'Screen';
+  };
+  const ruleOfPage = (trace: TraceFile) =>
+    trace.traceLinks.filter((l) => nameOf(trace, l.sourceId) === 'Book' && isScreen(trace, l.targetId))
+      .map((l) => l.evidence[0].type === 'RuleEvidence' && l.evidence[0].rule);
+
+  it('derives the page from its class by how the page was named', () => {
+    expect(pageSources(named('Your books', { classId: 'book', how: 'custom', text: '' }), LIBRARY).get('p1')?.[0].rule)
+      .toBe(`${PAGE_NAMED_RULE}: the class "Book" is called "Your books" in the GUI (custom name)`);
+    expect(pageSources(named('My Books', { classId: 'book', how: 'prefix', text: 'My' }), LIBRARY).get('p1')?.[0].rule)
+      .toBe(`${PAGE_NAMED_RULE}: the class "Book" is called "My Books" in the GUI (prefix "My")`);
+    // A page called as its class is has no such rule; one named for a class that is gone is derived from what it shows
+    expect(pageSources(named('Books'), LIBRARY).get('p1')?.[0].rule).toBeUndefined();
+    expect(pageSources(named('Books', { classId: 'gone', how: 'custom', text: '' }), LIBRARY).get('p1')?.map((b) => b.rule)).toEqual([undefined]);
+  });
+
+  it('links the class to its page with the way the page was named, in place of the plain rule', () => {
+    const trace = emptyTraceFile('p');
+    run(trace, undefined, named('Your books', { classId: 'book', how: 'custom', text: '' }), '2026-11-11T10:00:00.000Z');
+    expect(ruleOfPage(trace)).toEqual([`${PAGE_NAMED_RULE}: the class "Book" is called "Your books" in the GUI (custom name)`]);
+  });
+
+  it('names the link again when the generator runs again with another name, and leaves no link out of date', () => {
+    const trace = emptyTraceFile('p');
+    const first = named('Your books', { classId: 'book', how: 'custom', text: '' });
+    run(trace, undefined, first, '2026-11-11T10:00:00.000Z');
+    const second = named('My Books', { classId: 'book', how: 'prefix', text: 'My' });
+    run(trace, first, second, '2026-11-11T10:01:00.000Z');
+    expect(ruleOfPage(trace)).toEqual([`${PAGE_NAMED_RULE}: the class "Book" is called "My Books" in the GUI (prefix "My")`]);
+    const index = indexTrace(trace);
+    expect(trace.traceLinks.filter((l) => !isDeleted(index, l.targetId) && outOfDate(index, l).length > 0)).toEqual([]);
+  });
+
+  it('goes back to the plain rule when the page is called as its class again', () => {
+    const trace = emptyTraceFile('p');
+    run(trace, undefined, named('Your books', { classId: 'book', how: 'custom', text: '' }), '2026-11-11T10:00:00.000Z');
+    run(trace, named('Your books', { classId: 'book', how: 'custom', text: '' }), named('Books'), '2026-11-11T10:01:00.000Z');
+    expect(ruleOfPage(trace)).toEqual([GUI_BINDING_RULE]);
+  });
+
+  it('drops the link made by the naming once the page no longer shows the class', () => {
+    const trace = emptyTraceFile('p');
+    const authors = (naming?: Record<string, unknown>) => ({ pages: [{ ...page('p1', 'Authors', [table('t2', { 'data-source': 'author' })]), ...(naming && { page_naming: naming }) }] }) as GuiModelLike;
+    run(trace, undefined, named('Your books', { classId: 'book', how: 'custom', text: '' }), '2026-11-11T10:00:00.000Z');
+    run(trace, named('Your books', { classId: 'book', how: 'custom', text: '' }), authors(), '2026-11-11T10:01:00.000Z');
+    expect(ruleOfPage(trace)).toEqual([]);
   });
 });
 

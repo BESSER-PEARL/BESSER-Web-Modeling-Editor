@@ -58,6 +58,7 @@ import { setOpenGuiPagesReader } from '../../../shared/services/openGuiPages';
 import { appNameOf } from '../../../shared/utils/appNameInScreens';
 import { buildDefaultScreens, followAppName } from './defaultScreens';
 import { addMissingPages, applyAdditions, fillPage, hasContent } from './screenAdditions';
+import type { ScreenNaming } from './screenNames';
 import { canRestoreScreens, keepScreens, noteMadeScreens, restoreScreens } from './screensBackup';
 import { GuiProblems, liveModel } from './GuiProblems';
 import { followModel, followModelInData, followModelInReply } from './followModel';
@@ -65,6 +66,7 @@ import { followModelWhileOpen } from './followModelInProject';
 import { matchDarkTheme } from './theme/theme';
 import { dropFormerTableHeight } from './component-registrars/registerTableComponent';
 import { GenerateScreensDialog, type ScreensRequest } from './GenerateScreensDialog';
+import { renamePages } from './screenRenames';
 import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
 import { guiTraceRecorderOf } from './guiTraceRecording';
 import { hasGuiBaseline, setGuiBaseline } from '../../../shared/traceability/traceStore';
@@ -1516,7 +1518,7 @@ export async function runScreensRequest(editor: Editor, request: ScreensRequest)
     const pagesCount = await changeScreensFromClassDiagram(editor, async (appName) => {
       if (request.kind === 'create') {
         isReplaced = editor.Pages.getAll().some(hasContent);
-        const count = await replaceScreens(editor, appName, request.classIds);
+        const count = await replaceScreens(editor, appName, request.classIds, request.naming);
         message = i18n.t('editors.gui.generateScreens.created', { count });
         return count;
       }
@@ -1527,11 +1529,21 @@ export async function runScreensRequest(editor: Editor, request: ScreensRequest)
         });
         return 1;
       }
-      const { added, pagesWithoutMenu } = await applyAdditions(editor, request.additions);
-      message = added.length > 0 ? i18n.t('editors.gui.generateScreens.added', { names: added.join(', ') }) : i18n.t('editors.gui.generateScreens.updated');
+      // Pages are renamed first: the pages that are added are then placed among the names they have now
+      const { renamed, recordsKept } = request.renames?.length ? renamePages(editor, request.renames) : { renamed: [], recordsKept: [] };
+      const { added, pagesWithoutMenu } = request.additions.length > 0
+        ? await applyAdditions(editor, request.additions, request.naming)
+        : { added: [], pagesWithoutMenu: [] };
+      if (renamed.length > 0 && request.additions.length === 0) await editor.store();
+      const parts = [
+        ...(renamed.length > 0 ? [i18n.t('editors.gui.generateScreens.renamed', { names: renamed.join(', ') })] : []),
+        ...(added.length > 0 ? [i18n.t('editors.gui.generateScreens.added', { names: added.join(', ') })] : []),
+      ];
+      message = parts.length > 0 ? parts.join(' ') : i18n.t('editors.gui.generateScreens.updated');
+      if (recordsKept.length > 0) message += ` ${i18n.t('editors.gui.generateScreens.recordsKept', { names: recordsKept.join(', ') })}`;
       if (pagesWithoutMenu.length > 0) message += ` ${i18n.t('editors.gui.generateScreens.withoutMenu', { names: pagesWithoutMenu.join(', ') })}`;
-      return added.length;
-    });
+      return added.length + renamed.length;
+    }, request.kind === 'create');
     track('editor_action', { editor: 'gui', action: 'generate_from_classes', pages_count: pagesCount, kind: 'manual' });
     toast.success(<ActionToast message={message} action={isReplaced ? restore : undefined} />);
   } catch (error) {
@@ -1569,9 +1581,9 @@ const ActionToast: React.FC<{ message: string; action?: { label: string; run: ()
 );
 
 /** Replace all pages by the default screens; those there were can be restored. */
-async function replaceScreens(editor: Editor, appName: string, classIds?: string[]): Promise<number> {
+async function replaceScreens(editor: Editor, appName: string, classIds?: string[], naming?: ScreenNaming): Promise<number> {
   if (editor.Pages.getAll().some(hasContent)) keepScreens(editor);
-  const count = await buildDefaultScreens(editor, appName, classIds);
+  const count = await buildDefaultScreens(editor, appName, classIds, naming);
   // The new fields get the ids of their attributes
   followModel(editor);
   noteMadeScreens(editor);
@@ -1601,13 +1613,16 @@ const untilLoaded = (editor: Editor) => new Promise<void>((resolve) => {
  * have none. Resolves to the number of pages created.
  */
 export const autoGenerateGUIFromClassDiagram = (editor: Editor, { onlyMissing = false } = {}): Promise<number> =>
-  changeScreensFromClassDiagram(editor, (appName) => (onlyMissing ? addMissingPages(editor) : replaceScreens(editor, appName)));
+  changeScreensFromClassDiagram(editor, (appName) => (onlyMissing ? addMissingPages(editor) : replaceScreens(editor, appName)), !onlyMissing);
 
 /**
  * Check the class diagram, then let `change` make pages from it for the app called `appName`. When the editor is
- * closed before it comes to that, it rejects and the stored GUI stays as it was.
+ * closed before it comes to that, it rejects and the stored GUI stays as it was. `derivesAll`: `change` replaces the
+ * pages, so the trace takes every element it rebuilt as derived from the class diagram as it is now.
  */
-async function changeScreensFromClassDiagram(editor: Editor, change: (appName: string) => Promise<number>): Promise<number> {
+async function changeScreensFromClassDiagram(
+  editor: Editor, change: (appName: string) => Promise<number>, derivesAll = false,
+): Promise<number> {
   // Get class diagram model for validation
   const project = ProjectStorageRepository.getCurrentProject();
   if (!project) {
@@ -1650,7 +1665,7 @@ async function changeScreensFromClassDiagram(editor: Editor, change: (appName: s
 
   // From clearing the pages to the last save, the GUI generator's saves are one run in the project trace.
   const traceRecorder = guiTraceRecorderOf(editor);
-  traceRecorder.beginDerivation();
+  traceRecorder.beginDerivation({ all: derivesAll });
   try {
     // The project can have been renamed during the check
     const current = ProjectStorageRepository.loadProject(project.id) ?? project;

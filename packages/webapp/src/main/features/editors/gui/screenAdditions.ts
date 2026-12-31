@@ -1,15 +1,16 @@
 import type { Component, Editor, Page } from 'grapesjs';
 import {
-  addClassPages, addMissingRules, box, classesWithoutPage, descendants, editFields, freePageRefs, isRecordPageOf, linkTo, listContent, recordPageNames, refOf, relatedSection, rowScreen, slugOf,
+  addClassPages, addMissingRules, box, classesWithoutPage, descendants, editFields, freePageRefs, isRecordPageOf, linkTo, listContent, namedRef, refOf, relatedSection, rowScreen, slugOf,
   standaloneClassIds, toManyEnds, type ClassPages, type PageRef,
 } from './defaultScreens';
 import { addStylesheet } from './designSystem';
 import { getScreenClasses, type ScreenClass } from './diagram-helpers';
+import { inheritedNaming, pageNamesOf, type ClassPageNames, type ScreenNaming } from './screenNames';
 import { editPages, hasMenu, liveContent, moveCurrentLook, pageLists, type PageContent } from './navigation/pageLinks';
 import { deletePage, fillInShell, hasShell, listNewPage } from './navigation/pageOperations';
 import { addMissingFields } from './setup/formTypes';
 import { storeSetting } from './utils/componentSettings';
-import { pluralize, readableLabel } from '../../../shared/utils/displayNames';
+import { readableLabel } from '../../../shared/utils/displayNames';
 import { isRecordPage } from './utils/pageUtils';
 import { relationTitle } from './utils/recordRelations';
 import { missingColumns } from './utils/tableColumns';
@@ -37,7 +38,7 @@ const showsClass = (component: Component, classId: string, types = ['table', 'ca
 export const listPageOf = (pages: Page[], classId: string): Page | undefined =>
   pages.find((page) => !page.get('record_class' as any) && contentOf(page).some((component) => showsClass(component, classId)));
 
-const recordPageOf = (pages: Page[], cls: ScreenClass): Page | undefined =>
+export const recordPageOf = (pages: Page[], cls: ScreenClass): Page | undefined =>
   pages.find((page) => isRecordPageOf(page, cls.value) || isRecordPageOf(page, cls.label));
 
 /** An element, or a personalized version. */
@@ -142,24 +143,31 @@ function addTopMenus(editor: Editor): void {
   }));
 }
 
-/** Add what was chosen of `findAdditions`; what the pages show stays. Resolves once saved. */
-export async function applyAdditions(editor: Editor, chosen: Addition[]): Promise<{ added: string[]; pagesWithoutMenu: string[] }> {
+/**
+ * Add what was chosen of `findAdditions`; what the pages show stays. `naming` is what the new pages are called when that
+ * is not what their classes are called; without it they are called as the pages already there are. Resolves once saved.
+ */
+export async function applyAdditions(
+  editor: Editor, chosen: Addition[], naming?: ScreenNaming,
+): Promise<{ added: string[]; pagesWithoutMenu: string[] }> {
   addMissingRules(editor);
   const before = [...editor.Pages.getAll()];
   const freeRef = freePageRefs(before);
+  const applied = naming ?? inheritedNaming(before);
   const isChosen = (kind: Addition['kind'], classId: string) => chosen.some(({ id }) => id === `${kind}:${classId}`);
   const isNew = new Set<PageRef>();
-  const newRef = (...names: string[]): PageRef => {
-    const ref = freeRef(...names);
+  const newRef = (names: ClassPageNames, ...wanted: string[]): PageRef => {
+    const ref = namedRef(freeRef, names, ...wanted);
     isNew.add(ref);
     return ref;
   };
   const classes = getScreenClasses().map((cls): ClassPages => {
     const withList = isChosen('screens', cls.value);
-    const list = withList ? newRef(readableLabel(pluralize(cls.label))) : refOf(listPageOf(before, cls.value));
+    const names = pageNamesOf(cls, applied);
+    const list = withList ? newRef(names, names.list) : refOf(listPageOf(before, cls.value));
     const record = refOf(recordPageOf(before, cls))
-      ?? (withList || isChosen('record', cls.value) ? newRef(...recordPageNames(cls)) : undefined);
-    return { ...cls, list, record };
+      ?? (withList || isChosen('record', cls.value) ? newRef(names, ...names.record) : undefined);
+    return { ...cls, label: withList || (record && isNew.has(record)) ? names.label : cls.label, list, record };
   });
   const isListed = classes.some(({ list }) => list && isNew.has(list));
   const needsMenus = isListed && !hasAnyMenu(editor);

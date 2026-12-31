@@ -6,7 +6,7 @@ import type { TraceIndex } from '../../../shared/traceability/traceQueries';
 import type { LineageBundle, LineageLayout, LineageRow } from '../../../shared/traceability/lineage';
 import { pathTo } from '../../../shared/traceability/lineage';
 import {
-  EVIDENCE_STROKES, OUT_OF_DATE_STROKE, PILL_HEIGHT, bundleLook, formatConfidence, hasPill, isAiEdge, lookOf, pillWidth, placePills,
+  OUT_OF_DATE_STROKE, PILL_HEIGHT, bundleLook, formatConfidence, hasPill, isAiEdge, isNamedEdge, lookOf, pillWidth, placePills, strokeOf,
 } from './lineageLook';
 import { LineageRowView } from './LineageRowView';
 import type { LineageSelection } from './types';
@@ -90,7 +90,7 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
                     strokeWidth={(1 + 2.5 * confidence) * emphasis * (bundle.edges.length > 1 ? 1.3 : 1)}
                     strokeOpacity={faded(bundle) ? 0.15 : 0.35 + 0.65 * confidence}
                     strokeDasharray={lookOf(look) === 'upstreamChanged' ? '6 4' : undefined}
-                    className={lookOf(look) === 'upToDate' ? EVIDENCE_STROKES[look.link.evidence[0]?.type ?? 'RuleEvidence'] : OUT_OF_DATE_STROKE}
+                    className={lookOf(look) === 'upToDate' ? strokeOf(look) : OUT_OF_DATE_STROKE}
                   />
                   {/* A wide invisible hit area. Keyboard users reach the same link from the overview's list of
                       links or from either end's list of links. */}
@@ -102,7 +102,7 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
                     className="pointer-events-auto cursor-pointer"
                     onClick={() => onSelectEdge(look.link.id)}
                   >
-                    <title>{t('traceability.lineage.linkTitle')}</title>
+                    <title>{isNamedEdge(look) ? look.link.evidence.flatMap((e) => (e.type === 'RuleEvidence' ? [e.rule] : [])).join('\n') : t('traceability.lineage.linkTitle')}</title>
                   </path>
                 </g>
               );

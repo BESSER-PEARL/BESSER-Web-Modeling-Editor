@@ -3574,17 +3574,15 @@
       "generateScreens": {
         "title": {
           "create": "Create screens from your classes",
-          "add": "Add screens for new classes",
+          "add": "Page names",
           "fill": "Fill this page",
           "none": "No classes to show"
         },
         "intro": {
           "create": "You get a start page with numbers, and for each class you choose a table and a page for one record. The parts of a class are shown on the page of its record. A table starts with up to six fields; you can add others in its settings.",
-          "add": "Choose what to add. What your pages show stays. A new page is linked from the menu that lists your pages; if no page has a menu or a row of links, each page gets a menu, except an empty page or one laid out in columns.",
           "fill": "Choose the class whose records this page lists. Your other pages stay as they are.",
           "none": "Add a class with attributes in the Class editor first. An abstract class has no records of its own, so its subclasses get the pages."
         },
-        "upToDate": "Your pages show every class of the class diagram, with all its fields.",
         "groups": {
           "screens": "Classes",
           "record": "A page to open one record",
@@ -3594,6 +3592,26 @@
         "partOf": "Part of {{names}}: shown on the page of its record",
         "isLink": "Links two classes: shown with their records",
         "class": "Class",
+        "naming": {
+          "title": "Page names",
+          "intro": "What the pages are called in the app. The class diagram keeps its names, and the trace records which page belongs to which class.",
+          "mode": "Names",
+          "modes": {
+            "default": "As in the class diagram",
+            "prefix": "Put a word before every name",
+            "suffix": "Put a word after every name"
+          },
+          "word": "Word",
+          "wordHint": "Joined to each name exactly as typed. Add a space or an underscore yourself, for example \"Shop_\" or \"Shop \".",
+          "className": "Class",
+          "pageName": "Page name",
+          "pageNameFor": "Page name for {{name}}",
+          "currentPageNameFor": "Rename the page of {{name}}",
+          "currentTitle": "Pages in the GUI",
+          "currentIntro": "Each class is shown with the name of its page. Change a name to rename that page: its menu entries, its title and the links to it follow. The class keeps its name in the class diagram.",
+          "nameTaken": "Another page is already called \"{{name}}\".",
+          "nameTakenShort": "Another page has this name"
+        },
         "replaceHint": "Prefer to start over? The current pages are kept until you close or reload this tab, and you can restore them.",
         "replace_one": "Replace the page by new screens",
         "replace_other": "Replace all {{count}} pages by new screens",
@@ -3603,11 +3621,14 @@
         "confirm": {
           "create": "Create screens",
           "add": "Add",
+          "rename": "Rename pages",
           "fill": "Fill page"
         },
         "created_one": "Created 1 page.",
         "created_other": "Created {{count}} pages.",
         "added": "Added: {{names}}.",
+        "renamed": "Renamed: {{names}}.",
+        "recordsKept": "These pages for one record keep their names, because another page has the new one: {{names}}.",
         "updated": "Your pages are updated.",
         "filled": "{{name}} now lists the records of {{className}}.",
         "withoutMenu": "These pages have no menu, so link to the new pages from them yourself: {{names}}.",
@@ -5553,6 +5574,7 @@
       "legend": {
         "rule": "Rule",
         "ai": "AI",
+        "named": "Renamed",
         "outOfDate": "Out of date",
         "upstreamChanged": "Upstream changed",
         "aiLabelled": "AI decision (its pill says “AI”)",
@@ -5561,6 +5583,7 @@
       "legendHints": {
         "rule": "Made by a deterministic rule of a generator's template: the same model always gives this link.",
         "aiLabelled": "Made by an AI decision (the assistant or an AI-based generator). Its pill says “AI” and shows its confidence.",
+        "named": "From a class to a page that the user called otherwise than the class. Its pill says “Renamed”; select the link to read how the page was named.",
         "outOfDate": "One end of the link changed after the link was made, so the code or model it points to may no longer match.",
         "upstreamChanged": "Neither end changed, but something the source was derived from did (for example, the diagram it was generated from). The source may need regenerating, and this link with it.",
         "width": "The thicker the line, the more confident the link. A link below full confidence shows its confidence on its pill."

@@ -10,7 +10,7 @@ import type { RequirementArtifact, TraceFile } from '../types/traceability';
 import type { ClassModelLike } from './classModelDiff';
 import { alignDiagramArtifacts, DIAGRAM_MODEL_TYPES, snapshotDiagramModel } from './diagramModelDiff';
 import { diffSnapshots } from './modelDiff';
-import { diffGuiModel, guiBindings, pageSources } from './guiModelDiff';
+import { diffGuiModel, guiBindings, guiElementIds, pageSources } from './guiModelDiff';
 import type { GuiModelLike } from './guiModelDiff';
 import type { ElementChange } from './modelDiff';
 import { indexedDbTraceStorage, memoryTraceStorage, isRevisionConflict, storedRevisionOf, withoutStoreRevision } from './traceDatabase';
@@ -820,6 +820,8 @@ export function recordGuiDiagramUpdate(
   previousModel: unknown,
   nextModel: unknown,
   source: GuiChangeSource,
+  /** The GUI generator derived the whole GUI from the class diagram (not pages added to it): see `RecordContext.rederivesAll`. */
+  derivedAll = false,
 ): void {
   if (!isTraceabilityEnabled(project)) {
     guiBaselines.delete(diagram.id); // edits made while off are not attributed to the next recorded one
@@ -830,7 +832,8 @@ export function recordGuiDiagramUpdate(
   const classDiagram = getReferencedDiagram(project, diagram, 'ClassDiagram');
   const classModel = classDiagram?.model as ClassModelLike | undefined;
   const changes = diffGuiModel(previous as GuiModelLike, nextModel as GuiModelLike, classModel);
-  if (changes.length === 0) return;
+  // A run that derived all again may still have links to bring up to date, as it did not change what it rebuilt as it was
+  if (changes.length === 0 && !(derivedAll && source === 'derivation')) return;
   const now = new Date().toISOString(); // when the edit happened, not when the trace finished loading
   const derived = source === 'derivation';
   const generator = derived ? GUI_GENERATOR_NAME : isGeneratorSource(source) ? source.generator : undefined;
@@ -852,6 +855,7 @@ export function recordGuiDiagramUpdate(
       bindings,
       ...(classDiagram ? { boundModel: { id: classDiagram.id, title: classDiagram.title, modelType: 'DomainModel' } } : {}),
       ...(generator ? { generatorName: generator } : {}),
+      ...(derivedAll ? { rederivesAll: true, presentElementIds: guiElementIds(nextModel as GuiModelLike, classModel) } : {}),
     };
     recordElementChanges(trace, changes, ctx);
   });

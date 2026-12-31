@@ -1,5 +1,6 @@
 import type { TraceEvidence } from '../../../shared/types/traceability';
 import type { LineageBundle, LineageEdge } from '../../../shared/traceability/lineage';
+import { PAGE_NAMED_RULE } from '../../../shared/traceability/guiModelDiff';
 
 /** How links are drawn on the lineage canvas. */
 
@@ -9,6 +10,16 @@ export const EVIDENCE_STROKES: Record<TraceEvidence['type'], string> = {
   AIEvidence: 'stroke-violet-500',
 };
 export const OUT_OF_DATE_STROKE = 'stroke-warning';
+/** A link to a page that is called otherwise than its class: sky blue, so the difference of the names is seen. */
+export const NAMED_STROKE = 'stroke-sky-500';
+
+/** Whether the user named the page this link leads to, so that it is not called as its class is. */
+export const isNamedEdge = (edge: LineageEdge) =>
+  edge.link.evidence.some((e) => e.type === 'RuleEvidence' && e.rule.startsWith(PAGE_NAMED_RULE));
+
+/** The stroke of a link that holds: by how the page was named, else by its evidence. */
+export const strokeOf = (edge: LineageEdge) =>
+  isNamedEdge(edge) ? NAMED_STROKE : EVIDENCE_STROKES[edge.link.evidence[0]?.type ?? 'RuleEvidence'];
 
 /** How a link is drawn: amber, solid when one of its own ends changed, dashed when only something upstream did. */
 export type LinkLook = 'upToDate' | 'endChanged' | 'upstreamChanged';

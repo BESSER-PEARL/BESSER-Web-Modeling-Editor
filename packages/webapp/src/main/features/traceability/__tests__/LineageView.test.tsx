@@ -118,6 +118,28 @@ describe('LineageView', () => {
     expect(container.querySelector('aside')!.textContent).not.toContain('Confidence 1.00'); // no badge
   });
 
+  it('draws the link to a page the user named in sky blue, which the legend explains, and a plain rule link as before', () => {
+    const file = trace();
+    file.operations = file.operations.filter((o) => o.id !== 'edit'); // up to date
+    const strokes = (container: HTMLElement) => [...container.querySelectorAll('svg path[stroke-opacity]')].map((p) => p.getAttribute('class'));
+    const plain = view(file, 'book');
+    expect(strokes(plain.container)).toEqual(['stroke-slate-400 dark:stroke-slate-500']);
+    plain.container.remove();
+
+    file.traceLinks[0].evidence = [{ id: 'ev', type: 'RuleEvidence', rule: 'Page named by the user: the class "Book" is called "Your books" in the GUI (custom name)', timestamp: time }];
+    const named = view(file, 'book');
+    expect(strokes(named.container)).toEqual(['stroke-sky-500']);
+    // The colour and the legend say it: the connector carries no pill
+    expect(named.button('Renamed')).toBeUndefined();
+    expect(named.container.textContent).toContain('Renamed');
+    expect(named.container.querySelector('svg title')?.textContent).toContain('is called "Your books" in the GUI');
+    // A page that changed is amber, not sky blue
+    file.operations.push({ id: 'again', type: 'ModelingSession', status: 'SUCCEEDED', startedAt: later, endedAt: later, performedBy: ['ada'], toolCalls: [], reads: [], writes: [],
+      changes: [{ id: 'c2', kind: 'UPDATED', artifactId: 'lines', feature: 'name', oldValue: 'a', newValue: 'b', timestamp: later }] });
+    named.container.remove();
+    expect(strokes(view(file, 'book').container)).toEqual(['stroke-warning']);
+  });
+
   it('fades the other links while a link is selected', () => {
     const file = trace();
     file.artifacts.push(

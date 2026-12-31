@@ -9,6 +9,7 @@ import type {
   RequirementExtractionOperation,
   TraceActor,
   TraceChangeEvent,
+  TraceEvidence,
   TraceFile,
   TraceOperation,
   TraceTool,
@@ -18,9 +19,10 @@ import { llmKeyRedactor } from '../services/llmKeyStorage';
 import { changesOf, isCodeArtifact, isModelArtifact, isModelingSession, toolIdsOf } from '../types/traceability';
 import type { AssistantRequirements } from './assistantRequirements';
 import { findNamedElement } from './classModelDiff';
-import { MAX_PARENT_DEPTH, turnExtractionId, turnPromptId } from './traceQueries';
+import { indexTrace, isDeleted, MAX_PARENT_DEPTH, outOfDate, turnExtractionId, turnPromptId } from './traceQueries';
 import type { ClassModelLike } from './classModelDiff';
 import type { ElementChange } from './modelDiff';
+import { PAGE_NAMED_RULE } from './guiModelDiff';
 import type { BoundElement } from './guiModelDiff';
 import type { TraceArtifact } from '../types/traceability';
 import type { AssistantTurnUsage } from '../types/project';
@@ -87,6 +89,12 @@ export interface RecordContext {
   /** The model generator that derived these changes in one run (a GUI generated from its class diagram), when
    *  they were not made in the editor: their session calls it, and is never merged with another. */
   generatorName?: string;
+  /** The generator run derived everything it binds again (a GUI replaced from its class diagram, not pages added to
+   *  it): each of those elements is linked again, an unchanged one too, which the run confirms. */
+  rederivesAll?: boolean;
+  /** With `rederivesAll`: the ids of the elements the diagram holds after the run. A recorded element of the diagram
+   *  that is not among them is gone, whether or not its removal was seen, and is recorded as deleted. */
+  presentElementIds?: Set<string>;
   actorName: string;
   source: ModelingSource;
   /** ISO 8601 UTC. */
@@ -220,8 +228,10 @@ function foldUpdate(session: ModelingSessionOperation, artifactId: string, chang
 }
 
 /** Record the changes of one model save, or of one generator run (`ctx.generatorName`), into the trace. */
-export function recordElementChanges(trace: TraceFile, changes: ElementChange[], ctx: RecordContext): void {
-  if (changes.length === 0) return;
+export function recordElementChanges(trace: TraceFile, reported: ElementChange[], ctx: RecordContext): void {
+  const changes = [...reported, ...vanishedByRun(trace, ctx)];
+  const confirmed = confirmedByRun(trace, ctx);
+  if (changes.length === 0 && confirmed.length === 0) return;
   const actors = [ensureActor(trace, 'Person', ctx.actorName, ctx.now)];
   if (ctx.source === 'assistant') actors.push(ensureActor(trace, 'Agent', ASSISTANT_AGENT_NAME, ctx.now));
   const tool = ctx.generatorName
@@ -255,7 +265,7 @@ export function recordElementChanges(trace: TraceFile, changes: ElementChange[],
   }
   session.endedAt = ctx.now;
   for (const call of session.toolCalls) if (call.toolId === tool.id) call.endedAt = ctx.now;
-  if (session.changes.length === 0) {
+  if (session.changes.length === 0 && confirmed.length === 0) {
     trace.operations.splice(trace.operations.indexOf(session), 1);
     return;
   }
@@ -269,7 +279,7 @@ export function recordElementChanges(trace: TraceFile, changes: ElementChange[],
   const linked = ctx.generatorName
     ? changes.filter((c) => c.kind !== 'DELETED')
     : changes.filter((c) => c.kind === 'CREATED' || c.feature === 'bindings');
-  const linkedIds = linked.flatMap((c) => withAncestors(trace, c.elementId, !!ctx.generatorName));
+  const linkedIds = [...linked.map((c) => c.elementId), ...confirmed].flatMap((id) => withAncestors(trace, id, !!ctx.generatorName));
   linkBindings(trace, session, linkedIds, ctx);
   if (ctx.generatorName) dropUnboundLinks(trace, linkedIds, ctx);
   if (ctx.source === 'assistant' && ctx.request) {
@@ -282,6 +292,55 @@ export function recordElementChanges(trace: TraceFile, changes: ElementChange[],
       ctx.requirementsRequest && conversationOf(trace, ctx.requirementsRequest) ? ctx.requirementsRequest : ctx.request;
     linkRequest(trace, session, builtFrom, touched.filter((a) => !realized.has(a.id)), ctx.now);
   }
+}
+
+/**
+ * The elements of the diagram that the trace still holds as there, though the run that derived everything again
+ * (`ctx.rederivesAll`) left none of them in it: their removal went unseen (an edit made while the recorder compared
+ * with an older version of the diagram), so the diff of the run does not list them. Left alone they stay in the trace
+ * as live elements, and a link into one stays out of date for ever, as nothing can rebuild it.
+ */
+function vanishedByRun(trace: TraceFile, ctx: RecordContext): ElementChange[] {
+  if (!ctx.generatorName || !ctx.rederivesAll || !ctx.presentElementIds) return [];
+  const diagram = findModelArtifact(trace, ctx.diagramId);
+  if (!diagram) return [];
+  const index = indexTrace(trace);
+  const byId = new Map(trace.artifacts.map((a) => [a.id, a]));
+  /** How many owners an element has up to the diagram, or -1 when it is not in it. */
+  const depthIn = (artifact: ModelArtifact): number => {
+    let depth = 0;
+    for (let current: TraceArtifact | undefined = artifact; current && depth <= MAX_PARENT_DEPTH; depth += 1) {
+      if (current.id === diagram.id) return depth;
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+    return -1;
+  };
+  return trace.artifacts
+    .filter(isModelArtifact)
+    .map((artifact) => ({ artifact, depth: depthIn(artifact) }))
+    .filter(({ artifact, depth }) => depth > 0 && !ctx.presentElementIds!.has(artifact.elementId) && !isDeleted(index, artifact.id))
+    .sort((a, b) => b.depth - a.depth) // members before their owners
+    .map(({ artifact, depth }): ElementChange => {
+      const owner = depth > 1 && artifact.parentId ? byId.get(artifact.parentId) : undefined;
+      return {
+        kind: 'DELETED', elementId: artifact.elementId, elementType: artifact.elementType, name: artifact.name,
+        parentElementId: isModelArtifact(owner) ? owner.elementId : null,
+      };
+    });
+}
+
+/**
+ * The elements a run that derives everything again (`ctx.rederivesAll`) leaves as they were, though a link into them is
+ * out of date: the class they come from was edited since. The run shows them as the class says now, so they are linked
+ * again; without this a page the run rebuilt as it was stays out of date after its class was renamed.
+ */
+function confirmedByRun(trace: TraceFile, ctx: RecordContext): string[] {
+  if (!ctx.generatorName || !ctx.rederivesAll || !ctx.bindings) return [];
+  const index = indexTrace(trace);
+  return [...ctx.bindings.keys()].filter((elementId) => {
+    const artifact = findModelArtifact(trace, elementId);
+    return !!artifact && trace.traceLinks.some((link) => link.targetId === artifact.id && outOfDate(index, link).length > 0);
+  });
 }
 
 /** The element's id, then (when `withParents`) the ids of the elements that hold it, up to its diagram's page. */
@@ -306,12 +365,13 @@ function withAncestors(trace: TraceFile, elementId: string, withParents: boolean
 function dropUnboundLinks(trace: TraceFile, elementIds: string[], ctx: RecordContext): void {
   if (!ctx.bindings) return;
   const rule = ctx.bindingRule ?? GUI_BINDING_RULE;
+  const isBindingRule = (e: TraceEvidence) => e.type === 'RuleEvidence' && (e.rule === rule || e.rule.startsWith(PAGE_NAMED_RULE));
   for (const elementId of new Set(elementIds)) {
     const target = findModelArtifact(trace, elementId);
     if (!target) continue;
     const bound = new Set((ctx.bindings.get(elementId) ?? []).map((b) => findModelArtifact(trace, b.elementId)?.id));
     trace.traceLinks = trace.traceLinks.filter((link) =>
-      link.targetId !== target.id || bound.has(link.sourceId) || !link.evidence.every((e) => e.type === 'RuleEvidence' && e.rule === rule));
+      link.targetId !== target.id || bound.has(link.sourceId) || !link.evidence.every(isBindingRule));
   }
 }
 
@@ -333,7 +393,7 @@ function linkBindings(trace: TraceFile, operation: TraceOperation, elementIds: s
         : undefined;
       const source = ensureModelArtifact(trace, bound.elementId, bound.elementType, bound.name, (owner ?? boundModel).id, ctx.now);
       if (!operation.reads.includes(source.id)) operation.reads.push(source.id);
-      const evidence = [{ id: newId(), type: 'RuleEvidence' as const, rule: ctx.bindingRule ?? GUI_BINDING_RULE, timestamp: ctx.now }];
+      const evidence = [{ id: newId(), type: 'RuleEvidence' as const, rule: bound.rule ?? ctx.bindingRule ?? GUI_BINDING_RULE, timestamp: ctx.now }];
       const existing = trace.traceLinks.find((link) => link.sourceId === source.id && link.targetId === target.id);
       if (existing && ctx.generatorName) {
         // A generator run that derives the element again makes the link again: it holds from this run on.
