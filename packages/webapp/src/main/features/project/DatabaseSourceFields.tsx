@@ -237,10 +237,12 @@ export const DatabaseSourceFields: React.FC<DatabaseSourceFieldsProps> = ({ valu
 
 interface DatabaseDeviationsProps {
   deviations: DatabaseDeviation[];
+  /** The import tab, where the list is a first look: it stays available on the Settings page. */
+  mentionSettings?: boolean;
 }
 
 /** The deviations of an import, with which part of BESSER lacks each. */
-export const DatabaseDeviations: React.FC<DatabaseDeviationsProps> = ({ deviations }) => {
+export const DatabaseDeviations: React.FC<DatabaseDeviationsProps> = ({ deviations, mentionSettings = false }) => {
   const { t } = useTranslation();
   if (deviations.length === 0) {
     return <p className="text-xs text-muted-foreground">{t('project.hub.spreadsheet.dbNoDeviations')}</p>;
@@ -252,6 +254,7 @@ export const DatabaseDeviations: React.FC<DatabaseDeviationsProps> = ({ deviatio
       </p>
       <p className="text-sm font-normal">{t('project.hub.spreadsheet.dbDeviationsSubtitle')}</p>
       <p className="text-xs text-muted-foreground">{t('project.hub.spreadsheet.dbDeviationsHint')}</p>
+      {mentionSettings && <p className="text-xs text-muted-foreground">{t('project.hub.spreadsheet.dbDeviationsSettings')}</p>}
       <ul className="max-h-56 overflow-y-auto rounded-lg border border-border/40 bg-background/80 text-xs">
         {deviations.map((deviation, index) => (
           <li key={`${deviation.code}-${deviation.object}-${index}`} className="border-b border-border/30 px-3 py-2 last:border-b-0">

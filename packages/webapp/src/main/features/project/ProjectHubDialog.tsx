@@ -1559,7 +1559,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                         </div>
                         {dbRead ? (
                           <>
-                            <DatabaseDeviations deviations={dbRead.deviations} />
+                            <DatabaseDeviations deviations={dbRead.deviations} mentionSettings />
                             <RecordImportTraceOption
                               id="db-record-trace"
                               checked={recordImportTrace}

@@ -740,6 +740,7 @@
         "dbDeviationsTitle": "Features not covered yet: {{count}}",
         "dbDeviationsSubtitle": "Following aspects may be lost due to limited support",
         "dbDeviationsHint": "The tag says what lacks it: B-UML itself (model) or the code generators (generator).",
+        "dbDeviationsSettings": "The same list is available on the Settings page, under \"Source import report\".",
         "dbLine": "line {{line}}",
         "dbLimit_model": "model",
         "dbLimit_generator": "generator",
