@@ -30,7 +30,7 @@ const shownToasts = () =>
     toastMock[kind].mock.calls.map((call: any[]) => ({ kind, content: call[0], options: call[1] ?? {} })),
   );
 
-const run = async (result: Record<string, unknown>, options?: { onlyProblems?: boolean }) => {
+const run = async (result: Record<string, unknown>, options?: { onlyProblems?: boolean; generator?: string }) => {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => result })));
   return validateDiagram(null, 'D', { ...model }, options);
 };
@@ -44,6 +44,14 @@ describe('validateDiagram with findings', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('tells the backend which generator is about to run, and nothing for a check on its own', async () => {
+    const sent = () => JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
+    await run({ isValid: true, errors: [], warnings: [] }, { generator: 'python' });
+    expect(sent().generator).toBe('python');
+    await run({ isValid: true, errors: [], warnings: [] });
+    expect(sent()).not.toHaveProperty('generator');
   });
 
   it('shows one summary toast whose button opens the findings panel', async () => {

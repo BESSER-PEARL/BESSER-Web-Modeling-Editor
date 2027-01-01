@@ -22,7 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
+import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { readLlmKey } from '../../../shared/services/llmKeyStorage';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
@@ -30,7 +30,8 @@ import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus, type MessageMeta } from '../hooks/useAssistantLogic';
 import { isAssistantApplicableTo } from '../services/assistantSupport';
 import { useOpenTraceability } from '../../traceability';
-import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, UNDO_GUI_CHIP_ACTION, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { useUndoGuiChip } from '../hooks/useUndoGuiChip';
 import { AssistantByokDialog } from './AssistantByokDialog';
 import { GenerationKeyChip } from './GenerationKeyChip';
 import { ChangeTargetChip } from './ChangeTargetChip';
@@ -91,7 +92,7 @@ const PANEL_EDGE_GAP = 15;
 /* ------------------------------------------------------------------ */
 
 interface AssistantWidgetProps {
-  onAssistantGenerate?: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  onAssistantGenerate?: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -153,13 +154,12 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     showScrollToBottom,
     scrollMessagesToBottom,
     handleSubmit,
-    generateAgain,
-    latestRunId,
-    resumeRun,
+    runCardActions,
     sendVoiceMessage,
     stopGenerating,
     reportIssue,
     assistantClient,
+    handleUndoGui,
   } = useAssistantLogic({
     isActive: isVisible,
     switchDiagram,
@@ -185,6 +185,10 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // visible — it's a UI-only action, never relayed to the agent.
     if (isReviewSpecAction(action)) {
       setIsVisible(false);
+      return;
+    }
+    if (action.action === UNDO_GUI_CHIP_ACTION) {
+      void handleUndoGui();
       return;
     }
     if (shouldOpenGuiTab(action)) {
@@ -253,22 +257,21 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // the status badge is added only when the message has one.
     // Opening the push dialog is a pure dispatch — it's mounted
     // app-level (SpecDrivenPushDialogHost) and Redux-driven.
-    const onGenerateAgain = message.specDriven?.runId === latestRunId ? generateAgain : undefined;
-    const onResume = canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined;
-    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain, onResume };
+    const actions = { onPushToGithub: handlePushToGithub, ...runCardActions(message) };
+    if (!meta?.badge) return actions;
     return {
-      onPushToGithub: handlePushToGithub,
-      onGenerateAgain,
-      onResume,
+      ...actions,
       status: <MessageBadge badge={meta.badge} label={meta.badgeLabel} />,
     };
-  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId, resumeRun]);
+  }, [messageMeta, handlePushToGithub, runCardActions]);
 
   /* ---- Compute last assistant message for QuickActions ---- */
   const lastAssistantMsg = messages.length > 0
     ? [...messages].reverse().find((m) => m.role === 'assistant')
     : undefined;
   const lastMeta = lastAssistantMsg ? messageMeta[lastAssistantMsg.id] : undefined;
+  const undoGuiChip = useUndoGuiChip(isGenerating ? undefined : lastAssistantMsg?.id);
+  const quickActions = [...(lastMeta?.suggestedActions ?? []), ...undoGuiChip];
 
   /* ---- Hide when not on an editor page or on a non-applicable diagram ---- */
 
@@ -314,8 +317,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
       {/* ── Floating widget container ── */}
       {/* Bottom-right of the canvas, centred on the same line as the controls bar
           (phones: above it); in the GUI editor, left of the GrapesJS side panel
-          (15% of the editor width) and its save-status badge. */}
-      <div ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--besser-properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
+          (15% of the editor width; from 768px on at least 240px). */}
+      <div data-floats-over-canvas ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)] md:right-[calc(max(15vw,240px)+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--besser-properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
         {/* ── Chat card ── */}
         <Card
           id="assistant-widget-panel"
@@ -348,12 +351,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                   savedApiKey ? 'text-brand' : 'text-muted-foreground',
                 )}
                 onClick={() => setByokOpen(true)}
-                title={
-                  savedApiKey
-                    ? `Your ${savedApiKey.provider} API key is set — click to change or remove`
-                    : 'Use your own API key (assistant + generator)'
-                }
-                aria-label={savedApiKey ? 'API key set — click to change' : 'Use your own API key'}
+                title={savedApiKey ? t('assistant.chat.apiKeySet') : t('assistant.chat.useOwnApiKey')}
+                aria-label={savedApiKey ? t('assistant.chat.apiKeySet') : t('assistant.chat.useOwnApiKey')}
               >
                 <KeyRound className="size-3.5" />
                 {savedApiKey ? (
@@ -366,8 +365,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 size="icon"
                 className="size-7 rounded-lg text-muted-foreground transition-colors hover:bg-brand/5 hover:text-foreground"
                 onClick={() => reportIssue()}
-                title="Report an issue — opens a pre-filled GitHub issue with this conversation's context"
-                aria-label="Report an issue"
+                title={t('assistant.chat.reportIssue')}
+                aria-label={t('assistant.chat.reportIssue')}
               >
                 <Flag className="size-3.5" />
               </Button>
@@ -445,8 +444,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 visibly show motion. Clears automatically on completion. */}
 
             {/* Quick actions after last assistant message */}
-            {lastMeta?.suggestedActions && lastMeta.suggestedActions.length > 0 && (
-              <QuickActions actions={lastMeta.suggestedActions} onAction={handleSuggestedAction} />
+            {quickActions.length > 0 && (
+              <QuickActions actions={quickActions} onAction={handleSuggestedAction} />
             )}
 
             {/* Limit reached / auth error → offer the user their own key */}
@@ -459,7 +458,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                   onClick={() => setByokOpen(true)}
                 >
                   <KeyRound className="size-3.5" />
-                  Add your API key
+                  {t('assistant.chat.addApiKey')}
                 </Button>
               </div>
             )}
@@ -469,7 +468,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
           {showScrollToBottom && (
             <button
               type="button"
-              aria-label="Scroll to bottom"
+              aria-label={t('assistant.chat.scrollToBottom', 'Scroll to bottom')}
               onClick={scrollMessagesToBottom}
               className="absolute bottom-3 right-4 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
             >

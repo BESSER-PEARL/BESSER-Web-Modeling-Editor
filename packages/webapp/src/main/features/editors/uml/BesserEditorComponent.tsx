@@ -15,14 +15,20 @@ import {
   takePendingLineageSelection,
 } from './pendingLineageSelection';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import { isUMLModel, SupportedDiagramType } from '../../../shared/types/project';
+import { isUMLModel } from '../../../shared/types/project';
 import type { RootState } from '../../../app/store/store';
 import { consumeElementFocusRequest, focusElementOnCanvas } from '../../../shared/utils/elementFocusSignal';
 import {
   updateDiagramModelThunk,
+  type DiagramTarget,
+  bumpEditorRevision,
+  isSavedByOtherTab,
+  isStored,
+  syncProjectFromStorage,
   selectActiveDiagram,
   selectEditorOptions,
   selectEditorRevision,
+  selectOtherTabRevision,
   selectStateMachineDiagrams,
   selectQuantumCircuitDiagrams,
   selectProject,
@@ -30,7 +36,9 @@ import {
   openDiagramThunk,
   selectNNDiagrams,
 } from '../../../app/store/workspaceSlice';
+import { askWhichVersion, isAskedAbout } from '../otherTabQuestion';
 import { notifyError, reportError } from '../../../shared/services/errors/reportError';
+import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { getAgentComponents } from '../../../shared/utils/projectExportUtils';
 import { isAgenticModeEnabled } from '../../../shared/perspectives';
 import { useAgentDiagramLinker, useElementPickerProvider } from '../../inter-diagram';
@@ -39,23 +47,6 @@ import { useTraceabilityProvider } from '../../traceability';
 // Zoom and scroll per diagram id, kept for the session so a rebuilt editor reopens where the user left it.
 const canvasViews = new Map<string, CanvasView>();
 
-/**
- * Identifies the (project, diagram type, diagram index) tuple that the
- * currently-mounted editor instance is bound to. Captured once at setup
- * time and frozen for the editor's lifetime. Both the debounced save and
- * the flush-on-cleanup path consult this against live Redux state before
- * dispatching `updateDiagramModelThunk` — if the user has navigated to a
- * different project (e.g. File > New Project) between scheduling and
- * firing, the save targets the wrong project's diagram slot, which is
- * how the StateMachine-then-new-project content-bleed regression
- * manifested. Mismatched flushes are dropped instead.
- */
-type EditorBinding = {
-  projectId: string | null;
-  diagramType: SupportedDiagramType;
-  diagramIndex: number;
-};
-
 export const BesserEditorComponent: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<BesserEditor | null>(null);
@@ -63,14 +54,15 @@ export const BesserEditorComponent: React.FC = () => {
   const debouncedSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setupRunRef = useRef(0);
   const lastHandledRevisionRef = useRef(0);
-  const editorBindingRef = useRef<EditorBinding | null>(null);
-  // The diagram the mounted editor shows (the active one in Redux may already be the next).
-  const shownDiagramIdRef = useRef<string | null>(null);
+  // The diagram the mounted editor shows and saves to (the active one in Redux may already be the next).
+  const shownDiagramRef = useRef<DiagramTarget | null>(null);
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
   const reduxDiagram = useAppSelector(selectActiveDiagram);
   const options = useAppSelector(selectEditorOptions);
   const editorRevision = useAppSelector(selectEditorRevision);
+  const otherTabRevision = useAppSelector(selectOtherTabRevision);
+  const seenOtherTabRevisionRef = useRef(otherTabRevision);
   const stateMachineDiagrams = useAppSelector(selectStateMachineDiagrams);
   const quantumCircuitDiagrams = useAppSelector(selectQuantumCircuitDiagrams);
   const project = useAppSelector(selectProject);
@@ -95,7 +87,11 @@ export const BesserEditorComponent: React.FC = () => {
   // identity change). Pass editorRef so the linker can read the editor's
   // in-memory model and flush pending edits before the Define click
   // triggers a diagram switch.
-  const linker = useAgentDiagramLinker(editorRef);
+  const cancelPendingSave = useCallback(() => {
+    if (debouncedSaveRef.current) clearTimeout(debouncedSaveRef.current);
+    debouncedSaveRef.current = null;
+  }, []);
+  const linker = useAgentDiagramLinker(editorRef, cancelPendingSave);
   const linkerRef = useRef(linker);
   linkerRef.current = linker;
 
@@ -176,52 +172,88 @@ export const BesserEditorComponent: React.FC = () => {
     return run;
   }, []);
 
-  // Returns true if the editor's captured binding still matches live
-  // Redux state. Used to gate save dispatches so a stale save from the
-  // previous diagram/project can't bleed into the freshly-loaded one.
-  const bindingMatchesCurrentState = useCallback((): boolean => {
-    const binding = editorBindingRef.current;
-    if (!binding) return false;
-    const { workspace } = store.getState();
-    return (
-      binding.projectId === (workspace.project?.id ?? null) &&
-      binding.diagramType === workspace.activeDiagramType &&
-      binding.diagramIndex === workspace.activeDiagramIndex
-    );
-  }, [store]);
+  /** Puts the stored model on the open canvas, with the same zoom and a new undo history. */
+  const showStoredModel = useCallback(() => {
+    const editor = editorRef.current;
+    const diagram = selectActiveDiagram(store.getState());
+    // Another diagram became the active one: its editor is being set up.
+    if (editor && diagram?.id !== shownDiagramRef.current?.diagramId) return;
+    if (!editor || modelSubscriptionRef.current === null || !isUMLModel(diagram?.model)) {
+      dispatch(bumpEditorRevision());
+      return;
+    }
+    const view = editor.canvasView;
+    editor.model = diagram.model;
+    cancelPendingSave(); // what was loaded is no edit
+    if (view) editor.restoreView(view);
+  }, [cancelPendingSave, dispatch, store]);
 
-  // Flush any pending debounced save synchronously.
-  // Mirrors GraphicalUIEditor's flush-on-cleanup pattern so a rapid tab
-  // switch within the 300 ms debounce window doesn't drop the user's
-  // last keystroke.
-  //
-  // Content-bleed-on-new-project: only flush when the captured
-  // binding still matches live state. When `createProjectThunk` (or any
-  // other thunk that swaps the active project/diagram) runs while a
-  // debounced save is pending, the global Redux state has already moved
-  // on by the time we get here — dispatching `updateDiagramModelThunk`
-  // unguarded would write the old editor's model into the *new*
-  // project's diagram slot, leaving the canvas displaying stale content.
+  /** Saves an edit of the canvas; where another browser tab changed the diagram meanwhile, the user picks the version. */
+  const saveEdit = useCallback(
+    async (model: UMLModel, target: DiagramTarget, isOutdated?: boolean) => {
+      if (isAskedAbout(target.diagramId)) return;
+      const project = selectProject(store.getState());
+      if (!(isOutdated ?? isSavedByOtherTab(project, target)) || isStored(model, target)) {
+        await dispatch(updateDiagramModelThunk({ model, target }));
+        return;
+      }
+      const title = project?.diagrams[target.diagramType].find((d) => d.id === target.diagramId)?.title ?? '';
+      await askWhichVersion(store, target, title, async (keepsThis) => {
+        const shownEditor = shownDiagramRef.current === target ? editorRef.current : null;
+        if (keepsThis) {
+          await dispatch(updateDiagramModelThunk({ model: shownEditor?.model ?? model, target }));
+        } else if (shownEditor && selectProject(store.getState())?.id === target.projectId) {
+          const stored = ProjectStorageRepository.loadProject(target.projectId);
+          if (stored) dispatch(syncProjectFromStorage(stored));
+          showStoredModel();
+        }
+        return !!shownEditor;
+      });
+    },
+    [dispatch, showStoredModel, store],
+  );
+  const saveEditRef = useRef(saveEdit);
+  saveEditRef.current = saveEdit;
+
+  // Another browser tab changed the shown diagram: show that, or ask when an edit made here is not saved yet.
+  // Declared before the setup effect, which saves a pending edit when the other tab also opened another diagram.
+  useEffect(() => {
+    if (otherTabRevision === seenOtherTabRevisionRef.current) return;
+    seenOtherTabRevisionRef.current = otherTabRevision;
+    const editor = editorRef.current;
+    const target = shownDiagramRef.current;
+    // The answer to an open question takes what is stored by then.
+    if (target && isAskedAbout(target.diagramId)) return;
+    if (editor && target && debouncedSaveRef.current) {
+      cancelPendingSave();
+      saveEditRef.current(editor.model, target, true).catch(notifyError('Diagram save'));
+    } else {
+      showStoredModel();
+    }
+  }, [cancelPendingSave, otherTabRevision, showStoredModel]);
+
+  // Flush any pending debounced save synchronously. Redux has usually moved to
+  // the next diagram by now, so the save names the diagram it belongs to; the
+  // thunk drops it when that diagram or its project is gone.
   const flushPendingSave = useCallback(() => {
     if (!debouncedSaveRef.current) return;
-    clearTimeout(debouncedSaveRef.current);
-    debouncedSaveRef.current = null;
+    cancelPendingSave();
     const editor = editorRef.current;
-    if (!editor) return;
-    if (!bindingMatchesCurrentState()) return;
+    const target = shownDiagramRef.current;
+    if (!editor || !target) return;
     try {
       // editor.model is a synchronous getter on the current state — by
       // dispatching the thunk inline (no await), we hand the latest model
       // to Redux before destroy() rips the editor down.
-      dispatch(updateDiagramModelThunk({ model: editor.model }));
+      saveEditRef.current(editor.model, target).catch(notifyError('Diagram save'));
     } catch (error) {
       console.warn('Failed to flush pending UML save on cleanup:', error);
     }
-  }, [dispatch, bindingMatchesCurrentState]);
+  }, [cancelPendingSave]);
 
   const rememberView = useCallback(() => {
     const editor = editorRef.current;
-    const diagramId = shownDiagramIdRef.current;
+    const diagramId = shownDiagramRef.current?.diagramId;
     // A detached canvas reads scroll 0, so only an attached one is remembered.
     if (!editor || !diagramId || !containerRef.current?.isConnected) return;
     const view = editor.canvasView;
@@ -240,7 +272,6 @@ export const BesserEditorComponent: React.FC = () => {
     flushPendingSave();
     const editor = editorRef.current;
     editorRef.current = null;
-    editorBindingRef.current = null;
     if (!editor) {
       await pendingDestroyRef.current;
       return;
@@ -359,17 +390,11 @@ export const BesserEditorComponent: React.FC = () => {
       const currentDiagram = reduxDiagramRef.current;
       const savedView = currentDiagram ? canvasViews.get(currentDiagram.id) : undefined;
 
-      // Capture the (project, diagram type, diagram index) identity that
-      // this editor instance is bound to. Used by `flushPendingSave` and
-      // the debounced subscriber to refuse writes when the user has
-      // navigated to a different project/diagram between when the save
-      // was scheduled and when it would have fired.
-      const setupState = store.getState().workspace;
-      editorBindingRef.current = {
-        projectId: setupState.project?.id ?? null,
-        diagramType: setupState.activeDiagramType,
-        diagramIndex: setupState.activeDiagramIndex,
-      };
+      const { project: setupProject, activeDiagramType } = store.getState().workspace;
+      const shown: DiagramTarget | null =
+        setupProject && currentDiagram
+          ? { projectId: setupProject.id, diagramType: activeDiagramType, diagramId: currentDiagram.id }
+          : null;
 
       // A v3 model that failed to migrate cannot be shown; open read-only
       // so no edit can replace it (the save thunk refuses too).
@@ -387,7 +412,7 @@ export const BesserEditorComponent: React.FC = () => {
         agenticEnabled: agenticEnabledRef.current,
       });
       editorRef.current = nextEditor;
-      shownDiagramIdRef.current = currentDiagram?.id ?? null;
+      shownDiagramRef.current = shown;
       await nextEditor.nextRender;
       if (runId !== setupRunRef.current || editorRef.current !== nextEditor) {
         // A newer setup (two quick revision bumps) or the unmount already took
@@ -464,15 +489,11 @@ export const BesserEditorComponent: React.FC = () => {
           }
         }
         if (debouncedSaveRef.current) clearTimeout(debouncedSaveRef.current);
+        debouncedSaveRef.current = null;
+        if (shown && isAskedAbout(shown.diagramId)) return; // the answer decides what is stored
         debouncedSaveRef.current = setTimeout(() => {
           debouncedSaveRef.current = null;
-          // Guard against the project being swapped (e.g. via
-          // `createProjectThunk` / `loadProjectThunk`) between the
-          // model change and the debounce firing. Without this check
-          // the dispatched thunk reads live Redux state and writes the
-          // stale model into the *new* project's matching slot.
-          if (!bindingMatchesCurrentState()) return;
-          dispatch(updateDiagramModelThunk({ model }));
+          if (shown) saveEditRef.current(model, shown).catch(notifyError('Diagram save'));
         }, 300);
       });
 
@@ -500,7 +521,6 @@ export const BesserEditorComponent: React.FC = () => {
     dispatch,
     setEditor,
     store,
-    bindingMatchesCurrentState,
     t,
   ]);
 

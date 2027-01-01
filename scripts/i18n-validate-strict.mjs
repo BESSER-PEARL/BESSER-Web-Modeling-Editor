@@ -88,7 +88,8 @@ for (const file of FILES) {
 
   for (const lang of LANGUAGES.slice(1)) {
     const langKeys = new Set(translations[lang][file] || []);
-    const stale = [...langKeys].filter((key) => !enKeys.has(key));
+    // The English of a generator's option comes from the backend that declares it.
+    const stale = [...langKeys].filter((key) => !enKeys.has(key) && !key.startsWith('generation.options.fields.'));
 
     if (stale.length > 0) {
       console.warn(

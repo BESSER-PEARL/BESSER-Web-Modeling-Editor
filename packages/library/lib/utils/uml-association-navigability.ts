@@ -141,6 +141,8 @@ export const canToggleNavigability = (
  * Edge patch for a type change: the new type plus the navigability it
  * requires, so the change is a single update (one undo step) and never leaves
  * an invalid association behind. Types without navigability drop the flags.
+ * A generalization has no multiplicities, so the association it becomes starts
+ * like a new one.
  */
 export const applyAssociationTypeChange = <E extends NavigableEdgeLike>(
   edge: E,
@@ -148,6 +150,10 @@ export const applyAssociationTypeChange = <E extends NavigableEdgeLike>(
 ): E => {
   const type = normalizeAssociationType(newType)
   const data = { ...((edge.data ?? {}) as Record<string, unknown>) }
+  const hasMultiplicity = data.sourceMultiplicity || data.targetMultiplicity
+  if (edge.type === "ClassInheritance" && supportsNavigability(type) && !hasMultiplicity) {
+    data.multiplicitiesAsDrawn = "source"
+  }
   if (!supportsNavigability(type)) {
     delete data.sourceNavigable
     delete data.targetNavigable

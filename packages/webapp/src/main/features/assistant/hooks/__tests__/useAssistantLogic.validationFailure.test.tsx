@@ -17,11 +17,14 @@ import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { specDrivenReducer } from '../../../../features/spec-driven';
 import { BesserEditorProvider } from '../../../editors';
+import { createDefaultProject, type BesserProject } from '../../../../shared/types/project';
 
 const _client = vi.hoisted(() => ({
   messageHandlers: [] as Array<(m: ChatMessage) => void>,
   injectionHandlers: [] as Array<(c: InjectionCommand) => void>,
   sentMessages: [] as string[],
+  contexts: [] as any[],
+  diagramId: undefined as string | undefined,
   turnId: null as string | null,
 }));
 
@@ -57,8 +60,9 @@ vi.mock('../../services', async (importOriginal) => {
     setContextProvider() {}
     setHistoryProvider() {}
     sendHistoryWithNextMessage() {}
-    sendMessage(text: string): SendStatus {
+    sendMessage(text: string, _diagramType?: string, context?: unknown): SendStatus {
       _client.sentMessages.push(text);
+      _client.contexts.push(context);
       _client.turnId = `turn_${_client.sentMessages.length}`;
       return 'sent';
     }
@@ -86,12 +90,9 @@ vi.mock('../../services', async (importOriginal) => {
 vi.mock('../useModelInjection', () => ({
   useModelInjection: (options: { onModelApplied?: (info: any) => void }) => ({
     handleInjection: async (command: InjectionCommand) => {
-      options.onModelApplied?.({ action: command.action, diagramType: 'ClassDiagram', model: {} });
+      options.onModelApplied?.({ action: command.action, diagramType: 'ClassDiagram', diagramId: _client.diagramId, model: {} });
     },
     ensureTargetDiagramReady: async () => true,
-    handleUndo: () => {},
-    undoAvailable: false,
-    refreshUndoState: () => {},
   }),
 }));
 
@@ -141,10 +142,11 @@ function Surface({ apiRef }: { apiRef: { current: ((text: string) => Promise<voi
   return null;
 }
 
-function renderSurface() {
+function renderSurface(project?: BesserProject) {
   const submit: { current: ((text: string) => Promise<void>) | null } = { current: null };
   const store = configureStore({
     reducer: { workspace: workspaceReducer, errors: errorReducer, specDriven: specDrivenReducer },
+    ...(project && { preloadedState: { workspace: { ...workspaceReducer(undefined, { type: 'init' }), project, activeDiagramType: project.currentDiagramType } } as never }),
   });
   render(
     <Provider store={store}>
@@ -180,6 +182,8 @@ const spinning = () => conversationStore.getMessages().filter((m) => m.isProgres
 
 beforeEach(() => {
   _client.sentMessages = [];
+  _client.contexts = [];
+  _client.diagramId = undefined;
   _client.turnId = null;
   conversationStore.clear();
   voicePlaceholderIdRef.current = null;
@@ -249,5 +253,37 @@ describe('auto-fix after a validation that could not run', () => {
     expect(settled?.isProgress).toBeFalsy();
     expect(autoFixRef.current.fixInFlight).toBe(false);
     expect(repairRequests()).toHaveLength(1);
+  });
+
+  describe('while another diagram is open', () => {
+    const projectShowing = (diagramType: 'StateMachineDiagram' | 'ClassDiagram') => {
+      const project = createDefaultProject('Library', '', 'Ada');
+      project.currentDiagramType = diagramType;
+      project.diagrams.ClassDiagram.push({ ...project.diagrams.ClassDiagram[0], id: 'second-class-tab', title: 'Second' });
+      return project;
+    };
+
+    it.each(['StateMachineDiagram', 'ClassDiagram'] as const)('asks to repair the class diagram that was changed (%s open)', async (open) => {
+      validateDiagramMock.mockResolvedValue({ isValid: false, errors: [MODEL_ERROR] });
+      _client.diagramId = 'second-class-tab';
+      const project = projectShowing(open);
+      await applyAgentModel(renderSurface(project));
+
+      await waitFor(() => expect(repairRequests()).toHaveLength(1));
+      expect(_client.contexts.at(-1)).toMatchObject({
+        activeDiagramType: 'ClassDiagram',
+        activeDiagramId: 'second-class-tab',
+        currentDiagramIndices: { ...project.currentDiagramIndices, ClassDiagram: 1 },
+      });
+    });
+
+    it('asks for no repair of a diagram that is gone', async () => {
+      validateDiagramMock.mockResolvedValue({ isValid: false, errors: [MODEL_ERROR] });
+      _client.diagramId = 'closed-tab';
+      await applyAgentModel(renderSurface(projectShowing('StateMachineDiagram')));
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+      expect(repairRequests()).toHaveLength(0);
+      expect(spinning()).toHaveLength(0);
+    });
   });
 });

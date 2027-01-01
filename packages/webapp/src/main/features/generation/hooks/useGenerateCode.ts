@@ -1,18 +1,23 @@
 import { useCallback } from 'react';
 import { BesserEditor, UMLModel } from '@besser/wme';
+import { announceDownload, downloadName } from '../../../shared/services/file-download/announceDownload';
 import { useFileDownload } from '../../../shared/services/file-download/useFileDownload';
 import { toast } from 'react-toastify';
+import { describeAiRefusal } from '../../../shared/services/errors/describeAiRefusal';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { confirmValidationWarnings } from '../../../shared/services/validation/confirmValidationWarnings';
+import { filenameFromContentDisposition } from '../../../shared/api/contentDisposition';
 import { generateFromDiagram, generateFromProject, type DiagramInput } from '../../../shared/api/generation';
 import { ApiError } from '../../../shared/api/api-client';
+import { noteGeneration } from '../../../shared/services/generatedCode';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { normalizeProjectName } from '../../../shared/utils/projectName';
 import { promptForGitHubStarOnce } from '../../../shared/services/githubStarPrompt';
 import { buildProjectPayloadForBackend, prepareAgentModelForBackend } from '../../../shared/utils/projectExportUtils';
+import { withRequiredLinksInForms } from '../../../shared/utils/requiredLinks';
 import { flattenUserDiagramForBackend } from '../../../shared/utils/user-profile-graph';
 import {
   restoreBaseAgentModels,
@@ -35,73 +40,6 @@ import {
 import { toastTraced, type TraceabilityTarget } from '../../traceability';
 import { offerGeneratedCodeOnGitHub } from '../../github';
 import type { AgentConfigurationPayload } from '../../../shared/types/agent-config';
-
-// Add type definitions
-export interface DjangoConfig {
-  project_name: string;
-  app_name: string;
-  containerization: boolean;
-}
-
-/**
- * Spring Boot parent-POM versions offered in the Spring config dialog.
- *
- * Kept to the currently maintained 3.x lines — the generated `pom.xml` pins
- * this straight into `spring-boot-starter-parent`, so every entry has to be a
- * version that actually resolves from Maven Central. Refresh when a line goes
- * end-of-life.
- */
-export const SPRING_BOOT_VERSIONS = ['3.5.6', '3.4.4', '3.3.13'] as const;
-export type SpringBootVersion = (typeof SPRING_BOOT_VERSIONS)[number];
-/** Mirrors `DEFAULT_SPRING_BOOT_VERSION` in the backend's Spring generator. */
-export const DEFAULT_SPRING_BOOT_VERSION: SpringBootVersion = '3.4.4';
-
-/** Java releases the generated POM can target (Spring Boot 3.x needs 17+). */
-export const SPRING_JAVA_VERSIONS = ['17', '21', '25'] as const;
-export type SpringJavaVersion = (typeof SPRING_JAVA_VERSIONS)[number];
-/** Mirrors `DEFAULT_JAVA_VERSION` in the backend's Spring generator. */
-export const DEFAULT_SPRING_JAVA_VERSION: SpringJavaVersion = '21';
-
-/** Base Java package used when the user does not pick one. */
-export const DEFAULT_SPRING_PACKAGE_NAME = 'com.example';
-
-/**
- * Spring Boot backend generator options.
- *
- * `app_name` becomes the generated Java application class
- * (`<AppName>.java` / `<AppName>Tests.java`) and `package_name` becomes the
- * source directory path, so both must be valid Java identifiers — see the
- * inline validation in the Spring config dialog.
- */
-export interface SpringConfig {
-  /** Name of the generated project folder / zip. */
-  project_name: string;
-  /** Java application class name (also the Maven artifactId). */
-  app_name: string;
-  /** Spring Boot parent POM version. */
-  spring_boot_version: SpringBootVersion;
-  /** Java release the POM targets. */
-  java_version: SpringJavaVersion;
-  /** Base Java package, e.g. 'com.example'. */
-  package_name: string;
-}
-
-export interface SQLConfig {
-  dialect: 'sqlite' | 'postgresql' | 'mysql' | 'mssql' | 'mariadb' | 'oracle';
-}
-
-export interface SQLAlchemyConfig {
-  dbms: 'sqlite' | 'postgresql' | 'mysql' | 'mssql' | 'mariadb' | 'oracle';
-}
-
-export interface SupabaseConfig {
-  /** Class name that maps to auth.users. Empty string skips auth integration. */
-  user_root: string;
-}
-
-export interface JSONSchemaConfig {
-  mode: 'regular' | 'smart_data';
-}
 
 /** Who runs the generated circuit: IBM (Qiskit Aer, IBM Quantum) or Quobly's Pioneer emulator. */
 export type QiskitProvider = 'ibm' | 'quobly';
@@ -166,12 +104,6 @@ export interface AgentConfig {
 }
 
 export type GeneratorConfig = {
-  django: DjangoConfig;
-  spring: SpringConfig;
-  sql: SQLConfig;
-  supabase: SupabaseConfig;
-  sqlalchemy: SQLAlchemyConfig;
-  jsonschema: JSONSchemaConfig;
   qiskit: QiskitConfig;
   forecaster: ForecasterConfig;
   agent: AgentConfig;
@@ -184,8 +116,11 @@ const READ_ALOUD_AUDIO_STATUS = 409;
 /** Statuses whose server `detail` explains a generation failure to the user. */
 const DETAIL_STATUSES = new Set([400, 422, 500]);
 
+/** Generators that can use the server's AI key: for read-aloud audio, or in the agents they build. */
+const AI_GENERATORS = new Set(['web_app', 'agent', 'docker_compose']);
+
 /** Toast a failed generation request and turn it into the hook's result. */
-function reportGenerationFailure(error: unknown, t: TFunction, opts?: GenerationOptions): GenerationResult {
+function reportGenerationFailure(generatorType: string, error: unknown, t: TFunction, opts?: GenerationOptions): GenerationResult {
   if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
     reportError(t('generation.toasts.requestTimedOut'), { error });
     return { ok: false, error: 'Request timed out', cause: error };
@@ -193,6 +128,11 @@ function reportGenerationFailure(error: unknown, t: TFunction, opts?: Generation
   if (error instanceof ApiError && error.status === READ_ALOUD_AUDIO_STATUS) {
     // No toast: the caller explains it and offers to generate without audio.
     return { ok: false, error: error.detail ?? error.message, reason: 'read_aloud_audio_unavailable', cause: error };
+  }
+  const aiRefusal = AI_GENERATORS.has(generatorType) ? describeAiRefusal(error) : undefined;
+  if (aiRefusal) {
+    reportError(aiRefusal, { error });
+    return { ok: false, error: aiRefusal, cause: error };
   }
   if (error instanceof ApiError) {
     console.error('Response not OK:', error.status, error.message);
@@ -213,14 +153,7 @@ function reportGenerationFailure(error: unknown, t: TFunction, opts?: Generation
 
 /** The file name a generation response's `Content-Disposition` gives, else a default. */
 function fileNameOf(headers: Headers): string {
-  const contentDisposition = headers.get('Content-Disposition');
-  if (contentDisposition) {
-    for (const pattern of [/filename="([^"]+)"/, /filename=([^;\s]+)/, /filename="?([^";\s]+)"?/]) {
-      const match = contentDisposition.match(pattern);
-      if (match) return match[1];
-    }
-  }
-  return 'generated_code.txt';
+  return filenameFromContentDisposition(headers.get('Content-Disposition')) ?? 'generated_code.txt';
 }
 
 /** Statuses that say the backend has no traced endpoint (an older BESSER): 404, 405, 501. */
@@ -256,11 +189,12 @@ function isTraceFallbackError(error: unknown): boolean {
  * recorded (the user is warned) never costs the user a generation that succeeded.
  */
 async function runGenerationRequest(
+  generatorType: string,
   project: BesserProject | null,
   traced: (() => Promise<TracedGenerationResponse>) | null,
   plain: () => Promise<{ blob: Blob; headers: Headers }>,
-  deliver: (blob: Blob, filename: string) => GenerationResult,
-  announce: (traced: boolean) => void,
+  deliver: (blob: Blob, filename: string) => Extract<GenerationResult, { ok: true }>,
+  announce: (fileName: string, blob: Blob, traced: boolean) => void,
   t: TFunction,
   opts?: GenerationOptions,
 ): Promise<GenerationResult> {
@@ -271,32 +205,32 @@ async function runGenerationRequest(
       const response = await traced();
       received = { response, blob: tracedFileBlob(response) };
     } catch (error) {
-      if (!isTraceFallbackError(error)) return reportGenerationFailure(error, t, opts);
+      if (!isTraceFallbackError(error)) return reportGenerationFailure(generatorType, error, t, opts);
       console.warn('The traced generation failed; generating without a trace.', error);
       traceLost = true;
     }
     if (received) {
       const result = deliver(received.blob, received.response.fileName);
-      announce(recordGenerationTrace(project.id, { ...received.response.trace, projectId: project.id }));
+      const recorded = recordGenerationTrace(project.id, { ...received.response.trace, projectId: project.id });
+      announce(result.filename ?? received.response.fileName, received.blob, recorded);
       return result;
     }
   }
   try {
     const { blob, headers } = await plain();
     if (traceLost) toast.warn(t('generation.toasts.traceNotRecorded'));
-    const result = deliver(blob, fileNameOf(headers));
-    announce(false);
+    const fileName = fileNameOf(headers);
+    const result = deliver(blob, fileName);
+    announce(result.filename ?? fileName, blob, false);
     return result;
   } catch (error) {
-    return reportGenerationFailure(error, t, opts);
+    return reportGenerationFailure(generatorType, error, t, opts);
   }
 }
 
-/** The success toast of a generation: with a link to the run's lineage when its trace was recorded. */
-function announceGenerated(t: TFunction, traced: TraceabilityTarget | null): void {
-  const message = t('generation.toasts.codeGenerationCompleted');
-  if (traced) toastTraced(message, traced);
-  else toast.success(message);
+/** The message about a generation's download: with a link to the run's lineage when its trace was recorded. */
+function announceGenerated(generatorType: string, fileName: string, blob: Blob, traced: TraceabilityTarget | null): void {
+  void announceDownload(generatorType, fileName, blob, traced ? (message, options) => toastTraced(message, traced, options) : undefined);
 }
 
 export const useGenerateCode = () => {
@@ -329,7 +263,7 @@ export const useGenerateCode = () => {
       // system-only config so this matches "None" in the standalone agent
       // generator.
       const projectForBackend = generatorType === 'web_app'
-        ? stripAgentConfigToSystem(restoreBaseAgentModels(currentProject))
+        ? withRequiredLinksInForms(stripAgentConfigToSystem(restoreBaseAgentModels(currentProject)))
         : currentProject;
 
       // Send full project with diagram arrays — backend uses currentDiagramIndices
@@ -358,6 +292,7 @@ export const useGenerateCode = () => {
         ? () => generateFromProjectWithTrace(projectWithSettings, traceActorName(currentProject), requestTimeoutMs)
         : null;
       return runGenerationRequest(
+        generatorType,
         currentProject,
         traced,
         () => generateFromProject(projectWithSettings, requestTimeoutMs),
@@ -366,12 +301,13 @@ export const useGenerateCode = () => {
           // can render a result card with a manual Download button instead of
           // auto-saving. The menu path leaves autoDownload at its default (true).
           if (opts?.autoDownload === false) return { ok: true, filename, blob };
-          downloadFile({ file: blob, filename });
+          const savedAs = downloadName(generatorType, filename);
+          downloadFile({ file: blob, filename: savedAs });
           offerGeneratedCodeOnGitHub(blob, filename);
-          return { ok: true, filename };
+          return { ok: true, filename: savedAs };
         },
-        (traced) => {
-          if (opts?.autoDownload !== false) announceGenerated(t, traced ? { tab: 'lineage' } : null);
+        (fileName, blob, traced) => {
+          if (opts?.autoDownload !== false) announceGenerated(generatorType, fileName, blob, traced ? { tab: 'lineage' } : null);
         },
         t,
         opts,
@@ -431,8 +367,8 @@ export const useGenerateCode = () => {
       // what gets validated.
       if (editor) {
         const validationResult = modelOverride
-          ? await validateDiagram(null, diagramTitle, modelForGeneration, { onlyProblems: true })
-          : await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true });
+          ? await validateDiagram(null, diagramTitle, modelForGeneration, { onlyProblems: true, generator: generatorType })
+          : await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true, generator: generatorType });
         if (!validationResult.isValid) {
           reportError(validationResult.message || t('generation.toasts.validationFailed'));
           return {
@@ -485,17 +421,21 @@ export const useGenerateCode = () => {
         ? () => generateWithTrace({ ...body, id: diagramId, actorName: traceActorName(project) })
         : null;
       return runGenerationRequest(
+        generatorType,
         project,
         traced,
         () => generateFromDiagram(body, 300000),
         (blob, filename) => {
           if (opts?.autoDownload === false) return { ok: true, filename, blob };
-          downloadFile({ file: blob, filename });
+          const savedAs = downloadName(generatorType, filename);
+          downloadFile({ file: blob, filename: savedAs });
           offerGeneratedCodeOnGitHub(blob, filename);
-          return { ok: true, filename };
+          return { ok: true, filename: savedAs };
         },
-        (traced) => {
-          if (opts?.autoDownload !== false) announceGenerated(t, traced ? { tab: 'lineage', root: diagramId } : null);
+        (fileName, blob, traced) => {
+          if (opts?.autoDownload !== false) {
+            announceGenerated(generatorType, fileName, blob, traced ? { tab: 'lineage', root: diagramId } : null);
+          }
         },
         t,
         opts,
@@ -506,10 +446,14 @@ export const useGenerateCode = () => {
 
   // A first successful generation is when the user has just gotten value
   // from BESSER, so that is when we ask (once per browser) for a GitHub star.
+  // A downloaded web app asks later: once its message about the next step is closed (`announceDownload`).
   const generateCode = useCallback(
     async (...args: Parameters<typeof runGeneration>): Promise<GenerationResult> => {
       const result = await runGeneration(...args);
-      if (result.ok) promptForGitHubStarOnce();
+      const [, generatorType, , , , , opts] = args;
+      const asksLater = generatorType === 'web_app' && opts?.autoDownload !== false;
+      if (result.ok) noteGeneration();
+      if (result.ok && !asksLater) promptForGitHubStarOnce();
       return result;
     },
     [runGeneration],

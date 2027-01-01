@@ -232,6 +232,8 @@ export const KnowledgeGraphEditor: React.FC = () => {
   // model, the visible set and the selection.
   const diagramKey = `${currentProject?.id ?? ''}:${currentDiagram?.id ?? ''}`;
   const prevDiagramKeyRef = useRef(diagramKey);
+  // The diagram the model on the canvas belongs to: the active one may already be the next.
+  const shownDiagramIdRef = useRef(currentDiagram?.id);
   useEffect(() => {
     // A different diagram is a different graph: ids may coincide by accident,
     // so never carry a selection across.
@@ -239,6 +241,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
     prevDiagramKeyRef.current = diagramKey;
     const external = currentDiagram?.model;
     if (isKnowledgeGraphData(external)) {
+      shownDiagramIdRef.current = currentDiagram?.id;
       if (!sameKgContent(external, modelRef.current)) {
         resetModel(external);
         // Same diagram, changed from outside: keep the selection if it is still there.
@@ -264,28 +267,32 @@ export const KnowledgeGraphEditor: React.FC = () => {
   // One debounced save pipeline for BOTH model (nodes/edges/settings) and
   // the visible-id selection, so the user's selection survives remounts.
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scheduleSave = useCallback(() => {
-    if (!currentProject?.id) return;
+  const saveNow = useCallback(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      const project = ProjectStorageRepository.loadProject(currentProject.id);
-      if (!project) return;
-      const active = getActiveDiagram(project, 'KnowledgeGraphDiagram');
-      if (!active) return;
-      const nextModel: KnowledgeGraphData = {
-        ...modelRef.current,
-        settings: {
-          ...modelRef.current.settings,
-          visibleIds: visibleIdsRef.current,
-        },
-      };
-      const saved = { ...active, model: nextModel, lastUpdate: new Date().toISOString() };
-      if (ProjectStorageRepository.updateDiagram(currentProject.id, 'KnowledgeGraphDiagram', saved)) {
-        // The graph editor saves straight to storage: its edits are recorded here (layout and view settings are not).
-        recordDiagramUpdate(project, 'KnowledgeGraphDiagram', saved, active.model, nextModel, 'user');
-      }
-    }, 400);
+    saveTimer.current = null;
+    if (!currentProject?.id) return;
+    const project = ProjectStorageRepository.loadProject(currentProject.id);
+    if (!project) return;
+    const index = project.diagrams.KnowledgeGraphDiagram.findIndex((d) => d.id === shownDiagramIdRef.current);
+    if (index < 0) return;
+    const shown = project.diagrams.KnowledgeGraphDiagram[index];
+    const nextModel: KnowledgeGraphData = {
+      ...modelRef.current,
+      settings: {
+        ...modelRef.current.settings,
+        visibleIds: visibleIdsRef.current,
+      },
+    };
+    const saved = { ...shown, model: nextModel, lastUpdate: new Date().toISOString() };
+    if (ProjectStorageRepository.updateDiagram(currentProject.id, 'KnowledgeGraphDiagram', saved, index)) {
+      // The graph editor saves straight to storage: its edits are recorded here (layout and view settings are not).
+      recordDiagramUpdate(project, 'KnowledgeGraphDiagram', saved, shown.model, nextModel, 'user');
+    }
   }, [currentProject?.id]);
+  const scheduleSave = useCallback(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(saveNow, 400);
+  }, [saveNow]);
 
   const handleChange = useCallback((next: KnowledgeGraphData, options?: CanvasChangeOptions) => {
     // Compute the new visibleIds list and any overflow BEFORE we call setState,
@@ -404,14 +411,16 @@ export const KnowledgeGraphEditor: React.FC = () => {
     scheduleSave();
   }, [visibleIds, scheduleSave]);
 
+  // Leaving the editor saves the last change instead of dropping it.
   useEffect(() => {
     return () => {
-      if (saveTimer.current) {
-        clearTimeout(saveTimer.current);
-        saveTimer.current = null;
-      }
+      if (!saveTimer.current) return;
+      // Saving makes a project the latest one, and the user may have left for another.
+      const latest = ProjectStorageRepository.getLatestProjectId();
+      saveNow();
+      if (latest) ProjectStorageRepository.setLatestProjectId(latest);
     };
-  }, []);
+  }, [saveNow]);
 
   const toggleNodeVisibility = useCallback(
     (id: string, shouldBeVisible: boolean) => {

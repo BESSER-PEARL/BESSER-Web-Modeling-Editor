@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,7 @@ import {
   type StorageQuotaWarningDetail,
 } from '../../shared/services/storage/localStorageQuota';
 import { useHasOpened } from '../hooks/useHasOpened';
+import { LazyOverlay } from '../../shared/components/loading/LazyOverlay';
 
 const StorageCleanupDialog = React.lazy(() =>
   import('../../features/project/StorageCleanupDialog').then((m) => ({ default: m.StorageCleanupDialog })),
@@ -56,8 +57,8 @@ export const StorageQuotaWarning: React.FC = () => {
 
   if (!cleanupMounted) return null;
   return (
-    <Suspense fallback={null}>
+    <LazyOverlay>
       <StorageCleanupDialog open={showCleanup} onOpenChange={setShowCleanup} />
-    </Suspense>
+    </LazyOverlay>
   );
 };

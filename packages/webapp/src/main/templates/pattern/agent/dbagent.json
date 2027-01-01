@@ -19,7 +19,14 @@
       },
       "data": {
         "name": "initial",
-        "replyType": "text"
+        "replyType": "text",
+        "bodies": [
+          {
+            "id": "ad1cd6e5-f152-5980-887b-6df854914f74",
+            "name": "Ask me about your data. No answer? Set your OpenAI key and your database in config.yaml, then restart me.",
+            "replyType": "text"
+          }
+        ]
       }
     },
     {
@@ -178,5 +185,17 @@
       }
     }
   ],
-  "assessments": {}
+  "assessments": {},
+  "components": {
+    "6728f2eb-a9fa-5937-ad8c-803a528a9d64": {
+      "id": "6728f2eb-a9fa-5937-ad8c-803a528a9d64",
+      "type": "AgentLLM",
+      "name": "gpt-4o-mini",
+      "owner": null,
+      "provider": "openai",
+      "parameters": {},
+      "num_previous_messages": 1,
+      "global_context": ""
+    }
+  }
 }

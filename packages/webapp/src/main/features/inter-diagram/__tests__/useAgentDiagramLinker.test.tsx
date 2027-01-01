@@ -70,7 +70,8 @@ const setup = () => {
   );
 
   const editor = { model: bpmnModel } as unknown as BesserEditor;
-  return renderHook(() => useAgentDiagramLinker({ current: editor }));
+  const cancelPendingSave = vi.fn(() => dispatched.push({ type: 'cancelPendingSave' }));
+  return renderHook(() => useAgentDiagramLinker({ current: editor }, cancelPendingSave));
 };
 
 describe('useAgentDiagramLinker.createForLane', () => {
@@ -89,6 +90,8 @@ describe('useAgentDiagramLinker.createForLane', () => {
 
     expect(created).toBe('agent-new');
     expect(dispatched.map((a) => a.type)).toEqual([
+      // The editor's own debounced save would overwrite the link written to storage below.
+      'cancelPendingSave',
       'updateDiagramModel',
       'addDiagram',
       'refreshProjectState',
@@ -128,7 +131,7 @@ describe('useAgentDiagramLinker.createForLane', () => {
       await result.current.createForLane('Agent', laneId);
     });
 
-    expect(dispatched.map((a) => a.type)).toEqual(['updateDiagramModel']);
+    expect(dispatched.map((a) => a.type)).toEqual(['cancelPendingSave', 'updateDiagramModel']);
     expect(toast.error).toHaveBeenCalled();
   });
 });

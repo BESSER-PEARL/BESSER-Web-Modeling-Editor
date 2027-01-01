@@ -1,4 +1,5 @@
 import type { TraceDigest } from '../../../shared/traceability/traceDigest';
+import type { GuiFocus } from '../../../shared/services/guiFocus';
 import type { GenerationKey, LastGeneration } from '../../spec-driven';
 
 export type AssistantClientMode = 'widget' | 'workspace';
@@ -50,8 +51,14 @@ export interface AssistantWorkspaceContext {
   /** The project records traces (opt-in). The agent extracts a request's requirements only then: the trace is
    *  the one place they go. */
   traceabilityEnabled?: boolean;
+  /** This editor can take back the assistant's last change (`undo_last_change`); the agent sends the action only then. */
+  supportsUndo?: boolean;
+  /** This editor generates the agent from the project's agent diagram, also while another diagram is open. */
+  generatesStoredAgent?: boolean;
   /** What the next Spec-Driven run would use; never the key. */
   generationKey?: GenerationKey;
+  /** The page and element open in the GUI editor, while it is the open editor. */
+  guiFocus?: GuiFocus;
   /** The project's last Spec-Driven run known to this browser. */
   lastGeneration?: LastGeneration;
   /** Where the next change goes, the generated app or the model; only while the project has a generated app. */
@@ -92,7 +99,8 @@ export type AssistantActionName =
   | 'stream_start'
   | 'stream_chunk'
   | 'stream_done'
-  | 'show_trace';
+  | 'show_trace'
+  | 'undo_last_change';
 
 export interface AssistantActionPayload {
   action: AssistantActionName | string;
@@ -144,6 +152,8 @@ export interface InjectionCommand {
   modifications?: any[];
   model?: any;
   message: string;
+  /** An edit of the GUI: the ids of the pages it changed. `model` carries the whole GUI. */
+  changedPages?: string[];
   diagramType?: string;
   diagramId?: string;
   replaceExisting?: boolean;

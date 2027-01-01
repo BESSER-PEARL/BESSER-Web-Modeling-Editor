@@ -19,6 +19,7 @@ import { getWorkspaceContext } from '../shared/utils/workspaceContext';
 import { useGeneratorExecution } from '../features/generation/useGeneratorExecution';
 import { useKgFlows } from '../features/knowledge-graph';
 import { useKgRouting } from './hooks/useKgRouting';
+import { LazyOverlay } from '../shared/components/loading/LazyOverlay';
 import { SuspenseFallback } from '../shared/components/loading/SuspenseFallback';
 import { GlobalConfirmProvider } from '../shared/services/confirm/GlobalConfirmProvider';
 import { ErrorBoundary } from '../shared/components/error-handling/AppErrorBoundary';
@@ -197,6 +198,11 @@ function AppContentInner() {
   const templateDialogMounted = useHasOpened(showTemplateDialog);
   const exportDialogMounted = useHasOpened(showExportDialog);
   const generatorDialogsMounted = useHasOpened(configState.configDialog !== 'none');
+  const personalizeDialogMounted = useHasOpened(showPersonalizeDialog);
+  const personalizationOverviewMounted = useHasOpened(showPersonalizationOverview);
+  const recommendDialogMounted = useHasOpened(showRecommendPersonalizationDialog);
+  const kgRefineMounted = useHasOpened(kgFlows.refineModalProps.open);
+  const kgConfirmMounted = useHasOpened(kgFlows.consistencyConfirmModalProps.open);
 
   // Onboarding system — disabled for now
   // const onboarding = useOnboarding();
@@ -235,81 +241,80 @@ function AppContentInner() {
       </WorkspaceShell>
 
       {projectHubMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <ProjectHubDialog
             open={showProjectHub}
             onOpenChange={handleProjectHubOpenChange}
             initialStep={hubInitialStep}
           />
-        </Suspense>
+        </LazyOverlay>
       )}
       <StorageQuotaWarning />
       {templateDialogMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <TemplateLibraryDialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog} />
-        </Suspense>
+        </LazyOverlay>
       )}
       {exportDialogMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <ExportDialog
             open={showExportDialog}
             onOpenChange={setShowExportDialog}
             editor={editor}
             currentDiagramTitle={activeDiagramTitle}
           />
-        </Suspense>
+        </LazyOverlay>
       )}
 
-      <Suspense fallback={null}>
-        <PersonalizeAgentDialog
-          open={showPersonalizeDialog}
-          onOpenChange={setShowPersonalizeDialog}
-        />
-      </Suspense>
+      {personalizeDialogMounted && (
+        <LazyOverlay>
+          <PersonalizeAgentDialog
+            open={showPersonalizeDialog}
+            onOpenChange={setShowPersonalizeDialog}
+          />
+        </LazyOverlay>
+      )}
 
-      <Suspense fallback={null}>
-        <PersonalizationOverviewDialog
-          open={showPersonalizationOverview}
-          onOpenChange={setShowPersonalizationOverview}
-          onRecommend={() => { void handleOpenRecommendPersonalizationDialog(); }}
-        />
-      </Suspense>
+      {personalizationOverviewMounted && (
+        <LazyOverlay>
+          <PersonalizationOverviewDialog
+            open={showPersonalizationOverview}
+            onOpenChange={setShowPersonalizationOverview}
+            onRecommend={() => { void handleOpenRecommendPersonalizationDialog(); }}
+          />
+        </LazyOverlay>
+      )}
 
-      <Suspense fallback={null}>
-        <RecommendPersonalizationDialog
-          open={showRecommendPersonalizationDialog}
-          onOpenChange={setShowRecommendPersonalizationDialog}
-        />
-      </Suspense>
+      {recommendDialogMounted && (
+        <LazyOverlay>
+          <RecommendPersonalizationDialog
+            open={showRecommendPersonalizationDialog}
+            onOpenChange={setShowRecommendPersonalizationDialog}
+          />
+        </LazyOverlay>
+      )}
 
       {/*
-       * Generator configuration dialogs (Django, Spring, SQL, SQLAlchemy,
-       * JSON Schema, Agent, Qiskit, Forecaster). All state lives in the useGeneratorExecution hook;
+       * Generator configuration dialogs (the declared options of any generator,
+       * Agent, Qiskit, Forecaster, Web App). All state lives in the useGeneratorExecution hook;
        * configState is the props bag that wires every field, change handler,
        * and execution callback into the presentational dialog component.
        */}
       {generatorDialogsMounted && (
-      <Suspense fallback={null}>
+      <LazyOverlay>
       <GeneratorConfigDialogs
         // ── Dialog control ───────────────────────────────────────────
         configDialog={configState.configDialog}
         setConfigDialog={configState.setConfigDialog}
         isLocalEnvironment={isLocalEnvironment}
-        // ── Django config ────────────────────────────────────────────
-        djangoProjectName={configState.djangoProjectName}
-        djangoAppName={configState.djangoAppName}
-        useDocker={configState.useDocker}
-        // ── Spring config ────────────────────────────────────────────
-        springProjectName={configState.springProjectName}
-        springAppName={configState.springAppName}
-        springPackageName={configState.springPackageName}
-        springBootVersion={configState.springBootVersion}
-        springJavaVersion={configState.springJavaVersion}
-        // ── SQL / SQLAlchemy / JSON Schema config ────────────────────
-        sqlDialect={configState.sqlDialect}
-        sqlAlchemyDbms={configState.sqlAlchemyDbms}
-        jsonSchemaMode={configState.jsonSchemaMode}
-        supabaseUserRoot={configState.supabaseUserRoot}
+        isGenerating={isGenerating}
+        // ── Options the backend declares ─────────────────────────────
+        optionsGenerator={configState.optionsGenerator}
+        generatorOptions={configState.generatorOptions}
+        optionValues={configState.optionValues}
+        optionClassNames={configState.optionClassNames}
+        onOptionChange={configState.onOptionChange}
+        isDeploying={configState.isDeploying}
         // ── Agent configuration and personalization ──────
         agentMode={configState.agentMode}
         storedAgentConfigurations={configState.storedAgentConfigurations}
@@ -328,21 +333,11 @@ function AppContentInner() {
         webAppChecklist={configState.webAppChecklist}
         webAppVersionMode={configState.webAppVersionMode}
         webAppSelectedProfileId={configState.webAppSelectedProfileId}
+        webAppAddPages={configState.webAppAddPages}
+        onWebAppAddPagesChange={configState.onWebAppAddPagesChange}
         onWebAppVersionModeChange={configState.onWebAppVersionModeChange}
         onWebAppSelectedProfileIdChange={configState.onWebAppSelectedProfileIdChange}
         // ── Field change handlers ────────────────────────────────────
-        onDjangoProjectNameChange={configState.onDjangoProjectNameChange}
-        onDjangoAppNameChange={configState.onDjangoAppNameChange}
-        onUseDockerChange={configState.onUseDockerChange}
-        onSpringProjectNameChange={configState.onSpringProjectNameChange}
-        onSpringAppNameChange={configState.onSpringAppNameChange}
-        onSpringPackageNameChange={configState.onSpringPackageNameChange}
-        onSpringBootVersionChange={configState.onSpringBootVersionChange}
-        onSpringJavaVersionChange={configState.onSpringJavaVersionChange}
-        onSqlDialectChange={configState.onSqlDialectChange}
-        onSqlAlchemyDbmsChange={configState.onSqlAlchemyDbmsChange}
-        onJsonSchemaModeChange={configState.onJsonSchemaModeChange}
-        onSupabaseUserRootChange={configState.onSupabaseUserRootChange}
         onQiskitProviderChange={configState.onQiskitProviderChange}
         onQiskitBackendChange={configState.onQiskitBackendChange}
         onQiskitShotsChange={configState.onQiskitShotsChange}
@@ -352,19 +347,15 @@ function AppContentInner() {
         onSelectedAgentVariantIdChange={configState.onSelectedAgentVariantIdChange}
         onAgentGenerationModeChange={configState.onAgentGenerationModeChange}
         // ── Execution callbacks (validate → generate → close dialog) ─
-        onDjangoGenerate={configState.onDjangoGenerate}
+        onOptionsGenerate={configState.onOptionsGenerate}
         onDjangoDeploy={configState.onDjangoDeploy}
-        onSpringGenerate={configState.onSpringGenerate}
-        onSqlGenerate={configState.onSqlGenerate}
-        onSqlAlchemyGenerate={configState.onSqlAlchemyGenerate}
-        onJsonSchemaGenerate={configState.onJsonSchemaGenerate}
-        onSupabaseGenerate={configState.onSupabaseGenerate}
         onAgentGenerate={configState.onAgentGenerate}
         onQiskitGenerate={configState.onQiskitGenerate}
         onForecasterGenerate={configState.onForecasterGenerate}
         onWebAppGenerate={configState.onWebAppGenerate}
+        onWebAppOpenClassEditor={configState.onWebAppOpenClassEditor}
       />
-      </Suspense>
+      </LazyOverlay>
       )}
 
       {/* Refine KG modal: opened from the Quality Check button (refine-only)
@@ -372,17 +363,21 @@ function AppContentInner() {
           Convert to B-UML → Class Diagram (convert mode, when the preflight
           finds issues). Hosts the Automatic / Consistency / AI tabs and
           surfaces a Convert button when the KG is clean. */}
-      <Suspense fallback={null}>
-        <KgRefineModal {...kgFlows.refineModalProps} />
-      </Suspense>
+      {kgRefineMounted && (
+        <LazyOverlay>
+          <KgRefineModal {...kgFlows.refineModalProps} />
+        </LazyOverlay>
+      )}
 
       {/* Pre-conversion consistency-gate modal: shown when the OWL/SHACL
           consistency check (via /kg/consistency) finds issues just
           before a KG → ClassDiagram / ObjectDiagram conversion runs. Users
           can fix, proceed, or cancel. */}
-      <Suspense fallback={null}>
-        <KgConsistencyConfirmModal {...kgFlows.consistencyConfirmModalProps} />
-      </Suspense>
+      {kgConfirmMounted && (
+        <LazyOverlay>
+          <KgConsistencyConfirmModal {...kgFlows.consistencyConfirmModalProps} />
+        </LazyOverlay>
+      )}
 
       {/* Onboarding tutorial — disabled for now
       <Suspense fallback={null}>
@@ -398,15 +393,15 @@ function AppContentInner() {
       */}
 
       <ErrorPanel />
-      <Suspense fallback={null}>
+      <LazyOverlay>
         <AssistantWidget onAssistantGenerate={handleAssistantGenerate} />
-      </Suspense>
-      <Suspense fallback={null}>
+      </LazyOverlay>
+      <LazyOverlay>
         <SpecDrivenKeyDialogHost />
-      </Suspense>
-      <Suspense fallback={null}>
+      </LazyOverlay>
+      <LazyOverlay>
         <SpecDrivenPushDialogHost />
-      </Suspense>
+      </LazyOverlay>
       <ToastContainer />
       <GlobalConfirmProvider />
     </BesserEditorProvider>

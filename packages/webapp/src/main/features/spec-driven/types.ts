@@ -65,6 +65,8 @@ export interface StartEvent {
   llmModel: string;
   maxCost: number;
   maxRuntime: number;
+  /** The second model of a run started with `simple_llm`; absent without one and from older backends. */
+  simpleLlm?: { provider: string; llmModel: string } | null;
 }
 
 export interface PhaseEvent {
@@ -279,6 +281,8 @@ export interface DoneEvent {
   incompleteReason?: string;
   /** True exactly when a request to stop the run was honoured; absent from older backends. */
   cancelled?: boolean;
+  /** `abandoned` on a cancelled run: the server stopped it because nobody was connected to it any more. */
+  reason?: 'user' | 'abandoned' | null;
   /** How the run ended (`completed`, `completed_with_blockers`, `completed_unverified`, `cancelled`,
    * `budget_stop`, `failed`). A run stopped because the request does not fit the model's context window
    * arrives as `incomplete` with the backend's sentence in `incompleteReason`, not as its own value;
@@ -484,6 +488,8 @@ export interface SpecDrivenPhaseView {
   phase: string;
   label: string;
   message: string;
+  /** On the row of a model switch: what the card needs to say it in the user's language. */
+  modelSwitch?: { model: string; reason?: string };
   toolCalls: SpecDrivenToolCallView[];
   /** Run totals when the phase started; absent from older backends. */
   startedAt?: SpecDrivenRunTotals;
@@ -575,6 +581,8 @@ export interface SpecDrivenMessageState {
   runId?: string;
   provider?: string;
   model?: string;
+  /** The model of the run's simple tasks, when the server reported a second one. */
+  simpleModel?: { provider: string; model: string };
   phases: SpecDrivenPhaseView[];
   /** What the run is doing now; cleared when a phase starts or the run ends. */
   step?: SpecDrivenStepView;
@@ -589,6 +597,8 @@ export interface SpecDrivenMessageState {
   status: 'running' | 'done' | 'error';
   /** The server kept a checkpoint of this interrupted run (`resumeAvailable`): it can be resumed. */
   resumable?: boolean;
+  /** The page lost the run's events, not the run: it may still work on the server, so it is followed again, not repeated. */
+  connectionLost?: boolean;
   /** Finished transport/artifact does not imply the generated app passed validation. */
   incomplete?: boolean;
   incompleteReason?: string;
@@ -635,6 +645,8 @@ export interface SpecDrivenMessageState {
    * completion card as a short "what was generated" hint.
    */
   generatorUsed?: string;
+  /** What was built, in the backend's words, when that is not a web app. */
+  product?: string;
   /** Number of user files the run produced — shown on the compact card. */
   fileCount?: number;
   /** "modify" when the run updated an existing app rather than creating one. */
@@ -683,6 +695,8 @@ export interface SpecDrivenMessageState {
   finishedAt?: number;
   /** The user's Stop ended the run; its files are kept and are the base of the next edit. */
   stoppedByUser?: boolean;
+  /** The server stopped the run because nobody was connected to it; it is `incomplete` and its files are kept. */
+  stoppedUnattended?: boolean;
   /** The user's "Finish now" ended its work; its final checks ran on what it had. */
   finishedEarly?: boolean;
   /**

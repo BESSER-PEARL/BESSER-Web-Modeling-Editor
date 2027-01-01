@@ -42,6 +42,20 @@ describe('the card of a run the user stopped', () => {
       .toBeTruthy();
   });
 
+  it('promises no files when the run handed over none', () => {
+    renderCard({ ...stopped(['customize']), fileName: undefined, needsDownload: undefined });
+    expect(screen.getByText('Stopped')).toBeTruthy();
+    expect(screen.getByText(/there is nothing to download/)).toBeTruthy();
+    expect(screen.queryByText(/files kept|are kept/)).toBeNull();
+  });
+
+  it('names the lost connection, not the user, when the server stopped the run', () => {
+    renderCard({ ...stopped(['customize']), stoppedByUser: undefined, stoppedUnattended: true, incomplete: true });
+    expect(screen.getByText(/files kept/)).toBeTruthy();
+    expect(screen.getByText(/Nobody was connected to this run any more/)).toBeTruthy();
+    expect(screen.queryByText(/You stopped/)).toBeNull();
+  });
+
   it('is not used for a run that was not stopped', () => {
     renderCard({ ...stopped(['customize']), stoppedByUser: undefined });
     expect(screen.queryByText('Stopped — files kept')).toBeNull();

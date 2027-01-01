@@ -36,6 +36,13 @@ describe('GENERATOR_MENU_CONFIG', () => {
     }
   });
 
+  it('offers the web app first and in no group, with a line that says what it is, and only once', () => {
+    expect(GENERATOR_MENU_CONFIG.class[0]).toMatchObject({
+      kind: 'action', generator: 'web_app', hintKey: 'menu.generate.actions.webApplicationHint',
+    });
+    expect(flattenActions(GENERATOR_MENU_CONFIG.class).filter((action) => action.generator === 'web_app')).toHaveLength(1);
+  });
+
   it('gives every action in a group a unique label (the menu keys items by label)', () => {
     for (const entries of Object.values(GENERATOR_MENU_CONFIG)) {
       for (const entry of entries) {

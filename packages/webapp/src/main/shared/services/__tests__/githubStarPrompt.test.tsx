@@ -38,7 +38,7 @@ describe('promptForGitHubStarOnce', () => {
     expect(options).toMatchObject({ autoClose: 10000 });
 
     render(content as ReactElement);
-    expect(screen.getByText(/Your code is ready/)).toBeInTheDocument();
+    expect(screen.getByText(/on GitHub helps others find it/)).toBeInTheDocument();
     const link = screen.getByRole('link', { name: 'Star on GitHub' });
     expect(link).toHaveAttribute('href', 'https://github.com/BESSER-PEARL/BESSER');
     expect(link).toHaveAttribute('target', '_blank');

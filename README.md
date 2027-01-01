@@ -1,5 +1,9 @@
 # BESSER Web Modeling Editor
 
+**[Try it online](https://editor.besser-pearl.org)** | [Documentation](https://besser.readthedocs.io/projects/besser-web-modeling-editor/)
+
+[![The editor with a library class diagram open](docs/source/images/wme/editor/editor-overview.png)](https://editor.besser-pearl.org)
+
 > ⭐ **Part of [BESSER](https://github.com/BESSER-PEARL/BESSER)**, the open-source low-code platform that turns models into working apps. If this project is useful to you, please [star the main repo](https://github.com/BESSER-PEARL/BESSER) too.
 
 BESSER Web Modeling Editor (WME) is the web-based diagram editor for the BESSER low-code platform. It lets you create
@@ -205,7 +209,8 @@ The Docker image builds the same way and serves `build/server/bundle.js` with No
 
 ### Configuration
 
-There is no `.env` file in this repository. The webapp's configuration is injected **at build time** by Vite's
+The only `.env` file in this repository is `packages/webapp/.env.localhost`, which holds the localhost URLs for
+`npm run build:local`. The webapp's configuration is injected **at build time** by Vite's
 `define` (see `packages/webapp/vite.config.ts`), from either `process.env.<NAME>` or a `VITE_<NAME>` fallback. The
 Dockerfile exposes the same names as build args.
 
@@ -224,7 +229,8 @@ Dockerfile exposes the same names as build args.
 > nothing in `packages/webapp` or `packages/server` reads it, so it never reaches the browser bundle. GitHub sign-in
 > works because the **BESSER Python backend** owns the OAuth app: the webapp redirects to
 > `<BACKEND_URL>/github/auth/login`, the backend does the code-for-token exchange with its own `GITHUB_CLIENT_ID` /
-> `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI`, and redirects back to `<DEPLOYMENT_URL>?github_session=…&username=…`.
+> `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI`, and redirects back to `<DEPLOYMENT_URL>#github_code=…`, a one-time
+> code that only the tab that started the sign-in can exchange for a session.
 > The access token never reaches the browser — only an opaque session id, kept in `localStorage` and shared
 > by every tab until the backend's 24-hour session ends.
 

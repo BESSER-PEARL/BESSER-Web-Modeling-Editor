@@ -2,7 +2,7 @@ import { Profiler, type ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import * as Y from "yjs"
-import type { Node } from "@xyflow/react"
+import { ReactFlowProvider, type Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
 import {
   DiagramStoreContext,
@@ -53,7 +53,9 @@ const mount = () => {
       <MetadataStoreContext.Provider value={metadata}>
         <PopoverStoreContext.Provider value={popover}>
           <Profiler id="toolbar" onRender={onRender}>
-            <NodeToolbar elementId="A" />
+            <ReactFlowProvider>
+              <NodeToolbar elementId="A" />
+            </ReactFlowProvider>
           </Profiler>
         </PopoverStoreContext.Provider>
       </MetadataStoreContext.Provider>

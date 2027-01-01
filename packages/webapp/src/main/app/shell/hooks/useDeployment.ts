@@ -2,12 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
+import { createPullRequest } from '../../../shared/api/github';
 import { useGitHubAuth } from '../../../shared/hooks/useGitHubAuth';
 import { type DeploymentTarget } from '../../../features/github/hooks/useGitHubRepo';
-import { useRenderDeploy } from '../../../features/deploy/hooks/useRenderDeploy';
+import { type DeployToRenderResult, useRenderDeploy } from '../../../features/deploy/hooks/useRenderDeploy';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { getProjectGitHubLink } from '../../../shared/services/storage/projectGitHubLink';
+import {
+  getProjectGitHubLink,
+  markProjectGitHubSynced,
+  setPendingGitHubChange,
+} from '../../../shared/services/storage/projectGitHubLink';
 import type { BesserProject } from '../../../shared/types/project';
 import { elapsedMs, errorProperties, track } from '../../../shared/services/analytics/events';
 import {
@@ -48,17 +53,85 @@ const defaultRepoNameForTarget = (projectName: string, target: DeploymentTarget)
   return baseName || 'besser-webapp';
 };
 
+const isOwnedBy = (repo: { owner: string } | null, username: string): boolean =>
+  repo?.owner.toLowerCase() === username.toLowerCase();
+
+/** Where the last deploy of another account is kept once a second account deploys the project. */
+const targetOfAccount = (target: DeploymentTarget, username: string): string => `${target}@${username.toLowerCase()}`;
+
+/** The last deploy of the signed-in user: a deploy always goes to their account, so another account's is not theirs. */
+const deployedRepoOf = (projectId: string, target: DeploymentTarget, username: string | null | undefined) => {
+  const deployed = LocalStorageRepository.getDeployLinkedRepo(projectId, target);
+  if (!username || isOwnedBy(deployed, username)) return deployed;
+  return LocalStorageRepository.getDeployLinkedRepo(projectId, targetOfAccount(target, username));
+};
+
 // The repo an earlier deploy used, else, for the web app, the project's own repo when the
-// signed-in user owns it (deploys go to their account): one repository per project.
+// signed-in user owns it: one repository per project and account.
 const linkedRepoFor = (
   projectId: string,
   target: DeploymentTarget,
   username: string | null | undefined,
 ): { owner: string; repo: string } | null => {
-  const deployed = LocalStorageRepository.getDeployLinkedRepo(projectId, target);
+  const deployed = deployedRepoOf(projectId, target, username);
   if (deployed || target !== 'webapp' || !username) return deployed;
   const link = getProjectGitHubLink(projectId);
-  return link && link.owner.toLowerCase() === username.toLowerCase() ? { owner: link.owner, repo: link.repo } : null;
+  return link && isOwnedBy(link, username) ? { owner: link.owner, repo: link.repo } : null;
+};
+
+interface RepoName {
+  owner: string;
+  repo: string;
+}
+
+const isSameRepo = (a: RepoName | null, b: RepoName | null): boolean =>
+  !!a && !!b && a.owner.toLowerCase() === b.owner.toLowerCase() && a.repo.toLowerCase() === b.repo.toLowerCase();
+
+/** The commits a deploy to `repo` starts from: the project's last sync, and the last deploys. */
+const deployBase = (projectId: string, target: DeploymentTarget, repo: RepoName | null) => {
+  const link = getProjectGitHubLink(projectId);
+  const deployed = deployedRepoOf(projectId, target, repo?.owner);
+  return {
+    baseCommitSha: isSameRepo(link, repo) ? link?.baseCommitSha : undefined,
+    deployCommitShas: isSameRepo(deployed, repo)
+      ? [deployed?.pendingDeployCommitSha, deployed?.deployCommitSha].filter((sha): sha is string => !!sha)
+      : [],
+  };
+};
+
+/**
+ * Remember what a deploy pushed as the base of the next one. Always its own commit, which holds
+ * `project` and nothing else: a merge also holds changes this browser has not loaded.
+ */
+const rememberDeploy = (
+  project: BesserProject, target: DeploymentTarget, result: DeployToRenderResult, title: string,
+): void => {
+  const repo = { owner: result.owner, repo: result.repo_name };
+  const isConflict = result.status === 'conflict';
+  const previous = deployedRepoOf(project.id, target, repo.owner);
+  const last = LocalStorageRepository.getDeployLinkedRepo(project.id, target);
+  if (last && !isOwnedBy(last, repo.owner)) {
+    LocalStorageRepository.setDeployLinkedRepo(project.id, targetOfAccount(target, last.owner), last);
+  }
+  LocalStorageRepository.setDeployLinkedRepo(project.id, target, {
+    ...repo,
+    branch: result.branch,
+    ...(isConflict
+      ? {
+          deployCommitSha: isSameRepo(previous, repo) ? previous?.deployCommitSha : undefined,
+          pendingDeployCommitSha: result.own_commit_sha,
+        }
+      : { deployCommitSha: result.own_commit_sha }),
+  });
+  const link = getProjectGitHubLink(project.id);
+  if (!link || !isSameRepo(link, repo) || link.branch !== result.branch) return;
+  if (!isConflict) {
+    markProjectGitHubSynced(link, project, result.own_commit_sha);
+  } else if (result.conflict_branch) {
+    setPendingGitHubChange(project.id, {
+      kind: 'conflict', branch: result.conflict_branch, title, createdAt: new Date().toISOString(),
+    });
+  }
 };
 
 const defaultDescriptionForTarget = (target: DeploymentTarget): string => (
@@ -282,7 +355,8 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
     });
     const startedAt = performance.now();
     const result = await deployToRender(projectForPayload, {
-      repoName: sanitizeRepoName(githubRepoName),
+      // An existing repository is addressed by its exact name, which may hold a dot.
+      repoName: useExistingRepo ? (linkedRepo?.repo ?? githubRepoName.trim()) : sanitizeRepoName(githubRepoName),
       description: githubRepoDescription.trim() || defaultDescriptionForTarget(deploymentTarget),
       isPrivate: githubRepoPrivate,
       githubSession,
@@ -290,16 +364,16 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
       commitMessage,
       deploymentTarget,
       personalizationMapping,
+      ...(useExistingRepo ? deployBase(currentProject.id, deploymentTarget, linkedRepo) : {}),
     });
 
-    if (result.success) {
-      LocalStorageRepository.setDeployLinkedRepo(currentProject.id, deploymentTarget, {
-        owner: result.owner,
-        repo: result.repo_name,
-      });
+    if (!('stage' in result)) {
+      rememberDeploy(projectForPayload, deploymentTarget, result, commitMessage.trim() || t('deploy.result.prTitle'));
       setIsDeployDialogOpen(false);
       setIsDeployResultOpen(true);
+    }
 
+    if (result.success) {
       // No repo name, owner or URL: the privacy policy promises no project names or identity.
       track('render_deploy_success', {
         deployment_status: 'success',
@@ -316,21 +390,48 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
         is_private: githubRepoPrivate,
         diagram_type: currentProject.currentDiagramType,
         deployment_target: deploymentTarget,
-        stage: result.stage,
+        stage: 'stage' in result ? result.stage : 'conflict',
         duration_ms: elapsedMs(startedAt),
-        ...(result.error !== undefined ? errorProperties(result.error) : {}),
+        ...('stage' in result && result.error !== undefined ? errorProperties(result.error) : {}),
       });
     }
-  }, [currentProject, githubSession, githubRepoName, githubRepoDescription, githubRepoPrivate, useExistingRepo, commitMessage, deployToRender, deploymentTarget, includePersonalization]);
+  }, [currentProject, githubSession, githubRepoName, githubRepoDescription, githubRepoPrivate, useExistingRepo, linkedRepo, commitMessage, deployToRender, deploymentTarget, includePersonalization]);
+
+  /** Open the pull request of a deploy that waits on its own branch; its URL, or null when GitHub refused it. */
+  const handleOpenDeployPullRequest = useCallback(async (): Promise<string | null> => {
+    if (!githubSession || !deploymentResult?.conflict_branch) return null;
+    try {
+      const pr = await createPullRequest(githubSession, {
+        owner: deploymentResult.owner,
+        repo: deploymentResult.repo_name,
+        head: deploymentResult.conflict_branch,
+        base: deploymentResult.branch,
+        title: commitMessage.trim() || t('deploy.result.prTitle'),
+      });
+      const pending = currentProject ? getProjectGitHubLink(currentProject.id)?.pendingChange : undefined;
+      if (currentProject && pending?.branch === deploymentResult.conflict_branch) {
+        setPendingGitHubChange(currentProject.id, { ...pending, pullRequestUrl: pr.html_url, pullRequestNumber: pr.number });
+      }
+      track('github_action_completed', { action: 'open_conflict_pull_request' });
+      return pr.html_url;
+    } catch (error) {
+      track('github_action_failed', { action: 'open_conflict_pull_request', ...errorProperties(error) });
+      reportError(error instanceof Error ? error.message : t('github.push.toasts.pullRequestFailed'), { error });
+      return null;
+    }
+  }, [githubSession, deploymentResult, commitMessage, currentProject, t]);
 
   const handleCreateNewInstead = useCallback(() => {
     if (currentProject?.id) {
-      LocalStorageRepository.clearDeployLinkedRepo(currentProject.id, deploymentTarget);
+      const last = LocalStorageRepository.getDeployLinkedRepo(currentProject.id, deploymentTarget);
+      // Another account's deploy stays known for that account.
+      if (!username || isOwnedBy(last, username)) LocalStorageRepository.clearDeployLinkedRepo(currentProject.id, deploymentTarget);
+      if (username) LocalStorageRepository.clearDeployLinkedRepo(currentProject.id, targetOfAccount(deploymentTarget, username));
     }
     setLinkedRepo(null);
     setUseExistingRepo(false);
     setGithubRepoName(defaultRepoNameForTarget(currentProject?.name || '', deploymentTarget));
-  }, [currentProject, deploymentTarget]);
+  }, [currentProject, deploymentTarget, username]);
 
   return {
     // State
@@ -363,5 +464,6 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
     handleDeploymentTargetChange,
     handlePublishToRender,
     handleCreateNewInstead,
+    handleOpenDeployPullRequest,
   };
 }

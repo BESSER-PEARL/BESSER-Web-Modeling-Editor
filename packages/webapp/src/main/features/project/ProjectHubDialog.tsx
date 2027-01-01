@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { reportError } from '../../shared/services/errors/reportError';
 import { Trans, useTranslation } from 'react-i18next';
@@ -32,6 +32,8 @@ import { BesserProject, InterfaceMode, PerspectiveSettings, SupportedDiagramType
 import { trackInterfaceChoice, trackProjectCreated } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure, type ProjectCreationSource } from '../../shared/services/analytics/events';
 import { FirstRunLanding } from './FirstRunLanding';
+import { reportTemplateError } from './reportTemplateError';
+import type { SoftwarePatternType } from './create-diagram-from-template-modal/software-pattern/software-pattern-types';
 import { repoSlug, saveProjectOnGithub } from './saveProjectOnGithub';
 import { clearHubGithubResume, peekHubGithubResume, stashHubGithubResume } from './hubGithubResume';
 import {
@@ -44,6 +46,8 @@ import {
 } from './SdmxSourceFields';
 import { PERSPECTIVES, perspectivesFromDiagramList } from '../../shared/perspectives';
 import { useProject } from '../../app/hooks/useProject';
+import { useAppDispatch } from '../../app/store/hooks';
+import { userKeepsRun } from '../spec-driven';
 import { LanguageSelector } from '../../app/shell/LanguageSelector';
 import { useConfirmDialog } from '../../shared/hooks/useConfirmDialog';
 import { useFieldValidation } from '../../shared/hooks/useFieldValidation';
@@ -64,6 +68,10 @@ import { useImportDiagramToProject } from '../import';
 import { useGitHubAuth } from '../../shared/hooks/useGitHubAuth';
 import { RepoBrowser, type RepoChoice } from '../../shared/components/github/RepoBrowser';
 import { continueFromGithubRepo } from '../../shared/services/github/continueFromGithub';
+
+const TemplateLibraryDialog = React.lazy(() =>
+  import('./TemplateLibraryDialog').then((m) => ({ default: m.TemplateLibraryDialog })),
+);
 
 /** Steps the File menu can open the hub directly at (New / Open / Import Project). */
 export type ProjectHubOpenStep = 'create' | 'open' | 'import' | 'spreadsheet' | 'github';
@@ -168,6 +176,8 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   const [sdmxSource, setSdmxSource] = useState<SdmxSourceValue>(DEFAULT_SDMX_SOURCE);
   const sdmxProviders = useSdmxProviders(step === 'spreadsheet' && dataSource === 'sdmx');
   const [isBusy, setIsBusy] = useState(false);
+  const [openingExample, setOpeningExample] = useState<SoftwarePatternType | null>(null);
+  const [showAllExamples, setShowAllExamples] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
   const spreadsheetFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -185,6 +195,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
 
   const { currentProject, createProject, loadProject, deleteProject } = useProject();
   const importDiagramToProject = useImportDiagramToProject();
+  const dispatch = useAppDispatch();
   const { confirm, dialogState, handleConfirm, handleCancel } = useConfirmDialog();
   const canClose = Boolean(currentProject);
 
@@ -386,6 +397,21 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     setStep('create');
   };
 
+  // One click on an example: it opens as a new project, with nothing to fill in.
+  const handleOpenExample = async (type: SoftwarePatternType) => {
+    if (await dispatch(userKeepsRun())) return;
+    setOpeningExample(type);
+    try {
+      const { openTemplateAsProject } = await import('./openTemplateAsProject');
+      await openTemplateAsProject(type, loadProject);
+      closeWithProject();
+    } catch (error) {
+      reportTemplateError(error);
+    } finally {
+      setOpeningExample(null);
+    }
+  };
+
   // "Back" on a hub sub-step. A step opened directly (from the File menu via
   // initialStep, so entryStep === step) has no parent to return to — Back closes
   // the dialog. A step navigated into from the welcome/start hub returns there,
@@ -472,6 +498,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     const owner = form.owner.trim();
     const githubTarget = saveOnGithub && isGithubAuthenticated ? githubSession : null;
 
+    if (await dispatch(userKeepsRun())) return;
     try {
       setIsBusy(true);
       // Arm the drawer-open flag BEFORE creating the project. createProject
@@ -492,7 +519,11 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       trackProjectCreated(pendingPreferredInterface ?? 'model', 'form');
       refreshProjects();
       closeWithProject();
-      toast.success(t('project.hub.toasts.created', { name }), { autoClose: 2500 });
+      toast.success(t('project.hub.toasts.created', { name }), {
+        autoClose: 2500,
+        // On a phone the top is where the first shapes of the palette are.
+        ...(window.matchMedia?.('(max-width: 480px)').matches && { position: 'bottom-center' as const }),
+      });
       if (githubTarget && created) {
         void saveCreatedProjectOnGithub(githubTarget, created);
       }
@@ -508,6 +539,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   };
 
   const handleOpenProject = async (projectId: string) => {
+    if (await dispatch(userKeepsRun({ projectId }))) return;
     try {
       setIsBusy(true);
       await loadProject(projectId);
@@ -532,6 +564,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     if (!confirmed) {
       return;
     }
+    if (projectId === currentProject?.id && (await dispatch(userKeepsRun({ deleting: true })))) return;
 
     try {
       setIsBusy(true);
@@ -548,8 +581,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   };
 
   const handleImportProjectFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const input = event.target;
+    const file = input.files?.[0];
     if (!file) {
+      return;
+    }
+    if (await dispatch(userKeepsRun())) {
+      input.value = '';
       return;
     }
 
@@ -566,7 +604,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       reportError(t('project.hub.toasts.importFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
     } finally {
       setIsBusy(false);
-      event.target.value = '';
+      input.value = '';
     }
   };
 
@@ -584,6 +622,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       reportError(t('project.hub.toasts.unsupportedFileType'));
       return;
     }
+    if (await dispatch(userKeepsRun())) return;
     try {
       setIsBusy(true);
       const importedProject = await importProject(file);
@@ -621,6 +660,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     // Which half failed: the backend request, or creating the project from its diagram.
     let stage: 'request' | 'import' = 'request';
 
+    if (await dispatch(userKeepsRun())) return;
     try {
       setIsBusy(true);
       const diagramJson = await requestDiagram();
@@ -726,6 +766,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       setGithubError(t('project.hub.github.errors.noSession', { defaultValue: 'GitHub session not found. Please reconnect.' }));
       return;
     }
+    if (await dispatch(userKeepsRun({ repo: { owner, repo } }))) return;
     try {
       setIsBusy(true);
       const result = await continueFromGithubRepo({ owner, repo, branch, githubSession, source: 'hub', primeNextRun: false });
@@ -970,7 +1011,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wide text-muted-foreground/70">
+              <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wide text-muted-foreground">
                 <CalendarDays className="size-3" />
                 {new Date(project.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
               </span>
@@ -1035,7 +1076,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent
-        className={cn('max-h-[92vh] overflow-hidden p-0', step === 'welcome' && 'sm:max-w-4xl', !canClose && '[&>button]:hidden')}
+        className={cn(
+          'max-h-[92vh] overflow-hidden p-0',
+          step === 'welcome' && 'sm:max-w-4xl',
+          // The form scrolls between the title and the button that creates the project.
+          step === 'create' && 'flex max-h-[92dvh] flex-col gap-0',
+          !canClose && '[&>button]:hidden',
+        )}
         // Radix would focus the first tabbable control, the header's Language
         // button, whose tooltip opens on focus and swallows the first Escape.
         // Start on the dialog itself; Tab reaches every control as before.
@@ -1049,6 +1096,11 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             onChoose={handleChooseInterface}
             onMoreOptions={() => setStep('start')}
             defaultRemember={readPreferredInterface() !== null}
+            examples={{
+              opening: openingExample,
+              onOpen: (type) => void handleOpenExample(type),
+              onSeeAll: () => setShowAllExamples(true),
+            }}
             github={{
               connected: isGithubAuthenticated,
               username: githubUsername ?? null,
@@ -1113,7 +1165,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
         />
 
         {step !== 'welcome' && (
-        <div className="max-h-[75vh] overflow-y-auto px-6 py-4">
+        <div className={cn('overflow-y-auto px-6 py-4', step === 'create' ? 'min-h-0' : 'max-h-[75vh]')}>
           {step === 'start' && (
             <div className="flex flex-col gap-5">
               {/* Manual start paths; agentic entry is the landing chooser / assistant. */}
@@ -1202,6 +1254,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                 </CardHeader>
                 <CardContent>
                   <form
+                    id="create-project-form"
                     className="flex flex-col gap-2.5"
                     onSubmit={(event) => {
                       event.preventDefault();
@@ -1246,10 +1299,6 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                     {(pendingPreferredInterface ?? 'model') === 'model' &&
                       renderPerspectivePicker(createPerspectiveKey, setCreatePerspectiveKey, 'create')}
                     {renderSaveOnGithub()}
-                    <Button type="submit" disabled={isBusy || !createValidation.isValid} className="w-full gap-2">
-                      <Sparkles className="size-4" />
-                      {t('project.hub.create.submit')}
-                    </Button>
                   </form>
                 </CardContent>
               </Card>
@@ -1516,6 +1565,14 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
           )}
         </div>
         )}
+        {step === 'create' && (
+          <div className="shrink-0 border-t border-border/60 px-6 py-3">
+            <Button type="submit" form="create-project-form" disabled={isBusy || !createValidation.isValid} className="w-full gap-2">
+              <Sparkles className="size-4" />
+              {t('project.hub.create.submit')}
+            </Button>
+          </div>
+        )}
       </DialogContent>
 
       <ConfirmDialog
@@ -1528,6 +1585,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
         onConfirm={handleConfirm}
         onCancel={handleCancel}
       />
+
+      {showAllExamples && (
+        <Suspense fallback={null}>
+          <TemplateLibraryDialog open onOpenChange={setShowAllExamples} onProjectOpened={closeWithProject} />
+        </Suspense>
+      )}
     </Dialog>
   );
 };

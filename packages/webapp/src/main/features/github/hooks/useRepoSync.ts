@@ -28,6 +28,7 @@ import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUt
 import type { BesserProject } from '../../../shared/types/project';
 import { parseRecords } from '../../../shared/services/github/modelAttribution';
 import { pullRepoIntoProject } from '../../../shared/services/github/pullRepoIntoProject';
+import { hasUnsavedPageEdits } from '../../../shared/utils/unsavedPageEdits';
 import {
   getRepoSyncSnapshot,
   refreshRepoSync,
@@ -35,6 +36,7 @@ import {
   subscribeRepoSync,
   type SyncCheckError,
 } from '../../../shared/services/github/repoSyncStatus';
+import { isAskedAbout } from '../../editors';
 import { setLastRunForProject } from '../../spec-driven';
 import { useGitHubAuth } from '../../../shared/hooks/useGitHubAuth';
 import { trackGitHubAction } from '../githubAnalytics';
@@ -64,6 +66,9 @@ export type RepoSyncState =
   | 'reconnect'
   | 'missing'
   | 'unknown';
+
+/** The model was edited while the version to load was on its way. */
+class EditedMeanwhileError extends Error {}
 
 // Quiet time after a pull before the loaded model counts as the synced one.
 const BASELINE_SETTLE_MS = 1_500;
@@ -173,9 +178,9 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
    * the next Spec-Driven modify run's starting point.
    */
   const pullInto = useCallback(
-    async (target: ProjectGitHubLink, intoProjectId: string): Promise<BesserProject> => {
+    async (target: ProjectGitHubLink, intoProjectId: string, beforeStore?: () => void): Promise<BesserProject> => {
       if (!githubSession) throw new Error('Connect GitHub first.');
-      const imported = await pullRepoIntoProject(githubSession, target, intoProjectId);
+      const imported = await pullRepoIntoProject(githubSession, target, intoProjectId, beforeStore);
       if (imported.has_code !== false) {
         dispatch(setLastRunForProject({ projectId: intoProjectId, runId: imported.run_id, at: Date.now() }));
       }
@@ -220,12 +225,20 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
       }
       if (result.status === 'merged') {
         // The branch now holds both sides: load it so the editor shows the merge,
-        // unless the model was edited while the save ran (an autosave). Loading
-        // would drop those edits; the branch stays ahead instead, and Get latest
-        // or Save and merge brings both together.
-        flushEditor?.();
-        const latest = ProjectStorageRepository.loadProject(projectId);
-        if (!latest || modelFingerprint(latest) === modelFingerprint(project)) await pullInto(current, projectId);
+        // unless the model was edited while the save ran (an autosave) or while the
+        // merge was on its way. Loading would drop those edits; the branch stays
+        // ahead instead, and Get latest or Save and merge brings both together.
+        const stopIfEdited = () => {
+          flushEditor?.();
+          const latest = ProjectStorageRepository.loadProject(projectId);
+          if (hasUnsavedPageEdits() || isAskedAbout() || (latest && modelFingerprint(latest) !== modelFingerprint(project))) throw new EditedMeanwhileError();
+        };
+        try {
+          stopIfEdited();
+          await pullInto(current, projectId, stopIfEdited);
+        } catch (error) {
+          if (!(error instanceof EditedMeanwhileError)) throw error;
+        }
         forgetLegacyFile(projectId);
       } else if (result.status === 'pushed') {
         markSynced(current, project, result.commit_sha);

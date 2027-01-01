@@ -129,6 +129,7 @@
       "importBpmnDiagram": "Importa un diagrama BPMN (.bpmn / .xml)…",
       "importGroupProject": "Projecte",
       "importGroupClassDiagram": "Diagrama de classes des de",
+      "importText": "SQL, PlantUML o draw.io…",
       "importImage": "Imatge…",
       "importKnowledgeGraph": "Graf de coneixement…",
       "newProject": "Projecte nou…",
@@ -138,7 +139,8 @@
       "importProjectFile": "Fitxer de projecte (.json / .py)…",
       "fromSpreadsheet": "Des de dades…",
       "fromGithub": "Des de GitHub…",
-      "importKgOwl": "Importa un KG"
+      "importKgOwl": "Importa un KG",
+      "importDiagram": "Fitxer de diagrama (.json / .py / .bpmn)…"
     },
     "generate": {
       "title": "Genera",
@@ -161,6 +163,7 @@
         "springProject": "Projecte Spring",
         "fullBackend": "Backend complet",
         "webApplication": "Aplicació web",
+        "webApplicationHint": "Una aplicació que pots fer servir, amb pantalles i dades",
         "pythonClasses": "Classes Python",
         "javaClasses": "Classes Java",
         "pydanticModels": "Models Pydantic",
@@ -429,54 +432,6 @@
     "generate": "Genera",
     "deploy": "Desplega",
     "defaultDiagramTitle": "Diagrama",
-    "django": {
-      "title": "Configuració del projecte Django",
-      "description": "Configura els noms i les opcions de contenidorització per a la generació de Django.",
-      "projectName": "Nom del projecte",
-      "appName": "Nom de l'aplicació",
-      "includeDocker": "Inclou la contenidorització amb Docker"
-    },
-    "spring": {
-      "title": "Configuració del projecte Spring Boot",
-      "description": "Configura els noms i les versions per a la generació del backend Spring Boot.",
-      "projectName": "Nom del projecte",
-      "appName": "Nom de l'aplicació",
-      "appNameHint": "Esdevé la classe Java de l'aplicació generada, p. ex. MyApplication.java.",
-      "packageName": "Nom del paquet",
-      "packageNameHint": "Paquet Java base, p. ex. com.example. També esdevé el camí del directori de codi font.",
-      "bootVersion": "Versió de Spring Boot",
-      "selectBootVersion": "Selecciona una versió de Spring Boot",
-      "javaVersion": "Versió de Java",
-      "selectJavaVersion": "Selecciona una versió de Java",
-      "javaVersionOption": "Java {{version}}"
-    },
-    "sql": {
-      "title": "Selecció de dialecte SQL",
-      "description": "Tria el dialecte SQL per a les sentències DDL generades.",
-      "dialect": "Dialecte",
-      "selectDialect": "Selecciona el dialecte SQL"
-    },
-    "sqlAlchemy": {
-      "title": "Selecció de SGBD de SQLAlchemy",
-      "description": "Tria el sistema de base de dades per al codi SQLAlchemy generat.",
-      "dbms": "SGBD",
-      "selectDbms": "Selecciona el SGBD"
-    },
-    "supabase": {
-      "title": "Configuració de Supabase",
-      "descriptionBefore": "Genera DDL de Postgres amb claus primàries UUID,",
-      "descriptionAfter": "replicació, i seguretat a nivell de fila (RLS). Indica quina classe del teu diagrama es correspon amb auth.users.",
-      "userRootLabel": "Nom de la classe arrel d'usuari",
-      "hintBefore": "Deixa-ho en blanc per ometre la integració d'autenticació (sense",
-      "hintMiddle": "rèplica, sense RLS). Per defecte:"
-    },
-    "jsonSchema": {
-      "title": "Mode JSON Schema",
-      "description": "Tria JSON Schema estàndard o el mode smart data NGSI-LD.",
-      "mode": "Mode",
-      "selectMode": "Selecciona el mode",
-      "regular": "JSON Schema estàndard"
-    },
     "agent": {
       "title": "Genera l’agent",
       "description": "Revisa la configuració de l’agent i tria les variants personalitzades que vols generar.",
@@ -574,7 +529,6 @@
       "noProjectLoaded": "No hi ha cap projecte carregat. Crea o carrega un projecte primer.",
       "untitled": "(sense títol)",
       "missing": "(manca)",
-      "emptyWillBeSkipped": " (buit - s'ometrà)",
       "referencesClassDiagram": "Referències: diagrama de classes \"{{title}}\"",
       "diagramRequired": "Aquest diagrama és obligatori per a la generació de l'aplicació web.",
       "diagramEmpty": "Aquest diagrama està buit. La generació pot produir resultats incomplets.",
@@ -597,41 +551,58 @@
         "missing": "Falta",
         "empty": "Buit",
         "skipped": "S’ometrà"
-      }
+      },
+      "noClassesHint": "Afegeix com a mínim una classe: les pantalles i les dades de l'aplicació surten de les teves classes.",
+      "createsScreensHint": "Encara no hi ha pantalles. Es crearan un resum i pàgines per a les teves classes a partir del teu diagrama de classes.",
+      "noScreensHint": "Encara no hi ha pantalles. L'aplicació web necessita com a mínim una pàgina amb contingut.",
+      "addPages_one": "Afegeix una pàgina per a {{names}}",
+      "addPages_other": "Afegeix pàgines per a {{names}}",
+      "addPagesHint_one": "Aquesta classe encara no té pàgina. El menú que llista les teves pàgines rep un enllaç a ella; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú a dalt, excepte una pàgina buida o disposada en columnes. Res més no canvia a les teves altres pàgines.",
+      "addPagesHint_other": "Aquestes classes encara no tenen pàgina. El menú que llista les teves pàgines rep enllaços a elles; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú a dalt, excepte una pàgina buida o disposada en columnes. Res més no canvia a les teves altres pàgines.",
+      "openClassEditor": "Obre l'editor de classes",
+      "createScreensAndGenerate": "Crea les pantalles i genera",
+      "emptyNote": "(buit)"
     },
     "toasts": {
       "validationFailed": "La validació ha fallat",
       "noDiagram": "No hi ha cap diagrama per generar codi",
       "localDeploymentInProgress": "Desplegament local en curs… Això pot trigar uns minuts.",
-      "httpError": "Error HTTP! estat: {{status}}",
       "localDeploymentCompleted": "Desplegament local completat!",
       "accessApplicationAt": "Ara pots accedir a la teva aplicació a: ",
-      "unknownDeploymentError": "S'ha produït un error desconegut durant el desplegament",
+      "deployedUsername": "Nom d'usuari: ",
+      "deployedPassword": "Contrasenya: ",
+      "deployedPasswordHint": "Aquesta contrasenya només es mostra aquí. Apunta-la abans de tancar aquest missatge.",
       "noProjectAvailable": "No hi ha cap projecte disponible per a la generació de codi",
-      "codeGenerationCompleted": "Generació de codi completada correctament",
+      "fileDownloaded": "{{file}} s'ha baixat.",
+      "webAppDownloaded": "La teva aplicació web és a punt: {{file}} s'ha baixat.",
+      "webAppNextStep": "Descomprimeix-lo i segueix el README que hi ha a dins per iniciar l'aplicació.",
+      "webAppNeeds": "Per iniciar-la, aquest ordinador necessita <python>Python 3.11 o posterior</python> i <node>Node.js 22 o posterior</node>.",
+      "webAppCommand": "Obre {{terminal}}, enganxa aquesta ordre i prem Retorn. Descomprimeix el fitxer i inicia l'aplicació:",
+      "webAppCopyCommand": "Copia l'ordre",
+      "webAppCommandCopied": "Copiat",
+      "webAppCommandNote": "Busca el fitxer a la carpeta Downloads (Baixades), amb el nom de dalt. Si el navegador l'ha desat en un altre lloc o amb un altre nom, canvia l'ordre. O descomprimeix el fitxer tu mateix i segueix el README que hi ha a dins.",
+      "webAppFirstAccount": "A la pàgina que s'obre, crea el primer compte: és el de l'administrador.",
+      "webAppNextStepPhone": "L'aplicació s'ha d'iniciar en un ordinador: passa-hi el fitxer, descomprimeix-lo i segueix el README que hi ha a dins. Després, el teu telèfon podrà obrir l'aplicació a la mateixa xarxa.",
       "requestTimedOut": "S'ha esgotat el temps d'espera de la sol·licitud. Torna-ho a provar.",
       "unknownError": "S'ha produït un error desconegut",
       "createOrLoadProject": "Crea o carrega un projecte abans de generar codi.",
       "couldNotSwitchToGui": "No s'ha pogut canviar al diagrama GUI per a la generació automàtica.",
       "guiEditorNotReady": "L'editor GUI no ha estat a punt a temps.",
-      "couldNotAutoGenerateGui": "No s'ha pogut generar automàticament el GUI a partir del diagrama de classes.",
+      "couldNotAutoGenerateGui": "No s'han pogut crear les pantalles a partir de les teves classes. Obre «Detalls» per veure per què i torna-ho a provar.",
       "guiDiagramEmpty": "No es pot generar l'aplicació web: el diagrama GUI està buit.",
+      "circuitEmpty": "El circuit és buit. Afegeix una porta i torna a generar.",
       "openQuantumEditor": "Obre l'editor quàntic abans de generar codi Qiskit.",
       "openNnEditor": "Obre l'editor de diagrames de xarxa neuronal abans de generar codi de xarxa neuronal.",
       "switchToUmlDiagram": "Canvia a un diagrama UML per utilitzar aquest generador.",
+      "noClasses": "Aquest generador llegeix el diagrama de classes, i el teu encara no té classes. Dibuixa primer les teves classes.",
+      "noAgent": "Aquest generador llegeix el diagrama d'agent, i el teu encara és buit. Dibuixa primer el teu agent.",
       "noUmlEditor": "No hi ha cap instància de l'editor UML disponible. Obre primer un diagrama UML.",
       "switchToObjectOrUserDiagram": "Canvia a un diagrama d'objectes o un diagrama d'usuari per utilitzar el generador JSON Object.",
-      "generationFailed": "La generació ha fallat: {{error}}",
+      "generationFailed": "No s'ha pogut generar el codi. Torna-ho a provar.",
       "createOrLoadProjectValidate": "Crea o carrega un projecte abans de validar.",
       "comingSoon": "properament",
       "noDiagramToValidate": "No hi ha cap diagrama disponible per validar",
       "qualityCheckFailed": "El control de qualitat ha fallat: {{error}}",
-      "namesRequired": "Els noms del projecte i de l'aplicació són obligatoris.",
-      "namesMustDiffer": "Els noms del projecte i de l'aplicació han de ser diferents.",
-      "namesInvalid": "Els noms han de començar amb una lletra/guió baix i contenir només lletres, números i guions baixos.",
-      "springFieldsRequired": "Els noms del projecte, de l'aplicació i del paquet són obligatoris.",
-      "springAppNameInvalid": "El nom de l'aplicació ha de ser un nom de classe Java vàlid.",
-      "springPackageNameInvalid": "El nom del paquet ha de ser un paquet Java vàlid, p. ex. com.example.",
       "openUmlBeforeDeploy": "Obre un diagrama UML abans de desplegar.",
       "noValidPersonalizationMappings": "No s'han trobat assignacions de personalització vàlides. Crea assignacions i desa primer variants personalitzades.",
       "openBpmnEditor": "Obre un diagrama BPMN abans d'exportar a BPMN 2.0 XML.",
@@ -639,17 +610,12 @@
       "traceNotRecorded": "El codi s'ha generat, però la seva traça no s'ha registrat: el backend no ha pogut traçar aquesta generació."
     },
     "context": {
-      "djangoGeneration": "Generació de Django",
       "djangoDeployment": "Desplegament de Django",
-      "springGeneration": "Generació de Spring",
-      "sqlGeneration": "Generació de SQL",
-      "supabaseGeneration": "Generació de Supabase",
-      "sqlAlchemyGeneration": "Generació de SQLAlchemy",
-      "jsonSchemaGeneration": "Generació de JSON Schema",
       "agentGeneration": "Generació d'agent",
       "qiskitGeneration": "Generació de Qiskit",
       "forecasterGeneration": "Generació del previsor",
-      "webAppGeneration": "Generació d'aplicació web"
+      "webAppGeneration": "Generació d'aplicació web",
+      "codeGeneration": "Generació de codi"
     },
     "overlay": {
       "subtitle": "Espera mentre es genera el codi",
@@ -659,8 +625,7 @@
       "stepParsing": "S'està analitzant el diagrama…"
     },
     "dockerCompose": {
-      "invalidGovernanceTitle": "DSL de governança no vàlid",
-      "invalidGovernance": "Reviseu la política de governança de la comporta «{{gateway}}». Vegeu la consola del navegador per als detalls.",
+      "invalidGovernance": "La política de governança de la comporta «{{gateway}}» no és vàlida. Obre «Detalls» per veure per què i torna-ho a provar.",
       "deploymentDiagramRequired": "No s'ha trobat contingut al diagrama de desplegament: afegiu almenys un element abans de generar.",
       "noLinkedAgents": "Encara no hi ha cap agent enllaçat a un artefacte. Deriveu el diagrama de desplegament mitjançant BPMN → Component per connectar els contextos d'agent."
     },
@@ -668,6 +633,152 @@
       "title": "Generar sense àudio?",
       "description": "No s'ha pogut crear l'àudio dels textos de lectura en veu alta: {{reason}} Vols generar l'aplicació web igualment, sense l'àudio? Els textos es mantenen com a text pla.",
       "confirm": "Genera sense àudio"
+    },
+    "options": {
+      "title": "Opcions",
+      "description": "El que trieu es desa amb aquest projecte.",
+      "none": "Cap",
+      "accountsOn": "Sempre activat, perquè una pàgina té un quadre d'inici de sessió.",
+      "more": "Més opcions",
+      "commas": "Separeu diversos noms amb comes.",
+      "needsMethod": "Una opció que no es pot marcar necessita un mètode HTTP que està desactivat.",
+      "fields": {
+        "package_name": {
+          "label": "Paquet",
+          "description": "Paquet Java de les classes, per exemple org.acme.library"
+        },
+        "backend": {
+          "label": "Classes per a una API web",
+          "description": "Escriu les classes de les peticions d'una API, anomenades <Classe>Create, que indiquen els enllaços com a identificadors",
+          "docker": {
+            "description": "Escriu també un Dockerfile que construeix una imatge de l'API"
+          },
+          "launcher": {
+            "label": "Iniciar amb python main_api.py",
+            "description": "Acaba main_api.py amb les línies que la inicien; sense elles, ho fa uvicorn main_api:app"
+          },
+          "extra_routes": {
+            "description": "Rutes a més de crear, llegir, modificar, eliminar i cercar: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<extrem>/; Cap = cap altra ruta; Automàtic = totes, perquè no se sap qui crida l'API"
+          }
+        },
+        "nested_creations": {
+          "label": "Crear els objectes enllaçats alhora",
+          "description": "Un objecte d'un enllaç de molts a molts es pot indicar complet, i no només pel seu identificador"
+        },
+        "project_name": {
+          "label": "Nom del projecte",
+          "description": "Nom del projecte Django i de la seva carpeta"
+        },
+        "app_name": {
+          "label": "Nom de l'aplicació",
+          "description": "Nom de l'aplicació Django que conté els models; ha de ser diferent del nom del projecte"
+        },
+        "containerization": {
+          "label": "Docker i PostgreSQL",
+          "description": "Afegeix els fitxers que executen el projecte a Docker amb una base de dades PostgreSQL"
+        },
+        "spring": {
+          "app_name": {
+            "label": "Nom de l'aplicació",
+            "description": "Nom de l'aplicació i de la seva classe principal"
+          },
+          "package_name": {
+            "label": "Paquet Java",
+            "description": "Paquet Java que conté el codi font generat, en minúscules"
+          }
+        },
+        "spring_boot_version": {
+          "label": "Versió de Spring Boot",
+          "description": "Versió de Spring Boot amb què es compila el projecte"
+        },
+        "java_version": {
+          "label": "Versió de Java",
+          "description": "Versió de Java per a la qual es compila el projecte"
+        },
+        "http_methods": {
+          "label": "Mètodes HTTP",
+          "description": "Les operacions que ofereix l'API: llegir, crear, modificar, eliminar"
+        },
+        "uniform_responses": {
+          "label": "Mateixa forma de resposta per a cada classe",
+          "description": "Crear, modificar i llistar responen, per a cada classe, amb la mateixa forma JSON que la lectura d'un registre; si no, la forma depèn dels enllaços de la classe"
+        },
+        "tests": {
+          "label": "Proves de l'API",
+          "description": "Escriu també proves que creen, llegeixen, modifiquen i eliminen un registre de cada classe (pytest, a tests/)"
+        },
+        "accounts": {
+          "label": "Amb inici de sessió",
+          "description": "Només qui té un compte veu i canvia les dades. El primer, el de l'administrador, demana el codi de configuració que l'aplicació mostra en arrencar i afegeix els altres"
+        },
+        "dbms": {
+          "label": "Base de dades",
+          "description": "Base de dades per a la qual s'escriuen les taules i a la qual es connecta el fitxer"
+        },
+        "sql_dialect": {
+          "label": "Base de dades",
+          "description": "Base de dades per a la qual s'escriuen les instruccions CREATE TABLE"
+        },
+        "user_root": {
+          "label": "Classe de les persones que inicien sessió",
+          "description": "Classe els registres de la qual són les persones que inicien sessió amb Supabase; cadascuna només veu les seves files (per defecte: User)"
+        },
+        "mode": {
+          "label": "Tipus d'esquema",
+          "description": "Un esquema JSON del model o una carpeta Smart Data Models per a cada classe"
+        },
+        "list_search": {
+          "label": "Cerca i intervals de nombres a les llistes",
+          "description": "Les llistes de l'API també admeten un text que es busca en tots els atributs de text (search=) i el valor mínim i màxim d'un nombre (price_from=, price_to=)"
+        },
+        "only_used_components": {
+          "label": "Deixar fora els components no usats",
+          "description": "Deixa fora els fitxers dels gràfics, taules, formularis i botons que cap pantalla mostra: hi ha menys codi per llegir, i en generar de nou s'escriuen els que necessita una pantalla nova"
+        },
+        "docker_image": {
+          "label": "Fitxers de Docker",
+          "description": "Escriu també un Dockerfile que construeix una imatge de l'API"
+        },
+        "ocl_check_constraints": {
+          "label": "Regles que comprova la base de dades",
+          "description": "Escriu les restriccions OCL senzilles del model com a restriccions CHECK de les taules"
+        },
+        "components": {
+          "label": "Components addicionals",
+          "description": "Components que s'escriuen encara que cap pàgina els usi, per al vostre propi codi, per exemple FormBlock"
+        },
+        "docker_name": {
+          "label": "Nom a Docker",
+          "description": "Nom dels contenidors de l'aplicació i del volum amb els seus registres, en lloc del nom de la carpeta: així, les aplicacions en carpetes amb el mateix nom conserven els seus propis registres. Amb un nom nou, l'aplicació comença sense registres"
+        },
+        "docker": {
+          "label": "Fitxers de Docker",
+          "description": "Escriu docker-compose.yml i els Dockerfiles"
+        },
+        "extra_routes": {
+          "label": "Rutes addicionals",
+          "description": "Rutes a més de crear, llegir, modificar, eliminar i cercar: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<extrem>/; Cap = cap altra ruta; Automàtic = les que usen les pàgines",
+          "choices": {
+            "auto": "Automàtic",
+            "none": "Cap",
+            "bulk": "Diversos registres alhora",
+            "paginated": "Pàgines d'una llista",
+            "links": "Enllaços d'un registre"
+          }
+        },
+        "docs": {
+          "label": "README i API.md",
+          "description": "Escriu README.md (com executar l'aplicació) i API.md (les seves rutes); api_contract.json s'escriu sempre"
+        },
+        "launcher": {
+          "label": "Iniciar amb start.py",
+          "description": "Escriu start.py i acaba main_api.py amb les línies que la inicien; els fitxers de Docker les necessiten"
+        },
+        "remove_left_out": {
+          "label": "Treure el que la configuració exclou",
+          "description": "En generar de nou es conserven les rutes i els fitxers que l'aplicació té i la configuració exclou, i un avís els enumera. Aquesta opció els treu"
+        }
+      }
     }
   },
   "project": {
@@ -974,7 +1085,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Plantilla de projecte «{{name}}» carregada",
-        "loadFailed": "No s'ha pogut carregar la plantilla: {{error}}"
+        "loadFailed": "No s'ha pogut carregar la plantilla. Torna-ho a provar.",
+        "unknownLink": "Aquest exemple no existeix."
       }
     },
     "toasts": {
@@ -985,6 +1097,13 @@
       "eyebrow": "Benvingut a BESSER",
       "heading": "Com vols <em>començar</em>?",
       "subtitle": "Dos camins cap al mateix editor. Tria'n un per començar — pots canviar quan vulguis.",
+      "examples": {
+        "label": "O obre un exemple:",
+        "library": "App de biblioteca",
+        "museum": "Guia de museu",
+        "bugFixing": "Agents que corregeixen errors",
+        "seeAll": "Mostra-ho tot"
+      },
       "model": {
         "kicker": "Low-code · Visual",
         "illustration": "Un diagrama de classes UML",
@@ -1098,7 +1217,10 @@
       "projectLoadedFromRepo": "Projecte carregat des del repositori de GitHub",
       "repoUnlinked": "Repositori desvinculat",
       "projectRestored": "Projecte restaurat des del commit seleccionat",
-      "authFailed": "L'autenticació de GitHub ha fallat: {{error}}",
+      "authFailed": "No s'ha pogut iniciar la sessió a GitHub. Torna-ho a provar.",
+      "needsSecureConnection": "El teu navegador només permet iniciar la sessió a GitHub amb una connexió segura. Obre l'editor per https o a localhost.",
+      "signInCancelled": "Inici de sessió a GitHub cancel·lat.",
+      "signInExpired": "Aquest inici de sessió a GitHub ja no és vàlid. Torna a iniciar la sessió.",
       "signedInAs": "Sessió iniciada com a {{username}}",
       "noProjectToDeploy": "No hi ha cap projecte per desplegar.",
       "notSignedIn": "No has iniciat la sessió a GitHub.",
@@ -1116,7 +1238,7 @@
       "importModelFailed": "No s'ha pogut importar el model de GitHub",
       "starThanks": "Gràcies per marcar BESSER amb una estrella!",
       "starFailed": "No s'ha pogut actualitzar l'estrella",
-      "starPrompt": "El teu codi és a punt. Si BESSER t'ha estalviat temps, una ⭐ a GitHub ajuda altres persones a trobar-lo.",
+      "starPrompt": "Si BESSER t'ha estalviat temps, una ⭐ a GitHub ajuda altres persones a trobar-lo.",
       "starPromptAction": "Dona una estrella a GitHub"
     },
     "push": {
@@ -1129,6 +1251,7 @@
       "descriptionUpdate": "Actualitza el repositori enllaçat amb el teu darrer codi generat i el model.",
       "done": "Fet",
       "linkedTo": "Enllaçat amb",
+      "linksAsDrawnMessage": "Mantenir els enllaços del diagrama de classes tal com estan dibuixats",
       "loadingBranches": "S’estan carregant les branques…",
       "loadingRepositories": "S’estan carregant els repositoris…",
       "noRepositories": "No s’ha carregat cap repositori. És possible que la sol·licitud hagi fallat.",
@@ -1207,7 +1330,7 @@
       "alreadyReady": "{{repo}} ja estava a punt per a Render.",
       "classicHint": "El desplegament clàssic encara funciona: reconstrueix l’aplicació a partir dels teus diagrames en un repositori a part, sense els canvis de l’agent.",
       "description": "Posa en línia l’aplicació de {{repo}}. El que es publica és exactament el codi del repositori.",
-      "freeTier": "El pla gratuït de Render suspèn l’aplicació quan ningú no la fa servir (la primera visita triga aleshores un minut aproximadament) i la base de dades es reinicia a cada redesplegament.",
+      "freeTier": "El pla gratuït de Render suspèn l’aplicació quan ningú no la fa servir (la primera visita triga aleshores un minut aproximadament). Les dades de l’aplicació es perden cada vegada que se suspèn, es reinicia o es torna a publicar.",
       "next": "Obre Render, inicia la sessió amb GitHub i fes clic a Apply. Si el repositori és privat, Render demana primer accés.",
       "openRender": "Obre Render",
       "prepare": "Prepara {{repo}}",
@@ -1216,7 +1339,9 @@
       "step2": "Obres Render, inicies la sessió i fas clic a Apply una sola vegada.",
       "step3": "A partir d’aleshores, cada desament de codi a GitHub actualitza l’aplicació en línia. Desar només el model no ho fa.",
       "title": "Posa en línia",
-      "useClassic": "Fes servir el desplegament clàssic"
+      "useClassic": "Fes servir el desplegament clàssic",
+      "classicOtherApp": "El desplegament clàssic no fa servir el codi de {{repo}}: crea una aplicació web a partir dels teus diagrames en un repositori a part.",
+      "classicFromDiagrams": "El desplegament clàssic crea una aplicació web a partir dels teus diagrames en un repositori a part."
     },
     "menu": {
       "changeRepository": "Canvia de repositori…",
@@ -1435,6 +1560,41 @@
     }
   },
   "assistant": {
+    "appliedTo": "Aplicat a: {{diagram}}",
+    "partial": {
+      "count": "He fet {{applied}} dels {{total}} canvis.",
+      "done": "Fet:",
+      "partly": "Fet només en part:",
+      "left": "No fet:"
+    },
+    "undo": {
+      "done": "S'ha desfet a {{diagram}}:",
+      "part": "S'ha desfet a {{diagram}}, tret de {{names}}, que has canviat des d'aleshores:",
+      "kept": "No s'ha desfet res a {{diagram}}, perquè has canviat {{names}} des d'aleshores:",
+      "gone": "Aquest canvi ja no és a {{diagram}}, així que no hi ha res per desfer:",
+      "failed": "No he pogut desfer això a {{diagram}}. Torna-ho a provar:",
+      "nothing": "No queda cap canvi meu per desfer. Per als teus canvis, fes servir Ctrl+Z o el botó de desfer de la barra d'eines.",
+      "codeTitle": "Vols desfer l'últim canvi dels teus diagrames?",
+      "codeDescription": "Després s'ha generat codi, i aquest codi es queda com està. L'últim canvi: {{change}}",
+      "codeConfirm": "Desfés el canvi",
+      "codeKept": "No s'ha desfet res. Els teus diagrames i el codi generat es queden com estan.",
+      "codeStays": "El codi generat des d'aleshores es queda com està.",
+      "generating": "La generació en curs no té en compte això: treballa amb el model tal com era quan va començar."
+    },
+    "guiEdit": {
+      "undo": "Desfés aquest canvi",
+      "undoLast": "Desfés l'últim canvi de l'assistent",
+      "undoClashTitle": "Has canviat això després de l'assistent",
+      "undoClashDescription": "Has canviat {{pages}} després de l'assistent. En desfer-ho també es perden els teus canvis posteriors allà.",
+      "undoClashReplace": "Desfés igualment",
+      "undoClashKeep": "Deixa-ho com està",
+      "clashTitle": "També has canviat aquesta pàgina",
+      "clashDescription": "Mentre l'assistent treballava, has canviat {{pages}}. Quina versió vols conservar?",
+      "clashReplace": "Fes servir la versió nova",
+      "clashKeep": "Conserva la meva",
+      "kept": "{{pages}} conserva la teva versió, així que aquest canvi no hi és.",
+      "otherVersions": "Només ha canviat la versió oberta de {{pages}}. Les altres variants personalitzades continuen com estaven."
+    },
     "generatedFiles": {
       "download": "Baixa",
       "opening": "S’està obrint el projecte…",
@@ -1597,7 +1757,8 @@
       "autoScroll": "Desplaçament automàtic",
       "autoScrollOn": "Desplaçament automàtic activat: els missatges nous es mostren",
       "autoScrollOff": "Desplaçament automàtic desactivat: el xat es queda on és",
-      "openTrace": "Obre la traça"
+      "openTrace": "Obre la traça",
+      "scrollToBottom": "Desplaça't fins al final"
     },
     "drawer": {
       "pushToClose": "Empeny cap avall per tancar l'assistent",
@@ -1636,7 +1797,8 @@
       "sendFailed": "No s'ha pogut enviar el teu missatge — torna-ho a provar.",
       "sendVoiceFailed": "No s'ha pogut enviar el teu missatge de veu — torna-ho a provar.",
       "voiceProcessFailed": "No s'ha pogut processar el teu missatge de veu. Torna-ho a provar.",
-      "backendUnreachable": "No s'ha pogut connectar amb l'assistent d'IA. Assegura't que el servidor s'estigui executant."
+      "backendUnreachable": "No s'ha pogut connectar amb l'assistent d'IA. Assegura't que el servidor s'estigui executant.",
+      "targetDiagramGone": "el diagrama al qual anava dirigit aquest canvi ja no està obert, de manera que no s'ha modificat res"
     },
     "chatKit": {
       "copiedToClipboard": "Copiat al porta-retalls!",
@@ -1703,7 +1865,41 @@
         },
         "checksOff": "No es comprova en aquest servidor: {{checks}}",
         "verifiedBlurb": "Exercitat per una crida a l’aplicació en execució, amb l’evidència.",
-        "footer": "Verificat vol dir que una crida a l’aplicació en execució l’ha exercitat. Trobat al codi vol dir que la seva font està citada, però res no l’ha executat. No s’ha pogut verificar vol dir que no hi ha evidència en cap sentit — no és un aprovat."
+        "footer": "Verificat vol dir que una crida a l’aplicació en execució l’ha exercitat. Trobat al codi vol dir que la seva font està citada, però res no l’ha executat. No s’ha pogut verificar vol dir que no hi ha evidència en cap sentit — no és un aprovat.",
+        "title": "Verificació",
+        "kind": {
+          "requirement": "Requisit",
+          "ocl_constraint": "Restricció del model",
+          "api_workflow": "Flux de l'API",
+          "check": "Comprovació"
+        },
+        "why": "Per què:",
+        "how": "Comprovat amb:",
+        "capped": "Es mostren {{shown}} de {{total}}. La llista completa és a l'informe d'execució del projecte baixat.",
+        "noDetail": "L'execució n'ha comptat {{total}}, però no n'ha enviat cap detall.",
+        "summaryVerified_one": "{{count}} verificat",
+        "summaryVerified_other": "{{count}} verificats",
+        "summaryUnverified_one": "{{count}} sense verificar",
+        "summaryUnverified_other": "{{count}} sense verificar",
+        "unenforced": {
+          "title_one": "Lliurat, però {{count}} regla que has demanat no s'aplica",
+          "title_other": "Lliurat, però {{count}} regles que has demanat no s'apliquen",
+          "text_one": "L'aplicació s'ha generat i es pot baixar. Res del codi lliurat no aplica la regla següent, per això qualsevol comportament que en depengui queda sense protegir.",
+          "text_other": "L'aplicació s'ha generat i es pot baixar. Res del codi lliurat no aplica les regles següents, per això qualsevol comportament que en depengui queda sense protegir.",
+          "label": "No aplicat",
+          "empty": "Res del que hem comprovat no falta al codi lliurat."
+        },
+        "unchecked": {
+          "label": "No s'ha pogut verificar",
+          "blurb": "Desconegut, no absent: no hi ha proves en cap sentit.",
+          "empty": "Tot el previst ha obtingut un veredicte."
+        },
+        "checked": {
+          "label": "Verificat",
+          "blurbLegacy": "Comprovat al codi lliurat, amb la prova.",
+          "empty": "En aquesta execució no s'ha confirmat res com a funcional."
+        },
+        "footerLegacy": "«Verificat» vol dir que ho hem executat o tornat a comprovar al codi lliurat. «No s'ha pogut verificar» vol dir que no hi ha proves en cap sentit: no és un aprovat."
       }
     },
     "modelOverview": {
@@ -1729,7 +1925,8 @@
         "aggregation": "agregació",
         "realization": "realització",
         "dependency": "dependència"
-      }
+      },
+      "showInDiagram": "Mostra {{name}} al diagrama"
     },
     "openingGitHubSave": "Obrint «Desa a GitHub».",
     "generationKey": {
@@ -1814,7 +2011,121 @@
         "limit": "Aquest projecte ja té {{max}} diagrames de components. Elimina'n un per afegir l'arquitectura planificada.",
         "expired": "El diagrama planificat ja no és al servidor.",
         "loadFailed": "No s'ha pogut carregar el diagrama planificat."
-      }
+      },
+      "productBuilt": "El que s’ha creat: **{{product}}**.",
+      "productReadme": "`{{readme}}`, dins la baixada, explica com instal·lar-ho i fer-ho servir.",
+      "stoppedNoFilesTitle": "Aturat",
+      "stoppedNoFiles": "Has aturat aquesta execució abans que lliurés cap fitxer: no hi ha res per baixar i una edició posterior no parteix d'ella.",
+      "resultGone": "El servidor ja no conserva el resultat d'aquesta generació, per això no es pot mostrar.",
+      "failed": "La generació no ha acabat.",
+      "keyRefused": "El proveïdor del model ha rebutjat la teva clau d'API, per això s'ha eliminat d'aquest navegador.",
+      "keyOfTwoRefused": "La clau del teu primer model ha estat rebutjada, per això s'ha eliminat d'aquest navegador. La clau del teu segon model continua desada.",
+      "secondModelRemoved": "No s'ha pogut fer servir el segon model, per això s'ha eliminat d'aquest navegador. La clau del teu primer model continua desada.",
+      "simpleModel": "Tasques senzilles: {{model}}",
+      "keyRefusedNextFree": "La propera execució fa servir el model gratuït, tret que introdueixis una altra clau.",
+      "keyRefusedNextAsk": "La propera execució demana una altra clau.",
+      "tryAgain": "Torna-ho a provar",
+      "tryAgainHint": "Aquesta execució ha acabat sense resultat. Pots tornar a enviar la mateixa sol·licitud.",
+      "reconnect": "Torna a connectar",
+      "reconnectHint": "S'ha perdut la connexió amb aquesta execució. Pot ser que encara treballi al servidor.",
+      "stoppedUnattended": "Ja no hi havia ningú connectat a aquesta execució, per això el servidor l'ha aturada abans que acabés. Els fitxers que va escriure es conserven i una edició posterior parteix d'ells.",
+      "keepOpen": "Mantén aquesta pàgina oberta: l'execució s'atura si ningú no hi està connectat durant {{time}}.",
+      "status": {
+        "running": "En curs",
+        "done": "Fet",
+        "error": "Error"
+      },
+      "working": "Treballant…",
+      "waiting": "Esperant el primer esdeveniment…",
+      "longStep": "Els passos grans poden trigar uns minuts; el comptador continua avançant mentre l'execució treballa.",
+      "stop": "Atura",
+      "stopping": "S'està aturant…",
+      "download": "Baixa",
+      "downloadAgain": "Torna a baixar",
+      "downloadFailed": "Ha fallat la baixada",
+      "viewFiles": "Mostra els fitxers",
+      "saveToGithub": "Desa a GitHub",
+      "showSteps": "Mostra els passos",
+      "hideSteps": "Amaga els passos",
+      "title": {
+        "unenforced": "Lliurat — regles no aplicades",
+        "incomplete": "Generat — incomplet",
+        "unverified": "Generat — sense verificar",
+        "unverifiedEdit": "Actualitzat — sense verificar",
+        "blockers": "Generat — queden bloquejos",
+        "blockersEdit": "Actualitzat — queden bloquejos",
+        "deterministic": "Generat de manera determinista",
+        "ready": "Aplicació a punt"
+      },
+      "count": {
+        "unenforced_one": "{{count}} regla no aplicada",
+        "unenforced_other": "{{count}} regles no aplicades",
+        "blockers_one": "{{count}} bloqueig sense resoldre",
+        "blockers_other": "{{count}} bloquejos sense resoldre",
+        "unverified_one": "{{count}} no s'ha pogut verificar",
+        "unverified_other": "{{count}} no s'han pogut verificar",
+        "unconfirmed_one": "{{count}} no s'ha pogut confirmar",
+        "unconfirmed_other": "{{count}} no s'han pogut confirmar",
+        "files_one": "{{count}} fitxer",
+        "files_other": "{{count}} fitxers"
+      },
+      "origin": {
+        "badgeHint": "Procedència dels fitxers d'aquesta execució, no cobertura de requisits ni correcció. Fes clic per veure'n els detalls.",
+        "badge": "{{percent}} % de fitxers sense canvis respecte a la base",
+        "badgeNoShare": "desglossament de fitxers i tokens",
+        "title": "Com s'ha construït",
+        "untouched": "fitxers de base no editats en aquesta execució.",
+        "refined": "generats per BESSER i després editats en aquesta execució.",
+        "added": "fitxers addicionals fora de la base (inclosos els creats per l'entorn d'execució).",
+        "note": "Nombre de fitxers, no cobertura de requisits ni correcció. La base pot incloure canvis d'execucions anteriors.",
+        "noTokenSavings": "La procedència dels fitxers no mesura l'estalvi de tokens; l'agent pot haver llegit fitxers sense canvis."
+      },
+      "tokens": {
+        "none": "0 tokens",
+        "noneHint": "Creat pel generador determinista de BESSER: sense LLM, sense tokens, resultat exacte.",
+        "amount": "{{amount}} tokens",
+        "amountHint": "Entrada nova + sortida: els tokens que aquesta execució ha pagat realment. El context reenviat es compta a part en el desglossament.",
+        "active": "tokens actius",
+        "split": "({{input}} d'entrada nova · {{output}} de sortida)",
+        "cached": "{{amount}} de context en memòria cau (rellegit, no feina nova — {{percent}} % servit des de la memòria cau)"
+      },
+      "cost": {
+        "free": "Sense cost: aquesta execució ha fet servir el nivell gratuït.",
+        "estimate": "de cost estimat",
+        "hint": "Estimat a partir del nombre de tokens a preu de llista. Aproximat: no és una factura."
+      },
+      "row": {
+        "actions_one": "{{count}} acció",
+        "actions_other": "{{count}} accions",
+        "details": "detalls",
+        "show": "Mostra els detalls",
+        "hide": "Amaga els detalls",
+        "turn": "torn {{turn}}"
+      },
+      "phase": {
+        "select": "Selecció del generador",
+        "generate": "Execució del generador determinista",
+        "gap": "Anàlisi del que falta",
+        "customize": "Personalització del resultat",
+        "validate": "Validació",
+        "working": "Treballant"
+      },
+      "phaseTag": {
+        "select": "selecció",
+        "generate": "generació",
+        "gap": "mancances",
+        "customize": "adaptació",
+        "validate": "validació",
+        "working": "feina",
+        "model": "model"
+      },
+      "modelSwitch": {
+        "title": "Canvi a {{model}}",
+        "quota_exhausted": "S'ha arribat al límit d'ús del model gratuït, per això l'execució ha continuat amb el model de reserva.",
+        "primary_unavailable": "El model principal no estava disponible.",
+        "other": "El model ha canviat durant l'execució."
+      },
+      "productReady": "A punt: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1835,13 +2146,16 @@
         "unresolved": "{{project}}: l'execució ha acabat amb bloquejos sense resoldre. El resultat es pot revisar.",
         "failed": "{{project}}: l'execució ha fallat. Obre la pestanya per veure'n els detalls."
       },
-      "untitledProject": "El teu projecte"
+      "untitledProject": "El teu projecte",
+      "productReady": "{{project}}: a punt per baixar. El que s’ha creat: {{product}}."
     },
     "generateAgain": {
       "title": "Vols tornar a generar l'aplicació?",
       "fromRequest": "Es reconstrueix a partir del model i de la petició original. L'execució fa servir: {{key}}.",
       "askAssistant": "Es demana a l'assistent que la torni a generar. L'execució fa servir: {{key}}.",
-      "unknownKey": "la clau o el nivell gratuït configurat per a les generacions"
+      "unknownKey": "la clau o el nivell gratuït configurat per a les generacions",
+      "retryTitle": "Vols tornar a enviar la sol·licitud?",
+      "retry": "Es torna a enviar la sol·licitud de l'execució que no ha acabat. L'execució fa servir: {{key}}."
     },
     "runTrace": {
       "toolStatus": {
@@ -1884,6 +2198,111 @@
         "modified": "Canviat",
         "deleted": "Eliminat"
       }
+    },
+    "edit": {
+      "transitionsRemoved": "També s'han eliminat, perquè la seva intenció ja no existeix: {{transitions}}.",
+      "unnamedLink": "(sense nom)",
+      "severalLinks": "Hi ha més d'una connexió que coincideix: {{names}}. Indica quina.",
+      "linkNotFound": "No hi ha cap connexió «{{wanted}}» entre «{{source}}» i «{{target}}», només: {{names}}.",
+      "linkGone": "Aquesta connexió ja no és al diagrama.",
+      "sameNameLinks": "Hi ha diverses connexions que coincideixen i són iguals: {{name}}. Canvia la que vulguis al llenç.",
+      "nothingChanged": "no ha canviat res, el diagrama ja ho té o el xat no ho pot canviar",
+      "unclearText": "No és clar quin d'aquests textos cal canviar a '{{name}}': {{texts}}. Digues com ha de quedar cadascun."
+    },
+    "leaveRun": {
+      "title": "Vols aturar la generació en curs?",
+      "stay": "Deixa-la continuar",
+      "switching": {
+        "description": "Si obres un altre projecte, s'atura la generació en curs a «{{project}}». El que ha escrit fins ara es conserva: torna a obrir «{{project}}» per obtenir-ho.",
+        "confirm": "Atura i obre"
+      },
+      "deleting": {
+        "description": "Si suprimeixes «{{project}}», s'atura la generació en curs en aquest projecte i es perd el que ha escrit.",
+        "confirm": "Atura i suprimeix"
+      }
+    },
+    "runKeyDialog": {
+      "title": "Agent Spec-Driven — Execució",
+      "description": "Aquesta execució necessita un model: el nivell gratuït inclòs, si s'ofereix, o la teva pròpia clau d'API. La teva clau es queda només en aquesta pestanya i mai no es desa als nostres servidors.",
+      "save": "Desa i executa"
+    },
+    "runChat": {
+      "generatedFiles_one": "S'ha generat **{{count}}** fitxer",
+      "generatedFiles_other": "S'han generat **{{count}}** fitxers",
+      "generatedApp": "S'ha generat el codi de la teva aplicació",
+      "generatedCode": "S'ha generat el teu codi",
+      "withGenerator": " amb el generador `{{generator}}` de BESSER",
+      "updatedApp": "S'ha actualitzat la teva aplicació",
+      "updatedProject": "S'ha actualitzat el teu projecte",
+      "unchangedApp": "No s'ha canviat cap fitxer de la teva aplicació",
+      "unchangedProject": "No s'ha canviat cap fitxer del teu projecte",
+      "updatedFilesApp_one": "S'ha actualitzat **{{count}}** fitxer de la teva aplicació",
+      "updatedFilesApp_other": "S'han actualitzat **{{count}}** fitxers de la teva aplicació",
+      "updatedFilesProject_one": "S'ha actualitzat **{{count}}** fitxer del teu projecte",
+      "updatedFilesProject_other": "S'han actualitzat **{{count}}** fitxers del teu projecte",
+      "topLevel": "A l'arrel: {{entries}}.",
+      "untouched": "El **{{percent}} %** dels fitxers no ha canviat respecte a la base en aquesta execució. Això mesura la procedència dels fitxers, no la correcció ni la cobertura de requisits.",
+      "result": {
+        "generatedApp": "aplicació generada",
+        "updatedApp": "aplicació actualitzada",
+        "generatedCode": "codi generat",
+        "updatedCode": "codi actualitzat"
+      },
+      "nextRun": {
+        "create": "generació",
+        "modify": "execució"
+      },
+      "withBlockers_one": "⚠️ {{what}}, però l'execució **ha acabat amb {{count}} problema d'implementació o verificació sense resoldre**. **No s'ha verificat que el resultat sigui complet**.{{details}} Inicia una altra execució per resoldre'l o fes servir el botó **Baixa** de la targeta per desar el codi tal com és.",
+      "withBlockers_other": "⚠️ {{what}}, però l'execució **ha acabat amb {{count}} problemes d'implementació o verificació sense resoldre**. **No s'ha verificat que el resultat sigui complet**.{{details}} Inicia una altra execució per resoldre'ls o fes servir el botó **Baixa** de la targeta per desar el codi tal com és.",
+      "stoppedEarly": "⚠️ {{what}}, però l'execució **s'ha aturat abans d'hora: el resultat pot estar incomplet**.{{details}} Inicia una altra execució per acabar els canvis que falten o fes servir el botó **Baixa** de la targeta per desar-lo.",
+      "withFinding": "⚠️ {{what}}, però {{finding}}{{details}} Fes servir el botó **Baixa** de la targeta per desar el codi tal com és.",
+      "success": "✅ {{what}}.{{details}} Fes servir el botó **Baixa** de la targeta per desar-lo.",
+      "unenforced_one": "**{{count}} regla que has demanat no s'aplica al codi lliurat**: la targeta la indica amb el motiu.",
+      "unenforced_other": "**{{count}} regles que has demanat no s'apliquen al codi lliurat**: la targeta indica cadascuna amb el motiu.",
+      "notVerified": "el resultat **no està verificat**.",
+      "alsoNotVerified": "A més, el resultat **no està verificat**.",
+      "unresolved_one": "queda **{{count}} problema d'implementació o verificació sense resoldre**.",
+      "unresolved_other": "queden **{{count}} problemes d'implementació o verificació sense resoldre**.",
+      "notConfirmed_one": "{{count}} comprovació no s'ha pogut confirmar.",
+      "notConfirmed_other": "{{count}} comprovacions no s'han pogut confirmar.",
+      "notChecked_one": "{{count}} comprovació no s'ha pogut verificar.",
+      "notChecked_other": "{{count}} comprovacions no s'han pogut verificar.",
+      "toast": {
+        "unenforced_one": "Lliurat — {{count}} regla no aplicada",
+        "unenforced_other": "Lliurat — {{count}} regles no aplicades",
+        "create": {
+          "unverified": "Generació sense verificar — resultat disponible",
+          "incomplete": "Generació incompleta — resultat disponible",
+          "blockers_one": "Generació acabada amb {{count}} bloqueig sense resoldre — resultat disponible",
+          "blockers_other": "Generació acabada amb {{count}} bloquejos sense resoldre — resultat disponible"
+        },
+        "modify": {
+          "unverified": "Actualització sense verificar — resultat disponible",
+          "incomplete": "Actualització incompleta — resultat disponible",
+          "blockers_one": "Actualització acabada amb {{count}} bloqueig sense resoldre — resultat disponible",
+          "blockers_other": "Actualització acabada amb {{count}} bloquejos sense resoldre — resultat disponible"
+        },
+        "success": "Agent Spec-Driven acabat: a punt per baixar"
+      },
+      "noResult": "L'execució ha acabat de manera inesperada abans de donar un resultat. Si continua passant, pot ser que el proveïdor del model no estigui disponible temporalment.",
+      "unattended": {
+        "create": "Generació aturada després de la desconnexió: ja no hi havia ningú connectat.",
+        "modify": "Actualització aturada després de la desconnexió: ja no hi havia ningú connectat."
+      },
+      "stopped": "⏹ Has aturat l'execució de l'agent Spec-Driven.",
+      "alreadyRunning": "L'agent Spec-Driven ja s'està executant: espera que acabi o fes clic a Atura.",
+      "runningElsewhere": "L'agent Spec-Driven ja treballa en aquest projecte en una altra pestanya: espera que hi acabi.",
+      "needsProject": "L'agent Spec-Driven necessita un projecte obert.",
+      "unknownProvider": "Agent Spec-Driven: proveïdor desconegut {{provider}}. Desa una clau vàlida.",
+      "startFailed": "L'agent Spec-Driven no s'ha pogut iniciar: {{message}}",
+      "streamClosed": {
+        "create": "La connexió amb la generació s'ha tancat abans del resultat final.",
+        "modify": "La connexió amb l'actualització s'ha tancat abans del resultat final."
+      },
+      "streamQuiet": "El progrés en directe ha quedat en silenci (cap esdeveniment en {{seconds}} s) i s'ha tancat la connexió.",
+      "streamError": "Ha fallat la connexió amb l'execució: {{message}}",
+      "resumeFailed": "No s'ha pogut reprendre la generació: {{message}}",
+      "reconnectFailed": "No s'ha pogut tornar a connectar amb la generació: {{message}}"
     }
   },
   "deploy": {
@@ -1940,6 +2359,12 @@
       "manualSyncBodyAgent": ". Això redesplega cada servei del blueprint des del darrer commit amb un sol clic. El desplegament automàtic de Render pot ometre els enviaments quan l'aplicació de GitHub no té accés al repositori, així que Sincronització Manual és la via fiable.",
       "openLiveAgent": "Obre l'agent en directe",
       "liveAfterApply": "Estarà en línia uns minuts després de fer clic a Apply a Render.",
+      "titleConflict": "Encara sense desplegar",
+      "descConflict": "El repositori té canvis que aquest desplegament podria desfer, així que no s'ha sobreescrit res i la teva aplicació no s'ha tornat a desplegar.",
+      "conflict": "El teu desplegament és a la branca {{branch}}. Quan es combini, la teva aplicació es podrà tornar a desplegar.",
+      "missing": "El repositori també té {{elements}}, que no són al teu projecte. En combinar la pull request s'eliminen. Per conservar-los, obtén el projecte de GitHub abans de tornar a desplegar.",
+      "merged": "Els altres canvis del repositori s'han conservat i combinat amb els teus.",
+      "prTitle": "Actualització de l'aplicació des de l'editor de BESSER",
       "openLiveApp": "Obre l'aplicació en directe",
       "openRenderDeployment": "Obre el desplegament de Render",
       "openBlueprint": "Obre el Blueprint de Render",
@@ -2029,7 +2454,7 @@
         },
         "addAssociation": {
           "title": "Afegir una associació o una generalització",
-          "body": "<p>Selecciona una classe origen i, tot seguit, arrossega des d'un punt de connexió blau cap a una altra classe. Per a les multiplicitats, utilitza valors com ara <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> o <code>2..4</code>.</p>",
+          "body": "<p>Arrossega des de la vora d'una classe cap a una altra classe. Amb un ratolí, una classe també mostra signes <strong>+</strong>: arrossega des d'un d'ells o fes-hi clic per afegir una classe nova ja connectada. Per a les multiplicitats, utilitza valors com ara <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> o <code>2..4</code>.</p>",
           "alt": "Crear una relació de classe"
         },
         "editClass": {
@@ -2298,7 +2723,8 @@
       "categories": {
         "editors": "Editors",
         "navigation": "Navegació",
-        "actions": "Accions"
+        "actions": "Accions",
+        "elements": "Elements"
       },
       "actions": {
         "switchClass": "Canvia al diagrama de classes",
@@ -2311,7 +2737,13 @@
         "goQualityCheck": "Vés al control de qualitat",
         "exportJson": "Exporta com a JSON",
         "exportBuml": "Exporta com a B-UML"
-      }
+      },
+      "searchPlaceholder": "Escriu una ordre o el nom d'un element…",
+      "searchAllLabel": "Cerca ordres i elements",
+      "nothingFound": "No hi ha cap ordre ni element coincident",
+      "moreElements": "Elements no mostrats: {{number}}. Escriu més lletres per reduir la llista.",
+      "enumerationLiteral": "Literal",
+      "openFailed": "No s'ha pogut obrir el diagrama d'aquest element."
     },
     "appErrorBoundary": {
       "title": "Alguna cosa ha anat malament",
@@ -2407,7 +2839,8 @@
       "description": "L'editor ha trobat un error inesperat. La teva feina s'ha desat.",
       "unknownError": "Error desconegut",
       "tryAgainLabel": "Torna-ho a provar després de l'error",
-      "tryAgain": "Torna-ho a provar"
+      "tryAgain": "Torna-ho a provar",
+      "overlayFailed": "No s'ha pogut obrir una part de l'editor. Torneu a carregar la pàgina per provar-ho de nou."
     },
     "notFound": {
       "title": "Pàgina no trobada",
@@ -2422,9 +2855,18 @@
     "storage": {
       "saveFailedFull": "L'emmagatzematge del navegador és ple i no s'han pogut desar els canvis. Exporteu els projectes i elimineu els que ja no necessiteu.",
       "nearlyFull": "L'emmagatzematge del navegador és ple al {{percent}} %. Exporteu els projectes i elimineu els que ja no necessiteu per no perdre canvis.",
-      "oldEditorTabKept": "Una versió anterior de l'editor, oberta en una altra pestanya, ha intentat sobreescriure diagrames que no pot llegir. Aquesta pestanya ha conservat els vostres diagrames. Torneu a carregar l'altra pestanya de l'editor abans d'editar-hi."
+      "oldEditorTabKept": "Una versió anterior de l'editor, oberta en una altra pestanya, ha intentat sobreescriure diagrames que no pot llegir. Aquesta pestanya ha conservat els vostres diagrames. Torneu a carregar l'altra pestanya de l'editor abans d'editar-hi.",
+      "saveFailedImages": "Les imatges de les teves pàgines omplen l'emmagatzematge del navegador i no s'han pogut desar els canvis. Treu o substitueix les imatges de la pàgina «{{page}}»."
     },
     "byok": {
+      "simple": {
+        "add": "Segon model per a tasques senzilles",
+        "purpose": "En generar una aplicació, el model de dalt fa la feina complexa i aquest la senzilla. Amb Anthropic, OpenAI o Mistral a dalt, això sol costar més, no menys.",
+        "remove": "Treu el segon model",
+        "sameKey": "Fa servir la mateixa clau API que el model de dalt.",
+        "keyMissing": "Introdueix una clau API per a aquest model o treu-lo.",
+        "sameModel": "Els dos models són iguals. Tria'n un altre aquí o treu-lo."
+      },
       "toast": {
         "keySaved": "Clau desada. Les generacions faran servir {{provider}} amb {{model}}.",
         "keySavedReconnect": "Clau desada. Les generacions faran servir {{provider}} amb {{model}}. L'assistent no està connectat ara mateix i farà servir la clau quan es torni a connectar.",
@@ -2432,6 +2874,63 @@
         "freeSelected": "Nivell gratuït seleccionat. Les generacions faran servir {{model}}.",
         "freeDefaultModel": "el model gratuït inclòs",
         "keyRemoved": "Clau API eliminada d'aquesta pestanya."
+      },
+      "description": "Fes servir la teva pròpia clau d'Anthropic, OpenAI, Mistral o Nebius perquè l'assistent de modelatge i el generador Spec-Driven funcionin amb el teu propi model i evitar els límits d'ús compartits.",
+      "privacy": "La teva clau es queda només en aquesta pestanya del navegador i es fa servir perquè el teu assistent de modelatge i el generador Spec-Driven funcionin amb el teu propi model. No s'emmagatzema mai als nostres servidors i s'esborra quan tanques la pestanya.",
+      "provider": "Proveïdor",
+      "providerAutoSelected": "Proveïdor seleccionat automàticament segons el prefix de la clau.",
+      "otherProvider": "l'altre proveïdor",
+      "freeLabel": "Gratuït — inclòs, sense clau",
+      "freeNote": "No cal clau API: funciona amb els models gratuïts allotjats al servidor. S'aplica al generador Spec-Driven; la qualitat és inferior a la dels proveïdors de pagament.",
+      "localNote": "Aquesta URL l'obre el backend de BESSER, no el teu navegador; per això, executa tot el WME en local, a la mateixa màquina o xarxa que el teu servidor de models.",
+      "freeModelLegend": "Model",
+      "freeModel": "Model gratuït",
+      "freeModelDefault": "{{model}} (predeterminat)",
+      "freeModelSelfHosted": "{{model}} (autoallotjat)",
+      "freeModelNote": "Totes les opcions són gratuïtes. El model autoallotjat funciona a la infraestructura de BESSER; si no està disponible, la teva execució informa d'un error en lloc de canviar de model.",
+      "localUrl": "URL del servidor local",
+      "localUrlHint": "El teu endpoint compatible amb OpenAI. Per a Ollama fes servir <code>{{url}}</code>.",
+      "apiKey": "Clau API",
+      "keyMismatch": "Aquesta clau sembla de {{detected}}, però el proveïdor triat és {{selected}}. Canvia'n un perquè coincideixin; si no, l'API rebutjarà la clau.",
+      "keyKept": "La teva clau desada es conserva. Deixa aquest camp buit per canviar només el model.",
+      "keyUnusual": "No sembla una clau de {{provider}}, però el prefix és tan poc habitual que no ho podem assegurar. Es podrà desar igualment.",
+      "model": "Model (opcional)",
+      "modelRecommended": "Predeterminat recomanat",
+      "modelCustom": "ID de model personalitzat…",
+      "modelExample": "p. ex. {{example}}",
+      "modelHelp": "Cada opció indica la seva contrapartida: els models més capaços («most capable») donen els millors resultats, però costen més i són més lents; els ràpids i econòmics («fast & cheap») són més ràpids i barats. Deixa «Predeterminat recomanat» perquè el backend triï un model adequat per al teu proveïdor, o tria un ID personalitzat per a qualsevol model al qual el teu compte tingui accés.",
+      "budget": {
+        "title": "Configuració del Spec-Driven Agent",
+        "intro": "Límits per a una sola execució de generació Spec-Driven (es factura a la teva clau). El servidor també aplica aquests topalls.",
+        "cost": "Despesa màx. / execució (USD)",
+        "runtime": "Temps màx. / execució (min)",
+        "limit": "Fins a ${{cost}} i {{minutes}} min per execució."
+      },
+      "removeKey": "Elimina la clau",
+      "removePending": "La teva clau s'eliminarà en desar.",
+      "undo": "Desfés",
+      "error": {
+        "mismatch": "Aquesta clau sembla de {{detected}}, però el proveïdor triat és {{selected}}. Canvia'n un perquè coincideixin o enganxa una altra clau.",
+        "customEmpty": "L'ID de model personalitzat és buit: tria una opció de la llista o escriu un nom de model.",
+        "customInvalid": "L'ID de model només pot contenir lletres, dígits, guions, punts, guions baixos o barres.",
+        "localUrlMissing": "Introdueix la URL del teu servidor local, p. ex. {{url}}",
+        "localUrlScheme": "La URL del servidor local ha de començar per http:// o https://",
+        "storage": "No s'ha pogut desar la clau en aquesta pestanya del navegador (sessionStorage no està disponible). Permet l'emmagatzematge del lloc o fes servir un altre navegador."
+      },
+      "placeholder": {
+        "mistral": "La teva clau API de Mistral",
+        "nebius": "La teva clau API de Nebius Token Factory",
+        "gateway": "La teva clau API",
+        "local": "ollama (qualsevol valor)"
+      },
+      "hint": {
+        "anthropic": "Les claus solen començar per sk-ant-",
+        "openai": "Les claus solen començar per sk-",
+        "mistral": "Enganxa la teva clau API de Mistral (sense prefix fix)",
+        "nebius": "Models de pesos oberts a Nebius. Es fa servir per al generador Spec-Driven; l'assistent de modelatge continua fent servir el seu model predeterminat. Sense prefix de clau fix.",
+        "pia": "La teva clau personal de la passarel·la.",
+        "gateway": "La teva clau personal de la passarel·la.",
+        "local": "Un servidor local compatible amb OpenAI (Ollama, llama.cpp, vLLM, LM Studio…). La majoria no necessiten clau: escriu simplement «ollama»."
       }
     },
     "storageQuota": {
@@ -2559,13 +3058,18 @@
       "columnValue": "Valor",
       "addEntity": "Afegeix {{entity}}",
       "addRegister": "Afegeix un registre",
-      "previewDescription": "Només vista prèvia de dades. Configura els enllaços per connectar les files de la taula amb el teu model de domini.",
       "edit": "Edita",
       "editRow": "Edita la fila",
       "remove": "Elimina",
       "removeRow": "Elimina la fila",
       "showingRows": "Mostrant {{visible}} de {{total}} files",
-      "rowsPerPage": "Files per pàgina: {{count}}"
+      "rowsPerPage": "Files per pàgina: {{count}}",
+      "previewUnbound": "Files d’exemple. Trieu una classe a «{{setting}}».",
+      "previewOf": "Files d’exemple. L’aplicació mostra els vostres registres: {{entity}}.",
+      "search": "Cerca",
+      "downloadCsv": "Baixa CSV",
+      "scrollSideways": "Desplaceu-vos cap al costat per veure totes les columnes",
+      "record": "Registre"
     },
     "quantum": {
       "editorTitle": "Editor Quàntic",
@@ -2715,6 +3219,61 @@
       "armedHint": "Fes clic en una cel·la del circuit per col·locar {{gate}}. Prem Esc per cancel·lar."
     },
     "gui": {
+      "blocks": {
+        "recordDetails": "Detalls del registre",
+        "cardList": "Llista de targetes",
+        "embed": "Vídeo o pàgina web",
+        "table": "Taula",
+        "gui-form": "Formulari",
+        "action-button": "Botó",
+        "text": "Text",
+        "text-basic": "Títol i text",
+        "image": "Imatge",
+        "link": "Enllaç",
+        "link-block": "Quadre amb enllaç",
+        "agent-component": "Xat amb un agent",
+        "login": "Quadre d'inici de sessió",
+        "section": "Secció",
+        "card": "Targeta",
+        "grid-2col": "2 columnes",
+        "grid-3col": "3 columnes",
+        "navbar": "Barra de menú",
+        "hero-section": "Capçalera gran",
+        "feature-grid": "Destacats",
+        "cta-banner": "Crida a l’acció",
+        "notice": "Avís",
+        "divider": "Línia divisòria",
+        "footer": "Peu de pàgina",
+        "metric-card": "Xifra clau",
+        "kpi-row": "Fila de xifres",
+        "line-chart": "Gràfic de línies",
+        "bar-chart": "Gràfic de barres",
+        "pie-chart": "Gràfic circular",
+        "radar-chart": "Gràfic de radar",
+        "radial-bar-chart": "Barres radials",
+        "map": "Mapa",
+        "gui-input-text": "Camp de text",
+        "gui-input-textarea": "Text llarg",
+        "gui-input-number": "Número",
+        "gui-input-dropdown": "Llista desplegable",
+        "gui-input-date": "Data",
+        "gui-input-checkbox": "Casella",
+        "gui-input-toggle": "Interruptor",
+        "gui-input-radio": "Una entre diverses",
+        "gui-input-checkbox-group": "Diverses caselles",
+        "gui-input-multi-select": "Llista de selecció múltiple",
+        "gui-input-time": "Hora",
+        "gui-input-datetime": "Data i hora",
+        "gui-input-slider": "Control lliscant",
+        "gui-input-spinner": "Número amb passos",
+        "gui-input-rating": "Valoració amb estrelles",
+        "gui-input-color": "Color",
+        "gui-input-file": "Puja un fitxer",
+        "gui-input-password": "Contrasenya",
+        "gui-alert": "Missatge",
+        "analytics-dashboard": "Pàgina d’anàlisi",
+        "kpi-dashboard": "Pàgina de xifres clau"
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Títol de l'agent",
@@ -2730,13 +3289,14 @@
         },
         "actionType": "Tipus d'acció",
         "actionTypeOptions": {
-          "navigate": "Navega a la pantalla",
+          "navigate": "Ves a una pàgina",
           "runMethod": "Executa el mètode",
           "create": "Crea entitat",
           "update": "Actualitza entitat",
           "delete": "Elimina entitat"
         },
-        "targetScreen": "Pantalla de destinació",
+        "targetScreen": "Pàgina que s'obre",
+        "targetUrl": "Adreça web",
         "requireConfirm": "Requereix confirmació",
         "confirmMessage": "Missatge de confirmació",
         "methodClass": "Classe del mètode",
@@ -2807,7 +3367,6 @@
         },
         "aggregation": "Agregació",
         "aggregationOptions": {
-          "none": "Cap",
           "sum": "Suma",
           "avg": "Mitjana",
           "count": "Recompte",
@@ -2815,7 +3374,8 @@
           "max": "Màxim",
           "median": "Mediana",
           "first": "Primer",
-          "last": "Últim"
+          "last": "Últim",
+          "automatic": "Automàtica (suma o recompte)"
         },
         "dataEndpoint": "Endpoint (opcional)",
         "dataEndpointPlaceholder": "/stats/vendes?any=2025 o https://… (cal una font de dades)",
@@ -2868,7 +3428,6 @@
         "showLegend": "Mostra la llegenda",
         "showRadiusAxis": "Mostra l'eix radial",
         "showTooltip": "Mostra l'indicador",
-        "showTrend": "Mostra la tendència",
         "stacked": "Apilat",
         "barWidth": "Amplada de barra",
         "lineWidth": "Amplada de línia",
@@ -2880,23 +3439,60 @@
         "zoom": "Zoom",
         "valueColor": "Color del valor",
         "valueSize": "Mida del valor",
-        "negativeTrendColor": "Color tendència negativa",
-        "positiveTrendColor": "Color tendència positiva",
         "latitudeField": "Camp latitud",
         "longitudeField": "Camp longitud",
         "markerLabelField": "Camp etiqueta marcador",
-        "layers": "Capes"
+        "layers": "Capes",
+        "listLayout": "Disposició",
+        "listLayoutOptions": {
+          "cards": "Targetes",
+          "list": "Llista"
+        },
+        "embedAddress": "Adreça",
+        "goesTo": "Porta a",
+        "webAddress": "Adreça web",
+        "address": "Adreça",
+        "opensIn": "S'obre a",
+        "opensInOptions": {
+          "same": "La mateixa pestanya",
+          "new": "Una pestanya nova"
+        },
+        "linkHint": "Text en passar-hi el ratolí",
+        "currency": "Moneda",
+        "currencyHint": "S'utilitza per a tots els imports de l'aplicació.",
+        "fieldsShown": "Camps visibles",
+        "fitToData": "Ajusta el zoom a les dades",
+        "chooseClass": "Trieu una classe",
+        "noAttribute": "Cap",
+        "sortField": "Ordena per",
+        "sortDirection": "Ordre",
+        "sortDirectionOptions": {
+          "asc": "Primer els més petits o la A",
+          "desc": "Primer els més grans o la Z"
+        },
+        "rowScreen": "Un clic obre",
+        "rowScreenNone": "Res",
+        "rowScreenMissing": "Res (aquesta classe encara no té pàgina de registre)",
+        "contextEnd": "Quins registres",
+        "contextEndAll": "Tots",
+        "contextEndMissing": "Tots (en una pàgina de registre: només els relacionats)",
+        "contextEndRelated": "Només els del registre obert ({{record}}, {{role}})",
+        "searchBox": "Quadre de cerca",
+        "cardTitle": "Títol de la targeta",
+        "cardSubtitle": "Text sota el títol",
+        "cardBadge": "Etiqueta",
+        "cardImage": "Imatge (adreça web)"
       },
       "pages": {
         "title": "Pàgines",
         "searchPlaceholder": "Cerca pàgines…",
         "addNewPage": "Afegeix una pàgina nova",
         "addPage": "Afegeix pàgina",
-        "editRoute": "Edita la ruta d'URL",
+        "editRoute": "Canvia l'adreça",
         "renamePage": "Canvia el nom de la pàgina",
         "duplicatePage": "Duplica la pàgina",
         "deletePage": "Elimina la pàgina",
-        "promptRoute": "Introdueix la ruta d'URL d'aquesta pàgina (p. ex., /about-us):",
+        "promptRoute": "Adreça d'aquesta pàgina (per exemple, /about-us):",
         "promptRename": "Introdueix el nou nom de la pàgina:",
         "promptDuplicate": "Introdueix el nom de la pàgina duplicada:",
         "promptNewPage": "Introdueix el nom de la pàgina:",
@@ -2904,7 +3500,7 @@
         "cannotDeleteDescription": "No es pot eliminar l'última pàgina. Es requereix almenys una pàgina.",
         "ok": "D'acord",
         "deletePageTitle": "Elimina la pàgina",
-        "deleteConfirm": "Vols eliminar la pàgina \"{{name}}\"?",
+        "deleteConfirm": "Vols eliminar la pàgina \"{{name}}\"? Els seus enllaços als menús també s'eliminen.",
         "delete": "Elimina",
         "unnamedProfile": "Perfil sense nom",
         "loadingNotice": "Això pot trigar fins a un minut. No tanquis l'editor.",
@@ -2924,7 +3520,6 @@
         "defaultContact": "Contacte",
         "enableReadAloud": "Activa la lectura en veu alta",
         "disableReadAloud": "Desactiva la lectura en veu alta",
-        "toggleReadAloud": "Activa/desactiva la lectura en veu alta",
         "readAloudEnabledHint": "Lectura en veu alta activada · Fes servir «Play» al llenç",
         "addPersonalizedVariant": "Afegeix una variant personalitzada",
         "createVariantTitle": "Crea una variant de pàgina",
@@ -2935,6 +3530,7 @@
         "requestTimedOut": "La sol·licitud ha excedit el temps d'espera.",
         "personalized": "✓ S'ha personalitzat \"{{pageName}}\" per a {{profileName}}.",
         "personalizationFailed": "La personalització amb IA ha fallat",
+        "personalizedFor": "S’ha personalitzat «{{page}}» per a {{profile}}.",
         "personalizationFailedDescription": "{{error}}\n\nVols crear igualment una còpia per personalitzar-la manualment?",
         "somethingWentWrong": "Alguna cosa ha anat malament.",
         "createCopy": "Crea una còpia",
@@ -2964,29 +3560,56 @@
         "regenerateAi": "Regenera amb IA",
         "createVariantsTitle": "Crea variants de pàgina",
         "createVariantsDescription": "Tria un perfil d'usuari i les pàgines que vols personalitzar.",
-        "createVariants": "Crea variants"
+        "createVariants": "Crea variants",
+        "startPage": "Pàgina d'inici",
+        "setStartPage": "Defineix com a pàgina d'inici",
+        "movePageUp": "Mou amunt",
+        "movePageDown": "Mou avall",
+        "pageActions": "Accions de la pàgina",
+        "addressChanged": "La pàgina ha rebut l'adreça {{address}}. Una adreça fa servir lletres, xifres i «-», i només una pàgina la pot tenir.",
+        "linkOnPage": "«{{link}}» a {{page}}",
+        "deleteLeavesLinks_one": "{{count}} enllaç o botó al contingut d'una altra pàgina l'obre i no portarà enlloc: {{links}}.",
+        "deleteLeavesLinks_other": "{{count}} enllaços o botons al contingut d'altres pàgines l'obren i no portaran enlloc: {{links}}.",
+        "useOnAllPages": "Utilitza a totes les pàgines",
+        "usedOnAllPages": "Ara és a totes les pàgines. Desfés ho reverteix."
       },
       "columnsManager": {
         "title": "Columnes de la taula",
-        "columnType": "Tipus de columna",
+        "columnType": "Què mostra",
         "columnTypeOptions": {
-          "field": "Camp",
-          "lookup": "Cerca",
-          "expression": "Expressió"
+          "field": "Un atribut",
+          "lookup": "Un registre relacionat",
+          "expression": "Un càlcul"
         },
-        "field": "Camp",
-        "lookupPath": "Camí de cerca",
-        "lookupField": "Camp de cerca",
-        "expression": "Expressió",
+        "field": "Atribut",
+        "lookupPath": "Relació",
+        "lookupField": "Es mostra per",
+        "expression": "Càlcul",
         "addColumn": "Afegeix columna",
         "moveUp": "Amunt",
         "moveDown": "Avall",
-        "selectField": "-- Selecciona un camp --",
-        "selectPath": "-- Selecciona un camí --",
-        "selectPathFirst": "(Selecciona primer un camí)",
+        "selectField": "-- Selecciona un atribut --",
+        "selectPath": "-- Selecciona una relació --",
         "noDataSource": "(Sense font de dades)",
         "noRelationships": "(Sense relacions)",
-        "noAttributes": "(Sense atributs)"
+        "noAttributes": "(Sense atributs)",
+        "heading": "Capçalera",
+        "format": "Mostra com a",
+        "formatOptions": {
+          "auto": "Tal com és",
+          "number": "Nombre",
+          "currency": "Import",
+          "percent": "Percentatge (25 és 25 %)",
+          "badge": "Etiqueta de color",
+          "link": "Enllaç",
+          "image": "Imatge (adreça web)"
+        },
+        "removeColumn": "Elimina la columna {{name}}",
+        "incomplete": "L’aplicació omet aquesta columna fins que trieu què mostra.",
+        "formulaExample": "preu * quantitat",
+        "formulaUnknown": "«{{name}}» no és un atribut numèric d’aquesta classe.",
+        "formulaSyntax": "No es pot calcular. Useu nombres, atributs, + - * / i parèntesis.",
+        "insertName": "Afegeix {{name}} a la fórmula"
       },
       "seriesManager": {
         "title": "Sèries del gràfic",
@@ -2994,12 +3617,33 @@
         "labelField": "Camp d'etiqueta",
         "dataField": "Camp de dades",
         "color": "Color",
-        "filter": "Filtre",
-        "filterPlaceholder": "Expressió de filtre",
         "endpoint": "Endpoint (opcional)",
         "endpointPlaceholder": "/stats/vendes?any=2025 o https://… (cal una font de dades; per defecte: els registres de la classe)",
         "pickColor": "Tria un color",
-        "addSeries": "Afegeix una sèrie"
+        "themeColor": "Color del tema",
+        "useThemeColor": "Fes servir el color del tema",
+        "addSeries": "Afegeix una sèrie",
+        "chooseField": "Tria un camp",
+        "groupByOptions": {
+          "automatic": "Automàtic",
+          "day": "Dia",
+          "week": "Setmana",
+          "month": "Mes",
+          "year": "Any"
+        }
+      },
+      "login": {
+        "ways": "Iniciar sessió amb",
+        "userPassword": "Nom d'usuari i contrasenya",
+        "hint": "L'aplicació demana llavors iniciar sessió.",
+        "providerNeeds": "Google i Microsoft necessiten claus, que es configuren on s'executa l'aplicació, mai al projecte. Un administrador afegeix abans cada persona per correu electrònic. El README.md de l'aplicació explica els passos.",
+        "passwordStays": "Queda un petit enllaç a nom d'usuari i contrasenya: el primer compte el necessita.",
+        "title": "Inicia sessió",
+        "withProvider": "Inicia sessió amb {{provider}}",
+        "withUserName": "Inicia sessió amb un nom d'usuari",
+        "or": "o",
+        "userName": "Nom d'usuari",
+        "password": "Contrasenya"
       },
       "agentPreview": {
         "previewMode": "Mode de previsualització",
@@ -3008,18 +3652,28 @@
         "selectAgent": "Selecciona un agent per començar a xatejar…",
         "typeMessage": "Escriu un missatge…",
         "selectAgentFirst": "Selecciona primer un agent",
-        "send": "Envia"
+        "send": "Envia",
+        "noAgent": "Aquest projecte encara no té cap agent. Crea’n un a l’editor Agent."
       },
       "utils": {
         "selectPage": "-- Selecciona una pàgina --",
         "customUrl": "URL personalitzada",
-        "selectSource": "-- Selecciona una font --"
+        "selectSource": "-- Selecciona una font --",
+        "askForRecord": "Cap: usa el registre de la pàgina o pregunta quin"
       },
       "styleManager": {
         "position": "Posició",
-        "dimension": "Dimensió",
-        "typography": "Tipografia",
-        "decorations": "Decoracions"
+        "dimension": "Mida i espaiat",
+        "typography": "Text",
+        "decorations": "Fons i vora",
+        "layout": "Disposició"
+      },
+      "backgroundRow": {
+        "image": "Imatge",
+        "color": "Color",
+        "gradient": "Degradat",
+        "direction": "Direcció",
+        "type": "Tipus"
       },
       "guiGeneratedFromClass": "Interfície gràfica generada correctament a partir del diagrama de classes.",
       "unknownError": "Error desconegut",
@@ -3028,29 +3682,108 @@
       "statusSaved": "Desat",
       "statusSaving": "S'està desant…",
       "statusErrorSaving": "Error en desar",
+      "pagesNotOpened": "No s'han pogut obrir les pàgines d'aquest projecte. Des d'aquí no es desa res: les pàgines desades queden com estan. Torna a carregar la pàgina per tornar-ho a provar.",
       "downloadHtml": "Baixa HTML",
       "exportTemplate": "Exporta la plantilla",
       "downloadJson": "Baixa JSON",
       "projectJson": "JSON del projecte",
-      "clearCanvasTitle": "Neteja el llenç",
-      "clearCanvasDescription": "Segur que vols netejar tot el llenç? Aquesta acció no es pot desfer.",
-      "clearCanvasConfirm": "Neteja",
       "autoGenerateTitle": "Genera la interfície automàticament a partir del diagrama de classes",
-      "autoGenerateIntro": "Això esborrarà la interfície actual i en generarà una de nova basada en el teu diagrama de classes.",
-      "autoGenerateCreatedTitle": "Creat automàticament:",
-      "autoGenerateItemNav": "Tauler de navegació amb enllaços a cada classe",
-      "autoGenerateItemPage": "Una pàgina per a cada classe amb una taula de dades",
-      "autoGenerateItemMethods": "Botons de mètode per a les classes amb mètodes",
-      "autoGenerateCannotUndo": "Aquesta acció no es pot desfer",
-      "autoGenerateConfirmQuestion": "Segur que vols continuar?",
-      "generateGui": "Genera la interfície",
-      "guiGeneratedSuccess": "Interfície gràfica generada correctament! S'han creat pàgines, taules i botons de mètode per a totes les classes.",
+      "generateScreens": {
+        "title": {
+          "create": "Crea pantalles a partir de les teves classes",
+          "add": "Afegeix pantalles per a les classes noves",
+          "fill": "Omple aquesta pàgina",
+          "none": "No hi ha classes per mostrar"
+        },
+        "intro": {
+          "create": "Obtindràs una pàgina d'inici amb xifres i, per a cada classe que triïs, una taula i una pàgina per a un registre. Les parts d'una classe es mostren a la pàgina del seu registre. Una taula comença amb sis camps com a màxim; pots afegir-ne d'altres als seus paràmetres.",
+          "add": "Tria què vols afegir. El contingut de les teves pàgines es conserva. El menú que llista les teves pàgines rep un enllaç a una pàgina nova; si cap pàgina no té un menú o una fila d'enllaços, cada pàgina rep un menú, excepte una pàgina buida o disposada en columnes.",
+          "fill": "Tria la classe de la qual aquesta pàgina mostra els registres. Les altres pàgines no canvien.",
+          "none": "Afegeix primer una classe amb atributs a l'editor de classes. Una classe abstracta no té registres propis, per això les pàgines són per a les seves subclasses."
+        },
+        "upToDate": "Les teves pàgines mostren totes les classes del diagrama, amb tots els seus camps.",
+        "groups": {
+          "screens": "Classes",
+          "record": "Una pàgina per obrir un registre",
+          "related": "Registres relacionats",
+          "columns": "Camps nous a les taules i els formularis"
+        },
+        "partOf": "Part de {{names}}: es mostra a la pàgina del seu registre",
+        "isLink": "Uneix dues classes: es mostra amb els seus registres",
+        "class": "Classe",
+        "replaceHint": "Prefereixes començar de nou? Les pàgines actuals es conserven fins que tanquis o recarreguis aquesta pestanya i les pots restaurar.",
+        "replace_one": "Substitueix la pàgina per pantalles noves",
+        "replace_other": "Substitueix les {{count}} pàgines per pantalles noves",
+        "restore": "Restaura les pantalles anteriors",
+        "restored": "Les pantalles anteriors han tornat.",
+        "notRestored": "No s'ha restaurat res. Obre la interfície a la qual pertanyen aquestes pantalles, fes clic a la vareta màgica i tria «Restaura les pantalles anteriors».",
+        "confirm": {
+          "create": "Crea les pantalles",
+          "add": "Afegeix",
+          "fill": "Omple la pàgina"
+        },
+        "created_one": "S'ha creat 1 pàgina.",
+        "created_other": "S'han creat {{count}} pàgines.",
+        "added": "Afegit: {{names}}.",
+        "updated": "Les teves pàgines estan actualitzades.",
+        "filled": "{{name}} ara mostra els registres de {{className}}.",
+        "withoutMenu": "Aquestes pàgines no tenen menú, enllaça-hi tu mateix les pàgines noves: {{names}}.",
+        "noClassToShow": "Cap classe té registres per mostrar. Afegeix atributs a una classe o una subclasse a una classe abstracta."
+      },
+      "problems": {
+        "component": "un component",
+        "pageClass": "La pàgina {{page}} obre un registre d'una classe eliminada.",
+        "class": "Pàgina {{page}}: {{widget}} mostra una classe eliminada.",
+        "field": "Pàgina {{page}}: {{widget}} fa servir el camp «{{name}}», que ja no existeix.",
+        "someField": "Pàgina {{page}}: {{widget}} fa servir un camp que ja no existeix.",
+        "method": "Pàgina {{page}}: el botó {{widget}} executa un mètode eliminat.",
+        "value": "Pàgina {{page}}: {{widget}} fa servir el valor «{{name}}», que ja no existeix.",
+        "fieldOn": "El camp «{{name}}» ja no existeix. S'utilitza a: {{pages}}.",
+        "valueOn": "El valor «{{name}}» ja no existeix. S'utilitza a: {{pages}}.",
+        "relation": "Pàgina {{page}}: {{widget}} mostra els registres d'una relació que ja no existeix.",
+        "page": "Pàgina {{page}}: {{widget}} obre una pàgina eliminada.",
+        "agent": "Pàgina {{page}}: {{widget}} parla amb l'agent «{{name}}», que ja no existeix.",
+        "notice_one": "1 paràmetre de les teves pàgines ja no funciona",
+        "notice_other": "{{count}} paràmetres de les teves pàgines ja no funcionen",
+        "review": "Revisa",
+        "title": "Paràmetres que ja no funcionen",
+        "intro": "S'ha eliminat o s'ha canviat el nom d'una classe, un camp, una relació, una pàgina o un agent que esmenten. A l'aplicació generada aquestes parts queden buides o no fan res.",
+        "chooseClass": "Tria una altra classe",
+        "chooseField": "Tria un altre camp",
+        "chooseMethod": "Tria un altre mètode",
+        "chooseValue": "Tria un altre valor",
+        "chooseRelation": "Tria una altra relació",
+        "choosePage": "Tria una altra pàgina",
+        "chooseAgent": "Tria un altre agent",
+        "openNoPage": "No obris cap pàgina",
+        "show": "Mostra",
+        "remove": "Treu-lo",
+        "removeAll": "Treu-lo de tot arreu",
+        "parts_one": "s'elimina 1 component",
+        "parts_other": "s'eliminen {{count}} components",
+        "removePage": "Elimina la pàgina {{page}}",
+        "andMore_one": "i 1 més",
+        "andMore_other": "i {{count}} més"
+      },
+      "news": {
+        "notice_one": "El teu diagrama de classes té 1 element que les teves pàgines no mostren",
+        "notice_other": "El teu diagrama de classes té {{count}} elements que les teves pàgines no mostren",
+        "title": "Novetats al teu diagrama de classes",
+        "intro": "Les teves pàgines es queden com estan fins que triïs.",
+        "class": "La classe {{name}} encara no té pàgina.",
+        "attribute": "{{owner}} té un atribut nou: «{{name}}».",
+        "relation": "{{owner}} té una relació nova: «{{name}}».",
+        "value": "{{owner}} té un valor nou: «{{name}}».",
+        "addPages": "Afegeix-ne les pàgines",
+        "show": "Mostra a: {{pages}}",
+        "notNow": "Ara no"
+      },
       "noActiveProject": "No s'ha trobat cap projecte actiu.",
       "noClassDiagramFound": "No s'ha trobat cap diagrama de classes. Primer crea un diagrama de classes.",
       "qualityCheckFailed": "Ha fallat la comprovació de qualitat del diagrama de classes",
       "qualityCheckFailedMessage": "S'han trobat errors al teu diagrama de classes. Corregeix-los abans de generar la interfície.",
-      "classDiagramErrors": "Errors del diagrama de classes",
       "noClassesFound": "No s'han trobat classes al diagrama de classes. Primer crea un diagrama de classes.",
+      "closedBeforeScreens": "Has sortit de l'editor de pàgines abans que es creessin les pantalles. No s'ha canviat res: torna a generar per crear-les.",
       "sidebarBlocks": "Blocs",
       "sidebarStyles": "Estils",
       "sidebarTraits": "Propietats",
@@ -3062,9 +3795,6 @@
       "traitDisplayFieldPlaceholder": "Camp a mostrar",
       "traitValueField": "Camp de valor",
       "traitValueFieldPlaceholder": "Camp per al valor",
-      "importTemplate": "Importa una plantilla",
-      "importButton": "Importa",
-      "importTemplateLabel": "Enganxa aquí el teu HTML/CSS i fes clic a Importa",
       "formTraits": {
         "actionUrl": "URL d'acció",
         "targetEntity": "Entitat de destinació",
@@ -3113,7 +3843,8 @@
         "typeHeatmap": "Mapa de calor",
         "weightField": "Camp de pes",
         "geometryField": "Camp de geometria (GeoJSON)",
-        "valueField": "Camp de valor"
+        "valueField": "Camp de valor",
+        "layerType": "Tipus de capa"
       },
       "colorPalette": "Paleta de colors",
       "colorPaletteOption": "Paleta {{index}}",
@@ -3150,6 +3881,7 @@
         "allGood": "Totes les pàgines són accessibles des de la pàgina d’inici i tots els enllaços tenen destinació.",
         "unreached": "«{{page}}» no és accessible des de la pàgina d’inici",
         "broken": "«{{label}}» a {{page}} apunta a {{target}}, que no és una pàgina",
+        "noTarget": "«{{label}}» a {{page}} encara no porta enlloc: tria on va",
         "hint": "Fes clic en una pàgina per obrir-la",
         "summary": "Pàgines: {{pages}} · Enllaços a les pàgines: {{links}}",
         "canvasLabel": "Mapa de navegació. Pàgines: {{pages}}. Enllaços a les pàgines: {{links}}."
@@ -3177,7 +3909,175 @@
           "timeout": "La generació d'àudio ha superat el temps d'espera. Torna-ho a provar amb un bloc de text més curt.",
           "canceled": "Previsualització cancel·lada"
         }
-      }
+      },
+      "embed": {
+        "empty": "Enganxa a la configuració l'adreça d'un vídeo o d'una pàgina web.",
+        "refused": "Aquesta adreça no es pot mostrar. Fes-ne servir una que comenci per https://."
+      },
+      "conditions": {
+        "title": "Mostra només els registres en què",
+        "add": "Afegeix una condició",
+        "remove": "Elimina la condició",
+        "attribute": "Atribut",
+        "chooseAttribute": "Tria un atribut",
+        "unknown": "{{name}} (no trobat)",
+        "comparison": "Comparació",
+        "value": "Valor",
+        "chooseValue": "Tria un valor",
+        "days": "Nombre de dies",
+        "comparedWith": "Comparat amb",
+        "day": {
+          "date": "una data",
+          "today": "avui",
+          "before": "dies abans d’avui",
+          "after": "dies després d’avui"
+        },
+        "needsClass": "Tria primer una font de dades.",
+        "textHint": "Aquest filtre es va escriure com a text i no es pot mostrar com a condicions. Esborra’l per tornar a començar.",
+        "operators": {
+          "is": "és",
+          "isNot": "no és",
+          "more": "és més gran que",
+          "atLeast": "és com a mínim",
+          "less": "és més petit que",
+          "atMost": "és com a màxim",
+          "contains": "conté"
+        },
+        "dateOperators": {
+          "is": "és",
+          "isNot": "no és",
+          "more": "és posterior a",
+          "atLeast": "és igual o posterior a",
+          "less": "és anterior a",
+          "atMost": "és igual o anterior a"
+        },
+        "timeOperators": {
+          "is": "és",
+          "isNot": "no és",
+          "more": "és posterior a",
+          "atLeast": "és igual o posterior a",
+          "less": "és anterior a",
+          "atMost": "és igual o anterior a"
+        }
+      },
+      "numberOfRecords": "Nombre de registres",
+      "preview": {
+        "sample": "Dades d'exemple",
+        "category": "Categoria",
+        "week": "Setmana",
+        "notConnected": "Sense connexió a dades",
+        "fieldOf": "{{aggregation}} de {{field}}",
+        "by": "per {{label}}",
+        "where": "on {{filter}}",
+        "related": "només els del registre obert ({{relation}})"
+      },
+      "forms": {
+        "noField": "No es desa",
+        "noClass": "Trieu primer una classe per al formulari",
+        "label": "Etiqueta",
+        "field": "Es desa com a",
+        "placeholder": "Text d'ajuda",
+        "required": "Obligatori",
+        "defaultValue": "Valor per defecte",
+        "defaultOn": "Activat al principi",
+        "choices": "Opcions, separades per comes",
+        "choicesExample": "Petit, Mitjà, Gran",
+        "min": "Valor mínim",
+        "max": "Valor màxim",
+        "step": "Increment",
+        "rows": "Línies visibles",
+        "maxLength": "Longitud màxima (caràcters)",
+        "stars": "Nombre d'estrelles",
+        "fileTypes": "Tipus de fitxer permesos",
+        "severalFiles": "Diversos fitxers",
+        "class": "Classe",
+        "chooseClass": "Trieu una classe",
+        "addFields": "Afegeix els camps que falten",
+        "mode": "Què fa",
+        "modeCreate": "Afegeix un registre nou",
+        "modeEdit": "Canvia el registre que mostra aquesta pàgina",
+        "modeEditNoRecord": "Canvia el registre de la pàgina (aquesta no en mostra cap)",
+        "buttonText": "Text del botó",
+        "save": "Desa",
+        "afterSaving": "Després de desar",
+        "stay": "Queda't en aquesta pàgina",
+        "message": "Missatge",
+        "messageExample": "Gràcies!",
+        "hint": "Trieu una classe a la configuració per afegir-ne els camps, o arrossegueu camps aquí",
+        "chooseClassFirst": "Trieu primer una classe per al formulari.",
+        "allFieldsShown": "El formulari ja té tots els camps de la seva classe.",
+        "severity": "Tipus",
+        "severityInfo": "Informació",
+        "severitySuccess": "Èxit",
+        "severityWarning": "Advertència",
+        "severityError": "Error",
+        "alertTitle": "Títol",
+        "alertText": "Text",
+        "alertClose": "Es pot tancar"
+      },
+      "toolbar": {
+        "desktop": "Mida ordinador",
+        "tablet": "Mida tauleta",
+        "phone": "Mida mòbil",
+        "outlines": "Mostra els contorns",
+        "preview": "Vista prèvia",
+        "exitPreview": "Surt de la vista prèvia",
+        "fullscreen": "Pantalla completa",
+        "code": "Mostra l'HTML",
+        "undo": "Desfés",
+        "redo": "Refés",
+        "emptyPage": "Buida aquesta pàgina",
+        "selectParent": "Selecciona l'element contenidor",
+        "move": "Arrossega per moure",
+        "duplicate": "Duplica",
+        "delete": "Elimina"
+      },
+      "emptyPageTitle": "Vols buidar la pàgina «{{page}}»?",
+      "emptyPageDescription": "S'elimina tot el que hi ha en aquesta pàgina. Les altres pàgines, els colors i els estils es conserven. Ho pots desfer.",
+      "images": {
+        "tooLarge": "«{{name}}» és massa gran per al projecte. Tria una imatge més petita.",
+        "unreadable": "No s'ha pogut llegir «{{name}}» com a imatge."
+      },
+      "blockGroups": {
+        "basic": "Elements bàsics",
+        "layout": "Disposició",
+        "charts": "Gràfics i xifres",
+        "fields": "Camps de formulari",
+        "templates": "Pàgines ja fetes"
+      },
+      "theme": {
+        "title": "Tema",
+        "intro": "Colors, font i cantonades de totes les pàgines. El color que has donat a un element es conserva.",
+        "presets": "Temes predefinits",
+        "presetNames": {
+          "blue": "Blau",
+          "forest": "Bosc",
+          "plum": "Pruna",
+          "clay": "Argila",
+          "night": "Nit"
+        },
+        "primary": "Color principal",
+        "background": "Fons",
+        "font": "Tipus de lletra",
+        "fontOfProject": "Tipus de lletra d’aquest projecte",
+        "fonts": {
+          "inter": "Inter",
+          "fraunces": "Inter, títols en Fraunces",
+          "system": "Tipus de lletra del dispositiu",
+          "arial": "Arial",
+          "georgia": "Georgia",
+          "mono": "Màquina d'escriure"
+        },
+        "corners": "Cantonades",
+        "cornerNames": {
+          "square": "Rectes",
+          "small": "Poc arrodonides",
+          "medium": "Arrodonides",
+          "large": "Molt arrodonides"
+        }
+      },
+      "selectForSettings": "Selecciona un element de la pàgina per ajustar-lo.",
+      "selectToStyle": "Selecciona un element de la pàgina per canviar-ne l'aspecte."
     },
     "loadingGuiEditor": "S'està carregant l'editor de GUI…",
     "loadingQuantumEditor": "S'està carregant l'editor quàntic…",
@@ -3822,6 +4722,12 @@
     "userProfileForm": {
       "locked": "Aquest diagrama o un dels seus elements està bloquejat. Desbloqueja'l al llenç per editar-hi el perfil."
     },
+    "changedInOtherTab": {
+      "title": "«{{title}}» s'ha modificat en una altra pestanya",
+      "description": "Has modificat aquest diagrama aquí al mateix temps. Només pot quedar una versió: si conserves aquesta, es perden els canvis de l'altra pestanya; si carregues l'altra, es perd el teu últim canvi aquí.",
+      "keepThis": "Conserva aquesta versió",
+      "loadOther": "Carrega l'altra versió"
+    },
     "legacyDiagram": {
       "openedReadOnly": "No s'ha pogut convertir el diagrama «{{title}}» al format actual. S'ha obert en mode de només lectura i la versió desada no es modifica.",
       "saveRefused": "El diagrama «{{title}}» té un format antic que no s'ha pogut convertir, per tant no es pot modificar.",
@@ -3909,6 +4815,7 @@
       "bumlExportSuccess": "Exportació de B-UML completada correctament",
       "noProjectData": "No hi ha dades de projecte disponibles per exportar",
       "projectExportedAs": "Projecte exportat com a {{filename}}",
+      "secretsLeftOut": "Les claus, els tokens i les contrasenyes trobats al projecte no són al fitxer: al seu lloc hi ha {{mark}}. El teu projecte en aquest navegador els conserva.",
       "projectExportFailed": "No s'ha pogut exportar el projecte: {{error}}",
       "unmigratedLeftOut": "No inclosos, perquè són en un format antic que no s'ha pogut convertir: {{titles}}"
     },
@@ -3953,17 +4860,40 @@
     }
   },
   "import": {
+    "text": {
+      "title": "Importar un diagrama de classes",
+      "description": "A partir de les sentències CREATE TABLE d’una base de dades, o d’un diagrama de classes dibuixat amb PlantUML o draw.io. S’afegeix com un diagrama nou d’aquest projecte.",
+      "drop": "Deixa anar un fitxer aquí o tria’n un",
+      "paste": "O enganxa el text",
+      "removeFile": "Treure el fitxer",
+      "pastedTitle": "Diagrama importat",
+      "imported": "S’ha importat «{{title}}».",
+      "leftOut": "El diagrama no conté tot el fitxer. Això s’ha omès o canviat:",
+      "unknownFile": "«{{name}}» no és un fitxer SQL, PlantUML ni draw.io."
+    },
     "success": {
       "diagram": "Diagrama {{diagramType}} importat correctament i afegit al projecte «{{projectName}}». Aquest diagrama s'ha convertit del format {{fileType}} al nou format de projecte.",
       "kg": "Diagrama {{diagramType}} importat correctament des de graf de coneixement i afegit al projecte «{{projectName}}».",
       "image": "Diagrama {{diagramType}} importat correctament des d'una imatge i afegit al projecte «{{projectName}}».",
-      "diagramImported": "Diagrama {{diagramType}} importat al projecte \"{{projectName}}\"."
+      "diagramImported": "Diagrama {{diagramType}} importat al projecte \"{{projectName}}\".",
+      "diagramUpdated": "Diagrama «{{title}}» actualitzat des de {{file}}."
     },
     "descriptions": {
       "imported": "Diagrama {{diagramType}} importat",
       "importedFromKg": "Diagrama {{diagramType}} importat des de graf de coneixement",
       "importedFromImage": "Diagrama {{diagramType}} importat des d'una imatge",
       "importedFromBpmnXml": "Importat des de BPMN 2.0 XML"
+    },
+    "update": {
+      "confirmTitle": "Voleu actualitzar «{{title}}» ({{type}})?",
+      "confirmDescription": "«{{title}}» té el mateix nom que {{file}}. En actualitzar-lo, el contingut se substitueix pel del fitxer i es conserva la disposició dels elements que coincideixen. Aquesta acció no es pot desfer. També podeu afegir el fitxer com a diagrama nou i deixar «{{title}}» sense canvis.",
+      "confirm": "Actualitza el diagrama",
+      "addNew": "Afegeix com a diagrama nou",
+      "kept": "Elements de «{{title}}» que es mantenen al seu lloc: {{total}}",
+      "renamed": "Canviats de nom ({{total}}): {{names}}",
+      "added": "Afegits ({{total}}): {{names}}",
+      "newConnections": "Connexions noves: {{total}}",
+      "notInFile": "No són al fitxer i, per tant, s'han eliminat ({{total}}): {{names}}"
     },
     "errors": {
       "title": "Ha fallat la importació",
@@ -4165,8 +5095,6 @@
       "noDiagramToValidate": "No hi ha cap diagrama per validar",
       "diagramEmpty": "El diagrama és buit. Afegeix-hi elements abans d'executar la comprovació de qualitat.",
       "validating": "S'està validant el diagrama…",
-      "timedOut": "La validació ha excedit el temps d'espera. És possible que el servidor estigui sobrecarregat.",
-      "validationFailed": "La validació ha fallat",
       "errorsLabel": "Errors de validació:",
       "warningsLabel": "Avisos:",
       "validConstraintsLabel": "Restriccions vàlides:",
@@ -4397,6 +5325,7 @@
       "passwordPlaceholder": "YOUR-DB-PASSWORD"
     },
     "remove": "Elimina",
+    "undo": "Desfés",
     "json": {
       "mustBeObject": "Ha de ser un objecte JSON",
       "invalid": "JSON no vàlid"
@@ -4454,7 +5383,8 @@
       "agentError": "Error de l'agent: {{message}}",
       "unknownError": "Error desconegut de l'agent",
       "backendUnavailable": "L'URL del servei de simulació no està configurada.",
-      "connectionRejected": "El servei de simulació ha rebutjat la connexió."
+      "connectionRejected": "El servei de simulació ha rebutjat la connexió.",
+      "tooManyRequests": "Massa intents en poc temps. Espera una mica i prem Reinicia."
     },
     "terminal": {
       "expand": "Expandeix el terminal",
@@ -4490,6 +5420,7 @@
       "validateFailed": "No s'ha pogut validar l'agent.",
       "stopFailed": "No s'ha pogut aturar la simulació de l'agent.",
       "restartFailed": "No s'ha pogut reiniciar la simulació de l'agent.",
+      "oldSessionNotStopped": "No s'ha pogut aturar la simulació en curs, així que no se n'ha iniciat cap de nova. Prem Reinicia per tornar-ho a provar.",
       "restartUnavailable": "No hi ha res per reiniciar: primer inicia la simulació.",
       "limitsFailed": "No s'han pogut carregar els límits de la simulació.",
       "timeout": "El servei de simulació no ha respost a temps.",
@@ -4502,8 +5433,24 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "El servidor no pot fer servir aquest model o les seves opcions tal com estan. Obre «Detalls» per veure què cal canviar i torna-ho a provar.",
+      "tooLarge": "La sol·licitud és massa gran per al servidor. Fes servir un model o un fitxer més petit i torna-ho a provar.",
+      "tooMany": "Hi ha massa sol·licituds en aquest moment. Espera un minut i torna-ho a provar.",
+      "refused": "El servidor ha rebutjat aquesta sol·licitud. Obre «Detalls» per veure per què.",
+      "server": "Alguna cosa ha fallat al servidor. Torna-ho a provar. Si torna a passar, informa'n amb el text de «Detalls».",
+      "timeout": "El servidor ha trigat massa a respondre. Torna-ho a provar d'aquí a uns minuts.",
+      "details": "Detalls"
+    },
     "network": {
       "unreachable": "No s’ha pogut connectar amb el servidor. Comprova la connexió i torna-ho a provar."
+    },
+    "aiRequest": {
+      "signIn": "Aquesta funció fa servir la IA del servidor. Inicia la sessió a GitHub per utilitzar-la i torna-ho a provar.",
+      "sessionExpired": "La teva sessió de GitHub ha caducat. Torna a iniciar la sessió a GitHub i torna-ho a provar.",
+      "signInNotSetUp": "Aquesta funció fa servir la IA del servidor, però l’inici de sessió amb GitHub no està configurat en aquest servidor. Demana al seu administrador que estableixi {{setting}} a true.",
+      "tooLarge": "La sol·licitud és massa gran. Escurça el contingut i torna-ho a provar.",
+      "rateLimited": "Has arribat al límit de sol·licituds d’IA. Torna-ho a provar més tard."
     }
   },
   "interDiagram": {

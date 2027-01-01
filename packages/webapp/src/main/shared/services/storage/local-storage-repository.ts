@@ -238,6 +238,13 @@ export interface DeployLinkedRepo {
    * target so re-pushes go to the same branch.
    */
   branch?: string;
+  /**
+   * The last deploy's own commit: the code as BESSER generated it. The next deploy
+   * sends it, so edits made to the generated files since are kept.
+   */
+  deployCommitSha?: string;
+  /** A later deploy left on its own branch; the base of the next one once its pull request is merged. */
+  pendingDeployCommitSha?: string;
 }
 
 /** Default branch assumed when a stored link predates the ``branch`` field. */
@@ -277,6 +284,10 @@ const parseDeployLinkedRepo = (raw: string | null): DeployLinkedRepo | null => {
           typeof parsed.branch === 'string' && parsed.branch
             ? parsed.branch
             : DEFAULT_LINKED_BRANCH,
+        ...(typeof parsed.deployCommitSha === 'string' ? { deployCommitSha: parsed.deployCommitSha } : {}),
+        ...(typeof parsed.pendingDeployCommitSha === 'string'
+          ? { pendingDeployCommitSha: parsed.pendingDeployCommitSha }
+          : {}),
       };
     }
     return null;

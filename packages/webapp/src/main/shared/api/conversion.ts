@@ -3,7 +3,9 @@
  * `routers/conversion_router.py`; `/get-json-model-from-kg` is in
  * `routers/kg_router.py`). A failure rejects with an `ApiError`.
  */
+import type { UMLModel } from '@besser/wme';
 import { apiClient } from './api-client';
+import { withGitHubSession } from './githubSession';
 import type { components } from './generated/besser-openapi';
 import type { DiagramInput } from './generation';
 
@@ -38,9 +40,20 @@ export const exportBuml = (body: DiagramInput) =>
 export const exportProjectAsBuml = (project: unknown) =>
   apiClient.downloadBlob('/export-project-as-buml', project, { timeout: CONVERSION_TIMEOUT_MS });
 
-/** `POST /get-json-model`: a B-UML file to a diagram (or a project) JSON model. */
-export const getJsonModel = (bumlFile: File) =>
-  apiClient.upload<DiagramExportResponse>('/get-json-model', formData([['buml_file', bumlFile]]), { timeout: CONVERSION_TIMEOUT_MS });
+/**
+ * `POST /get-json-model`: a B-UML file to a diagram (or a project) JSON model.
+ * `existingModel` (the v4 model of the diagram the file updates; Class, Agent and State Machine only) makes the
+ * answer keep its layout and element ids; `warnings` then says what was kept, added and not in the file.
+ */
+export const getJsonModel = (bumlFile: File, existingModel?: UMLModel) =>
+  apiClient.upload<DiagramExportResponse>(
+    '/get-json-model',
+    formData([
+      ['buml_file', bumlFile],
+      ...(existingModel ? [['existing_model', JSON.stringify(existingModel)] as [string, string]] : []),
+    ]),
+    { timeout: CONVERSION_TIMEOUT_MS },
+  );
 
 /** `POST /get-project-json-model`: a B-UML project file to a project JSON model. */
 export const getProjectJsonModel = (bumlFile: File) =>
@@ -54,24 +67,17 @@ export const csvToDomainModel = (files: File[]) =>
     timeout: CONVERSION_TIMEOUT_MS,
   });
 
-/**
- * `POST /get-json-model-from-image`: a picture of a diagram to a class diagram.
- * `existingModel` (the active class diagram) is merged with the picture instead of replaced.
- */
-export const getJsonModelFromImage = (
-  imageFile: File,
-  apiKey: string,
-  existingModel?: { title: string; model: unknown },
-) =>
-  apiClient.upload<DiagramExportResponse>(
-    '/get-json-model-from-image',
-    formData([
-      ['image_file', imageFile],
-      ['api_key', apiKey],
-      ...(existingModel ? [['existing_model', JSON.stringify(existingModel)] as [string, string]] : []),
-    ]),
-    { timeout: LLM_CONVERSION_TIMEOUT_MS },
-  );
+/** `POST /text-to-domain-model`: a SQL script or a UML drawing to a class diagram; `warnings` names what is left out. */
+export const textToDomainModel = (file: File) =>
+  apiClient.upload<DiagramExportResponse>('/text-to-domain-model', formData([['file', file]]), {
+    timeout: CONVERSION_TIMEOUT_MS,
+  });
+
+/** `POST /get-json-model-from-image`: a picture of a diagram to a class diagram. */
+export const getJsonModelFromImage = (imageFile: File, apiKey: string) =>
+  apiClient.upload<DiagramExportResponse>('/get-json-model-from-image', formData([['image_file', imageFile], ['api_key', apiKey]]), {
+    timeout: LLM_CONVERSION_TIMEOUT_MS,
+  });
 
 /** `POST /get-json-model-from-kg`: a knowledge-graph file to a diagram. */
 export const getJsonModelFromKg = (kgFile: File, apiKey: string) =>
@@ -102,4 +108,4 @@ const AGENT_TRANSFORM_TIMEOUT_MS = 600_000;
 
 /** `POST /transform-agent-model-json`: an agent model personalized by its configuration. No response model in the schema. */
 export const transformAgentModelJson = (body: DiagramInput) =>
-  apiClient.post<unknown>('/transform-agent-model-json', body, { timeout: AGENT_TRANSFORM_TIMEOUT_MS });
+  apiClient.post<unknown>('/transform-agent-model-json', body, withGitHubSession({ timeout: AGENT_TRANSFORM_TIMEOUT_MS }));

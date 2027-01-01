@@ -10,12 +10,14 @@
  *   apart from the capped seed list for as long as the server keeps the run.
  */
 import {
+  localStorageSpecDrivenActiveRunV2Prefix,
   localStorageSpecDrivenLastRunPrefix,
   localStorageSpecDrivenRunModelOutcomes,
   localStorageSpecDrivenRunRequestPrefix,
   localStorageSpecDrivenRunSeedModels,
 } from '../../constants/constant';
 import { diagramHasContent, type BesserProject } from '../../types/project';
+import { openedLinks, type OpenedLink } from '../../utils/requiredLinks';
 import { llmKeyRedactor } from '../llmKeyStorage';
 import { archiveTtlSeconds, peekServerSpecDrivenConfig } from '../specDrivenConfig';
 import { getProjectGitHubLink, modelContentFingerprint, modelFingerprint } from './projectGitHubLink';
@@ -33,6 +35,8 @@ export interface LastRunRecord {
   runId: string;
   /** Epoch ms at which the run completed. */
   at: number;
+  /** The run to start the next one from instead: it holds this one's code at the commit the linked branch is at. */
+  continueFrom?: string;
 }
 
 /** Longest request text kept for a project. */
@@ -109,28 +113,39 @@ export function readProjectLastRun(projectId: string): LastRunRecord | null {
     const parsed = JSON.parse(raw) as Partial<LastRunRecord> | null;
     if (!parsed || !isValidRunId(parsed.runId)) return null;
     const at = typeof parsed.at === 'number' && Number.isFinite(parsed.at) ? parsed.at : 0;
-    return { runId: parsed.runId, at };
+    return { runId: parsed.runId, at, ...(isValidRunId(parsed.continueFrom) ? { continueFrom: parsed.continueFrom } : {}) };
   } catch {
     return null;
   }
 }
 
+/** The run the project's next run starts from. Only a linked repository holds the code of a `continueFrom` run for long. */
+export function readNextRunBase(projectId: string): LastRunRecord | null {
+  const last = readProjectLastRun(projectId);
+  if (!last) return null;
+  return { runId: (getProjectGitHubLink(projectId) && last.continueFrom) || last.runId, at: last.at };
+}
+
 /** Persist the last successful run for a project. No-op on failure. */
-export function writeProjectLastRun(projectId: string, runId: string, at: number): void {
+export function writeProjectLastRun(projectId: string, runId: string, at: number, continueFrom?: string): void {
   if (!projectId || !isValidRunId(runId)) return;
   try {
-    window.localStorage.setItem(lastRunKey(projectId), JSON.stringify({ runId, at }));
+    window.localStorage.setItem(lastRunKey(projectId), JSON.stringify({ runId, at, continueFrom }));
   } catch {
     /* ignore */
   }
 }
 
-/** Forget a deleted project's last run and request (the request is the user's content). */
+/** Forget a deleted project's last run, request (the user's content) and runs left to follow. */
 export function clearProjectRunRecords(projectId: string): void {
   if (!projectId) return;
   try {
     window.localStorage.removeItem(lastRunKey(projectId));
     window.localStorage.removeItem(runRequestKey(projectId));
+    Object.keys(window.localStorage)
+      .filter((key) => key.startsWith(localStorageSpecDrivenActiveRunV2Prefix))
+      .filter((key) => window.localStorage.getItem(key)?.includes(JSON.stringify(projectId)))
+      .forEach((key) => window.localStorage.removeItem(key));
   } catch {
     /* ignore */
   }
@@ -147,6 +162,8 @@ export interface RunSeedContext {
   content?: string;
   /** `modelFingerprint` of the model without planned diagrams (`withoutPlannedDiagrams`), on a run that plans one. */
   withoutPlan?: string;
+  /** The links that are open in what the run got and not in the model: what the run gives back has them open too. */
+  openedLinks?: OpenedLink[];
 }
 
 /**
@@ -268,6 +285,10 @@ export function readRunSeedModel(runId: string): string | null {
 export function readRunSeed(runId: string): RunSeedContext {
   return readRunSeedModels().find(([id]) => id === runId)?.[2] ?? {};
 }
+
+/** The links run `runId` got open and `project` does not have so; judged by `project` once the run's seed is gone. */
+export const linksOpenedForRun = (runId: string, project: BesserProject): OpenedLink[] =>
+  readRunSeed(runId).openedLinks ?? openedLinks(project);
 
 /**
  * Whether the project still holds the model run `runId` started from. The editor

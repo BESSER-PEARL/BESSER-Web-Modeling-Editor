@@ -742,3 +742,64 @@ describe('BPMN data objects', () => {
     expect(modifier.canHandle('add_data_object')).toBe(true);
   });
 });
+
+describe('BPMN new node in a pool', () => {
+  const modifier = new BPMNDiagramModifier();
+
+  /** Customer (no lanes): Order. Shop (no lanes): Ship -> Shipped. Depot: two lanes, no nodes. */
+  function collaboration(): BESSERModel {
+    const model = makeEmptyBPMNModel() as any;
+    const pool = (id: string, name: string, y: number) => ({ ...bpmnNode(id, 'bpmnPool', name, 0, {}, { width: 500, height: 200 }), position: { x: 0, y } });
+    const lane = (id: string, name: string, y: number) => ({
+      ...bpmnNode(id, 'bpmnSwimlane', name, 0, {}, { width: 460, height: 150 }), position: { x: 40, y }, parentId: 'depot',
+    });
+    const inside = (node: any, parentId: string) => ({ ...node, parentId });
+    model.nodes = [
+      pool('customer', 'Customer', 0), pool('shop', 'Shop', 240), pool('depot', 'Depot', 480),
+      lane('lower', 'Drivers', 150), lane('upper', 'Clerks', 0),
+      inside(bpmnNode('order', 'bpmnTask', 'Order', 80), 'customer'),
+      inside(bpmnNode('ship', 'bpmnTask', 'Ship', 80), 'shop'),
+      inside(bpmnNode('shipped', 'bpmnEndEvent', 'Shipped', 420, {}, { width: 40, height: 40 }), 'shop'),
+    ];
+    return model;
+  }
+  const add = (model: BESSERModel, action: string, nodeName: string, owner: string): any =>
+    modifier.applyModification(model, { action, target: { nodeName }, changes: { owner } } as ModelModification);
+  const named = (model: any, name: string): any => model.nodes.find((n: any) => n.data.name === name);
+
+  // A pool as owner was refused ("Lane 'Shop' not found"), so no chat edit could add a step to a pool without lanes.
+  it.each([
+    ['add_task', 'shop'], ['add_gateway', 'Shop'], ['add_event', 'Shop'], ['add_data_object', 'Shop'],
+  ])('%s places the node in a pool without lanes', (action, owner) => {
+    const model = add(collaboration(), action, 'Pack Items', owner);
+    const node = named(model, 'Pack Items');
+    expect(node.parentId).toBe('shop');
+    const shop = named(model, 'Shop');
+    expect(node.position.x).toBeGreaterThanOrEqual(460);
+    expect(node.position.x + node.width).toBeLessThanOrEqual(shop.width);
+    expect(shop.measured.width).toBe(shop.width);
+    expect(node.position.y + node.height).toBeLessThanOrEqual(shop.height);
+  });
+
+  it('keeps the first node of an empty pool right of the pool header', () => {
+    const model = collaboration();
+    (model as any).nodes = (model as any).nodes.filter((n: any) => n.parentId !== 'shop');
+    expect(named(add(model, 'add_task', 'Pack Items', 'Shop'), 'Pack Items').position.x).toBeGreaterThan(40);
+  });
+
+  it('uses the top lane of a pool that has lanes', () => {
+    expect(named(add(collaboration(), 'add_task', 'Load', 'Depot'), 'Load').parentId).toBe('upper');
+  });
+
+  it('connects the new node inside the pool with sequence flows and across pools with a message flow', () => {
+    let model = add(collaboration(), 'add_task', 'Pack Items', 'Shop');
+    for (const [source, target] of [['Ship', 'Pack Items'], ['Pack Items', 'Shipped'], ['Order', 'Pack Items']]) {
+      model = modifier.applyModification(model, { action: 'add_flow', target: {}, changes: { source, target } } as ModelModification);
+    }
+    expect(model.edges.map((e: any) => e.type)).toEqual(['BPMNSequenceFlow', 'BPMNSequenceFlow', 'BPMNMessageFlow']);
+  });
+
+  it('refuses an owner that is neither a lane nor a pool', () => {
+    expect(() => add(collaboration(), 'add_task', 'Pack Items', 'Nowhere')).toThrow(/'Nowhere' not found/);
+  });
+});

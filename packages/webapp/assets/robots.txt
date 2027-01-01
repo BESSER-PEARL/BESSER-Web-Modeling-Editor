@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://editor.besser-pearl.org/sitemap.xml

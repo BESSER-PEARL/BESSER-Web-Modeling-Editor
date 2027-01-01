@@ -32,6 +32,7 @@ export interface WorkspaceTopBarProps {
   onImportBpmnDiagram: () => void;
   onOpenAssistantImportImage: () => void;
   onOpenAssistantImportKg: () => void;
+  onOpenTextImport: () => void;
   onImportOwl: () => void;
   onGenerate: (type: GeneratorType, config?: Record<string, any>) => void;
   onOpenRecommendPersonalizationDialog?: () => void;

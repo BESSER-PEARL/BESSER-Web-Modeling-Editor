@@ -50,6 +50,9 @@ export const objectLinkConnectionRule: DiagramConnectionRule = ({
   sourceNode,
   targetNode,
 }) => {
+  // Comment links are free annotations, not object links.
+  if (sourceNode?.type === "comment") return undefined
+
   // v3 keyed the check off the hovered element's `classId` with no type
   // allowlist (`canElementConnect`, `connectable.tsx:530`). v4 scopes to
   // the node families known to carry a meta-class-linking `classId`

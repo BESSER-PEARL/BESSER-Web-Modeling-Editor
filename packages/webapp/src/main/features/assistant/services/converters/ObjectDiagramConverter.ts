@@ -129,7 +129,7 @@ export class ObjectDiagramConverter implements DiagramConverter {
         name: attr.name,
         attributeType: attr.type || 'str',
       };
-      if (attr.value !== undefined) row.value = attr.value;
+      if (attr.value != null) row.value = attr.value;
 
       // Add attributeId reference if provided (links to class diagram attribute)
       if (attr.attributeId) {

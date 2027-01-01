@@ -148,7 +148,7 @@ describe('ProjectHubDialog', () => {
     expect(mockLoadProject).not.toHaveBeenCalled();
   });
 
-  it('project card body is a real button that opens the project, with delete as a sibling', () => {
+  it('project card body is a real button that opens the project, with delete as a sibling', async () => {
     const project = saveProject('Shop');
     render(<ProjectHubDialog open onOpenChange={() => {}} initialStep="open" />);
 
@@ -159,7 +159,7 @@ describe('ProjectHubDialog', () => {
     expect(deleteButton.closest('[role="button"]')).toBeNull();
 
     fireEvent.click(openButton);
-    expect(mockLoadProject).toHaveBeenCalledWith(project.id);
+    await waitFor(() => expect(mockLoadProject).toHaveBeenCalledWith(project.id));
   });
 
   it('disables "create from spreadsheet" until a file is selected', () => {

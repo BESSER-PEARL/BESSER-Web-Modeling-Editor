@@ -15,6 +15,8 @@ import type { BesserEdge, BesserNode } from '@besser/wme';
 import { DiagramConverter, PositionGenerator, generateUniqueId } from './base';
 import { normalizeType } from '../shared/typeNormalization';
 import { applyValueRange } from '../shared/valueRange';
+import { applyMaxLength } from '../shared/maxLength';
+import { applyPrecisionScale } from '../shared/precisionScale';
 import { CLASS_STEREOTYPE, buildClassNode, classNodeHeight, createEmptyV4Model, directionToHandle } from '../shared/v4Builders';
 
 type ClassifierMemberRow = {
@@ -31,6 +33,9 @@ type ClassifierMemberRow = {
   isId?: boolean;
   minValue?: number;
   maxValue?: number;
+  maxLength?: number;
+  precision?: number;
+  scale?: number;
 };
 import { applyAssistantRelationshipType } from '../shared/relationshipMapping';
 
@@ -266,6 +271,10 @@ export class ClassDiagramConverter implements DiagramConverter {
       if (attr.isId) row.isId = true;
       // Optional value range, only on int / float (a plain bound like "age >= 18").
       applyValueRange(row, attr);
+      // Optional maximum length, only on str.
+      applyMaxLength(row, attr);
+      // Optional precision and scale, only on float.
+      applyPrecisionScale(row, attr);
 
       rows.push(row);
     });

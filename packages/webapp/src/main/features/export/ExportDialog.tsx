@@ -78,7 +78,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
     [currentProject?.id, currentProject?.diagrams],
   );
 
-  // Pre-select only ClassDiagram when dialog opens
+  // The whole project by default: a file that misses diagrams is no backup.
   useEffect(() => {
     if (!open) {
       setHasInitializedSelection(false);
@@ -86,8 +86,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
     }
     if (hasInitializedSelection) return;
 
-    const hasClass = diagramEntries.some(([type]) => type === 'ClassDiagram');
-    setSelectedDiagrams(hasClass ? ['ClassDiagram'] : []);
+    setSelectedDiagrams(diagramEntries.map(([type]) => type));
     setIncludeTrace(false);
     setHasInitializedSelection(true);
   }, [open, diagramEntries, hasInitializedSelection]);

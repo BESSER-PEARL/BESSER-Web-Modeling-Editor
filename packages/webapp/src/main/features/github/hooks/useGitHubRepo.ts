@@ -7,6 +7,7 @@ import { deployToGitHub } from '../../../shared/api/github';
 import type { components } from '../../../shared/api/generated/besser-openapi';
 import { normalizeProjectName } from '../../../shared/utils/projectName';
 import { buildGitHubExportEnvelope, buildProjectPayloadForBackend } from '../../../shared/utils/projectExportUtils';
+import { withRequiredLinksInForms } from '../../../shared/utils/requiredLinks';
 import type { BesserProject } from '../../../shared/types/project';
 import { isGrapesJSProjectData } from '../../../shared/types/project';
 import { buildVersionGuiModel, collectVariantProfiles } from '../../../shared/utils/buildWebAppVersions';
@@ -58,7 +59,9 @@ export interface CreateRepoFailure {
   error?: unknown;
 }
 
-export interface GitHubRepoResult {
+export interface GitHubRepoResult
+  extends Pick<DeployWebappResponse, 'status' | 'branch' | 'conflict_branch' | 'own_commit_sha' | 'warnings' | 'missing_elements'> {
+  /** False on a `conflict`: the push is on `conflict_branch`, not on `branch`. */
   success: boolean;
   repo_url: string;
   repo_name: string;
@@ -80,6 +83,10 @@ export interface CreateRepoOptions {
   deploymentTarget?: DeploymentTarget;
   useExisting?: boolean;
   commitMessage?: string;
+  /** The commit the project's model was last synced with, when it is linked to this repository. */
+  baseCommitSha?: string;
+  /** The last deploys' own commits (`own_commit_sha`), newest first. */
+  deployCommitShas?: string[];
   // Optional agent personalization payload. When present (and the project
   // contains an active AgentDiagram), it is injected into that diagram's
   // ``config.personalizationMapping`` before the request body is built so
@@ -100,6 +107,12 @@ const toGitHubRepoResult = (resp: DeployWebappResponse): GitHubRepoResult => ({
   deployment_urls: resp.deployment_urls,
   is_first_deploy: resp.is_first_deploy,
   deployment_type: fromBackendDeploymentTarget(resp.deployment_type),
+  status: resp.status,
+  branch: resp.branch,
+  conflict_branch: resp.conflict_branch,
+  own_commit_sha: resp.own_commit_sha,
+  warnings: resp.warnings,
+  missing_elements: resp.missing_elements,
 });
 
 /**
@@ -219,7 +232,7 @@ export const useGitHubRepo = () => {
         // the original model (variants intact) so re-import restores them.
         const isWebappDeploy = (options.deploymentTarget ?? 'webapp') === 'webapp';
         const projectForGeneration = isWebappDeploy
-          ? forceBaseWebAppGuiModel(projectForBackend)
+          ? withRequiredLinksInForms(forceBaseWebAppGuiModel(projectForBackend))
           : projectForBackend;
 
         // The backend reads v4 only (a v3 model is a 400): generate from the
@@ -242,6 +255,8 @@ export const useGitHubRepo = () => {
             target: toBackendDeploymentTarget(options.deploymentTarget ?? 'webapp'),
             use_existing: useExisting,
             ...(commitMessage ? { commit_message: commitMessage } : {}),
+            ...(options.baseCommitSha ? { base_commit_sha: options.baseCommitSha } : {}),
+            ...(options.deployCommitShas?.length ? { deploy_commit_shas: options.deployCommitShas } : {}),
           },
           // Read backend-side by:
           // besser/utilities/web_modeling_editor/backend/services/deployment/github_deploy_api.py
@@ -261,7 +276,8 @@ export const useGitHubRepo = () => {
               ? t('github.toasts.repoUpdated', { name: repoResult.repo_name })
               : t('github.toasts.repoCreated', { name: repoResult.repo_name })
           );
-        } else {
+          repoResult.warnings?.forEach((warning) => toast.warn(warning));
+        } else if (repoResult.status !== 'conflict') {
           reportError(t('github.toasts.deploymentFailed'));
         }
 
@@ -273,7 +289,9 @@ export const useGitHubRepo = () => {
             : error instanceof Error
               ? error.message
               : t('github.toasts.repoCreationFailed');
-        reportError(errorMessage, { error });
+        // A refusal says what to change, which can take longer to read than a toast stays.
+        const isRefusal = error instanceof ApiError && error.status === 400;
+        reportError(errorMessage, { error, ...(isRefusal && { autoClose: false as const }) });
         console.error('GitHub repository creation error:', error);
         return { success: false, reason: 'request', error };
       } finally {

@@ -45,6 +45,7 @@ type QueuedMessage =
     context?: Partial<AssistantWorkspaceContext>;
     attachments?: FileAttachmentPayload[];
     clientMode?: AssistantClientMode;
+    onlyFiles?: boolean;
   }
   | {
     kind: 'voice';
@@ -161,6 +162,7 @@ const KNOWN_ACTIONS = new Set([
   'stream_done',
   // A button that opens the Traceability page; never a side effect (the user clicks it).
   'show_trace',
+  'undo_last_change',
 ]);
 
 // Actions with real side effects: they mutate the user's model or start a
@@ -186,6 +188,7 @@ const SIDE_EFFECT_ACTIONS = new Set([
   // switch could redirect the next structured edit onto another diagram.
   'create_diagram_tab',
   'switch_diagram',
+  'undo_last_change',
 ]);
 
 const isActionPayload = (payload: unknown): payload is AssistantActionPayload => {
@@ -226,8 +229,11 @@ const mergeContexts = (
     traceDigest: override?.traceDigest || base?.traceDigest,
     traceabilityEnabled: override?.traceabilityEnabled ?? base?.traceabilityEnabled,
     generationKey: override?.generationKey || base?.generationKey,
+    guiFocus: override?.guiFocus ?? base?.guiFocus,
     lastGeneration: override?.lastGeneration || base?.lastGeneration,
     changeTarget: override?.changeTarget || base?.changeTarget,
+    supportsUndo: true,
+    generatesStoredAgent: true,
   };
 };
 
@@ -620,14 +626,16 @@ export class AssistantClient {
     context?: Partial<AssistantWorkspaceContext>,
     attachments?: FileAttachmentPayload[],
     clientMode?: AssistantClientMode,
+    /** The user attached files and typed nothing: `message` is the editor's own sentence. */
+    onlyFiles?: boolean,
   ): SendStatus {
     const type = diagramType || 'ClassDiagram';
     if (!this.isConnected || !this.ws) {
-      this.enqueueMessage({ kind: 'text', clientMessageId: '', message, diagramType: type, context, attachments, clientMode });
+      this.enqueueMessage({ kind: 'text', clientMessageId: '', message, diagramType: type, context, attachments, clientMode, onlyFiles });
       return 'queued';
     }
     try {
-      this.sendPayload(this.buildUserPayload(message, type, context, attachments, clientMode));
+      this.sendPayload(this.buildUserPayload(message, type, context, attachments, clientMode, onlyFiles));
       return 'sent';
     } catch (error) {
       console.error('Failed to send assistant message', error);
@@ -717,8 +725,9 @@ export class AssistantClient {
         const isLocal = params.provider === 'local';
         const wireProvider = isLocal ? 'openai' : params.provider;
         if (wireProvider) message.user_api_provider = wireProvider;
-        if (params.model) message.user_api_model = params.model;
-        if (isLocal && params.baseUrl) message.user_api_base = params.baseUrl;
+        // Empty when there is none: the agent keeps what an earlier key sent until it is replaced.
+        message.user_api_model = params.model || '';
+        message.user_api_base = (isLocal && params.baseUrl) || '';
       }
       this.ws.send(
         JSON.stringify({
@@ -847,6 +856,9 @@ export class AssistantClient {
     this.turns.clear();
     this.currentTurnId = null;
     this.awaitingResponse = false;
+    this.clearResponseTimer();
+    // Nor may a message still waiting for the connection: it carries the old project's model.
+    this.messageQueue = [];
   }
 
   /** The turnId of the last user_message sent, which the agent echoes on its replies. */
@@ -880,6 +892,7 @@ export class AssistantClient {
     contextOverride?: Partial<AssistantWorkspaceContext>,
     attachments?: FileAttachmentPayload[],
     clientMode?: AssistantClientMode,
+    onlyFiles?: boolean,
   ): Record<string, any> {
     const baseContext = this.contextProvider?.(message);
     const context = compactContextPayload(
@@ -912,6 +925,7 @@ export class AssistantClient {
     };
     if (attachments && attachments.length > 0) {
       payload.attachments = attachments;
+      if (onlyFiles) payload.onlyFiles = true;
     }
     if (this.sendHistoryOnNextMessage) {
       this.sendHistoryOnNextMessage = false;
@@ -1373,7 +1387,7 @@ export class AssistantClient {
         if (item.kind === 'voice') {
           this.sendPayload(this.buildVoicePayload(item.audioBase64, item.mimeType, item.diagramType, item.context, item.clientMode));
         } else {
-          this.sendPayload(this.buildUserPayload(item.message, item.diagramType, item.context, item.attachments, item.clientMode));
+          this.sendPayload(this.buildUserPayload(item.message, item.diagramType, item.context, item.attachments, item.clientMode, item.onlyFiles));
         }
       } catch {
         // Re-queue on failure (with dedup) so it's retried on next reconnect.

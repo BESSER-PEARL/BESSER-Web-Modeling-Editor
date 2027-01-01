@@ -17,6 +17,14 @@ interface NodeStyleEditorProps {
   noStrokeUpdate?: boolean
   showNameInputChange?: boolean
   title?: string
+  /** Own value and handlers for the name input (`useNameDraft`). */
+  nameField?: {
+    value: string
+    onChange: (value: string) => void
+    onBlur: () => void
+    /** Where Enter goes on from the name; without it Enter only leaves the field. */
+    onEnter?: () => void
+  }
   /**
    * Whether the name input wraps over several rows, for node types whose
    * SVG wraps the label (see `supportsMultilineName()` in
@@ -58,6 +66,7 @@ export const NodeStyleEditor: React.FC<NodeStyleEditorProps> = ({
   showNameInputChange = true,
   isMultilineName = false,
   title,
+  nameField,
   preElements = [],
 }) => {
   const { t } = useTranslation()
@@ -95,20 +104,21 @@ export const NodeStyleEditor: React.FC<NodeStyleEditorProps> = ({
         {showNameInputChange && (
           <TextField
             variant="outlined"
-            onChange={(event) =>
-              handleDataFieldUpdate(
-                "name",
-                event.target.value.replace(/[\r\n]+/g, " ")
-              )
-            }
+            onChange={(event) => {
+              const text = event.target.value.replace(/[\r\n]+/g, " ")
+              if (nameField) nameField.onChange(text)
+              else handleDataFieldUpdate("name", text)
+            }}
+            onBlur={nameField?.onBlur}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return
               event.preventDefault()
-              ;(event.target as HTMLElement).blur()
+              if (nameField?.onEnter) nameField.onEnter()
+              else (event.target as HTMLElement).blur()
             }}
             sx={{ flex: 1 }}
             size="small"
-            value={nodeData.name ?? ""}
+            value={nameField?.value ?? nodeData.name ?? ""}
             placeholder={
               inputPlaceholder ??
               t("stylePane.enterNodeName", "Enter node name")

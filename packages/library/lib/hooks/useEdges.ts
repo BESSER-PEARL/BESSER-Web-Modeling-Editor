@@ -1,4 +1,5 @@
 import { useReactFlow } from "@xyflow/react"
+import { flipEdge } from "@/utils/edgeUtils"
 
 export function useEdgePopOver(id: string) {
   const reactFlow = useReactFlow()
@@ -35,15 +36,7 @@ export function useEdgePopOver(id: string) {
     }
   }
 
-  const handleSwap = () => {
-    const edge = reactFlow.getEdge(id)
-    reactFlow.updateEdge(id, {
-      source: edge?.target,
-      sourceHandle: edge?.targetHandle,
-      target: edge?.source,
-      targetHandle: edge?.sourceHandle,
-    })
-  }
+  const handleSwap = () => reactFlow.updateEdge(id, (edge) => flipEdge(edge))
 
   const handleTargetRoleChange = (newRole: string) => {
     reactFlow.updateEdgeData(id, { targetRole: newRole })

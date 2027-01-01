@@ -35,6 +35,7 @@ const zoomSpies = vi.hoisted(() => ({
   zoomOut: vi.fn(),
   zoomTo: vi.fn(),
   fitView: vi.fn(),
+  setViewport: vi.fn(),
 }))
 
 vi.mock("@xyflow/react", async (importOriginal) => {
@@ -223,9 +224,9 @@ describe("palette drag and click insert", () => {
     (c) => c.type === "class"
   )!
 
-  const mountPalette = (nodes: Node[] = []) => {
+  const mountPalette = (nodes: Node[] = [], config = classConfig) => {
     const ctx = setup(
-      <DraggableGhost dropElementConfig={classConfig}>
+      <DraggableGhost dropElementConfig={config}>
         <div>preview</div>
       </DraggableGhost>,
       nodes
@@ -235,7 +236,7 @@ describe("palette drag and click insert", () => {
     canvas.getBoundingClientRect = () =>
       ({ left: 200, top: 0, right: 1000, bottom: 600, width: 800, height: 600 }) as DOMRect
     document.body.appendChild(canvas)
-    return { ...ctx, item: screen.getByRole("button", { name: "Class" }) }
+    return { ...ctx, canvas, item: screen.getByRole("button", { name: "Class" }) }
   }
 
   const pointer = (type: string, target: EventTarget, x: number, y: number) =>
@@ -255,6 +256,39 @@ describe("palette drag and click insert", () => {
     expect(dropped.selected).toBe(true)
     expect(nodes.find((n) => n.id === "A")!.selected).toBe(false)
     expect(selectedElementIds).toEqual([dropped.id])
+  })
+
+  it("on a full canvas it puts the class beside it and moves the canvas there", () => {
+    const { diagram, item } = mountPalette()
+    // One element from the left edge of the canvas to the right one.
+    const fill = (height: number) =>
+      act(() => diagram.getState().setNodes([{ ...classNode("A", 200, 0), width: 800, height, measured: { width: 800, height } }]))
+    const insert = () => {
+      act(() => void item.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })))
+      return diagram.getState().nodes[1].position
+    }
+    fill(560)
+    expect(insert().y).toBeGreaterThanOrEqual(560)
+    expect(zoomSpies.setViewport).toHaveBeenCalledTimes(1)
+    expect(zoomSpies.setViewport.mock.calls[0][0].y).toBeLessThan(0)
+
+    // Inside one element that fills the view it goes to the centre, as before.
+    fill(600)
+    expect(insert()).toMatchObject({ x: 520 })
+    expect(zoomSpies.setViewport).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ["a class ends beside the controls", 160, 298 - 57],
+    ["one that is too wide for that ends inside the canvas", 240, 298],
+  ])("on a full canvas of a phone %s", (_, dropWidth, end) => {
+    const { diagram, item, canvas } = mountPalette([], { ...classConfig, dropWidth })
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, right: 298, bottom: 576, width: 298, height: 576 }) as DOMRect
+    act(() => diagram.getState().setNodes([{ ...classNode("A", 0, -900), width: 290, height: 2400, measured: { width: 290, height: 2400 } }]))
+    act(() => void item.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })))
+    const x = diagram.getState().nodes[1].position.x + zoomSpies.setViewport.mock.calls[0][0].x
+    expect(x).toBeGreaterThanOrEqual(0)
+    expect(x + dropWidth).toBeLessThanOrEqual(end)
   })
 
   it("the drag ghost is drawn at the canvas zoom, not the palette's 0.8", () => {
@@ -288,6 +322,15 @@ describe("palette drag and click insert", () => {
     expect(spot.y + size.height).toBeLessThanOrEqual(600)
     // Nearest free spot to the centre, not just any free spot.
     expect(Math.hypot(spot.x - 320, spot.y - 250)).toBeLessThan(250)
+  })
+
+  it("leaves room for a toolbar between two elements, on a phone too", () => {
+    const phone = { x: 0, y: 0, width: 298, height: 700 }
+    const first = classNode("first", 70, 300)
+    const second = getClickInsertPosition(phone, { width: 160, height: 100 }, [first])
+    expect(Math.abs(second.y - 300)).toBeGreaterThanOrEqual(100 + 60)
+    const third = getClickInsertPosition(phone, { width: 160, height: 100 }, [first, classNode("second", second.x, second.y)])
+    for (const y of [300, second.y]) expect(Math.abs(third.y - y)).toBeGreaterThanOrEqual(100 + 60)
   })
 })
 

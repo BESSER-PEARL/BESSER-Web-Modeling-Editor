@@ -1,4 +1,4 @@
-import { createElement, useCallback, useState } from 'react';
+import { createElement, useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,8 @@ import { useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagram, selectProject } from '../../../app/store/workspaceSlice';
 import { isUMLModel, type ProjectDiagram } from '../../../shared/types/project';
 import { elapsedMs } from '../../../shared/services/analytics/events';
-import { trackGeneration } from '../useGeneratorExecution';
+import { FailureMessage } from '../../../shared/services/errors/describeRequestFailure';
+import { describeServerError, trackGeneration } from '../useGeneratorExecution';
 import { useGenerateCode } from './useGenerateCode';
 
 const GOVERNANCE_DSL_ERROR = /^Invalid Governance DSL on merging gateway '([^']+)'(?=:|$)/;
@@ -32,28 +33,29 @@ export function useGenerateDockerCompose(): { generate: () => Promise<void>; isL
   const activeDiagram = useAppSelector(selectActiveDiagram);
   const project = useAppSelector(selectProject);
   const [isLoading, setIsLoading] = useState(false);
+  /** A ref, because the menu item still takes clicks while the menu closes. */
+  const isRunning = useRef(false);
 
   const describeError = useCallback(
-    (status: number, detail: string): ReactNode | null => {
+    (status: number, detail: string): ReactNode => {
       const governance = status === 422 ? detail.match(GOVERNANCE_DSL_ERROR) : null;
       if (governance) {
-        console.error('Invalid Governance DSL:', detail);
-        return createElement(
-          'div',
-          undefined,
-          createElement('strong', undefined, t('generation.dockerCompose.invalidGovernanceTitle')),
-          createElement('div', undefined, t('generation.dockerCompose.invalidGovernance', { gateway: governance[1] })),
-        );
+        return createElement(FailureMessage, {
+          message: t('generation.dockerCompose.invalidGovernance', { gateway: governance[1] }),
+          details: detail,
+        });
       }
       if (DEPLOYMENT_DIAGRAM_REQUIRED.test(detail)) {
         return t('generation.dockerCompose.deploymentDiagramRequired');
       }
-      return null;
+      return describeServerError(status, detail);
     },
     [t],
   );
 
   const generate = useCallback(async () => {
+    if (isRunning.current) return;
+    isRunning.current = true;
     setIsLoading(true);
     const startedAt = performance.now();
     try {
@@ -65,6 +67,7 @@ export function useGenerateDockerCompose(): { generate: () => Promise<void>; isL
         toast.warning(t('generation.dockerCompose.noLinkedAgents'));
       }
     } finally {
+      isRunning.current = false;
       setIsLoading(false);
     }
   }, [activeDiagram, describeError, generateCode, project, t]);

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupPageSystem } from '../setup/setupPageSystem';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
-import { apiClient } from '../../../../shared/api/api-client';
+import { apiClient, ApiError } from '../../../../shared/api/api-client';
 import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
 import { track } from '../../../../shared/services/analytics/events';
 import { READABILITY_FONT_STYLESHEETS } from '../../../../shared/utils/gui-personalization';
@@ -107,6 +107,16 @@ function selectVariant(variantId: string | null) {
 }
 
 describe('GUI page personalization panel', () => {
+  it('draws no page list for an editor that was closed meanwhile', async () => {
+    createEditor();
+    await vi.advanceTimersByTimeAsync(20);
+    selectVariant(null);
+    const editor = createdEditors.pop();
+    editor.__destroyHandlers.forEach((fn: () => void) => fn());
+    delete editor.Pages;
+    await expect(vi.advanceTimersByTimeAsync(20)).resolves.not.toThrow();
+  });
+
   it('hides audio on Base and on variants without an applied read-aloud request', async () => {
     createEditor();
     await vi.advanceTimersByTimeAsync(20);
@@ -146,11 +156,10 @@ describe('GUI page personalization panel', () => {
       await openPicker();
       await confirmChoices();
       const button = document.querySelector('.read-aloud-btn')!;
-      expect(button.getAttribute('title')).toBe(i18n.t('editors.gui.pages.disableReadAloud'));
-      expect(button.getAttribute('aria-label')).toBe(i18n.t('editors.gui.pages.toggleReadAloud'));
+      expect(button.getAttribute('aria-pressed')).toBe('true');
       expect(document.querySelector('.gjs-page-audio-hint')!.textContent).toBe(i18n.t('editors.gui.pages.readAloudEnabledHint'));
       // Real French strings, not the English source or a missing-key fallback.
-      expect(button.getAttribute('title')).toBe('Désactiver la lecture à voix haute');
+      expect(button.textContent).toBe('Désactiver la lecture à voix haute');
     } finally {
       await i18n.changeLanguage('en');
     }
@@ -192,6 +201,18 @@ describe('GUI page personalization panel', () => {
     }), expect.anything());
     expect(editor.getComponents()[0].content).toBe('Bonjour');
     expect(JSON.parse(editor.page.get('besserBaseSnapshot')).components[0].content).toBe('Hello');
+  });
+
+  it.each([[401, 'Sign in to GitHub'], [413, 'too large'], [429, 'limit for AI requests']])('says why the backend refused the AI request (%i)', async (status, message) => {
+    const model = userModel(24);
+    ((model.nodes[0].data as any).personalization.gui.presentation as any).language = 'french';
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    vi.mocked(apiClient.post).mockRejectedValue(Object.assign(new ApiError(status, 'server text'), { status }));
+    vi.mocked(globalConfirm).mockResolvedValue(false);
+    createEditor();
+    await openPicker();
+    await confirmChoices();
+    expect(globalConfirm).toHaveBeenCalledWith(expect.objectContaining({ description: expect.stringContaining(message) }));
   });
 
   it('calls the backend for sentence length as the only rule without general AI', async () => {

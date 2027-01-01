@@ -9,6 +9,7 @@ import {
   selectCurrentAgentState,
   selectLastTransition,
   selectStdoutLines,
+  setError,
   stopAgentSimulationThunk,
   restartAgentSimulationThunk,
 } from './agentSimulationSlice';
@@ -70,6 +71,8 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
 
   const handleStop = () => dispatch(stopAgentSimulationThunk('stop_button'));
   const handleReset = () => dispatch(restartAgentSimulationThunk());
+  // An error of a session that still runs is only a message; after any other one there is nothing to go on with.
+  const handleCloseError = () => (status === 'running' ? dispatch(setError(null)) : handleStop());
 
   const handleTabKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -111,6 +114,18 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
           <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />
         )}
 
+        {/* In the header, because the chat covers the end of the tab bar on a narrow screen. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 shrink-0 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+          onClick={handleReset}
+          disabled={status === 'starting' || status === 'stopping'}
+          title={t('agentSimulation.panel.restart')}
+        >
+          <RotateCcw className="size-3.5" />
+          {t('agentSimulation.panel.reset')}
+        </Button>
         <Button
           variant="ghost"
           size="sm"
@@ -124,7 +139,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
       </header>
 
       {/* Error banner */}
-      {status === 'error' && error && (
+      {(status === 'error' || status === 'running') && error && (
         <div className="flex shrink-0 items-start gap-2.5 border-b border-destructive/30 bg-destructive/10 px-4 py-3">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -135,7 +150,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
             variant="outline"
             size="sm"
             className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={handleStop}
+            onClick={handleCloseError}
           >
             {t('common.close')}
           </Button>
@@ -187,7 +202,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
             </button>
             </div>
 
-            {/* Right side: Reset button + status badges */}
+            {/* Right side: status badges */}
             <div className="ml-auto flex items-center gap-2 py-1">
               {lastTransition && (
                 <div className="flex items-center gap-1.5 rounded-lg border border-border/50 bg-card px-3 py-1 shadow-sm">
@@ -201,18 +216,6 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
                   {t('agentSimulation.panel.starting')}
                 </div>
               )}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-                onClick={handleReset}
-                // A second restart while one is starting would orphan a session.
-                disabled={status === 'starting'}
-                title={t('agentSimulation.panel.restart')}
-              >
-                <RotateCcw className="size-3.5" />
-                {t('agentSimulation.panel.reset')}
-              </Button>
             </div>
           </div>
 

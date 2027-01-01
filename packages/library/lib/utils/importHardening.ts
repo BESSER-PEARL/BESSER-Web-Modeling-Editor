@@ -67,15 +67,19 @@ export function hydrateEdgeData(edge: BesserEdge): BesserEdge {
   return { ...edge, data: { ...base, points: [] } } as BesserEdge
 }
 
-/** Run both passes; also tolerates a model missing its node / edge lists. */
+/**
+ * Run both passes; also tolerates a model missing its node / edge lists or its
+ * assessments (a load that throws leaves the host with an editor that never saves).
+ */
 export function hardenImportedModel(model: UMLModel): UMLModel {
   const withLists =
-    Array.isArray(model.nodes) && Array.isArray(model.edges)
+    Array.isArray(model.nodes) && Array.isArray(model.edges) && model.assessments
       ? model
       : {
           ...model,
           nodes: Array.isArray(model.nodes) ? model.nodes : [],
           edges: Array.isArray(model.edges) ? model.edges : [],
+          assessments: model.assessments || {},
         }
   const edges = withLists.edges.map(hydrateEdgeData)
   const hydrated = edges.some((edge, i) => edge !== withLists.edges[i])

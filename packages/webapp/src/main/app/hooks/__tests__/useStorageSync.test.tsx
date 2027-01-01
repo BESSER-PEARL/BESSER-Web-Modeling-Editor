@@ -5,10 +5,11 @@
  * diagram instead of syncing the loss in.
  */
 import React from 'react';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { UMLDiagramType } from '@besser/wme';
 
 const toastWarning = vi.hoisted(() => vi.fn());
 vi.mock('react-toastify', () => ({ toast: { warning: toastWarning } }));
@@ -16,7 +17,7 @@ vi.mock('react-toastify', () => ({ toast: { warning: toastWarning } }));
 import { useStorageSync } from '../useStorageSync';
 import { workspaceReducer, type WorkspaceState } from '../../store/workspaceSlice';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { createDefaultProject, getActiveDiagram, type BesserProject } from '../../../shared/types/project';
+import { createDefaultProject, createEmptyDiagram, getActiveDiagram, type BesserProject } from '../../../shared/types/project';
 import { localStorageProjectPrefix } from '../../../shared/constants/constant';
 
 const v3Class = (elements: Record<string, unknown>) => ({
@@ -125,5 +126,52 @@ describe('useStorageSync: a change from another tab', () => {
 
     expect(classModel(store.getState().workspace.project!).nodes).toEqual([]);
     expect(toastWarning).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Two tabs of this editor on one project. The canvas kept showing the diagram the other tab had left or deleted,
+ * while the tab bar already named the next one.
+ */
+describe('useStorageSync: the diagram shown here', () => {
+  const twoDiagrams = () => {
+    const project = createDefaultProject('Shop', '', 'me');
+    project.currentDiagramType = 'ClassDiagram';
+    project.diagrams.ClassDiagram.push(createEmptyDiagram('B', UMLDiagramType.ClassDiagram));
+    return { project, store: openInThisTab(project), copy: JSON.parse(JSON.stringify(project)) as BesserProject };
+  };
+
+  it('rebuilds the editor when the other tab deleted the shown diagram', async () => {
+    const { project, store, copy } = twoDiagrams();
+    const revision = store.getState().workspace.editorRevision;
+    copy.diagrams.ClassDiagram.shift();
+
+    saveFromOtherTab(copy);
+
+    await waitFor(() => expect(store.getState().workspace.editorRevision).toBe(revision + 1));
+    expect(store.getState().workspace.activeDiagram?.id).toBe(project.diagrams.ClassDiagram[1].id);
+  });
+
+  it('rebuilds the editor when the other tab switched to another diagram', async () => {
+    const { project, store, copy } = twoDiagrams();
+    const revision = store.getState().workspace.editorRevision;
+    copy.currentDiagramIndices.ClassDiagram = 1;
+
+    saveFromOtherTab(copy);
+
+    await waitFor(() => expect(store.getState().workspace.editorRevision).toBe(revision + 1));
+    expect(store.getState().workspace.activeDiagram?.id).toBe(project.diagrams.ClassDiagram[1].id);
+  });
+
+  it('keeps the editor when the same diagram stays active', () => {
+    const { store, copy } = twoDiagrams();
+    const revision = store.getState().workspace.editorRevision;
+    copy.name = 'Renamed';
+    copy.diagrams.ClassDiagram.push(createEmptyDiagram('C', UMLDiagramType.ClassDiagram));
+
+    saveFromOtherTab(copy);
+
+    expect(store.getState().workspace.project?.name).toBe('Renamed');
+    expect(store.getState().workspace.editorRevision).toBe(revision);
   });
 });

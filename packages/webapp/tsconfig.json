@@ -18,7 +18,6 @@
     "paths": {
       "@/*": ["src/*", "../library/lib/*"],
       "@besser/wme": ["../library/lib/index.tsx"],
-      "shared": ["../shared/src/index.ts"],
       "webapp/*": ["./*"]
     }
   },

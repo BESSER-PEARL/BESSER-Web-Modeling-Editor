@@ -54,6 +54,7 @@ export enum SoftwarePatternType {
   PERSONALIZED_GYM_AGENT = 'Personalized Gym Agent',
   MUSEUM_AGENT_GUI = 'Museum Agent and GUI',
   MULTI_AGENT_BUG_FIXING = 'Multi-agent Bug Fixing',
+  MULTI_AGENT_SECURITY_LIBRARY_MIGRATION = 'Multi-agent Security Library Migration',
 }
 
 /**

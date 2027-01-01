@@ -124,6 +124,9 @@ export const sessionStorageLlmModel = localStoragePrefix + 'llm_model';
 // default (its OPENAI_BASE_URL env, or the SDK default). A gateway provider
 // ('pia') has none: the server resolves it from its model catalog.
 export const sessionStorageLlmBaseUrl = localStoragePrefix + 'llm_base_url';
+// The optional second model for a Spec-Driven run's simple tasks: provider, key,
+// model and base URL as one JSON object. Holds a key, so the same rules apply.
+export const sessionStorageSimpleLlm = localStoragePrefix + 'llm_simple';
 
 // User-chosen run budget (NOT secret — still session-scoped so it sits
 // next to the key/model it applies to). Values are plain numbers
@@ -222,6 +225,8 @@ export const sessionStorageContinueFromGithubIntent = localStoragePrefix + 'cont
 // OAuth redirect. After the redirect back, the project bootstrap consumes it
 // (clearing it first, so the import cannot loop) and imports the file.
 export const sessionStorageBumlImportIntent = localStoragePrefix + 'buml_import_intent';
+// The secret that ties a GitHub sign-in to the tab that started it; used up by the OAuth callback.
+export const sessionStorageGitHubSignInVerifier = localStoragePrefix + 'github_sign_in_verifier';
 
 // Every other Web Storage key. Read and written only through the modules in
 // shared/services/storage/ (ESLint forbids storage access anywhere else). Some

@@ -76,6 +76,9 @@ export function shouldOpenGuiTab(input: GuiActionRouteInput | null | undefined):
   return GUI_OPEN_RE.test(label) || GUI_OPEN_RE.test(prompt);
 }
 
+/** The `action` of the chip that undoes the assistant's last edit of the GUI, here and not by asking the agent. */
+export const UNDO_GUI_CHIP_ACTION = 'undo-gui';
+
 /** The `action` of a chip that opens the Traceability page (the agent's `show_trace` reply). */
 export const SHOW_TRACE_CHIP_ACTION = 'show-trace';
 

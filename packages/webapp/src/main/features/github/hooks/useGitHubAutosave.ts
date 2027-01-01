@@ -16,6 +16,7 @@ import { getProjectGitHubLink, hasUnsyncedModelChanges } from '../../../shared/s
 import { getRepoSyncSnapshot, refreshRepoSync, repoSyncKey } from '../../../shared/services/github/repoSyncStatus';
 import { AutosaveCheckError, GitHubAutosaveController, type AutosavePause } from '../autosave/GitHubAutosaveController';
 import { setAutosaveStatus } from '../autosave/autosaveStatus';
+import { isAskedAbout } from '../../editors';
 import type { RepoSync, RepoSyncState } from './useRepoSync';
 
 /** What autosave must wait for, from the repo's state; null when it may save. */
@@ -52,7 +53,8 @@ export function useGitHubAutosave({ sync, flushEditor }: { sync: RepoSync; flush
     const sameProject = () => latest.current.projectId === projectId;
     const created = new GitHubAutosaveController({
       hasChanges: () => {
-        if (!sameProject()) return false;
+        // Which version of a diagram stays is still open: the answer changes the project, which starts a new quiet time.
+        if (!sameProject() || isAskedAbout()) return false;
         latest.current.flushEditor();
         const project = ProjectStorageRepository.loadProject(projectId);
         const current = getProjectGitHubLink(projectId);

@@ -4,9 +4,18 @@
  * timeout with a `TimeoutError` `DOMException`.
  */
 import { apiClient } from './api-client';
+import { withGitHubSession } from './githubSession';
 import type { components, operations } from './generated/besser-openapi';
 
 export type DiagramInput = components['schemas']['DiagramInput'];
+
+type OptionInfo = components['schemas']['GeneratorOptionInfo'];
+/** `alone`: the values that stand by themselves; `more`: rarely needed, shown folded. An older backend sends neither. */
+export type GeneratorOption = Omit<OptionInfo, 'alone' | 'more'> & Partial<Pick<OptionInfo, 'alone' | 'more'>>;
+
+/** `GET /generators`: every generator with the options it takes. */
+export const listGeneratorOptions = () =>
+  apiClient.get<components['schemas']['GeneratorOptionsResponse']>('/generators', { timeout: 10_000 });
 
 /** `docker compose up` builds the app's images first: a hung request is the only thing this stops. */
 const DEPLOY_TIMEOUT_MS = 30 * 60_000;
@@ -15,7 +24,7 @@ const ACCEPT_ANY = { Accept: 'application/json, text/plain, */*' };
 
 /** `POST /generate-output`: one diagram in, the generated file and its headers (`Content-Disposition`) out. */
 export const generateFromDiagram = (body: DiagramInput, timeout: number) =>
-  apiClient.downloadBlob('/generate-output', body, { headers: ACCEPT_ANY, timeout });
+  apiClient.downloadBlob('/generate-output', body, withGitHubSession({ headers: ACCEPT_ANY, timeout }));
 
 /**
  * `POST /generate-output-from-project`: a project (backend `ProjectInput`) in,
@@ -23,11 +32,17 @@ export const generateFromDiagram = (body: DiagramInput, timeout: number) =>
  * the payload as a plain record (`buildProjectPayloadForBackend`).
  */
 export const generateFromProject = (project: unknown, timeout: number) =>
-  apiClient.downloadBlob('/generate-output-from-project', project, { headers: ACCEPT_ANY, timeout });
+  apiClient.downloadBlob('/generate-output-from-project', project, withGitHubSession({ headers: ACCEPT_ANY, timeout }));
+
+/** The account of the deployed app's admin; an older backend sends neither. */
+export interface DeployedApp {
+  admin_username?: string;
+  admin_password?: string;
+}
 
 /** `POST /deploy-app`: generate the app and run it on the backend host. */
 export const deployApp = (body: DiagramInput) =>
-  apiClient.post<null>('/deploy-app', body, { headers: ACCEPT_ANY, timeout: DEPLOY_TIMEOUT_MS });
+  apiClient.post<DeployedApp | null>('/deploy-app', body, { headers: ACCEPT_ANY, timeout: DEPLOY_TIMEOUT_MS });
 
 /** The open JSON object (`Dict[str, Any]`) the recommendation and personalization routes take. */
 type OpenJsonBody =
@@ -60,8 +75,12 @@ export const recommendAgentConfigLlm = (body: OpenJsonBody, githubSession: strin
  * model in the schema: `guiPage` is the page snapshot the caller validates.
  */
 export const personalizeGuiPage = <Snapshot>(body: OpenJsonBody) =>
-  apiClient.post<{ guiPage?: Snapshot }>('/personalize-gui-page', body, { timeout: PERSONALIZE_TIMEOUT_MS });
+  apiClient.post<{ guiPage?: Snapshot }>('/personalize-gui-page', body, withGitHubSession({ timeout: PERSONALIZE_TIMEOUT_MS }));
 
 /** Generate a temporary audio preview for one GUI text block. */
 export const generateGuiAudio = (body: Record<string, unknown>, signal?: AbortSignal) =>
-  apiClient.post<{ clips: { mimeType: string; audio: string }[] }>('/generate-gui-audio', body, { timeout: 600_000, signal });
+  apiClient.post<{ clips: { mimeType: string; audio: string }[] }>(
+    '/generate-gui-audio',
+    body,
+    withGitHubSession({ timeout: 600_000, signal }),
+  );

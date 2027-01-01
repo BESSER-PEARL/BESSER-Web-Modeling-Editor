@@ -141,7 +141,7 @@ describe('a finished run card', () => {
 
     await waitFor(() => expect(screen.getByText(/no longer available/)).toBeTruthy());
     expect(downloadSpecDrivenOutput).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/retry failed/i)).toBeNull();
+    expect(screen.queryByText(/download failed/i)).toBeNull();
     offersNothingToFetch();
   });
 
@@ -162,7 +162,7 @@ describe('a finished run card', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^download$/i }));
 
-    await waitFor(() => expect(screen.getByText(/retry failed/i)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/download failed/i)).toBeTruthy());
     expect(screen.queryByText(/no longer available/)).toBeNull();
     expect(screen.getByRole('button', { name: /^download$/i })).toBeTruthy();
   });

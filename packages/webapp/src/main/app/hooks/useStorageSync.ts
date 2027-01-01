@@ -3,7 +3,7 @@ import { useStore } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { syncProjectFromStorage, selectProjectId } from '../store/workspaceSlice';
+import { syncProjectFromOtherTab, syncProjectFromStorage, selectProjectId } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import type { RootState } from '../store/store';
 import {
@@ -27,7 +27,9 @@ import { setTheme } from '../../shared/utils/theme-switcher';
  *
  * 2. **Cross-tab sync** — Listens for the browser `storage` event (which fires
  *    when localStorage is modified in a *different* tab) so that project data
- *    and theme preferences stay consistent across multiple open tabs.
+ *    and theme preferences stay consistent across multiple open tabs. The
+ *    editor is rebuilt when the other tab switched to another diagram or
+ *    deleted the one shown here.
  *
  * Infinite-loop prevention:
  * - `syncProjectFromStorage` is a plain reducer that does NOT write back
@@ -61,8 +63,9 @@ export function useStorageSync(): void {
       }
       lastSyncedRevisionRef.current = currentRevision;
 
-      // Re-read the active project from localStorage
-      const projectId = currentProjectId;
+      // Re-read the active project from localStorage. The id comes from the store: an editor that saves while it
+      // unmounts calls this before the hook has rendered with the new project.
+      const projectId = selectProjectId(store.getState());
       if (!projectId) return;
 
       const fresh = ProjectStorageRepository.loadProject(projectId);
@@ -72,7 +75,7 @@ export function useStorageSync(): void {
     });
 
     return unsubscribe;
-  }, [dispatch, currentProjectId]);
+  }, [dispatch, store]);
 
   // ── 2. Cross-tab sync (browser `storage` event) ──────────────────────
 
@@ -88,7 +91,7 @@ export function useStorageSync(): void {
       const held = store.getState().workspace.project;
       const kept = held?.id === currentProjectId ? ProjectStorageRepository.keepMigratedDiagrams(newValue, held) : null;
       if (kept) {
-        dispatch(syncProjectFromStorage(kept));
+        void dispatch(syncProjectFromOtherTab(kept));
         ProjectStorageRepository.withoutNotify(() => ProjectStorageRepository.saveProject(kept));
         toast.warning(t('shared.storage.oldEditorTabKept'), { toastId: 'old-editor-tab-kept', autoClose: false });
         return;
@@ -97,7 +100,7 @@ export function useStorageSync(): void {
       // Re-read through ProjectStorageRepository so migrations are applied
       const fresh = ProjectStorageRepository.loadProject(currentProjectId);
       if (fresh) {
-        dispatch(syncProjectFromStorage(fresh));
+        void dispatch(syncProjectFromOtherTab(fresh));
       }
     },
     [dispatch, store, t, currentProjectId],

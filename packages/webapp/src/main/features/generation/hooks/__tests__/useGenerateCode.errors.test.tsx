@@ -5,17 +5,19 @@
  */
 import { act, renderHook } from '@testing-library/react';
 import { toast } from 'react-toastify';
+import type { UMLModel } from '@besser/wme';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useGenerateCode } from '../useGenerateCode';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
+import { getGitHubAuthState, markGitHubSessionExpired, resetGitHubAuthForTests, signInToGitHubForTests } from '../../../../shared/services/github/githubAuth';
 import { createDefaultProject } from '../../../../shared/types/project';
 import type { BesserProject } from '../../../../shared/types/project';
 
 /** These tests are about the plain endpoints: the project does not record traces (see the traceability test). */
 const untraced = (project: BesserProject): BesserProject => ({ ...project, settings: { ...project.settings, traceabilityEnabled: false } });
 import type { GenerationResult } from '../../types';
-import { ApiError } from '../../../../shared/api/api-client';
+import { ApiError, GITHUB_SESSION_REJECTED_EVENT } from '../../../../shared/api/api-client';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('../../../../shared/services/file-download/useFileDownload', () => ({ useFileDownload: () => vi.fn() }));
@@ -23,15 +25,16 @@ vi.mock('../../../../shared/services/githubStarPrompt', () => ({ promptForGitHub
 
 /** Render the hook first (outside `act`), then return a call that starts a web-app generation. */
 const renderGenerate = () => {
+  const project = createDefaultProject('P', '', '');
   const { result } = renderHook(() => useGenerateCode());
-  return (): Promise<GenerationResult> => result.current(null, 'web_app', 'Web App', {});
+  return (generatorType = 'web_app'): Promise<GenerationResult> => result.current(null, generatorType, 'Web App', {}, undefined, project.diagrams.ClassDiagram[0].model as UMLModel);
 };
 
-const generate = async (): Promise<GenerationResult> => {
+const generate = async (generatorType?: string): Promise<GenerationResult> => {
   const start = renderGenerate();
   let outcome: GenerationResult | undefined;
   await act(async () => {
-    outcome = await start();
+    outcome = await start(generatorType);
   });
   return outcome!;
 };
@@ -66,6 +69,13 @@ describe('useGenerateCode failures', () => {
     expect(outcome).toEqual({ ok: false, error: 'settings: Field required', cause: expect.any(ApiError) });
   });
 
+  it('explains a server without GitHub sign-in (403), not the bare status', async () => {
+    vi.stubGlobal('fetch', errorResponse(403, { detail: 'Set BESSER_SERVER_AI_ALLOW_ANONYMOUS=true.' }));
+    const outcome = await generate();
+    expect(outcome).toMatchObject({ ok: false, error: expect.stringContaining('BESSER_SERVER_AI_ALLOW_ANONYMOUS') });
+    expect(outcome).toMatchObject({ error: expect.not.stringContaining('HTTP error') });
+  });
+
   it('reports unavailable read-aloud audio (409) without a toast, so the caller can offer to go on without it', async () => {
     vi.stubGlobal('fetch', errorResponse(409, { detail: 'No OpenAI API key is configured' }));
     const outcome = await generate();
@@ -76,6 +86,41 @@ describe('useGenerateCode failures', () => {
       cause: expect.any(ApiError),
     });
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [401, JSON.stringify({ detail: 'Sign in with GitHub to use this AI feature.' }), /Sign in to GitHub/],
+    [413, 'Request too large', /too large/],
+    [429, JSON.stringify({ detail: 'Rate limit exceeded.' }), /limit for AI requests/],
+  ])('explains a refused AI request (%i)', async (status, body, message) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status })));
+    const outcome = await generate();
+    expect(outcome).toEqual({ ok: false, error: expect.stringMatching(message), cause: expect.any(ApiError) });
+    expect(vi.mocked(toast.error).mock.calls).toEqual([[expect.stringMatching(message)]]);
+  });
+
+  it.each(['python', 'sql', 'django'])('does not speak of AI when %s, which uses none, is refused for too many requests', async (generatorType) => {
+    vi.stubGlobal('fetch', errorResponse(429, { detail: 'Rate limit exceeded.' }));
+    expect(await generate(generatorType)).toMatchObject({ ok: false, cause: expect.objectContaining({ status: 429 }) });
+    const [[content], ...others] = vi.mocked(toast.error).mock.calls;
+    expect(content).toMatchObject({ props: { message: 'There are too many requests right now. Wait a minute, then try again.' } });
+    expect(others).toEqual([]);
+  });
+
+  it('says the GitHub session expired when the backend refuses it, once also for a traced generation', async () => {
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue(createDefaultProject('P', '', ''));
+    window.addEventListener(GITHUB_SESSION_REJECTED_EVENT, markGitHubSessionExpired);
+    signInToGitHubForTests('session-0123456789');
+    const fetchMock = errorResponse(401, { detail: 'GitHub session expired.' });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const outcome = await generate();
+      expect(outcome).toEqual({ ok: false, error: expect.stringMatching(/session expired/), cause: expect.any(ApiError) });
+      expect(getGitHubAuthState().status).toBe('expired');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      resetGitHubAuthForTests();
+    }
   });
 
   it('shows the status when another status fails', async () => {

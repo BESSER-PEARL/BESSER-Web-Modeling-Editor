@@ -564,6 +564,9 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
           )}
         </div>
 
+        {/* Filled by the page editor: whether the work is saved. Empty, it takes no room. */}
+        <div id="editor-status" className="flex-1 pl-2 empty:hidden" />
+
         {/* Open the forms-based User Profile editor (UserDiagram only) */}
         {isUserDiagram && (
           <button

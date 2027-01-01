@@ -283,11 +283,21 @@
       "rangeWholeNumber": "Nëmme ganz Zuelen",
       "rangeNotNumber": "Keng Zuel",
       "rangeMinAboveMax": "Min däerf net méi grouss si wéi Max",
+      "maxLength": "Maximal Längt (optional)",
+      "maxLengthWholeNumber": "Gitt eng ganz Zuel vun op d'mannst 1 an",
+      "precision": "Präzisioun",
+      "precisionHint": "All Zifferen, virun an no dem Komma",
+      "scale": "Skala",
+      "scaleHint": "Zifferen no dem Komma",
+      "scaleNeedsPrecision": "Gitt och d'Präzisioun an",
+      "scaleUpToPrecision": "Gitt eng ganz Zuel vun 0 bis zur Präzisioun an",
+      "digitsAtMost": "Héchstens {{max}}",
       "visibility": "Visibilitéit",
       "literalName": "Numm vum Literal",
       "name": "Numm vum Attribut",
       "customType": "Eegenen Typ",
-      "type": "Typ vum Attribut"
+      "type": "Typ vum Attribut",
+      "moveTo": "An d’Klass réckelen…"
     },
     "associationNamePlaceholder": "Numm vun der Associatioun",
     "literals": "Literaler",
@@ -433,7 +443,27 @@
     "multiplicityInvalid": "Benotzt z. B. 1, 0..1, *, 1..* oder 2..5",
     "associationNameHiddenHint": "Op der Aarbechtsfläch verstoppt. Aktivéiert „Associatiounsnimm weisen“ an den Astellungen.",
     "personalization": "Personaliséierung",
-    "showTraceability": "Réckverfolgbarkeet weisen"
+    "showTraceability": "Réckverfolgbarkeet weisen",
+    "nameHint": {
+      "savedAs": "Gëtt als {{name}} gespäichert",
+      "unusable": "Benotzt an den Nimm d'Buschtawen A bis Z, Zifferen an _."
+    },
+    "problem": {
+      "title": "Virum Generéieren ze korrigéieren:",
+      "unknownType": "Et gëtt keen Typ mam Numm {{subject}}.",
+      "duplicateAttribute": "En anert Attribut vun dëser Klass heescht och {{subject}}.",
+      "duplicateLiteral": "En anert Literal vun dëser Opzielung heescht och {{subject}}.",
+      "duplicateName": "Eng aner Klass oder Opzielung heescht och {{subject}}.",
+      "primitiveName": "{{subject}} ass den Numm vun engem Grondtyp.",
+      "useType": "{{type}} benotzen"
+    },
+    "multiplicityWords": {
+      "any": "beléiweg vill",
+      "exactly": "genee {{min}}",
+      "optional": "0 oder 1",
+      "atLeast": "{{min}} oder méi",
+      "between": "{{min}} bis {{max}}"
+    }
   },
   "assessment": {
     "assessment": "Bewäertung fir",
@@ -459,7 +489,10 @@
       "ClassInheritance": "Generaliséierung",
       "ClassRealization": "Realiséierung",
       "ClassOCLConstraint": "OCL-Constraint",
-      "Comments": "Kommentaren"
+      "Comments": "Kommentaren",
+      "palette": {
+        "classWithMethod": "Klass mat Method"
+      }
     },
     "ObjectDiagram": {
       "ObjectName": "Objet",
@@ -477,7 +510,11 @@
       "ActivityMergeNode": "Bedéngung",
       "ActivityObjectNode": "Objet",
       "ActivityControlFlow": "Kontrollfloss",
-      "Comments": "Kommentaren"
+      "Comments": "Kommentaren",
+      "palette": {
+        "verticalFork": "Verzweigungsknued, vertikal",
+        "horizontalFork": "Verzweigungsknued, horizontal"
+      }
     },
     "UseCaseDiagram": {
       "UseCase": "Notzungsfall",
@@ -529,7 +566,10 @@
       "ComponentStereotypePlaceholder": "z. B. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "z. B. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "z. B. subsystem, solution",
-      "Realizes": "Realiséiert"
+      "Realizes": "Realiséiert",
+      "palette": {
+        "agent": "Agentekomponent"
+      }
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Knued",
@@ -716,7 +756,12 @@
       "palette": {
         "states": "Zoustänn",
         "startEnd": "Ufank an Enn",
-        "code": "Code"
+        "code": "Code",
+        "stateWithEntry": "Zoustand mat Entréesaktioun",
+        "stateWithEntryAndError": "Zoustand mat Entrées- a Feeleraktioun",
+        "codeEntryAction": "Codeblock: Entréesaktioun",
+        "codeCondition": "Codeblock: Iwwergangsbedingung",
+        "codeErrorAction": "Codeblock: Feeleraktioun"
       }
     },
     "AgentDiagram": {
@@ -725,7 +770,8 @@
         "flow": "Flux",
         "reasoning": "Reasoning",
         "knowledge": "Wëssen",
-        "capabilities": "Fäegkeeten"
+        "capabilities": "Fäegkeeten",
+        "agentState": "Agentzoustand"
       },
       "AgentState": "Agentzoustand",
       "AgentStateBody": "Kierper",
@@ -1150,9 +1196,14 @@
   },
   "sidebar": {
     "resize": "Palette upassen",
-    "palette": "Elementpalette"
+    "palette": "Elementpalette",
+    "start": "Wielt lénks eng Form fir unzefänken"
   },
   "connection": {
+    "add": "Klickt fir eng verbonne Klass dobäizesetzen, oder zitt fir ze verbannen",
+    "link": "Verbannen",
+    "linkTarget": "Tippt op d'Klass, déi Dir mat {{name}} verbanne wëllt",
+    "cancel": "Ofbriechen",
     "refused": {
       "enumeration": "Enumeratioune kënnen net verbonne ginn; benotzt se amplaz als Attributtypen.",
       "objectNoAssociation": "D'Klasse vun dësen Objeten hunn am Klassendiagramm keng Associatioun.",
@@ -1164,8 +1215,24 @@
       "stateCodeBlock": "Codeblocke ginn net verbonnen; verweist mam Numm op si aus engem Zoustandskierper oder enger Transitioun.",
       "stateFinalOutgoing": "En Endzoustand schléisst den Zoustandsautomat of; keng Transitioun verléisst en.",
       "stateInitialIncoming": "Den Ufankszoustand start nëmmen den Zoustandsautomat; keng Transitioun féiert dran.",
-      "generic": "Dës Elementer kënnen net verbonne ginn."
+      "generic": "Dës Elementer kënnen net verbonne ginn.",
+      "edgeTypeMismatch": "Dës Verbindung kann dës Elementer net verbannen. Zeechent amplaz eng nei tëscht hinnen."
     }
+  },
+  "relation": {
+    "any": "Pro {{from}}: beléiweg vill {{to}}",
+    "exactly": "Pro {{from}}: genee {{min}} {{to}}",
+    "optional": "Pro {{from}}: 0 oder 1 {{to}}",
+    "atLeast": "Pro {{from}}: {{min}} oder méi {{to}}",
+    "between": "Pro {{from}}: {{min}} bis {{max}} {{to}}",
+    "belongsTo": {
+      "any": "{{from}} gehéiert jeeweils zu beléiweg ville {{to}}",
+      "exactly": "{{from}} gehéiert jeeweils zu genee {{min}} {{to}}",
+      "optional": "{{from}} gehéiert jeeweils zu 0 oder 1 {{to}}",
+      "atLeast": "{{from}} gehéiert jeeweils zu {{min}} oder méi {{to}}",
+      "between": "{{from}} gehéiert jeeweils zu {{min}} bis {{max}} {{to}}"
+    },
+    "turnRound": "Ëmgedréint"
   },
   "personalizationEditor": {
     "defaultLabel": "Personaliséierung",

@@ -22,6 +22,9 @@ import {
   writeFreeTierSelected,
   writeLlmBudget,
   writeLlmKey,
+  writeSimpleLlmKey,
+  readSimpleLlmKey,
+  llmKeyRedactor,
 } from '../llmKeyStorage';
 import { sessionStorageSpecDrivenFreeTier } from '../../constants/constant';
 
@@ -118,10 +121,38 @@ describe('clearLlmKey', () => {
     expect(readLlmKey()).toBeNull();
   });
 
+  it('removes the second model and its key', () => {
+    writeLlmKey('anthropic', 'sk-ant-test-000');
+    writeSimpleLlmKey({ provider: 'openai', apiKey: 'sk-test-second' });
+    clearLlmKey();
+    expect(JSON.stringify({ ...window.sessionStorage })).not.toContain('sk-test-second');
+  });
+
   it('keeps the run budget for the corrected key', () => {
     writeLlmKey('anthropic', 'sk-ant-test-000');
     writeLlmBudget({ maxCostUsd: 2, maxRuntimeSeconds: 600 });
     clearLlmKey();
     expect(readLlmBudget()).toEqual({ maxCostUsd: 2, maxRuntimeSeconds: 600 });
+  });
+});
+
+describe('the second model', () => {
+  it('stays without a first key, also taken out of kept text, and ignores what is not a stored key', () => {
+    writeSimpleLlmKey({ provider: 'openai', apiKey: 'sk-test-second' });
+    expect(readSimpleLlmKey()).toMatchObject({ provider: 'openai', apiKey: 'sk-test-second' });
+    expect(readLlmKey()).toBeNull();
+    expect(llmKeyRedactor()('a sk-test-second b')).toBe('a [API key removed] b');
+    writeLlmKey('anthropic', 'sk-ant-test-000');
+    expect(readSimpleLlmKey()).toMatchObject({ provider: 'openai', apiKey: 'sk-test-second' });
+    for (const raw of ['{', 'null', '7', '{"provider":"free","apiKey":"x"}', '{"provider":"openai"}']) {
+      window.sessionStorage.setItem('besser_llm_simple', raw);
+      expect(readSimpleLlmKey()).toBeNull();
+    }
+  });
+
+  it('has its key taken out of kept text too, also when one key contains the other', () => {
+    writeLlmKey('anthropic', 'sk-test');
+    writeSimpleLlmKey({ provider: 'openai', apiKey: 'sk-test-second' });
+    expect(llmKeyRedactor()('a sk-test b sk-test-second c')).toBe('a [API key removed] b [API key removed] c');
   });
 });

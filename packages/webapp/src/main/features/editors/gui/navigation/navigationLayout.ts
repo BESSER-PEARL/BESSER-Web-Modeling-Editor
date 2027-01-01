@@ -26,7 +26,7 @@ export function toElements(graph: NavigationGraph, shellLabel: string, currentPa
   const elements: ElementDefinition[] = graph.pages.map((p) => ({
     data: { id: p.id, label: `${shorten(p.name, 22)}\n${shorten(p.route, 24)}` },
     position: position.get(p.id),
-    classes: [p.isStart && 'start', p.depth === null && 'unreached', p.id === currentPageId && 'current']
+    classes: [p.isStart && 'start', p.depth === null && !p.showsRecord && 'unreached', p.id === currentPageId && 'current']
       .filter(Boolean)
       .join(' '),
   }));

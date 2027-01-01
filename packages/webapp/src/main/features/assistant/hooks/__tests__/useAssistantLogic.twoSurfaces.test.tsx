@@ -109,9 +109,6 @@ vi.mock('../useModelInjection', () => ({
       options.onModelApplied?.({ action: command.action, diagramType: 'ClassDiagram', model: {} });
     },
     ensureTargetDiagramReady: async () => true,
-    handleUndo: () => {},
-    undoAvailable: false,
-    refreshUndoState: () => {},
   }),
 }));
 

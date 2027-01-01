@@ -589,3 +589,13 @@ describe('importProjectFromJson: element and diagram locks', () => {
     expect(stored.nodes[0].locked).toBe(true);
   });
 });
+
+it('keeps the generator options of an exported project', async () => {
+  localStorage.clear();
+  const project = createDefaultProject('P', '', 'me');
+  project.settings.generatorOptions = { sql: { sql_dialect: 'postgresql' } };
+
+  const imported = await importProjectFromJson(asFile(buildProjectExportEnvelope(project, undefined, { includePersonalization: false })));
+
+  expect(ProjectStorageRepository.loadProject(imported.id)!.settings.generatorOptions).toEqual({ sql: { sql_dialect: 'postgresql' } });
+});

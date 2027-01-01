@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applyAssociationTypeChange, applyNewRelationMultiplicities } from '@besser/wme';
 import { ClassDiagramModifier } from '../modifiers/ClassDiagramModifier';
 import { ClassDiagramConverter } from '../converters/ClassDiagramConverter';
 import { mapAssistantRelationshipType } from '../shared/relationshipMapping';
@@ -121,6 +122,75 @@ describe('ClassDiagramModifier relationships', () => {
     model = modifyRelationship(model, { targetMultiplicity: '1' });
     const rel = onlyRelationship(model);
     expect(nav(rel)).toEqual([false, true]);
+  });
+});
+
+// The editor keeps the multiplicities of a relation marked `multiplicitiesAsDrawn`.
+describe('ClassDiagramModifier on a relation nobody edited', () => {
+  it.each([
+    [{ sourceMultiplicity: '0..1' }, undefined],
+    [{ targetMultiplicity: '0..*' }, undefined],
+    [{ name: 'places', sourceMultiplicity: null, targetMultiplicity: null }, 'source'],
+  ])('%o leaves the mark %s', (changes, mark) => {
+    const add = { action: 'add_relationship', target: { sourceClass: 'Customer', targetClass: 'Order' }, changes: {} };
+    const model = new ClassDiagramModifier().applyModification(makeEmptyModel(), add as any);
+    const relation = (m: unknown) => (m as { edges: { data: Record<string, unknown> }[] }).edges[0];
+    relation(model).data.multiplicitiesAsDrawn = 'source';
+    const modify = { ...add, action: 'modify_relationship', changes };
+    const { data } = relation(new ClassDiagramModifier().applyModification(model, modify as any));
+    expect(data.multiplicitiesAsDrawn).toBe(mark);
+  });
+});
+
+// The relation panel turns a generalization into an association with `applyAssociationTypeChange`; the canvas
+// gives it its multiplicities.
+describe('ClassDiagramModifier on a generalization turned into an association', () => {
+  const generalization = (source: string, target: string) => ({
+    id: `${source}-${target}`, source, target, type: 'ClassInheritance', data: { points: [] },
+  });
+  const model = (...others: [string, string][]) => ({
+    ...makeEmptyModel(),
+    nodes: ['Manager', 'Employee', 'Director'].map((name) => ({ id: name, type: 'class', data: { name } })),
+    edges: [['Manager', 'Employee'], ...others].map(([source, target]) => generalization(source, target)),
+  }) as unknown as BESSERModel;
+  const turnInto = (before: BESSERModel, relationshipType: string, given: Record<string, unknown> = {}) => {
+    const { edges } = new ClassDiagramModifier().applyModification(before, {
+      action: 'modify_relationship',
+      target: { sourceClass: 'Manager', targetClass: 'Employee' },
+      changes: { relationshipType, sourceMultiplicity: null, targetMultiplicity: null, ...given },
+    } as any);
+    return edges.find((edge) => edge.id === 'Manager-Employee')!;
+  };
+  const multiplicities = ({ data }: { data?: Record<string, unknown> }) =>
+    [data?.sourceMultiplicity, data?.targetMultiplicity, data?.multiplicitiesAsDrawn];
+
+  it.each([
+    ['Association', 'ClassBidirectional', ['1', '0..*', 'source']],
+    ['Composition', 'ClassComposition', ['0..*', '1', 'source']],
+  ])('gives an %s the multiplicities the relation panel gives it', (type, panelType, expected) => {
+    const before = model();
+    const [byPanel] = applyNewRelationMultiplicities([applyAssociationTypeChange(before.edges[0], panelType)]);
+    expect(multiplicities(byPanel)).toEqual(expected);
+    expect(multiplicities(turnInto(before, type))).toEqual(expected);
+  });
+
+  it('gives 0..1 when a class still takes part in another generalization', () => {
+    expect(multiplicities(turnInto(model(['Director', 'Employee']), 'Association'))).toEqual(['0..1', '0..*', 'source']);
+  });
+
+  it.each([
+    [{ targetMultiplicity: '1..*' }, ['1', '1..*', undefined]],
+    [{ sourceMultiplicity: '0..1' }, ['0..1', '0..*', undefined]],
+    [{ sourceMultiplicity: '2', targetMultiplicity: '3' }, ['2', '3', undefined]],
+  ])('keeps what the assistant gives: %o', (given, expected) => {
+    expect(multiplicities(turnInto(model(), 'Association', given))).toEqual(expected);
+  });
+
+  it('leaves the multiplicities of a relation that had some', () => {
+    const before = model();
+    Object.assign(before.edges[0], { type: 'ClassBidirectional' });
+    Object.assign(before.edges[0].data, { sourceMultiplicity: '1', targetMultiplicity: '*' });
+    expect(multiplicities(turnInto(before, 'Composition'))).toEqual(['1', '*', undefined]);
   });
 });
 

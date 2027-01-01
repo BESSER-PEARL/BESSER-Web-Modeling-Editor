@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronDown,
+  Database,
   Download,
   FileInput,
   FileJson,
@@ -46,6 +47,7 @@ interface FileMenuProps {
   onImportBpmnDiagram: () => void;
   onOpenAssistantImportImage: () => void;
   onOpenAssistantImportKg: () => void;
+  onOpenTextImport: () => void;
   onImportOwl: () => void;
 }
 
@@ -66,6 +68,7 @@ export const FileMenu: React.FC<FileMenuProps> = ({
   onImportBpmnDiagram,
   onOpenAssistantImportImage,
   onOpenAssistantImportKg,
+  onOpenTextImport,
   onImportOwl,
 }) => {
   const { t } = useTranslation();
@@ -117,10 +120,19 @@ export const FileMenu: React.FC<FileMenuProps> = ({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onImportSingleDiagram} disabled={!hasProject}>
+              <FileInput className="mr-2 size-4" />
+              {t('menu.file.importDiagram', { defaultValue: 'Diagram file (.json / .py / .bpmn)…' })}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuLabel className={menuGroupLabelClass}>
                 {t('menu.file.importGroupClassDiagram', { defaultValue: 'Class Diagram from' })}
               </DropdownMenuLabel>
+              <DropdownMenuItem onClick={onOpenTextImport} disabled={!hasProject}>
+                <Database className="mr-2 size-4" />
+                {t('menu.file.importText')}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={onOpenAssistantImportImage} disabled={!hasProject}>
                 <Image className="mr-2 size-4" />
                 {t('menu.file.importImage', { defaultValue: 'Image…' })}
@@ -142,9 +154,6 @@ export const FileMenu: React.FC<FileMenuProps> = ({
           {t('menu.file.exportProject')}
         </DropdownMenuItem>
         {hasDiagramImport && <DropdownMenuSeparator />}
-        {/* <DropdownMenuItem onClick={onImportSingleDiagram} disabled={!hasProject}>
-          Import Single Diagram to Project
-        </DropdownMenuItem> */}
         {activeDiagramType === 'BPMN' && (
           <DropdownMenuItem onClick={onImportBpmnDiagram} disabled={!hasProject}>
             <FileInput className="mr-2 size-4" />

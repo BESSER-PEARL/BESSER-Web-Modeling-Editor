@@ -18,6 +18,7 @@ import {
   sessionStorageLlmBaseUrl,
   sessionStorageLlmModel,
   sessionStorageLlmProvider,
+  sessionStorageSimpleLlm,
   sessionStorageSpecDrivenFreeModel,
   sessionStorageSpecDrivenFreeTier,
   sessionStorageSpecDrivenMaxCostUsd,
@@ -188,7 +189,7 @@ export function writeLlmKey(
   }
 }
 
-/** Remove the stored key, provider, model and base URL. No-op if sessionStorage is unavailable. */
+/** Remove the stored key, provider, model and base URL, and the second model with its key. No-op if sessionStorage is unavailable. */
 export function clearLlmKey(): void {
   if (!_hasSessionStorage()) return;
   try {
@@ -196,10 +197,42 @@ export function clearLlmKey(): void {
     window.sessionStorage.removeItem(sessionStorageLlmProvider);
     window.sessionStorage.removeItem(sessionStorageLlmModel);
     window.sessionStorage.removeItem(sessionStorageLlmBaseUrl);
+    window.sessionStorage.removeItem(sessionStorageSimpleLlm);
   } catch {
     /* ignore */
   }
   _notifyLlmKeyChanged();
+}
+
+/**
+ * The optional second model, which a Spec-Driven run uses for its simple tasks,
+ * or `null`. On the first key's provider it takes that key (and base URL), so
+ * replacing the first key reaches both. It stays when the first key was refused.
+ */
+export function readSimpleLlmKey(): LlmKey | null {
+  if (!_hasSessionStorage()) return null;
+  const first = readLlmKey();
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem(sessionStorageSimpleLlm) ?? 'null') as LlmKey | null;
+    if (!stored?.apiKey || !isKeyProvider(stored.provider)) return null;
+    const { apiKey, baseUrl } = stored.provider === first?.provider ? first : stored;
+    return { provider: stored.provider, apiKey, model: stored.model || undefined, baseUrl: baseUrl || undefined };
+  } catch {
+    return null;
+  }
+}
+
+/** Store the second model in sessionStorage; `null` removes it. Returns true on success. */
+export function writeSimpleLlmKey(key: LlmKey | null): boolean {
+  if (!_hasSessionStorage()) return false;
+  try {
+    if (key) window.sessionStorage.setItem(sessionStorageSimpleLlm, JSON.stringify(key));
+    else window.sessionStorage.removeItem(sessionStorageSimpleLlm);
+    _notifyLlmKeyChanged();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Quick "do we have a key at all?" check that avoids exposing the value. */
@@ -211,14 +244,16 @@ export function hasLlmKey(): boolean {
 export const REDACTED_LLM_KEY = '[API key removed]';
 
 /**
- * A function that replaces the stored key in a text, for anything written
+ * A function that replaces the stored keys in a text, for anything written
  * outside sessionStorage (the project, its repository, the conversation kept
- * in localStorage): the user may have pasted the key into the chat. The key is
+ * in localStorage): the user may have pasted a key into the chat. The keys are
  * read once, so one redactor can serve a whole payload.
  */
 export function llmKeyRedactor(): (text: string) => string {
-  const key = readLlmKey()?.apiKey;
-  return key ? (text) => text.split(key).join(REDACTED_LLM_KEY) : (text) => text;
+  const keys = [readLlmKey()?.apiKey, readSimpleLlmKey()?.apiKey]
+    .filter((key): key is string => !!key)
+    .sort((a, b) => b.length - a.length); // a key that contains the other goes first
+  return (text) => keys.reduce((clean, key) => clean.split(key).join(REDACTED_LLM_KEY), text);
 }
 
 /* ------------------------------------------------------------------ */

@@ -6,21 +6,30 @@ import {
   useElementLock,
 } from "@/hooks/useDiagramModifiable"
 import { useIsOnlyThisElementSelected } from "@/hooks/useIsOnlyThisElementSelected"
-import { useMemo, useRef } from "react"
+import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "@/i18n"
 import { placeEdgeToolbar } from "@/utils/edgeUtils"
 import type { LayoutRect } from "@/utils/autoLayoutHandles"
 import { LockToggleButton } from "../LockToggleButton"
 import { ToolbarButton } from "../ToolbarButton"
+import { RelationWords, TurnRelationRoundButton } from "./RelationWords"
 
 /** Default offset from the midpoint (below-right) before any placement. */
 const TOOLBAR_GAP = 16
 
-/** What the toolbar keeps clear of: the edge's route and the node boxes. */
+/** What the toolbar keeps clear of: the edge's route, the node boxes and the ends' labels. */
 export interface EdgeToolbarSurroundings {
   points: readonly IPoint[]
   rects: readonly LayoutRect[]
+  /** The canvas as far as it can be seen, the part of it that nothing floats over, and how large it is drawn. */
+  canvas: LayoutRect
+  view: LayoutRect
+  zoom: number
 }
+
+/** Widest toolbar with the words of a relation, and what it leaves free of a narrow canvas, in screen pixels. */
+const WORDS_WIDTH = 300
+const WORDS_MARGIN = 8
 
 /**
  * Tiny class-rect glyph for the "Add association class" toolbar
@@ -60,6 +69,8 @@ interface CustomEdgeToolbarProps {
    * association class.
    */
   onAttachAssociationClass?: () => void
+  /** Says in words what the relation means, and turns it round. */
+  showWords?: boolean
   /** Route and nodes around the selected edge; without them, below-right. */
   surroundings?: EdgeToolbarSurroundings
 }
@@ -72,6 +83,7 @@ export const CustomEdgeToolbar: React.FC<CustomEdgeToolbarProps> = ({
   anchorRef,
   showEdit = true,
   onAttachAssociationClass,
+  showWords = false,
   surroundings,
 }) => {
   const { t } = useTranslation()
@@ -84,11 +96,19 @@ export const CustomEdgeToolbar: React.FC<CustomEdgeToolbarProps> = ({
     return selected && isDiagramModifiable
   }, [selected, isDiagramModifiable])
 
-  // 28px buttons, 2px gaps, 3px padding + 1px border on each side.
-  const actionCount =
-    1 + (locked ? 0 : 1) + (showEdit ? 1 : 0) + (attachAssociationClass ? 1 : 0)
-  const toolbarWidth = 28 * actionCount + 2 * (actionCount - 1) + 8
-  const toolbarHeight = 36
+  // In screen pixels, as it is drawn: buttons are larger for a finger, and words take what they need.
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ width: 66, height: 36 })
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    if (!box?.offsetWidth) return
+    const { offsetWidth: width, offsetHeight: height } = box
+    if (width !== size.width || height !== size.height) setSize({ width, height })
+  })
+  // The toolbar keeps its size on the screen at every zoom, like the one of a node.
+  const zoom = surroundings?.zoom ?? 1
+  const toolbarWidth = size.width / zoom
+  const toolbarHeight = size.height / zoom
 
   // Beside the midpoint, off the route and off node boxes (below-right when
   // clear).
@@ -98,10 +118,11 @@ export const CustomEdgeToolbar: React.FC<CustomEdgeToolbarProps> = ({
       // Keep the anchor where it was (an open popover stays put).
       return lastPlacement.current ?? { x: position.x + TOOLBAR_GAP, y: position.y + TOOLBAR_GAP }
     }
-    const placed = placeEdgeToolbar(position, toolbarWidth, toolbarHeight, surroundings.points, surroundings.rects)
+    const { points, rects, view, canvas } = surroundings
+    const placed = placeEdgeToolbar(position, toolbarWidth, toolbarHeight, points, rects, view, canvas)
     lastPlacement.current = placed
     return placed
-  }, [showToolbar, surroundings, position, toolbarWidth])
+  }, [showToolbar, surroundings, position, toolbarWidth, toolbarHeight])
 
   return (
     <foreignObject
@@ -121,17 +142,24 @@ export const CustomEdgeToolbar: React.FC<CustomEdgeToolbarProps> = ({
     >
       {showToolbar && (
         <div
-          className="besser-canvas-toolbar besser-edge-toolbar"
+          ref={boxRef}
+          className={`besser-canvas-toolbar ${showWords ? "besser-relation-toolbar nodrag nopan" : "besser-edge-toolbar"}`}
           style={{
-            // Only the buttons capture, not the box body.
-            pointerEvents: "none",
-            width: "100%",
-            height: "100%",
-            transform: "translateZ(0)",
+            // Only the buttons capture, not the box body, unless it is there to be read.
+            pointerEvents: showWords ? "auto" : "none",
+            width: "max-content",
+            maxWidth: showWords && surroundings
+              ? Math.min(WORDS_WIDTH, surroundings.view.width * zoom - 2 * WORDS_MARGIN)
+              : undefined,
+            transform: `translateZ(0) scale(${1 / zoom})`,
+            transformOrigin: "0 0",
             position: "relative",
             zIndex: ZINDEX.TOOLTIP,
           }}
+          onDoubleClick={showWords ? (e) => e.stopPropagation() : undefined}
         >
+          {showWords && <RelationWords edgeId={edgeId} />}
+          {showWords && <TurnRelationRoundButton edgeId={edgeId} />}
           {showEdit && (
             <ToolbarButton
               label={t("actions.edit", "Edit")}

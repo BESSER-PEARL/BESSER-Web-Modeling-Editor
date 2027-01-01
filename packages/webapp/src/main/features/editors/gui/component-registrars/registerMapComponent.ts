@@ -1,30 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-// Vite hands the bundled stylesheet over as a plain string, so the canvas can be
-// styled from the build output instead of a runtime CDN request.
-import leafletCss from 'leaflet/dist/leaflet.css?inline';
+import i18n from '@/main/shared/i18n';
 import { MapConfig } from '../configs/mapConfig';
+import { getElementNameById } from '../diagram-helpers';
 import registerLayerManagerTrait, { parseLayers } from '../traits/registerLayerManagerTrait';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
 /** Zoom level used when the `map-zoom` attribute is missing or unparseable. */
 const DEFAULT_ZOOM = 12;
-
-/**
- * GrapesJS renders its canvas inside an <iframe>, so CSS bundled by Vite for the
- * parent frame is NOT automatically available inside the canvas. Leaflet relies on
- * its CSS for tile / control / marker positioning, so we inject the bundled
- * stylesheet text once into the iframe document as a <style> element.  The id
- * guard prevents double-injection.
- */
-function ensureLeafletCssInFrame(el: HTMLElement): void {
-  const frameDoc = el.ownerDocument;
-  if (!frameDoc || frameDoc.getElementById('leaflet-css-injected')) return;
-  const style = frameDoc.createElement('style');
-  style.id = 'leaflet-css-injected';
-  style.textContent = leafletCss;
-  (frameDoc.head || frameDoc.body || frameDoc.documentElement)?.appendChild(style);
-}
 
 /**
  * Read a numeric attribute, falling back only when it is genuinely unusable.
@@ -42,8 +25,17 @@ const buildMapProps = (attrs: Record<string, any>, config: MapConfig): any => ({
   latitude: readNumber(attrs['map-latitude'], config.defaultLatitude),
   longitude: readNumber(attrs['map-longitude'], config.defaultLongitude),
   zoom: readNumber(attrs['map-zoom'], DEFAULT_ZOOM),
-  layers: parseLayers(attrs['map-layers']),
+  layers: parseLayers(attrs['map-layers'])
+    .map((layer) => ({ ...layer, dataSource: getElementNameById(layer.dataSource ?? '') ?? layer.dataSource })),
 });
+
+/** Whether the app's map opens on its data: as set, else while nobody chose a centre or a zoom. */
+const fitsToData = (attrs: Record<string, any>, config: MapConfig): boolean => {
+  const set = attrs['fit-to-data'];
+  if (set !== undefined && set !== '') return set === true || set === 'true';
+  const { latitude, longitude, zoom } = buildMapProps(attrs, config);
+  return latitude === config.defaultLatitude && longitude === config.defaultLongitude && zoom === DEFAULT_ZOOM;
+};
 
 /**
  * Register the Map component in the GrapesJS editor.
@@ -61,7 +53,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
   // correctly on first drop even before the user opens the sidebar.
   const traitAttributes: Record<string, any> = { class: `${config.id}-component` };
   if (Array.isArray(config.traits)) {
-    config.traits.forEach(trait => {
+    config.traits.filter(trait => trait.value !== undefined).forEach(trait => {
       traitAttributes[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
     });
   }
@@ -69,6 +61,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
   editor.Components.addType(config.id, {
     model: {
       defaults: {
+        name: i18n.t(`editors.gui.blocks.${config.id}`),
         tagName: 'div',
         draggable: true,
         droppable: false,
@@ -87,7 +80,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
         if (Array.isArray(config.traits)) {
           const attrs = this.get('attributes') || {};
           let changed = false;
-          config.traits.forEach(trait => {
+          config.traits.filter(trait => trait.value !== undefined).forEach(trait => {
             if (attrs[trait.name] === undefined || attrs[trait.name] === null) {
               attrs[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
               changed = true;
@@ -116,6 +109,12 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
           });
         }
 
+        this.set('fit-to-data', fitsToData(this.get('attributes') || {}, config), { silent: true });
+        // Who chooses a centre or a zoom wants to see it; the setting shows that and can be turned on again.
+        this.on('change:map-latitude change:map-longitude change:map-zoom', () => {
+          if (this.get('attributes')?.['fit-to-data'] === undefined) this.set('fit-to-data', false);
+        });
+
         // Also re-render when the layer-manager trait fires its change event directly
         // (the custom trait type writes to component.addAttributes, which updates
         // the attribute bag but may not always trigger change:<traitName>).
@@ -127,7 +126,6 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
         const view = this.getView();
         if (view && view.el) {
           const container = view.el;
-          ensureLeafletCssInFrame(container);
           if (!view.__reactRoot) {
             container.innerHTML = '';
             view.__reactRoot = ReactDOM.createRoot(container);
@@ -141,7 +139,6 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
 
     view: {
       onRender({ el, model }: any) {
-        ensureLeafletCssInFrame(el);
         const attrs = model.get('attributes') || {};
         if (!(this as any).__reactRoot) {
           (this as any).__reactRoot = ReactDOM.createRoot(el);

@@ -34,17 +34,20 @@ describe('GitHub sign-in analytics', () => {
     expect(JSON.stringify(track.mock.calls)).not.toContain('access_denied');
   });
 
-  it('reports a forged callback as an invalid one', () => {
-    window.history.replaceState({}, '', '/#github_session=bad!&username=octocat');
+  it('reports a session in the URL as an invalid callback', () => {
+    window.history.replaceState({}, '', `/#github_session=${SESSION}&username=octocat`);
     startGitHubAuth();
     expect(track).toHaveBeenCalledWith('github_sign_in_failed', { reason: 'invalid_callback' });
   });
 
-  it('reports a sign-in, never the username', () => {
-    window.history.replaceState({}, '', `/#github_session=${SESSION}&username=octocat`);
+  it('reports a sign-in, never the username', async () => {
+    sessionStorage.setItem('besser_github_sign_in_verifier', 'verifier');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ session_id: SESSION, username: 'octocat' }))));
+    window.history.replaceState({}, '', '/#github_code=code');
     startGitHubAuth();
-    expect(track).toHaveBeenCalledWith('github_signed_in', { verified: false });
+    await vi.waitFor(() => expect(track).toHaveBeenCalledWith('github_signed_in', { verified: true }));
     expect(JSON.stringify(track.mock.calls)).not.toContain('octocat');
+    vi.unstubAllGlobals();
   });
 
   it('reports a rejected session and a sign-out', async () => {

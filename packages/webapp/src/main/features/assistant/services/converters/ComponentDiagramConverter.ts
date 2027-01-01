@@ -285,7 +285,7 @@ export class ComponentDiagramConverter implements DiagramConverter {
             ...(stereotype ? { stereotype } : {}),
             ...(required && provided ? { interfaceBinding: { required, provided } } : {}),
             ...(kind === 'collaborates' &&
-              dep.collaborationDirection !== undefined && { collaborationDirection: dep.collaborationDirection }),
+              dep.collaborationDirection != null && { collaborationDirection: dep.collaborationDirection }),
           },
         ),
       );

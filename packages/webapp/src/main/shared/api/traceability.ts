@@ -1,4 +1,5 @@
 import { apiClient } from './api-client';
+import { withGitHubSession } from './githubSession';
 import type { DiagramInput } from './generation';
 import type { TraceFile } from '../types/traceability';
 import type { components } from './generated/besser-openapi';
@@ -31,7 +32,7 @@ export type TracedGenerationResponse = Omit<components['schemas']['TracedGenerat
 /** `POST /traceability/generate-output`: one diagram in, the generated file (the bytes `/generate-output`
  *  delivers) and the trace of the run out. */
 export const generateWithTrace = (body: TracedGenerationRequest, timeout: number = GENERATION_TIMEOUT_MS): Promise<TracedGenerationResponse> =>
-  apiClient.post<TracedGenerationResponse>('/traceability/generate-output', body, { timeout });
+  apiClient.post<TracedGenerationResponse>('/traceability/generate-output', body, withGitHubSession({ timeout }));
 
 /**
  * `POST /traceability/generate-output-from-project`: the `/generate-output-from-project` payload (a plain
@@ -41,7 +42,11 @@ export const generateWithTrace = (body: TracedGenerationRequest, timeout: number
 export const generateFromProjectWithTrace = (
   project: Record<string, unknown>, actorName: string, timeout: number = GENERATION_TIMEOUT_MS,
 ): Promise<TracedGenerationResponse> =>
-  apiClient.post<TracedGenerationResponse>('/traceability/generate-output-from-project', { ...project, actorName }, { timeout });
+  apiClient.post<TracedGenerationResponse>(
+    '/traceability/generate-output-from-project',
+    { ...project, actorName },
+    withGitHubSession({ timeout }),
+  );
 
 /** The generated file of a traced generation, as a download blob. */
 export function tracedFileBlob(response: TracedGenerationResponse): Blob {

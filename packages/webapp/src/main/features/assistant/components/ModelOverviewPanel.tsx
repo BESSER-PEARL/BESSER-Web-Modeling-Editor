@@ -249,6 +249,8 @@ export const ModelOverviewPanel: React.FC<{
   onFocusElement: (elementId: string) => void;
 }> = ({ onClose, onFocusElement }) => {
   const { t } = useTranslation();
+  const showInDiagram = (name: string) =>
+    t('assistant.modelOverview.showInDiagram', { defaultValue: 'Show {{name}} in the diagram', name });
   const { currentProject } = useProject();
 
   // Escape closes this panel first; the drawer's own Escape listener (on
@@ -305,7 +307,7 @@ export const ModelOverviewPanel: React.FC<{
                   <button
                     type="button"
                     onClick={() => onFocusElement(cls.id)}
-                    title={t('assistant.modelOverview.showInDiagram', { name: cls.name })}
+                    title={showInDiagram(cls.name)}
                     className={cn('flex min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5', FOCUSABLE_ROW)}
                   >
                     <span className="min-w-0 truncate text-xs font-semibold tracking-tight">{cls.name || t('assistant.modelOverview.unnamed')}</span>
@@ -322,7 +324,7 @@ export const ModelOverviewPanel: React.FC<{
                           key={a.id || `${a.name}-${ai}`}
                           type="button"
                           onClick={() => onFocusElement(a.id)}
-                          title={t('assistant.modelOverview.showInDiagram', { name: a.name })}
+                          title={showInDiagram(a.name)}
                           className={cn(FOCUSABLE_ROW, 'w-auto rounded-full border border-border/50 bg-muted/30 px-1.5 py-px font-mono text-[10px] text-muted-foreground')}
                         >
                           {a.name}
@@ -338,7 +340,7 @@ export const ModelOverviewPanel: React.FC<{
                               <button
                                 type="button"
                                 onClick={() => onFocusElement(a.id)}
-                                title={t('assistant.modelOverview.showInDiagram', { name: `${cls.name}.${a.name}` })}
+                                title={showInDiagram(`${cls.name}.${a.name}`)}
                                 className={cn('flex items-baseline justify-between gap-2 rounded-md px-1.5 py-0.5 text-[11px]', FOCUSABLE_ROW)}
                               >
                                 <span className="min-w-0 truncate text-foreground/85">{a.name}</span>

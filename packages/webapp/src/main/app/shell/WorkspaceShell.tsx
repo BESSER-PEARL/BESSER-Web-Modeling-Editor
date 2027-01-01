@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { UMLDiagramType } from '@besser/wme';
@@ -10,6 +10,8 @@ import { X } from 'lucide-react';
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useProject } from '../hooks/useProject';
+import { useAppNameInScreens } from '../hooks/useAppNameInScreens';
+import { useScreensFollowModel } from '../hooks/useScreensFollowModel';
 import { ALL_DIAGRAM_TYPES, getActiveDiagram, hasCustomEditor, isUMLModel, toUMLDiagramType, type SupportedDiagramType, type ProjectDiagram } from '../../shared/types/project';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { bumpEditorRevision, refreshProjectStateThunk, updateDiagramModelThunk, switchDiagramTypeThunk, selectActiveDiagram, selectPerspectives } from '../store/workspaceSlice';
@@ -61,6 +63,7 @@ import {
 import { normalizeProjectName } from '../../shared/utils/projectName';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
 import { downloadFile, downloadJson } from '../../shared/utils/download';
+import { withoutSecrets } from '../../shared/utils/exportSecrets';
 import type { GenerationResult } from '../../features/generation/types';
 // Direct imports: the feature barrel re-exports BafChatWrapper and its heavy deps.
 import { CredentialsDialog } from '../../features/agent-simulation/CredentialsDialog';
@@ -85,6 +88,7 @@ import { useAssistantImport } from './hooks/useAssistantImport';
 import { useImportOwlToKg } from '../../features/import/useImportOwlToKg';
 import { useProjectBumlPreview } from '../../features/export/useProjectBumlPreview';
 import { useGitHubStar } from './hooks/useGitHubStar';
+import { useOpenElement } from './hooks/useOpenElement';
 import { useDialogStates } from './hooks/useDialogStates';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import type { QualityCheckResult, QualityCheckState } from '../../shared/types/quality-check';
@@ -98,6 +102,7 @@ import {
 } from './userModelValidation';
 import type { AgentVariantOption } from './topbar-types';
 import { useHasOpened } from '../hooks/useHasOpened';
+import { LazyOverlay } from '../../shared/components/loading/LazyOverlay';
 import { useStableCallback } from '../hooks/useStableCallback';
 import { sanitizeRepoName } from '../../shared/utils/validation';
 
@@ -119,11 +124,15 @@ const GoLiveDialog = React.lazy(() =>
 const KgImportTargetModal = React.lazy(() =>
   import('../../features/import/KgImportTargetModal').then((m) => ({ default: m.KgImportTargetModal })),
 );
+const TextImportDialog = React.lazy(() =>
+  import('../../features/import/TextImportDialog').then((m) => ({ default: m.TextImportDialog })),
+);
 // The keyboard toggle hook must be imported eagerly (it registers a global listener).
 // KeyboardShortcutsDialog is imported statically alongside the hook to avoid Vite's
 // mixed static/dynamic import warning (the module is already in this chunk).
 import { KeyboardShortcutsDialog, useKeyboardShortcutsToggle } from '../../shared/dialogs/KeyboardShortcutsDialog';
 import { CommandPalette, useCommandPaletteShortcut, buildDefaultActions } from '../../shared/components/command-palette/CommandPalette';
+import { buildElementActions } from '../../shared/components/command-palette/elementActions';
 import { HiddenPerspectivesBanner } from '../../features/editors/HiddenPerspectivesBanner';
 
 export type { GeneratorType, GeneratorMenuMode } from '../../shared/types/workspace-types';
@@ -176,7 +185,7 @@ interface WorkspaceShellProps {
   showQualityCheck?: boolean;
   generatorMode: GeneratorMenuMode;
   isGenerating?: boolean;
-  onAssistantGenerate?: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  onAssistantGenerate?: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
   onboarding?: OnboardingHook;
 }
 
@@ -217,10 +226,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch = useAppDispatch();
   const diagram = useAppSelector(selectActiveDiagram);
   const { currentProject, currentDiagramType, switchDiagramType, updateProject } = useProject();
+  useAppNameInScreens();
+  useScreensFollowModel();
   const {
     isAuthenticated,
     username,
@@ -296,6 +307,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     handleDeploymentTargetChange,
     handlePublishToRender,
     handleCreateNewInstead,
+    handleOpenDeployPullRequest,
   } = useDeployment({ currentProject, isDeploymentAvailable });
 
   const {
@@ -418,7 +430,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           reportError(t('shell.export.bumlFailed', { message: err instanceof Error ? err.message : t('shell.errors.unknown') }), { error: err });
         }
       } else {
-        const exportData = buildProjectExportEnvelope(freshProject);
+        const exportData = withoutSecrets(buildProjectExportEnvelope(freshProject));
         const projectName = sanitizeRepoName(project.name || 'project') || 'project';
         downloadJson(exportData, `${projectName}_export.json`);
         track('diagram_exported', { format: 'json', source: 'assistant' });
@@ -1106,6 +1118,19 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     [handleSwitchUml, handleSwitchDiagramType, handleSafeNavigate, onExportProject, handleTrackedQualityCheck, perspectives],
   );
 
+  const openElement = useOpenElement(ensureUserModelValidationBeforeNavigation);
+  const elementActions = useMemo(
+    () =>
+      isCommandPaletteOpen
+        ? buildElementActions(currentProject, { perspectives, language: i18n.language, t, onOpenElement: openElement })
+        : [],
+    [isCommandPaletteOpen, currentProject, perspectives, i18n.language, t, openElement],
+  );
+  const paletteActions = useMemo(
+    () => [...commandPaletteActions, ...elementActions],
+    [commandPaletteActions, elementActions],
+  );
+
   // Primitive key so the memoized sidebar only re-renders when a count changes.
   const diagramCountsKey = ALL_DIAGRAM_TYPES.map((type) => currentProject?.diagrams?.[type]?.length ?? 0).join(',');
   const diagramCounts = useMemo(() => {
@@ -1168,6 +1193,10 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const feedbackDialogMounted = useHasOpened(isFeedbackDialogOpen);
   const helpDialogMounted = useHasOpened(isHelpDialogOpen);
   const goLiveDialogMounted = useHasOpened(isGoLiveOpen);
+  const [isTextImportOpen, setIsTextImportOpen] = useState(false);
+  const openTextImport = useCallback(() => setIsTextImportOpen(true), []);
+  const textImportMounted = useHasOpened(isTextImportOpen);
+  const kgImportTargetMounted = useHasOpened(kgImportTargetModalProps.open);
 
   return (
     <TooltipProvider delayDuration={400}>
@@ -1201,6 +1230,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         onImportBpmnDiagram={handleImportBpmnDiagram}
         onOpenAssistantImportImage={openAssistantImportImage}
         onOpenAssistantImportKg={openAssistantImportKg}
+        onOpenTextImport={openTextImport}
         onImportOwl={openImportOwlPicker}
         onGenerate={onGenerate}
         onOpenRecommendPersonalizationDialog={onOpenRecommendPersonalizationDialog}
@@ -1368,7 +1398,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             run started from the drawer streams its events into the same
             chat as the modeling-agent conversation.
           */}
-          <Suspense fallback={null}>
+          <LazyOverlay>
             <AssistantWorkspaceDrawer
               open={isAssistantWorkspaceOpen}
               onOpenChange={setIsAssistantWorkspaceOpen}
@@ -1378,7 +1408,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               // The repository this conversation works on, when the project is linked.
               chatHeader={<RepoChatHeader className="mb-4" />}
             />
-          </Suspense>
+          </LazyOverlay>
         </div>
       </div>
 
@@ -1403,25 +1433,33 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
       {/* Destination prompt for an OWL/RDF import when the active Knowledge
           Graph tab already has content: merge alongside, or a new tab. */}
-      <Suspense fallback={null}>
-        <KgImportTargetModal {...kgImportTargetModalProps} />
-      </Suspense>
+      {kgImportTargetMounted && (
+        <LazyOverlay>
+          <KgImportTargetModal {...kgImportTargetModalProps} />
+        </LazyOverlay>
+      )}
+
+      {textImportMounted && (
+        <LazyOverlay>
+          <TextImportDialog open={isTextImportOpen} onOpenChange={setIsTextImportOpen} />
+        </LazyOverlay>
+      )}
 
       {feedbackDialogMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <FeedbackDialog open={isFeedbackDialogOpen} onOpenChange={setIsFeedbackDialogOpen} />
-        </Suspense>
+        </LazyOverlay>
       )}
 
       {helpDialogMounted && (
-        <Suspense fallback={null}>
+        <LazyOverlay>
           <HelpGuideDialog open={isHelpDialogOpen} onOpenChange={setIsHelpDialogOpen} initialSection={helpSection} />
-        </Suspense>
+        </LazyOverlay>
       )}
 
       <KeyboardShortcutsDialog open={isKeyboardShortcutsOpen} onOpenChange={setIsKeyboardShortcutsOpen} />
 
-      <Suspense fallback={null}>
+      <LazyOverlay>
         {goLiveDialogMounted && canGoLive && repoSync.link && repoSync.githubSession && currentProject && (
           <GoLiveDialog
             open={isGoLiveOpen}
@@ -1435,7 +1473,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             }}
           />
         )}
-      </Suspense>
+      </LazyOverlay>
 
       <DeployDialog
         open={isDeployDialogOpen}
@@ -1467,6 +1505,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         open={isDeployResultOpen}
         deploymentResult={deploymentResult}
         onOpenChange={setIsDeployResultOpen}
+        onOpenPullRequest={handleOpenDeployPullRequest}
         onOpenExternal={(url) => openExternalUrl(url, 'deployed_app')}
       />
 
@@ -1481,7 +1520,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       <CommandPalette
         open={isCommandPaletteOpen}
         onOpenChange={setIsCommandPaletteOpen}
-        actions={commandPaletteActions}
+        actions={paletteActions}
       />
 
       <CredentialsDialog

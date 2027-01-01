@@ -12,14 +12,43 @@
           "GitHub OAuth"
         ],
         "summary": "Github Login",
-        "description": "Initiate GitHub OAuth flow.\n\nReturns redirect URL to GitHub authorization page.",
+        "description": "Initiate GitHub OAuth flow.\n\n``challenge`` is the base64url SHA-256 of a random verifier the browser keeps:\nonly that browser can exchange the result (``POST /auth/session``).\nReturns redirect URL to GitHub authorization page.",
         "operationId": "github_login_besser_api_github_auth_login_get",
+        "parameters": [
+          {
+            "name": "challenge",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Challenge"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -32,24 +61,38 @@
           "GitHub OAuth"
         ],
         "summary": "Github Callback",
-        "description": "Handle GitHub OAuth callback.\n\nExchange authorization code for access token.",
+        "description": "Handle GitHub OAuth callback.\n\nExchange authorization code for access token. Without a ``code`` (GitHub sends\n``error=access_denied`` when the user cancels) the user goes back to the editor\nwith ``?error=access_denied``.",
         "operationId": "github_callback_besser_api_github_auth_callback_get",
         "parameters": [
           {
             "name": "code",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Code"
             }
           },
           {
             "name": "state",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "State"
             }
           }
@@ -60,6 +103,48 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/github/auth/session": {
+      "post": {
+        "tags": [
+          "GitHub OAuth"
+        ],
+        "summary": "Exchange Sign In Code",
+        "description": "Exchange the callback's one-time code for the session, in the browser that started the sign-in.\n\n``verifier`` must hash to the ``challenge`` sent to ``/auth/login``. The first attempt uses the code up;\na wrong, used or expired one answers 400. A refused attempt ends the session as a logout does.",
+        "operationId": "exchange_sign_in_code_besser_api_github_auth_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubSessionResponse"
+                }
               }
             }
           },
@@ -1557,7 +1642,7 @@
           "GitHub Deployment"
         ],
         "summary": "Go Live",
-        "description": "Commit Render deploy files for the app in ``owner/repo`` into that repo.\n\nThe files are written for the repo's real layout (see\n``render_blueprint.detect_layout``), so what goes live is exactly the code\nin the repo. Once the repo is connected to Render, every code save\nredeploys; saves that only change the model do not. Answers 422 with the\nreason when the repo holds no app BESSER can deploy.",
+        "description": "Commit Render deploy files for the app in ``owner/repo`` into that repo.\n\nThe files are written for the repo's real layout (see\n``render_blueprint.detect_layout``), so what goes live is exactly the code\nin the repo. Once the repo is connected to Render, every code save\nredeploys; saves that only change the model do not. Answers 422 with a\n``code`` and a ``message`` when the repo holds no app BESSER can deploy.",
         "operationId": "go_live_besser_api_github_app_go_live_post",
         "parameters": [
           {
@@ -1664,6 +1749,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/generators": {
+      "get": {
+        "tags": [
+          "generation"
+        ],
+        "summary": "List Generator Options",
+        "description": "List the generators with the options each one takes.\n\nAn option is sent by its name in the ``config`` of a generation request.",
+        "operationId": "list_generator_options_besser_api_generators_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratorOptionsResponse"
                 }
               }
             }
@@ -2218,6 +2325,48 @@
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagramExportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/text-to-domain-model": {
+      "post": {
+        "tags": [
+          "conversion"
+        ],
+        "summary": "Text To Domain Model Endpoint",
+        "description": "Reads a SQL script (``CREATE TABLE``), a PlantUML class diagram or a draw.io class diagram, and returns its B-UML\ndomain model as JSON, in the same shape as ``/csv-to-domain-model``. The extension of the file says the format; of\na ``.txt`` file, its content does. ``warnings`` names what the class diagram does not hold.",
+        "operationId": "text_to_domain_model_endpoint_besser_api_text_to_domain_model_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"
               }
             }
           },
@@ -3373,7 +3522,7 @@
           "spec-driven"
         ],
         "summary": "Smart Preview",
-        "description": "Return the plan spec-driven generate would run, without executing it.\n\nThe response lets the UI show a confirmation screen before the user\ncommits their API key and budget. Preview never calls an LLM — the\nclassifier is pure heuristics plus the project's model presence —\nso no api_key is required and the response is instant.\n\nReturns (simplified)::\n\n    {\n      \"primary_kind\": \"class\",\n      \"auxiliary_kinds\": [\"gui\", \"agent\"],\n      \"target_generator\": \"generate_web_app\",\n      \"target_generator_confidence\": 0.8,\n      \"summary\": \"Generate full-stack web app from Class Diagram; \"\n                 \"also using GUI Model, Agent Model\",\n      \"estimated_turns\": 18,\n      \"estimated_cost_usd\": 0.59,\n      \"estimated_duration_seconds\": 195,\n      \"notes\": [...],\n      \"model_summary\": {\"primary\": \"class\", \"present\": [...]},\n      \"model_change\": {\"verdict\": \"large\", \"gone\": 0.54, ...},  # modify only\n      \"base_available\": true  # modify only; false: the run builds from scratch\n    }\n\nErrors are mapped by ``handle_endpoint_errors`` (``ValueError`` -> 400).\nA modify's ``base_run_id`` must belong to the request's ``X-BESSER-Principal``.",
+        "description": "Return the plan spec-driven generate would run, without executing it.\n\nThe response lets the UI show a confirmation screen before the user\ncommits their API key and budget. Preview never calls an LLM, so no\napi_key is required and the response is instant.\n\nReturns (simplified)::\n\n    {\n      \"primary_kind\": \"class\",\n      \"auxiliary_kinds\": [\"gui\", \"agent\"],\n      \"summary\": \"Generate code from Class Diagram; \"\n                 \"also using GUI Model, Agent Model\",\n      \"estimated_turns\": 18,\n      \"estimated_cost_usd\": 0.59,\n      \"estimated_duration_seconds\": 195,\n      \"notes\": [...],\n      \"model_summary\": {\"primary\": \"class\", \"present\": [...]},\n      \"model_change\": {\"verdict\": \"large\", \"gone\": 0.54, ...},  # modify only\n      \"base_available\": true  # modify only; false: the run builds from scratch\n    }\n\nErrors are mapped by ``handle_endpoint_errors`` (``ValueError`` -> 400).\nA modify's ``base_run_id`` must belong to the request's ``X-BESSER-Principal``.",
         "operationId": "smart_preview_besser_api_spec_driven_preview_post",
         "parameters": [
           {
@@ -3866,7 +4015,7 @@
           "spec-driven"
         ],
         "summary": "Push Spec Driven To Github",
-        "description": "Push a finished spec-driven generation run to a GitHub repository.\n\nUnlike ``/deploy-webapp`` (which regenerates deterministically and\nwould discard the LLM's customizations), this pushes the *stored*\nartifact for ``run_id`` — the exact code the user saw and paid for —\nplus the re-importable model source under ``buml/``.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the stored run from the run registry (404 when it\n     has been swept past its TTL — the user must re-generate).\n  3. Copy the stored file tree into a fresh temp dir, skipping build/\n     dependency dirs, ``.besser_*`` internals, and any ``.env`` that\n     carries a real secret.\n  4. Inject ``buml/`` model files + ``buml/diagrams.json``.\n  5. Create (default private) or reuse the repo, resolve the branch.\n  6. Commit what the run changed relative to the commit it started from:\n     files the run never held (build output, ``*.db``, symlinks, secret\n     files) stay as they are in the repo.\n\nThe run must belong to the request's ``X-BESSER-Principal``; a run the\npush creates for merged commits (``base_run_id``) belongs to it too.",
+        "description": "Push a finished spec-driven generation run to a GitHub repository.\n\nUnlike ``/deploy-webapp`` (which regenerates deterministically and\nwould discard the LLM's customizations), this pushes the *stored*\nartifact for ``run_id`` — the exact code the user saw and paid for —\nplus the re-importable model source under ``buml/``.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the stored run from the run registry (404 when neither\n     its workspace nor its ZIP download is left — the user must re-generate).\n  3. Copy the stored file tree (unpacked from the download once the\n     workspace is gone) into a fresh temp dir, skipping build/\n     dependency dirs, ``.besser_*`` internals, and any ``.env`` that\n     carries a real secret.\n  4. Inject ``buml/`` model files + ``buml/diagrams.json``.\n  5. Create (default private) or reuse the repo, resolve the branch.\n  6. Commit what the run changed relative to the commit it started from:\n     files the run never held (build output, ``*.db``, symlinks, secret\n     files) stay as they are in the repo.\n\nThe run must belong to the request's ``X-BESSER-Principal``; a run the\npush creates for merged commits (``base_run_id``) belongs to it too.",
         "operationId": "push_spec_driven_to_github_besser_api_spec_driven_push_to_github_post",
         "parameters": [
           {
@@ -4820,6 +4969,20 @@
         ],
         "title": "Body_import_owl_besser_api_kg_import_owl_post"
       },
+      "Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"
+      },
       "CatalogModelResponse": {
         "properties": {
           "id": {
@@ -4938,6 +5101,13 @@
             },
             "type": "array",
             "title": "Skipped Relationships"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out"
           }
         },
         "type": "object",
@@ -4947,7 +5117,8 @@
           "source_files",
           "entities",
           "ai",
-          "skipped_relationships"
+          "skipped_relationships",
+          "left_out"
         ],
         "title": "CodeAnalysisResponse",
         "description": "What a repo's code holds: ``CodeAnalysis.to_dict()`` (reverse_engineering)."
@@ -5210,6 +5381,52 @@
               "chatbot"
             ],
             "title": "Deployment Type"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pushed",
+              "merged",
+              "conflict"
+            ],
+            "title": "Status"
+          },
+          "branch": {
+            "type": "string",
+            "title": "Branch"
+          },
+          "conflict_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflict Branch"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "own_commit_sha": {
+            "type": "string",
+            "title": "Own Commit Sha"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "missing_elements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Elements"
           }
         },
         "type": "object",
@@ -5222,7 +5439,14 @@
           "files_uploaded",
           "message",
           "is_first_deploy",
-          "deployment_type"
+          "deployment_type",
+          "status",
+          "branch",
+          "conflict_branch",
+          "commit_sha",
+          "own_commit_sha",
+          "warnings",
+          "missing_elements"
         ],
         "title": "DeployToGitHubResponse",
         "description": "Response model for GitHub deployment."
@@ -5578,6 +5802,175 @@
           "pilot_model"
         ],
         "title": "FreeTierResponse"
+      },
+      "GeneratorOptionInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "integer",
+              "string",
+              "array"
+            ],
+            "title": "Type"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/OptionChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "class"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Names"
+          },
+          "optional": {
+            "type": "boolean",
+            "title": "Optional"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          },
+          "alone": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alone"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "description",
+          "type",
+          "choices",
+          "suggestions",
+          "default",
+          "names",
+          "optional",
+          "needs",
+          "alone",
+          "more"
+        ],
+        "title": "GeneratorOptionInfo",
+        "description": "One option of a generator, as ``besser/generators/registry.py`` declares it."
+      },
+      "GeneratorOptions": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/GeneratorOptionInfo"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "options"
+        ],
+        "title": "GeneratorOptions",
+        "description": "A generator and what can be chosen for it."
+      },
+      "GeneratorOptionsResponse": {
+        "properties": {
+          "generators": {
+            "items": {
+              "$ref": "#/components/schemas/GeneratorOptions"
+            },
+            "type": "array",
+            "title": "Generators"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generators"
+        ],
+        "title": "GeneratorOptionsResponse",
+        "description": "Response model of ``GET /generators``."
       },
       "GitHubBranchesListResponse": {
         "properties": {
@@ -5942,6 +6335,37 @@
         ],
         "title": "GitHubReposListResponse",
         "description": "Response for list of repositories."
+      },
+      "GitHubSessionResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "username",
+          "avatar_url"
+        ],
+        "title": "GitHubSessionResponse",
+        "description": "The session a sign-in code was exchanged for."
       },
       "GoLiveRequest": {
         "properties": {
@@ -7167,6 +7591,25 @@
         ],
         "title": "ModelHistoryResponse"
       },
+      "OptionChoice": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "OptionChoice",
+        "description": "One allowed value of a generator option."
+      },
       "PendingChangeStatus": {
         "properties": {
           "branch": {
@@ -8274,6 +8717,86 @@
         "title": "SdmxProvidersResponse",
         "description": "The preset providers, and whether a custom SDMX API URL is accepted."
       },
+      "SignInCodeRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Code"
+          },
+          "verifier": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Verifier"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "verifier"
+        ],
+        "title": "SignInCodeRequest",
+        "description": "Body of ``POST /auth/session``."
+      },
+      "SimpleLLM": {
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "openai",
+              "mistral",
+              "nebius",
+              "free",
+              "sponsored",
+              "pia",
+              "gateway"
+            ],
+            "title": "Provider",
+            "default": "anthropic"
+          },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Model"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          }
+        },
+        "type": "object",
+        "title": "SimpleLLM",
+        "description": "A run's second, cheaper model, which does its simple steps (``simple_llm``).\n\nWith a Claude, OpenAI or Mistral first model it usually makes the run cost more, not less."
+      },
       "SimulationLimitsResponse": {
         "properties": {
           "memoryMb": {
@@ -8511,57 +9034,6 @@
       },
       "SmartGenerateRequest": {
         "properties": {
-          "project": {
-            "$ref": "#/components/schemas/ProjectInput"
-          },
-          "instructions": {
-            "type": "string",
-            "maxLength": 64000,
-            "minLength": 1,
-            "title": "Instructions"
-          },
-          "requirements": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/RequirementInput"
-                },
-                "type": "array",
-                "maxItems": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Requirements"
-          },
-          "followup_states_nothing_new": {
-            "type": "boolean",
-            "title": "Followup States Nothing New",
-            "default": false
-          },
-          "actorName": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actorname"
-          },
-          "traceabilityEnabled": {
-            "type": "boolean",
-            "title": "Traceabilityenabled",
-            "default": false
-          },
-          "planArchitecture": {
-            "type": "boolean",
-            "title": "Planarchitecture",
-            "default": false
-          },
           "api_key": {
             "anyOf": [
               {
@@ -8613,6 +9085,67 @@
               }
             ],
             "title": "Base Url"
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectInput"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 64000,
+            "minLength": 1,
+            "title": "Instructions"
+          },
+          "requirements": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RequirementInput"
+                },
+                "type": "array",
+                "maxItems": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirements"
+          },
+          "followup_states_nothing_new": {
+            "type": "boolean",
+            "title": "Followup States Nothing New",
+            "default": false
+          },
+          "actorName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actorname"
+          },
+          "traceabilityEnabled": {
+            "type": "boolean",
+            "title": "Traceabilityenabled",
+            "default": false
+          },
+          "planArchitecture": {
+            "type": "boolean",
+            "title": "Planarchitecture",
+            "default": false
+          },
+          "simple_llm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimpleLLM"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max_cost_usd": {
             "type": "number",
@@ -8734,7 +9267,7 @@
           "instructions"
         ],
         "title": "SmartGenerateRequest",
-        "description": "Body of ``POST /besser_api/spec-driven/generate``.\n\nAttributes\n----------\nproject\n    The full ``ProjectInput`` payload (same shape as the existing\n    ``/generate-output-from-project`` endpoint).\ninstructions\n    Natural-language description of what to build. Typically refined\n    by the modeling agent before being sent.\napi_key\n    The user's Anthropic, OpenAI, Mistral, or Nebius Token Factory API\n    key. BYOK — sent only\n    in the POST body, never in the URL, never logged, never persisted.\nprovider\n    Which provider the key is for.\nllm_model\n    Optional model override (e.g. ``claude-sonnet-4-5``, ``gpt-4o``).\nmax_cost_usd\n    Soft cap for LLM spend in USD. Clamped to the server hard cap.\nmax_runtime_seconds\n    Soft cap for total wall-clock runtime. Clamped to the server hard cap.\nrequirements\n    Optional requirements the modeling assistant extracted from the\n    user's request. When given, the requirements ledger is built from\n    them instead of extracting its own, and each verdict names its\n    requirement's trace id. Left out, the run extracts them.\nfollowup_states_nothing_new\n    True when the modeling assistant judged that the newest message of\n    ``instructions`` (a retry, a fix) states nothing new: it does not stop\n    ``requirements`` from being used for the request before it.\nactorName\n    Optional name of the person starting the run (the project owner), the\n    Person the run's trace (``done.trace``) records besides the agent.\n    Left out, the trace names only the Spec-Driven Agent.\ntraceabilityEnabled\n    Whether the project records traces (opt-in, off by default). Only\n    then does the run build its trace, send it as ``done.trace`` and ship\n    it in the ZIP.\nplanArchitecture\n    Whether the run first plans the app's architecture, hands it over as a\n    Component diagram (``done.architecture``) and writes the code to it\n    (opt-in per project, off by default; one more model call)."
+        "description": "Body of ``POST /besser_api/spec-driven/generate``.\n\nAttributes\n----------\nproject\n    The full ``ProjectInput`` payload (same shape as the existing\n    ``/generate-output-from-project`` endpoint).\ninstructions\n    Natural-language description of what to build. Typically refined\n    by the modeling agent before being sent.\napi_key\n    The user's Anthropic, OpenAI, Mistral, or Nebius Token Factory API\n    key. BYOK — sent only\n    in the POST body, never in the URL, never logged, never persisted.\nprovider\n    Which provider the key is for.\nllm_model\n    Optional model override (e.g. ``claude-sonnet-4-5``, ``gpt-4o``).\nsimple_llm\n    Optional second, cheaper model for the simple steps of the run: an\n    object with ``provider``, ``llm_model``, ``api_key`` and ``base_url``\n    under the same rules. Left out or null, the run uses one model. With\n    a Claude, OpenAI or Mistral first model, whose provider's own cheap\n    model already does these steps, the run usually costs more, not less.\nmax_cost_usd\n    Soft cap for LLM spend in USD. Clamped to the server hard cap.\nmax_runtime_seconds\n    Soft cap for total wall-clock runtime. Clamped to the server hard cap.\nrequirements\n    Optional requirements the modeling assistant extracted from the\n    user's request. When given, the requirements ledger is built from\n    them instead of extracting its own, and each verdict names its\n    requirement's trace id. Left out, the run extracts them.\nfollowup_states_nothing_new\n    True when the modeling assistant judged that the newest message of\n    ``instructions`` (a retry, a fix) states nothing new: it does not stop\n    ``requirements`` from being used for the request before it.\nactorName\n    Optional name of the person starting the run (the project owner), the\n    Person the run's trace (``done.trace``) records besides the agent.\n    Left out, the trace names only the Spec-Driven Agent.\ntraceabilityEnabled\n    Whether the project records traces (opt-in, off by default). Only\n    then does the run build its trace, send it as ``done.trace`` and ship\n    it in the ZIP.\nplanArchitecture\n    Whether the run first plans the app's architecture, hands it over as a\n    Component diagram (``done.architecture``) and writes the code to it\n    (opt-in per project, off by default; one more model call)."
       },
       "SmartPreviewModelSummaryResponse": {
         "properties": {
@@ -8865,21 +9398,6 @@
             "type": "array",
             "title": "Auxiliary Kinds"
           },
-          "target_generator": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Generator"
-          },
-          "target_generator_confidence": {
-            "type": "number",
-            "title": "Target Generator Confidence"
-          },
           "summary": {
             "type": "string",
             "title": "Summary"
@@ -8933,8 +9451,6 @@
           "execution_mode",
           "primary_kind",
           "auxiliary_kinds",
-          "target_generator",
-          "target_generator_confidence",
           "summary",
           "estimated_turns",
           "estimated_cost_usd",
@@ -9103,12 +9619,12 @@
           "download_ttl_seconds": {
             "type": "integer",
             "title": "Download Ttl Seconds",
-            "description": "How long a finished run can be modified, pushed or resumed (its workspace)."
+            "description": "How long a finished run's workspace stays; a ZIP download can be modified and pushed after it."
           },
           "archive_ttl_seconds": {
             "type": "integer",
             "title": "Archive Ttl Seconds",
-            "description": "How long a finished run's download stays available: at least download_ttl_seconds, at most 24 hours."
+            "description": "How long a finished run's download stays available: at least download_ttl_seconds."
           },
           "cost_emitter_interval_seconds": {
             "type": "number",

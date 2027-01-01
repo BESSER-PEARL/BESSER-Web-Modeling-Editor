@@ -4,7 +4,7 @@
  * Sub-hooks:
  *  - useWebSocketConnection -- connection lifecycle & status
  *  - useStreamingResponse   -- streaming state, chunk assembly, progress
- *  - useModelInjection      -- injection handling, undo/redo, diagram switching
+ *  - useModelInjection      -- injection handling, undo, diagram switching
  *
  * This orchestrator owns:
  *  - handleSubmit (sends user messages)
@@ -16,7 +16,7 @@
  * that AssistantWidget and AssistantWorkspaceDrawer require zero changes.
  */
 
-import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useStore } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -27,13 +27,14 @@ import { getSpecDrivenConfig } from '../../../shared/services/specDrivenConfig';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { countModelElements } from '../../../shared/utils/modelElementCount';
-import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
+import type { GuiFlushRequest } from '../../../shared/utils/guiAssistantEdit';
+import type { ChatMessageProps, Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
 import { readAssistantAutoScroll, writeAssistantAutoScroll } from '../../../shared/services/storage/preferencesStorage';
 import { markMessageSent, takeReplyLatency } from './replyLatency';
 import { AT_BOTTOM_TOLERANCE_PX, followsAfterScroll } from './scrollFollow';
-import { recentHistoryFrom } from './recentHistory';
+import { recentHistoryFrom, requestSinceLastGeneration } from './recentHistory';
 import {
   messagesFromProjectConversation,
   projectConversationTurns,
@@ -73,7 +74,7 @@ import {
   setProjectConversation,
   recordAssistantTurnUsage,
 } from '../../../app/store/workspaceSlice';
-import { BesserEditorContext } from '../../editors';
+import { BesserEditorContext, untilVersionsPicked } from '../../editors';
 import {
   UMLModelingService,
   RateLimiterService,
@@ -82,7 +83,11 @@ import {
   type InjectionCommand,
   formatErrorForUser,
 } from '../services';
-import { isUMLModel, type AssistantTurnUsage, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
+import {
+  getActiveDiagram, isGrapesJSProjectData, isUMLModel,
+  type AssistantTurnUsage, type BesserProject, type ProjectDiagram, type SupportedDiagramType,
+} from '../../../shared/types/project';
+import { readGuiFocus } from '../../../shared/services/guiFocus';
 import {
   endAssistantConversation,
   expectAssistantRequirements,
@@ -101,6 +106,9 @@ import { readChangeTarget } from '../services/changeTarget';
 import { useWebSocketConnection, type ConnectionStatus } from './useWebSocketConnection';
 import { useStreamingResponse, startTimer, stopTimer } from './useStreamingResponse';
 import { useModelInjection } from './useModelInjection';
+import { rememberSentGui, waitForGuiEditor } from '../services/guiEditor';
+import { joinLastRequest, rememberEdit } from '../services/undoStack';
+import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import {
   useSpecDrivenTrigger,
   openByokDialog,
@@ -110,6 +118,9 @@ import {
   setLastRunForProject,
   selectHasLiveSpecDrivenRun,
   unresolvedBlockerCount,
+  userKeepsRun,
+  canResumeSpecDrivenRun,
+  requestOfRunCard,
 } from '../../spec-driven';
 import type { TriggerSpecDrivenPayload } from '../../spec-driven';
 import { openSaveToGitHub } from '../../github';
@@ -133,6 +144,13 @@ import {
 /* ------------------------------------------------------------------ */
 
 export type { ConnectionStatus } from './useWebSocketConnection';
+
+/** The card of the conversation's latest Spec-Driven run. */
+const latestRunCard = (messages: ChatKitMessage[]): ChatKitMessage | undefined =>
+  messages.reduce<ChatKitMessage | undefined>(
+    (latest, m) => (m.specDriven && !m.specDriven.deterministic ? m : latest),
+    undefined,
+  );
 
 /** What the agent's "Generate the application" chip sends. */
 export const GENERATE_AGAIN_PROMPT = 'generate the application';
@@ -192,7 +210,7 @@ export interface UseAssistantLogicOptions {
    */
   switchDiagram: (targetType: string) => Promise<boolean>;
   /** Trigger code generation (optional -- not available in all contexts). */
-  onGenerate?: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  onGenerate?: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
   /**
    * Which surface mounts this hook, sent with each message: the drawer is the agentic
    * interface ('workspace'), the floating bubble the small widget ('widget').
@@ -242,12 +260,8 @@ export interface UseAssistantLogicReturn {
     event?: { preventDefault?: () => void },
     options?: { experimental_attachments?: FileList; overrideText?: string },
   ) => Promise<void>;
-  /** New run for the project after its result expired (the run card's "Generate again"), after a confirmation. */
-  generateAgain: () => void;
-  /** Run id of the conversation's latest run card. */
-  latestRunId: string | undefined;
-  /** Resume an interrupted run (the run card's "Resume"); offered when `canResumeSpecDrivenRun`. */
-  resumeRun: (runId: string) => void;
+  /** What the card of a Spec-Driven run offers to go on with. */
+  runCardActions: (message: ChatKitMessage) => Pick<ChatMessageProps, 'onGenerateAgain' | 'onResume'>;
   sendVoiceMessage: (audioBlob: Blob) => Promise<void>;
   stopGenerating: () => void;
   clearConversation: () => void;
@@ -266,10 +280,8 @@ export interface UseAssistantLogicReturn {
    * into the conversation instead. NEVER includes the BYOK API key.
    */
   reportIssue: () => Promise<void>;
-  /** Undo the last assistant-driven model change using the undo stack. */
-  handleUndo: () => void;
-  /** Whether an undo action is available. */
-  canUndo: boolean;
+  /** Undo the last edit of the GUI by the assistant (the chip under its reply). */
+  handleUndoGui: () => Promise<void>;
 
   /* services (exposed for edge cases) */
   assistantClient: AssistantClient;
@@ -711,7 +723,7 @@ export function useAssistantLogic({
   // check itself (including a `failure` result) fails open, sends nothing and
   // leaves the model exactly as applied.
   // Function declaration (hoisted) so the injection hook above can reference it.
-  function handleModelApplied(info: { action: string; diagramType: string; model: any }) {
+  function handleModelApplied(info: { action: string; diagramType: string; diagramId?: string; model: any }) {
     void (async () => {
       try {
         if (info.diagramType !== 'ClassDiagram') return;
@@ -753,13 +765,16 @@ export function useAssistantLogic({
           settleAutoFixProgress(autoFixRemainingMessage(errors), true);
           return;
         }
+        const context = workspaceContextWithoutDigest();
+        // The diagram that was changed, not the one that is open by now. It may be gone: closed, or of a project that was left.
+        const index = context.projectSnapshot?.diagrams.ClassDiagram?.findIndex((d) => d.id === info.diagramId) ?? -1;
+        if (info.diagramId && index < 0) return;
         autoFixRef.current.attempted = true;
         autoFixRef.current.fixInFlight = true;
         autoFixRef.current.issues = errors;
         const progressMessage = toKitMessage('assistant', autoFixInProgressMessage(errors), { isProgress: true });
         autoFixRef.current.progressMessageId = progressMessage.id;
         setMessages((prev) => [...prev, progressMessage]);
-        const context = workspaceContextWithoutDigest();
         const repairRequest =
           '[auto-fix] The last change left the diagram with validation errors. ' +
           'Fix exactly these, changing only what is necessary:\n' +
@@ -769,6 +784,10 @@ export function useAssistantLogic({
         const sent = assistantClient.sendMessage(repairRequest, 'ClassDiagram', {
           ...context,
           activeDiagramType: 'ClassDiagram',
+          ...(info.diagramId && {
+            activeDiagramId: info.diagramId,
+            currentDiagramIndices: { ...context.currentDiagramIndices, ClassDiagram: index },
+          }),
           activeModel: info.model,
         });
         if (sent === 'error') {
@@ -778,6 +797,7 @@ export function useAssistantLogic({
         }
         void recordAssistantRequest(currentProjectRef.current, repairRequest);
         autoFixRef.current.turnId = sent === 'sent' ? assistantClient.turnId : null;
+        if (autoFixRef.current.turnId) joinLastRequest(currentProjectRef.current?.id, autoFixRef.current.turnId);
       } catch (loopError) {
         console.warn('[auto-fix] validation loop skipped:', loopError);
       }
@@ -904,6 +924,29 @@ export function useAssistantLogic({
     return editorRef.current?.getSelectedElements() ?? [];
   }
 
+  /** The GUI editor saves two seconds after an edit; a request carries what is on screen now, or the version the user
+   *  picks when another browser tab changed the pages too. */
+  async function saveOpenGui() {
+    if (currentDiagramTypeRef.current !== 'GUINoCodeDiagram') return;
+    const request: GuiFlushRequest = {};
+    window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation', { detail: request }));
+    await request.waitFor?.catch(() => undefined); // the editor logs it
+  }
+
+  /** The open GUI, as it is on screen now. */
+  async function savedPages() {
+    await saveOpenGui();
+    const project = ProjectStorageRepository.getCurrentProject();
+    const gui = project && getActiveDiagram(project, 'GUINoCodeDiagram');
+    return gui && { projectId: project.id, id: gui.id, title: gui.title, model: gui.model };
+  }
+
+  /** Keep the GUI a request carried: its answer is merged with what the user does until it comes. */
+  function rememberGuiOf(project: BesserProject | undefined, turnId: string | null) {
+    const gui = project && getActiveDiagram(project, 'GUINoCodeDiagram');
+    if (gui && isGrapesJSProjectData(gui.model)) rememberSentGui(turnId, { diagramId: gui.id, model: gui.model });
+  }
+
   /** The context a send passes as its override: without the digest, which the client's provider builds once, from the
    *  message being sent (also when a queued message is sent later); an override's digest would replace it. */
   function workspaceContextWithoutDigest() {
@@ -951,6 +994,7 @@ export function useAssistantLogic({
       traceabilityEnabled: isTraceabilityEnabled(project),
       ...readGenerationContext(project?.id),
       changeTarget: readChangeTarget(project)?.target,
+      guiFocus: (activeType === 'GUINoCodeDiagram' && readGuiFocus()) || undefined,
     };
   }
 
@@ -1074,6 +1118,16 @@ export function useAssistantLogic({
       return;
     }
 
+    // The rest changes, opens or reads diagrams: it waits for the version the user picks, as an injection does.
+    if (payload.action !== 'agent_error') await untilVersionsPicked();
+
+    // The user asked in the chat to take back the assistant's last change.
+    if (payload.action === 'undo_last_change') {
+      const state = store.getState();
+      await injection.handleUndoLast({ isGenerating: state.specDriven.runStatus === 'running' || selectHasLiveSpecDrivenRun(state) });
+      return;
+    }
+
     if (payload.action === 'create_diagram_tab') {
       const diagramType = typeof payload.diagramType === 'string' ? payload.diagramType : '';
       if (!diagramType) return;
@@ -1127,7 +1181,9 @@ export function useAssistantLogic({
       // Clearing this only AFTER the await let the step popup linger visibly for
       // the whole request; do it up front so it's gone while the code generates.
       streaming.setProgressMessage('');
-      const result = await handler(generatorType as GeneratorType, payload.config);
+      // What the user asked for: the assistant's config does not say which of its values are only defaults
+      const request = requestSinceLastGeneration(conversationStore.getMessages());
+      const result = await handler(generatorType as GeneratorType, payload.config, request);
       streaming.setProgressMessage('');
       // Deterministic generation renders in the SAME card as the Spec-Driven
       // Agent — one step, a manual Download button, and a "0 tokens" badge —
@@ -1209,6 +1265,7 @@ export function useAssistantLogic({
         return;
       }
       void (async () => {
+        if (await dispatch(userKeepsRun({ repo: { owner: ghOwner, repo: ghRepo } }))) return;
         const result = await continueFromGithubRepo({
           owner: ghOwner,
           repo: ghRepo,
@@ -1384,24 +1441,13 @@ export function useAssistantLogic({
         setMessages((prev) => [...prev, toKitMessage('assistant', t('assistant.errors.guiSwitchFailed'))]);
         return;
       }
-      const editorReady = await new Promise<boolean>((resolve) => {
-        if ((window as any).__WME_GUI_EDITOR_READY__) { resolve(true); return; }
-        const timeout = setTimeout(() => {
-          window.removeEventListener('wme:gui-editor-ready', onReady);
-          resolve((window as any).__WME_GUI_EDITOR_READY__ === true);
-        }, 8000);
-        const onReady = () => {
-          clearTimeout(timeout);
-          window.removeEventListener('wme:gui-editor-ready', onReady);
-          resolve(true);
-        };
-        window.addEventListener('wme:gui-editor-ready', onReady);
-      });
+      const editorReady = await waitForGuiEditor();
       if (!editorReady) {
         setMessages((prev) => [...prev, toKitMessage('assistant', t('assistant.errors.guiNotReady'))]);
         return;
       }
       setMessages((prev) => [...prev, toKitMessage('assistant', t('assistant.generatingGui'))]);
+      const pagesBefore = await savedPages();
       const result = await new Promise<{ ok: boolean; error?: string }>((resolve) => {
         const timeout = setTimeout(() => {
           window.removeEventListener('wme:assistant-auto-generate-gui-done', onDone);
@@ -1421,6 +1467,13 @@ export function useAssistantLogic({
             ? payload.message
             : t('assistant.guiGenerated'));
         setMessages((prev) => [...prev, guiMsg]);
+        const pages = await savedPages();
+        if (pagesBefore && pages) {
+          rememberEdit({
+            projectId: pages.projectId, diagramType: 'GUINoCodeDiagram', diagramId: pages.id, title: pages.title,
+            turnId: payload.turnId, messageId: guiMsg.id, said: guiMsg.content, model: pagesBefore.model, base: pages.model,
+          });
+        }
         // Mirror inject_complete_system: render any suggestedActions from the
         // payload as quick-action buttons below the message.
         attachMetaFromPayload(guiMsg.id, payload as Record<string, unknown>);
@@ -1707,12 +1760,14 @@ export function useAssistantLogic({
         }
       }
 
+      await saveOpenGui();
       const context = workspaceContextWithoutDigest();
       const modelSnapshot = modelingServiceRef.current?.getCurrentModel() || context.activeModel;
       startTimer('response', 'Agent response time');
       startTimer('total', 'Total round-trip (response + render)');
-      const sendResult = assistantClient.sendMessage(messageText, context.activeDiagramType, context, attachments, surface);
+      const sendResult = assistantClient.sendMessage(messageText, context.activeDiagramType, context, attachments, surface, !normalizedInput);
       if (sendResult !== 'error') {
+        rememberGuiOf(context.projectSnapshot, sendResult === 'sent' ? assistantClient.turnId : null);
         void recordAssistantRequest(currentProjectRef.current, displayText);
         markMessageSent();
       }
@@ -1793,6 +1848,7 @@ export function useAssistantLogic({
       voicePlaceholderIdRef.current = voicePlaceholder.id;
       setMessages((prev) => [...prev, voicePlaceholder]);
 
+      await saveOpenGui();
       const context = workspaceContextWithoutDigest();
       const mimeType = audioBlob.type || 'audio/wav';
       const sendResult = assistantClient.sendVoiceMessage(
@@ -1802,7 +1858,10 @@ export function useAssistantLogic({
         context,
         surface,
       );
-      if (sendResult !== 'error') markMessageSent();
+      if (sendResult !== 'error') {
+        rememberGuiOf(context.projectSnapshot, null);
+        markMessageSent();
+      }
       track('assistant_message', {
         input: 'voice',
         send_result: sendResult,
@@ -1836,9 +1895,9 @@ export function useAssistantLogic({
   };
 
   const stopGenerating = () => {
-    // Also abort any in-flight spec-driven run so the SSE stream
-    // disconnects and the user stops paying for LLM tokens.
-    specDriven.abortActive();
+    // Only the preparation of a Spec-Driven run belongs to this Stop: it has no
+    // card yet. A working run has the Stop of its card and goes on.
+    if (store.getState().specDriven.runStatus === 'preparing') specDriven.abortActive();
     // Reliably tear down the whole "generating/processing" UI state so a
     // stuck modeling-agent op (e.g. lingering "Updating model…") can be
     // dismissed by the user. We can't truly cancel an in-flight WebSocket
@@ -1852,14 +1911,14 @@ export function useAssistantLogic({
   };
 
   // Stop this tab's turn: shared by a new chat and a project switch.
-  const resetTurnState = () => {
-    // Abort any in-flight spec-driven run first so the user's BYOK
-    // budget stops draining. NOTE: this only aborts a run owned by THIS
+  const resetTurnState = (stopRun: () => void) => {
+    // Stop any in-flight spec-driven run first so the user's BYOK
+    // budget stops draining. NOTE: this only stops a run owned by THIS
     // hook instance — a run owned by the other mounted surface keeps
     // streaming, and its next SSE event deliberately UPSERTS its card
     // back into the cleared list (see useSpecDrivenTrigger) so live
     // progress is never silently dropped.
-    specDriven.abortActive();
+    stopRun();
     // Drop any pending voice placeholder tracking — the bubble is wiped with
     // the rest of the list, so a late transcription echo should append fresh
     // rather than try to replace a now-gone id.
@@ -1878,7 +1937,7 @@ export function useAssistantLogic({
   const clearConversation = () => {
     // A new chat ends the conversation in the project trace too (a project switch keeps it).
     endAssistantConversation(currentProjectRef.current);
-    resetTurnState();
+    resetTurnState(specDriven.abortActive);
     conversationStore.clear();
   };
 
@@ -2029,7 +2088,7 @@ export function useAssistantLogic({
       assistantClient.sendHistoryWithNextMessage();
       return;
     }
-    const restored = messagesFromProjectConversation(saved, (role, content) => toKitMessage(role, content));
+    const restored = messagesFromProjectConversation(saved, (role, content) => ({ ...toKitMessage(role, content), restored: true }));
     if (restored.length === 0) return;
     setMessages(restored);
     // The agent's session for this chat is new: give it the history.
@@ -2038,13 +2097,20 @@ export function useAssistantLogic({
 
   // The widget and the drawer each stop their own turn (a Spec-Driven run, the
   // streaming state) on a project switch, so each keeps the project it last
-  // saw; the conversation store they share is opened once.
+  // saw; the conversation store they share is opened once. Stopping is a layout
+  // effect: every surface takes its run's card out of the old project's chat
+  // before the effect below opens the new one; opening the old project again
+  // follows the run to its end.
   const surfaceProjectIdRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (currentProjectId === undefined) return;
     const previousHere = surfaceProjectIdRef.current;
     surfaceProjectIdRef.current = currentProjectId;
-    if (previousHere !== undefined && previousHere !== currentProjectId) resetTurnState();
+    if (previousHere !== undefined && previousHere !== currentProjectId) resetTurnState(specDriven.leaveActive);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentProjectId]);
+  useEffect(() => {
+    if (currentProjectId === undefined) return;
     if (conversationStore.getProjectId() !== currentProjectId) {
       conversationStore.openProject(currentProjectId);
       if (conversationStore.getMessages().length > 0) assistantClient.sendHistoryWithNextMessage();
@@ -2091,10 +2157,11 @@ export function useAssistantLogic({
     };
   }, [dispatch, store]);
 
-  // "Generate again" on a run card whose result expired, once the user agreed
-  // to what it uses: the project's last request through the normal run start
-  // (the user's key and tier apply), else the generate request the agent's
-  // suggestion chips send.
+  // "Generate again" on a run card whose result expired, and "Try again" on one
+  // that failed, once the user agreed to what it uses: the failed run's own
+  // request while this page has it, else the project's last request, through the
+  // normal run start (the user's key and tier apply), else the generate request
+  // the agent's suggestion chips send.
   const handleSubmitRef = useRef(handleSubmit);
   handleSubmitRef.current = handleSubmit;
   const handleTriggerRef = useRef(specDriven.handleTrigger);
@@ -2103,32 +2170,43 @@ export function useAssistantLogic({
     void (async () => {
       await getSpecDrivenConfig();
       const key = readGenerationKey();
-      const request = readLastGeneration(currentProjectRef.current?.id)?.request;
+      const projectId = currentProjectRef.current?.id;
+      const card = latestRunCard(conversationStore.getMessages());
+      const failed = card?.specDriven?.status === 'error' ? requestOfRunCard(card.id, projectId) : undefined;
+      const request = readLastGeneration(projectId)?.request;
+      const text = failed ? 'retry' : request ? 'fromRequest' : 'askAssistant';
       const confirmed = await globalConfirm({
-        title: t('assistant.generateAgain.title'),
-        description: t(request ? 'assistant.generateAgain.fromRequest' : 'assistant.generateAgain.askAssistant', {
+        title: t(failed ? 'assistant.generateAgain.retryTitle' : 'assistant.generateAgain.title'),
+        description: t(`assistant.generateAgain.${text}`, {
           key: key ? generationKeyLabel(key, t) : t('assistant.generateAgain.unknownKey'),
         }),
-        confirmLabel: t('assistant.runCard.generateAgain'),
+        confirmLabel: t(failed ? 'assistant.runCard.tryAgain' : 'assistant.runCard.generateAgain'),
       });
       if (!confirmed) return;
-      if (request) {
-        await handleTriggerRef.current({ action: 'trigger_smart_generator', instructions: request });
+      if (failed || request) {
+        await handleTriggerRef.current(failed ?? { action: 'trigger_smart_generator', instructions: request! });
         return;
       }
       await handleSubmitRef.current(undefined, { overrideText: GENERATE_AGAIN_PROMPT });
     })();
   }, [currentProjectRef, t]);
 
-  // Only the latest run's card offers "Generate again": on an older card it
-  // would rebuild over the newer result.
-  const latestRunId = (() => {
-    for (let index = messages.length - 1; index >= 0; index -= 1) {
-      const runId = messages[index].specDriven?.runId;
-      if (runId) return runId;
-    }
-    return undefined;
-  })();
+  // Only the latest run's card starts another one: on an older card it would
+  // rebuild over the newer result. A run that never got an id has a card too.
+  const latestRunCardId = latestRunCard(messages)?.id;
+  const { resumeRun, reconnectRun } = specDriven;
+  const runCardActions = useCallback(
+    ({ id, specDriven: run }: ChatKitMessage) => {
+      const latest = id === latestRunCardId;
+      return {
+        onGenerateAgain: latest ? generateAgain : undefined,
+        onResume: run?.connectionLost
+          ? latest ? reconnectRun : undefined
+          : canResumeSpecDrivenRun(run?.runId) ? resumeRun : undefined,
+      };
+    },
+    [generateAgain, latestRunCardId, reconnectRun, resumeRun],
+  );
 
   /* ================================================================ */
   /*  Public API (unchanged)                                           */
@@ -2152,16 +2230,13 @@ export function useAssistantLogic({
     autoScroll,
     toggleAutoScroll,
     handleSubmit,
-    generateAgain,
-    latestRunId,
-    resumeRun: specDriven.resumeRun,
+    runCardActions,
     sendVoiceMessage,
     stopGenerating,
     clearConversation,
     requestNewChat,
     reportIssue,
-    handleUndo: injection.handleUndo,
-    canUndo: injection.undoAvailable,
+    handleUndoGui: injection.handleUndoGui,
     assistantClient,
   };
 }

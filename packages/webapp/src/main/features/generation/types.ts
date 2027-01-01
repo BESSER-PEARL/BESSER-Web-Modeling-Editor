@@ -44,6 +44,7 @@ export type GenerationResult =
         | 'wrong_context'
         | 'no_editor'
         | 'gui_empty'
+        | 'circuit_empty'
         | 'auto_gui'
         | 'exception'
         /** The surface went away mid-run: not a failure. */

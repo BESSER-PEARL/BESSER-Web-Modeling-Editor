@@ -68,6 +68,11 @@ describe('GoLiveDialog — the link after Go live', () => {
     expect(getProjectGitHubLink('p1')?.baseCommitSha).toBe(link.baseCommitSha);
   });
 
+  it('says before the first step when the data of the app is lost', () => {
+    renderDialog();
+    expect(screen.getByText(/data is lost each time it sleeps, restarts or is published again/)).toBeInTheDocument();
+  });
+
   it('reads the link from storage, not from a stale prop', async () => {
     // A save moved the base after the dialog opened; Go live must not put the old one back.
     const saved = 'd'.repeat(40);
@@ -127,5 +132,41 @@ describe('GoLiveDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Go live supports apps with a FastAPI backend for now.');
     fireEvent.click(screen.getByRole('button', { name: 'Use the classic deploy' }));
     expect(onUseClassicDeploy).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['not_fastapi', 'no_backend'])('does not lead with the classic deploy for a repo in another stack (%s)', async (code) => {
+    goLive.mockRejectedValue(new ApiError(422, 'Go live supports apps with a FastAPI backend for now.', undefined, code));
+    renderDialog();
+
+    await prepare();
+
+    // Any of them: the dialog's own X is a Close button too.
+    const primary = (name: string) =>
+      screen.getAllByRole('button', { name }).some((button) => button.className.includes('bg-brand'));
+    expect(primary('Use the classic deploy')).toBe(false);
+    expect(primary('Close')).toBe(true);
+    expect(screen.getByText(/does not use the code in ana\/room-booking/)).toBeInTheDocument();
+    expect(screen.queryByText(/still works: it rebuilds the app/)).toBeNull();
+  });
+
+  it('does not offer the classic deploy for an app whose accounts it would lose too', async () => {
+    goLive.mockRejectedValue(new ApiError(422, 'An app where people sign in cannot go online here.', undefined, 'accounts'));
+    renderDialog();
+
+    await prepare();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('An app where people sign in cannot go online here.');
+    expect(screen.queryByText(/classic deploy/)).toBeNull();
+  });
+
+  it('leads with the classic deploy for a repo that holds only the saved project', async () => {
+    goLive.mockRejectedValue(new ApiError(422, 'This repository holds the saved project and no app code yet.', undefined, 'no_app'));
+    renderDialog();
+
+    await prepare();
+
+    expect(screen.getByRole('button', { name: 'Use the classic deploy' }).className).toContain('bg-brand');
+    expect(screen.getByText('The classic deploy builds a web app from your diagrams into a separate repository.')).toBeInTheDocument();
+    expect(screen.queryByText(/the changes the agent made/)).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import type { PageSnapshot } from '../../../../shared/utils/buildWebAppVersions';
 import { ApiError } from '../../../../shared/api/api-client';
 import { generateGuiAudio } from '../../../../shared/api/generation';
+import { describeAiRefusal } from '../../../../shared/services/errors/describeAiRefusal';
 import i18n from '@/main/shared/i18n';
 
 const tr = (key: string) => i18n.t(`editors.gui.readAloud.errors.${key}`);
@@ -21,6 +22,8 @@ export async function requestGuiAudio(snapshot: PageSnapshot, language?: string,
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) throw new Error(tr('unavailable'));
     if (error instanceof DOMException && error.name === 'TimeoutError') throw new Error(tr('timeout'));
+    const aiRefusal = describeAiRefusal(error);
+    if (aiRefusal) throw new Error(aiRefusal);
     throw error;
   }
 }

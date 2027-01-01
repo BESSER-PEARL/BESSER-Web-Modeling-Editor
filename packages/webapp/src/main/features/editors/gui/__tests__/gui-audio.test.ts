@@ -23,6 +23,10 @@ describe('temporary audio requests', () => {
     vi.mocked(apiClient.post).mockRejectedValue(new ApiError(404, 'Not Found'));
     await expect(requestGuiAudio(snapshot)).rejects.toThrow('not available on this server');
   });
+  it.each([[401, 'Sign in to GitHub'], [413, 'too large'], [429, 'limit for AI requests']])('explains a refusal (%i)', async (status, message) => {
+    vi.mocked(apiClient.post).mockRejectedValue(new ApiError(status, 'server text'));
+    await expect(requestGuiAudio(snapshot)).rejects.toThrow(message);
+  });
   it('rejects empty or incompatible responses', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ clips: [] });
     await expect(requestGuiAudio(snapshot)).rejects.toThrow('no readable text');

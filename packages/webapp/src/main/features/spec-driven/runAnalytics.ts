@@ -23,6 +23,8 @@ export interface RunFinishDetails {
   /** Set by the server's CANCELLED event: `abandoned` = stopped after the client disconnected. */
   cancelReason?: 'user' | 'abandoned' | SpecRunStopReason;
   eventsReceived?: number;
+  /** What was built when that is not a web app, for the notification; never sent. */
+  product?: string;
   /** From the `done` event. */
   stats?: { fileCount?: number; changedFileCount?: number; tokensUsed?: number; isZip?: boolean };
 }

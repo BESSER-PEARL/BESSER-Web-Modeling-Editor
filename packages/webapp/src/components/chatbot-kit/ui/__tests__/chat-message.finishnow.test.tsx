@@ -11,7 +11,7 @@ import { ChatMessage } from '../chat-message';
 import type { SpecDrivenMessageState } from '@/main/features/spec-driven/types';
 import { finishSpecDrivenUrl } from '@/main/shared/constants/constant';
 
-const features: { finish_now_enabled?: boolean } = {};
+const features: Record<string, boolean | number | undefined> = {};
 
 vi.mock('@/main/shared/services/specDrivenConfig', async (importOriginal) => {
   const mod = await importOriginal<typeof import('@/main/shared/services/specDrivenConfig')>();
@@ -110,5 +110,29 @@ describe('Finish now', () => {
     renderCard(card(['customize', 'validate'], { status: 'done', fileName: 'app.zip', isZip: true, finishedEarly: true }));
     expect(screen.queryByRole('button', { name: 'Finish now' })).toBeNull();
     expect(screen.getByText(/You asked this run to finish early/)).toBeTruthy();
+  });
+});
+
+describe('A run the server stops when nobody is connected', () => {
+  const keepOpen = () => screen.queryByText(/Keep this page open/)?.textContent;
+
+  afterEach(() => {
+    delete features.cancel_abandoned_runs;
+  });
+
+  it('says so while it runs, with the server\'s own time', () => {
+    Object.assign(features, { cancel_abandoned_runs: true, disconnected_grace_seconds: 300 });
+    renderCard(card(['customize']));
+    expect(keepOpen()).toBe('Keep this page open: the run is stopped when nobody is connected to it for 5 minutes.');
+  });
+
+  it('says nothing when the server lets the run go on, or did not say', () => {
+    Object.assign(features, { cancel_abandoned_runs: false, disconnected_grace_seconds: 300 });
+    renderCard(card(['customize']));
+    expect(keepOpen()).toBeUndefined();
+    cleanup();
+    delete features.cancel_abandoned_runs;
+    renderCard(card(['customize']));
+    expect(keepOpen()).toBeUndefined();
   });
 });

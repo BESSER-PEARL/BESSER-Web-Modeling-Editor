@@ -16,9 +16,11 @@ type**, each on its own tab.
    bpmn-diagram
    component-diagram
    deployment-diagram
-   gui-diagram
-   quantum-circuit-diagram
+   user-diagram
    nn-diagram
+   gui-diagram
+   knowledge-graph
+   quantum-circuit-diagram
 
 Overview
 --------
@@ -33,9 +35,9 @@ Overview
 *   **GUI Diagrams**: Create mockups and designs for graphical user interfaces.
 *   **Quantum Circuit Diagrams**: Design quantum circuits with gates and qubits for Qiskit code generation.
 *   **Neural Network Diagrams**: Design layered neural networks and generate PyTorch or TensorFlow code.
-*   **User Diagrams**: Describe user profiles used to personalise generated
-    agents. They can be edited either on the canvas or through the guided
-    **Edit as Form** panel on the diagram tab bar, and exported as a user
+*   **User Diagrams**: Describe user profiles used to personalize agents and
+    web UIs. They can be edited either on the canvas or through the guided
+    **Edit as form** panel on the diagram tab bar, and exported as a user
     profile JSON.
 *   **Knowledge Graphs**: Draw classes, individuals, properties and constraints,
     import an OWL file with **File ▸ Import KG**, and export the graph as RDF.
@@ -52,7 +54,8 @@ Showing fewer diagram types
 Project Settings ▸ **Modeling Perspectives** controls which diagram types appear
 in the left sidebar. Pick a preset — *Data Modeler* (class + object),
 *Agent Developer* (agent + user), *Multi-Agent* (BPMN + agent + component +
-deployment), *Full Web Application* (class + agent + GUI no-code), *Quantum*,
+deployment), *Full Web Application* (class + agent + GUI no-code),
+*Knowledge Engineer* (class + object + knowledge graph), *Quantum*,
 or *Show All* — or flip the per-type switches directly. At least one type must
 stay enabled.
 

@@ -42,12 +42,14 @@ import { useSpecDrivenTrigger, type SpecDrivenRunResult } from '../useSpecDriven
 import * as plannedArchitecture from '../../plannedArchitecture';
 import { sanitizeMessageForPersist } from '../../../assistant';
 import { SseHttpError } from '../../../../shared/api/sseClient';
-import { readProjectRunRequest } from '../../../../shared/services/storage/specDrivenRunRecords';
+import { readActiveSpecDrivenRun } from '../../storage';
+import { readProjectLastRun, readProjectRunRequest } from '../../../../shared/services/storage/specDrivenRunRecords';
 import type { SpecDrivenEvent, TriggerSpecDrivenPayload } from '../../types';
 import {
   cancelSpecDrivenUrl,
   localStorageSpecDrivenActiveRunV1,
   sessionStorageLlmApiKey,
+  sessionStorageSimpleLlm,
   sessionStorageLlmBaseUrl,
   sessionStorageSpecDrivenFreeModel,
   sessionStorageSpecDrivenFreeTier,
@@ -388,6 +390,45 @@ describe('useSpecDrivenTrigger — durable reload recovery', () => {
     expect(
       window.localStorage.getItem(localStorageSpecDrivenActiveRunV1),
     ).toBeNull();
+  });
+
+  describe('a run whose connection was lost, after another run was asked for', () => {
+    const LOST = 'a'.repeat(32);
+    const NEWER = 'b'.repeat(32);
+    const started = (runId: string): SpecDrivenEvent =>
+      ({ event: 'start', runId, provider: 'anthropic', llmModel: 'claude-sonnet-4-6', maxCost: 1, maxRuntime: 600, sequence: 1 });
+    const finished = (runId: string): SpecDrivenEvent =>
+      ({ event: 'done', runId, downloadUrl: `/download/${runId}`, fileName: 'app.zip', isZip: true, recipe: {}, sequence: 2 });
+
+    /** Loses `LOST`, asks for `NEWER` that ends with `end`, then reloads while the server still has `LOST` finished. */
+    async function loseThenRunThenReload(end: SpecDrivenEvent) {
+      setSessionKey();
+      const page = renderHarness();
+      for (const [runId, events] of [[LOST, [started(LOST)]], [NEWER, [started(NEWER), end]]] as const) {
+        _mockController.acceptedRunId = runId;
+        _mockController.events = [...events];
+        await act(async () => { await page.apiRef.current!.handleTrigger(PAYLOAD); });
+        await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+      }
+      page.unmount();
+      _mockController.followEvents = [started(LOST), finished(LOST)];
+      const reloaded = renderHarness();
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+      return (reloaded.apiRef.current!.getMessages() as any[]).filter((m) => m.specDriven);
+    }
+
+    it('does not come back as the base of the next edit once the newer run finished', async () => {
+      const cards = await loseThenRunThenReload(finished(NEWER));
+      expect(readProjectLastRun('test-project')?.runId).toBe(NEWER);
+      expect(cards).toHaveLength(0);
+      expect(readActiveSpecDrivenRun('test-project')).toBeNull();
+    });
+
+    it('is still followed when the newer run failed', async () => {
+      const cards = await loseThenRunThenReload({ event: 'error', code: 'INTERNAL', message: 'It broke.' } as SpecDrivenEvent);
+      expect(readProjectLastRun('test-project')?.runId).toBe(LOST);
+      expect(cards).toHaveLength(1);
+    });
   });
 });
 
@@ -846,6 +887,110 @@ describe('useSpecDrivenTrigger — invalid key error handling', () => {
     });
     // Key was cleared from sessionStorage
     expect(window.sessionStorage.getItem(sessionStorageLlmApiKey)).toBeNull();
+  });
+
+  it('says what became of the refused key, without an error code', async () => {
+    setSessionKey('sk-ant-bogus');
+    _mockController.events = [
+      { event: 'start', runId: 'a'.repeat(32), provider: 'anthropic', llmModel: 'claude-sonnet-4-6', maxCost: 1.0, maxRuntime: 600 },
+      { event: 'error', code: 'INVALID_KEY', message: 'HTTP 401' },
+    ];
+    const { apiRef } = renderHarness();
+    await act(async () => {
+      await apiRef.current!.handleTrigger(PAYLOAD);
+    });
+    const said = (apiRef.current!.getMessages() as any[]).map((m) => m.content).join('\n');
+    expect(said).toContain('refused your API key, so it was removed from this browser');
+    expect(said).not.toMatch(/INVALID_KEY|401/);
+  });
+
+  /** One run with a first and a second model, answered with `events`: what is stored and said after it. */
+  const runWithTwo = async (second: Record<string, string>, ...events: any[]) => {
+    setSessionKey('sk-ant-mine');
+    window.sessionStorage.setItem(sessionStorageSimpleLlm, JSON.stringify(second));
+    _mockController.events = [
+      { event: 'start', runId: 'a'.repeat(32), provider: 'anthropic', llmModel: 'm', maxCost: 1.0, maxRuntime: 600 },
+      ...events,
+    ];
+    const { apiRef, store } = renderHarness();
+    await act(async () => {
+      await apiRef.current!.handleTrigger(PAYLOAD);
+    });
+    expect(JSON.stringify(store.getState())).not.toContain(second.apiKey);
+    return {
+      first: window.sessionStorage.getItem(sessionStorageLlmApiKey),
+      second: JSON.parse(window.sessionStorage.getItem(sessionStorageSimpleLlm) ?? 'null'),
+      said: (apiRef.current!.getMessages() as any[]).map((m) => m.content).join('\n'),
+      apiKeyInStore: store.getState().specDriven.apiKeyInStore,
+    };
+  };
+  const OPENAI = { provider: 'openai', apiKey: 'sk-second', model: 'gpt-small' };
+  const REFUSED_FIRST = { event: 'error', code: 'INVALID_KEY', message: 'HTTP 401' };
+  const REFUSED_SECOND = {
+    event: 'error', code: 'INCOMPLETE',
+    message: "The second model's API key was refused (openai/gpt-small): the first model does the simple steps of this run instead.",
+  };
+
+  it('keeps the second key and its model when the first key is refused', async () => {
+    const after = await runWithTwo(OPENAI, REFUSED_FIRST);
+    const sseClientModule = await import('../../services/specDrivenSseClient');
+    expect(vi.mocked(sseClientModule.startSpecDrivenRun).mock.lastCall![0].simpleLlm).toMatchObject(OPENAI);
+    expect(after).toMatchObject({ first: null, second: OPENAI, apiKeyInStore: false });
+    expect(after.said).toContain('The key of your first model was refused');
+    expect(after.said).toContain('The key of your second model is still saved');
+  });
+
+  it('keeps the first key when the second one is refused, and the run goes on', async () => {
+    const after = await runWithTwo(OPENAI, REFUSED_SECOND, ...HAPPY_EVENTS.slice(1));
+    expect(after).toMatchObject({ first: 'sk-ant-mine', second: null });
+    expect(after.said).toContain('The second model could not be used, so it was removed');
+    expect(after.said).toContain('✅');
+  });
+
+  it('keeps the first key when the second model cannot be built', async () => {
+    const after = await runWithTwo(OPENAI, { ...REFUSED_FIRST, message: 'The second model cannot be used: no key' });
+    expect(after).toMatchObject({ first: 'sk-ant-mine', second: null });
+    expect(after.said).toContain('The key of your first model is still saved');
+  });
+
+  it('removes a refused key that both models use', async () => {
+    const after = await runWithTwo({ provider: 'anthropic', apiKey: 'sk-ant-mine', model: 'claude-small' }, REFUSED_FIRST);
+    expect(after).toMatchObject({ first: null, second: null });
+    expect(after.said).toContain('refused your API key, so it was removed');
+  });
+
+  it('keeps both keys when the second model only failed or costs more', async () => {
+    const after = await runWithTwo(
+      OPENAI,
+      { ...REFUSED_SECOND, message: 'With a second model this run usually costs more, not less: ...' },
+      { ...REFUSED_SECOND, message: 'The second model (openai/gpt-small) did not do a simple step, gap analysis: the call failed.' },
+      ...HAPPY_EVENTS.slice(1),
+    );
+    expect(after).toMatchObject({ first: 'sk-ant-mine', second: OPENAI });
+  });
+
+  it('keeps a second key saved while the run was going on', async () => {
+    const corrected = { ...OPENAI, apiKey: 'sk-corrected' };
+    const save = { get event() { window.sessionStorage.setItem(sessionStorageSimpleLlm, JSON.stringify(corrected)); return 'phase'; }, phase: 'generate', message: '' };
+    const after = await runWithTwo(OPENAI, save, REFUSED_SECOND, ...HAPPY_EVENTS.slice(1));
+    expect(after).toMatchObject({ first: 'sk-ant-mine', second: corrected });
+  });
+
+  it.each(['free', 'sponsored'] as const)("keeps the user's key when the server's own key is refused (%s run)", async (provider) => {
+    setSessionKey('sk-ant-mine');
+    window.sessionStorage.setItem(sessionStorageSpecDrivenFreeTier, '1');
+    _mockController.events = [
+      { event: 'start', runId: 'a'.repeat(32), provider, llmModel: 'm', maxCost: 1.0, maxRuntime: 600 },
+      { event: 'error', code: 'INVALID_KEY', message: 'The free model is not available right now.' },
+    ];
+    const { apiRef } = renderHarness();
+    await act(async () => {
+      await apiRef.current!.handleTrigger(PAYLOAD);
+    });
+    expect(window.sessionStorage.getItem(sessionStorageLlmApiKey)).toBe('sk-ant-mine');
+    const said = (apiRef.current!.getMessages() as any[]).map((m) => m.content).join('\n');
+    expect(said).toContain('The free model is not available right now.');
+    expect(said).not.toContain('your API key');
   });
 
   it('clears the base URL with the key, so no orphan of a rejected local key survives', async () => {
@@ -1350,7 +1495,7 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     ).toBe(true);
     expect(
       messages.some((message) =>
-        message.content?.includes('Spec-Driven Agent error (CANCELLED)'),
+        message.content?.includes('The generation did not finish'),
       ),
     ).toBe(false);
   });
@@ -1374,7 +1519,7 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     );
     const messages = apiRef.current!.getMessages() as any[];
     expect(messages.some((message) => message.specDriven?.status === 'error')).toBe(true);
-    expect(messages.some((message) => message.content?.includes('ended early'))).toBe(true);
+    expect(messages.some((message) => message.content?.includes('stream closed before reporting a final result'))).toBe(true);
     expect(store.getState().specDriven.runStatus).toBe('idle');
   });
 
@@ -1463,6 +1608,9 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     });
     // The AbortError / loop-exit path must not double-report.
     expect(onRunFinished).toHaveBeenCalledTimes(1);
+    const messages = apiRef.current!.getMessages() as any[];
+    expect(messages.filter((m) => m.content.includes('stopped by user'))).toHaveLength(1);
+    expect(messages.find((m) => m.specDriven)?.specDriven).toMatchObject({ status: 'done', stoppedByUser: true });
   });
 
   it('cancels the run SERVER-SIDE (POST /spec-driven/cancel/{runId}) on abort', async () => {
@@ -1909,6 +2057,7 @@ describe('useSpecDrivenTrigger — failsafe honesty', () => {
       // The old copy blamed the cost/runtime cap even when the real cause
       // was a provider outage or crash — that wording must be gone.
       expect(failsafeMsg.content).not.toContain('exceeded the cost/runtime cap');
+      expect(msgs.some((m) => m.content.includes('stopped by user'))).toBe(false);
       // The failsafe aborts the hung run.
       expect(_mockController.abortCalled).toBe(true);
     } finally {

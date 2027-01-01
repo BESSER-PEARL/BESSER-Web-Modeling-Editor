@@ -23,7 +23,6 @@ export default defineConfig({
     alias: [
       conditionalAtAlias,
       { find: '@besser/wme', replacement: path.resolve(__dirname, '../library/lib/index.tsx') },
-      { find: 'shared', replacement: path.resolve(__dirname, '../shared/src/index.ts') },
       { find: /^webapp\/(.*)/, replacement: path.resolve(__dirname, './$1') },
     ],
   },

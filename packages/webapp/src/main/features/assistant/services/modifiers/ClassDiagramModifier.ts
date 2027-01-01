@@ -20,11 +20,19 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
-import { VISIBILITY_SYMBOLS } from '@besser/wme';
-import { DiagramModifier, ModelModification, ModificationTarget, ModifierHelpers } from './base';
+import {
+  SYMBOL_TO_VISIBILITY,
+  VISIBILITY_SYMBOLS,
+  applyAssociationTypeChange,
+  applyNewRelationMultiplicities,
+} from '@besser/wme';
+import { DiagramModifier, ModelModification, ModificationChanges, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
+import { renameTypeReferences } from '../shared/renameTypeReferences';
 import { applyValueRange, patchValueRange } from '../shared/valueRange';
+import { applyMaxLength, patchMaxLength } from '../shared/maxLength';
+import { applyPrecisionScale, patchPrecisionScale } from '../shared/precisionScale';
 import {
   CLASS_NODE_TYPE,
   CLASS_STEREOTYPE,
@@ -50,9 +58,18 @@ type ClassifierMember = {
   /** Optional value range of an int / float attribute. */
   minValue?: number;
   maxValue?: number;
+  /** Optional maximum length of a str attribute. */
+  maxLength?: number;
+  /** Optional precision and scale of a float attribute. */
+  precision?: number;
+  scale?: number;
   [k: string]: unknown;
 };
-import { applyAssistantRelationshipType, isWholePartType } from '../shared/relationshipMapping';
+
+/** One entry of a method row's `parameters`, as the class inspector stores it. */
+type MethodParameter = { id: string; name: string; parameterType?: string; defaultValue?: unknown };
+
+import { applyAssistantRelationshipType, isWholePartType, mapAssistantRelationshipType } from '../shared/relationshipMapping';
 
 export class ClassDiagramModifier implements DiagramModifier {
   getDiagramType() {
@@ -147,28 +164,52 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   /** Find an attribute row on a class node by name (case-insensitive, name-only match). */
   private findAttributeRow(classNode: BesserNode, attributeName: string): ClassifierMember | undefined {
-    const data: any = classNode.data || {};
-    const rows: ClassifierMember[] = Array.isArray(data.attributes) ? data.attributes : [];
-    const normalizedTarget = this.normalizeAttributeName(attributeName);
-    for (const row of rows) {
-      const candidate = this.normalizeAttributeName(row.name || '');
-      if (candidate.toLowerCase() === normalizedTarget.toLowerCase()) return row;
-      if ((row.name || '').toLowerCase().includes(attributeName.toLowerCase())) return row;
-    }
-    return undefined;
+    return this.findRow(classNode, 'attributes', attributeName, (label) => this.normalizeAttributeName(label));
   }
 
   /** Find a method row on a class node by name (case-insensitive). */
   private findMethodRow(classNode: BesserNode, methodName: string): ClassifierMember | undefined {
+    return this.findRow(classNode, 'methods', methodName, (label) => this.normalizeMethodName(label));
+  }
+
+  /** The row with exactly that name, else the only row whose name contains it; throws when several do. */
+  private findRow(
+    classNode: BesserNode,
+    list: 'attributes' | 'methods',
+    requested: string,
+    nameOf: (label: string) => string,
+  ): ClassifierMember | undefined {
     const data: any = classNode.data || {};
-    const rows: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
-    const normalizedTarget = this.normalizeMethodName(methodName);
-    for (const row of rows) {
-      const candidate = this.normalizeMethodName(row.name || '');
-      if (candidate.toLowerCase() === normalizedTarget.toLowerCase()) return row;
-      if ((row.name || '').toLowerCase().includes(methodName.toLowerCase())) return row;
+    const rows: ClassifierMember[] = Array.isArray(data[list]) ? data[list] : [];
+    const wanted = nameOf(requested).toLowerCase();
+    if (!wanted) return undefined;
+    const named = rows.map((row) => ({ row, name: nameOf(row.name || '') }));
+    const exact = named.find(({ name }) => name.toLowerCase() === wanted);
+    if (exact) return exact.row;
+    const partial = named.filter(({ name }) => name.toLowerCase().includes(wanted));
+    if (partial.length > 1) {
+      throw new Error(
+        `'${requested}' matches several ${list} of '${data.name}': ${partial.map(({ name }) => name).join(', ')}.`,
+      );
     }
-    return undefined;
+    return partial[0]?.row;
+  }
+
+  /** The row an edit or removal targets: by id, else by name; throws when the class has no such row. */
+  private requireRow(
+    node: BesserNode,
+    list: 'attributes' | 'methods',
+    id: string | undefined,
+    requested: string | undefined,
+  ): ClassifierMember {
+    const data: any = node.data || {};
+    const rows: ClassifierMember[] = Array.isArray(data[list]) ? data[list] : [];
+    const row = (id && rows.find((r) => r.id === id)) ||
+      (requested && (list === 'attributes' ? this.findAttributeRow(node, requested) : this.findMethodRow(node, requested)));
+    if (!row) {
+      throw new Error(`${list === 'attributes' ? 'Attribute' : 'Method'} '${requested || id}' not found in class '${data.name}'.`);
+    }
+    return row;
   }
 
   /** The class node named `className`, else (as develop's id lookup) the one holding row `rowId` in `list`. */
@@ -279,6 +320,8 @@ export class ClassDiagramModifier implements DiagramModifier {
       if ((attrSpec as any).isExternalId) row.isExternalId = true;
       if ((attrSpec as any).isId) row.isId = true;
       applyValueRange(row, attrSpec as any);
+      applyMaxLength(row, attrSpec as any);
+      applyPrecisionScale(row, attrSpec);
       attrRows.push(row);
     }
     (node.data as any).attributes = attrRows;
@@ -320,7 +363,11 @@ export class ClassDiagramModifier implements DiagramModifier {
     const data = node.data as any;
     const changes = modification.changes as any;
 
-    if (changes.name) data.name = changes.name;
+    if (changes.name) {
+      const oldName = data.name;
+      data.name = changes.name;
+      renameTypeReferences(ModifierHelpers.nodes(model), oldName, changes.name);
+    }
 
     if (changes.visibility) data.visibility = changes.visibility;
 
@@ -397,6 +444,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (modification.changes.isExternalId) row.isExternalId = true;
     if (modification.changes.isId) row.isId = true;
     applyValueRange(row, modification.changes);
+    applyMaxLength(row, modification.changes);
+    applyPrecisionScale(row, modification.changes);
 
     data.attributes.push(row);
     this.recalculateClassHeight(node);
@@ -454,35 +503,12 @@ export class ClassDiagramModifier implements DiagramModifier {
     const { attributeId, attributeName, className } = modification.target;
     const node = this.findClassNodeForRow(model, className, 'attributes', attributeId);
     if (!node) {
-      console.warn(`[ClassDiagramModifier] modifyAttribute: class '${className}' not found`);
-      return model;
+      throw new Error(`Class '${className}' not found in the model.`);
     }
 
-    const data = node.data as any;
-    const rows: ClassifierMember[] = Array.isArray(data.attributes) ? data.attributes : [];
-
-    let row: ClassifierMember | undefined;
-    if (attributeId) {
-      row = rows.find((r) => r.id === attributeId);
-    }
-    if (!row) {
-      const candidates = [
-        attributeName,
-        modification.changes.previousName,
-        modification.changes.name,
-      ].filter((v): v is string => Boolean(v));
-      for (const cand of candidates) {
-        const found = this.findAttributeRow(node, cand);
-        if (found) { row = found; break; }
-      }
-    }
-
-    if (!row) {
-      console.warn(
-        `[ClassDiagramModifier] modifyAttribute: could not find attribute '${attributeName || attributeId}' in class '${className}'`,
-      );
-      return model;
-    }
+    const row = this.requireRow(
+      node, 'attributes', attributeId, attributeName || modification.changes.previousName || modification.changes.name,
+    );
 
     const parsed = this.parseAttributeLabel(row.name || '');
 
@@ -492,7 +518,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (modification.changes.visibility) row.visibility = modification.changes.visibility as any;
     if (modification.changes.type) row.attributeType = normalizeType(modification.changes.type);
     if (typeof (modification.changes as any).isDerived === 'boolean') row.isDerived = (modification.changes as any).isDerived;
-    if ((modification.changes as any).defaultValue !== undefined) row.defaultValue = (modification.changes as any).defaultValue;
+    // The agent sends an unset field as null; an empty string clears the default.
+    if ((modification.changes as any).defaultValue != null) row.defaultValue = (modification.changes as any).defaultValue;
     if (typeof (modification.changes as any).isOptional === 'boolean') row.isOptional = (modification.changes as any).isOptional;
     // Patched like the class inspector's ID / External ID checkboxes: this row
     // only (the agent clears a class's previous primary key with its own op).
@@ -501,6 +528,10 @@ export class ClassDiagramModifier implements DiagramModifier {
     // The value range: a number sets a bound, null or absent leaves it as it is; a
     // type that cannot carry a range (anything but int / float, a fractional bound on int) drops it.
     patchValueRange(row, modification.changes);
+    // The maximum length: a number sets it, 0 removes it, null or absent leaves it; a type other than str drops it.
+    patchMaxLength(row, modification.changes);
+    // Precision and scale: numbers set them, precision 0 removes both; a type other than float drops them.
+    patchPrecisionScale(row, modification.changes);
 
     return model;
   }
@@ -509,46 +540,14 @@ export class ClassDiagramModifier implements DiagramModifier {
     const { methodId, methodName, className } = modification.target;
     const node = this.findClassNodeForRow(model, className, 'methods', methodId);
     if (!node) {
-      console.warn(`[ClassDiagramModifier] modifyMethod: class '${className}' not found`);
-      return model;
+      throw new Error(`Class '${className}' not found in the model.`);
     }
 
-    const data = node.data as any;
-    const rows: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
+    const row = this.requireRow(
+      node, 'methods', methodId, methodName || modification.changes.previousName || modification.changes.name,
+    );
 
-    let row: ClassifierMember | undefined;
-    if (methodId) {
-      row = rows.find((r) => r.id === methodId);
-    }
-    if (!row) {
-      const candidates = [
-        methodName,
-        modification.changes.previousName,
-        modification.changes.name,
-      ].filter((v): v is string => Boolean(v));
-      for (const cand of candidates) {
-        const found = this.findMethodRow(node, cand);
-        if (found) { row = found; break; }
-      }
-    }
-
-    if (!row) {
-      console.warn(
-        `[ClassDiagramModifier] modifyMethod: could not find method '${methodName || methodId}' in class '${className}'`,
-      );
-      return model;
-    }
-
-    const parsed = this.parseMethodLabel(row.name || '');
-    const visibilitySymbol =
-      this.visibilityToSymbol(modification.changes.visibility) || parsed.visibilitySymbol || '+';
-    const name = modification.changes.name || parsed.name || this.normalizeMethodName(row.name || '');
-    const returnType = normalizeType(modification.changes.returnType || parsed.returnType || 'any');
-    const parameters =
-      modification.changes.parameters?.map(p => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name) || parsed.parameters;
-    const paramStr = parameters.join(', ');
-
-    row.name = `${visibilitySymbol} ${name}(${paramStr}): ${returnType}`;
+    this.patchMethodSignature(row, modification.changes);
 
     if (modification.changes.code) {
       row.code = modification.changes.code;
@@ -630,27 +629,14 @@ export class ClassDiagramModifier implements DiagramModifier {
     let matchedEdge: BesserEdge | undefined;
 
     if (target.relationshipId) {
-      matchedEdge = edges.find((e) => e.id === target.relationshipId);
-    }
-    if (!matchedEdge && target.relationshipName) {
-      const normalized = target.relationshipName.trim().toLowerCase();
-      matchedEdge = edges.find((e) => {
-        const name = (e.data as any)?.name;
-        return typeof name === 'string' && name.trim().toLowerCase() === normalized;
-      });
-    }
-    if (!matchedEdge) {
-      const sourceClassName = changes.sourceClass || target.sourceClass || target.className;
-      const targetClassName = changes.targetClass || target.targetClass;
-      if (sourceClassName && targetClassName) {
-        const src = this.findClassNode(model, sourceClassName);
-        const tgt = this.findClassNode(model, targetClassName);
-        if (src && tgt) {
-          matchedEdge = edges.find((e) =>
-            (e.source === src.id && e.target === tgt.id) || (e.source === tgt.id && e.target === src.id),
-          );
-        }
-      }
+      matchedEdge = ModifierHelpers.linkById(model, target.relationshipId);
+    } else {
+      matchedEdge = this.findRelationship(
+        model,
+        changes.sourceClass || target.sourceClass || target.className,
+        changes.targetClass || target.targetClass,
+        target.relationshipName,
+      );
     }
 
     if (!matchedEdge) {
@@ -659,16 +645,27 @@ export class ClassDiagramModifier implements DiagramModifier {
       );
     }
 
-    if (changes.relationshipType || (changes as any).type) {
+    const newType = changes.relationshipType || (changes as any).type;
+    if (newType) {
+      // As in the relation panel: a generalization turned into an association starts like a new relation.
+      Object.assign(matchedEdge, applyAssociationTypeChange(matchedEdge, mapAssistantRelationshipType(newType).type));
       // Type + explicit per-end navigability (data.sourceNavigable /
       // data.targetNavigable); stale flags are dropped for inheritance etc.
-      applyAssistantRelationshipType(matchedEdge, changes.relationshipType || (changes as any).type);
+      applyAssistantRelationshipType(matchedEdge, newType);
+      // Its multiplicities now, so that a change that gives one end leaves the other as the panel would.
+      const { data } = applyNewRelationMultiplicities(edges)[edges.indexOf(matchedEdge)];
+      matchedEdge.data = data as BesserEdge['data'];
     }
     const data = matchedEdge.data as any;
-    if (changes.sourceMultiplicity !== undefined) data.sourceMultiplicity = changes.sourceMultiplicity;
-    if (changes.targetMultiplicity !== undefined) data.targetMultiplicity = changes.targetMultiplicity;
-    if (changes.name !== undefined) data.name = changes.name;
-    if (changes.roleName !== undefined) data.targetRole = changes.roleName;
+    // The agent sends an unset field as null; an empty string clears the field.
+    if (changes.sourceMultiplicity != null || changes.targetMultiplicity != null) {
+      // Given now: the editor keeps only the multiplicities nobody gave.
+      delete data.multiplicitiesAsDrawn;
+    }
+    if (changes.sourceMultiplicity != null) data.sourceMultiplicity = changes.sourceMultiplicity;
+    if (changes.targetMultiplicity != null) data.targetMultiplicity = changes.targetMultiplicity;
+    if (changes.name != null) data.name = changes.name;
+    if (changes.roleName != null) data.targetRole = changes.roleName;
 
     return model;
   }
@@ -697,9 +694,12 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (endpoints && !attributeId && !attributeName && !methodId && !methodName) {
       const edgeList: BesserEdge[] = Array.isArray(m.edges) ? m.edges : [];
       const resolvedRelId =
-        relationshipId && edgeList.some((e) => e.id === relationshipId)
-          ? relationshipId
-          : this.findRelationshipIdByEndpoints(model, endpoints.source, endpoints.target);
+        relationshipId
+          ? ModifierHelpers.linkById(model, relationshipId).id
+          : this.findRelationship(
+              // An arrow label ("Book → BookCopy") gives the ends, not a name.
+              model, endpoints.source, endpoints.target, modification.target.sourceClass ? relationshipName : null,
+            )?.id;
       if (resolvedRelId) {
         m.edges = edgeList.filter((e) => e.id !== resolvedRelId);
       } else {
@@ -749,39 +749,34 @@ export class ClassDiagramModifier implements DiagramModifier {
     }
 
     // Remove relationship
-    // Remove relationship: by id, else the first edge with that name (develop)
+    // Remove relationship: by id, else the one with that name
     if (relationshipId || relationshipName) {
       const edgeList: BesserEdge[] = m.edges ?? [];
-      const byId = relationshipId ? edgeList.find((e) => e.id === relationshipId) : undefined;
-      const doomed = byId ?? (relationshipName ? edgeList.find((e) => (e.data as any)?.name === relationshipName) : undefined);
+      const doomed = relationshipId
+        ? ModifierHelpers.linkById(model, relationshipId)
+        : this.findRelationship(model, null, null, relationshipName);
       if (doomed) m.edges = edgeList.filter((e) => e !== doomed);
       return model;
     }
 
-    // Remove one attribute row: by id, else by name as develop matched it (exact or partial)
+    // Remove one attribute row
     if ((attributeId || attributeName) && className) {
       const node = (classId && ModifierHelpers.findNodeById(model, classId)) || this.findClassNode(model, className);
       if (node) {
+        const doomed = this.requireRow(node, 'attributes', attributeId, attributeName || modification.changes?.name);
         const data = node.data as any;
-        const rows: ClassifierMember[] = Array.isArray(data.attributes) ? data.attributes : [];
-        const targetName = attributeName || modification.changes?.name || '';
-        const doomed = (attributeId && rows.find((row) => row.id === attributeId)) ||
-          (targetName ? this.findAttributeRow(node, targetName) : undefined);
-        if (doomed) data.attributes = rows.filter((row) => row !== doomed);
+        data.attributes = data.attributes.filter((row: ClassifierMember) => row !== doomed);
       }
       return model;
     }
 
-    // Remove one method row: by id, else by name as develop matched it (exact or partial)
+    // Remove one method row
     if ((methodId || methodName) && className) {
       const node = (classId && ModifierHelpers.findNodeById(model, classId)) || this.findClassNode(model, className);
       if (node) {
+        const doomed = this.requireRow(node, 'methods', methodId, methodName || modification.changes?.name);
         const data = node.data as any;
-        const rows: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
-        const targetName = methodName || modification.changes?.name || '';
-        const doomed = (methodId && rows.find((row) => row.id === methodId)) ||
-          (targetName ? this.findMethodRow(node, targetName) : undefined);
-        if (doomed) data.methods = rows.filter((row) => row !== doomed);
+        data.methods = data.methods.filter((row: ClassifierMember) => row !== doomed);
       }
       return model;
     }
@@ -1038,6 +1033,7 @@ export class ClassDiagramModifier implements DiagramModifier {
       const m = model as any;
       m.nodes = (m.nodes ?? []).filter((n: BesserNode) => n.id !== sourceNode.id);
       // edges that referenced the source were already redirected; no need to filter
+      renameTypeReferences(m.nodes, (sourceNode.data as any).name, newClassSpecs[0].name);
     }
 
     return model;
@@ -1117,6 +1113,8 @@ export class ClassDiagramModifier implements DiagramModifier {
       if (mergedClassIds.has(edge.target)) edge.target = mergedClassId;
     }
 
+    for (const merged of nodes) renameTypeReferences(m.nodes, (merged.data as any).name, targetName);
+
     return model;
   }
 
@@ -1135,7 +1133,7 @@ export class ClassDiagramModifier implements DiagramModifier {
 
     const sourceData = sourceNode.data as any;
     const sourceAttrs: ClassifierMember[] = Array.isArray(sourceData.attributes) ? sourceData.attributes : [];
-    const promoted = this.findAttributeRow(sourceNode, attributeName);
+    const promoted = this.requireRow(sourceNode, 'attributes', undefined, attributeName);
     sourceData.attributes = sourceAttrs.filter((a) => a !== promoted);
     this.recalculateClassHeight(sourceNode);
 
@@ -1322,28 +1320,43 @@ export class ClassDiagramModifier implements DiagramModifier {
   }
 
   /**
-   * Resolve a relationship edge from the names of the classes it connects.
+   * The relationship between two classes, told apart by `name` when there are several, or
+   * the one called `name` when no classes are given. Throws when it stays open which one.
    *
    * Matching by `data.name` alone is not enough: the agent's label is the arrow
    * form ("Book → BookCopy") while the stored name is the role ("copies"), so
    * a name comparison never matches and the caller is left with nothing to do.
    */
-  private findRelationshipIdByEndpoints(
+  private findRelationship(
     model: BESSERModel,
-    sourceName: string,
-    targetName: string,
-  ): string | null {
+    sourceName?: string | null,
+    targetName?: string | null,
+    name?: string | null,
+  ): BesserEdge | undefined {
+    const edges = ModifierHelpers.edges(model);
+    if (!sourceName || !targetName) {
+      const wanted = name?.trim().toLowerCase();
+      const called = wanted ? edges.filter((e) => String(e.data?.name ?? '').trim().toLowerCase() === wanted) : [];
+      if (called.length === 0) return undefined;
+      const className = (id: string) => ModifierHelpers.findNodeById(model, id)?.data.name ?? id;
+      return ModifierHelpers.pickLink(called, {}, null, (e) => [`${name} (${className(e.source)} → ${className(e.target)})`]);
+    }
     const sourceId = this.findClassNode(model, sourceName)?.id;
     const targetId = this.findClassNode(model, targetName)?.id;
-    if (!sourceId || !targetId) return null;
-
-    const edges = ModifierHelpers.edges(model);
-    const direct = edges.find((e) => e.source === sourceId && e.target === targetId);
-    if (direct) return direct.id;
+    if (!sourceId || !targetId) return undefined;
     // An association is drawn one way but reads either way, and the LLM names
     // the endpoints in whichever order it described them.
-    const reverse = edges.find((e) => e.source === targetId && e.target === sourceId);
-    return reverse ? reverse.id : null;
+    const links = edges.filter(
+      (e) => (e.source === sourceId && e.target === targetId) || (e.source === targetId && e.target === sourceId),
+    );
+    if (links.length === 0) return undefined;
+    // Without a name, the only one drawn the way it is described is meant.
+    const drawnSo = links.filter((e) => e.source === sourceId);
+    if (!name && drawnSo.length === 1) return drawnSo[0];
+    return ModifierHelpers.pickLink(links, { source: sourceName, target: targetName }, name, (link) =>
+      // An unnamed one goes by its kind, e.g. "Inheritance".
+      [String(link.data?.name || '') || String(link.type).replace(/^Class/, '')],
+    );
   }
 
   private normalizeAttributeName(label: string): string {
@@ -1353,7 +1366,7 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private normalizeMethodName(label: string): string {
     if (!label) return '';
-    return label.replace(/^([+#~-])\s*/, '').split('(')[0].trim();
+    return label.replace(/^([+#~-])\s*/, '').split(/[(:]/)[0].trim();
   }
 
   private parseAttributeLabel(label: string) {
@@ -1367,22 +1380,57 @@ export class ClassDiagramModifier implements DiagramModifier {
     return { visibilitySymbol, name: namePart || '', type: typePart || '' };
   }
 
+  /**
+   * Change name, visibility, parameters or return type of a method row; what `changes`
+   * leaves out keeps its value. A row the inspector saved holds the signature in fields
+   * (bare name, `parameters`, `returnType`), any other row holds it in the name.
+   */
+  private patchMethodSignature(row: ClassifierMember, changes: ModificationChanges): void {
+    const label = this.parseMethodLabel(row.name || '');
+    const name = changes.name || label.name;
+    const visibility = (changes.visibility as ClassifierMember['visibility']) || row.visibility || label.visibility;
+    const stored = (row.returnType as string | undefined) || label.returnType ||
+      // The backend's order; a type left of a broken split (`int): any`) is not one.
+      (/[()]/.test(row.attributeType || '') ? '' : row.attributeType) || '';
+    const returnType = normalizeType(changes.returnType || stored);
+    if (visibility) row.visibility = visibility;
+
+    if (Array.isArray(row.parameters) || row.returnType !== undefined) {
+      const existing = (Array.isArray(row.parameters) ? row.parameters : []) as MethodParameter[];
+      row.name = existing.length || changes.parameters || !label.parameters ? name : `${name}(${label.parameters})`;
+      if (changes.parameters) {
+        row.parameters = changes.parameters.map((p) => {
+          const kept = existing.find((e) => e.name === p.name);
+          return {
+            ...(kept ?? { id: ModifierHelpers.generateUniqueId('param'), name: p.name }),
+            ...(p.type && { parameterType: normalizeType(p.type) }),
+          };
+        });
+      }
+      row.returnType = returnType;
+      row.attributeType = returnType;
+      return;
+    }
+
+    const parameters = changes.parameters
+      ? changes.parameters.map((p) => (p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name)).join(', ')
+      : label.parameters;
+    row.name = `${this.visibilityToSymbol(visibility) || '+'} ${name}(${parameters}): ${returnType || 'any'}`;
+    row.attributeType = returnType || 'any';
+  }
+
+  /** Split `+ name(p: t = d): ret` like the backend: at the first `(` and the last `)`. */
   private parseMethodLabel(label: string) {
-    const trimmed = label || '';
-    const visibilitySymbol = trimmed.trim().startsWith('+') ? '+' :
-      trimmed.trim().startsWith('-') ? '-' :
-      trimmed.trim().startsWith('#') ? '#' :
-      trimmed.trim().startsWith('~') ? '~' : '+';
-    const withoutVisibility = trimmed.replace(/^([+#~-])\s*/, '');
-    const [signature, returnTypePart] = withoutVisibility.split(':').map(part => part?.trim() || '');
-    const [namePart, paramsPart] = signature.split('(');
-    const params = paramsPart?.replace(')', '').trim() || '';
-    const parameterList = params ? params.split(',').map(p => p.trim()).filter(Boolean) : [];
+    const [, symbol = '', rest] = /^\s*([+#~-]?)\s*(.*)$/s.exec(label)!;
+    const open = rest.indexOf('(');
+    const close = rest.lastIndexOf(')');
+    const hasParameters = open >= 0 && close > open;
+    const suffix = rest.slice(hasParameters ? close + 1 : rest.indexOf(':'));
     return {
-      visibilitySymbol,
-      name: namePart?.trim() || '',
-      returnType: returnTypePart || '',
-      parameters: parameterList,
+      visibility: symbol ? (SYMBOL_TO_VISIBILITY[symbol] as ClassifierMember['visibility']) : undefined,
+      name: this.normalizeMethodName(label),
+      parameters: hasParameters ? rest.slice(open + 1, close).trim() : '',
+      returnType: /^\s*:/.test(suffix) ? suffix.replace(/^\s*:/, '').trim() : '',
     };
   }
 

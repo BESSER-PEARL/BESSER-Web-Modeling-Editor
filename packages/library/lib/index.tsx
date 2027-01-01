@@ -143,6 +143,8 @@ export {
   parseMultiplicity,
   toERCardinality,
   erCardinalityToUML,
+  // The multiplicities of relations nobody edited, for models written while no editor shows them.
+  applyNewRelationMultiplicities,
 } from "./utils/multiplicity"
 
 // Type-normalisation + display helpers (informational re-exports — not
@@ -162,8 +164,15 @@ export {
   isRangeType,
   boundFitsType,
   parseRangeBound,
+  isLengthType,
+  parseMaxLength,
+  isPrecisionType,
+  isPrecisionPair,
+  parseScale,
 } from "./utils/classifierMemberDisplay"
 export type { ClassifierMemberLike } from "./utils/classifierMemberDisplay"
+export { renameTypeReferences } from "./utils/typeReferences"
+export { getTypeLabel } from "./components/propertiesPanel/typeLabel"
 
 // Re-export the user-modelling reference metamodel as a JSON
 // import so the webapp can `import { userMetaModel } from '@besser/wme'`.

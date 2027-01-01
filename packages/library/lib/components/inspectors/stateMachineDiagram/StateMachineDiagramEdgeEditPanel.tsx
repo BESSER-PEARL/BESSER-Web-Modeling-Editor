@@ -14,6 +14,7 @@ import { CustomEdgeProps } from "@/edges/EdgeProps"
 import { PopoverProps } from "@/components/popovers/types"
 import { InspectorSectionHeader, AddRowButton } from "../_shared"
 import { useTranslation } from "@/i18n"
+import { flipEdge } from "@/utils/edgeUtils"
 
 /**
  * Inspector body for `StateTransition` edges. v3 parity
@@ -130,16 +131,7 @@ export const StateMachineDiagramEdgeEditPanel: React.FC<PopoverProps> = ({
 
   const handleSwap = () => {
     setEdges((all) =>
-      all.map((e) => {
-        if (e.id !== elementId) return e
-        return {
-          ...e,
-          source: e.target,
-          sourceHandle: e.targetHandle,
-          target: e.source,
-          targetHandle: e.sourceHandle,
-        }
-      })
+      all.map((e) => (e.id === elementId ? flipEdge(e) : e))
     )
   }
 

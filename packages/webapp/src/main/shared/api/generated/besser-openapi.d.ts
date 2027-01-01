@@ -15,6 +15,8 @@ export interface paths {
          * Github Login
          * @description Initiate GitHub OAuth flow.
          *
+         *     ``challenge`` is the base64url SHA-256 of a random verifier the browser keeps:
+         *     only that browser can exchange the result (``POST /auth/session``).
          *     Returns redirect URL to GitHub authorization page.
          */
         get: operations["github_login_besser_api_github_auth_login_get"];
@@ -37,11 +39,36 @@ export interface paths {
          * Github Callback
          * @description Handle GitHub OAuth callback.
          *
-         *     Exchange authorization code for access token.
+         *     Exchange authorization code for access token. Without a ``code`` (GitHub sends
+         *     ``error=access_denied`` when the user cancels) the user goes back to the editor
+         *     with ``?error=access_denied``.
          */
         get: operations["github_callback_besser_api_github_auth_callback_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/github/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange Sign In Code
+         * @description Exchange the callback's one-time code for the session, in the browser that started the sign-in.
+         *
+         *     ``verifier`` must hash to the ``challenge`` sent to ``/auth/login``. The first attempt uses the code up;
+         *     a wrong, used or expired one answers 400. A refused attempt ends the session as a logout does.
+         */
+        post: operations["exchange_sign_in_code_besser_api_github_auth_session_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -512,8 +539,8 @@ export interface paths {
          *     The files are written for the repo's real layout (see
          *     ``render_blueprint.detect_layout``), so what goes live is exactly the code
          *     in the repo. Once the repo is connected to Render, every code save
-         *     redeploys; saves that only change the model do not. Answers 422 with the
-         *     reason when the repo holds no app BESSER can deploy.
+         *     redeploys; saves that only change the model do not. Answers 422 with a
+         *     ``code`` and a ``message`` when the repo holds no app BESSER can deploy.
          */
         post: operations["go_live_besser_api_github_app_go_live_post"];
         delete?: never;
@@ -539,6 +566,28 @@ export interface paths {
          *     Useful for quick sharing without creating a full repository.
          */
         post: operations["create_gist_from_project_besser_api_github_gist_create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/generators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Generator Options
+         * @description List the generators with the options each one takes.
+         *
+         *     An option is sent by its name in the ``config`` of a generation request.
+         */
+        get: operations["list_generator_options_besser_api_generators_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -839,6 +888,28 @@ export interface paths {
          *     XLSX files are converted to CSV (first worksheet) before reverse engineering.
          */
         post: operations["csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/text-to-domain-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Text To Domain Model Endpoint
+         * @description Reads a SQL script (``CREATE TABLE``), a PlantUML class diagram or a draw.io class diagram, and returns its B-UML
+         *     domain model as JSON, in the same shape as ``/csv-to-domain-model``. The extension of the file says the format; of
+         *     a ``.txt`` file, its content does. ``warnings`` names what the class diagram does not hold.
+         */
+        post: operations["text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1514,18 +1585,15 @@ export interface paths {
          * @description Return the plan spec-driven generate would run, without executing it.
          *
          *     The response lets the UI show a confirmation screen before the user
-         *     commits their API key and budget. Preview never calls an LLM — the
-         *     classifier is pure heuristics plus the project's model presence —
-         *     so no api_key is required and the response is instant.
+         *     commits their API key and budget. Preview never calls an LLM, so no
+         *     api_key is required and the response is instant.
          *
          *     Returns (simplified)::
          *
          *         {
          *           "primary_kind": "class",
          *           "auxiliary_kinds": ["gui", "agent"],
-         *           "target_generator": "generate_web_app",
-         *           "target_generator_confidence": 0.8,
-         *           "summary": "Generate full-stack web app from Class Diagram; "
+         *           "summary": "Generate code from Class Diagram; "
          *                      "also using GUI Model, Agent Model",
          *           "estimated_turns": 18,
          *           "estimated_cost_usd": 0.59,
@@ -1760,9 +1828,10 @@ export interface paths {
          *     Flow:
          *       1. Gate on the ``X-GitHub-Session`` header (same helper the other
          *          GitHub endpoints use — the real token never reaches the client).
-         *       2. Resolve the stored run from the run registry (404 when it
-         *          has been swept past its TTL — the user must re-generate).
-         *       3. Copy the stored file tree into a fresh temp dir, skipping build/
+         *       2. Resolve the stored run from the run registry (404 when neither
+         *          its workspace nor its ZIP download is left — the user must re-generate).
+         *       3. Copy the stored file tree (unpacked from the download once the
+         *          workspace is gone) into a fresh temp dir, skipping build/
          *          dependency dirs, ``.besser_*`` internals, and any ``.env`` that
          *          carries a real secret.
          *       4. Inject ``buml/`` model files + ``buml/diagrams.json``.
@@ -2181,6 +2250,11 @@ export interface components {
             /** Owl File */
             owl_file: string;
         };
+        /** Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post */
+        Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post: {
+            /** File */
+            file: string;
+        };
         /** CatalogModelResponse */
         CatalogModelResponse: {
             /** Id */
@@ -2223,6 +2297,8 @@ export interface components {
             ai: boolean;
             /** Skipped Relationships */
             skipped_relationships: string[];
+            /** Left Out */
+            left_out: string[];
         };
         /**
          * ContractWarning
@@ -2371,6 +2447,23 @@ export interface components {
              * @enum {string}
              */
             deployment_type: "webapp" | "chatbot";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pushed" | "merged" | "conflict";
+            /** Branch */
+            branch: string;
+            /** Conflict Branch */
+            conflict_branch: string | null;
+            /** Commit Sha */
+            commit_sha: string;
+            /** Own Commit Sha */
+            own_commit_sha: string;
+            /** Warnings */
+            warnings: string[];
+            /** Missing Elements */
+            missing_elements: string[];
         };
         /**
          * DeploymentUrls
@@ -2510,6 +2603,59 @@ export interface components {
             models: components["schemas"]["FreeTierModelResponse"][];
             /** Pilot Model */
             pilot_model: string | null;
+        };
+        /**
+         * GeneratorOptionInfo
+         * @description One option of a generator, as ``besser/generators/registry.py`` declares it.
+         */
+        GeneratorOptionInfo: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "boolean" | "integer" | "string" | "array";
+            /** Choices */
+            choices: components["schemas"]["OptionChoice"][];
+            /** Suggestions */
+            suggestions: string[];
+            /** Default */
+            default: boolean | number | string | (string | number)[] | null;
+            /** Names */
+            names: "class" | null;
+            /** Optional */
+            optional: boolean;
+            /** Needs */
+            needs: string | null;
+            /** Alone */
+            alone: string[];
+            /** More */
+            more: boolean;
+        };
+        /**
+         * GeneratorOptions
+         * @description A generator and what can be chosen for it.
+         */
+        GeneratorOptions: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Options */
+            options: components["schemas"]["GeneratorOptionInfo"][];
+        };
+        /**
+         * GeneratorOptionsResponse
+         * @description Response model of ``GET /generators``.
+         */
+        GeneratorOptionsResponse: {
+            /** Generators */
+            generators: components["schemas"]["GeneratorOptions"][];
         };
         /**
          * GitHubBranchesListResponse
@@ -2664,6 +2810,18 @@ export interface components {
              * @default false
              */
             truncated: boolean;
+        };
+        /**
+         * GitHubSessionResponse
+         * @description The session a sign-in code was exchanged for.
+         */
+        GitHubSessionResponse: {
+            /** Session Id */
+            session_id: string;
+            /** Username */
+            username: string;
+            /** Avatar Url */
+            avatar_url: string | null;
         };
         /** GoLiveRequest */
         GoLiveRequest: {
@@ -3177,6 +3335,16 @@ export interface components {
             commits: components["schemas"]["ModelHistoryEntry"][];
         };
         /**
+         * OptionChoice
+         * @description One allowed value of a generator option.
+         */
+        OptionChoice: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+        };
+        /**
          * PendingChangeStatus
          * @description Where a save or push that did not land on the branch stands.
          */
@@ -3659,6 +3827,36 @@ export interface components {
             customUrlAllowed: boolean;
         };
         /**
+         * SignInCodeRequest
+         * @description Body of ``POST /auth/session``.
+         */
+        SignInCodeRequest: {
+            /** Code */
+            code: string;
+            /** Verifier */
+            verifier: string;
+        };
+        /**
+         * SimpleLLM
+         * @description A run's second, cheaper model, which does its simple steps (``simple_llm``).
+         *
+         *     With a Claude, OpenAI or Mistral first model it usually makes the run cost more, not less.
+         */
+        SimpleLLM: {
+            /** Api Key */
+            api_key?: string | null;
+            /**
+             * Provider
+             * @default anthropic
+             * @enum {string}
+             */
+            provider: "anthropic" | "openai" | "mistral" | "nebius" | "free" | "sponsored" | "pia" | "gateway";
+            /** Llm Model */
+            llm_model?: string | null;
+            /** Base Url */
+            base_url?: string | null;
+        };
+        /**
          * SimulationLimitsResponse
          * @description Resource limits and quota settings that apply to a simulation session.
          */
@@ -3771,6 +3969,12 @@ export interface components {
          *         Which provider the key is for.
          *     llm_model
          *         Optional model override (e.g. ``claude-sonnet-4-5``, ``gpt-4o``).
+         *     simple_llm
+         *         Optional second, cheaper model for the simple steps of the run: an
+         *         object with ``provider``, ``llm_model``, ``api_key`` and ``base_url``
+         *         under the same rules. Left out or null, the run uses one model. With
+         *         a Claude, OpenAI or Mistral first model, whose provider's own cheap
+         *         model already does these steps, the run usually costs more, not less.
          *     max_cost_usd
          *         Soft cap for LLM spend in USD. Clamped to the server hard cap.
          *     max_runtime_seconds
@@ -3798,6 +4002,18 @@ export interface components {
          *         (opt-in per project, off by default; one more model call).
          */
         SmartGenerateRequest: {
+            /** Api Key */
+            api_key?: string | null;
+            /**
+             * Provider
+             * @default anthropic
+             * @enum {string}
+             */
+            provider: "anthropic" | "openai" | "mistral" | "nebius" | "free" | "sponsored" | "pia" | "gateway";
+            /** Llm Model */
+            llm_model?: string | null;
+            /** Base Url */
+            base_url?: string | null;
             project: components["schemas"]["ProjectInput"];
             /** Instructions */
             instructions: string;
@@ -3820,18 +4036,7 @@ export interface components {
              * @default false
              */
             planArchitecture: boolean;
-            /** Api Key */
-            api_key?: string | null;
-            /**
-             * Provider
-             * @default anthropic
-             * @enum {string}
-             */
-            provider: "anthropic" | "openai" | "mistral" | "nebius" | "free" | "sponsored" | "pia" | "gateway";
-            /** Llm Model */
-            llm_model?: string | null;
-            /** Base Url */
-            base_url?: string | null;
+            simple_llm?: components["schemas"]["SimpleLLM"] | null;
             /**
              * Max Cost Usd
              * @default 5
@@ -3934,10 +4139,6 @@ export interface components {
             primary_kind: string;
             /** Auxiliary Kinds */
             auxiliary_kinds: string[];
-            /** Target Generator */
-            target_generator: string | null;
-            /** Target Generator Confidence */
-            target_generator_confidence: number;
             /** Summary */
             summary: string;
             /** Estimated Turns */
@@ -4020,12 +4221,12 @@ export interface components {
             caps: components["schemas"]["SpecDrivenCapsResponse"];
             /**
              * Download Ttl Seconds
-             * @description How long a finished run can be modified, pushed or resumed (its workspace).
+             * @description How long a finished run's workspace stays; a ZIP download can be modified and pushed after it.
              */
             download_ttl_seconds: number;
             /**
              * Archive Ttl Seconds
-             * @description How long a finished run's download stays available: at least download_ttl_seconds, at most 24 hours.
+             * @description How long a finished run's download stays available: at least download_ttl_seconds.
              */
             archive_ttl_seconds: number;
             /** Cost Emitter Interval Seconds */
@@ -4297,7 +4498,9 @@ export type $defs = Record<string, never>;
 export interface operations {
     github_login_besser_api_github_auth_login_get: {
         parameters: {
-            query?: never;
+            query?: {
+                challenge?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4311,15 +4514,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
     github_callback_besser_api_github_auth_callback_get: {
         parameters: {
-            query: {
-                code: string;
-                state: string;
+            query?: {
+                code?: string | null;
+                state?: string | null;
             };
             header?: never;
             path?: never;
@@ -4334,6 +4546,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exchange_sign_in_code_besser_api_github_auth_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubSessionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5147,6 +5392,26 @@ export interface operations {
             };
         };
     };
+    list_generator_options_besser_api_generators_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeneratorOptionsResponse"];
+                };
+            };
+        };
+    };
     recommend_agent_config_llm_besser_api_recommend_agent_config_llm_post: {
         parameters: {
             query?: never;
@@ -5563,6 +5828,39 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagramExportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    text_to_domain_model_endpoint_besser_api_text_to_domain_model_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_text_to_domain_model_endpoint_besser_api_text_to_domain_model_post"];
             };
         };
         responses: {

@@ -70,7 +70,10 @@ The assistant understands natural-language modeling requests such as:
   members, where a member can borrow many books."*
 * **Modify the current diagram** — *"Add an* ``email`` *attribute to Member and
   make it the identifier."*, *"Rename Book to Publication."*, *"Delete the Loan
-  class."*
+  class."* When several links join the same two elements, such as the
+  transitions *approve* and *reject* from Review to Done, say which one you
+  mean: *"Delete the approve transition."* If that stays open, the assistant
+  changes nothing and lists the ones that exist.
 * **Add OCL constraints in plain language** — *"Add a constraint that a
   member cannot borrow more than 5 books."* The assistant authors the B-OCL and
   attaches a constraint box to the target class. (OCL is only emitted when you
@@ -91,6 +94,12 @@ The assistant understands natural-language modeling requests such as:
   recorded; otherwise the assistant says so. To turn recording on, see
   :doc:`traceability`. See *Asking the assistant about
   the trace* in :doc:`../webapp/traceability-recording` for what is sent.
+
+* **Change the screens of your app** — *"Put a chart above the orders table"*,
+  *"Show only the paid orders"*, *"Make the app dark green"*, *"Translate this
+  page to French"*, *"Add a page for one customer"*, *"Open the app with
+  Products"*. The assistant knows the page you have open and the element you
+  selected, so *this* and *here* work.
 
 Suggested **quick actions** appear as one-click chips underneath the
 assistant's replies (for example *Generate web app*, *Open the GUI*, *Replace* /
@@ -124,6 +133,40 @@ and resolve any reported model errors before generating code.
 The reply can vary between runs. A **Modified** response confirms an edit was
 applied; use the canvas and Quality Check to inspect the resulting model.
 That check validates the model, not the behaviour of a generated application.
+
+When only some of the changes could be made, the reply says how many, which ones,
+and which not with the reason, for example *"I made 2 of the 3 changes."* The mark
+under the reply names the diagram they were applied to.
+
+You can keep working on your screens while the assistant answers: only the
+pages it changed are replaced. If you changed the same page meanwhile, you
+choose which version to keep. **Undo this change** under the reply takes back
+what the assistant changed; under later messages the button is called **Undo the
+assistant's last change**, and it takes back one change after the other, up to the
+last ten. If you changed a page after the assistant did, it asks first: undoing
+also removes your later changes on that page. What you did on other pages stays.
+Reloading the editor ends this list.
+
+.. _assistant-undo:
+
+Undoing a change
+~~~~~~~~~~~~~~~~
+
+Write *"undo that"*, in your own words and language, and the assistant takes back
+what it changed for your last request: in every diagram that request touched, also
+when another one is open. The reply names the diagram and repeats what is undone.
+Say it again to take back the request before. The assistant remembers about ten
+changes, and always the whole last request; reloading the editor ends this list.
+
+What you did since stays. If you changed the very same element, or attached
+something to an element the assistant added, the assistant asks before it undoes
+your change too; an element that was there before goes back to its old place and is
+never removed. It also asks when code was generated after the
+change, because the undo leaves generated code as it is; a generation that is
+running goes on with the model it started with.
+
+*"Undo the due date"* names one part of a change: the assistant removes that part and
+keeps the rest.
 
 Supported diagram types
 -----------------------
@@ -179,11 +222,8 @@ honoured **only** when they arrive as the whole structured reply, never when
 found inside ordinary prose. A JSON blob smuggled into a message (for example
 through an uploaded file) therefore cannot mutate your project or start a run.
 
-**Undo.** :kbd:`Ctrl+Z` does not undo a change the assistant makes. Applying
-it reloads the diagram as a fresh starting point, which also clears the
-editor's undo history, so edits made before it can no longer be undone either.
-Edits you make afterwards undo as usual. To revert an assistant change, ask the
-assistant to reverse it.
+**Undo.** Write *"undo that"* to take back the assistant's last change: see
+:ref:`assistant-undo`. Your own changes undo with :kbd:`Ctrl+Z`.
 
 **Report an issue.** The chat header has a *Report an issue* button that opens a
 pre-filled GitHub issue containing the recent conversation context.

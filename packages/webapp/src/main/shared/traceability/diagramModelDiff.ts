@@ -461,7 +461,7 @@ export interface QuantumModelLike {
 /** Symbols of a column that are no gate: the column's gates are controlled by them (`ControlState`). */
 const CONTROL_SYMBOLS = new Set(['•', '◦']);
 
-/** Two-wire gates: one gate over the first two wires of the column that carry its symbol, keyed on the first. */
+/** Two-wire gates: one gate over each two wires of the column that carry its symbol, keyed on the first. */
 const PAIR_GATES: Array<[string[], string]> = [
   [['Swap'], 'SwapGate'],
   [['RXX', 'rxx'], 'RXXGate'],
@@ -490,7 +490,7 @@ const GATE_SYMBOLS: Array<[string[], string]> = [
   [['Z_POW'], 'RZGate'],
   [['EXP_X', 'exp(iXt)', 'EXP_Y', 'exp(iYt)', 'EXP_Z', 'exp(iZt)', 'Z_POW_T', 'Z^t', 'Z_POW_NEG_T', 'Z^-t', 'Y_POW_T', 'Y^t',
     'Y_POW_NEG_T', 'Y^-t', 'X_POW_T', 'X^t', 'X_POW_NEG_T', 'X^-t', 'Z_FUNC_T', 'RZ_FUNC_T', 'Y_FUNC_T', 'RY_FUNC_T',
-    'X_FUNC_T', 'RX_FUNC_T'], 'TimeDependentGate'],
+    'X_FUNC_T', 'RX_FUNC_T', 'Exp(-iXt)', 'Exp(-iYt)', 'Exp(-iZt)'], 'TimeDependentGate'],
   [['TIME_SHIFT', 'TimeShift', 'TIME_SHIFT_INV', 'TimeShiftInv', 'CYCLE_BITS', 'Cycle', 'INTERLEAVE', 'Interleave',
     'DEINTERLEAVE', 'Deinterleave', 'REVERSE_BITS', 'Reverse', 'ROTATE_BITS_LEFT', 'RotateLeft', 'ROTATE_BITS_RIGHT',
     'RotateRight'], 'OrderGate'],
@@ -502,14 +502,17 @@ const GATE_SYMBOLS: Array<[string[], string]> = [
   [['RANDOM', 'Random'], 'InputGate'],
   [['QFT', 'qft', 'QFT_DAG', 'qft†', 'QFT†'], 'QFTGate'],
   [['PhaseGradient', 'PHASE_GRADIENT', 'PHASE_GRADIENT_DAG', 'PhaseGradient†', 'PHASE_GRADIENT_INV', 'PhaseGradientInv',
-    'PHASE_GRADIENT_INV_DAG', 'PhaseGradientInv†'], 'PhaseGradientGate'],
-  [['+1', 'INC', 'inc', '-1', 'DEC', 'dec', '+A', 'ADD', 'add', '-A', 'SUB', 'sub', '×A', 'MUL', 'mul', '+AB', 'ADD_AB', '-AB',
-    'SUB_AB', '×A⁻¹', 'MUL_INV', 'COUNT_1S', 'Count', 'XOR', 'Xor'], 'ArithmeticGate'],
+    'PHASE_GRADIENT_INV_DAG', 'PhaseGradientInv†', 'Grad', 'Grad†', 'Grad⁻¹', 'Grad⁻¹†'], 'PhaseGradientGate'],
+  [['+1', 'INC', 'inc', 'DEC', 'dec', '+A', 'ADD', 'add', '-A', 'SUB', 'sub', '×A', 'MUL', 'mul', '+AB', 'ADD_AB', '-AB',
+    'SUB_AB', '×A⁻¹', 'MUL_INV', 'COUNT_1S', 'Count', 'XOR', 'Xor', '+=1', '-=1', '+=A', '-=A', '*=A', 'Count 1s',
+    '⊕'], 'ArithmeticGate'],
   [['MOD_INC', 'ModInc', 'MOD_DEC', 'ModDec', 'MOD_ADD', 'ModAdd', 'MOD_SUB', 'ModSub', 'MOD_MUL', 'ModMul', 'MOD_INV_MUL',
-    'ModInvMul', 'MOD_MUL_B', 'ModMulB', 'MOD_MUL_B_INV', 'ModMulBInv'], 'ModularArithmeticGate'],
+    'ModInvMul', 'MOD_MUL_B', 'ModMulB', 'MOD_MUL_B_INV', 'ModMulBInv', '+1 mod R', '-1 mod R', '+A mod R', '-A mod R',
+    '*A mod R', '/A mod R', '*B mod R', '*B A⁻¹ mod R'], 'ModularArithmeticGate'],
   [['COMPARE', 'compare', '<', 'GREATER_THAN', '>', 'LESS_EQUAL', '<=', '≤', 'GREATER_EQUAL', '>=', '≥', 'EQUAL', '==', '=',
-    'NOT_EQUAL', '!=', '≠', 'COMPARE_A_LT', 'A<', 'COMPARE_A_GT', 'A>', 'COMPARE_A_EQ', 'A='], 'ComparisonGate'],
-  [['ONE', '1', 'MINUS_ONE', 'PHASE_I', 'i', 'PHASE_MINUS_I', '-i', 'PHASE_SQRT_I', '√i', 'PHASE_SQRT_MINUS_I', '√-i'], 'ScalarGate'],
+    'NOT_EQUAL', '!=', '≠', 'COMPARE_A_LT', 'A<', 'COMPARE_A_GT', 'A>', 'COMPARE_A_EQ', 'A=',
+    'A < B', 'A > B', 'A ≤ B', 'A ≥ B', 'A = B', 'A ≠ B', 'Input < A', 'Input > A', 'Input = A'], 'ComparisonGate'],
+  [['ONE', '1', 'MINUS_ONE', '-1', 'PHASE_I', 'i', 'PHASE_MINUS_I', '-i', 'PHASE_SQRT_I', '√i', 'PHASE_SQRT_MINUS_I', '√-i'], 'ScalarGate'],
   [['SPACER', '…', 'spacer'], 'SpacerGate'],
 ];
 const GATE_METACLASS = new Map(GATE_SYMBOLS.flatMap(([symbols, metaclass]) => symbols.map((symbol) => [symbol, metaclass] as const)));
@@ -577,11 +580,17 @@ export function snapshotQuantumModel(model: QuantumModelLike | null | undefined,
         },
       });
     };
-    // Two-wire gates: one per kind, at the first wire carrying it.
+    const storedWires = (wire: number): number[] => {
+      const height = model?.gateMetadata?.[`${column}_${wire}`]?.height;
+      return Array.from({ length: typeof height === 'number' && height > 1 ? Math.floor(height) : 1 }, (_, i) => wire + i);
+    };
+    // Two-wire gates: at the first wire carrying them.
     for (const [kindSymbols, metaclass] of PAIR_GATES) {
       const kindWires = symbols.flatMap((symbol, wire) => (symbol && kindSymbols.includes(symbol) ? [wire] : []));
-      if (kindWires.length > 0) gate(kindWires[0], metaclass, symbols[kindWires[0]]!, kindWires.slice(0, 2));
-      kindWires.forEach((w) => covered.add(w));
+      // A cell with a stored height is a gate of its own (how the editor writes a swap); the others go in pairs.
+      const unpaired = kindWires.filter((wire) => storedWires(wire).length === 1);
+      kindWires.filter((wire) => !unpaired.includes(wire)).forEach((wire) => gate(wire, metaclass, symbols[wire]!, storedWires(wire)));
+      for (let i = 0; i < unpaired.length; i += 2) gate(unpaired[i], metaclass, symbols[unpaired[i]]!, unpaired.slice(i, i + 2));
     }
     symbols.forEach((symbol, wire) => {
       if (!symbol || covered.has(wire) || CONTROL_SYMBOLS.has(symbol) || PAIR_METACLASS.has(symbol)) return;
@@ -589,14 +598,13 @@ export function snapshotQuantumModel(model: QuantumModelLike | null | undefined,
       const isFunction = symbol.startsWith('__FUNC__') || metadata?.isFunctionGate === true;
       if (metadata?.nestedCircuit || metadata?.isFunctionGate || isFunction) {
         // A function gate spans `height` wires from this one; without a height, the wires with the same symbol.
-        const height = typeof metadata?.height === 'number' && metadata.height > 1 ? Math.floor(metadata.height) : 0;
-        const gateWires = height > 0
-          ? Array.from({ length: height }, (_, i) => wire + i)
+        const gateWires = storedWires(wire).length > 1
+          ? storedWires(wire)
           : symbols.flatMap((other, w) => (w === wire || (isFunction && !metadata && other === symbol) ? [w] : []));
         gate(wire, metadata?.nestedCircuit ? 'FunctionGate' : 'CustomGate', symbol, gateWires);
         return;
       }
-      gate(wire, gateMetaclass(symbol), symbol, [wire]);
+      gate(wire, gateMetaclass(symbol), symbol, storedWires(wire));
     });
   });
   return result;

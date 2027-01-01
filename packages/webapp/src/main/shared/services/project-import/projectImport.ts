@@ -10,7 +10,6 @@ import {
   createDefaultPerspectives,
   createEmptyDiagram,
   ensureProjectMigrated,
-  getActiveDiagram,
   toSupportedDiagramType,
   isProject,
 } from '../../types/project';
@@ -25,6 +24,7 @@ import {
 import { isTraceabilityEnabled, mergeRepoTrace, readImportedTrace, replaceProjectTrace } from '../../traceability/traceStore';
 import { getProjectJsonModel } from '../../api/conversion';
 import { ApiError } from '../../api/api-client';
+import { renameAppInProject } from '../../utils/appNameInScreens';
 import { restoreRedactedSecrets } from '../../utils/redactedSecrets';
 import { reportImportRepairs } from './reportImportRepairs';
 import { UMLDiagramType, UMLModel, convertV3HandleToV4, isV3Format, liftV3ToV4 } from '@besser/wme';
@@ -336,50 +336,6 @@ function convertLegacyToProject(data: LegacyImportData): BesserProject {
   };
 }
 
-// Check if GUI model is empty
-function isGUIModelEmpty(guiModel: any): boolean {
-  if (!guiModel) return true;
-
-  // Check if it's a GrapesJS model structure
-  if (guiModel.pages !== undefined) {
-    // Empty if no pages
-    if (!guiModel.pages) {
-      return true;
-    }
-
-    // Handle pages as array (expected format)
-    if (Array.isArray(guiModel.pages)) {
-      if (guiModel.pages.length === 0) {
-        return true;
-      }
-
-      // Check if all pages are empty (have no frames or only empty frames)
-      for (const page of guiModel.pages) {
-        if (!page.frames || page.frames.length === 0) {
-          continue; // This page is empty, check next
-        }
-
-        // Check if any frame has components
-        for (const frame of page.frames) {
-          if (frame.component && frame.component.components && frame.component.components.length > 0) {
-            return false; // Found a frame with components, not empty
-          }
-        }
-      }
-
-      // All pages checked and none have components
-      return true;
-    }
-
-    // Handle pages as object (legacy/invalid format) - check if empty object
-    if (typeof guiModel.pages === 'object') {
-      return Object.keys(guiModel.pages).length === 0;
-    }
-  }
-
-  return false;
-}
-
 interface ImportedPersonalization {
   agentConfigurations?: StoredAgentConfiguration[];
   userProfiles?: StoredUserProfile[];
@@ -422,32 +378,11 @@ function storeImportedProject(imported: BesserProject, personalization?: Importe
   const unconverted = ALL_DIAGRAM_TYPES.flatMap((type) =>
     (project.diagrams[type] ?? []).filter((d) => d && isV3Format(d.model, { projectModel: true })),
   );
-  project.name = uniqueProjectName(project.name, project.id);
+  const nameInFile = project.name;
+  project.name = uniqueProjectName(nameInFile, project.id);
+  // A name that was taken got a number, which the app's header shows like its browser tab.
+  if (project.name !== nameInFile) renameAppInProject({ ...project, name: nameInFile }, project);
   normalizeEdgeHandles(project);
-
-  // Check if the imported GUI model is empty
-  const importedGUIDiagram = getActiveDiagram(project, 'GUINoCodeDiagram');
-  const importedGUIModel = importedGUIDiagram?.model;
-
-  if (isGUIModelEmpty(importedGUIModel)) {
-    // Try to get the current project's GUI model
-    const currentProject = ProjectStorageRepository.getCurrentProject();
-
-    if (currentProject) {
-      const existingGUIDiagram = getActiveDiagram(currentProject, 'GUINoCodeDiagram');
-      if (existingGUIDiagram?.model && !isGUIModelEmpty(existingGUIDiagram.model)) {
-        console.log('Imported GUI model is empty, keeping existing GUI model');
-        const guiIndex = project.currentDiagramIndices?.GUINoCodeDiagram ?? 0;
-        if (project.diagrams.GUINoCodeDiagram[guiIndex]) {
-          project.diagrams.GUINoCodeDiagram[guiIndex] = {
-            ...project.diagrams.GUINoCodeDiagram[guiIndex],
-            model: existingGUIDiagram.model,
-            lastUpdate: existingGUIDiagram.lastUpdate,
-          };
-        }
-      }
-    }
-  }
 
   ProjectStorageRepository.saveProject(project);
   for (const d of unconverted) {
@@ -510,6 +445,9 @@ export async function importProjectFromBUML(file: File): Promise<BesserProject> 
 const UNSUPPORTED_STRUCTURE = 'Invalid project file format - unsupported structure';
 const INVALID_PROJECT = 'This file is not a valid BESSER project.';
 
+/** Sent with the project's id once a repository's version took its place: an open page editor holds the former pages. */
+export const PROJECT_REPLACED_EVENT = 'wme:project-replaced';
+
 /**
  * Store a repository's model file (`buml/diagrams.json`, a V2 export envelope,
  * or an older repo's bare project file) as the project `projectId`, replacing
@@ -525,6 +463,7 @@ export function storeRepoModelAsProject(data: unknown, projectId: string): Besse
   const ownUsage = local?.assistantUsage?.[projectId];
   const merged = ownUsage ? { ...restored, assistantUsage: { ...restored.assistantUsage, [projectId]: ownUsage } } : restored;
   const project = storeImportedProject(merged, personalization);
+  window.dispatchEvent(new CustomEvent<string>(PROJECT_REPLACED_EVENT, { detail: projectId }));
   // A later push bundles the local trace: without the repo's operations, the three-way merge would delete them.
   // A project that records no trace takes none, or a pull would bring back a cleared one.
   const trace = (data as { trace?: unknown }).trace;

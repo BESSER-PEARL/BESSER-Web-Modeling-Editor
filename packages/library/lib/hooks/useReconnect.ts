@@ -1,15 +1,23 @@
 import { useCallback, useContext } from "react"
 import { useDiagramStore } from "@/store"
-import { DiagramStoreContext, PopoverStoreContext } from "@/store/context"
+import {
+  DiagramStoreContext,
+  MetadataStoreContext,
+  PopoverStoreContext,
+} from "@/store/context"
 import { planComponentReconnection } from "@/utils/componentEdits"
 import { Edge, Connection } from "@xyflow/react"
-import { defaultFlagAfterSourceChange } from "@/utils/bpmnDefaultFlow"
+import { planReconnect, REFUSAL_MESSAGES } from "@/edges/connectRules"
+import { showConnectionNoticeAtNode } from "@/edges/connectionNotice"
+import { useTranslation } from "@/i18n"
 
 export const useReconnect = () => {
   const setEdges = useDiagramStore((state) => state.setEdges)
   // Read nodes at reconnect time (no subscription: every edge mounts this hook).
   const diagramStore = useContext(DiagramStoreContext)
+  const metadataStore = useContext(MetadataStoreContext)
   const popoverStore = useContext(PopoverStoreContext)
+  const { t } = useTranslation()
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
       // Component relationships go through the planner (develop #315 reconnect checks).
@@ -29,20 +37,23 @@ export const useReconnect = () => {
         }
         return
       }
-      const data: Record<string, unknown> = {
-        ...oldEdge.data,
-        points: [],
-      }
-      // BPMN: a default sequence flow dragged onto a source that cannot carry
-      // a default (a parallel gateway, an event, ...) loses the flag — port of
-      // the old editor's RECONNECT saga (bpmn-flow-default-saga.ts).
-      if (data.isDefault) {
-        const newSource = diagramStore
-          ?.getState()
-          .nodes.find((n) => n.id === newConnection.source)
-        if (!defaultFlagAfterSourceChange(oldEdge, newSource)) {
-          data.isDefault = false
-        }
+      if (!state || !metadataStore) return
+      const plan = planReconnect(
+        metadataStore.getState().diagramType,
+        state.nodes,
+        state.edges,
+        oldEdge,
+        newConnection.source,
+        newConnection.target
+      )
+      if ("refused" in plan) {
+        showConnectionNoticeAtNode(
+          t(`connection.refused.${plan.refused}`, REFUSAL_MESSAGES[plan.refused]),
+          newConnection.source === oldEdge.source
+            ? newConnection.target
+            : newConnection.source
+        )
+        return
       }
       const updatedEdge = {
         ...oldEdge,
@@ -50,14 +61,14 @@ export const useReconnect = () => {
         target: newConnection.target,
         sourceHandle: newConnection.sourceHandle || oldEdge.sourceHandle,
         targetHandle: newConnection.targetHandle || oldEdge.targetHandle,
-        data,
+        data: plan.data,
       }
 
       setEdges((edges) =>
         edges.map((edge) => (edge.id === oldEdge.id ? updatedEdge : edge))
       )
     },
-    [diagramStore, popoverStore, setEdges]
+    [diagramStore, metadataStore, popoverStore, setEdges, t]
   )
   return onReconnect
 }

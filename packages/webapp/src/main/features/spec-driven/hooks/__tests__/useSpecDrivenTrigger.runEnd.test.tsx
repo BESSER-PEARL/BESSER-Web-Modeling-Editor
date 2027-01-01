@@ -12,12 +12,15 @@ import { store } from '@/main/app/store/store';
 import { conversationStore } from '@/main/features/assistant';
 import { useSpecDrivenTrigger } from '@/main/features/spec-driven/hooks/useSpecDrivenTrigger';
 import { readProjectLastRun, writeProjectLastRun } from '@/main/features/spec-driven/storage';
+import { generationCount } from '@/main/shared/services/generatedCode';
 import { readLastGeneration } from '@/main/features/spec-driven/lastGeneration';
 import { SPEC_DRIVEN_RUN_SUCCEEDED_EVENT } from '@/main/features/spec-driven/runSucceeded';
 import { cancelSpecDrivenRun } from '@/main/shared/api/specDriven';
 import { toast } from 'react-toastify';
 import type { SpecDrivenEvent, TriggerSpecDrivenPayload } from '@/main/features/spec-driven/types';
 import * as sseClient from '@/main/features/spec-driven/services/specDrivenSseClient';
+import i18n from '@/main/shared/i18n';
+import fr from '../../../../../../../i18n/fr/webapp.json';
 import { sessionStorageLlmApiKey, sessionStorageLlmProvider } from '@/main/shared/constants/constant';
 
 vi.mock('react-toastify', () => ({
@@ -120,6 +123,14 @@ const framed = (request: string) =>
   `## The user's original request, verbatim\n\nThis is the authority.\n\n${request}`;
 
 const FRAMED = framed('Build a task board.');
+
+it('a run counts as generated code once it delivers, not when it fails', async () => {
+  const count = generationCount();
+  await runWith([start(), { event: 'error', code: 'INTERNAL', message: 'x' } as SpecDrivenEvent], FRAMED);
+  expect(generationCount()).toBe(count);
+  await runWith([start(), async () => expect(generationCount()).toBe(count), done()], FRAMED);
+  expect(generationCount()).toBe(count + 1);
+});
 
 describe('the request a run is started with', () => {
   it("is kept in the user's words from the run's start, before it ends", async () => {
@@ -281,6 +292,23 @@ describe('a run the user stopped', () => {
     expect(readProjectLastRun(PROJECT_ID)?.runId).toBe(REPLAYED);
     const card = conversationStore.getMessages().find((m) => m.specDriven?.runId === REPLAYED)?.specDriven;
     expect(card?.stoppedByUser).toBe(true);
+  });
+
+  it('is not blamed on the user, nor announced as a whole result, when nobody was connected to the run', async () => {
+    const UNATTENDED = '7f'.repeat(16);
+    const succeeded = vi.fn();
+    window.addEventListener(SPEC_DRIVEN_RUN_SUCCEEDED_EVENT, succeeded);
+    await runWith(
+      [start(UNATTENDED), done({ cancelled: true, reason: 'abandoned' }, UNATTENDED)],
+      FRAMED,
+      UNATTENDED,
+    );
+    window.removeEventListener(SPEC_DRIVEN_RUN_SUCCEEDED_EVENT, succeeded);
+    const card = conversationStore.getMessages().find((m) => m.specDriven?.runId === UNATTENDED)?.specDriven;
+    expect(card).toMatchObject({ stoppedUnattended: true, incomplete: true, needsDownload: true });
+    expect(card?.stoppedByUser).toBeUndefined();
+    expect(succeeded).not.toHaveBeenCalled();
+    expect(readProjectLastRun(PROJECT_ID)?.runId).toBe(UNATTENDED);
   });
 
   it("follows the server when it says the stop was not honoured", async () => {
@@ -588,5 +616,59 @@ describe('the summary after a run that could not show it works', () => {
     for (const key of ['notConfirmedCount', 'unresolvedBlockerCount', 'unverified', 'unverifiedReason']) {
       expect(result[key]).toBeUndefined();
     }
+  });
+});
+
+describe('the message of a finished run', () => {
+  const lastMessage = () => conversationStore.getMessages().filter((m) => m.role === 'assistant').at(-1)?.content ?? '';
+  const withTarget = (target: unknown, topLevel: string[], files: string[] = []) =>
+    done({ recipe: { target, output_files: files.map((path) => ({ path })) }, topLevel, fileCount: 9 }, 'a5'.repeat(16));
+
+  it("speaks the user's language, in the chat and in the notice", async () => {
+    i18n.addResourceBundle('fr', 'translation', fr, true, true);
+    await i18n.changeLanguage('fr');
+    try {
+      const id = '9'.repeat(32);
+      await runWith([start(id), done({ mode: 'create', fileCount: 40, incomplete: false }, id)], 'Build a task board.', id);
+      expect(lastMessage()).toBe(
+        "✅ **40** fichiers générés. Utilisez le bouton **Télécharger** de la carte pour l'enregistrer.",
+      );
+      expect(vi.mocked(toast.success)).toHaveBeenCalledWith('Agent Spec-Driven terminé : prêt à télécharger');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
+  it('names what was built and its README when that is not a web app', async () => {
+    const target = { kind: 'other', description: 'Go command line tool', has_user_interface: false };
+    await runWith([start('a5'.repeat(16)), withTarget(target, ['README.md', 'cmd', 'go.mod'])], FRAMED, 'a5'.repeat(16));
+    expect(lastMessage()).toContain(
+      'Generated **9** files. What was built: **Go command line tool**. `README.md` in the download says how to install and use it.',
+    );
+  });
+
+  it('points to no README the download does not have', async () => {
+    const target = { kind: 'backend', description: 'Spring Boot API', has_user_interface: false };
+    const files = ['pom.xml', 'docs/README.md'];
+    await runWith([start('a5'.repeat(16)), withTarget(target, ['docs', 'pom.xml'], files)], FRAMED, 'a5'.repeat(16));
+    expect(lastMessage()).toContain('What was built: **Spring Boot API**.');
+    expect(lastMessage()).not.toContain('README');
+  });
+
+  it.each([{ kind: 'web_app', description: 'web app', has_user_interface: true }, null, undefined])(
+    'points to the README of a web app and of an older backend (%j)',
+    async (target) => {
+      await runWith([start('a5'.repeat(16)), withTarget(target, ['README.md', 'backend'])], FRAMED, 'a5'.repeat(16));
+      expect(lastMessage()).toBe(
+        '✅ Generated **9** files. `README.md` in the download says how to install and use it. Top level: `README.md`, `backend`. Use the **Download** button on the run card to save it.',
+      );
+    },
+  );
+
+  it('finds a README the twelve top level names leave out', async () => {
+    const topLevel = Array.from({ length: 12 }, (_, i) => `.config-${10 + i}`);
+    const run = withTarget({ kind: 'web_app', description: 'web app' }, topLevel, ['README.md', 'web_app/README.md']);
+    await runWith([start('a5'.repeat(16)), run], FRAMED, 'a5'.repeat(16));
+    expect(lastMessage()).toContain('`README.md` in the download says how to install and use it.');
   });
 });

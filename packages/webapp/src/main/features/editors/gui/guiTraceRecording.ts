@@ -76,6 +76,8 @@ export function guiTraceRecorderOf(editor: Editor, projectOf?: () => BesserProje
   projectReaders.set(editor, projectOf ?? (() => null));
   const currentProject = () => projectReaders.get(editor)?.() ?? null;
   let deriving = 0;
+  /** Whether the project records, kept until the running code ends: reading it for each of thousands of components takes seconds. */
+  let isRecording: boolean | undefined;
   /** The generator run's last save, recorded when the run ends. */
   let derived: { project: BesserProject; diagram: ProjectDiagram } | undefined;
   recorder = {
@@ -89,8 +91,12 @@ export function guiTraceRecorderOf(editor: Editor, projectOf?: () => BesserProje
       if (diagram && !hasGuiBaseline(diagram.id)) setGuiBaseline(diagram.id, editor.getProjectData());
     },
     added(component) {
-      const project = currentProject();
-      if (project && isTraceabilityEnabled(project)) ensureTracedId(component);
+      if (isRecording === undefined) {
+        const project = currentProject();
+        isRecording = !!project && isTraceabilityEnabled(project);
+        queueMicrotask(() => { isRecording = undefined; });
+      }
+      if (isRecording) ensureTracedId(component);
     },
     recordLoaded(project, diagram, source) {
       if (!isTraceabilityEnabled(project)) return;

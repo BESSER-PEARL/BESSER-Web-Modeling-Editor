@@ -17,6 +17,7 @@ import { DeleteIcon, SwapHorizIcon } from "@/components/Icon"
 import { CustomEdgeProps } from "@/edges/EdgeProps"
 import { PopoverProps } from "@/components/popovers/types"
 import { useTranslation } from "@/i18n"
+import { flipEdge } from "@/utils/edgeUtils"
 import { InspectorSectionHeader, AddRowButton, useCodeMirrorTheme } from "../_shared"
 import { getAgentComponentLists } from "./agentComponentLists"
 import { NEW_TRANSITION_PREDEFINED_TYPE } from "@/utils/agentActions"
@@ -125,17 +126,16 @@ const CUSTOM_EVENTS = [
 
 const VARIABLE_OPERATORS = ["<", "<=", "==", ">=", ">", "!="] as const
 
-const CUSTOM_CONDITION_TEMPLATE = `def condition(session: 'Session', params: dict) -> bool:
+const CUSTOM_CONDITION_TEMPLATE = `def condition(session: 'Session') -> bool:
     """Boolean function
 
     Args:
         session (Session): the current user session
-        params (dict): the function parameters
 
     Returns:
         bool: True or False
     """
-    if session.get('x') > 10:
+    if session.get('x', 0) > 10:
         return True
     else:
         return False`
@@ -202,16 +202,7 @@ export const AgentDiagramEdgeEditPanel: React.FC<PopoverProps> = ({
 
   const handleSwap = () => {
     setEdges((all) =>
-      all.map((e) => {
-        if (e.id !== elementId) return e
-        return {
-          ...e,
-          source: e.target,
-          sourceHandle: e.targetHandle,
-          target: e.source,
-          targetHandle: e.sourceHandle,
-        }
-      })
+      all.map((e) => (e.id === elementId ? flipEdge(e) : e))
     )
   }
 

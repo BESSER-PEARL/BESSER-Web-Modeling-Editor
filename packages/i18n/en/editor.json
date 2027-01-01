@@ -283,11 +283,21 @@
       "rangeWholeNumber": "Whole numbers only",
       "rangeNotNumber": "Not a number",
       "rangeMinAboveMax": "Min must not be greater than Max",
+      "maxLength": "Maximum length (optional)",
+      "maxLengthWholeNumber": "Enter a whole number of at least 1",
+      "precision": "Precision",
+      "precisionHint": "All digits, before and after the point",
+      "scale": "Scale",
+      "scaleHint": "Digits after the point",
+      "scaleNeedsPrecision": "Enter the precision too",
+      "scaleUpToPrecision": "Enter a whole number from 0 up to the precision",
+      "digitsAtMost": "At most {{max}}",
       "visibility": "Visibility",
       "literalName": "Literal name",
       "name": "Attribute name",
       "customType": "Custom type",
-      "type": "Attribute type"
+      "type": "Attribute type",
+      "moveTo": "Move to class…"
     },
     "associationNamePlaceholder": "Association name",
     "literals": "Literals",
@@ -433,7 +443,27 @@
     "multiplicityInvalid": "Use e.g. 1, 0..1, *, 1..* or 2..5",
     "associationNameHiddenHint": "Hidden on the canvas. Turn on “Show Association Names” in Settings.",
     "personalization": "Personalization",
-    "showTraceability": "Show traceability"
+    "showTraceability": "Show traceability",
+    "nameHint": {
+      "savedAs": "Saved as {{name}}",
+      "unusable": "Use the letters A to Z, digits and _ in names."
+    },
+    "problem": {
+      "title": "To correct before generating:",
+      "unknownType": "No type is named {{subject}}.",
+      "duplicateAttribute": "Another attribute of this class is named {{subject}}.",
+      "duplicateLiteral": "Another literal of this enumeration is named {{subject}}.",
+      "duplicateName": "Another class or enumeration is named {{subject}}.",
+      "primitiveName": "{{subject}} is the name of a basic type.",
+      "useType": "Use {{type}}"
+    },
+    "multiplicityWords": {
+      "any": "any number",
+      "exactly": "exactly {{min}}",
+      "optional": "0 or 1",
+      "atLeast": "{{min}} or more",
+      "between": "{{min}} to {{max}}"
+    }
   },
   "assessment": {
     "assessment": "Assessment for",
@@ -459,7 +489,10 @@
       "ClassInheritance": "Generalization",
       "ClassRealization": "Realization",
       "ClassOCLConstraint": "OCL Constraint",
-      "Comments": "Comments"
+      "Comments": "Comments",
+      "palette": {
+        "classWithMethod": "Class with method"
+      }
     },
     "ObjectDiagram": {
       "ObjectName": "Object",
@@ -477,7 +510,11 @@
       "ActivityMergeNode": "Condition",
       "ActivityObjectNode": "Object",
       "ActivityControlFlow": "Control Flow",
-      "Comments": "Comments"
+      "Comments": "Comments",
+      "palette": {
+        "verticalFork": "Fork node, vertical",
+        "horizontalFork": "Fork node, horizontal"
+      }
     },
     "UseCaseDiagram": {
       "UseCase": "UseCase",
@@ -529,7 +566,10 @@
       "ApplyRoleChange": "Change role and remove relationships",
       "ApplyBindingRemoval": "Apply interface edit",
       "SubsystemStereotypePlaceholder": "e.g. subsystem, solution",
-      "Realizes": "Realizes"
+      "Realizes": "Realizes",
+      "palette": {
+        "agent": "Agent component"
+      }
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Node",
@@ -716,7 +756,12 @@
       "palette": {
         "states": "States",
         "startEnd": "Start and end",
-        "code": "Code"
+        "code": "Code",
+        "stateWithEntry": "State with entry action",
+        "stateWithEntryAndError": "State with entry and error actions",
+        "codeEntryAction": "Code block: entry action",
+        "codeCondition": "Code block: transition condition",
+        "codeErrorAction": "Code block: error action"
       }
     },
     "AgentDiagram": {
@@ -725,7 +770,8 @@
         "flow": "Flow",
         "reasoning": "Reasoning",
         "knowledge": "Knowledge",
-        "capabilities": "Capabilities"
+        "capabilities": "Capabilities",
+        "agentState": "Agent state"
       },
       "AgentState": "AgentState",
       "AgentStateBody": "Body",
@@ -1150,9 +1196,14 @@
   },
   "sidebar": {
     "resize": "Resize palette",
-    "palette": "Element palette"
+    "palette": "Element palette",
+    "start": "Choose a shape on the left to start"
   },
   "connection": {
+    "add": "Click to add a connected class, or drag to connect",
+    "link": "Link",
+    "linkTarget": "Tap the class to link with {{name}}",
+    "cancel": "Cancel",
     "refused": {
       "enumeration": "Enumerations can't be connected; use them as attribute types instead.",
       "objectNoAssociation": "These objects' classes have no association in the class diagram.",
@@ -1164,8 +1215,24 @@
       "stateCodeBlock": "Code blocks aren't connected; reference them by name from a state body or a transition.",
       "stateFinalOutgoing": "A final state ends the state machine; no transition leaves it.",
       "stateInitialIncoming": "The initial state only starts the state machine; no transition enters it.",
-      "generic": "These elements can't be connected."
+      "generic": "These elements can't be connected.",
+      "edgeTypeMismatch": "This connection can't join these elements. Draw a new one between them instead."
     }
+  },
+  "relation": {
+    "any": "Each {{from}} has any number of {{to}}",
+    "exactly": "Each {{from}} has exactly {{min}} {{to}}",
+    "optional": "Each {{from}} has 0 or 1 {{to}}",
+    "atLeast": "Each {{from}} has {{min}} or more {{to}}",
+    "between": "Each {{from}} has {{min}} to {{max}} {{to}}",
+    "belongsTo": {
+      "any": "Each {{from}} belongs to any number of {{to}}",
+      "exactly": "Each {{from}} belongs to exactly {{min}} {{to}}",
+      "optional": "Each {{from}} belongs to 0 or 1 {{to}}",
+      "atLeast": "Each {{from}} belongs to {{min}} or more {{to}}",
+      "between": "Each {{from}} belongs to {{min}} to {{max}} {{to}}"
+    },
+    "turnRound": "Other way round"
   },
   "personalizationEditor": {
     "defaultLabel": "Personalization",

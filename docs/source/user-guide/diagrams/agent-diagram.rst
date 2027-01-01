@@ -179,7 +179,8 @@ Intents
 -------
 
 Intents represent the user's goals or vocabulary. Each intent requires a name and a list of
-training sentences and is managed on the :doc:`../agent-components` page.
+training sentences and is managed on the :doc:`../agent-components` page. Removing an intent there
+also removes the transitions that wait for it.
 
 .. image:: ../../images/wme/agent/agent_intent.png
   :width: 400

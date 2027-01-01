@@ -19,12 +19,14 @@ import { RunDiagramGoneError, withRunClassDiagram } from '../../shared/services/
 import { getProjectGitHubLink } from '../../shared/services/storage/projectGitHubLink';
 import {
   closeRunModelOffer,
+  linksOpenedForRun,
   projectHoldsRunSeed,
   readRunModelOutcome,
   recordRunResult,
   reopenRunModelOffer,
 } from '../../shared/services/storage/specDrivenRunRecords';
 import type { BesserProject } from '../../shared/types/project';
+import { withLinksAsDrawn } from '../../shared/utils/requiredLinks';
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks';
 import { loadProjectThunk, selectProject } from '../../app/store/workspaceSlice';
 
@@ -62,7 +64,8 @@ export async function takeRunModel(
 ): Promise<BesserProject | null> {
   if (!replaceEdits && !projectHoldsRunSeed(runId, project)) return null;
   const { project_export: runExport } = await fetchSpecDrivenRunModel(runId);
-  const updated = storeRepoModelAsProject(withRunClassDiagram(project, runExport), project.id);
+  const asDrawn = withLinksAsDrawn(runExport, linksOpenedForRun(runId, project));
+  const updated = storeRepoModelAsProject(withRunClassDiagram(project, asDrawn), project.id);
   recordRunResult(runId, updated);
   return updated;
 }

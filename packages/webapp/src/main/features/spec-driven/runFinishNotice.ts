@@ -56,7 +56,11 @@ function markTitle(outcome: RunFinishOutcome): void {
 }
 
 /** Nothing happens while the tab is visible: the run card and its toast already say it. */
-export function announceRunFinished(projectName: string | undefined, outcome: RunFinishOutcome): void {
+export function announceRunFinished(
+  projectName: string | undefined,
+  outcome: RunFinishOutcome,
+  product?: string,
+): void {
   if (typeof document === 'undefined' || document.visibilityState !== 'hidden') return;
   markTitle(outcome);
   const api = notificationApi();
@@ -64,7 +68,10 @@ export function announceRunFinished(projectName: string | undefined, outcome: Ru
   const project = projectName || i18n.t('assistant.runFinished.untitledProject');
   try {
     const notification = new api(i18n.t(`assistant.runFinished.notificationTitle.${outcome}`), {
-      body: i18n.t(`assistant.runFinished.notificationBody.${outcome}`, { project }),
+      body:
+        product && outcome === 'success'
+          ? i18n.t('assistant.runFinished.productReady', { project, product })
+          : i18n.t(`assistant.runFinished.notificationBody.${outcome}`, { project }),
       tag: 'besser-spec-driven-run',
     });
     notification.onclick = () => {

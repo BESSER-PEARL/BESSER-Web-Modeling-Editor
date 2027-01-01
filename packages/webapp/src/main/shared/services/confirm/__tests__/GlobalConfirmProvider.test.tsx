@@ -4,11 +4,11 @@
  * fresh?") waited forever.
  */
 import React from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { GlobalConfirmProvider } from '../GlobalConfirmProvider';
-import { globalAlert, globalConfirm } from '../globalConfirm';
+import { globalAlert, globalConfirm, globalPrompt } from '../globalConfirm';
 
 afterEach(() => cleanup());
 
@@ -50,5 +50,58 @@ describe('GlobalConfirmProvider', () => {
     render(<GlobalConfirmProvider />);
     act(() => { void globalConfirm({ title: 'Delete?', description: 'x' }); });
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+  });
+
+  // globalPrompt replaces window.prompt(), which blocks the page and cannot be styled or translated.
+  it('globalPrompt gives the typed text, on Enter as well', async () => {
+    render(<GlobalConfirmProvider />);
+    let name: Promise<string | null> | undefined;
+    act(() => { name = globalPrompt({ title: 'New page name', value: 'Home' }); });
+    const input = screen.getByRole('textbox', { name: 'New page name' });
+    expect((input as HTMLInputElement).value).toBe('Home');
+    fireEvent.change(input, { target: { value: 'Orders' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await expect(name).resolves.toBe('Orders');
+  });
+
+  it('globalPrompt gives null when it is cancelled', async () => {
+    render(<GlobalConfirmProvider />);
+    let name: Promise<string | null> | undefined;
+    act(() => { name = globalPrompt({ title: 'New page name' }); });
+    act(() => screen.getByRole('button', { name: 'Cancel' }).click());
+    await expect(name).resolves.toBeNull();
+  });
+
+  describe('a question that needs an answer', () => {
+    const ask = (title: string) => {
+      const answers: boolean[] = [];
+      act(() => { void globalConfirm({ title, description: 'x', cancelLabel: 'Other', needsAnswer: true }).then((value) => answers.push(value)); });
+      return answers;
+    };
+
+    it('presses no button for a key typed as it comes up', () => {
+      render(<GlobalConfirmProvider />);
+      ask('Which?');
+      expect(document.activeElement).toBe(screen.getByRole('dialog'));
+    });
+
+    it('comes back after each newer dialog, which keep their own answers', async () => {
+      render(<GlobalConfirmProvider />);
+      const older = ask('Older?');
+      const newer = ask('Newer?');
+      const stop = new AbortController();
+      let run: Promise<boolean>;
+      act(() => { run = globalConfirm({ title: 'Run?', description: 'x', signal: stop.signal }); });
+      act(() => stop.abort());
+      await expect(run!).resolves.toBe(false);
+
+      expect(screen.getByText('Newer?')).toBeTruthy();
+      await act(async () => screen.getByRole('button', { name: 'Other' }).click());
+      expect([older, newer]).toEqual([[], [false]]);
+      expect(screen.getByText('Older?')).toBeTruthy();
+      await act(async () => screen.getByRole('button', { name: 'Confirm' }).click());
+      expect([older, newer]).toEqual([[true], [false]]);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });

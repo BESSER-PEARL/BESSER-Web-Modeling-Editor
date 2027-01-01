@@ -14,6 +14,11 @@ Refer to :doc:`../editor/api` for the core ``BesserEditor`` workflow. This is
 the lightest option and gives full control over state management, styling, and
 integration points.
 
+Import the package's stylesheet, ``@besser/wme/style.css``, once in the host
+application. It carries the layout of the canvas and a light and a dark default
+palette; set the ``--besser-*`` variables on ``<html>`` to use your own colors.
+The package README lists the main ones.
+
 Reusing the webapp component
 ----------------------------
 

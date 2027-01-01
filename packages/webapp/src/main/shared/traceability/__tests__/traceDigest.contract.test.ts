@@ -71,7 +71,7 @@ function agentParse(context: Obj): Obj | null {
   if (count(version) === undefined || (version as number) < 1) return null;
   const digest: Obj = { schemaVersion: version, recording: raw.recording !== false };
   if (isObj(raw.counts)) {
-    const counts = fields(raw.counts, { counts: ['artifacts', 'links', 'outOfDateLinks'] });
+    const counts = fields(raw.counts, { counts: ['artifacts', 'links', 'outOfDateLinks', 'requirements'] });
     if (isObj(raw.counts.operations)) {
       const per = Object.fromEntries(OPERATION_TYPES.flatMap((k) => (count((raw.counts as Obj & { operations: Obj }).operations[k]) !== undefined ? [[k, (raw.counts as Obj & { operations: Obj }).operations[k]]] : [])));
       if (Object.keys(per).length) counts.operations = per;

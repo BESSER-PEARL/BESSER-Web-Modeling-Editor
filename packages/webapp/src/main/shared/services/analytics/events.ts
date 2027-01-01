@@ -177,7 +177,7 @@ export interface AnalyticsEvents {
     armed_assistant?: boolean;
     budget_set?: boolean;
   };
-  llm_key_save_failed: { reason: 'provider_mismatch' | 'custom_model_empty' | 'custom_model_invalid' | 'local_url_invalid' | 'storage'; provider?: string };
+  llm_key_save_failed: { reason: 'provider_mismatch' | 'custom_model_empty' | 'custom_model_invalid' | 'local_url_invalid' | 'key_missing' | 'same_model' | 'storage'; provider?: string };
   llm_key_removed: { provider?: string };
   free_tier_selected: { model?: string; surface?: string };
 
@@ -201,6 +201,7 @@ export interface AnalyticsEvents {
       | 'wrong_context'
       | 'no_editor'
       | 'gui_empty'
+      | 'circuit_empty'
       | 'auto_gui'
       | 'invalid_input'
       | 'validation'
@@ -247,7 +248,7 @@ export interface AnalyticsEvents {
     is_private: boolean;
     diagram_type?: string;
     deployment_target: string;
-    stage?: 'github' | 'render' | 'exception';
+    stage?: 'github' | 'render' | 'exception' | 'conflict';
     duration_ms?: number;
   } & Partial<ErrorProperties>;
 
@@ -284,7 +285,7 @@ export interface AnalyticsEvents {
   // ── GitHub ──
   github_sign_in_started: { source: string };
   github_signed_in: { verified: boolean };
-  github_sign_in_failed: { reason: 'oauth_error' | 'invalid_callback' | 'session_rejected' };
+  github_sign_in_failed: { reason: 'oauth_error' | 'invalid_callback' | 'session_rejected' | 'request' };
   github_session_expired: { reason: 'rejected' | 'age' };
   github_signed_out: Record<string, never>;
   /** A Spec-Driven result was pushed; `status` is the server's outcome. */

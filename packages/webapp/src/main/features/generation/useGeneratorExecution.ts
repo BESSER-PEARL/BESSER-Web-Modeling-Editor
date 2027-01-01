@@ -17,13 +17,15 @@ import { normalizeUmlModelSnapshot as asV4 } from '../../shared/services/storage
  *  - `isGenerating` flag
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BesserEditor, UMLDiagramType, UMLModel } from '@besser/wme';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 
 import { useAppDispatch } from '../../app/store/hooks';
+import { ApiError } from '../../shared/api/api-client';
+import { describeRequestFailure, FailureMessage } from '../../shared/services/errors/describeRequestFailure';
 import { notifyError, reportError } from '../../shared/services/errors/reportError';
 import { resolveAgentModelsForGeneration, withSharedAgentComponents } from '../../shared/services/agent-variants/agent-variants-service';
 import { useProject } from '../../app/hooks/useProject';
@@ -31,27 +33,31 @@ import { elapsedMs, errorProperties, track, type ModelMetrics } from '../../shar
 import { BACKEND_URL, SHOW_FULL_AGENT_CONFIGURATION } from '../../shared/constants/constant';
 import {
   useGenerateCode,
-  DjangoConfig,
-  SQLConfig,
-  SupabaseConfig,
-  SQLAlchemyConfig,
-  JSONSchemaConfig,
   AgentConfig,
   QiskitConfig,
   QiskitProvider,
   ForecasterConfig,
   DEFAULT_FORECASTER_CONFIG,
-  SpringConfig,
-  DEFAULT_SPRING_BOOT_VERSION,
-  DEFAULT_SPRING_JAVA_VERSION,
-  DEFAULT_SPRING_PACKAGE_NAME,
-  type SpringBootVersion,
-  type SpringJavaVersion,
 } from './hooks/useGenerateCode';
+import {
+  chatConfig,
+  chosenValues,
+  keptNames,
+  classNamesOf,
+  initialValues,
+  optionsOf,
+  projectDefaults,
+  requestConfig,
+  underCurrentNames,
+  withoutGoneClasses,
+  type GeneratorOption,
+  type OptionValue,
+  type OptionValues,
+} from './generatorOptions';
 import type { GenerationResult } from './types';
 import type { QualityCheckResult } from '../../shared/types/quality-check';
 import { useDeployLocally } from './hooks/useDeployLocally';
-import { GrapesJSProjectData, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
+import { GrapesJSProjectData, diagramHasContent, isUMLModel, getActiveDiagram, getReferencedDiagram } from '../../shared/types/project';
 import type { BesserProject, ProjectDiagram } from '../../shared/types/project';
 import {
   LocalStorageRepository,
@@ -60,13 +66,10 @@ import {
 } from '../../shared/services/storage/local-storage-repository';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
-import {
-  validateJavaClassName,
-  validateJavaPackageName,
-  validateProjectName,
-} from '../../shared/utils/validation';
-import { switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
+import { openDiagramThunk, setGeneratorOptionsThunk, switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
+import { confirmValidationWarnings } from '../../shared/services/validation/confirmValidationWarnings';
 import { validateDiagram, type ValidateDiagramResult } from '../../shared/services/validation/validateDiagram';
+import { keepValidationFindingsFor, openValidationFindings } from '../../shared/services/validation/validationFindings';
 import {
   checkSemanticConsistency,
   isSemanticSearchRunning,
@@ -78,10 +81,14 @@ import {
   getConfigDialogForGenerator,
 } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
+import { isPlainOrAbstractClassNode } from '../../shared/utils/classNodes';
+import { loadedPageTools, loadPageTools, type PageTools } from '../editors';
+import { readOpenGuiPages } from '../../shared/services/openGuiPages';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
 import { countModelElements } from '../../shared/utils/modelElementCount';
+import type { GuiFlushRequest } from '../../shared/utils/guiAssistantEdit';
 import {
   buildAllWebAppVersions,
   collectVariantProfiles,
@@ -91,45 +98,6 @@ import {
 } from '../../shared/utils/buildWebAppVersions';
 
 // ─── Pure helpers ──────────────────────────────────────────────────────────────
-
-const toIdentifier = (value: string, fallback: string): string => {
-  const normalized = value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  if (!normalized) return fallback;
-  if (/^[0-9]/.test(normalized)) return `p_${normalized}`;
-  return normalized;
-};
-
-const validateDjangoName = (name: string): boolean =>
-  /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
-
-/**
- * Turns a free-form title into a PascalCase Java identifier.
- *
- * The Spring generator writes `<AppName>.java`, so the derived default has to
- * be a legal class name rather than the snake_case form Django wants.
- */
-const toJavaClassName = (value: string, fallback: string): string => {
-  const parts = value
-    .trim()
-    .replace(/[^A-Za-z0-9]+/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  const pascal = parts.map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('');
-  if (!pascal) return fallback;
-  return /^[0-9]/.test(pascal) ? `App${pascal}` : pascal;
-};
-
-/** Lower-cases a title into a single Java package segment. */
-const toPackageSegment = (value: string, fallback: string): string => {
-  const normalized = value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
-  if (!normalized) return fallback;
-  return /^[0-9]/.test(normalized) ? `p${normalized}` : normalized;
-};
 
 function isUMLModelEmpty(diagram: ProjectDiagram | undefined): boolean {
   if (!diagram || !diagram.model) return true;
@@ -213,8 +181,50 @@ export function getModelMetrics(project: BesserProject | undefined): ModelMetric
 
 interface ExecuteGeneratorOptions {
   autoGenerateGuiIfEmpty?: boolean;
+  /** Add a page for each class that has none to a GUI with content; 'ask' leaves it to the user, where pages are expected. */
+  addMissingPages?: boolean | 'ask';
   agentModelOverride?: UMLModel;
   deferDownload?: boolean;
+}
+
+type FailedGeneration = Extract<GenerationResult, { ok: false }>;
+
+/** The toast of a generation the server answered with an explanation: plain words, its own text under "Details". */
+export const describeServerError = (status: number, detail: string): ReactNode =>
+  describeRequestFailure(new ApiError(status, detail, detail));
+
+/**
+ * Checks the model before it is sent; null when it can be generated. The check says itself what is wrong, so nothing
+ * is reported here. The backend leaves out OCL rules that only other generators than `generator` do not check.
+ */
+async function checkModel(
+  editor: BesserEditor | null, title: string, generator: string, override?: UMLModel,
+): Promise<FailedGeneration | null> {
+  const check = await validateDiagram(override ? null : editor, title, override, { onlyProblems: true, generator });
+  if (!check.isValid) {
+    return {
+      ok: false,
+      error: check.message || 'Validation failed',
+      // `failure` is set when the check could not run: that is a failed request, not an invalid model.
+      ...(check.failure === undefined ? { reason: 'validation' as const } : { cause: check.failure }),
+    };
+  }
+  if (!(await confirmValidationWarnings(check.warnings))) {
+    return { ok: false, error: 'Generation cancelled to fix the validation warnings', reason: 'warnings_declined' };
+  }
+  return null;
+}
+
+/** The question of the web app dialog, for a generation that has no dialog. A page can have been removed on purpose. */
+async function wantsMissingPages(guiModel: GrapesJSProjectData | undefined): Promise<boolean> {
+  const { classesWithoutPage } = await loadPageTools();
+  const names = classesWithoutPage(guiModel).map(({ label }) => label);
+  // As in the dialog: a GUI in which no class has a page is not about records
+  return names.length > 0 && names.length < classesWithoutPage(undefined).length && globalConfirm({
+    title: i18n.t('generation.webApp.addPages', { count: names.length, names: names.join(', ') }),
+    description: i18n.t('generation.webApp.addPagesHint', { count: names.length }),
+    cancelLabel: i18n.t('validation.warningsConfirm.confirm'),
+  });
 }
 
 /** The generator's config dialog rejected the input, so it never ran. */
@@ -239,7 +249,7 @@ export function trackGeneration(
   if (result.ok) {
     track('generator_used', {
       ...base,
-      ...(result.fromStoredModel ? { diagram_type: 'ClassDiagram', from_stored_model: true } : {}),
+      ...(result.fromStoredModel ? { diagram_type: generatorType === 'agent' ? 'AgentDiagram' : 'ClassDiagram', from_stored_model: true } : {}),
       ...getModelMetrics(context.project ?? undefined),
     });
     return;
@@ -259,8 +269,9 @@ export function trackGeneration(
 
 // ─── Web App checklist builder ──────────────────────────────────────────────
 
-function buildWebAppChecklist(project: BesserProject | undefined): WebAppChecklistInfo | null {
-  if (!project) return null;
+function buildWebAppChecklist(project: BesserProject | undefined, tools: PageTools | undefined): WebAppChecklistInfo | null {
+  if (!project || !tools) return null;
+  const { checkGuiModel, classesWithoutPage, findNews, groupProblems, groupText, newsText } = tools;
 
   // Resolve the active GUI diagram
   const guiDiagram = getActiveDiagram(project, 'GUINoCodeDiagram');
@@ -276,9 +287,23 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
   const guiDiagramHasContent = guiDiagramExists && !isGuiModelEmpty(guiModel);
 
   // Agent diagrams are referenced per-component inside the GUI editor (drag & drop).
-  // Count how many agent diagrams exist in the project for informational display.
-  const agentDiagrams = project.diagrams?.AgentDiagram ?? [];
-  const agentDiagramCount = agentDiagrams.length;
+  // Count the ones with content for informational display: every project has an empty default one.
+  const agentDiagramCount = (project.diagrams?.AgentDiagram ?? []).filter((diagram) => !isUMLModelEmpty(diagram)).length;
+
+  // Distinct user profiles that have at least one page variant. Drives the
+  // "which version(s) to generate" choice in the dialog. Empty ⇒ no variants
+  // anywhere ⇒ unchanged single-app generation.
+  const variantProfiles = collectVariantProfiles(guiModel);
+
+  // Screens are generated from classes (not from enumerations or interfaces) and replace every page,
+  // so pages that still hold personalized variants are left alone.
+  const classModel = classDiagram?.model;
+  const hasClasses = isUMLModel(classModel) && (classModel.nodes ?? []).some(isPlainOrAbstractClassNode);
+  const createsScreens = guiDiagramExists && !guiDiagramHasContent && hasClasses && variantProfiles.length === 0;
+  const needsClasses = !guiDiagramHasContent && !hasClasses;
+  const classesWithoutPages = guiDiagramHasContent ? classesWithoutPage(guiModel).map(({ label }) => label) : [];
+  // No class has one in a GUI that is not about records, such as a presentation page: pages are then not expected.
+  const expectsPages = classesWithoutPages.length < classesWithoutPage(undefined).length;
 
   // Truncate long titles for display
   const truncate = (title: string | undefined, max: number = 40): string | null => {
@@ -292,17 +317,29 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     exists: classDiagramExists,
     hasContent: classDiagramHasContent,
     required: true,
+    emptyHint: needsClasses
+      ? i18n.t('generation.webApp.noClassesHint', 'Add at least one class: the screens and the data of the app come from your classes.')
+      : i18n.t('generation.webApp.diagramEmpty'),
   };
 
+  const shownGui = readOpenGuiPages(guiDiagram?.id) ?? guiModel;
   const guiDiagramInfo: WebAppChecklistDiagramInfo = {
     label: i18n.t('generation.webApp.guiDiagramLabel'),
     title: truncate(guiDiagram?.title),
     exists: guiDiagramExists,
     hasContent: guiDiagramHasContent,
     required: true,
+    isCreated: createsScreens,
+    emptyHint: createsScreens
+      ? i18n.t('generation.webApp.createsScreensHint', 'No screens yet. An overview and pages for your classes will be created from your class diagram.')
+      : i18n.t('generation.webApp.noScreensHint', 'No screens yet. The web app needs at least one page with content.'),
     referencedFrom: classDiagramExists
       ? truncate(classDiagram?.title)
       : null,
+    // The open page editor follows a renamed attribute at once and stores it later: check what it holds
+    problems: guiDiagramHasContent ? groupProblems(checkGuiModel(shownGui)).map(groupText) : [],
+    // A new class is offered its pages below
+    news: guiDiagramHasContent ? findNews(shownGui).filter(({ kind }) => kind !== 'class').map(newsText) : [],
   };
 
   // Agent info is now informational -- agents are configured per-component in the GUI
@@ -316,19 +353,20 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     required: false,
   };
 
-  // canGenerate does NOT depend on agent diagrams -- they are optional and per-component
-  const canGenerate = classDiagramExists && guiDiagramExists;
-
-  // Distinct user profiles that have at least one page variant. Drives the
-  // "which version(s) to generate" choice in the dialog. Empty ⇒ no variants
-  // anywhere ⇒ unchanged single-app generation.
-  const variantProfiles = collectVariantProfiles(guiModel);
+  // canGenerate does NOT depend on agent diagrams -- they are optional and per-component.
+  // Screens without data are generated from an empty class diagram too.
+  const canGenerate = classDiagramExists && (guiDiagramHasContent || createsScreens);
 
   return {
     classDiagram: classDiagramInfo,
     guiDiagram: guiDiagramInfo,
     agentDiagram: agentDiagramInfo,
     canGenerate,
+    createsScreens,
+    needsClasses,
+    hasOtherDiagrams: [project.diagrams?.ClassDiagram, project.diagrams?.GUINoCodeDiagram].some((diagrams) => (diagrams?.length ?? 0) > 1),
+    classesWithoutPages,
+    expectsPages,
     variantProfiles,
     hasAnyVariant: variantProfiles.length > 0,
   };
@@ -336,7 +374,8 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
 
 // ─── GUI auto-generation event helpers ─────────────────────────────────────────
 
-function waitForGuiEditorReady(timeoutMs = 12000): Promise<boolean> {
+/** Resolves to whether the GUI editor opened, and at once to false when `left` says that the user opened another one. */
+function waitForGuiEditorReady(timeoutMs: number, left: () => boolean): Promise<boolean> {
   if (typeof window === 'undefined') return Promise.resolve(false);
   if ((window as any).__WME_GUI_EDITOR_READY__) return Promise.resolve(true);
 
@@ -347,15 +386,23 @@ function waitForGuiEditorReady(timeoutMs = 12000): Promise<boolean> {
       done = true;
       window.removeEventListener('wme:gui-editor-ready', onReady as EventListener);
       clearTimeout(timeoutId);
+      clearInterval(leftId);
       resolve(value);
     };
     const onReady = () => finish(true);
     const timeoutId = window.setTimeout(() => finish(false), timeoutMs);
+    const leftId = window.setInterval(() => { if (left()) finish(false); }, 250);
     window.addEventListener('wme:gui-editor-ready', onReady as EventListener);
   });
 }
 
-function triggerAssistantGuiAutoGenerate(timeoutMs = 25000): Promise<{ ok: boolean; error?: string }> {
+/**
+ * How long the GUI editor may take to create the screens. It has the class diagram checked first and always answers,
+ * also when it fails or is closed, so this only ends the wait for an editor that is gone.
+ */
+const CREATE_SCREENS_TIMEOUT_MS = 300_000;
+
+function triggerAssistantGuiAutoGenerate(onlyMissing: boolean, timeoutMs = CREATE_SCREENS_TIMEOUT_MS): Promise<{ ok: boolean; error?: string }> {
   if (typeof window === 'undefined') {
     return Promise.resolve({ ok: false, error: 'Window is not available.' });
   }
@@ -383,13 +430,12 @@ function triggerAssistantGuiAutoGenerate(timeoutMs = 25000): Promise<{ ok: boole
       timeoutMs,
     );
     window.addEventListener('wme:assistant-auto-generate-gui-done', onDone as EventListener);
-    window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui'));
+    window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui', { detail: { onlyMissing } }));
   });
 }
 
 /**
- * Ask the live GUI editor to capture the active page's canvas into its snapshot
- * and persist the full model (incl. variant fields) to storage, then resolve.
+ * Ask the live GUI editor to save the full model (incl. variant fields) to storage, then resolve.
  * Best-effort: if the editor never answers within the timeout, we resolve ok
  * anyway and proceed with whatever is already stored.
  */
@@ -419,7 +465,10 @@ function flushGuiForGeneration(timeoutMs = 8000): Promise<{ ok: boolean; error?:
       timeoutMs,
     );
     window.addEventListener('wme:flush-gui-for-generation-done', onDone as EventListener);
-    window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation'));
+    const request: GuiFlushRequest = {};
+    window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation', { detail: request }));
+    // The user is asked which version of the pages stays: that takes as long as it takes
+    if (request.waitFor) clearTimeout(timeoutId);
   });
 }
 
@@ -430,10 +479,7 @@ function flushGuiForGeneration(timeoutMs = 8000): Promise<{ ok: boolean; error?:
  *
  * Grouped by generator:
  *  - Dialog control          – which modal is open
- *  - Django                  – project/app names, Docker flag
- *  - Spring                  – project/app/package names, Boot & Java versions
- *  - SQL / SQLAlchemy        – dialect / DBMS selection
- *  - JSON Schema             – regular vs smart-data mode
+ *  - Options                 – those the backend declares for the chosen generator
  *  - Agent                   – spoken languages, advanced config & personalization
  *  - Qiskit                  – backend type and shot count
  *  - Forecaster              – window, horizon, season and transforms
@@ -451,8 +497,16 @@ export interface WebAppChecklistDiagramInfo {
   hasContent: boolean;
   /** Whether this diagram is required for generation. */
   required: boolean;
+  /** What an empty required diagram means for the generation. */
+  emptyHint?: string;
+  /** Empty, and filled while generating: nothing the user has to see to. */
+  isCreated?: boolean;
   /** Name of the referenced parent diagram, if any (e.g. ClassDiagram referenced by a GUI diagram). */
   referencedFrom?: string | null;
+  /** What the screens show of classes and fields that do not exist any more. */
+  problems?: string[];
+  /** What the class diagram got since the pages were made and they do not show, as sentences. */
+  news?: string[];
 }
 
 /** Complete checklist information for the Web App generator dialog. */
@@ -460,8 +514,18 @@ export interface WebAppChecklistInfo {
   classDiagram: WebAppChecklistDiagramInfo;
   guiDiagram: WebAppChecklistDiagramInfo;
   agentDiagram: WebAppChecklistDiagramInfo;
-  /** True when all required diagrams exist (generation can proceed). */
+  /** True when the app has screens, or they can be created from the classes. */
   canGenerate: boolean;
+  /** The GUI is empty: generating creates its screens from the classes first. */
+  createsScreens: boolean;
+  /** Neither screens nor classes: the user has to add classes first. */
+  needsClasses: boolean;
+  /** The project has several class or GUI diagrams, so these may not be the ones the user means. */
+  hasOtherDiagrams: boolean;
+  /** Names of the classes whose records no page shows, when the GUI has pages. */
+  classesWithoutPages: string[];
+  /** Whether another class has a page, so that adding the missing ones is the default. */
+  expectsPages: boolean;
   /** Distinct profiles that have at least one page variant (empty ⇒ none). */
   variantProfiles: VersionProfile[];
   /** Convenience flag: variantProfiles.length > 0. */
@@ -525,30 +589,16 @@ export interface GeneratorConfigState {
   /** Open or close a config dialog by key. */
   setConfigDialog: (d: ConfigDialog) => void;
 
-  // ── Django ───────────────────────────────────────────────────────────────
-  djangoProjectName: string;
-  djangoAppName: string;
-  useDocker: boolean;
-
-  // ── Spring ───────────────────────────────────────────────────────────────
-  springProjectName: string;
-  springAppName: string;
-  springPackageName: string;
-  springBootVersion: SpringBootVersion;
-  springJavaVersion: SpringJavaVersion;
-
-  // ── SQL ──────────────────────────────────────────────────────────────────
-  sqlDialect: SQLConfig['dialect'];
-
-  // ── Supabase ─────────────────────────────────────────────────────────────
-  /** Class name that maps to auth.users (default: "User"). Empty = no auth. */
-  supabaseUserRoot: string;
-
-  // ── SQLAlchemy ───────────────────────────────────────────────────────────
-  sqlAlchemyDbms: SQLAlchemyConfig['dbms'];
-
-  // ── JSON Schema ──────────────────────────────────────────────────────────
-  jsonSchemaMode: JSONSchemaConfig['mode'];
+  // ── Options the backend declares ─────────────────────────────────────────
+  /** The generator whose options are shown: in the `options` dialog, or in the web app's checklist. */
+  optionsGenerator: GeneratorType | null;
+  generatorOptions: GeneratorOption[];
+  optionValues: OptionValues;
+  /** The classes of the model, for an option that names one. */
+  optionClassNames: string[];
+  onOptionChange: (name: string, value: OptionValue) => void;
+  /** The app is being deployed on this computer. */
+  isDeploying: boolean;
 
   // ── Agent ────────────────────────────────────────────────────────────────
   /** Advanced mode selector (visible only when SHOW_FULL_AGENT_CONFIGURATION). */
@@ -575,18 +625,6 @@ export interface GeneratorConfigState {
   forecasterConfig: ForecasterConfig;
 
   // ── Field change handlers ────────────────────────────────────────────────
-  onDjangoProjectNameChange: (v: string) => void;
-  onDjangoAppNameChange: (v: string) => void;
-  onUseDockerChange: (v: boolean) => void;
-  onSpringProjectNameChange: (v: string) => void;
-  onSpringAppNameChange: (v: string) => void;
-  onSpringPackageNameChange: (v: string) => void;
-  onSpringBootVersionChange: (v: SpringBootVersion) => void;
-  onSpringJavaVersionChange: (v: SpringJavaVersion) => void;
-  onSqlDialectChange: (v: SQLConfig['dialect']) => void;
-  onSupabaseUserRootChange: (v: string) => void;
-  onSqlAlchemyDbmsChange: (v: SQLAlchemyConfig['dbms']) => void;
-  onJsonSchemaModeChange: (v: JSONSchemaConfig['mode']) => void;
   onQiskitProviderChange: (v: QiskitProvider) => void;
   onQiskitBackendChange: (v: QiskitConfig['backend']) => void;
   onQiskitShotsChange: (v: number) => void;
@@ -606,20 +644,20 @@ export interface GeneratorConfigState {
   webAppSelectedProfileId: string;
   onWebAppVersionModeChange: (v: WebAppVersionMode) => void;
   onWebAppSelectedProfileIdChange: (v: string) => void;
+  /** Whether to add a page for each of the checklist's `classesWithoutPages` before generating. */
+  webAppAddPages: boolean;
+  onWebAppAddPagesChange: (v: boolean) => void;
 
   // ── Execution callbacks (one per generator) ──────────────────────────────
-  /** Validate inputs, call the backend, and close the dialog on success. */
-  onDjangoGenerate: () => void;
+  /** Generate with the shown options, and keep them with the project. */
+  onOptionsGenerate: () => void;
   onDjangoDeploy: () => void;
-  onSpringGenerate: () => void;
-  onSqlGenerate: () => void;
-  onSupabaseGenerate: () => void;
-  onSqlAlchemyGenerate: () => void;
-  onJsonSchemaGenerate: () => void;
   onAgentGenerate: () => void;
   onQiskitGenerate: () => void;
   onForecasterGenerate: () => void;
   onWebAppGenerate: () => void;
+  /** Close the checklist and open the class diagram editor. */
+  onWebAppOpenClassEditor: () => void;
 }
 
 export interface UseGeneratorExecutionReturn {
@@ -627,7 +665,7 @@ export interface UseGeneratorExecutionReturn {
   /** Passed to WorkspaceShell → onGenerate */
   handleGenerateRequest: (type: GeneratorType, config?: Record<string, any>) => Promise<void>;
   /** Passed to WorkspaceShell → onAssistantGenerate  and UMLAgentModeling */
-  handleAssistantGenerate: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  handleAssistantGenerate: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
   /** Passed to WorkspaceShell → onQualityCheck */
   handleQualityCheck: () => Promise<QualityCheckResult>;
   /** Passed to WorkspaceShell → onSemanticCheck */
@@ -636,6 +674,24 @@ export interface UseGeneratorExecutionReturn {
   configState: GeneratorConfigState;
   /** Whether the app is running against localhost */
   isLocalEnvironment: boolean;
+}
+
+/** Counts the runs of one kind that are in progress. */
+function useRuns() {
+  const [isRunning, setIsRunning] = useState(false);
+  /** A ref, because a second click can come before React has disabled the button. */
+  const activeRuns = useRef(0);
+  const during = useCallback(async <T,>(run: () => Promise<T>): Promise<T> => {
+    activeRuns.current += 1;
+    setIsRunning(true);
+    try {
+      return await run();
+    } finally {
+      activeRuns.current -= 1;
+      setIsRunning(activeRuns.current > 0);
+    }
+  }, []);
+  return { isRunning, activeRuns, during };
 }
 
 export function useGeneratorExecution(editor: BesserEditor | undefined): UseGeneratorExecutionReturn {
@@ -668,21 +724,15 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
   // ── Generator config state ─────────────────────────────────────────────────
 
-  const [isGenerating, setIsGenerating] = useState(false);
+  const generations = useRuns();
+  const { isRunning: isGenerating, activeRuns, during: whileGenerating } = generations;
+  /** Counted apart: a deployment takes minutes, generates nothing the user gets, and code can be generated meanwhile. */
+  const deployments = useRuns();
   const [configDialog, setConfigDialog] = useState<ConfigDialog>('none');
 
-  const [djangoProjectName, setDjangoProjectName] = useState('');
-  const [djangoAppName, setDjangoAppName] = useState('');
-  const [useDocker, setUseDocker] = useState(false);
-  const [springProjectName, setSpringProjectName] = useState('');
-  const [springAppName, setSpringAppName] = useState('');
-  const [springPackageName, setSpringPackageName] = useState(DEFAULT_SPRING_PACKAGE_NAME);
-  const [springBootVersion, setSpringBootVersion] = useState<SpringBootVersion>(DEFAULT_SPRING_BOOT_VERSION);
-  const [springJavaVersion, setSpringJavaVersion] = useState<SpringJavaVersion>(DEFAULT_SPRING_JAVA_VERSION);
-  const [sqlDialect, setSqlDialect] = useState<SQLConfig['dialect']>('sqlite');
-  const [supabaseUserRoot, setSupabaseUserRoot] = useState<string>('User');
-  const [sqlAlchemyDbms, setSqlAlchemyDbms] = useState<SQLAlchemyConfig['dbms']>('sqlite');
-  const [jsonSchemaMode, setJsonSchemaMode] = useState<JSONSchemaConfig['mode']>('regular');
+  /** The generator the open dialog shows options of, and those options. */
+  const [shownOptions, setShownOptions] = useState<{ generator: GeneratorType; options: GeneratorOption[] } | null>(null);
+  const [optionValues, setOptionValues] = useState<OptionValues>({});
   const [qiskitProvider, setQiskitProvider] = useState<QiskitProvider>('ibm');
   const [qiskitBackend, setQiskitBackend] = useState<QiskitConfig['backend']>('aer_simulator');
   const [qiskitShots, setQiskitShots] = useState<number>(1024);
@@ -697,12 +747,22 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   // Web App version selection (only meaningful when the GUI has page variants).
   const [webAppVersionMode, setWebAppVersionMode] = useState<WebAppVersionMode>('all');
   const [webAppSelectedProfileId, setWebAppSelectedProfileId] = useState('');
+  /** The user's answer to adding pages for the classes without one; null until they give it in this project. */
+  const [webAppAddPagesAnswer, setWebAppAddPages] = useState<boolean | null>(null);
+  useEffect(() => setWebAppAddPages(null), [currentProject?.id]);
 
   // ── Web App checklist (computed from current project) ─────────────────────
+  // Loaded ahead, so that the dialog opens at once. Opening it tries again and reports a failure.
+  useEffect(() => {
+    if (currentProject?.id) loadPageTools().catch(() => undefined);
+  }, [currentProject?.id]);
   const webAppChecklist = useMemo(
-    () => buildWebAppChecklist(currentProject ?? undefined),
-    [currentProject],
+    () => buildWebAppChecklist(currentProject ?? undefined, loadedPageTools()),
+    // Also when the dialog opens: the page tools are there then, and the pages of the open page editor are no state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentProject, configDialog],
   );
+  const webAppAddPages = Boolean(webAppChecklist?.classesWithoutPages.length) && (webAppAddPagesAnswer ?? webAppChecklist?.expectsPages ?? false);
 
   // Keep the selected profile valid: default to the first variant profile
   // whenever the current selection isn't among the available profiles.
@@ -712,31 +772,6 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       setWebAppSelectedProfileId(profiles[0].profileId);
     }
   }, [webAppChecklist, webAppSelectedProfileId]);
-
-  // Auto-derive Django project/app names from current project
-  useEffect(() => {
-    if (!currentProject) return;
-    const projectName = toIdentifier(currentProject.name || 'besser_project', 'besser_project');
-    const appName = toIdentifier(activeDiagram?.title || 'core_app', 'core_app');
-    setDjangoProjectName(projectName);
-    setDjangoAppName(appName === projectName ? `${appName}_app` : appName);
-  }, [currentProject?.id, currentProject?.name, activeDiagram?.title]);
-
-  // Auto-derive Spring project/app/package names from current project.
-  // Kept separate from the Django derivation because Spring needs Java-shaped
-  // defaults: a PascalCase class name and a dotted package.
-  useEffect(() => {
-    if (!currentProject) return;
-    const projectName = toIdentifier(currentProject.name || 'besser_project', 'besser_project');
-    setSpringProjectName(projectName);
-    setSpringAppName(toJavaClassName(activeDiagram?.title || currentProject.name || 'Application', 'Application'));
-    // A project named e.g. "package" would derive a reserved-word segment and
-    // leave the dialog permanently invalid, so fall back to the plain default.
-    const derivedPackage = `${DEFAULT_SPRING_PACKAGE_NAME}.${toPackageSegment(currentProject.name || 'app', 'app')}`;
-    setSpringPackageName(
-      validateJavaPackageName(derivedPackage) ? DEFAULT_SPRING_PACKAGE_NAME : derivedPackage,
-    );
-  }, [currentProject?.id, currentProject?.name, activeDiagram?.title]);
 
   // Load agent configurations when dialog opens
   useEffect(() => {
@@ -802,7 +837,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   // ── Core execution ─────────────────────────────────────────────────────────
 
   const ensureGuiForAssistantWebAppGeneration = useCallback(
-    async (): Promise<Extract<GenerationResult, { ok: false }> | null> => {
+    async (onlyMissing: boolean): Promise<FailedGeneration | null> => {
       if (!currentProject) {
         return { ok: false, error: t('generation.toasts.createOrLoadProject') };
       }
@@ -817,12 +852,16 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         navigate('/');
       }
 
-      const ready = await waitForGuiEditorReady(12000);
+      const left = () => {
+        const open = ProjectStorageRepository.getCurrentProject();
+        return open?.id !== currentProject.id || open.currentDiagramType !== 'GUINoCodeDiagram';
+      };
+      const ready = await waitForGuiEditorReady(12000, left);
       if (!ready) {
-        return { ok: false, error: t('generation.toasts.guiEditorNotReady') };
+        return { ok: false, error: t(left() ? 'editors.gui.closedBeforeScreens' : 'generation.toasts.guiEditorNotReady') };
       }
 
-      const autoGenerateResult = await triggerAssistantGuiAutoGenerate(30000);
+      const autoGenerateResult = await triggerAssistantGuiAutoGenerate(onlyMissing);
       if (!autoGenerateResult.ok) {
         return { ok: false, error: autoGenerateResult.error || t('generation.toasts.couldNotAutoGenerateGui') };
       }
@@ -833,6 +872,24 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     [currentProject, dispatch, location.pathname, navigate, t],
   );
 
+  /** Checks a diagram that may not be the open one. One that is not generated opens, with the list of its problems. */
+  const checkStoredDiagram = useCallback(async (
+    project: BesserProject, diagram: ProjectDiagram, generator: GeneratorType,
+    diagramType: 'ClassDiagram' | 'AgentDiagram' = 'ClassDiagram',
+  ): Promise<FailedGeneration | null> => {
+    const refused = await checkModel(null, diagram.title, generator, diagram.model as UMLModel);
+    if (!refused || refused.cause !== undefined || !mountedRef.current) return refused;
+    const isOpen = project.currentDiagramType === diagramType && getActiveDiagram(project, diagramType)?.id === diagram.id;
+    if (!isOpen) {
+      keepValidationFindingsFor(diagram.id);
+      const index = project.diagrams[diagramType].findIndex(({ id }) => id === diagram.id);
+      await dispatch(openDiagramThunk({ diagramType, index }));
+    }
+    if (location.pathname !== '/') navigate('/');
+    openValidationFindings();
+    return refused;
+  }, [dispatch, location.pathname, navigate]);
+
   const executeGeneratorUntracked = useCallback(
     async (
       generatorType: GeneratorType,
@@ -841,46 +898,70 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     ): Promise<GenerationResult> => {
       // The assistant flow defers the browser download so the result renders as
       // a card with a manual Download button; the menu path auto-downloads.
-      const runGen: typeof generateCode = (editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg, optsArg) =>
-        generateCode(editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg, {
+      // The model is checked here and sent without the editor: with one, `generateCode` checks it too and adds a
+      // second message to the one the check has shown.
+      const runGen: typeof generateCode = async (editorArg, typeArg, titleArg, cfgArg, refArg, overrideArg, optsArg) => {
+        const model = overrideArg ?? editorArg?.model;
+        const refused = editorArg && model ? await checkModel(editorArg, titleArg, typeArg, overrideArg) : null;
+        return refused ?? generateCode(null, typeArg, titleArg, cfgArg, refArg, model, {
           ...optsArg,
+          describeError: describeServerError,
           autoDownload: !options?.deferDownload,
         });
+      };
       if (!currentProject) {
         reportError(t('generation.toasts.createOrLoadProject'));
         return { ok: false, error: 'Create or load a project before generating code.', reason: 'no_project' };
       }
 
       try {
-        setIsGenerating(true);
-
         if (generatorType === 'web_app') {
-          // Redux state is kept in sync with localStorage via useStorageSync,
-          // so currentProject already has the latest GUI model data.
-          let guiModel = getActiveDiagram(currentProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
+          // Read from storage: the canvas was flushed there just before, and `currentProject` is still the
+          // project of the last render. Creating screens on a stale "empty" would replace new content.
+          const storedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+          const guiDiagram = getActiveDiagram(storedProject, 'GUINoCodeDiagram');
+          let guiModel = guiDiagram?.model as GrapesJSProjectData | undefined;
 
-          if (isGuiModelEmpty(guiModel)) {
-            if (options?.autoGenerateGuiIfEmpty) {
-              const autoGenerateError = await ensureGuiForAssistantWebAppGeneration();
-              if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
-              if (autoGenerateError && !autoGenerateError.ok) {
-                reportError(autoGenerateError.error);
-                return { ...autoGenerateError, reason: 'auto_gui' };
-              }
-              // After auto-generation, read from storage as a safety net
-              // (the async Redux sync may not have propagated yet)
-              const refreshedProject =
-                ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
-              guiModel = getActiveDiagram(refreshedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
-            }
-
-            if (isGuiModelEmpty(guiModel)) {
-              reportError(t('generation.toasts.guiDiagramEmpty'));
-              return { ok: false, error: 'Cannot generate web application: GUI diagram is empty.', reason: 'gui_empty' };
-            }
+          // Before the page editor opens: its errors can then be shown at the classes. A site without classes has none.
+          const classDiagram = getReferencedDiagram(storedProject, guiDiagram, 'ClassDiagram');
+          if (classDiagram && !isUMLModelEmpty(classDiagram)) {
+            const refused = await checkStoredDiagram(storedProject, classDiagram, generatorType);
+            if (refused) return refused;
           }
 
-          let webAppResult = await runGen(null, 'web_app', activeDiagramTitle, config as any);
+          const guiIsEmpty = isGuiModelEmpty(guiModel);
+          const addsPages = guiIsEmpty
+            ? options?.autoGenerateGuiIfEmpty
+            : options?.addMissingPages === 'ask' ? await wantsMissingPages(guiModel) : options?.addMissingPages;
+          if (addsPages) {
+            const autoGenerateError = await ensureGuiForAssistantWebAppGeneration(!guiIsEmpty);
+            if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+            if (autoGenerateError) {
+              const { error } = autoGenerateError;
+              // The page editor lists the errors of an invalid class diagram in a dialog of its own.
+              if (error !== t('editors.gui.qualityCheckFailed')) {
+                const saysItAll = error === t('errors.network.unreachable') || error === t('editors.gui.closedBeforeScreens');
+                reportError(saysItAll
+                  ? error
+                  : createElement(FailureMessage, { message: t('generation.toasts.couldNotAutoGenerateGui'), details: error }));
+              }
+              return { ...autoGenerateError, reason: 'auto_gui' };
+            }
+            // After auto-generation, read from storage as a safety net
+            // (the async Redux sync may not have propagated yet)
+            const refreshedProject =
+              ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+            guiModel = getActiveDiagram(refreshedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
+          }
+
+          if (isGuiModelEmpty(guiModel)) {
+            reportError(t('generation.toasts.guiDiagramEmpty'));
+            return { ok: false, error: 'Cannot generate web application: GUI diagram is empty.', reason: 'gui_empty' };
+          }
+
+          // The versions to generate hold whole GUIs, so they are made of the one that has its new pages.
+          const webAppConfig = typeof config === 'function' ? config(guiModel) : config;
+          let webAppResult = await runGen(null, 'web_app', activeDiagramTitle, webAppConfig as any);
           if (!webAppResult.ok && webAppResult.reason === 'read_aloud_audio_unavailable') {
             // The audio of the read-aloud texts is made while generating and could not be
             // (no text-to-speech key, or too much text on a page): let the user decide.
@@ -892,7 +973,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
             if (!withoutAudio) {
               return { ok: false, error: webAppResult.error, reason: 'read_aloud_audio_declined', cause: webAppResult.cause };
             }
-            webAppResult = await runGen(null, 'web_app', activeDiagramTitle, { ...(config as object | undefined), readAloudAudio: false } as any);
+            webAppResult = await runGen(null, 'web_app', activeDiagramTitle, { ...(webAppConfig as object | undefined), readAloudAudio: false } as any);
           }
           if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
           return webAppResult;
@@ -902,6 +983,16 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           if (!isQuantumContext) {
             reportError(t('generation.toasts.openQuantumEditor'));
             return { ok: false, error: 'Open the Quantum editor before generating Qiskit code.', reason: 'wrong_context' };
+          }
+
+          // An empty diagram is not sent, so the backend would only say that the diagram is missing.
+          const circuit = getActiveDiagram(
+            ProjectStorageRepository.loadProject(currentProject.id) || currentProject,
+            'QuantumCircuitDiagram',
+          );
+          if (!circuit || !diagramHasContent(circuit)) {
+            reportError(t('generation.toasts.circuitEmpty'));
+            return { ok: false, error: 'The circuit is empty. Add a gate, then generate again.', reason: 'circuit_empty' };
           }
 
           const qiskitResult = await runGen(
@@ -923,7 +1014,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
               reason: 'wrong_context',
             };
           }
-          const nnResult = await runGen(editor ?? null, generatorType, activeDiagramTitle, config as any);
+          const nnResult = await runGen(null, generatorType, activeDiagramTitle, config as any);
           if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
           return nnResult;
         }
@@ -939,11 +1030,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           return bpmnResult;
         }
 
-        // Agentic flow: a class-diagram generator was requested while a
-        // non-UML tab is active (or no UML editor is mounted). The visible tab
-        // is irrelevant to the request — the assistant knows the project has a
-        // class diagram — so generate from the STORED class diagram instead of
-        // bouncing the user with "Switch to a UML diagram".
+        // These generators read the class diagram, whatever is open: the assistant asks for them from any editor.
         // The class-diagram generators of the Generate menu (`CLASS_GENERATORS` in generator-menu-config.ts),
         // but the web app, which reads the whole project, plus `rest_api` and `rdf`, which are not in the menu
         // but which the modeling agent requests (`GENERATOR_PREREQUISITES` in its generation_signals.py).
@@ -951,28 +1038,48 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           'django', 'spring', 'backend', 'sql', 'supabase', 'sqlalchemy', 'python', 'java',
           'test_case', 'pydantic', 'jsonschema', 'smartdata', 'rest_api', 'rdf', 'alloy',
         ];
-        if ((isQuantumContext || isGuiContext || !editor)
-            && CLASS_MODEL_GENERATORS.includes(generatorType)) {
-          const storedClassDiagram = getActiveDiagram(currentProject, 'ClassDiagram');
-          const storedModel = storedClassDiagram?.model as UMLModel | undefined;
-          const hasElements = !!storedModel && Array.isArray((storedModel as any).nodes) && (storedModel as any).nodes.length > 0;
-          if (hasElements) {
-            // Smart Data Models is the jsonschema generator in smart_data mode
-            // (the backend has no 'smartdata' generator), as in the switch below.
-            const isSmartData = generatorType === 'smartdata';
-            const overrideResult = await runGen(
-              null,
-              isSmartData ? 'jsonschema' : generatorType,
-              storedClassDiagram?.title || activeDiagramTitle,
-              isSmartData ? { mode: 'smart_data' } : (config as any),
-              undefined,
-              storedModel,
-              // The trace names the stored diagram the model was read from, not the open tab's.
-              { traceDiagramId: storedClassDiagram?.id },
-            );
-            if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
-            return overrideResult.ok ? { ...overrideResult, fromStoredModel: true } : overrideResult;
+        if (CLASS_MODEL_GENERATORS.includes(generatorType) && (currentProject.currentDiagramType !== 'ClassDiagram' || !editor)) {
+          const storedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+          const storedClassDiagram = getActiveDiagram(storedProject, 'ClassDiagram');
+          if (!storedClassDiagram || isUMLModelEmpty(storedClassDiagram)) {
+            reportError(t('generation.toasts.noClasses'));
+            return { ok: false, error: 'The project has no class diagram with content, which this generator reads.', reason: 'wrong_context' };
           }
+          const refused = await checkStoredDiagram(storedProject, storedClassDiagram, generatorType);
+          if (refused) return refused;
+          // Smart Data Models is the jsonschema generator in smart_data mode
+          // (the backend has no 'smartdata' generator), as in the switch below.
+          const isSmartData = generatorType === 'smartdata';
+          const overrideResult = await runGen(
+            null,
+            isSmartData ? 'jsonschema' : generatorType,
+            storedClassDiagram.title || activeDiagramTitle,
+            isSmartData ? { mode: 'smart_data' } : (config as any),
+            undefined,
+            storedClassDiagram.model as UMLModel,
+            // The trace names the stored diagram the model was read from, not the open tab's.
+            { traceDiagramId: storedClassDiagram.id },
+          );
+          if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+          return overrideResult.ok ? { ...overrideResult, fromStoredModel: true } : overrideResult;
+        }
+
+        // The assistant asks for the agent from any editor too; the Generate menu lists it on the agent diagram only.
+        if (generatorType === 'agent' && !options?.agentModelOverride && currentProject.currentDiagramType !== 'AgentDiagram') {
+          const storedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+          const storedAgent = getActiveDiagram(storedProject, 'AgentDiagram');
+          if (!storedAgent || isUMLModelEmpty(storedAgent)) {
+            reportError(t('generation.toasts.noAgent'));
+            return { ok: false, error: 'The project has no agent diagram with content, which this generator reads.', reason: 'wrong_context' };
+          }
+          const refused = await checkStoredDiagram(storedProject, storedAgent, generatorType, 'AgentDiagram');
+          if (refused) return refused;
+          const agentResult = await runGen(
+            null, 'agent', storedAgent.title || activeDiagramTitle, config as AgentConfig, undefined,
+            storedAgent.model as UMLModel, { traceDiagramId: storedAgent.id },
+          );
+          if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+          return agentResult.ok ? { ...agentResult, fromStoredModel: true } : agentResult;
         }
 
         if (isQuantumContext || isGuiContext) {
@@ -989,24 +1096,6 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         switch (generatorType) {
           case 'smartdata':
             result = await runGen(editor, 'jsonschema', activeDiagramTitle, { mode: 'smart_data' });
-            break;
-          case 'django':
-            result = await runGen(editor, 'django', activeDiagramTitle, config as DjangoConfig);
-            break;
-          case 'spring':
-            result = await runGen(editor, 'spring', activeDiagramTitle, config as SpringConfig);
-            break;
-          case 'sql':
-            result = await runGen(editor, 'sql', activeDiagramTitle, config as SQLConfig);
-            break;
-          case 'supabase':
-            result = await runGen(editor, 'supabase', activeDiagramTitle, config as SupabaseConfig);
-            break;
-          case 'sqlalchemy':
-            result = await runGen(editor, 'sqlalchemy', activeDiagramTitle, config as SQLAlchemyConfig);
-            break;
-          case 'jsonschema':
-            result = await runGen(editor, 'jsonschema', activeDiagramTitle, config as JSONSchemaConfig);
             break;
           case 'agent':
             result = await runGen(
@@ -1051,18 +1140,14 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
         return result;
       } catch (error) {
-        const errorMessage = t('generation.toasts.generationFailed', {
-          error: error instanceof Error ? error.message : t('generation.toasts.unknownError'),
-        });
-        reportError(errorMessage, { error });
-        return { ok: false, error: errorMessage, reason: 'exception', cause: error };
-      } finally {
-        setIsGenerating(false);
+        const details = error instanceof Error ? error.message : String(error);
+        reportError(createElement(FailureMessage, { message: t('generation.toasts.generationFailed'), details }), { error });
+        return { ok: false, error: details, reason: 'exception', cause: error };
       }
     },
     [
       currentProject, editor, generateCode, activeDiagram, activeDiagramTitle,
-      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext, ensureGuiForAssistantWebAppGeneration, t,
+      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext, ensureGuiForAssistantWebAppGeneration, checkStoredDiagram, t,
     ],
   );
 
@@ -1070,7 +1155,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   const executeGenerator = useCallback(
     async (generatorType: GeneratorType, config?: unknown, options?: ExecuteGeneratorOptions): Promise<GenerationResult> => {
       const startedAt = performance.now();
-      const result = await executeGeneratorUntracked(generatorType, config, options);
+      const result = await whileGenerating(() => executeGeneratorUntracked(generatorType, config, options));
       trackGeneration(generatorType, result, {
         project: currentProject,
         source: options?.deferDownload ? 'assistant' : 'menu',
@@ -1078,8 +1163,44 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       });
       return result;
     },
-    [currentProject, executeGeneratorUntracked],
+    [currentProject, executeGeneratorUntracked, whileGenerating],
   );
+
+  // ── Options the backend declares ───────────────────────────────────────────
+
+  /** The options the user set in the dialog that is open. */
+  const changedOptionsRef = useRef<Set<string>>(new Set());
+
+  const keptOptions = useCallback(
+    (generatorType: GeneratorType) => currentProject?.settings?.generatorOptions?.[generatorType],
+    [currentProject],
+  );
+
+  const showOptions = useCallback((generator: GeneratorType, options: GeneratorOption[]) => {
+    if (!currentProject || !mountedRef.current) return;
+    setShownOptions({ generator, options });
+    changedOptionsRef.current = new Set();
+    const kept = underCurrentNames(options, keptOptions(generator));
+    setOptionValues(initialValues(options, projectDefaults(generator, currentProject, activeDiagram?.title), kept, classNamesOf(currentProject)));
+  }, [currentProject, activeDiagram?.title, keptOptions]);
+
+  /** Keeps what the dialog shows for `generator` with the project, and returns the `config` of its request. */
+  const keepShownOptions = useCallback(async (generator: GeneratorType): Promise<Record<string, unknown> | undefined> => {
+    if (!currentProject) return undefined;
+    const defaults = projectDefaults(generator, currentProject, activeDiagram?.title);
+    const kept = underCurrentNames(shownOptions?.options ?? [], keptOptions(generator));
+    // Options that could not be loaded leave what the project keeps
+    if (shownOptions?.generator !== generator || shownOptions.options.length === 0) return requestConfig(defaults, kept);
+    // What the user set in this dialog or an earlier one stays, also when it is the default again
+    const changed = new Set([
+      ...changedOptionsRef.current, ...keptNames(shownOptions.options, defaults, kept, classNamesOf(currentProject)),
+    ]);
+    const chosen = chosenValues(shownOptions.options, defaults, optionValues, changed);
+    if (JSON.stringify(chosen) !== JSON.stringify(kept)) {
+      await dispatch(setGeneratorOptionsThunk({ generator, options: chosen })).unwrap();
+    }
+    return requestConfig(defaults, chosen);
+  }, [currentProject, activeDiagram?.title, keptOptions, shownOptions, optionValues, dispatch]);
 
   // ── Public handlers ────────────────────────────────────────────────────────
 
@@ -1092,23 +1213,59 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       }
       const requiredDialog = getConfigDialogForGenerator(generatorType);
       if (requiredDialog !== 'none') {
+        if (generatorType === 'web_app') {
+          try {
+            await loadPageTools(); // the checklist reads the pages with them
+          } catch (error) {
+            reportError(describeRequestFailure(error), { error });
+            track('generator_failed', { generator_type: generatorType, source: 'menu', reason: 'request', ...errorProperties(error) });
+            return;
+          }
+          if (!mountedRef.current) return;
+          setShownOptions(null); // not those of the last time, until this project's are there
+        }
         setConfigDialog(requiredDialog);
+        // The checklist opens at once and shows the options when they are there
+        if (generatorType === 'web_app') showOptions('web_app', await optionsOf('web_app'));
         return;
       }
-      await executeGenerator(generatorType, menuConfig);
+      // A menu entry with settings of its own has made the choice
+      const options = menuConfig ? [] : await optionsOf(generatorType);
+      if (options.length > 0) {
+        showOptions(generatorType, options);
+        setConfigDialog('options');
+        return;
+      }
+      if (activeRuns.current > 0) return;
+      const defaults = projectDefaults(generatorType, currentProject, activeDiagram?.title);
+      await executeGenerator(generatorType, menuConfig ?? requestConfig(defaults, keptOptions(generatorType)));
     },
-    [currentProject, executeGenerator, t],
+    [currentProject, activeDiagram?.title, executeGenerator, showOptions, keptOptions, t],
   );
 
   const handleAssistantGenerate = useCallback(
-    async (generatorType: GeneratorType, config?: unknown): Promise<GenerationResult> =>
-      executeGenerator(generatorType, config, {
+    async (generatorType: GeneratorType, sent?: unknown, message = ''): Promise<GenerationResult> => {
+      let config = sent;
+      if (currentProject) {
+        const kept = keptOptions(generatorType) ?? {};
+        const options = Object.keys(kept).length > 0 ? await optionsOf(generatorType) : [];
+        const merged = chatConfig(
+          projectDefaults(generatorType, currentProject, activeDiagram?.title),
+          withoutGoneClasses(options, underCurrentNames(options, kept), classNamesOf(currentProject)),
+          (sent ?? {}) as Record<string, unknown>,
+          message,
+        );
+        if (Object.keys(merged).length > 0) config = merged;
+      }
+      return executeGenerator(generatorType, config, {
         autoGenerateGuiIfEmpty: generatorType === 'web_app',
+        addMissingPages: 'ask',
         // Defer the download so the assistant renders a result card with a
         // manual Download button instead of auto-saving.
         deferDownload: true,
-      }),
-    [executeGenerator],
+      });
+    },
+    [currentProject, activeDiagram?.title, executeGenerator, keptOptions],
   );
 
   const handleQualityCheck = useCallback(async (): Promise<QualityCheckResult> => {
@@ -1193,29 +1350,13 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
   // ── Config-dialog handlers ─────────────────────────────────────────────────
 
-  const handleDjangoGenerate = useCallback(async () => {
-    if (!djangoProjectName || !djangoAppName) {
-      reportError(t('generation.toasts.namesRequired'));
-      trackInvalidGeneratorInput('django');
-      return;
-    }
-    if (djangoProjectName === djangoAppName) {
-      reportError(t('generation.toasts.namesMustDiffer'));
-      trackInvalidGeneratorInput('django');
-      return;
-    }
-    if (!validateDjangoName(djangoProjectName) || !validateDjangoName(djangoAppName)) {
-      reportError(t('generation.toasts.namesInvalid'));
-      trackInvalidGeneratorInput('django');
-      return;
-    }
-    await executeGenerator('django', {
-      project_name: djangoProjectName,
-      app_name: djangoAppName,
-      containerization: useDocker,
-    } as DjangoConfig);
-    setConfigDialog('none');
-  }, [djangoProjectName, djangoAppName, useDocker, executeGenerator, t]);
+  const handleOptionsGenerate = useCallback(async () => {
+    if (!shownOptions) return;
+    const result = await executeGenerator(shownOptions.generator, await keepShownOptions(shownOptions.generator));
+    // The backend checks the values and says what to change: the dialog stays for that.
+    const refused = !result.ok && result.cause instanceof ApiError && result.cause.status === 400;
+    if (!refused) setConfigDialog('none');
+  }, [shownOptions, keepShownOptions, executeGenerator]);
 
   const handleDjangoDeploy = useCallback(async () => {
     if (!editor || !currentProject) {
@@ -1223,89 +1364,8 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       track('local_deploy_blocked', { generator_type: 'django', reason: 'no_diagram' });
       return;
     }
-    if (!djangoProjectName || !djangoAppName) {
-      reportError(t('generation.toasts.namesRequired'));
-      track('local_deploy_blocked', { generator_type: 'django', reason: 'invalid_input' });
-      return;
-    }
-    if (djangoProjectName === djangoAppName) {
-      reportError(t('generation.toasts.namesMustDiffer'));
-      track('local_deploy_blocked', { generator_type: 'django', reason: 'invalid_input' });
-      return;
-    }
-    if (!validateDjangoName(djangoProjectName) || !validateDjangoName(djangoAppName)) {
-      reportError(t('generation.toasts.namesInvalid'));
-      track('local_deploy_blocked', { generator_type: 'django', reason: 'invalid_input' });
-      return;
-    }
-    await deployLocally(editor, 'django', activeDiagramTitle, {
-      project_name: djangoProjectName,
-      app_name: djangoAppName,
-      containerization: useDocker,
-    } as DjangoConfig);
-  }, [editor, currentProject, djangoProjectName, djangoAppName, useDocker, deployLocally, activeDiagramTitle, t]);
-
-  const handleSpringGenerate = useCallback(async () => {
-    // `app_name` becomes the generated Java class and `package_name` becomes a
-    // source directory path, so invalid identifiers here produce a project that
-    // does not compile. Guard with the same validators the dialog shows inline.
-    if (!springProjectName || !springAppName || !springPackageName) {
-      reportError(t('generation.toasts.springFieldsRequired'));
-      trackInvalidGeneratorInput('spring');
-      return;
-    }
-    if (validateProjectName(springProjectName)) {
-      reportError(t('generation.toasts.namesInvalid'));
-      trackInvalidGeneratorInput('spring');
-      return;
-    }
-    if (validateJavaClassName(springAppName)) {
-      reportError(t('generation.toasts.springAppNameInvalid'));
-      trackInvalidGeneratorInput('spring');
-      return;
-    }
-    if (validateJavaPackageName(springPackageName)) {
-      reportError(t('generation.toasts.springPackageNameInvalid'));
-      trackInvalidGeneratorInput('spring');
-      return;
-    }
-    await executeGenerator('spring', {
-      project_name: springProjectName.trim(),
-      app_name: springAppName.trim(),
-      spring_boot_version: springBootVersion,
-      java_version: springJavaVersion,
-      package_name: springPackageName.trim(),
-    } as SpringConfig);
-    setConfigDialog('none');
-  }, [
-    springProjectName,
-    springAppName,
-    springPackageName,
-    springBootVersion,
-    springJavaVersion,
-    executeGenerator,
-    t,
-  ]);
-
-  const handleSqlGenerate = useCallback(async () => {
-    await executeGenerator('sql', { dialect: sqlDialect } as SQLConfig);
-    setConfigDialog('none');
-  }, [sqlDialect, executeGenerator]);
-
-  const handleSupabaseGenerate = useCallback(async () => {
-    await executeGenerator('supabase', { user_root: supabaseUserRoot.trim() } as SupabaseConfig);
-    setConfigDialog('none');
-  }, [supabaseUserRoot, executeGenerator]);
-
-  const handleSqlAlchemyGenerate = useCallback(async () => {
-    await executeGenerator('sqlalchemy', { dbms: sqlAlchemyDbms } as SQLAlchemyConfig);
-    setConfigDialog('none');
-  }, [sqlAlchemyDbms, executeGenerator]);
-
-  const handleJsonSchemaGenerate = useCallback(async () => {
-    await executeGenerator('jsonschema', { mode: jsonSchemaMode } as JSONSchemaConfig);
-    setConfigDialog('none');
-  }, [jsonSchemaMode, executeGenerator]);
+    await deployLocally(editor, 'django', activeDiagramTitle, await keepShownOptions('django'));
+  }, [editor, currentProject, keepShownOptions, deployLocally, activeDiagramTitle, t]);
 
   const handleAgentGenerate = useCallback(async () => {
     // Read agent runtime config from the active AgentDiagram's `config` block —
@@ -1557,35 +1617,39 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   }, []);
 
   const handleWebAppGenerate = useCallback(async () => {
+    const options = await keepShownOptions('web_app');
     // Flush the live GUI canvas (active page) into its snapshot and persist to
     // storage first, so the version builder below reads the freshest content.
     if (typeof window !== 'undefined' && (window as any).__WME_GUI_EDITOR_READY__) {
       await flushGuiForGeneration();
     }
 
-    // Re-read the freshest project post-flush and decide whether to branch into
-    // per-version generation. When the GUI has no page variants, versions is []
-    // and we fall through to the unchanged single-app path (config undefined).
-    const freshProject = currentProject?.id
-      ? (ProjectStorageRepository.loadProject(currentProject.id) ?? currentProject)
-      : currentProject;
-    const guiModel = freshProject
-      ? (getActiveDiagram(freshProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined)
-      : undefined;
+    // When the GUI has no page variants there are no versions: the single app, with the options the user chose.
+    const versionsOf = (guiModel: GrapesJSProjectData): { webAppVersions?: WebAppVersion[] } | undefined => {
+      const versions = buildAllWebAppVersions(guiModel, webAppVersionMode, webAppSelectedProfileId || null);
+      return versions.length > 0 ? { ...options, webAppVersions: versions } : options;
+    };
 
-    let config: { webAppVersions?: WebAppVersion[] } | undefined;
-    if (guiModel) {
-      const versions = buildAllWebAppVersions(
-        guiModel,
-        webAppVersionMode,
-        webAppSelectedProfileId || null,
-      );
-      if (versions.length > 0) config = { webAppVersions: versions };
-    }
-
-    await executeGenerator('web_app', config);
+    // Creating the screens opens the GUI editor behind the dialog, which stays: it shows that the run goes on and
+    // keeps further clicks off the editor.
+    await executeGenerator('web_app', versionsOf, {
+      autoGenerateGuiIfEmpty: webAppChecklist?.createsScreens ?? false,
+      addMissingPages: webAppAddPages,
+    });
     setConfigDialog('none');
-  }, [executeGenerator, currentProject, webAppVersionMode, webAppSelectedProfileId]);
+  }, [executeGenerator, keepShownOptions, webAppChecklist, webAppVersionMode, webAppSelectedProfileId, webAppAddPages]);
+
+  const handleOpenClassEditor = useCallback(async () => {
+    setConfigDialog('none');
+    await dispatch(switchDiagramTypeThunk({ diagramType: 'ClassDiagram' })).unwrap();
+    if (location.pathname !== '/') navigate('/');
+  }, [dispatch, location.pathname, navigate]);
+
+  /** Starts the run a dialog's button asks for. While one is going, another click does nothing. */
+  const startRun = (context: string, run: () => Promise<void>, runs = generations): void => {
+    if (runs.activeRuns.current > 0) return;
+    runs.during(run).catch(notifyError(context));
+  };
 
   // ── Return ─────────────────────────────────────────────────────────────────
 
@@ -1595,21 +1659,20 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     );
   }, []);
 
+  const optionClassNames = useMemo(() => classNamesOf(currentProject), [currentProject]);
+
   const configState: GeneratorConfigState = {
     configDialog,
     setConfigDialog,
-    djangoProjectName,
-    djangoAppName,
-    useDocker,
-    springProjectName,
-    springAppName,
-    springPackageName,
-    springBootVersion,
-    springJavaVersion,
-    sqlDialect,
-    supabaseUserRoot,
-    sqlAlchemyDbms,
-    jsonSchemaMode,
+    optionsGenerator: shownOptions?.generator ?? null,
+    generatorOptions: shownOptions?.options ?? [],
+    optionValues,
+    optionClassNames,
+    onOptionChange: (name, value) => {
+      changedOptionsRef.current.add(name);
+      setOptionValues((values) => ({ ...values, [name]: value }));
+    },
+    isDeploying: deployments.isRunning,
     qiskitProvider,
     qiskitBackend,
     qiskitShots,
@@ -1624,20 +1687,10 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     webAppChecklist,
     webAppVersionMode,
     webAppSelectedProfileId,
+    webAppAddPages,
+    onWebAppAddPagesChange: setWebAppAddPages,
     onWebAppVersionModeChange: setWebAppVersionMode,
     onWebAppSelectedProfileIdChange: setWebAppSelectedProfileId,
-    onDjangoProjectNameChange: setDjangoProjectName,
-    onDjangoAppNameChange: setDjangoAppName,
-    onUseDockerChange: setUseDocker,
-    onSpringProjectNameChange: setSpringProjectName,
-    onSpringAppNameChange: setSpringAppName,
-    onSpringPackageNameChange: setSpringPackageName,
-    onSpringBootVersionChange: setSpringBootVersion,
-    onSpringJavaVersionChange: setSpringJavaVersion,
-    onSqlDialectChange: setSqlDialect,
-    onSupabaseUserRootChange: setSupabaseUserRoot,
-    onSqlAlchemyDbmsChange: setSqlAlchemyDbms,
-    onJsonSchemaModeChange: setJsonSchemaMode,
     onQiskitProviderChange: setQiskitProvider,
     onQiskitBackendChange: setQiskitBackend,
     onQiskitShotsChange: setQiskitShots,
@@ -1646,17 +1699,13 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     onStoredAgentConfigToggle: handleStoredAgentConfigToggle,
     onSelectedAgentVariantIdChange: setSelectedAgentVariantId,
     onAgentGenerationModeChange: setAgentGenerationMode,
-    onDjangoGenerate: () => { handleDjangoGenerate().catch(notifyError(t('generation.context.djangoGeneration'))); },
-    onDjangoDeploy: () => { handleDjangoDeploy().catch(notifyError(t('generation.context.djangoDeployment'))); },
-    onSpringGenerate: () => { handleSpringGenerate().catch(notifyError(t('generation.context.springGeneration'))); },
-    onSqlGenerate: () => { handleSqlGenerate().catch(notifyError(t('generation.context.sqlGeneration'))); },
-    onSupabaseGenerate: () => { handleSupabaseGenerate().catch(notifyError(t('generation.context.supabaseGeneration'))); },
-    onSqlAlchemyGenerate: () => { handleSqlAlchemyGenerate().catch(notifyError(t('generation.context.sqlAlchemyGeneration'))); },
-    onJsonSchemaGenerate: () => { handleJsonSchemaGenerate().catch(notifyError(t('generation.context.jsonSchemaGeneration'))); },
-    onAgentGenerate: () => { handleAgentGenerate().catch(notifyError(t('generation.context.agentGeneration'))); },
-    onQiskitGenerate: () => { handleQiskitGenerate().catch(notifyError(t('generation.context.qiskitGeneration'))); },
-    onForecasterGenerate: () => { handleForecasterGenerate().catch(notifyError(t('generation.context.forecasterGeneration'))); },
-    onWebAppGenerate: () => { handleWebAppGenerate().catch(notifyError(t('generation.context.webAppGeneration'))); },
+    onOptionsGenerate: () => startRun(t('generation.context.codeGeneration'), handleOptionsGenerate),
+    onDjangoDeploy: () => startRun(t('generation.context.djangoDeployment'), handleDjangoDeploy, deployments),
+    onAgentGenerate: () => startRun(t('generation.context.agentGeneration'), handleAgentGenerate),
+    onQiskitGenerate: () => startRun(t('generation.context.qiskitGeneration'), handleQiskitGenerate),
+    onForecasterGenerate: () => startRun(t('generation.context.forecasterGeneration'), handleForecasterGenerate),
+    onWebAppGenerate: () => startRun(t('generation.context.webAppGeneration'), handleWebAppGenerate),
+    onWebAppOpenClassEditor: () => { handleOpenClassEditor().catch(notifyError(t('generation.webApp.openClassEditor', 'Open the class editor'))); },
   };
 
   return {

@@ -20,8 +20,12 @@ vi.mock('../hooks/useGenerateCode', async (importOriginal) => ({
   useGenerateCode: () => generateCode,
 }));
 vi.mock('../hooks/useDeployLocally', () => ({ useDeployLocally: () => vi.fn() }));
+vi.mock('../../../shared/services/validation/validateDiagram', () => ({
+  validateDiagram: vi.fn().mockResolvedValue({ isValid: true, errors: [], warnings: [] }),
+}));
 
-const editor = { model: { version: '4.0.0', type: 'BPMN', nodes: [], edges: [] } } as never;
+const model = { version: '4.0.0', type: 'BPMN', nodes: [], edges: [] };
+const editor = { model } as never;
 
 describe('useGeneratorExecution BPMN 2.0 XML', () => {
   beforeEach(() => {
@@ -40,7 +44,8 @@ describe('useGeneratorExecution BPMN 2.0 XML', () => {
     });
 
     expect(generateCode).toHaveBeenCalledTimes(1);
-    expect(generateCode.mock.calls[0].slice(0, 2)).toEqual([editor, 'bpmn']);
+    expect(generateCode.mock.calls[0][1]).toBe('bpmn');
+    expect(generateCode.mock.calls[0][5]).toBe(model);
   });
 
   it('asks for a BPMN diagram when another editor is open', async () => {

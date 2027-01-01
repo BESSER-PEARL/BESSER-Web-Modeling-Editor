@@ -31,6 +31,14 @@ parameter: ``?agentic`` or ``?mode=agent`` opens the assistant workspace,
 the choice only decides which surface opens first, and you can switch at any
 time.
 
+Under the two choices, **Or open an example** opens a ready project with one
+click: *Library app* (a class diagram and the screens of its web app), *Museum
+guide* (an agent and the web page it is part of) or *Bug-fixing agents* (a
+process, its agents and their deployment). **See all** lists every example; each
+one opens as a new project, next to the ones you have. The app of an example
+shows its project's name: rename the project, and the app's header follows. A link
+can open an example too (see `Linking to an example`_).
+
 To start from code you already have, choose **Open a repository** under the
 GitHub row of the same screen. It opens **Continue from GitHub** (signing in to
 GitHub first when needed): a repository BESSER did not make gets a class
@@ -56,6 +64,50 @@ start:
   keep building on it (see `Continuing from a GitHub repository`_).
 
 Recently opened projects are listed underneath.
+
+Linking to an example
+~~~~~~~~~~~~~~~~~~~~~
+
+Add ``?template=<id>`` to the editor's address to link to an example, in a
+tutorial or a mail for instance::
+
+    https://editor.besser-pearl.org/?template=library-full-stack
+
+The example opens as a new project with nothing to choose or fill in. Projects
+already in that browser stay as they are; when one has the example's name, the new
+one gets a number. For an id that does not exist, the editor says so and starts as
+usual.
+
+The id is the example's name in lower case, with a hyphen for everything that is
+not a letter or a digit:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Group
+     - Ids
+   * - Full Project
+     - ``library-full-stack``, ``personalized-gym-agent``, ``museum-agent-and-gui``
+   * - Multi-agent
+     - ``multi-agent-bug-fixing``, ``multi-agent-security-library-migration``
+   * - Class Diagram
+     - ``library``, ``library-with-ocl``, ``team-player-with-ocl``,
+       ``digital-product-passport``, ``ai-sandbox``, ``nexacrm``
+   * - Agent Diagram
+     - ``greeting-agent``, ``database-agent``, ``gym-agent``, ``faq-rag-agent``,
+       ``chatbot-agent``, ``library-agent``
+   * - State Machine Diagram
+     - ``traffic-light``
+   * - BPMN Diagram
+     - ``parallel-document-review``, ``car-wash-collaboration``,
+       ``pizza-store-collaboration``, ``agentic-bug-fixing-process``
+   * - Neural Network
+     - ``cifar-10-cnn-with-training-test``, ``alexnet``, ``lstm``
+   * - Quantum Circuit
+     - ``empty-circuit``, ``single-qubit-gates``, ``superposition``, ``bell-state``,
+       ``ghz-state``, ``quantum-teleportation``, ``grover-search``,
+       ``quantum-fourier-transform``
 
 Creating a New Project
 ----------------------
@@ -100,7 +152,7 @@ You can import existing projects to continue your work or use templates.
   :alt: Import Project Dialog
   :align: center
 
-1.  Click **File > Import Project**.
+1.  Click **File > Import > Project file**.
 2.  Select the file to import. Supported formats are:
     *   **B-UML (.py)**: The standard Python-based format for BESSER models.
     *   **JSON (.json)**: The internal format used by the web editor.
@@ -108,17 +160,53 @@ You can import existing projects to continue your work or use templates.
 Importing always creates a **new** project — it never overwrites the one you
 have open.
 
-Individual diagrams can also be imported into the current project from the
-**File** menu; those accept ``.json``, ``.py``, ``.bpmn`` and ``.xml``, and are
-added as a new tab rather than replacing an existing diagram. Two AI-assisted
-importers convert external material into a class diagram:
+Individual diagrams can also be imported into the current project with
+**File > Import > Diagram file**. It accepts ``.json``, ``.py``, ``.bpmn`` and
+``.xml``, and adds a new tab. Only a ``.py`` file can also update a diagram you
+already have, and only after you confirm it (see `Updating a diagram from its
+B-UML file`_). Two AI-assisted importers under **File > Import > Class Diagram
+from** convert external material into a class diagram:
 
-*   **Import Class Diagram from Image** (``.png``, ``.jpg``) — reads a picture
-    of a class diagram.
-*   **Import Class Diagram from KG** (``.json``, ``.ttl``, ``.rdf``) — reads a
-    knowledge graph.
+*   **Image** (``.png``, ``.jpg``) — reads a picture of a class diagram.
+*   **Knowledge Graph** (``.json``, ``.ttl``, ``.rdf``) — reads a knowledge graph.
 
-Both of these write into the **active** class diagram.
+Both add a **new** class diagram to the project and open it; the diagrams you
+have stay as they are. While nothing is drawn in the open class diagram, the
+import takes its place. The diagram is read by an AI model, so check it.
+
+Updating a diagram from its B-UML file
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+You can export a class, agent or state machine diagram as B-UML, edit the
+``.py`` file outside the editor, and bring it back without losing your layout:
+
+1.  Export the diagram as **B-UML**. The file is named after the diagram:
+    *Library System* becomes ``library_system.py``.
+2.  Edit the file and keep its name. The ``(1)`` a browser adds to a second
+    download does not matter.
+3.  Choose **File > Import > Diagram file** and select the file. When exactly one
+    diagram of that type has the file's name, the editor asks what to do:
+
+    *   **Update diagram** replaces the diagram's content with the file. Elements
+        that are still in the file keep their position, size and links; new ones
+        are placed next to an element they are connected to. This cannot be
+        undone, and what a B-UML file does not hold, such as colors, is lost.
+    *   **Add as new diagram** leaves the diagram unchanged and adds the file as a
+        new tab.
+
+After an update, a message lists what was kept in place, renamed and added, and
+what was removed because it is not in the file.
+
+In every other case the file is added as a new tab, with a new layout: a name no
+diagram has or several share, an empty diagram, or another diagram type.
+**Import Project** always creates a new project, with a new layout for these
+three diagram types.
+
+.. note::
+
+   The backend currently reads an exported state machine file as an **agent**
+   diagram, so for now it is added as a new agent tab. The dialog names the type
+   of the diagram it would update.
 
 Diagram tabs
 ------------
@@ -154,11 +242,12 @@ To save your work or use it with other BESSER tools:
 1.  Click **File > Export Project**.
 2.  The dialog has two halves.
 
-**Multiple diagrams** — tick the diagram types to include, then:
+**Multiple diagrams** — every diagram type is ticked; untick what you do not
+want in the file, then:
 
-*   **Export as JSON**: the whole project as ``<Project_Name>.json``. This is
+*   **Export as JSON**: the ticked diagrams as ``<Project_Name>.json``. This is
     the file the import flow reads back.
-*   **Export as B-UML**: the whole project as a single ``<project>_besser.py``.
+*   **Export as B-UML**: the ticked diagrams as a single ``<project>_besser.py``.
 
 **Current diagram** — requires a UML diagram to be open:
 
@@ -166,6 +255,12 @@ To save your work or use it with other BESSER tools:
 *   **Export PNG (White)** / **Export PNG (Transparent)**
 *   **Export Diagram as JSON**
 *   **Export Diagram as B-UML** (the model is validated first)
+
+The JSON and B-UML files hold none of an agent's API keys, tokens and passwords:
+``[REDACTED]`` stands in their place, and the editor says so. The project in your
+browser keeps them. Enter them again in a project you import from such a file.
+A password written by hand in the code of a tool is not recognized: read such code
+before you share the file.
 
 Project Settings
 ----------------
@@ -389,8 +484,12 @@ Spec-Driven Agent built, with every change it made, is the app people use.
 
 Go live supports apps with a FastAPI backend and an optional React (Vite)
 frontend. For anything else it says why and offers the classic deploy, which
-rebuilds the app from the diagrams into a separate repository. Render's free
-plan puts an idle app to sleep, and its database resets on each redeploy.
+builds a web app from the diagrams into a separate repository. That is not the
+main button when the repository has no FastAPI backend (a command line tool, a
+library, another framework): its code would not be used. For a repository that
+holds only the saved project it is. Render's free
+plan puts an idle app to sleep, and the app's data is lost each time it sleeps,
+restarts or is published again.
 
 Model history
 ~~~~~~~~~~~~~

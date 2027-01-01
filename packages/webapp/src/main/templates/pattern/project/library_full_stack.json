@@ -3,7 +3,7 @@
     "id": "project_1778067071085_63id4cn1x",
     "type": "Project",
     "schemaVersion": 5,
-    "name": "Library (Full Stack)",
+    "name": "Library",
     "description": "A library management system: class diagram, agent and GUI no-code page (with the agent component) wired together.",
     "owner": "BESSER User",
     "createdAt": "2026-05-06T11:31:11.085Z",
@@ -163,7 +163,7 @@
                       "name": "cheapest_book_by",
                       "visibility": "public",
                       "attributeType": "str",
-                      "code": "def cheapest_book_by(author:Author) -> str {\n    cheapest:Book = null;\n\tprice = 1000000000.0;\n\tfor(book in this.books){\n        if(book.authors.contains(author)\n\t\t\t&& book.price <= price){\n            cheapest = book;\n\t\t\tprice = book.price;\n\t\t}\n    }\n\treturn cheapest.title;\n}",
+                      "code": "def cheapest_book_by(author:Author) -> str {\n    cheapest:Book = null;\n\tprice = 1000000000.0;\n\tfor(book in this.books){\n        if(book.authors.contains(author)\n\t\t\t&& book.price <= price){\n            cheapest = book;\n\t\t\tprice = book.price;\n\t\t}\n    }\n\tif(cheapest == null){\n\t\treturn \"This library has no book by \" + author.name + \".\";\n\t}\n\treturn cheapest.title;\n}",
                       "implementationType": "bal",
                       "isOptional": false,
                       "isDerived": false,
@@ -446,7 +446,7 @@
                 "data": {
                   "label": "books",
                   "name": "books",
-                  "sourceMultiplicity": "1..*",
+                  "sourceMultiplicity": "1",
                   "targetMultiplicity": "*",
                   "sourceRole": "library",
                   "targetRole": "books",
@@ -1229,23 +1229,39 @@
                           "attributes": {
                             "id": "iir99"
                           },
+                          "classes": [
+                            {
+                              "name": "auto-page",
+                              "private": true
+                            }
+                          ],
                           "components": [
                             {
                               "tagName": "nav",
                               "attributes": {
                                 "id": "ihyzm"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-nav",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h2",
                                   "type": "text",
+                                  "classes": [
+                                    "screen-app-name"
+                                  ],
+                                  "appName": "Library",
                                   "attributes": {
                                     "id": "i7thg"
                                   },
                                   "components": [
                                     {
                                       "type": "textnode",
-                                      "content": "BESSER"
+                                      "content": "Library"
                                     }
                                   ]
                                 },
@@ -1253,6 +1269,12 @@
                                   "attributes": {
                                     "id": "iwntp"
                                   },
+                                  "classes": [
+                                    {
+                                      "name": "auto-page-links",
+                                      "private": true
+                                    }
+                                  ],
                                   "components": [
                                     {
                                       "type": "link",
@@ -1294,18 +1316,6 @@
                                       ]
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "text",
-                                  "attributes": {
-                                    "id": "ixx2i"
-                                  },
-                                  "components": [
-                                    {
-                                      "type": "textnode",
-                                      "content": "© 2026 BESSER. All rights reserved."
-                                    }
-                                  ]
                                 }
                               ]
                             },
@@ -1314,6 +1324,12 @@
                               "attributes": {
                                 "id": "i0mrm"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-main",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h1",
@@ -1520,14 +1536,14 @@
                                   "components": [
                                     {
                                       "type": "action-button",
-                                      "content": "+ decrease_stock",
+                                      "content": "Decrease Stock",
                                       "style": "",
                                       "classes": [
                                         "action-button-component"
                                       ],
                                       "attributes": {
                                         "type": "button",
-                                        "data-button-label": "+ decrease_stock",
+                                        "data-button-label": "Decrease Stock",
                                         "data-action-type": "run-method",
                                         "data-method-class": "class_oho5ergc3_mjikkmod",
                                         "data-method": "method_rb01uirsh_mjikkmod",
@@ -1535,10 +1551,10 @@
                                         "id": "idgyv",
                                         "data-confirmation": "false",
                                         "data-confirmation-message": "Are you sure?",
-                                        "button-label": "+ decrease_stock",
+                                        "button-label": "Decrease Stock",
                                         "data-method-name": "method_rb01uirsh_mjikkmod"
                                       },
-                                      "button-label": "+ decrease_stock",
+                                      "button-label": "Decrease Stock",
                                       "action-type": "run-method",
                                       "method-class": "class_oho5ergc3_mjikkmod",
                                       "method": "method_rb01uirsh_mjikkmod",
@@ -1546,7 +1562,7 @@
                                       "components": [
                                         {
                                           "type": "textnode",
-                                          "content": "+ decrease_stock"
+                                          "content": "Decrease Stock"
                                         }
                                       ]
                                     },
@@ -1604,23 +1620,39 @@
                           "attributes": {
                             "id": "ipfo8"
                           },
+                          "classes": [
+                            {
+                              "name": "auto-page",
+                              "private": true
+                            }
+                          ],
                           "components": [
                             {
                               "tagName": "nav",
                               "attributes": {
                                 "id": "i5v1l"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-nav",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h2",
                                   "type": "text",
+                                  "classes": [
+                                    "screen-app-name"
+                                  ],
+                                  "appName": "Library",
                                   "attributes": {
                                     "id": "iopqh"
                                   },
                                   "components": [
                                     {
                                       "type": "textnode",
-                                      "content": "BESSER"
+                                      "content": "Library"
                                     }
                                   ]
                                 },
@@ -1628,6 +1660,12 @@
                                   "attributes": {
                                     "id": "iui4i"
                                   },
+                                  "classes": [
+                                    {
+                                      "name": "auto-page-links",
+                                      "private": true
+                                    }
+                                  ],
                                   "components": [
                                     {
                                       "type": "link",
@@ -1669,18 +1707,6 @@
                                       ]
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "text",
-                                  "attributes": {
-                                    "id": "iijek"
-                                  },
-                                  "components": [
-                                    {
-                                      "type": "textnode",
-                                      "content": "© 2026 BESSER. All rights reserved."
-                                    }
-                                  ]
                                 }
                               ]
                             },
@@ -1689,6 +1715,12 @@
                               "attributes": {
                                 "id": "i845n"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-main",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h1",
@@ -1861,14 +1893,14 @@
                                       ],
                                       "attributes": {
                                         "type": "button",
-                                        "data-button-label": "+ cheapest_book_by",
+                                        "data-button-label": "Cheapest Book",
                                         "data-action-type": "run-method",
                                         "data-method-class": "class_06blhjj3h_mjikkmod",
                                         "data-method": "35ef5329-889b-40f0-89ce-9836936fd8a9",
                                         "data-instance-source": "table-library-1",
                                         "id": "ir5xw"
                                       },
-                                      "button-label": "+ cheapest_book_by",
+                                      "button-label": "Cheapest Book",
                                       "action-type": "run-method",
                                       "method-class": "class_06blhjj3h_mjikkmod",
                                       "method": "35ef5329-889b-40f0-89ce-9836936fd8a9",
@@ -1876,7 +1908,7 @@
                                       "components": [
                                         {
                                           "type": "textnode",
-                                          "content": "+ cheapest_book_by"
+                                          "content": "Cheapest Book"
                                         }
                                       ]
                                     }
@@ -1920,23 +1952,39 @@
                           "attributes": {
                             "id": "in05f"
                           },
+                          "classes": [
+                            {
+                              "name": "auto-page",
+                              "private": true
+                            }
+                          ],
                           "components": [
                             {
                               "tagName": "nav",
                               "attributes": {
                                 "id": "is7w8"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-nav",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h2",
                                   "type": "text",
+                                  "classes": [
+                                    "screen-app-name"
+                                  ],
+                                  "appName": "Library",
                                   "attributes": {
                                     "id": "i3xv3"
                                   },
                                   "components": [
                                     {
                                       "type": "textnode",
-                                      "content": "BESSER"
+                                      "content": "Library"
                                     }
                                   ]
                                 },
@@ -1944,6 +1992,12 @@
                                   "attributes": {
                                     "id": "itt6j"
                                   },
+                                  "classes": [
+                                    {
+                                      "name": "auto-page-links",
+                                      "private": true
+                                    }
+                                  ],
                                   "components": [
                                     {
                                       "type": "link",
@@ -1985,18 +2039,6 @@
                                       ]
                                     }
                                   ]
-                                },
-                                {
-                                  "type": "text",
-                                  "attributes": {
-                                    "id": "il285"
-                                  },
-                                  "components": [
-                                    {
-                                      "type": "textnode",
-                                      "content": "© 2026 BESSER. All rights reserved."
-                                    }
-                                  ]
                                 }
                               ]
                             },
@@ -2005,6 +2047,12 @@
                               "attributes": {
                                 "id": "ih5us"
                               },
+                              "classes": [
+                                {
+                                  "name": "auto-page-main",
+                                  "private": true
+                                }
+                              ],
                               "components": [
                                 {
                                   "tagName": "h1",
@@ -2222,21 +2270,7 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "flex-direction": "column",
                   "flex": "1"
-                }
-              },
-              {
-                "selectors": [
-                  "#ixx2i"
-                ],
-                "style": {
-                  "margin-top": "auto",
-                  "padding-top": "20px",
-                  "border-top": "1px solid rgba(255,255,255,0.2)",
-                  "font-size": "11px",
-                  "opacity": "0.8",
-                  "text-align": "center"
                 }
               },
               {
@@ -2244,10 +2278,8 @@
                   "#ihyzm"
                 ],
                 "style": {
-                  "width": "250px",
                   "background": "linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%)",
                   "color": "white",
-                  "padding": "20px",
                   "overflow-y": "auto",
                   "display": "flex",
                   "flex-direction": "column"
@@ -2320,7 +2352,6 @@
                 ],
                 "style": {
                   "flex": "1",
-                  "padding": "40px",
                   "overflow-y": "auto",
                   "background": "#f5f5f5"
                 }
@@ -2331,7 +2362,6 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "height": "100vh",
                   "font-family": "Arial, sans-serif"
                 }
               },
@@ -2394,21 +2424,7 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "flex-direction": "column",
                   "flex": "1"
-                }
-              },
-              {
-                "selectors": [
-                  "#iijek"
-                ],
-                "style": {
-                  "margin-top": "auto",
-                  "padding-top": "20px",
-                  "border-top": "1px solid rgba(255,255,255,0.2)",
-                  "font-size": "11px",
-                  "opacity": "0.8",
-                  "text-align": "center"
                 }
               },
               {
@@ -2416,10 +2432,8 @@
                   "#i5v1l"
                 ],
                 "style": {
-                  "width": "250px",
                   "background": "linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%)",
                   "color": "white",
-                  "padding": "20px",
                   "overflow-y": "auto",
                   "display": "flex",
                   "flex-direction": "column"
@@ -2492,7 +2506,6 @@
                 ],
                 "style": {
                   "flex": "1",
-                  "padding": "40px",
                   "overflow-y": "auto",
                   "background": "#f5f5f5"
                 }
@@ -2503,7 +2516,6 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "height": "100vh",
                   "font-family": "Arial, sans-serif"
                 }
               },
@@ -2566,21 +2578,7 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "flex-direction": "column",
                   "flex": "1"
-                }
-              },
-              {
-                "selectors": [
-                  "#il285"
-                ],
-                "style": {
-                  "margin-top": "auto",
-                  "padding-top": "20px",
-                  "border-top": "1px solid rgba(255,255,255,0.2)",
-                  "font-size": "11px",
-                  "opacity": "0.8",
-                  "text-align": "center"
                 }
               },
               {
@@ -2588,10 +2586,8 @@
                   "#is7w8"
                 ],
                 "style": {
-                  "width": "250px",
                   "background": "linear-gradient(135deg, #4b3c82 0%, #5a3d91 100%)",
                   "color": "white",
-                  "padding": "20px",
                   "overflow-y": "auto",
                   "display": "flex",
                   "flex-direction": "column"
@@ -2632,7 +2628,6 @@
                 ],
                 "style": {
                   "flex": "1",
-                  "padding": "40px",
                   "overflow-y": "auto",
                   "background": "#f5f5f5"
                 }
@@ -2643,7 +2638,6 @@
                 ],
                 "style": {
                   "display": "flex",
-                  "height": "100vh",
                   "font-family": "Arial, sans-serif"
                 }
               },
@@ -2655,6 +2649,112 @@
                   "width": "100%",
                   "min-height": "400px"
                 }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "height": "100vh"
+                }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "flex-direction": "column",
+                  "height": "auto",
+                  "min-height": "100vh"
+                },
+                "mediaText": "(max-width: 640px)",
+                "atRuleType": "media",
+                "atRule": "media"
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-nav",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "width": "250px",
+                  "padding": "20px"
+                }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-nav",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "width": "auto",
+                  "padding": "16px"
+                },
+                "mediaText": "(max-width: 640px)",
+                "atRuleType": "media",
+                "atRule": "media"
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-links",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "flex-direction": "column"
+                }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-links",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "flex-direction": "row",
+                  "flex-wrap": "wrap"
+                },
+                "mediaText": "(max-width: 640px)",
+                "atRuleType": "media",
+                "atRule": "media"
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-main",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "padding": "40px"
+                }
+              },
+              {
+                "selectors": [
+                  {
+                    "name": "auto-page-main",
+                    "private": true
+                  }
+                ],
+                "style": {
+                  "padding": "16px",
+                  "min-width": "0"
+                },
+                "mediaText": "(max-width: 640px)",
+                "atRuleType": "media",
+                "atRule": "media"
               }
             ],
             "assets": [],

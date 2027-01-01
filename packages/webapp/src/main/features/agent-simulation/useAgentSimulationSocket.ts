@@ -5,6 +5,7 @@ import { useAppDispatch } from '@/main/app/store/hooks';
 import { track } from '@/main/shared/services/analytics/events';
 import {
   AGENT_SIMULATION_WS_AUTH_FAILED_CODE,
+  AGENT_SIMULATION_WS_RATE_LIMITED_CODE,
   buildAgentSimulationAuthFrame,
   getAgentSimulationWebSocketUrl,
 } from '@/main/shared/api/agentSimulation';
@@ -88,7 +89,13 @@ export function useAgentSimulationSocket(
       if (event.code >= 4400 && event.code < 4500) {
         track('agent_simulation_connection', { state: 'refused', close_code: event.code });
         setStatus('error');
-        dispatch(setError(event.reason || handlersRef.current.t('agentSimulation.chat.connectionRejected')));
+        dispatch(
+          setError(
+            event.code === AGENT_SIMULATION_WS_RATE_LIMITED_CODE
+              ? handlersRef.current.t('agentSimulation.chat.tooManyRequests')
+              : event.reason || handlersRef.current.t('agentSimulation.chat.connectionRejected'),
+          ),
+        );
         return;
       }
       setStatus('disconnected');

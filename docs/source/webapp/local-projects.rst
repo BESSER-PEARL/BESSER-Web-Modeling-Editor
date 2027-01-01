@@ -54,6 +54,17 @@ Data model
    when the chat is cleared or cut to its latest 50 turns, and still written to
    ``buml/diagrams.json`` when the chat is left out of the repository.
 
+``multiplicitiesAsDrawn`` (on ``edge.data`` in a class diagram)
+   Optional, ``"source"`` or ``"target"``: nobody has edited the multiplicities
+   of this relationship, which was drawn from the class at that end. The editor
+   keeps them at ``1`` and ``0..*``, or at ``0..1`` and ``0..*`` as long as one of
+   the two classes takes part in a generalization or the relationship is part of
+   a circle (``applyNewRelationMultiplicities`` in
+   ``packages/library/lib/utils/multiplicity.ts``). Editing a multiplicity
+   removes the key. A relationship without it, as in every older project, is
+   never changed. The numbers mean the same with and without the key, and
+   generators ignore it.
+
 ``SupportedDiagramType`` / ``toUMLDiagramType``
    Guard the subset of diagram types available through the project UI.
 
@@ -132,6 +143,14 @@ While a React Flow editor tab has that project open, it does not take such a
 save from the other tab: where it brings a v3 model for a diagram this tab holds
 as a non-empty v4 model, the tab keeps its own diagram, saves it back and asks
 the user to reload the other tab (``useStorageSync``).
+
+When another tab changes the model of the diagram on the UML canvas or of the pages in the page editor, the editor
+shows that model at once, with the same zoom or the same open page and a new undo history. When an edit made here is
+not saved yet, or the other tab's change has not arrived when it is saved, the user is asked which of the two versions
+stays (``BesserEditorComponent``, ``watchOtherTab`` in ``GraphicalUIEditor``). Only a click on one of the two buttons
+answers: Escape and a click outside do nothing, and the question comes back after a newer dialog. Until then the
+editor's saves, the GitHub autosave and the assistant, its undo included, leave the diagram alone, and an editor opened
+for it meanwhile shows the version that was picked (``features/editors/otherTabQuestion.ts``).
 
 To make a rollback safe, ``ProjectStorageRepository.loadProject`` copies the
 stored JSON of any project that still contains v3 models to

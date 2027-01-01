@@ -1,21 +1,21 @@
-Agent Customization
+Agent Configuration
 ===================
 
-The **Agent Customization** page holds the runtime settings of the active agent diagram and
+The **Agent Configuration** page holds the runtime settings of the active agent diagram and
 builds the agent's ``config.yaml`` file. To open it, select an agent diagram and click
-**Agent Customization** under **Agent** in the left sidebar.
+**Agent Configuration** under **Agent** in the left sidebar.
 
-The page has two tabs. This page describes the **Agent Runtime** tab; the **Personalization**
-tab tailors the agent to a user profile from a User diagram.
+To tailor the agent to a user profile instead, use **Personalize** in the same place (see
+:doc:`diagrams/user-diagram`).
 
-The **Agent Runtime** tab has a section list on the left. Each change is saved on the agent
+The page has a section list on the left. Each change is saved on the agent
 diagram immediately, so the settings travel with the project.
 
 .. warning::
 
    Tokens, API keys and passwords entered on this page (NLP API keys, Telegram, GitHub and
    GitLab tokens, database passwords) are stored in plain text in the project and written to
-   ``config.yaml``. Anyone who receives an export of the project can read them. For the
+   ``config.yaml``. An exported project file does not hold them. For the
    :doc:`agent-simulation`, enter LLM API keys in the simulation dialog instead: those are used
    only for the session and are not stored.
 

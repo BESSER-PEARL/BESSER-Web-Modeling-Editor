@@ -38,6 +38,7 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   onImportBpmnDiagram,
   onOpenAssistantImportImage,
   onOpenAssistantImportKg,
+  onOpenTextImport,
   onImportOwl,
   onGenerate,
   onOpenRecommendPersonalizationDialog,
@@ -175,6 +176,7 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             onImportBpmnDiagram={onImportBpmnDiagram}
             onOpenAssistantImportImage={onOpenAssistantImportImage}
             onOpenAssistantImportKg={onOpenAssistantImportKg}
+            onOpenTextImport={onOpenTextImport}
             onImportOwl={onImportOwl}
           />
           <GenerateMenu

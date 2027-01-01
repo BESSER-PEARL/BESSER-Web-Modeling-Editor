@@ -4,7 +4,7 @@ import { freeRepoName, repoSlug, saveProjectOnGithub } from '../saveProjectOnGit
 import { createDefaultProject } from '../../../shared/types/project';
 import { getProjectGitHubLink, modelFingerprint, setProjectGitHubLink } from '../../../shared/services/storage/projectGitHubLink';
 import { createRepoForProject, listRepos } from '../../../shared/api/github';
-import { resetGitHubAuthForTests, startGitHubAuth } from '../../../shared/services/github/githubAuth';
+import { resetGitHubAuthForTests, signInToGitHubForTests } from '../../../shared/services/github/githubAuth';
 import { recordAssistantRequest, setTraceStorage } from '../../../shared/traceability/traceStore';
 import { memoryTraceStorage } from '../../../shared/traceability/traceDatabase';
 import type { ProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
@@ -86,8 +86,7 @@ describe('saveProjectOnGithub', () => {
   });
 
   it("does not count another owner's repository as taken: the repo is created in the user's account", async () => {
-    window.history.replaceState({}, '', '/#github_session=session_token_1234567890&username=octocat');
-    startGitHubAuth();
+    signInToGitHubForTests('session');
     const project = createDefaultProject('Shop', '', 'me');
     vi.mocked(listRepos).mockResolvedValue(listing(repo('shop', 'acme')));
     vi.mocked(createRepoForProject).mockResolvedValue({

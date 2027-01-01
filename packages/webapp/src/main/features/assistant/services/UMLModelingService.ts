@@ -6,15 +6,10 @@ import { mergeSystemIntoModel } from './systemMerge';
 import type { DiagramType } from './shared-types';
 import { ModifierFactory, ModelModification } from './modifiers';
 import { LAYOUT_COLUMNS, LAYOUT_H_GAP, LAYOUT_V_GAP, LAYOUT_START_X, LAYOUT_START_Y } from './shared/layoutUtils';
-import { pushUndoSnapshot } from './undoStack';
 import type { BesserEdge, BesserNode, UMLModel } from '@besser/wme';
 
 // Re-export ModelModification for backward compatibility
 export type { ModelModification };
-
-// Re-export undo functions for backward compatibility.
-// New code should import directly from './undoStack'.
-export { pushUndoSnapshot, popUndo, canUndo, getLastUndoDescription, clearUndoStack, getUndoStackSize } from './undoStack';
 
 // Enhanced interfaces for better type safety
 export interface ClassSpec {
@@ -162,10 +157,6 @@ export class UMLModelingService {
       const converter = ConverterFactory.getConverter(type);
       const currentModel = this.getCurrentModel();
 
-      // Snapshot before changes
-      const elementName = spec?.className || spec?.name || spec?.stateName || spec?.objectName || 'element';
-      pushUndoSnapshot(currentModel, `Add ${elementName}`);
-
       const insertPosition = this.hasPositionHint(spec) ? undefined : this.getNextLayoutPosition(currentModel);
       const completeElement = converter.convertSingleElement(spec, insertPosition);
 
@@ -200,17 +191,6 @@ export class UMLModelingService {
       const type = (diagramType || this.currentDiagramType) as DiagramType;
       const converter = ConverterFactory.getConverter(type);
       const currentModel = this.getCurrentModel();
-
-      // Build a descriptive label for undo
-      const systemName = systemSpec?.systemName || systemSpec?.name || type;
-      const classCount =
-        (Array.isArray(systemSpec?.classes) ? systemSpec.classes.length : 0) ||
-        (Array.isArray(systemSpec?.states) ? systemSpec.states.length : 0) ||
-        (Array.isArray(systemSpec?.objects) ? systemSpec.objects.length : 0);
-      const undoLabel = classCount
-        ? `Create ${systemName} (${classCount} elements)`
-        : `Create ${systemName} system`;
-      pushUndoSnapshot(currentModel, undoLabel);
 
       const completeSystem = converter.convertCompleteSystem(
         type === 'ClassDiagram'
@@ -271,9 +251,6 @@ export class UMLModelingService {
                         modification.target.objectName ||
                         'element';
 
-      // Snapshot before changes
-      pushUndoSnapshot(currentModel, `Modify ${targetName}`);
-
       // Get diagram-specific modifier
       const modifier = ModifierFactory.getModifier(diagramType);
 
@@ -329,9 +306,6 @@ export class UMLModelingService {
     const diagramType = this.currentDiagramType as DiagramType;
     const modifier = ModifierFactory.getModifier(diagramType);
     const applied: string[] = [];
-
-    // Snapshot before the batch
-    pushUndoSnapshot(latestModel, `Batch modify (${modifications.length} changes)`);
 
     for (const mod of modifications) {
       if (!modifier.canHandle(mod.action)) {
@@ -414,9 +388,6 @@ export class UMLModelingService {
     }
 
     const currentModel = this.getCurrentModel();
-
-    // Snapshot before full replacement
-    pushUndoSnapshot(currentModel, 'Replace entire model');
 
     const m = model as any;
     const cur = currentModel as any;

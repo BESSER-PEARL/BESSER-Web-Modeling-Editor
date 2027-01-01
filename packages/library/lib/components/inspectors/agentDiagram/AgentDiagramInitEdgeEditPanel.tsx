@@ -7,6 +7,7 @@ import { DeleteIcon, SwapHorizIcon } from "@/components/Icon"
 import { CustomEdgeProps } from "@/edges/EdgeProps"
 import { PopoverProps } from "@/components/popovers/types"
 import { useTranslation } from "@/i18n"
+import { flipEdge } from "@/utils/edgeUtils"
 
 /**
  * Inspector body for `AgentStateTransitionInit`.
@@ -59,16 +60,7 @@ export const AgentDiagramInitEdgeEditPanel: React.FC<PopoverProps> = ({
   // `AgentDiagramEdgeEditPanel.handleSwap`.
   const handleSwap = () => {
     setEdges((all) =>
-      all.map((e) => {
-        if (e.id !== elementId) return e
-        return {
-          ...e,
-          source: e.target,
-          sourceHandle: e.targetHandle,
-          target: e.source,
-          targetHandle: e.sourceHandle,
-        }
-      })
+      all.map((e) => (e.id === elementId ? flipEdge(e) : e))
     )
   }
 

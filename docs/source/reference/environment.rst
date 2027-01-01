@@ -2,9 +2,8 @@ Environment Variables
 =====================
 
 The web application has **no runtime configuration**: every variable is baked
-into the JavaScript bundle when the webapp is built. There is therefore no
-committed ``.env`` file in the repository and no configuration endpoint the browser can
-call — changing any of these values requires a rebuild.
+into the JavaScript bundle when the webapp is built. There is no configuration
+endpoint the browser can call — changing any of these values requires a rebuild.
 
 How the values reach the bundle
 -------------------------------
@@ -39,6 +38,10 @@ or in ``packages/webapp/.env`` (git-ignored, not committed):
 
    DEPLOYMENT_URL=http://localhost:8080
    BACKEND_URL=http://localhost:9000/besser_api
+
+``npm run build:local`` takes these two values from ``packages/webapp/.env.localhost``,
+the only ``.env`` file committed to the repository. A process environment variable
+of the same name wins over it.
 
 Web application (build time)
 ----------------------------
@@ -158,8 +161,13 @@ performed by the **BESSER Python backend**:
    backend's ``/github/auth/callback`` route.
 #. The backend exchanges the code for an access token using
    ``GITHUB_CLIENT_SECRET``, stores the token server-side, and redirects the
-   browser back to ``<DEPLOYMENT_URL>#github_session=<id>&username=<login>``;
-   the fragment never reaches a server or proxy log.
+   browser back to ``<DEPLOYMENT_URL>#github_code=<code>``, a code that works
+   once and for two minutes.
+#. The tab that started the sign-in exchanges the code for a session id at
+   ``<BACKEND_URL>/github/auth/session``; no other tab or browser can.
+   Sign-in uses the browser's Web Crypto, which browsers offer only on pages
+   served over https or on ``localhost``: on any other plain http address the
+   editor says so instead of opening GitHub.
 #. The webapp keeps only that opaque session id (in ``localStorage``, shared by
    every tab until the backend's 24-hour session ends); the access token never
    reaches the browser.

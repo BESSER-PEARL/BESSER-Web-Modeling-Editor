@@ -2,6 +2,8 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Autocomplete,
+  AutocompleteRenderInputParams,
   Box,
   Checkbox,
   FormControlLabel,
@@ -36,23 +38,53 @@ import { DividerLine, NodeStyleEditor, Typography } from "@/components/ui"
 import { StereotypeButtonGroup } from "@/components/ui/StereotypeButtonGroup"
 import { PopoverProps } from "@/components/popovers/types"
 import {
+  PRIMITIVE_TYPES,
   VISIBILITY_SYMBOLS,
+  isPrimitiveType,
   normalizeType,
 } from "@/utils/typeNormalization"
+import { isLocked } from "@/utils/locks"
+import { ClassRename } from "@/utils/typeReferences"
 import {
+  ClassProblem,
+  ModelTypes,
+  classProblems,
+  completedType,
+  modelTypes,
+  onlyPrimitive,
+  typeSuggestions,
+} from "@/utils/classProblems"
+import {
+  attributeShorthandName,
   extractMethodSignatureFromCode,
+  isLengthType,
+  isPrecisionPair,
+  isPrecisionType,
   isRangeType,
+  isUnusableName,
+  lengthPatchForTypeChange,
   mergeParameterIds,
+  methodShorthandName,
   parseAttributeInput,
+  parseMaxLength,
   parseMethodInput,
+  parseParameterList,
   parseRangeBound,
+  parseScale,
+  precisionPatchForTypeChange,
   rangePatchForTypeChange,
   sanitizeIdentifier,
   sanitizeNumericDefault,
   selectDefaultValueWidget,
 } from "@/utils/classifierMemberDisplay"
 import { generateUUID } from "@/utils"
+import { useForkRef } from "@mui/material/utils"
+import { ClassProblemHints } from "./ClassProblemHints"
 import { diagramBridge } from "@/services/diagramBridge"
+import {
+  STARTER_ATTRIBUTE_NAMES,
+  STARTER_LITERAL_NAMES,
+} from "@/utils/classStarterRows"
 import {
   InspectorSectionHeader,
   AddRowButton,
@@ -61,9 +93,11 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   CodeIcon,
+  NameHint,
   SlidersIcon,
   TrashIcon,
   useCodeMirrorTheme,
+  useNameDraft,
 } from "../_shared"
 
 /**
@@ -163,25 +197,6 @@ const collectClassNames = (): string[] => {
  */
 const safeIdentifier = sanitizeIdentifier
 
-/**
- * Primitive type catalogue, mirrored verbatim from the v3 fork
- * (`v3 source: uml-classifier-attribute-update.tsx`). Anything
- * outside this list is committed as a "custom" type after running
- * through `normalizeType()` so aliases (`String` → `str`) collapse
- * before reaching the round-trip layer.
- */
-const PRIMITIVE_TYPES: { value: string; label: string }[] = [
-  { value: "str", label: "str (string)" },
-  { value: "int", label: "int (integer)" },
-  { value: "float", label: "float (double)" },
-  { value: "bool", label: "bool (boolean)" },
-  { value: "date", label: "date" },
-  { value: "datetime", label: "datetime" },
-  { value: "time", label: "time" },
-  { value: "timedelta", label: "timedelta" },
-  { value: "any", label: "any" },
-]
-
 // Visibility dropdown shows only the canonical UML symbols
 // (`+ / - / # / ~`). The full word (`public`, etc.) is still the stored
 // value — only the display label is the symbol.
@@ -209,7 +224,10 @@ const visibilityMenuItems = () =>
     </MenuItem>
   ))
 
-/** Type-picker menu: primitives, then sibling classes and enumerations. */
+/**
+ * Type-picker menu: primitives, then the enumerations of the diagram, which
+ * are made to be attribute types, then its classes.
+ */
 const typeMenuItems = (
   t: (key: string, fallback: string) => string,
   classNames: string[],
@@ -220,18 +238,6 @@ const typeMenuItems = (
       {p.label}
     </MenuItem>
   )),
-  ...(classNames.length > 0
-    ? [
-        <MenuItem key="__divider__" disabled>
-          {t("popup.class.classesDivider", "── classes ──")}
-        </MenuItem>,
-        ...classNames.map((cn) => (
-          <MenuItem key={`class-${cn}`} value={cn}>
-            {cn}
-          </MenuItem>
-        )),
-      ]
-    : []),
   ...(enumerationNames.length > 0
     ? [
         <MenuItem key="__edivider__" disabled>
@@ -240,6 +246,18 @@ const typeMenuItems = (
         ...enumerationNames.map((en) => (
           <MenuItem key={`enum-${en}`} value={en}>
             {en}
+          </MenuItem>
+        )),
+      ]
+    : []),
+  ...(classNames.length > 0
+    ? [
+        <MenuItem key="__divider__" disabled>
+          {t("popup.class.classesDivider", "── classes ──")}
+        </MenuItem>,
+        ...classNames.map((cn) => (
+          <MenuItem key={`class-${cn}`} value={cn}>
+            {cn}
           </MenuItem>
         )),
       ]
@@ -312,11 +330,113 @@ const useUpdateNode = (elementId: string) => {
   }
 }
 
-const isPrimitiveType = (t: string | undefined): boolean =>
-  !!t && PRIMITIVE_TYPES.some((p) => p.value === t)
+interface TypeFieldProps {
+  type: string
+  /** Called with a normalized type that differs from `type`. */
+  onCommit: (type: string) => void
+  classNames: string[]
+  enumerationNames: string[]
+  menuLabel: string
+  fieldLabel: string
+  fieldPlaceholder: string
+  locked?: boolean
+}
+
+/**
+ * The `: type` end of an attribute or method row: the type menu, plus a text
+ * field for a type outside the primitives. The field shows the stored type;
+ * only text typed in it is committed on blur.
+ */
+const TypeField: React.FC<TypeFieldProps> = ({
+  type,
+  onCommit,
+  classNames,
+  enumerationNames,
+  menuLabel,
+  fieldLabel,
+  fieldPlaceholder,
+  locked = false,
+}) => {
+  const { t } = useTranslation()
+  // Text being typed; null shows the stored type.
+  const [draft, setDraft] = useState<string | null>(null)
+  const fieldRef = useRef<HTMLInputElement | null>(null)
+  // "custom…" on a primitive opens the field empty (draft "").
+  const isCustom = !isPrimitiveType(type) || draft !== null
+
+  const commit = (next: string) => {
+    if (next !== type) onCommit(next)
+  }
+
+  return (
+    <span className="bp-field__typebox">
+      <span className="bp-field__sep" aria-hidden="true">
+        :
+      </span>
+      {/* A custom (non-primitive) type is typed inline; the chevron
+          next to it still opens the full type menu. */}
+      {isCustom && (
+        <InputBase
+          className="bp-field__type-input"
+          placeholder={fieldPlaceholder}
+          value={draft ?? type}
+          readOnly={locked}
+          inputRef={fieldRef}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => {
+            if (draft?.trim()) commit(normalizeType(draft))
+            setDraft(null)
+          }}
+          inputProps={{
+            "aria-label": fieldLabel,
+            autoComplete: "off",
+            spellCheck: false,
+          }}
+        />
+      )}
+      <Select
+        value={isCustom ? CUSTOM_TYPE_SENTINEL : type}
+        disabled={locked}
+        onChange={(e) => {
+          const value = String(e.target.value)
+          if (value === CUSTOM_TYPE_SENTINEL) {
+            setDraft("")
+            return
+          }
+          setDraft(null)
+          commit(normalizeType(value))
+        }}
+        input={
+          <InputBase
+            className={`bp-field__type${isCustom ? " bp-field__type--chevron" : ""}`}
+          />
+        }
+        // The trigger shows the bare type (`str`); the menu keeps
+        // the descriptive labels (`str (string)`).
+        renderValue={(v) => (isCustom ? "" : String(v))}
+        MenuProps={{
+          ...FIELD_MENU_PROPS,
+          // The closing menu gives focus back to its trigger first.
+          TransitionProps: {
+            onExited: () => {
+              if (draft === "") fieldRef.current?.focus()
+            },
+          },
+        }}
+        inputProps={{ "aria-label": menuLabel }}
+      >
+        {typeMenuItems(t, classNames, enumerationNames)}
+      </Select>
+    </span>
+  )
+}
 
 type RangeKey = "minValue" | "maxValue"
 const RANGE_KEYS: RangeKey[] = ["minValue", "maxValue"]
+
+type DigitsKey = "precision" | "scale"
+/** The most the generated databases take; a file may hold more, which stays. */
+const MAX_DIGITS: Record<DigitsKey, number> = { precision: 38, scale: 30 }
 
 /** develop `onSubmitKeyUp`: Enter in a row's name field moves to the next row. */
 const submitOnEnter =
@@ -357,6 +477,19 @@ interface AttributeRowProps {
   nameInputRef?: React.Ref<HTMLInputElement>
   /** Enter in the name field — focus the next row (develop `onSubmitKeyUp`). */
   onSubmitKeyUp?: () => void
+  /** What the generators refuse about this row. */
+  problems?: ClassProblem[]
+  /** The other classes of the diagram, to which the attribute can be moved. */
+  otherClasses?: { id: string; name: string; locked: boolean }[]
+  onMoveTo?: (classId: string) => void
+}
+
+const NO_PROBLEMS: ClassProblem[] = []
+
+/** Puts the caret in a field with its text selected, so that typing replaces it. */
+const focusToReplace = (field: HTMLInputElement | null | undefined) => {
+  field?.focus()
+  field?.select()
 }
 
 const AttributeRow: React.FC<AttributeRowProps> = ({
@@ -371,20 +504,24 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   isEnumerationParent = false,
   nameInputRef,
   onSubmitKeyUp,
+  problems = NO_PROBLEMS,
+  otherClasses = [],
+  onMoveTo,
 }) => {
   const { t } = useTranslation()
   const visibility = row.visibility ?? "public"
   const attributeType = row.attributeType ?? "str"
-  const isCustom = !isPrimitiveType(attributeType)
-  const [customTypeDraft, setCustomTypeDraft] = useState(
-    isCustom ? attributeType : ""
-  )
   // Local draft so Apollon shorthand ("+ price: float") can be typed
   // into the name field without the structured per-keystroke commits
   // rewriting the visible text mid-typing. Mirrors the v3 Textfield's
   // `currentValue` draft (`textfield.tsx:55`); blur falls back to the
   // canonical bare name from the store.
   const [nameDraft, setNameDraft] = useState<string | null>(null)
+  // The default the row had before the draft typed one ("= 3"), given
+  // back when that text is removed again.
+  const defaultBeforeDraft = useRef<{
+    value: ClassNodeElement["defaultValue"]
+  } | null>(null)
   // Collapse the four flag checkboxes (`isId`,
   // `isExternalId`, `isOptional`, `isDerived`) and the default-value
   // input behind a per-row settings toggle so the inline row is just
@@ -397,6 +534,9 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       (row.defaultValue !== undefined && row.defaultValue !== "") ||
       row.minValue !== undefined ||
       row.maxValue !== undefined ||
+      row.maxLength !== undefined ||
+      row.precision !== undefined ||
+      row.scale !== undefined ||
       !!row.fillColor ||
       !!row.textColor
   )
@@ -406,28 +546,46 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   // default for the previous type would render in the wrong widget.
   // A value range only exists on int / float: a type change drops the
   // bounds that no longer fit (all of them for a non-numeric type, a
-  // fractional one when the type becomes int).
+  // fractional one when the type becomes int). The same goes for the
+  // maximum length, which only a str attribute has, and for precision and
+  // scale, which only a float has.
   const commitAttributeType = (nextType: string) => {
     onPatch({
       attributeType: nextType,
-      ...(nextType !== attributeType && { defaultValue: undefined }),
-      ...(nextType !== attributeType && rangePatchForTypeChange(row, nextType)),
+      defaultValue: undefined,
+      ...rangePatchForTypeChange(row, nextType),
+      ...lengthPatchForTypeChange(row, nextType),
+      ...precisionPatchForTypeChange(row, nextType),
     })
   }
 
-  const handleTypeSelect = (value: string) => {
-    if (value === CUSTOM_TYPE_SENTINEL) {
-      commitAttributeType(customTypeDraft || attributeType)
-      return
-    }
-    commitAttributeType(normalizeType(value))
+  // Enter after `price: fl` completes the type, as in the field that adds an
+  // attribute. There is no list here, so only where one type can be meant.
+  const completeTypedType = () => {
+    if (isEnumerationParent || !nameDraft?.includes(":") || nameDraft.includes("=")) return
+    const type = onlyPrimitive(nameDraft.slice(nameDraft.indexOf(":") + 1), {
+      enumerations: enumerationNames,
+      classes: classNames,
+    })
+    if (type && type !== attributeType) commitAttributeType(type)
   }
 
-  const handleCustomTypeBlur = () => {
-    if (customTypeDraft.trim()) {
-      commitAttributeType(normalizeType(customTypeDraft.trim()))
+  // The shorthand passes through transient types ("i" on the way to "int"),
+  // so the limits are matched to the type typed in the end.
+  const matchLimitsToType = () => {
+    const typePatch = {
+      ...rangePatchForTypeChange(row, attributeType),
+      ...lengthPatchForTypeChange(row, attributeType),
+      ...precisionPatchForTypeChange(row, attributeType),
     }
+    if (Object.keys(typePatch).length > 0) onPatch(typePatch)
   }
+  // A panel that closes while the name is typed gives the field no blur.
+  const onClose = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    onClose.current = nameDraft === null ? null : matchLimitsToType
+  })
+  useEffect(() => () => onClose.current?.(), [])
 
   // Metamodel rule (v3 `style-pane.tsx:264-270`): an attribute marked as
   // an identifier (primary or external) cannot also be optional. Lock
@@ -502,6 +660,149 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       maxValue: accepted.includes("maxValue") ? null : d.maxValue,
     }))
   }
+  // Optional maximum length (str only). The text is kept as a draft so the
+  // field shows what is typed, but a valid entry is written to the row as it
+  // is typed (like the default value): a field that saved on blur only lost
+  // the length when the panel closed with the field still focused. A refused
+  // entry (not a positive whole number) puts back the length from before the
+  // typing and shows its error.
+  const showLength = !isEnumerationParent && isLengthType(attributeType)
+  const [lengthDraft, setLengthDraft] = useState<string | null>(null)
+  useEffect(() => {
+    setLengthDraft(null)
+  }, [attributeType])
+  const lengthBeforeDraft = useRef<number | undefined>(undefined)
+  const changeLength = (text: string) => {
+    if (lengthDraft === null) lengthBeforeDraft.current = row.maxLength ?? undefined
+    setLengthDraft(text)
+    const parsed = parseMaxLength(text)
+    const maxLength = parsed === null ? lengthBeforeDraft.current : parsed
+    if (maxLength !== (row.maxLength ?? undefined)) onPatch({ maxLength })
+  }
+  const draftedLength =
+    lengthDraft === null ? null : parseMaxLength(lengthDraft)
+  const lengthProblem =
+    lengthDraft !== null && draftedLength === null
+      ? t(
+          "popup.attribute.maxLengthWholeNumber",
+          "Enter a whole number of at least 1"
+        )
+      : null
+  const commitLength = () => {
+    if (lengthDraft === null || draftedLength === null) return
+    if (draftedLength !== (row.maxLength ?? undefined)) {
+      onPatch({ maxLength: draftedLength })
+    }
+    setLengthDraft(null)
+  }
+  const maxLengthLabel = t(
+    "popup.attribute.maxLength",
+    "Maximum length (optional)"
+  )
+  // Optional precision and scale (float only), written once the field is left
+  // (blur, Enter or the panel closing): the first digits of an entry are no
+  // number of their own. Only when the two fit together: a refused entry, or a
+  // scale that waits for its precision, stays in its field with the reason.
+  const showDigits = !isEnumerationParent && isPrecisionType(attributeType)
+  const [digitsDrafts, setDigitsDrafts] = useState<
+    Partial<Record<DigitsKey, string>>
+  >({})
+  useEffect(() => {
+    setDigitsDrafts({})
+  }, [attributeType])
+  const hasTooManyDigits = (key: DigitsKey) => {
+    const text = (digitsDrafts[key] ?? "").trim()
+    return /^\+?\d+$/.test(text) && Number(text) > MAX_DIGITS[key]
+  }
+  const readDigits = () => {
+    const text = {
+      precision: digitsDrafts.precision ?? String(row.precision ?? ""),
+      scale: digitsDrafts.scale ?? String(row.scale ?? ""),
+    }
+    const typed = {
+      precision: hasTooManyDigits("precision") ? null : parseMaxLength(text.precision),
+      scale: hasTooManyDigits("scale") ? null : parseScale(text.scale),
+    }
+    // Next to a refused entry the other field is matched to the stored number.
+    const pending = {
+      precision: typed.precision === null ? (row.precision ?? undefined) : typed.precision,
+      scale: typed.scale === null ? (row.scale ?? undefined) : typed.scale,
+    }
+    return { text, typed, pending, fits: isPrecisionPair(pending.precision, pending.scale) }
+  }
+  const digits = readDigits()
+  // What is stored needs no draft any more; what was refused stays visible.
+  const settleDigits = () => {
+    if (!digits.fits) return
+    const { pending } = digits
+    if (
+      pending.precision !== (row.precision ?? undefined) ||
+      pending.scale !== (row.scale ?? undefined)
+    ) {
+      onPatch(pending)
+    }
+    setDigitsDrafts((d) => ({
+      precision: digits.typed.precision === null ? d.precision : undefined,
+      scale: digits.typed.scale === null ? d.scale : undefined,
+    }))
+  }
+  // A panel that closes gives the focused field no blur.
+  const settleOnClose = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    settleOnClose.current =
+      showDigits && Object.values(digitsDrafts).some((d) => d !== undefined)
+        ? settleDigits
+        : null
+  })
+  useEffect(() => () => settleOnClose.current?.(), [])
+  const digitsProblem = (key: DigitsKey): string | undefined => {
+    if (hasTooManyDigits(key)) {
+      return t("popup.attribute.digitsAtMost", "At most {{max}}", {
+        max: MAX_DIGITS[key],
+      })
+    }
+    if (key === "precision") {
+      return digits.typed.precision === null
+        ? t("popup.attribute.maxLengthWholeNumber", "Enter a whole number of at least 1")
+        : undefined
+    }
+    if (digits.typed.scale !== null && digits.fits) return undefined
+    return digits.typed.scale !== null && digits.pending.precision === undefined
+      ? t("popup.attribute.scaleNeedsPrecision", "Enter the precision too")
+      : t(
+          "popup.attribute.scaleUpToPrecision",
+          "Enter a whole number from 0 up to the precision"
+        )
+  }
+  const renderDigitsField = (key: DigitsKey, label: string, hint: string) => {
+    const problem = digitsProblem(key)
+    return (
+      <MuiTextField
+        size="small"
+        variant="outlined"
+        label={label}
+        title={hint}
+        // Half the row each, also with a message under one of them.
+        sx={{ flex: "1 1 0" }}
+        value={digits.text[key]}
+        error={problem !== undefined || !digits.fits}
+        helperText={problem}
+        onChange={(e) => {
+          const text = e.target.value
+          setDigitsDrafts((d) => ({ ...d, [key]: text }))
+        }}
+        onBlur={settleDigits}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") settleDigits()
+        }}
+        inputProps={{
+          "aria-label": label,
+          inputMode: "numeric",
+          autoComplete: "off",
+        }}
+      />
+    )
+  }
   const renderRangeField = (key: RangeKey, label: string) => {
     const draft = rangeDrafts[key]
     const stored = row[key]
@@ -572,77 +873,60 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               autoComplete: "off",
               spellCheck: false,
             }}
-            onKeyDown={submitOnEnter(onSubmitKeyUp)}
+            onKeyDown={submitOnEnter(
+              onSubmitKeyUp &&
+                (() => {
+                  completeTypedType()
+                  onSubmitKeyUp()
+                })
+            )}
             onChange={(e) => {
               const raw = e.target.value
               setNameDraft(raw)
               if (isEnumerationParent) {
-                onPatch({ name: safeIdentifier(raw) })
+                if (!isUnusableName(raw)) onPatch({ name: safeIdentifier(raw) })
                 return
               }
               // Apollon shorthand: "+ price: float" explodes into
               // structured visibility / name / type (v3 parseNameFormat).
               // Plain identifiers patch only the (sanitized) name.
-              const parsed = parseAttributeInput(raw)
+              const parsed = parseAttributeInput(raw, attributeType)
+              const replaced = defaultBeforeDraft.current
+              if (parsed.defaultValue === undefined) {
+                defaultBeforeDraft.current = null
+              } else {
+                defaultBeforeDraft.current ??= { value: row.defaultValue }
+              }
               onPatch({
-                name: parsed.name,
+                ...(!isUnusableName(attributeShorthandName(raw)) && { name: parsed.name }),
                 ...(parsed.visibility && { visibility: parsed.visibility }),
                 ...(parsed.attributeType !== undefined && {
                   attributeType: parsed.attributeType,
                 }),
+                ...(parsed.defaultValue !== undefined
+                  ? { defaultValue: parsed.defaultValue }
+                  : replaced && { defaultValue: replaced.value }),
               })
             }}
-            // The shorthand passes through transient types ("i" on the way
-            // to "int"), so the range is matched to the type typed in the end.
             onBlur={() => {
               setNameDraft(null)
-              const rangePatch = rangePatchForTypeChange(row, attributeType)
-              if (Object.keys(rangePatch).length > 0) onPatch(rangePatch)
+              defaultBeforeDraft.current = null
+              matchLimitsToType()
             }}
           />
           {!isEnumerationParent && (
-            <span className="bp-field__typebox">
-              <span className="bp-field__sep" aria-hidden="true">
-                :
-              </span>
-              {/* A custom (non-primitive) type is typed inline; the chevron
-                  next to it still opens the full type menu. */}
-              {isCustom && (
-                <InputBase
-                  className="bp-field__type-input"
-                  placeholder={t(
-                    "popup.attribute.customTypePlaceholder",
-                    "custom type (free-text)"
-                  )}
-                  value={customTypeDraft || attributeType}
-                  onChange={(e) => setCustomTypeDraft(e.target.value)}
-                  onBlur={handleCustomTypeBlur}
-                  inputProps={{
-                    "aria-label": t("popup.attribute.customType", "Custom type"),
-                    autoComplete: "off",
-                    spellCheck: false,
-                  }}
-                />
+            <TypeField
+              type={attributeType}
+              onCommit={commitAttributeType}
+              classNames={classNames}
+              enumerationNames={enumerationNames}
+              menuLabel={t("popup.attribute.type", "Attribute type")}
+              fieldLabel={t("popup.attribute.customType", "Custom type")}
+              fieldPlaceholder={t(
+                "popup.attribute.customTypePlaceholder",
+                "custom type (free-text)"
               )}
-              <Select
-                value={isCustom ? CUSTOM_TYPE_SENTINEL : attributeType}
-                onChange={(e) => handleTypeSelect(String(e.target.value))}
-                input={
-                  <InputBase
-                    className={`bp-field__type${isCustom ? " bp-field__type--chevron" : ""}`}
-                  />
-                }
-                // The trigger shows the bare type (`str`); the menu keeps
-                // the descriptive labels (`str (string)`).
-                renderValue={(v) => (isCustom ? "" : String(v))}
-                MenuProps={FIELD_MENU_PROPS}
-                inputProps={{
-                  "aria-label": t("popup.attribute.type", "Attribute type"),
-                }}
-              >
-                {typeMenuItems(t, classNames, enumerationNames)}
-              </Select>
-            </span>
+            />
           )}
         </div>
         <div className="bp-member__actions">
@@ -675,6 +959,22 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
           </RowActionButton>
         </div>
       </div>
+      {nameDraft !== null && (
+        <NameHint
+          typed={isEnumerationParent ? nameDraft : attributeShorthandName(nameDraft)}
+        />
+      )}
+      <ClassProblemHints
+        problems={problems}
+        // The type was only misspelt: the default was given for the one meant.
+        onRepair={({ repair }) =>
+          onPatch({
+            attributeType: repair,
+            ...rangePatchForTypeChange(row, repair),
+            ...lengthPatchForTypeChange(row, repair),
+          })
+        }
+      />
 
       {/* Enumeration literals carry no flags or default value — the
           details only offer colors for them, even if legacy fixtures
@@ -831,6 +1131,54 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               }}
             />
           )}
+          {/* Optional maximum length: only str attributes have one. It sits
+              directly under the default value. Empty field = no limit. */}
+          {showLength && (
+            <MuiTextField
+              size="small"
+              variant="outlined"
+              fullWidth
+              placeholder={maxLengthLabel}
+              value={
+                lengthDraft ??
+                (row.maxLength === undefined || row.maxLength === null
+                  ? ""
+                  : String(row.maxLength))
+              }
+              error={lengthProblem !== null}
+              helperText={lengthProblem ?? undefined}
+              onChange={(e) => changeLength(e.target.value)}
+              onBlur={commitLength}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitLength()
+              }}
+              inputProps={{
+                "aria-label": maxLengthLabel,
+                "data-testid": "attribute-max-length",
+                inputMode: "numeric",
+                autoComplete: "off",
+              }}
+            />
+          )}
+          {/* Optional precision and scale: only float attributes have them. */}
+          {showDigits && (
+            <div
+              className="bp-detail-row"
+              data-testid="attribute-precision-scale"
+              style={{ alignItems: "flex-start" }}
+            >
+              {renderDigitsField(
+                "precision",
+                t("popup.attribute.precision", "Precision"),
+                t("popup.attribute.precisionHint", "All digits, before and after the point")
+              )}
+              {renderDigitsField(
+                "scale",
+                t("popup.attribute.scale", "Scale"),
+                t("popup.attribute.scaleHint", "Digits after the point")
+              )}
+            </div>
+          )}
           {/* Optional value range: only int / float attributes have one.
               Empty field = no bound; int bounds are whole numbers. */}
           {showRange && (
@@ -843,6 +1191,31 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                 "maxValue",
                 t("popup.attribute.maxValue", "Max")
               )}
+            </div>
+          )}
+          {/* The attribute itself goes to the other class: its id, flags,
+              default and limits stay. An OCL rule that names it is not
+              rewritten: only its author knows the way to the other class. */}
+          {onMoveTo && otherClasses.length > 0 && (
+            <div className="bp-detail-row">
+              <Select
+                size="small"
+                fullWidth
+                displayEmpty
+                value=""
+                onChange={(e) => onMoveTo(String(e.target.value))}
+                renderValue={() => t("popup.attribute.moveTo", "Move to class…")}
+                inputProps={{
+                  "aria-label": t("popup.attribute.moveTo", "Move to class…"),
+                }}
+                MenuProps={FIELD_MENU_PROPS}
+              >
+                {otherClasses.map(({ id, name, locked }) => (
+                  <MenuItem key={id} value={id} disabled={locked}>
+                    {locked ? `${name} (${t("lock.locked", "Locked")})` : name}
+                  </MenuItem>
+                ))}
+              </Select>
             </div>
           )}
           </>
@@ -876,6 +1249,82 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
 /* -------------------------------------------------------------------------- */
 /* Method row                                                                  */
 /* -------------------------------------------------------------------------- */
+
+interface ParameterRowProps {
+  parameter: ClassifierMethodParameter
+  /** The signature is read from the method's code. */
+  locked: boolean
+  lockTitle: string
+  onPatch: (patch: Partial<ClassifierMethodParameter>) => void
+  onDelete: () => void
+}
+
+const ParameterRow: React.FC<ParameterRowProps> = ({
+  parameter,
+  locked,
+  lockTitle,
+  onPatch,
+  onDelete,
+}) => {
+  const { t } = useTranslation()
+  const nameField = useNameDraft(parameter.name, (name) => onPatch({ name }))
+  return (
+    <>
+      <div className="bp-member__row">
+        <div className={`bp-field${locked ? " is-disabled" : ""}`}>
+          <InputBase
+            className="bp-field__name"
+            placeholder={t("popup.method.paramNamePlaceholder", "name")}
+            value={nameField.value}
+            readOnly={locked}
+            title={locked ? lockTitle : undefined}
+            inputProps={{
+              "aria-label": t("popup.method.paramName", "Parameter name"),
+              autoComplete: "off",
+              spellCheck: false,
+            }}
+            onChange={(e) => nameField.onChange(e.target.value)}
+            onBlur={nameField.onBlur}
+          />
+          <span className="bp-field__typebox">
+            <span className="bp-field__sep" aria-hidden="true">
+              :
+            </span>
+            <InputBase
+              className="bp-field__type-input"
+              placeholder={t("popup.method.paramTypePlaceholder", "type")}
+              value={parameter.parameterType ?? ""}
+              readOnly={locked}
+              title={locked ? lockTitle : undefined}
+              inputProps={{
+                "aria-label": t("popup.method.paramType", "Parameter type"),
+                autoComplete: "off",
+                spellCheck: false,
+              }}
+              onChange={(e) => onPatch({ parameterType: e.target.value })}
+              onBlur={() => {
+                if (parameter.parameterType) {
+                  onPatch({
+                    parameterType: normalizeType(parameter.parameterType),
+                  })
+                }
+              }}
+            />
+          </span>
+        </div>
+        <RowActionButton
+          danger
+          label={t("popup.method.deleteParameter", "Delete parameter")}
+          disabled={locked}
+          onClick={onDelete}
+        >
+          <TrashIcon size={14} />
+        </RowActionButton>
+      </div>
+      <NameHint typed={nameField.typed} />
+    </>
+  )
+}
 
 interface MethodRowProps {
   row: ClassNodeElement
@@ -922,10 +1371,6 @@ const MethodRow: React.FC<MethodRowProps> = ({
   // the `: returnType` suffix of the signature field — restored here as
   // a dedicated dropdown (full method-signature authoring parity).
   const returnType = row.returnType || row.attributeType || "any"
-  const isCustomReturn = !isPrimitiveType(returnType)
-  const [customReturnDraft, setCustomReturnDraft] = useState(
-    isCustomReturn ? returnType : ""
-  )
   // Local draft so Apollon shorthand ("name(p: type): ret") can be typed
   // into the name field — see the matching draft on `AttributeRow`.
   const [nameDraft, setNameDraft] = useState<string | null>(null)
@@ -966,7 +1411,7 @@ const MethodRow: React.FC<MethodRowProps> = ({
     <div className={`bp-member${showSettings ? " is-open" : ""}`}>
       <div className="bp-member__row">
         <ReorderGutter onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
-        <div className="bp-field">
+        <div className={`bp-field${signatureLocked ? " is-disabled" : ""}`}>
           <Select
             value={visibility}
             disabled={signatureLocked}
@@ -1010,7 +1455,8 @@ const MethodRow: React.FC<MethodRowProps> = ({
               // parseNameFormat behavior, persisted structurally). Plain
               // identifiers patch only the (sanitized) name.
               const parsed = parseMethodInput(raw)
-              const patch: Partial<ClassNodeElement> = { name: parsed.name }
+              const patch: Partial<ClassNodeElement> = {}
+              if (!isUnusableName(methodShorthandName(raw))) patch.name = parsed.name
               if (parsed.visibility) patch.visibility = parsed.visibility
               if (parsed.parameters) {
                 patch.parameters = mergeParameterIds(
@@ -1026,59 +1472,21 @@ const MethodRow: React.FC<MethodRowProps> = ({
             }}
             onBlur={() => setNameDraft(null)}
           />
-          <span className="bp-field__typebox">
-          <span className="bp-field__sep" aria-hidden="true">
-            :
-          </span>
           {/* Return type — the structured `returnType`, mirrored onto
               `attributeType` (v3 carried it as the `: returnType` suffix). */}
-          {isCustomReturn && (
-            <InputBase
-              className="bp-field__type-input"
-              placeholder={t(
-                "popup.method.customReturnTypePlaceholder",
-                "custom return type (free-text)"
-              )}
-              value={customReturnDraft || returnType}
-              readOnly={signatureLocked}
-              onChange={(e) => setCustomReturnDraft(e.target.value)}
-              onBlur={() => {
-                if (!signatureLocked && customReturnDraft.trim()) {
-                  commitReturnType(normalizeType(customReturnDraft.trim()))
-                }
-              }}
-              inputProps={{
-                "aria-label": t("popup.method.customReturnType", "Custom return type"),
-                autoComplete: "off",
-                spellCheck: false,
-              }}
-            />
-          )}
-          <Select
-            value={isCustomReturn ? CUSTOM_TYPE_SENTINEL : returnType}
-            disabled={signatureLocked}
-            onChange={(e) => {
-              const value = String(e.target.value)
-              if (value === CUSTOM_TYPE_SENTINEL) {
-                commitReturnType(customReturnDraft || returnType)
-                return
-              }
-              commitReturnType(normalizeType(value))
-            }}
-            input={
-              <InputBase
-                className={`bp-field__type${isCustomReturn ? " bp-field__type--chevron" : ""}`}
-              />
-            }
-            renderValue={(v) => (isCustomReturn ? "" : String(v))}
-            MenuProps={FIELD_MENU_PROPS}
-            inputProps={{
-              "aria-label": t("popup.method.returnType", "Return type"),
-            }}
-          >
-            {typeMenuItems(t, classNames, enumerationNames)}
-          </Select>
-          </span>
+          <TypeField
+            type={returnType}
+            onCommit={commitReturnType}
+            classNames={classNames}
+            enumerationNames={enumerationNames}
+            menuLabel={t("popup.method.returnType", "Return type")}
+            fieldLabel={t("popup.method.customReturnType", "Custom return type")}
+            fieldPlaceholder={t(
+              "popup.method.customReturnTypePlaceholder",
+              "custom return type (free-text)"
+            )}
+            locked={signatureLocked}
+          />
         </div>
         <div className="bp-member__actions">
           <RowActionButton
@@ -1102,6 +1510,7 @@ const MethodRow: React.FC<MethodRowProps> = ({
           </RowActionButton>
         </div>
       </div>
+      {nameDraft !== null && <NameHint typed={methodShorthandName(nameDraft)} />}
 
       {/* Parameters + implementation type + code editor are collapsed
           behind the per-row options toggle so the row stays compact when
@@ -1114,67 +1523,20 @@ const MethodRow: React.FC<MethodRowProps> = ({
           {t("popup.parameters", "Parameters")}
         </span>
         {parameters.map((p, idx) => (
-          <div key={p.id} className="bp-member__row">
-            <div className={`bp-field${signatureLocked ? " is-disabled" : ""}`}>
-              <InputBase
-                className="bp-field__name"
-                placeholder={t("popup.method.paramNamePlaceholder", "name")}
-                value={p.name}
-                readOnly={signatureLocked}
-                title={signatureLocked ? signatureLockTitle : undefined}
-                inputProps={{
-                  "aria-label": t("popup.method.paramName", "Parameter name"),
-                  autoComplete: "off",
-                  spellCheck: false,
-                }}
-                onChange={(e) => {
-                  const next = [...parameters]
-                  next[idx] = { ...p, name: safeIdentifier(e.target.value) }
-                  patchParameters(next)
-                }}
-              />
-              <span className="bp-field__typebox">
-              <span className="bp-field__sep" aria-hidden="true">
-                :
-              </span>
-              <InputBase
-                className="bp-field__type-input"
-                placeholder={t("popup.method.paramTypePlaceholder", "type")}
-                value={p.parameterType ?? ""}
-                readOnly={signatureLocked}
-                title={signatureLocked ? signatureLockTitle : undefined}
-                inputProps={{
-                  "aria-label": t("popup.method.paramType", "Parameter type"),
-                  autoComplete: "off",
-                  spellCheck: false,
-                }}
-                onChange={(e) => {
-                  const next = [...parameters]
-                  next[idx] = { ...p, parameterType: e.target.value }
-                  patchParameters(next)
-                }}
-                onBlur={() => {
-                  const t = p.parameterType
-                  if (t) {
-                    const next = [...parameters]
-                    next[idx] = { ...p, parameterType: normalizeType(t) }
-                    patchParameters(next)
-                  }
-                }}
-              />
-              </span>
-            </div>
-            <RowActionButton
-              danger
-              label={t("popup.method.deleteParameter", "Delete parameter")}
-              disabled={signatureLocked}
-              onClick={() =>
-                patchParameters(parameters.filter((_, i) => i !== idx))
-              }
-            >
-              <TrashIcon size={14} />
-            </RowActionButton>
-          </div>
+          <ParameterRow
+            key={p.id}
+            parameter={p}
+            locked={signatureLocked}
+            lockTitle={signatureLockTitle}
+            onPatch={(patch) =>
+              patchParameters(
+                parameters.map((q, i) => (i === idx ? { ...q, ...patch } : q))
+              )
+            }
+            onDelete={() =>
+              patchParameters(parameters.filter((_, i) => i !== idx))
+            }
+          />
         ))}
         {!signatureLocked && (
           <div className="bp-field bp-field--add">
@@ -1197,17 +1559,11 @@ const MethodRow: React.FC<MethodRowProps> = ({
                   // "name: type" shorthand parses into structured fields
                   // (previously the raw string — colon included — was
                   // stored as the parameter name).
-                  const parsed = parseAttributeInput(v)
-                  if (!parsed.name) return
+                  const added = parseParameterList(v, true)
+                  if (added.length === 0) return
                   patchParameters([
                     ...parameters,
-                    {
-                      id: generateUUID(),
-                      name: parsed.name,
-                      ...(parsed.attributeType !== undefined && {
-                        parameterType: parsed.attributeType,
-                      }),
-                    },
+                    ...added.map((p) => ({ id: generateUUID(), ...p })),
                   ])
                   target.value = ""
                 }
@@ -1523,6 +1879,130 @@ const MethodRow: React.FC<MethodRowProps> = ({
 /* Main panel                                                                  */
 /* -------------------------------------------------------------------------- */
 
+interface NewAttributeFieldProps {
+  value: string
+  onChange: (raw: string) => void
+  /** Adds what is in the field. */
+  onSubmit: () => void
+  /** Adds the typed attribute with a type picked from the list. */
+  onPick: (type: string) => void
+  /** The types to offer; null for the literal of an enumeration, which has none. */
+  types: ModelTypes | null
+  placeholder: string
+  label: string
+  inputRef: React.Ref<HTMLInputElement>
+}
+
+/**
+ * The field that adds an attribute. While a name is typed it lists the types
+ * the attribute can have: the primitives, the enumerations and the classes
+ * of the diagram, narrowed by what follows the colon of `name: type`. Enter
+ * takes the first type that begins with what was typed after the colon; without
+ * a colon it adds the attribute as before, and the arrow keys or a tap pick a
+ * type from the list.
+ */
+const NewAttributeField: React.FC<NewAttributeFieldProps> = ({
+  value,
+  onChange,
+  onSubmit,
+  onPick,
+  types,
+  placeholder,
+  label,
+  inputRef,
+}) => {
+  const { t } = useTranslation()
+  const colon = value.indexOf(":")
+  // A default value (`= 3`) ends the type; nothing is offered after it.
+  const typedType = value.includes("=") ? null : colon < 0 ? "" : value.slice(colon + 1)
+  const hasName = sanitizeIdentifier(attributeShorthandName(value)) !== ""
+  const options = types && hasName && typedType !== null ? typeSuggestions(typedType, types) : []
+  const kindOf = (type: string): string => {
+    const primitive = PRIMITIVE_TYPES.find((p) => p.value === type)
+    if (primitive) return primitive.label === type ? "" : primitive.label.slice(type.length).trim()
+    return types?.enumerations.includes(type)
+      ? t("packages.ClassDiagram.Enumeration", "Enumeration")
+      : t("packages.ClassDiagram.Class", "Class")
+  }
+
+  return (
+    <Autocomplete
+      freeSolo
+      disableClearable
+      fullWidth
+      // Enter completes a type begun after the colon. A type that only contains
+      // the text is offered, not taken: `Line` may be a class still to come.
+      autoHighlight={!!types && !!typedType && completedType(typedType, types) !== undefined}
+      options={options}
+      filterOptions={(all) => all}
+      value={null as unknown as string}
+      inputValue={value}
+      onInputChange={(_, next, reason) => {
+        if (reason === "input" || reason === "clear") onChange(next)
+      }}
+      onChange={(_, picked, reason) => {
+        if (reason === "selectOption" && typeof picked === "string") onPick(picked)
+        else if (reason === "createOption") onSubmit()
+      }}
+      slotProps={{
+        popper: { className: "besser-inspector-portal bp-type-suggestions" },
+        listbox: {
+          "aria-label": t("popup.attribute.type", "Attribute type"),
+        },
+      }}
+      renderOption={({ key, ...optionProps }, type) => (
+        <li key={key} {...optionProps}>
+          <span className="bp-type-suggestions__type">{type}</span>
+          <span className="bp-type-suggestions__kind">{kindOf(type)}</span>
+        </li>
+      )}
+      renderInput={(params) => (
+        <NewAttributeInput
+          params={params}
+          placeholder={placeholder}
+          label={label}
+          inputRef={inputRef}
+          onBlur={onSubmit}
+        />
+      )}
+    />
+  )
+}
+
+/** The input of `NewAttributeField`, in the look of the other rows. */
+const NewAttributeInput: React.FC<{
+  params: AutocompleteRenderInputParams
+  placeholder: string
+  label: string
+  inputRef: React.Ref<HTMLInputElement>
+  onBlur: () => void
+}> = ({ params, placeholder, label, inputRef, onBlur }) => {
+  const { ref: listRef, onBlur: onListBlur, ...inputProps } =
+    params.inputProps as React.InputHTMLAttributes<HTMLInputElement> & {
+      ref?: React.Ref<HTMLInputElement>
+    }
+  const ref = useForkRef(listRef, inputRef)
+  return (
+    <div className="bp-field bp-field--add" ref={params.InputProps.ref}>
+      <InputBase
+        className="bp-field__name"
+        placeholder={placeholder}
+        inputRef={ref}
+        inputProps={{
+          ...inputProps,
+          "aria-label": label,
+          autoComplete: "off",
+          spellCheck: false,
+          onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
+            onListBlur?.(event)
+            onBlur()
+          },
+        }}
+      />
+    </div>
+  )
+}
+
 /**
  * BESSER ClassDiagram inspector body. Renders identically in popover and
  * properties-panel contexts — `PropertiesPanel` and `PopoverManager` both
@@ -1534,10 +2014,11 @@ const MethodRow: React.FC<MethodRowProps> = ({
  * popup body.
  */
 export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
-  const { nodes, setNodes } = useDiagramStore(
+  const { nodes, setNodes, undoManager } = useDiagramStore(
     useShallow((state) => ({
       nodes: state.nodes,
       setNodes: state.setNodes,
+      undoManager: state.undoManager,
     }))
   )
   const node = nodes.find((n) => n.id === elementId)
@@ -1600,18 +2081,41 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   const methodInputRefs = useRef<(HTMLInputElement | null)[]>([])
   const newAttributeInputRef = useRef<HTMLInputElement | null>(null)
   const newMethodInputRef = useRef<HTMLInputElement | null>(null)
+  // Name and references change in one store update, so undo takes both back.
+  const rename = useRef<ClassRename | null>(null)
+  const classNameField = useNameDraft(
+    (node?.data as ClassNodeProps | undefined)?.name ?? "",
+    (name) =>
+      setNodes((current) => {
+        if (!rename.current?.continues(current, elementId)) {
+          rename.current = new ClassRename(current, elementId)
+        }
+        return rename.current.apply(current, name)
+      })
+  )
 
   if (!node) return null
   const nodeData = node.data as ClassNodeProps
+  const problems = classProblems(nodes).get(elementId) ?? NO_PROBLEMS
+  const otherClasses = nodes
+    .filter(
+      (n) =>
+        n.type === "class" &&
+        n.id !== elementId &&
+        (n.data as ClassNodeProps).stereotype !== "Enumeration"
+    )
+    .map((n) => ({
+      id: n.id,
+      name: String((n.data as ClassNodeProps).name ?? ""),
+      locked: isLocked(n),
+    }))
+    .filter(({ name }) => name)
+    .sort((a, b) => a.name.localeCompare(b.name))
 
   /* ----- Top-level node update helpers ----------------------------------- */
 
   const handleDataFieldUpdate = (key: string, value: string) => {
-    // Class `name` field must be sanitised on commit, mirroring
-    // v3 `uml-classifier-update.tsx:475`. Other fields (style colors, etc.)
-    // pass through unchanged.
-    const sanitised = key === "name" ? safeIdentifier(value) : value
-    updateNode((d) => ({ ...d, [key]: sanitised }))
+    updateNode((d) => ({ ...d, [key]: value }))
   }
 
   /* ----- Attribute helpers ----------------------------------------------- */
@@ -1690,16 +2194,24 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
     // add-input — `uml-classifier-update.tsx:448-453`). Plain
     // identifiers keep working unchanged; the sanitiser only applies to
     // what remains of the name AFTER parsing.
-    const parsed = parseAttributeInput(rawName)
+    // An enumeration literal is a name only.
+    const parsed = isEnumeration
+      ? { name: safeIdentifier(rawName) }
+      : parseAttributeInput(rawName)
     const data = (nodes.find((n) => n.id === elementId)?.data ??
       {}) as ClassNodeProps
     const attrName =
       parsed.name || nextAutoName(data.attributes ?? [], "attribute")
+    // Each added attribute is taken back on its own, however fast they are typed.
+    undoManager?.stopCapturing()
     const newAttr: ClassNodeElement = {
       id: generateUUID(),
       name: attrName,
       attributeType: parsed.attributeType ?? "str",
       visibility: parsed.visibility ?? "public",
+      ...(parsed.defaultValue !== undefined && {
+        defaultValue: parsed.defaultValue,
+      }),
     }
     setNodes((nodes) =>
       nodes.map((n) => {
@@ -1715,6 +2227,37 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         }
       })
     )
+  }
+
+  // One store update: the move is one undo step, and nobody sees the
+  // attribute in neither class or in both. A class has one identifier, so the
+  // moved attribute is none where the other class has its own. A locked class
+  // takes nothing in, so the attribute stays where it is.
+  const moveAttributeTo = (attrId: string, classId: string) => {
+    setNodes((nodes) => {
+      const row = (
+        nodes.find((n) => n.id === elementId)?.data as ClassNodeProps | undefined
+      )?.attributes.find((a) => a.id === attrId)
+      const target = nodes.find((n) => n.id === classId)
+      if (!row || !target || isLocked(target)) return nodes
+      const withRows = (n: (typeof nodes)[number], attributes: ClassNodeElement[], grow: number) => ({
+        ...n,
+        data: { ...n.data, attributes },
+        height: n.height ? n.height + grow : n.height,
+        measured: n.measured
+          ? { ...n.measured, height: (n.measured.height ?? 0) + grow }
+          : n.measured,
+      })
+      return nodes.map((n) => {
+        const attributes = (n.data as ClassNodeProps).attributes ?? []
+        if (n.id === elementId) return withRows(n, attributes.filter((a) => a.id !== attrId), -30)
+        if (n.id === classId) {
+          const moved = row.isId && attributes.some((a) => a.isId) ? { ...row, isId: false } : row
+          return withRows(n, [...attributes, moved], 30)
+        }
+        return n
+      })
+    })
   }
 
   /* ----- Method helpers -------------------------------------------------- */
@@ -1813,19 +2356,25 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
 
   /* ----- Local "add new row" inputs ------------------------------------- */
 
-  const onAttrKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && newAttrName.trim()) {
-      addAttribute(newAttrName)
-      setNewAttrName("")
-    }
+  // A name without one usable letter stays in the field, next to its hint.
+  const submitNewAttribute = () => {
+    if (!newAttrName.trim() || isUnusableName(attributeShorthandName(newAttrName))) return
+    addAttribute(newAttrName)
+    setNewAttrName("")
   }
-  const onAttrChange = (e: ChangeEvent<HTMLInputElement>) =>
-    setNewAttrName(e.target.value)
+  // The name as typed, with the type picked from the list of suggestions.
+  const addAttributeOfType = (type: string) => {
+    const colon = newAttrName.indexOf(":")
+    addAttribute(`${colon < 0 ? newAttrName : newAttrName.slice(0, colon)}: ${type}`)
+    setNewAttrName("")
+  }
   const onMethodKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && newMethodName.trim()) {
-      addMethod(newMethodName)
-      setNewMethodName("")
-    }
+    if (e.key === "Enter") submitNewMethod()
+  }
+  const submitNewMethod = () => {
+    if (!newMethodName.trim() || isUnusableName(methodShorthandName(newMethodName))) return
+    addMethod(newMethodName)
+    setNewMethodName("")
   }
   const onMethodChange = (e: ChangeEvent<HTMLInputElement>) =>
     setNewMethodName(e.target.value)
@@ -1833,6 +2382,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
   // "📝 Code" quick-create button adds a method (named from the pending
   // input, else `new_method`) that already carries a Python code body.
   const addMethodWithCode = () => {
+    if (isUnusableName(methodShorthandName(newMethodName))) return
     addMethod(newMethodName.trim() || "new_method", (methodName) => ({
       implementationType: "code",
       code: `def ${methodName || "new_method"}(self):\n    """Add your docstring here."""\n    # Add your implementation here\n    pass\n`,
@@ -1856,7 +2406,31 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         <NodeStyleEditor
           nodeData={nodeData}
           handleDataFieldUpdate={handleDataFieldUpdate}
+          nameField={{
+            ...classNameField,
+            onBlur: () => {
+              classNameField.onBlur()
+              rename.current = null
+            },
+            // From the name straight on to the rows: a row the class started
+            // with is typed over, any other class gets a new row.
+            onEnter: () => {
+              const starters = isEnumeration
+                ? STARTER_LITERAL_NAMES
+                : STARTER_ATTRIBUTE_NAMES
+              const first = nodeData.attributes.findIndex(
+                (row, idx) => row.name === starters[idx]
+              )
+              focusToReplace(
+                first < 0
+                  ? newAttributeInputRef.current
+                  : attributeInputRefs.current[first]
+              )
+            },
+          }}
         />
+        <NameHint typed={classNameField.typed} />
+        <ClassProblemHints problems={problems.filter((p) => !p.rowId)} />
         <StereotypeButtonGroup
           nodeId={elementId}
           selectedStereotype={
@@ -1978,53 +2552,53 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
               }
               /* Hide visibility + type columns for Enumeration literals. */
               isEnumerationParent={isEnumeration}
+              problems={problems.filter((p) => p.rowId === row.id)}
+              otherClasses={otherClasses}
+              onMoveTo={
+                isEnumeration ? undefined : (classId) => moveAttributeTo(row.id, classId)
+              }
               nameInputRef={(el) => {
                 attributeInputRefs.current[idx] = el
               }}
               onSubmitKeyUp={() =>
-                (idx === nodeData.attributes.length - 1
-                  ? newAttributeInputRef.current
-                  : attributeInputRefs.current[idx + 1]
-                )?.focus()
+                focusToReplace(
+                  idx === nodeData.attributes.length - 1
+                    ? newAttributeInputRef.current
+                    : attributeInputRefs.current[idx + 1]
+                )
               }
             />
           ))}
           {/* Keyboard add: type a name (or `+ name: type`) and press Enter. */}
           <div className="bp-member__row">
             <span className="bp-reorder" aria-hidden="true" />
-            <div className="bp-field bp-field--add">
-              <InputBase
-                className="bp-field__name"
-                // Syntax hint (develop's wording); the header button is the
-                // one-click auto-named add.
-                placeholder={
-                  isEnumeration
-                    ? t("popup.classifier.newLiteralPlaceholder", "literal")
-                    : t(
-                        "popup.classifier.newAttributePlaceholder",
-                        "+ attribute: str"
-                      )
-                }
-                value={newAttrName}
-                inputRef={newAttributeInputRef}
-                inputProps={{
-                  "aria-label": isEnumeration
-                    ? t("popup.class.addLiteral", "add literal")
-                    : t("popup.class.addAttribute", "add attribute"),
-                  autoComplete: "off",
-                  spellCheck: false,
-                }}
-                onChange={onAttrChange}
-                onKeyDown={onAttrKey}
-                onBlur={() => {
-                  if (newAttrName.trim()) {
-                    addAttribute(newAttrName)
-                    setNewAttrName("")
-                  }
-                }}
-              />
-            </div>
+            <NewAttributeField
+              value={newAttrName}
+              onChange={setNewAttrName}
+              onSubmit={submitNewAttribute}
+              onPick={addAttributeOfType}
+              types={isEnumeration ? null : modelTypes(nodes)}
+              // Syntax hint (develop's wording); the header button is the
+              // one-click auto-named add.
+              placeholder={
+                isEnumeration
+                  ? t("popup.classifier.newLiteralPlaceholder", "literal")
+                  : t(
+                      "popup.classifier.newAttributePlaceholder",
+                      "+ attribute: str"
+                    )
+              }
+              label={
+                isEnumeration
+                  ? t("popup.class.addLiteral", "add literal")
+                  : t("popup.class.addAttribute", "add attribute")
+              }
+              inputRef={newAttributeInputRef}
+            />
           </div>
+          <NameHint
+            typed={isEnumeration ? newAttrName : attributeShorthandName(newAttrName)}
+          />
         </div>
       </Box>
 
@@ -2095,12 +2669,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
                     }}
                     onChange={onMethodChange}
                     onKeyDown={onMethodKey}
-                    onBlur={() => {
-                      if (newMethodName.trim()) {
-                        addMethod(newMethodName)
-                        setNewMethodName("")
-                      }
-                    }}
+                    onBlur={submitNewMethod}
                   />
                 </div>
                 <Tooltip
@@ -2135,6 +2704,7 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
                   </button>
                 </Tooltip>
               </div>
+              <NameHint typed={methodShorthandName(newMethodName)} />
             </div>
           </Box>
         </>

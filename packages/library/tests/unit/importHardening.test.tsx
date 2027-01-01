@@ -158,6 +158,50 @@ describe("BesserEditor load path", () => {
     expect(state.edges[0].selected).toBeUndefined()
     expect((state.edges[0].data as { points: unknown }).points).toEqual([])
   })
+
+  // A load that throws leaves the host without its change subscription, so nothing is saved.
+  it.each([
+    ["missing", undefined],
+    ["null", null],
+  ])("loads a model whose assessments are %s, by both ways in", (_name, assessments) => {
+    const model = baseModel({
+      nodes: [classNode("a")] as unknown as UMLModel["nodes"],
+      assessments: assessments as unknown as UMLModel["assessments"],
+    })
+    act(() => {
+      editor = new BesserEditor(document.createElement("div"), {
+        type: UMLDiagramType.ClassDiagram,
+      })
+    })
+    const changes = vi.fn()
+    editor!.subscribeToAssessmentChange(changes)
+    act(() => {
+      editor!.model = model
+    })
+    expect(editor!.model.nodes.map((n) => n.id)).toEqual(["a"])
+    expect(editor!.model.assessments).toEqual({})
+    act(() => editor!.applyModel(model))
+    expect(editor!.model.assessments).toEqual({})
+    expect(changes).not.toHaveBeenCalled()
+  })
+
+  it("keeps the assessments a model has", () => {
+    const assessments = {
+      a: { modelElementId: "a", elementType: "class", score: 2 },
+    } as unknown as UMLModel["assessments"]
+    act(() => {
+      editor = new BesserEditor(document.createElement("div"), {
+        type: UMLDiagramType.ClassDiagram,
+      })
+    })
+    act(() => {
+      editor!.model = baseModel({
+        nodes: [classNode("a")] as unknown as UMLModel["nodes"],
+        assessments,
+      })
+    })
+    expect(editor!.model.assessments).toEqual(assessments)
+  })
 })
 
 describe("off-screen export container (#841)", () => {

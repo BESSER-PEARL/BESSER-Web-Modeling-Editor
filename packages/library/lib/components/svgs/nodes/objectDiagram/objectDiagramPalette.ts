@@ -94,6 +94,7 @@ function buildInstanceEntry(classInfo: IClassInfo): DropElementConfig {
 function buildGenericObjectEntry(): DropElementConfig {
   return {
     type: "objectName",
+    labelKey: "packages.ObjectDiagram.ObjectName",
     width: DROPS.DEFAULT_ELEMENT_WIDTH,
     height:
       LAYOUT.DEFAULT_HEADER_HEIGHT + LAYOUT.DEFAULT_ATTRIBUTE_HEIGHT,

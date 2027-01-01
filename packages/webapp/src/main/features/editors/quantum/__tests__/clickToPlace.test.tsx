@@ -3,7 +3,8 @@ import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CircuitEditor } from '../components/CircuitEditor';
 import { useCircuitDragDrop } from '../hooks/useCircuitDragDrop';
-import { Circuit } from '../types';
+import { GATES } from '../constants';
+import { Circuit, Gate } from '../types';
 
 const emptyCircuit = (): Circuit => ({ columns: [], qubitCount: 2, initialStates: ['|0⟩', '|0⟩'] });
 
@@ -39,8 +40,8 @@ describe('click-to-place gates', () => {
   });
 
   describe('main editor placement (useCircuitDragDrop)', () => {
-    const setup = () => {
-      let circuit = emptyCircuit();
+    const setup = (initial = emptyCircuit()) => {
+      let circuit = initial;
       const setCircuit = vi.fn((updater: (prev: Circuit) => Circuit) => {
         circuit = updater(circuit);
       });
@@ -73,6 +74,23 @@ describe('click-to-place gates', () => {
         result.current.handleMouseUp({ clientX: 60, clientY: 60 } as any);
       });
       expect(getCircuit().columns[0].gates[0]?.type).toBe('H');
+    });
+
+    // A resized gate went back to its palette height when it was moved.
+    it('keeps the height of a gate that is moved', () => {
+      const qft = { ...GATES.find((gate) => gate.type === 'QFT')!, height: 3 };
+      const occupied = { type: 'OCCUPIED', id: 'o', label: '', height: 1 } as Gate;
+      const { result, getCircuit } = setup({ columns: [{ gates: [qft, occupied, occupied, null] }], qubitCount: 4 });
+      const source = document.createElement('div');
+      source.getBoundingClientRect = () => ({ left: 0, top: 0, width: 40, height: 40 }) as DOMRect;
+      act(() => {
+        const event = { currentTarget: source, clientX: 10, clientY: 10, stopPropagation: () => {} };
+        result.current.handleDragStart('QFT', event as any, { col: 0, row: 0 }, qft);
+      });
+      act(() => {
+        result.current.handleMouseUp({ clientX: 60, clientY: 100 } as any);
+      });
+      expect(getCircuit().columns[0].gates.map((gate) => gate?.type ?? null)).toEqual([null, 'QFT', 'OCCUPIED', 'OCCUPIED']);
     });
   });
 });

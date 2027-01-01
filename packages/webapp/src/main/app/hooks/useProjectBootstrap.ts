@@ -1,5 +1,6 @@
 import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { requestAssistantOpenOnLoad } from '../../shared/services/storage/assistantStorage';
 import {
@@ -8,6 +9,9 @@ import {
   readContinueFromGithubIntent,
 } from '../../shared/services/storage/githubStorage';
 import { useGitHubBumlImport } from '../../features/import/useGitHubBumlImport';
+import { reportTemplateError } from '../../features/project/reportTemplateError';
+import { findTemplateType } from '../../features/project/templateIds';
+import i18n from '../../shared/i18n';
 import { notifyError } from '../../shared/services/errors/reportError';
 import { trackInterfaceChoice } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure } from '../../shared/services/analytics/events';
@@ -19,6 +23,31 @@ const KNOWN_ROUTES = [
   '/agent-personalization',
   '/agent-personalization-2',
 ];
+
+/** Remove a parameter that was acted on from the address, so a reload does not act on it again. */
+const dropUrlParam = (name: string): void => {
+  const url = new URL(window.location.href);
+  url.searchParams.delete(name);
+  window.history.replaceState({}, '', url.toString());
+};
+
+/** Open the example a `?template=<id>` link names, as a new project. False, with a message, when it cannot. */
+const openTemplateLink = async (id: string, loadProject: (projectId: string) => Promise<void>): Promise<boolean> => {
+  const type = findTemplateType(id);
+  if (!type) {
+    track('project_creation_failed', { via: 'template', reason: 'not_found' });
+    toast.info(i18n.t('project.templates.toasts.unknownLink'));
+    return false;
+  }
+  try {
+    const { openTemplateAsProject } = await import('../../features/project/openTemplateAsProject');
+    await openTemplateAsProject(type, loadProject);
+    return true;
+  } catch (error) {
+    reportTemplateError(error);
+    return false;
+  }
+};
 
 interface UseProjectBootstrapOptions {
   hasProject: boolean;
@@ -59,6 +88,8 @@ export const useProjectBootstrap = ({
     const saved = readBumlImportIntent();
     return saved ? { url: saved, resumed: true } : null;
   });
+  // The example of a ?template= link, read once on mount too.
+  const [templateLink] = useState(() => new URLSearchParams(window.location.search).get('template'));
   const bumlImportStartedRef = useRef(false);
   // True while that import runs: the hub stays closed, the imported project opens.
   const bumlImportActiveRef = useRef<boolean>(bumlImport !== null);
@@ -79,6 +110,14 @@ export const useProjectBootstrap = ({
         setShowProjectHub(false);
         setHasCheckedForProject(true);
         return;
+      }
+
+      if (templateLink !== null) {
+        dropUrlParam('template');
+        if (await openTemplateLink(templateLink, loadProject)) {
+          setHasCheckedForProject(true);
+          return;
+        }
       }
 
       const latestProjectId = ProjectStorageRepository.getLatestProjectId();
@@ -107,7 +146,7 @@ export const useProjectBootstrap = ({
     };
 
     checkForLatestProject().catch(notifyError('Loading latest project'));
-  }, [loadProject, hasCheckedForProject, hasTokenInUrl]);
+  }, [loadProject, hasCheckedForProject, hasTokenInUrl, templateLink]);
 
   // ?agentic / ?mode=agent → the user should land in the editor with the
   // assistant drawer open. Flag it once at mount; WorkspaceShell consumes it
@@ -147,11 +186,7 @@ export const useProjectBootstrap = ({
     clearBumlImportIntent();
 
     // Remove ?buml= from URL immediately to prevent any re-triggers
-    if (!bumlImport.resumed) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('buml');
-      window.history.replaceState({}, '', url.toString());
-    }
+    if (!bumlImport.resumed) dropUrlParam('buml');
 
     importFromGitHub(bumlImport.url, { resumed: bumlImport.resumed })
       .then((outcome) => {

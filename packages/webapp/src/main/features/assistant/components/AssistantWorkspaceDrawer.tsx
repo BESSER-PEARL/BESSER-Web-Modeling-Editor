@@ -19,7 +19,8 @@ import type { GeneratorType } from '../../../shared/types/workspace-types';
 import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus } from '../hooks/useAssistantLogic';
 import { useOpenTraceability } from '../../traceability';
-import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, UNDO_GUI_CHIP_ACTION, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { useUndoGuiChip } from '../hooks/useUndoGuiChip';
 import { resolveDrawerSnap } from '../hooks/drawerGesture';
 import { placeDrawerPill, type PillPlacement } from '../hooks/drawerPillPlacement';
 import { AssistantByokDialog } from './AssistantByokDialog';
@@ -31,7 +32,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType } from '../../../app/store/workspaceSlice';
 import { BesserEditorContext } from '../../editors';
 import { clearElementFocusRequest, focusElementOnCanvas, requestElementFocusOnNextSetup } from '../../../shared/utils/elementFocusSignal';
-import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
+import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import {
   claimAssistantHandleHint,
   clearPendingAssistantPrompt,
@@ -47,7 +48,7 @@ import { PilotSessionNotice } from '../../../shared/components/pilot/PilotSessio
 interface AssistantWorkspaceDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onTriggerGenerator?: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
+  onTriggerGenerator?: (type: GeneratorType, config?: unknown, message?: string) => Promise<GenerationResult>;
   onSwitchDiagram?: (diagramType: string) => Promise<boolean>;
   /** Show the floating trigger pill (only on the editor canvas, where it doesn't cover page content). */
   showTrigger?: boolean;
@@ -292,14 +293,13 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     autoScroll,
     toggleAutoScroll,
     handleSubmit,
-    generateAgain,
-    latestRunId,
-    resumeRun,
+    runCardActions,
     sendVoiceMessage,
     stopGenerating,
     requestNewChat,
     reportIssue,
     assistantClient,
+    handleUndoGui,
   } = useAssistantLogic({
     isActive: open,
     switchDiagram,
@@ -398,6 +398,10 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
       onOpenChange(false);
       return;
     }
+    if (action.action === UNDO_GUI_CHIP_ACTION) {
+      void handleUndoGui();
+      return;
+    }
     if (shouldOpenGuiTab(action)) {
       // The open drawer covers the editor: close it or the switch is invisible.
       onOpenChange(false);
@@ -412,12 +416,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
   // (SpecDrivenPushDialogHost) and driven by Redux.
   const handlePushToGithub = useCallback((runId: string) => dispatch(openPushDialog(runId)), [dispatch]);
   const messageOptions = useCallback(
-    (message: ChatKitMessage) => ({
-      onPushToGithub: handlePushToGithub,
-      onGenerateAgain: message.specDriven?.runId === latestRunId ? generateAgain : undefined,
-      onResume: canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined,
-    }),
-    [handlePushToGithub, generateAgain, latestRunId, resumeRun],
+    (message: ChatKitMessage) => ({ onPushToGithub: handlePushToGithub, ...runCardActions(message) }),
+    [handlePushToGithub, runCardActions],
   );
   const closeOverview = useCallback(() => setOverviewOpen(false), []);
 
@@ -445,6 +445,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     }
   }
   const lastMeta = lastAssistantMsg ? messageMeta[lastAssistantMsg.id] : undefined;
+  const undoGuiChip = useUndoGuiChip(isGenerating ? undefined : lastAssistantMsg?.id);
+  const quickActions = [...(lastMeta?.suggestedActions ?? []), ...undoGuiChip];
 
   /* ---- Drawer measurement & animation ---- */
 
@@ -787,6 +789,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
           18px from the bottom puts its centre on that button's centre line. */}
       <div
         ref={pillRowRef}
+        data-floats-over-canvas
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-[18px] z-[45] flex',
           pillPlacement ? 'justify-start' : 'justify-center',
@@ -986,8 +989,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
 
 
                     {/* Quick actions after last assistant message */}
-                    {lastMeta?.suggestedActions && lastMeta.suggestedActions.length > 0 && (
-                      <QuickActions actions={lastMeta.suggestedActions} onAction={handleQuickAction} />
+                    {quickActions.length > 0 && (
+                      <QuickActions actions={quickActions} onAction={handleQuickAction} />
                     )}
 
                     {/* Limit reached / auth error → offer the user their own key */}
@@ -1016,7 +1019,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                 {showScrollToBottom && (
                   <button
                     type="button"
-                    aria-label="Scroll to bottom"
+                    aria-label={t('assistant.chat.scrollToBottom', 'Scroll to bottom')}
                     onClick={scrollMessagesToBottom}
                     className="absolute bottom-4 right-6 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
                   >

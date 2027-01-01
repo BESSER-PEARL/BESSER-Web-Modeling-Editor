@@ -1,4 +1,34 @@
 import type { Editor } from 'grapesjs';
+import { box, countCard, countChart, standaloneClassIds } from '../defaultScreens';
+import { getEnumAttributes, getScreenClasses } from '../diagram-helpers';
+import { pluralize, readableLabel } from '../../../../shared/utils/displayNames';
+
+const mainClasses = () => {
+  const ids = standaloneClassIds();
+  return getScreenClasses().filter(({ value }) => ids.includes(value));
+};
+
+/** Cards that count the records of the first classes; one without a class where the diagram has none yet. */
+const countCards = (max: number): object[] => {
+  const cards = mainClasses().slice(0, max).map(({ value, label }) => countCard(value, readableLabel(pluralize(label))));
+  return cards.length > 0 ? cards : [{ type: 'metric-card' }];
+};
+
+/** Charts of the records by their enumerations; one without a class where there is no enumeration. */
+const countCharts = (max: number): object[] => {
+  const charts = mainClasses().flatMap((cls) => getEnumAttributes(cls.value).map((attribute) => countChart(cls, attribute))).slice(0, max);
+  return charts.length > 0 ? charts : [{ type: 'bar-chart' }];
+};
+
+const dashboard = (title: string, parts: object[]) => ({
+  ...box('ds-page', [
+    box('ds-container', [
+      { ...box('ds-heading', [{ type: 'textnode', content: title }], 'h1'), type: 'text' },
+      ...parts,
+    ]),
+  ]),
+  style: { padding: '1.5rem' },
+});
 
 /**
  * Layout palette — every block is authored in the ds-* design language (the
@@ -166,7 +196,7 @@ export function setupLayoutBlocks(editor: Editor) {
     content: `
       <section class="ds-hero" style="text-align: center;">
         <div class="ds-container">
-          <h2 class="ds-heading">Ready to get started?</h2>
+          <h2 class="ds-heading" style="margin-left: auto; margin-right: auto;">Ready to get started?</h2>
           <p>Join today — it only takes a minute.</p>
           <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
             <a class="ds-btn ds-btn-primary" href="#">Get started</a>
@@ -196,24 +226,7 @@ export function setupLayoutBlocks(editor: Editor) {
   bm.add('kpi-row', {
     label: `KPI Row`,
     category: `Layout`,
-    content: `
-      <section class="ds-section">
-        <div class="ds-grid-3">
-          <div class="ds-kpi">
-            <span class="ds-kpi-value">1,204</span>
-            <span class="ds-kpi-label">Total items</span>
-          </div>
-          <div class="ds-kpi">
-            <span class="ds-kpi-value">312</span>
-            <span class="ds-kpi-label">Active</span>
-          </div>
-          <div class="ds-kpi">
-            <span class="ds-kpi-value">18</span>
-            <span class="ds-kpi-label">Pending</span>
-          </div>
-        </div>
-      </section>
-    `,
+    content: (): any => box('ds-section', [box('ds-grid-3', countCards(3))], 'section'),
     media: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M2 20 L7 12 L12 16 L22 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="16" r="2" fill="currentColor"/><circle cx="22" cy="4" r="2" fill="currentColor"/></svg>',
   });
 
@@ -264,48 +277,20 @@ export function setupLayoutBlocks(editor: Editor) {
   bm.add('analytics-dashboard', {
     label: `Analytics Dashboard`,
     category: `Templates`,
-    content: `
-      <div data-gjs-type="analytics-dashboard" data-gjs-highlightable="true" class="ds-page" style="padding: 1.5rem;">
-        <div class="ds-container">
-          <h1 class="ds-heading">Analytics Dashboard</h1>
-          <p>Real-time insights and metrics</p>
-          <div class="ds-grid-3" style="margin-bottom: 1.5rem;">
-            <div data-gjs-type="metric-card"></div>
-            <div data-gjs-type="metric-card"></div>
-            <div data-gjs-type="metric-card"></div>
-          </div>
-          <div class="ds-grid-2">
-            <div class="ds-card">
-              <h3 class="ds-heading">Trend</h3>
-              <div style="min-height: 300px; display: flex; align-items: center; justify-content: center; color: var(--ds-muted, #64748b);">Drop a Line Chart here</div>
-            </div>
-            <div class="ds-card">
-              <h3 class="ds-heading">Distribution</h3>
-              <div style="min-height: 300px; display: flex; align-items: center; justify-content: center; color: var(--ds-muted, #64748b);">Drop a Pie Chart here</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `,
+    content: (): any => ({
+      ...dashboard('Analytics Dashboard', [
+        { ...box('ds-grid-3', countCards(3)), style: { 'margin-bottom': '1.5rem' } },
+        box('ds-grid-2', countCharts(2).map((chart) => box('ds-card', [chart]))),
+      ]),
+      type: 'analytics-dashboard',
+    }),
     media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="3" width="20" height="5" rx="1" fill="currentColor" opacity="0.3"/><rect x="2" y="10" width="9" height="11" rx="1" fill="currentColor"/><rect x="13" y="10" width="9" height="11" rx="1" fill="currentColor"/></svg>',
   });
 
   bm.add('kpi-dashboard', {
     label: `KPI Dashboard`,
     category: `Templates`,
-    content: `
-      <div class="ds-page" style="padding: 2.5rem 1rem;">
-        <div class="ds-container">
-          <h1 class="ds-heading" style="text-align: center;">Key Performance Indicators</h1>
-          <p style="text-align: center;">Track your most important metrics at a glance</p>
-          <div class="ds-grid-3">
-            <div data-gjs-type="metric-card" data-gjs-metric-title="Total Revenue" data-gjs-format="currency"></div>
-            <div data-gjs-type="metric-card" data-gjs-metric-title="Active Users" data-gjs-format="number"></div>
-            <div data-gjs-type="metric-card" data-gjs-metric-title="System Uptime" data-gjs-format="percentage"></div>
-          </div>
-        </div>
-      </div>
-    `,
+    content: (): any => dashboard('Key Performance Indicators', [box('ds-grid-3', countCards(6))]),
     media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="4" width="6" height="6" rx="1" fill="currentColor"/><rect x="3" y="13" width="6" height="6" rx="1" fill="currentColor"/><rect x="12" y="4" width="9" height="15" rx="1" fill="currentColor" opacity="0.5"/></svg>',
   });
 }

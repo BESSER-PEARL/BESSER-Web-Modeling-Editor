@@ -37,9 +37,9 @@ const apply = (m: BESSERModel, mod: Record<string, unknown>) =>
   new ClassDiagramModifier().applyModification(m, mod as unknown as ModelModification);
 
 describe('ClassDiagramModifier on v4: develop cases', () => {
-  it('removes one relationship by name, not every relationship sharing it', () => {
-    const result = apply(model(), { action: 'remove_element', target: { relationshipName: 'has' } });
-    expect(v4(result).edges.map((e) => e.id)).toEqual(['r-2']);
+  it('removes none of the relationships sharing a name, and lists them', () => {
+    expect(() => apply(model(), { action: 'remove_element', target: { relationshipName: 'has' } }))
+      .toThrow(/has \(.+ → .+\), has \(.+ → .+\)/);
   });
 
   it('removes a relationship by id without touching others of the same name', () => {

@@ -30,9 +30,11 @@ import {
   InspectorSectionHeader,
   AddRowButton,
   ChevronDownIcon,
+  NameHint,
   PaletteIcon,
   RowActionButton,
   TrashIcon,
+  useNameDraft,
 } from "../_shared"
 import { useTranslation } from "@/i18n"
 import { resolveUserModelView } from "@/components/svgs/nodes/userDiagram"
@@ -257,6 +259,7 @@ const AttrRow: React.FC<AttrRowProps> = ({
 }) => {
   const { t } = useTranslation()
   const [styleOpen, setStyleOpen] = useState(false)
+  const nameField = useNameDraft(row.name, (name) => onPatch({ name }))
   // Look up linked meta-class attribute (when this row was seeded from
   // a meta-class). v3's `getAttributeDefinition` walked the bridge; we
   // walk our pre-built classes list.
@@ -319,10 +322,9 @@ const AttrRow: React.FC<AttrRowProps> = ({
             variant="outlined"
             fullWidth
             placeholder={t("popup.attribute.namePlaceholder", "attribute name")}
-            value={row.name}
-            onChange={(e) =>
-              onPatch({ name: e.target.value.replace(/[^a-zA-Z0-9_]/g, "") })
-            }
+            value={nameField.value}
+            onChange={(e) => nameField.onChange(e.target.value)}
+            onBlur={nameField.onBlur}
           />
         )}
         {!linked && (
@@ -391,6 +393,8 @@ const AttrRow: React.FC<AttrRowProps> = ({
           </RowActionButton>
         </div>
       </div>
+
+      <NameHint typed={nameField.typed} />
 
       {styleOpen && <UserRowStyleControls row={row} onPatch={onPatch} />}
 

@@ -121,7 +121,8 @@ for (const set of RESOURCE_SETS) {
       continue;
     }
     const missing = [...refKeys].filter((k) => !keys.has(k));
-    const extra = [...keys].filter((k) => !refKeys.has(k));
+    // The English of a generator's option comes from the backend that declares it.
+    const extra = [...keys].filter((k) => !refKeys.has(k) && !k.startsWith('generation.options.fields.'));
     a.missingTotal += missing.length;
     a.extraTotal += extra.length;
     const coverage = (((refKeys.size - missing.length) / refKeys.size) * 100).toFixed(1);

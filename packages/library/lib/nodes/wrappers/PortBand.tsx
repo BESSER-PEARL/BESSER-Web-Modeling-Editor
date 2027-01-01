@@ -11,6 +11,7 @@ import {
   type NodeShape,
 } from "@/utils/nodeShapes"
 import type { LayoutPoint, LayoutRect } from "@/utils/autoLayoutHandles"
+import { ConnectButtons } from "./ConnectButtons"
 import "./portBand.css"
 
 /** Port band thickness inside / outside the node outline (px, flow units). */
@@ -158,6 +159,7 @@ export function PortBand({
       >
         {/* `source`: React Flow reads the handle type off the element under
             the pointer when a connection starts. */}
+        {nodeType === "class" && <ConnectButtons elementId={elementId} inset={PORT_BAND_OUTSIDE} />}
         {shaped && (
           <svg
             className="besser-port-band__svg"

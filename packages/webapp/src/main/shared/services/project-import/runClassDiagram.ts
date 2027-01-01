@@ -15,7 +15,7 @@ export class RunDiagramGoneError extends Error {}
 export class RunDiagramInvalidError extends RunDiagramGoneError {}
 
 type V4Item = Record<string, unknown> & { id?: string; data?: Record<string, unknown> };
-type ClassModel = Record<string, unknown> & { nodes?: V4Item[]; edges?: V4Item[] };
+type ClassModel = Record<string, unknown> & { nodes?: V4Item[]; edges?: V4Item[]; assessments?: Record<string, unknown> };
 
 /** A diagram model as v4 (a v3 export, or a project not migrated yet, is migrated first). */
 const asV4 = (model: unknown): ClassModel => {
@@ -63,11 +63,13 @@ export function withRunClassDiagram(project: BesserProject, runExport: Record<st
     const mine = asV4(diagram.model);
     const theirs = asV4(runDiagram.model);
     // Never carry v3 tables over into a v4 model.
-    const { elements: _e, relationships: _r, interactive: _i, assessments: _a, ...rest } = { ...mine, ...theirs } as Record<string, unknown>;
+    const { elements: _e, relationships: _r, interactive: _i, ...rest } = { ...mine, ...theirs } as Record<string, unknown>;
     const model = {
       ...rest,
       nodes: withLocalExtras(mine.nodes, theirs.nodes),
       edges: withLocalExtras(mine.edges, theirs.edges),
+      // The server's round trip empties them.
+      assessments: { ...mine.assessments, ...theirs.assessments },
     };
     return { ...diagram, model } as unknown as ProjectDiagram;
   };

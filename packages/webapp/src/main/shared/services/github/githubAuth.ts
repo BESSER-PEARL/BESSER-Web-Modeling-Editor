@@ -8,6 +8,10 @@
  * `localStorage` (never in a URL the server logs), so the sign-in outlasts
  * the tab until the backend's one-day session ends.
  *
+ * A sign-in is tied to the tab that started it: it keeps a random verifier and
+ * sends only its hash; the OAuth callback brings back a one-time code, which the
+ * backend exchanges for the session only with that verifier.
+ *
  * Status:
  * - `checking`: a stored session is being verified; do not start a sign-in yet.
  * - `signed-in`: the session works.
@@ -24,8 +28,8 @@ import { reportError } from '../errors/reportError';
 import { track } from '../analytics/events';
 import i18n from '../../i18n';
 import { BACKEND_URL } from '../../constants/constant';
-import { GITHUB_SESSION_REJECTED_EVENT } from '../../api/api-client';
-import { getGitHubAuthStatus, logOutOfGitHub } from '../../api/github';
+import { ApiError, GITHUB_SESSION_REJECTED_EVENT } from '../../api/api-client';
+import { exchangeGitHubSignInCode, getGitHubAuthStatus, logOutOfGitHub } from '../../api/github';
 import {
   expireGitHubSession,
   forgetGitHubSignIn,
@@ -34,7 +38,9 @@ import {
   readGitHubSession,
   readGitHubSessionTimestamp,
   readGitHubUsername,
+  takeGitHubSignInVerifier,
   writeGitHubSession,
+  writeGitHubSignInVerifier,
   writeGitHubUsername,
 } from '../storage/githubStorage';
 
@@ -52,8 +58,17 @@ export interface GitHubAuthState {
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const VERIFY_TIMEOUT_MS = 30_000;
 
-const isValidSessionToken = (token: string) => /^[a-zA-Z0-9_-]{10,200}$/.test(token);
-const isValidGitHubUsername = (name: string) => /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(name);
+/** The text for a sign-in's `?error=` code. The code comes from the URL, so it is never shown. */
+const signInErrorText = (error: string): string => {
+  switch (error) {
+    case 'access_denied':
+      return i18n.t('github.toasts.signInCancelled');
+    case 'invalid_state':
+      return i18n.t('github.toasts.signInExpired');
+    default:
+      return i18n.t('github.toasts.authFailed');
+  }
+};
 
 const SIGNED_OUT: GitHubAuthState = { status: 'signed-out', username: null, session: null, redirecting: false };
 
@@ -105,8 +120,7 @@ function followOtherTab(event: StorageEvent): void {
   }
 }
 
-/** `fromCallback`: the session just came back from the OAuth callback, so this verifies a sign-in. */
-async function verifySession(session: string, fromCallback = false): Promise<void> {
+async function verifySession(session: string): Promise<void> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), VERIFY_TIMEOUT_MS);
   try {
@@ -116,11 +130,6 @@ async function verifySession(session: string, fromCallback = false): Promise<voi
     if (data.success && data.username) {
       writeGitHubUsername(data.username);
       setState({ status: 'signed-in', username: data.username });
-      if (fromCallback) track('github_signed_in', { verified: true });
-    } else if (fromCallback) {
-      track('github_sign_in_failed', { reason: 'session_rejected' });
-      expireGitHubSession();
-      setState({ status: 'expired', session: null });
     } else {
       markGitHubSessionExpired();
     }
@@ -128,15 +137,31 @@ async function verifySession(session: string, fromCallback = false): Promise<voi
     // The backend could not answer (e.g. restarting during a deploy): keep the
     // session; a GitHub call that gets a 401 marks it expired.
     console.warn('Could not verify the GitHub session; keeping it:', error);
-    if (fromCallback) track('github_signed_in', { verified: false });
     if (state.session === session) setState({ status: 'signed-in' });
   } finally {
     clearTimeout(timer);
   }
 }
 
+/** Exchange the OAuth callback's code for the session of the account that signed in. */
+async function finishSignIn(code: string, verifier: string): Promise<void> {
+  try {
+    const { session_id: session, username } = await exchangeGitHubSignInCode(code, verifier);
+    writeGitHubSession(session);
+    writeGitHubUsername(username);
+    setState({ status: 'signed-in', session, username });
+    track('github_signed_in', { verified: true });
+    toast.success(i18n.t('github.toasts.signedInAs', { username }));
+  } catch (error) {
+    const refused = error instanceof ApiError && error.status === 400;
+    track('github_sign_in_failed', { reason: refused ? 'session_rejected' : 'request' });
+    reportError(i18n.t(refused ? 'github.toasts.signInExpired' : 'github.toasts.authFailed'), { error });
+    restoreStoredSignIn();
+  }
+}
+
 /**
- * Read the sign-in once per page: the OAuth callback's URL fragment, else the
+ * Read the sign-in once per page: the OAuth callback's one-time code, else the
  * stored session (verified with the backend). Later calls do nothing.
  */
 export function startGitHubAuth(): void {
@@ -145,52 +170,40 @@ export function startGitHubAuth(): void {
   window.addEventListener(GITHUB_SESSION_REJECTED_EVENT, markGitHubSessionExpired);
   window.addEventListener('storage', followOtherTab);
 
-  // The callback puts the session in the fragment (never sent to a server or
-  // logged by a proxy); an error comes back as a query parameter. For one
-  // release a backend may still send `?github_session=&username=`: accepted
-  // too, and removed from the address bar at once like the fragment.
+  // The callback puts its code in the fragment, which is never sent to a server
+  // or logged by a proxy; an error comes back as a query parameter.
   const query = new URLSearchParams(window.location.search);
   const fragment = new URLSearchParams(window.location.hash.slice(1));
-  const sessionFromUrl = fragment.get('github_session') ?? query.get('github_session');
-  const usernameFromUrl = fragment.get('username') ?? query.get('username');
   const error = query.get('error');
-  const cleanUrl = () => window.history.replaceState({}, document.title, window.location.pathname);
+  const code = fragment.get('github_code');
+  // A session is only ever taken from the backend: one in the URL may be anyone's.
+  const sessionInUrl = fragment.has('github_session') || query.has('github_session');
 
-  if (error) {
-    track('github_sign_in_failed', { reason: 'oauth_error' });
-    reportError(i18n.t('github.toasts.authFailed', { error }));
-    cleanUrl();
-  } else if (sessionFromUrl) {
-    cleanUrl();
-    if (!isValidSessionToken(sessionFromUrl) || (usernameFromUrl !== null && !isValidGitHubUsername(usernameFromUrl))) {
-      console.warn('Invalid GitHub sign-in callback rejected');
-      track('github_sign_in_failed', { reason: 'invalid_callback' });
-    } else {
-      writeGitHubSession(sessionFromUrl);
-      if (usernameFromUrl) {
-        writeGitHubUsername(usernameFromUrl);
-        setState({ status: 'signed-in', session: sessionFromUrl, username: usernameFromUrl });
-        track('github_signed_in', { verified: false });
-        toast.success(i18n.t('github.toasts.signedInAs', { username: usernameFromUrl }));
-      } else {
-        // A callback without the username: the backend names the account.
-        setState({ status: 'checking', session: sessionFromUrl, username: readGitHubUsername() });
-        void verifySession(sessionFromUrl, true);
-      }
+  if (error || code || sessionInUrl) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+    const verifier = takeGitHubSignInVerifier();
+    if (code && verifier && !error && !sessionInUrl) {
+      setState({ status: 'checking', session: null, username: readGitHubUsername() });
+      void finishSignIn(code, verifier);
       return;
     }
+    track('github_sign_in_failed', { reason: error ? 'oauth_error' : 'invalid_callback' });
+    reportError(error ? signInErrorText(error) : i18n.t('github.toasts.signInExpired'));
   }
+  restoreStoredSignIn();
+}
 
+/** The sign-in this browser already had, verified with the backend. */
+function restoreStoredSignIn(): void {
   const stored = readGitHubSession();
   const username = readGitHubUsername();
   // Signing out forgets the username. A username without a session is
   // "expired" when the session ended, else a sign-in from before sessions
   // were shared by tabs.
-  if (!stored) {
-    if (username) setState({ status: isGitHubSessionExpired() ? 'expired' : 'not-in-tab', username });
+  if (!stored || !username) {
+    setState({ status: !username ? 'signed-out' : isGitHubSessionExpired() ? 'expired' : 'not-in-tab', username });
     return;
   }
-  if (!username) return;
   const age = Date.now() - readGitHubSessionTimestamp();
   if (age > SESSION_MAX_AGE_MS) {
     track('github_session_expired', { reason: 'age' });
@@ -207,11 +220,30 @@ export function startGitHubAuth(): void {
  * `source` names the button that started it; anything else (e.g. a click
  * event, when passed straight to `onClick`) counts as `unknown`.
  */
-export function signInWithGitHub(source?: unknown): void {
+export async function signInWithGitHub(source?: unknown): Promise<void> {
   track('github_sign_in_started', { source: typeof source === 'string' ? source : 'unknown' });
+  if (!crypto.subtle) {
+    // Browsers offer it only over https and on localhost.
+    track('github_sign_in_failed', { reason: 'request' });
+    reportError(i18n.t('github.toasts.needsSecureConnection'));
+    return;
+  }
   setState({ redirecting: true });
-  window.location.href = `${BACKEND_URL}/github/auth/login`;
+  try {
+    const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
+    const challenge = base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+    writeGitHubSignInVerifier(verifier);
+    window.location.href = `${BACKEND_URL}/github/auth/login?challenge=${challenge}`;
+  } catch (error) {
+    // No storage: the browser blocks it for this site.
+    setState({ redirecting: false });
+    track('github_sign_in_failed', { reason: 'request' });
+    reportError(i18n.t('github.toasts.authFailed'), { error });
+  }
 }
+
+const base64Url = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /** End the session here and on the backend (which also revokes the GitHub token). */
 export async function signOutOfGitHub(): Promise<void> {

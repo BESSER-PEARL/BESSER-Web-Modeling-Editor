@@ -123,6 +123,45 @@ test.describe('Project Settings', () => {
     }
   });
 
+  for (const width of [390, 1366]) {
+    test(`the UML / ER switch is whole and can be used at ${width}px`, async ({ page }) => {
+      await navigateToSettings(page);
+      await page.setViewportSize({ width, height: 844 });
+
+      const er = page.getByTestId('class-notation-er');
+      await er.scrollIntoViewIfNeeded();
+      // The switch cuts off what does not fit.
+      const cutOff = await er.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth);
+      expect(cutOff).toBeLessThanOrEqual(0);
+
+      await er.click();
+      await expect(er).toBeChecked();
+      await page.getByTestId('class-notation-uml').click();
+      await expect(er).not.toBeChecked();
+    });
+  }
+
+  for (const language of ['en', 'fr', 'de', 'es', 'lb', 'ca']) {
+    test(`the page fits a 390px screen in "${language}"`, async ({ page }) => {
+      await page.evaluate((code) => {
+        localStorage.setItem('besser_language', code);
+        const repository = { owner: 'octocat', repo: 'library_management_system_for_the_city_of_luxembourg', branch: 'main' };
+        localStorage.setItem(`besser_github_link_${localStorage.getItem('besser_latest_project')}`, JSON.stringify(repository));
+      }, language);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/project-settings');
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      const name = page.locator('#settings-name');
+      await expect(name).toBeVisible();
+      await expect(page.getByTestId('github-autosave-setting')).toContainText('library_management_system');
+      const tooWide = await name.evaluate((el) => {
+        const settings = el.closest('.overflow-auto')!;
+        return settings.scrollWidth - settings.clientWidth;
+      });
+      expect(tooWide).toBe(0);
+    });
+  }
+
   test('export button is present on settings page', async ({ page }) => {
     await navigateToSettings(page);
 

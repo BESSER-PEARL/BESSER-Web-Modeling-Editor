@@ -32,7 +32,8 @@ npm workspaces (root `package.json`): `packages/server`, `packages/webapp`, `pac
 
 ## Essential Commands
 
-Node >= 20. Run from the monorepo root.
+Node 22 (`.nvmrc`; `engines` also allows 20.19+). Run from the monorepo root. Before calling a change done, follow
+`.claude/skills/verify/SKILL.md`.
 
 ```bash
 npm install
@@ -50,12 +51,12 @@ npm run test --workspace=@besser/wme       # Vitest unit tests for the library
 npm run test --workspace=server            # Vitest: the security headers
 npm run test:e2e --workspace=webapp        # Playwright, tests in packages/webapp/tests/e2e/ (also test:e2e:ui)
 npx tsc -p packages/library --noEmit       # library typecheck
-npx tsc -p packages/webapp --noEmit        # webapp typecheck
+npm run typecheck                          # webapp typecheck against a baseline of known errors, as in CI
 
 npm run lint                               # ESLint for webapp + server; NOT the library package
 npm run lint --workspace=@besser/wme       # library package
 npm run prettier:check                     # / prettier:write
-npm run i18n:check                         # translation coverage (warnings only)
+npm run i18n:check                         # translation coverage: missing keys warn, stale keys fail
 npm run i18n:validate                      # strict translation check
 ```
 
@@ -77,7 +78,7 @@ Webapp (`packages/webapp/src/main/`):
 | `app/application.tsx` | Root: routes (`/`, `/agent-config`, `/project-settings`, `*`), providers, lazy dialogs/widgets |
 | `app/shell/` | `WorkspaceShell`, top bar, sidebar, `workspace-navigation.tsx`, `menus/` (incl. `generator-menu-config.ts`) |
 | `app/store/` | `store.ts`, `workspaceSlice.ts`, `errorManagementSlice.ts`, typed hooks in `hooks.ts` |
-| `app/hooks/` | `useProject`, `useProjectBootstrap`, `useStorageSync` |
+| `app/hooks/` | `useProject`, `useProjectBootstrap` (also `?template=<id>` links), `useStorageSync`, `useAppNameInScreens` (the header of the GUI's screens follows the project's name; logic in `shared/utils/appNameInScreens.ts`, the stored project's part in `features/editors/gui/appNameInProject.ts`, the live editor's in `defaultScreens.ts` there), `useScreensFollowModel` (the pages follow the names of the class diagram) |
 | `features/editors/` | `EditorView.tsx` (dispatch: GUI → GrapesJS, quantum → custom, Knowledge Graph → Cytoscape, rest → BesserEditor), `uml/`, `gui/`, `quantum/`, `kg/`, `diagram-tabs/` |
 | `features/assistant/` | AI assistant: WebSocket client, `services/converters/`, `services/modifiers/`, `services/shared/v4Builders.ts` |
 | `features/inter-diagram/` | Derivations BPMN → Component → Deployment and agentic lane → Agent diagram (v4-native), the agent-diagram linker and element picker the editor calls back into, derivation warnings |
@@ -194,6 +195,8 @@ which also removes the model and base URL). It also holds `LLM_PROVIDERS`, the o
 another service accepts a key for are explicit allowlists, never derived, so a new provider is not sent to a service
 by default: `ASSISTANT_KEY_PROVIDERS` (the modeling agent's) and `KG_LLM_PROVIDERS` (the backend's `KGLLMProvider`),
 each pinned to its counterpart by `llmProviderAllowlists.test.ts`.
+The optional second model for a run's simple tasks (`readSimpleLlmKey` / `writeSimpleLlmKey`, sent as `simple_llm`)
+holds a key too, so every rule here applies to it; `clearLlmKey` removes it, and only runs on the user's own key use it.
 `provider: 'free'` is the keyless server-hosted tier, **Spec-Driven Agent only** — not offered in the
 assistant's dialog, and its opt-in flag is kept separate from the key so no placeholder can break the assistant.
 `'sponsored'` is the server-paid demo tier, set only by a `?demo=` link; neither is ever a stored key's provider.
@@ -222,8 +225,11 @@ through that index, never its internals, and a feature never imports its own ind
 from `app/` or `features/`; code several features need goes in `shared/`. That is why `llmKeyStorage` and
 `specDrivenConfig` live in `shared/`. ESLint (`no-restricted-imports` in `packages/webapp/.eslintrc.js`)
 enforces both as errors. Keep an index to what other features use, and keep lazily loaded modules out of it:
-once eager code imports an index, everything it re-exports lands in the main chunk. The two deep imports that
-stay for that reason carry an `eslint-disable` comment saying so.
+once eager code imports an index, everything it re-exports lands in the main chunk. The page editor's code that a
+generation needs comes through `loadPageTools()` (`features/editors`), loaded when a project opens. What carries a new
+name of the app or of a class into the pages is in the main chunk instead: a rename must not wait for a download.
+`app/__tests__/startPageCode.test.ts` lists those files and fails when the start page imports more of an editor. The two
+deep imports that stay for that reason carry an `eslint-disable` comment saying so.
 
 ### Redux
 - Async thunks mutate state and persist to `ProjectStorageRepository`; use `withoutNotify()` when writing to
@@ -236,9 +242,8 @@ stay for that reason carry an `eslint-disable` comment saying so.
 Defined in `tsconfig.json`, `vite.config.ts` **and** `vitest.config.ts` — change all three:
 `@/` → `src/` for webapp files but `lib/` for library files (a conditional resolver in `vite.config.ts` picks the
 base from the importer, since the library uses `@/*` internally); `@besser/wme` → `../library/lib/index.tsx`
-(local source in dev **and** production — the webapp has no npm dependency on the package); `shared` →
-`../shared/src/index.ts` (legacy; `packages/shared` does not exist); `webapp/*` → `./*`. The server's
-`webpack.config.js` needs the same `@besser/wme` and `@` aliases.
+(local source in dev **and** production — the webapp has no npm dependency on the package); `webapp/*` → `./*`.
+The server's `webpack.config.js` needs the same `@besser/wme` and `@` aliases.
 
 ### API communication
 Every HTTP call lives in `shared/api/`; ESLint (`no-restricted-syntax`) rejects `fetch`, `XMLHttpRequest` and
@@ -249,7 +254,10 @@ rejects with an `ApiError` (`status`, a readable `message`, and `detail` when th
 a `TimeoutError` `DOMException`, so callers never parse the error body. Raw `fetch` stays only where the client cannot
 carry the call: the SSE streams and their events-page fallback (`sseClient`, `specDriven`), fire-and-forget
 `keepalive`/`sendBeacon` calls (telemetry, run cancel), GitHub sign-in and star calls (they must not get the
-client's timeout or 401 session event), raw.githubusercontent.com files, and the editor's own Node rate limiter (`rateLimit`). Backend URL is hardcoded to `http://localhost:9000/besser_api` in dev, `BACKEND_URL`
+client's timeout or 401 session event), raw.githubusercontent.com files, and the editor's own Node rate limiter (`rateLimit`). Routes that can use the server's
+AI key (generation, GUI and agent personalization) send a signed-in user's GitHub session through `withGitHubSession`
+(`shared/api/githubSession.ts`); their callers explain a 401, 403, 413 or 429 with `describeAiRefusal`
+(`shared/services/errors/`). Backend URL is hardcoded to `http://localhost:9000/besser_api` in dev, `BACKEND_URL`
 in production. Backend endpoint or shape changes must be mirrored in `shared/api/` and the spec-driven SSE client.
 
 Contract types come from the backend's OpenAPI schema: `packages/webapp/openapi/besser-openapi.json` and the
@@ -278,7 +286,18 @@ is injected by `lazy-analytics.ts` after Accept and disabled with Google's `ga-d
 never add a tracking tag to `index.html`; every provider is named in the cookie banner and privacy policy. Pass the message already translated; pass
 `error` only for a caught exception, not for an expected case such as "open a project first". `notifyError(context)`
 in the same module is the `.catch()` handler for fire-and-forget promises. Developer diagnostics stay `console.*`
-at the call site; `reportError` never logs. Notices that used `alert()` use `globalAlert()` from
+at the call site; `reportError` never logs.
+
+A message says what happened and what to do; the technical text goes behind "Details". For a failed request that is
+`reportError(describeRequestFailure(error), { error })` (`shared/services/errors/describeRequestFailure.tsx`): plain
+words by status (400/422, 413, 429, other 4xx, 5xx, time-out, unreachable) with the server's `detail` folded under
+"Details". For a message of your own, pass `<FailureMessage message={...} details={...} />` from the same file. Such a
+toast stays 12 s, and until it is closed once its details are open. `reportError` does the same by itself when the
+text it gets, together with its `error`, is only the browser's ("Failed to fetch") or a bare `HTTP error! status: N`;
+any other text is shown as it is, so do not pass `error.detail` or `error.message` as the message. `validateDiagram`
+reports its own failures: a caller that adds a message shows two.
+
+Notices that used `alert()` use `globalAlert()` from
 `shared/services/confirm/globalConfirm.ts` (the confirm dialog with one OK button; it does not block, so await it if
 code must wait). ESLint (`no-restricted-syntax`) rejects `toast.error(`, `toast.update(id, { type: 'error' })` and `alert(` anywhere in `src/` outside those modules and tests,
 and `no-restricted-globals` rejects the un-imported global `reportError` (the browser's own, which only fires an
@@ -351,6 +370,13 @@ A project that records traces (`settings.traceabilityEnabled`) records into its 
 `settingsService.shouldShowAssociationNames()`) and don't subscribe. For a toggle to repaint live, mirror the
 field into Zustand state via `settingsService.onSettingsChange` — that `setState` is what re-renders the subtree.
 Don't bump `editorRevision` for view-only toggles.
+
+### Design tokens
+Colours, type sizes, radius and shadows, light and dark, live only in `packages/webapp/src/main/styles.css`
+(`:root` and `[data-theme='dark']`). Tailwind reads them through `tailwind.config.ts`; the library reads them through
+the `--besser-*` tokens mapped there, whose defaults for other hosts are in `packages/library/lib/styles/app.css`.
+`setTheme` only sets `data-theme` and the `dark` class. Colours are bare `H S% L%` triplets: write
+`hsl(var(--border))`, not a fixed colour. `shared/utils/__tests__/designTokens.test.ts` checks contrast and names.
 
 ### Node and edge rendering
 Every node has a React Flow component under `packages/library/lib/nodes/<diagramType>/` and every edge a renderer
@@ -462,8 +488,6 @@ Documented so they are not rediscovered as bugs:
   is `BESSER-PEARL/BESSER-Web-Modeling-Editor`.
 - `entrypoint.sh` is stale (`/var/besser/build/server`, `server.js`); the Dockerfile uses
   `/opt/besser/build/server` and `bundle.js` and does not invoke it.
-- `create_diagram_tab` is in `KNOWN_ACTIONS` but missing from the `AssistantActionName` union in
-  `features/assistant/services/assistant-types.ts`.
 - `selectProjectFile()` advertises `.zip`, but `importProject()` has no zip branch.
 - `DIAGRAM_GENERATOR_MAP` in `workspace-navigation.tsx` is out of sync with `generator-menu-config.ts`, which is
   the source of truth for what users see.

@@ -21,8 +21,10 @@ const interrupted = (overrides: Partial<SpecDrivenMessageState> = {}): SpecDrive
   ...overrides,
 });
 
-const renderCard = (specDriven: SpecDrivenMessageState, onResume?: (runId: string) => void) =>
-  render(<ChatMessage id="m1" role="assistant" content="" specDriven={specDriven} onResume={onResume} />);
+const renderCard = (specDriven: SpecDrivenMessageState, onResume?: (runId: string) => void, onGenerateAgain?: () => void) =>
+  render(
+    <ChatMessage id="m1" role="assistant" content="" specDriven={specDriven} onResume={onResume} onGenerateAgain={onGenerateAgain} />,
+  );
 
 const resumeButton = () => screen.queryByRole('button', { name: 'Resume' });
 
@@ -56,5 +58,36 @@ describe('Resume on a run card', () => {
     cleanup();
     renderCard(interrupted({ status: 'done', fileName: 'app.zip' }), vi.fn());
     expect(resumeButton()).toBeNull();
+  });
+});
+
+describe('The next step on the card of a run without a result', () => {
+  const button = (name: string) => screen.queryByRole('button', { name });
+
+  it('is to send the request again when nothing can be resumed', () => {
+    const again = vi.fn();
+    renderCard(interrupted({ resumable: undefined }), undefined, again);
+    fireEvent.click(button('Try again')!);
+    expect(again).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Waiting for the first event/)).toBeNull();
+  });
+
+  it('is to resume, not to pay for the run again, when the server kept its progress', () => {
+    renderCard(interrupted(), vi.fn(), vi.fn());
+    expect(resumeButton()).toBeTruthy();
+    expect(button('Try again')).toBeNull();
+  });
+
+  it('is to follow the run when only its events were lost: it may still be working', () => {
+    const reconnect = vi.fn();
+    renderCard(interrupted({ resumable: undefined, connectionLost: true }), reconnect, vi.fn());
+    expect(button('Try again')).toBeNull();
+    fireEvent.click(button('Reconnect')!);
+    expect(reconnect).toHaveBeenCalledWith(RUN_ID);
+  });
+
+  it('is offered on the latest run only', () => {
+    renderCard(interrupted({ resumable: undefined }));
+    expect(button('Try again')).toBeNull();
   });
 });

@@ -1,0 +1,39 @@
+.record-fields-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+/* Not the wide box of the text settings */
+.gjs-trt-trait .record-fields-choice input {
+  flex: none;
+  appearance: auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+.record-fields-choice label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: hsl(var(--foreground));
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sign-in-ways p {
+  margin: 2px 0 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* The panel is narrow on a phone: a name goes below its box before it breaks */
+@media (max-width: 767.98px) {
+  .sign-in-ways label {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+}

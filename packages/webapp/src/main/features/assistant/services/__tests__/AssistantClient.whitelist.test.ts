@@ -12,7 +12,7 @@
  * loudly and they can't ship the regression.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AssistantClient } from '../AssistantClient';
 
 describe('AssistantClient whitelist — trigger_smart_generator regression', () => {
@@ -51,5 +51,46 @@ describe('AssistantClient whitelist — trigger_smart_generator regression', () 
     expect(source).toMatch(
       /AssistantActionName[\s\S]*?'trigger_smart_generator'/,
     );
+  });
+});
+
+describe('AssistantClient: what the agent is told of the editor and the message', () => {
+  const FILE = [{ filename: 'm.puml', content: 'QQ==', mimeType: 'text/plain' }];
+  it.each([
+    ['now', true],
+    ['once it is connected', false],
+  ])('says that files came without words, sent %s', async (_when, connected) => {
+    const client = new AssistantClient('ws://never-connect.invalid') as any;
+    const sent: string[] = [];
+    client.ws = { readyState: 1, send: (text: string) => sent.push(text) };
+    client.isConnected = connected;
+    client.sendMessage('Convert this file to a diagram', 'ClassDiagram', undefined, FILE, 'workspace', true);
+    client.sendMessage('a state machine', 'ClassDiagram', undefined, FILE, 'workspace', false);
+    client.sendMessage('hello', 'ClassDiagram', undefined, undefined, 'workspace', false);
+    client.isConnected = true;
+    client.processMessageQueue();
+    await vi.waitFor(() => expect(sent).toHaveLength(3));
+    client.clearResponseTimer();
+    const payloads = sent.map((text) => JSON.parse(JSON.parse(text).message));
+    expect(payloads.map((payload) => payload.onlyFiles)).toEqual([true, undefined, undefined]);
+    // useGeneratorExecution.assistantClassGenerators.test.tsx checks that it does
+    expect(payloads.map((payload) => payload.context.generatesStoredAgent)).toEqual([true, true, true]);
+  });
+});
+
+describe('AssistantClient: undo on request', () => {
+  it('tells the agent that this editor can undo, and hands its undo to the handler', () => {
+    const client = new AssistantClient('ws://never-connect.invalid') as any;
+    const sent: string[] = [];
+    client.ws = { readyState: 1, send: (text: string) => sent.push(text) };
+    client.isConnected = true;
+    client.sendMessage('undo that', 'ClassDiagram');
+    client.clearResponseTimer();
+    expect(JSON.parse(JSON.parse(sent[0]).message).context.supportsUndo).toBe(true);
+
+    const actions: string[] = [];
+    client.onAction((payload: { action: string }) => actions.push(payload.action));
+    client.handleMessage({ data: JSON.stringify({ action: 'undo_last_change', turnId: client.turnId, replySeq: 1 }) });
+    expect(actions).toEqual(['undo_last_change']);
   });
 });

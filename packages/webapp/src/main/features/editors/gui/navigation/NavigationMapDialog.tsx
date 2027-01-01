@@ -95,7 +95,7 @@ export const NavigationMapDialog: React.FC<NavigationMapDialogProps> = ({ editor
   );
   const pageName = (id: string) => graph?.pages.find((p) => p.id === id)?.name ?? id;
   const shell = graph ? shellTargets(graph) : [];
-  const unreached = graph?.pages.filter((p) => p.depth === null) ?? [];
+  const unreached = graph?.pages.filter((p) => p.depth === null && !p.showsRecord) ?? [];
   const broken = graph?.links.filter((l) => !l.toPageId) ?? [];
   const pageLinks = graph?.links.filter((l) => !l.inShell && l.toPageId && l.toPageId !== l.fromPageId) ?? [];
 
@@ -225,7 +225,7 @@ export const NavigationMapDialog: React.FC<NavigationMapDialogProps> = ({ editor
                         >
                           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
                           <span>
-                            {t('editors.gui.navigationMap.broken', {
+                            {t(l.target ? 'editors.gui.navigationMap.broken' : 'editors.gui.navigationMap.noTarget', {
                               label: l.label || l.target,
                               page: pageName(l.fromPageId),
                               target: l.target,

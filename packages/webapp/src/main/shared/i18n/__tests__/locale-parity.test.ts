@@ -47,7 +47,8 @@ describe('webapp i18n locale parity', () => {
 
     it(`"${code}" translations are a subset of English (no stale or mistyped keys)`, () => {
       const keys = flatten(dict as Record<string, unknown>).sort();
-      const extra = keys.filter((k) => !enKeys.includes(k));
+      // The English of a generator's option comes from the backend that declares it.
+      const extra = keys.filter((k) => !enKeys.includes(k) && !k.startsWith('generation.options.fields.'));
       expect(extra, `extra keys in ${code}`).toEqual([]);
     });
 

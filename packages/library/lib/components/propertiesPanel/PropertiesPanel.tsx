@@ -155,6 +155,11 @@ export const PropertiesPanel: React.FC = () => {
       if (state.selectedElementIds === prev.selectedElementIds) return
       const ids = [...new Set(state.selectedElementIds)]
       if (ids.length === 1 && ids[0] === selectedId) return
+      // A press on the empty canvas changes the selection before the browser
+      // moves the focus, and a field removed with the focus in it gets no blur:
+      // what was typed is stored on blur, so give it one while it is there.
+      const focused = document.activeElement
+      if (focused instanceof HTMLElement && wrapperRef.current?.contains(focused)) focused.blur()
       setPopOverElementId(null)
     })
   }, [isVisible, selectedId, diagramStoreApi, setPopOverElementId])

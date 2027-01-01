@@ -39,6 +39,7 @@ import {
   checkLocalStorageQuota,
   getLocalStorageUsageChars,
   isQuotaExceededError,
+  pageFullOfImages,
 } from './localStorageQuota';
 import { nextDiagramTitle } from '../../utils/diagramTitles';
 import { deleteProjectTrace } from '../../traceability/traceStore';
@@ -160,10 +161,13 @@ export class ProjectStorageRepository {
       // Say what actually went wrong: a full browser store is the one failure
       // the user can fix themselves, and a bare "Failed to save project" hides it.
       if (isQuotaExceededError(error)) {
-        const message = i18n.t(
-          'shared.storage.saveFailedFull',
-          'Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.',
-        );
+        const pageWithImages = pageFullOfImages(project);
+        const message = pageWithImages
+          ? i18n.t('shared.storage.saveFailedImages', { page: pageWithImages })
+          : i18n.t(
+              'shared.storage.saveFailedFull',
+              'Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.',
+            );
         reportError(message, { toastId: 'localStorage-save-failed-full' });
         throw new Error(message);
       }
@@ -391,15 +395,25 @@ export class ProjectStorageRepository {
     this.saveProject(project);
     return true;
   }
-  
+
+  /** Update a diagram wherever its tab is now; false when it was deleted. */
+  static updateDiagramById(projectId: string, diagramType: SupportedDiagramType, diagram: ProjectDiagram): boolean {
+    const index = this.loadProject(projectId)?.diagrams[diagramType].findIndex((d) => d.id === diagram.id) ?? -1;
+    return index >= 0 && this.updateDiagram(projectId, diagramType, diagram, index);
+  }
+
   // Switch active diagram type
-  static switchDiagramType(projectId: string, newType: SupportedDiagramType): ProjectDiagram | null {
+  static switchDiagramType(projectId: string, newType: SupportedDiagramType, index?: number): ProjectDiagram | null {
     const project = this.loadProject(projectId);
     if (!project) {
       console.error(`Project not found: ${projectId}`);
       return null;
     }
 
+    if (index !== undefined) {
+      if (!project.diagrams[newType][index]) return null;
+      project.currentDiagramIndices[newType] = index;
+    }
     project.currentDiagramType = newType;
     this.saveProject(project);
 

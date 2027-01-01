@@ -283,11 +283,21 @@
       "rangeWholeNumber": "Nombres entiers uniquement",
       "rangeNotNumber": "Ce n'est pas un nombre",
       "rangeMinAboveMax": "Min ne doit pas dépasser Max",
+      "maxLength": "Longueur maximale (facultatif)",
+      "maxLengthWholeNumber": "Saisissez un nombre entier d'au moins 1",
+      "precision": "Précision",
+      "precisionHint": "Tous les chiffres, avant et après la virgule",
+      "scale": "Échelle",
+      "scaleHint": "Chiffres après la virgule",
+      "scaleNeedsPrecision": "Saisissez aussi la précision",
+      "scaleUpToPrecision": "Saisissez un nombre entier de 0 jusqu'à la précision",
+      "digitsAtMost": "Au maximum {{max}}",
       "visibility": "Visibilité",
       "literalName": "Nom du littéral",
       "name": "Nom de l'attribut",
       "customType": "Type personnalisé",
-      "type": "Type de l'attribut"
+      "type": "Type de l'attribut",
+      "moveTo": "Déplacer vers la classe…"
     },
     "associationNamePlaceholder": "Nom de l'association",
     "literals": "Littéraux",
@@ -433,7 +443,27 @@
     "multiplicityInvalid": "Utilisez p. ex. 1, 0..1, *, 1..* ou 2..5",
     "associationNameHiddenHint": "Masqué sur le canevas. Activez « Afficher les noms d'association » dans les paramètres.",
     "personalization": "Personnalisation",
-    "showTraceability": "Afficher la traçabilité"
+    "showTraceability": "Afficher la traçabilité",
+    "nameHint": {
+      "savedAs": "Enregistré sous {{name}}",
+      "unusable": "Utilisez les lettres A à Z, des chiffres et _ dans les noms."
+    },
+    "problem": {
+      "title": "À corriger avant de générer :",
+      "unknownType": "Aucun type ne s’appelle {{subject}}.",
+      "duplicateAttribute": "Un autre attribut de cette classe s’appelle {{subject}}.",
+      "duplicateLiteral": "Un autre littéral de cette énumération s’appelle {{subject}}.",
+      "duplicateName": "Une autre classe ou énumération s’appelle {{subject}}.",
+      "primitiveName": "{{subject}} est le nom d’un type de base.",
+      "useType": "Utiliser {{type}}"
+    },
+    "multiplicityWords": {
+      "any": "0 ou plusieurs",
+      "exactly": "exactement {{min}}",
+      "optional": "0 ou 1",
+      "atLeast": "au moins {{min}}",
+      "between": "de {{min}} à {{max}}"
+    }
   },
   "assessment": {
     "assessment": "Évaluation pour",
@@ -459,7 +489,10 @@
       "ClassInheritance": "Généralisation",
       "ClassRealization": "Réalisation",
       "ClassOCLConstraint": "Contrainte OCL",
-      "Comments": "Commentaires"
+      "Comments": "Commentaires",
+      "palette": {
+        "classWithMethod": "Classe avec méthode"
+      }
     },
     "ObjectDiagram": {
       "ObjectName": "Objet",
@@ -477,7 +510,11 @@
       "ActivityMergeNode": "Condition",
       "ActivityObjectNode": "Objet",
       "ActivityControlFlow": "Flux de contrôle",
-      "Comments": "Commentaires"
+      "Comments": "Commentaires",
+      "palette": {
+        "verticalFork": "Nœud de bifurcation, vertical",
+        "horizontalFork": "Nœud de bifurcation, horizontal"
+      }
     },
     "UseCaseDiagram": {
       "UseCase": "Cas d'utilisation",
@@ -529,7 +566,10 @@
       "ComponentStereotypePlaceholder": "p. ex. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "p. ex. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "p. ex. subsystem, solution",
-      "Realizes": "Réalise"
+      "Realizes": "Réalise",
+      "palette": {
+        "agent": "Composant agent"
+      }
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Nœud",
@@ -716,7 +756,12 @@
       "palette": {
         "states": "États",
         "startEnd": "Début et fin",
-        "code": "Code"
+        "code": "Code",
+        "stateWithEntry": "État avec action d'entrée",
+        "stateWithEntryAndError": "État avec actions d'entrée et d'erreur",
+        "codeEntryAction": "Bloc de code : action d'entrée",
+        "codeCondition": "Bloc de code : condition de transition",
+        "codeErrorAction": "Bloc de code : action d'erreur"
       }
     },
     "AgentDiagram": {
@@ -725,7 +770,8 @@
         "flow": "Flux",
         "reasoning": "Raisonnement",
         "knowledge": "Connaissances",
-        "capabilities": "Capacités"
+        "capabilities": "Capacités",
+        "agentState": "État de l'agent"
       },
       "AgentState": "État de l'agent",
       "AgentStateBody": "Corps",
@@ -1150,9 +1196,14 @@
   },
   "sidebar": {
     "resize": "Redimensionner la palette",
-    "palette": "Palette d'éléments"
+    "palette": "Palette d'éléments",
+    "start": "Choisissez une forme à gauche pour commencer"
   },
   "connection": {
+    "add": "Cliquez pour ajouter une classe reliée, ou faites glisser pour relier",
+    "link": "Relier",
+    "linkTarget": "Touchez la classe à relier à {{name}}",
+    "cancel": "Annuler",
     "refused": {
       "enumeration": "Les énumérations ne peuvent pas être reliées ; utilisez-les plutôt comme types d'attribut.",
       "objectNoAssociation": "Les classes de ces objets n'ont pas d'association dans le diagramme de classes.",
@@ -1164,8 +1215,24 @@
       "stateCodeBlock": "Les blocs de code ne se relient pas ; référencez-les par leur nom depuis le corps d'un état ou une transition.",
       "stateFinalOutgoing": "Un état final termine la machine à états ; aucune transition n'en part.",
       "stateInitialIncoming": "L'état initial démarre seulement la machine à états ; aucune transition n'y entre.",
-      "generic": "Ces éléments ne peuvent pas être reliés."
+      "generic": "Ces éléments ne peuvent pas être reliés.",
+      "edgeTypeMismatch": "Cette connexion ne peut pas relier ces éléments. Tracez-en plutôt une nouvelle entre eux."
     }
+  },
+  "relation": {
+    "any": "Pour chaque {{from}} : 0 ou plusieurs {{to}}",
+    "exactly": "Pour chaque {{from}} : exactement {{min}} {{to}}",
+    "optional": "Pour chaque {{from}} : 0 ou 1 {{to}}",
+    "atLeast": "Pour chaque {{from}} : au moins {{min}} {{to}}",
+    "between": "Pour chaque {{from}} : de {{min}} à {{max}} {{to}}",
+    "belongsTo": {
+      "any": "Chaque {{from}} appartient à 0 ou plusieurs {{to}}",
+      "exactly": "Chaque {{from}} appartient à exactement {{min}} {{to}}",
+      "optional": "Chaque {{from}} appartient à 0 ou 1 {{to}}",
+      "atLeast": "Chaque {{from}} appartient à au moins {{min}} {{to}}",
+      "between": "Chaque {{from}} appartient à un nombre de {{to}} compris entre {{min}} et {{max}}"
+    },
+    "turnRound": "Dans l'autre sens"
   },
   "personalizationEditor": {
     "defaultLabel": "Personnalisation",

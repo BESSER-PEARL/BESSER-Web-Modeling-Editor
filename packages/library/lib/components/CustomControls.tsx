@@ -12,8 +12,9 @@ import { AutoLayoutIcon } from "./Icon/AutoLayoutIcon"
 import { MapIcon } from "./Icon/MapIcon"
 import { LockIcon, LockOpenIcon } from "./Icon/LockIcon"
 import { FitViewIcon, ZoomInIcon, ZoomOutIcon } from "./Icon/ZoomIcons"
+import { ControlTooltip } from "./ControlTooltip"
 import { CustomMiniMap } from "./CustomMiniMap"
-import { ListItemIcon, ListItemText, Menu, MenuItem, Tooltip } from "@mui/material"
+import { ListItemIcon, ListItemText, Menu, MenuItem } from "@mui/material"
 import { ThemeProvider } from "@mui/material/styles"
 import { Check } from "lucide-react"
 import { inspectorTheme } from "@/styles/inspector-theme"
@@ -24,6 +25,7 @@ import {
   type AutoLayoutStrategy,
 } from "@/utils/autoLayout"
 import { useTranslation } from "@/i18n"
+import { useFitView } from "@/hooks/useFitView"
 import {
   useDiagramModifiable,
   useModellingView,
@@ -43,7 +45,8 @@ export const CustomControls = () => {
   const { t } = useTranslation()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [minimapOpen, setMinimapOpen] = useState(false)
-  const { zoomIn, zoomOut, zoomTo, fitView } = useReactFlow()
+  const { zoomIn, zoomOut, zoomTo } = useReactFlow()
+  const fitView = useFitView()
   const zoomLevel = useStore((state) => state.transform[2])
   const minZoomReached = useStore((state) => state.transform[2] <= state.minZoom)
   const maxZoomReached = useStore((state) => state.transform[2] >= state.maxZoom)
@@ -102,7 +105,7 @@ export const CustomControls = () => {
       // one store write → one undo step.
       const merged = mergeLayoutResult(before, layouted, diagramStoreApi.getState())
       setNodesAndEdges(merged.nodes, merged.edges)
-      window.requestAnimationFrame(() => fitView({ duration: 300, padding: 0.1 }))
+      window.requestAnimationFrame(() => void fitView(300))
     } finally {
       setIsLayouting(false)
     }
@@ -118,7 +121,7 @@ export const CustomControls = () => {
         showInteractive={false}
       >
         {/* Zoom group: own buttons so the labels are translated. */}
-        <Tooltip placement="left" title={t("zoomPane.zoomIn", "Zoom in")}>
+        <ControlTooltip title={t("zoomPane.zoomIn", "Zoom in")}>
           <span>
             <button
               type="button"
@@ -130,8 +133,8 @@ export const CustomControls = () => {
               <ZoomInIcon />
             </button>
           </span>
-        </Tooltip>
-        <Tooltip placement="left" title={t("zoomPane.zoomOut", "Zoom out")}>
+        </ControlTooltip>
+        <ControlTooltip title={t("zoomPane.zoomOut", "Zoom out")}>
           <span>
             <button
               type="button"
@@ -143,22 +146,22 @@ export const CustomControls = () => {
               <ZoomOutIcon />
             </button>
           </span>
-        </Tooltip>
-        <Tooltip placement="left" title={t("zoomPane.fitView", "Fit view")}>
+        </ControlTooltip>
+        <ControlTooltip title={t("zoomPane.fitView", "Fit view")}>
           <button
             type="button"
             className="control-button"
             aria-label={t("zoomPane.fitView", "Fit view")}
-            onClick={() => void fitView({ padding: 0.1, duration: 200 })}
+            onClick={() => void fitView(200)}
           >
             <FitViewIcon />
           </button>
-        </Tooltip>
+        </ControlTooltip>
         {/* Undo / Redo history group */}
         {undoManagerExist && (
           <>
             <span className="control-divider" aria-hidden="true" />
-            <Tooltip placement="left" title={t("toolbar.undo", "Undo (Ctrl+Z)")}>
+            <ControlTooltip title={t("toolbar.undo", "Undo (Ctrl+Z)")}>
               <span>
                 <button
                   className={`control-button ${!canUndo ? "disabled" : ""}`}
@@ -177,8 +180,8 @@ export const CustomControls = () => {
                   />
                 </button>
               </span>
-            </Tooltip>
-            <Tooltip placement="left" title={t("toolbar.redo", "Redo (Ctrl+Y or Ctrl+Shift+Z)")}>
+            </ControlTooltip>
+            <ControlTooltip title={t("toolbar.redo", "Redo (Ctrl+Y or Ctrl+Shift+Z)")}>
               <span>
                 <button
                   className={`control-button ${!canRedo ? "disabled" : ""}`}
@@ -197,14 +200,14 @@ export const CustomControls = () => {
                   />
                 </button>
               </span>
-            </Tooltip>
+            </ControlTooltip>
           </>
         )}
         {/* Whole-diagram lock */}
         {modellingView && (
           <>
             <span className="control-divider" aria-hidden="true" />
-            <Tooltip placement="left" title={t("lock.lockDiagram", "Lock diagram")}>
+            <ControlTooltip title={t("lock.lockDiagram", "Lock diagram")}>
               <button
                 type="button"
                 className="control-button"
@@ -218,13 +221,12 @@ export const CustomControls = () => {
                   <LockOpenIcon width={16} height={16} />
                 )}
               </button>
-            </Tooltip>
+            </ControlTooltip>
           </>
         )}
         {/* Auto-layout group */}
         <span className="control-divider" aria-hidden="true" />
-        <Tooltip
-          placement="left"
+        <ControlTooltip
           title={
             strategies.length > 1
               ? `${t("toolbar.autoLayout", "Auto-layout diagram")} (${t(
@@ -252,10 +254,10 @@ export const CustomControls = () => {
               />
             </button>
           </span>
-        </Tooltip>
+        </ControlTooltip>
         {strategies.length > 1 && (
           <>
-            <Tooltip placement="left" title={t("toolbar.autoLayoutOptions", "Auto-layout options")}>
+            <ControlTooltip title={t("toolbar.autoLayoutOptions", "Auto-layout options")}>
               <span>
                 <button
                   className={`control-button control-button--caret ${canLayout ? "" : "disabled"}`}
@@ -276,7 +278,7 @@ export const CustomControls = () => {
                   </svg>
                 </button>
               </span>
-            </Tooltip>
+            </ControlTooltip>
             <Menu
               anchorEl={menuAnchor}
               open={menuAnchor !== null}
@@ -306,7 +308,7 @@ export const CustomControls = () => {
         )}
         {/* Zoom-percentage readout — click to reset to 100% */}
         <span className="control-divider" aria-hidden="true" />
-        <Tooltip placement="left" title={t("toolbar.resetZoom", "Reset zoom to 100%")}>
+        <ControlTooltip title={t("toolbar.resetZoom", "Reset zoom to 100%")}>
           <button
             type="button"
             className="control-zoom-readout"
@@ -315,10 +317,10 @@ export const CustomControls = () => {
           >
             {zoomLevelPercent}%
           </button>
-        </Tooltip>
+        </ControlTooltip>
         {/* Minimap toggle — the map opens beside this bar. */}
         <span className="control-divider" aria-hidden="true" />
-        <Tooltip placement="left" title={t("toolbar.minimap", "Minimap")}>
+        <ControlTooltip title={t("toolbar.minimap", "Minimap")}>
           <button
             type="button"
             className="control-button"
@@ -328,7 +330,7 @@ export const CustomControls = () => {
           >
             <MapIcon width={16} height={16} />
           </button>
-        </Tooltip>
+        </ControlTooltip>
       </Controls>
       {minimapOpen && <CustomMiniMap onClose={() => setMinimapOpen(false)} />}
     </ThemeProvider>

@@ -14,10 +14,13 @@ import {
 import { LAYOUT } from "@/constants"
 import { PopoverManager } from "@/components/popovers/PopoverManager"
 import { useDiagramModifiable } from "@/hooks/useDiagramModifiable"
+import { useClassToolbarPlacement } from "@/hooks/useFloatingEdges"
 import { NodeToolbar } from "@/components/toolbars/NodeToolbar"
 import { formatDisplayName } from "@/utils/classifierMemberDisplay"
 import { useClassNotation } from "@/store/settingsStore"
 import { applyNodeSize } from "@/utils/nodeSizing"
+import { classProblems } from "@/utils/classProblems"
+import { ClassProblemBadge } from "./ClassProblemBadge"
 
 /**
  * Format a row for display. When the row carries structured BESSER fields
@@ -48,6 +51,9 @@ const formatRow = (
     row.isExternalId !== undefined ||
     row.minValue !== undefined ||
     row.maxValue !== undefined ||
+    row.maxLength !== undefined ||
+    row.precision !== undefined ||
+    row.scale !== undefined ||
     row.defaultValue !== undefined ||
     row.parameters !== undefined
   const isEnumeration = stereotype === "Enumeration"
@@ -63,6 +69,9 @@ const formatRow = (
       isExternalId: row.isExternalId,
       minValue: row.minValue,
       maxValue: row.maxValue,
+      maxLength: row.maxLength,
+      precision: row.precision,
+      scale: row.scale,
       defaultValue: row.defaultValue,
       // Method rows: rebuild the `(p: type, …)` signature segment from
       // the structured parameters (bare-name + parameters[] storage).
@@ -86,6 +95,12 @@ export function Class({
       setNodes: state.setNodes,
     }))
   )
+  // A text, so that the class is drawn again only when its problems change.
+  const problems = useDiagramStore((state) =>
+    (classProblems(state.nodes).get(id) ?? [])
+      .map((p) => `${p.kind} ${p.rowId ?? ""} ${p.subject}`)
+      .join("\n")
+  )
   const classNotation = useClassNotation()
   const { name, stereotype, attributes, methods } = data
   // Replaces the v3 `editorRevision++` hack: the Zustand subscription on
@@ -101,6 +116,7 @@ export function Class({
   )
 
   const isDiagramModifiable = useDiagramModifiable()
+  const toolbar = useClassToolbarPlacement(id)
 
   const [classSvgWrapperEl, classSvgWrapperRef] = usePopoverAnchor<HTMLDivElement>()
 
@@ -212,7 +228,8 @@ export function Class({
       height={height}
       elementId={id}
     >
-      <NodeToolbar elementId={id} />
+      <NodeToolbar elementId={id} {...toolbar} />
+      {isDiagramModifiable && problems && <ClassProblemBadge elementId={id} />}
 
       <NodeResizer
         nodeId={id}

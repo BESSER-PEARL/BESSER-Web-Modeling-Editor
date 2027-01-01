@@ -1,7 +1,10 @@
 import { MetricCardComponent } from '../widgets/MetricCardComponent';
 import { getClassOptions } from '../diagram-helpers';
-import { getAggregationOptions } from './chartConfigs';
+import { getAggregationOptions } from './aggregation';
+import { conditionTrait } from '../traits/conditionTrait';
 import i18n from '@/main/shared/i18n';
+
+export const DEFAULT_VALUE_COLOR = '#2c3e50';
 
 // Format options for metric display.
 // Factory so labels resolve in the current language each time it is called.
@@ -49,13 +52,11 @@ export const getMetricCardConfig = (): MetricCardConfig => ({
     { type: 'select', label: i18n.t('editors.gui.traits.dataField'), name: 'data-field', value: '', options: [], changeProp: 1 },
     // No default: the generated app then sums the data field, or counts the records without one
     { type: 'select', label: i18n.t('editors.gui.traits.aggregation'), name: 'aggregation', value: '', options: getAggregationOptions(), changeProp: 1 },
+    conditionTrait(),
     // Optional: read the records from this backend path or URL instead of the class's CRUD list
     { type: 'text', label: i18n.t('editors.gui.traits.dataEndpoint'), name: 'data-endpoint', value: '', placeholder: i18n.t('editors.gui.traits.dataEndpointPlaceholder'), changeProp: 1 },
     { type: 'select', label: i18n.t('editors.gui.traits.format'), name: 'format', value: 'number', options: getFormatOptions(), changeProp: 1 },
-    { type: 'color', label: i18n.t('editors.gui.traits.valueColor'), name: 'value-color', value: '#2c3e50', changeProp: 1 },
+    { type: 'color', label: i18n.t('editors.gui.traits.valueColor'), name: 'value-color', value: DEFAULT_VALUE_COLOR, changeProp: 1 },
     { type: 'number', label: i18n.t('editors.gui.traits.valueSize'), name: 'value-size', value: 32, changeProp: 1 },
-    { type: 'checkbox', label: i18n.t('editors.gui.traits.showTrend'), name: 'show-trend', value: true, changeProp: 1 },
-    { type: 'color', label: i18n.t('editors.gui.traits.positiveTrendColor'), name: 'positive-color', value: '#27ae60', changeProp: 1 },
-    { type: 'color', label: i18n.t('editors.gui.traits.negativeTrendColor'), name: 'negative-color', value: '#e74c3c', changeProp: 1 },
   ],
 });

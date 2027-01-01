@@ -16,6 +16,8 @@ import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { specDrivenReducer } from '../../../../features/spec-driven';
 import { BesserEditorProvider } from '../../../editors';
 import type { GenerationResult } from '../../../generation';
+// eslint-disable-next-line no-restricted-imports -- where the said values end up, not in generation/index.ts
+import { chatConfig } from '../../../generation/generatorOptions';
 
 const fake = vi.hoisted(() => ({
   actionHandlers: [] as Array<(payload: Record<string, unknown>) => void>,
@@ -66,6 +68,7 @@ vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn() },
 }));
 
+import { conversationStore } from '../assistantConversationStore';
 import { useAssistantLogic } from '../useAssistantLogic';
 
 type Hook = ReturnType<typeof useAssistantLogic>;
@@ -91,9 +94,11 @@ function renderHarness(onGenerate: OnGenerate) {
   return apiRef;
 }
 
-const triggerGenerator = async (generatorType: string) => {
+const message = (role: string, content: string) => ({ id: crypto.randomUUID(), role, content });
+
+const triggerGenerator = async (generatorType: string, config?: Record<string, unknown>) => {
   await act(async () => {
-    fake.actionHandlers.forEach((handler) => handler({ action: 'trigger_generator', generatorType }));
+    fake.actionHandlers.forEach((handler) => handler({ action: 'trigger_generator', generatorType, config }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 };
@@ -116,7 +121,7 @@ describe('generator_result sent to the agent', () => {
 
     await triggerGenerator('sql');
 
-    expect(onGenerate).toHaveBeenCalledWith('sql', undefined);
+    expect(onGenerate).toHaveBeenCalledWith('sql', undefined, undefined);
     expect(fake.sendFrontendEvent).toHaveBeenCalledTimes(1);
     expect(fake.sendFrontendEvent).toHaveBeenCalledWith('generator_result', {
       ok: false,
@@ -125,6 +130,64 @@ describe('generator_result sent to the agent', () => {
     });
   });
 
+  it('starts the generation with what the user said since the last one', async () => {
+    const onGenerate = vi.fn<OnGenerate>().mockResolvedValue({ ok: true, blob: new Blob(['code']), filename: 'app.zip' });
+    renderHarness(onGenerate);
+    const say = (...said: string[]) => act(() => conversationStore.setMessages((prev) => [
+      ...prev, ...said.flatMap((content) => [message('user', content), message('assistant', 'Shall I go on?')]),
+    ]));
+
+    say('design a shop and generate Django with Docker', 'yes');
+    await triggerGenerator('django');
+    expect(onGenerate).toHaveBeenLastCalledWith('django', undefined, 'design a shop and generate Django with Docker\nyes');
+
+    say('generate django');
+    await triggerGenerator('django');
+    expect(onGenerate).toHaveBeenLastCalledWith('django', undefined, 'generate django');
+    act(() => conversationStore.clear());
+  });
+
+  it('counts only the last message of a conversation read back from the project', async () => {
+    const onGenerate = vi.fn<OnGenerate>().mockResolvedValue({ ok: true });
+    renderHarness(onGenerate);
+    act(() => conversationStore.setMessages([
+      { ...message('user', 'generate Django with Docker'), restored: true }, { ...message('assistant', 'Done'), restored: true },
+      message('user', 'generate django'),
+    ]));
+
+    await triggerGenerator('django');
+
+    expect(onGenerate).toHaveBeenCalledWith('django', undefined, 'generate django');
+    act(() => conversationStore.clear());
+  });
+});
+
+describe('a value named before the confirmation', () => {
+  const names = { project_name: 'my_shop', app_name: 'class_diagram' };
+  const django = { project_name: 'my_shop', app_name: 'core_app', containerization: true };
+
+  it.each([
+    ['django', 'generate Django with Docker', { containerization: false }, django, { containerization: true }],
+    ['django', 'generate Django, app_name: core_app', { app_name: 'books' }, django, { app_name: 'core_app' }],
+    ['django', 'generate Django, project_name: my_shop', { project_name: 'library' }, django, { project_name: 'my_shop' }],
+    ['sql', 'generate SQL for SQLite', { sql_dialect: 'postgresql' }, { dialect: 'sqlite' }, { dialect: 'sqlite' }],
+    ['sqlalchemy', 'generate SQLAlchemy for SQLite', { dbms: 'postgresql' }, { dbms: 'sqlite' }, { dbms: 'sqlite' }],
+    ['jsonschema', 'generate a JSON Schema, mode: regular', { mode: 'smart_data' }, { mode: 'regular' }, { mode: 'regular' }],
+  ])('%s: "%s", then "yes"', async (generator, request, kept, config, expected) => {
+    let sent: Record<string, unknown> = {};
+    renderHarness(async (_type, assistantConfig, said) => {
+      sent = chatConfig(generator === 'django' ? names : {}, kept, assistantConfig as Record<string, unknown>, said ?? '');
+      return { ok: true };
+    });
+    act(() => conversationStore.setMessages([
+      message('user', `design a shop and ${request}`), message('assistant', 'Shall I go on?'), message('user', 'yes'),
+    ]));
+
+    await triggerGenerator(generator, config);
+
+    expect(sent).toMatchObject(expected);
+    act(() => conversationStore.clear());
+  });
 });
 
 describe('a Spec-Driven run reported to the agent', () => {

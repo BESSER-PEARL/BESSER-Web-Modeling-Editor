@@ -88,6 +88,26 @@ the editor is opened on ``localhost``; the backend must also set
 You may optionally pin a specific model; leaving it blank uses the backend's
 default for that provider.
 
+A second model for simple tasks
+-------------------------------
+
+A generation run can use two models: yours does the complex work, and a second
+one does the simple work. Click **+ Second model for simple
+tasks** under the model list and choose a provider and a model. On the same
+provider the second model uses the same key; on another one it needs its own.
+**×** removes it again.
+
+.. note::
+   With Anthropic, OpenAI or Mistral as the first model, a second one usually
+   makes the run cost **more**, not less: without it, a cheap model of the same
+   provider already does the simple work and several other steps. It saves money
+   when the first model has no such helper and costs more than the second, such
+   as a large Nebius model.
+
+The second model is for the Spec-Driven Agent only, and only for runs on your
+own key: the free tier has none. The run card names both models when the server
+reports them.
+
 What is stored, and where
 -------------------------
 
@@ -115,6 +135,9 @@ Alongside the key, these session-scoped values are stored in the same tab:
      - Applies to both features.
    * - Base URL
      - Only for the *Local* provider.
+   * - Second model, with its key
+     - Only when you add one. The key is kept like the first one, and is sent
+       only with a generation request.
    * - Free-tier opt-in and free-model choice
      - Kept separate from the key, so the free tier can never leave a
        placeholder key that would break the assistant.
@@ -141,3 +164,7 @@ Removing your key
 The dialog's remove action clears the key from the tab immediately. Closing the
 tab does the same thing. If a provider rejects the key mid-run
 (``INVALID_KEY``), the editor clears it for you so the next run asks again.
+With a second model on another key, only the refused one is cleared. If that is
+the second one, the run goes on with the first model, and the next runs use that
+one alone until you add a second model again. If both models use the same key,
+both are cleared.

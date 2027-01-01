@@ -5,8 +5,13 @@ const DEFAULT_TIMEOUT = 30000; // 30 seconds
 /** Fired on `window` when a request carrying the GitHub session gets a 401 (see shared/services/github/githubAuth.ts). */
 export const GITHUB_SESSION_REJECTED_EVENT = 'besser:github-session-rejected';
 
-const carriesGitHubSession = (headers: HeadersInit | undefined): boolean =>
-  !!headers && new Headers(headers).has('X-GitHub-Session');
+/** Tell the app when the backend refused the GitHub session a request carried (expired, signed out elsewhere,
+ *  token revoked). A 401 to a request without one says nothing about the sign-in. */
+function announceRejectedSession(response: Response, headers: HeadersInit | undefined): void {
+  if (response.status === 401 && headers && new Headers(headers).has('X-GitHub-Session')) {
+    window.dispatchEvent(new Event(GITHUB_SESSION_REJECTED_EVENT));
+  }
+}
 
 /**
  * Per-request options. Extends `RequestInit` with an optional `timeout`
@@ -83,7 +88,13 @@ async function errorFromResponse(response: Response, fallback: string): Promise<
   const body: unknown = await response.json().catch(() => undefined);
   const detail = body && typeof body === 'object' ? (body as { detail?: unknown }).detail : undefined;
   const message = formatErrorDetail(body === undefined ? response.statusText : detail, fallback);
-  return new ApiError(response.status, message, (detail != null && formatErrorDetail(detail, '')) || undefined);
+  const code = detail && typeof detail === 'object' ? (detail as { code?: unknown }).code : undefined;
+  return new ApiError(
+    response.status,
+    message,
+    (detail != null && formatErrorDetail(detail, '')) || undefined,
+    typeof code === 'string' ? code : undefined,
+  );
 }
 
 /**
@@ -128,10 +139,7 @@ class ApiClient {
       });
 
       if (!response.ok) {
-        if (response.status === 401 && carriesGitHubSession(fetchOptions.headers)) {
-          // The GitHub session is gone (expired, signed out elsewhere, token revoked).
-          window.dispatchEvent(new Event(GITHUB_SESSION_REJECTED_EVENT));
-        }
+        announceRejectedSession(response, fetchOptions.headers);
         throw await errorFromResponse(response, 'Request failed');
       }
 
@@ -177,9 +185,7 @@ class ApiClient {
       });
 
       if (!response.ok) {
-        if (response.status === 401 && carriesGitHubSession(fetchOptions.headers)) {
-          window.dispatchEvent(new Event(GITHUB_SESSION_REJECTED_EVENT));
-        }
+        announceRejectedSession(response, fetchOptions.headers);
         throw await errorFromResponse(response, 'Upload failed');
       }
 
@@ -224,6 +230,7 @@ class ApiClient {
       const response = await fetch(`${this.baseUrl}${endpoint}`, { ...fetchOptions, signal });
 
       if (!response.ok) {
+        announceRejectedSession(response, fetchOptions.headers);
         throw await errorFromResponse(response, 'Download failed');
       }
 
@@ -237,10 +244,11 @@ class ApiClient {
 /**
  * Typed error class carrying the HTTP status code. `detail` is the server's
  * own `{"detail": ...}` explanation (readable), absent when the response had
- * none; `message` falls back to the status text or a generic text.
+ * none; `message` falls back to the status text or a generic text. `code` names
+ * the case when the server sent `{"detail": {"code", "message"}}`.
  */
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public detail?: string) {
+  constructor(public status: number, message: string, public detail?: string, public code?: string) {
     super(message);
     this.name = 'ApiError';
   }

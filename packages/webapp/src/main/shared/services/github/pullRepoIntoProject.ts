@@ -51,12 +51,14 @@ export function pullInterruption(start: PullStart): Extract<SpecRunStopReason, '
  * `target.legacyFilePath` is the model file to read (an older editor's save,
  * maybe picked by the user); the link keeps it while the model is still there.
  *
- * Throws, having written nothing, when the project or its link changed during the import.
+ * Throws, having written nothing, when the project or its link changed during the import, or when `beforeStore`,
+ * called once the import is there, does.
  */
 export async function pullRepoIntoProject(
   githubSession: string,
   target: ProjectGitHubLink,
   projectId: string,
+  beforeStore?: () => void,
 ): Promise<ImportedRun> {
   const start = pullStart(projectId);
   const imported = await importRepoAsRun(githubSession, target.owner, target.repo, target.branch, {
@@ -67,6 +69,7 @@ export async function pullRepoIntoProject(
       defaultValue: 'The GitHub version was not loaded: the project or its GitHub link changed meanwhile. Please try again.',
     }));
   }
+  beforeStore?.();
   const current = getProjectGitHubLink(projectId);
   applyImportedRepo(imported, current ? { ...target, pendingChange: current.pendingChange } : target, projectId);
   return imported;

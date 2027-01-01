@@ -283,11 +283,21 @@
       "rangeWholeNumber": "Només nombres enters",
       "rangeNotNumber": "No és un nombre",
       "rangeMinAboveMax": "El mínim no pot ser més gran que el màxim",
+      "maxLength": "Longitud màxima (opcional)",
+      "maxLengthWholeNumber": "Introdueix un nombre enter d'almenys 1",
+      "precision": "Precisió",
+      "precisionHint": "Tots els dígits, abans i després de la coma",
+      "scale": "Escala",
+      "scaleHint": "Dígits després de la coma",
+      "scaleNeedsPrecision": "Introdueix també la precisió",
+      "scaleUpToPrecision": "Introdueix un nombre enter entre 0 i la precisió",
+      "digitsAtMost": "Com a màxim {{max}}",
       "visibility": "Visibilitat",
       "literalName": "Nom del literal",
       "name": "Nom de l'atribut",
       "customType": "Tipus personalitzat",
-      "type": "Tipus de l'atribut"
+      "type": "Tipus de l'atribut",
+      "moveTo": "Mou a la classe…"
     },
     "associationNamePlaceholder": "Nom de l'associació",
     "literals": "Literals",
@@ -433,7 +443,27 @@
     "multiplicityInvalid": "Feu servir p. ex. 1, 0..1, *, 1..* o 2..5",
     "associationNameHiddenHint": "Ocult al llenç. Activeu «Mostra els noms d'associació» a Configuració.",
     "personalization": "Personalització",
-    "showTraceability": "Mostra la traçabilitat"
+    "showTraceability": "Mostra la traçabilitat",
+    "nameHint": {
+      "savedAs": "Es desa com a {{name}}",
+      "unusable": "Feu servir les lletres de la A a la Z, dígits i _ als noms."
+    },
+    "problem": {
+      "title": "Per corregir abans de generar:",
+      "unknownType": "Cap tipus es diu {{subject}}.",
+      "duplicateAttribute": "Un altre atribut d’aquesta classe es diu {{subject}}.",
+      "duplicateLiteral": "Un altre literal d’aquesta enumeració es diu {{subject}}.",
+      "duplicateName": "Una altra classe o enumeració es diu {{subject}}.",
+      "primitiveName": "{{subject}} és el nom d’un tipus bàsic.",
+      "useType": "Fes servir {{type}}"
+    },
+    "multiplicityWords": {
+      "any": "0 o més",
+      "exactly": "exactament {{min}}",
+      "optional": "0 o 1",
+      "atLeast": "{{min}} o més",
+      "between": "de {{min}} a {{max}}"
+    }
   },
   "assessment": {
     "assessment": "Avaluació de",
@@ -459,7 +489,10 @@
       "ClassInheritance": "Generalització",
       "ClassRealization": "Realització",
       "ClassOCLConstraint": "Restricció OCL",
-      "Comments": "Comentaris"
+      "Comments": "Comentaris",
+      "palette": {
+        "classWithMethod": "Classe amb mètode"
+      }
     },
     "ObjectDiagram": {
       "ObjectName": "Objecte",
@@ -477,7 +510,11 @@
       "ActivityMergeNode": "Condició",
       "ActivityObjectNode": "Objecte",
       "ActivityControlFlow": "Flux de control",
-      "Comments": "Comentaris"
+      "Comments": "Comentaris",
+      "palette": {
+        "verticalFork": "Node de bifurcació, vertical",
+        "horizontalFork": "Node de bifurcació, horitzontal"
+      }
     },
     "UseCaseDiagram": {
       "UseCase": "Cas d'ús",
@@ -529,7 +566,10 @@
       "ComponentStereotypePlaceholder": "p. ex. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "p. ex. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "p. ex. subsystem, solution",
-      "Realizes": "Realitza"
+      "Realizes": "Realitza",
+      "palette": {
+        "agent": "Component d'agent"
+      }
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Node",
@@ -716,7 +756,12 @@
       "palette": {
         "states": "Estats",
         "startEnd": "Inici i final",
-        "code": "Codi"
+        "code": "Codi",
+        "stateWithEntry": "Estat amb acció d'entrada",
+        "stateWithEntryAndError": "Estat amb accions d'entrada i d'error",
+        "codeEntryAction": "Bloc de codi: acció d'entrada",
+        "codeCondition": "Bloc de codi: condició de transició",
+        "codeErrorAction": "Bloc de codi: acció d'error"
       }
     },
     "AgentDiagram": {
@@ -725,7 +770,8 @@
         "flow": "Flux",
         "reasoning": "Raonament",
         "knowledge": "Coneixement",
-        "capabilities": "Capacitats"
+        "capabilities": "Capacitats",
+        "agentState": "Estat de l'agent"
       },
       "AgentState": "Estat de l'agent",
       "AgentStateBody": "Cos",
@@ -1150,9 +1196,14 @@
   },
   "sidebar": {
     "resize": "Canvia la mida de la paleta",
-    "palette": "Paleta d'elements"
+    "palette": "Paleta d'elements",
+    "start": "Trieu una forma a l'esquerra per començar"
   },
   "connection": {
+    "add": "Feu clic per afegir una classe connectada o arrossegueu per connectar",
+    "link": "Connectar",
+    "linkTarget": "Toqueu la classe que voleu connectar amb {{name}}",
+    "cancel": "Cancel·lar",
     "refused": {
       "enumeration": "Les enumeracions no es poden connectar; feu-les servir com a tipus d'atribut.",
       "objectNoAssociation": "Les classes d'aquests objectes no tenen cap associació al diagrama de classes.",
@@ -1164,8 +1215,24 @@
       "stateCodeBlock": "Els blocs de codi no es connecten; feu-hi referència pel nom des del cos d'un estat o una transició.",
       "stateFinalOutgoing": "Un estat final acaba la màquina d'estats; cap transició no en surt.",
       "stateInitialIncoming": "L'estat inicial només inicia la màquina d'estats; cap transició no hi entra.",
-      "generic": "Aquests elements no es poden connectar."
+      "generic": "Aquests elements no es poden connectar.",
+      "edgeTypeMismatch": "Aquesta connexió no pot unir aquests elements. Dibuixeu-ne una de nova entre ells."
     }
+  },
+  "relation": {
+    "any": "Per cada {{from}}: 0 o més {{to}}",
+    "exactly": "Per cada {{from}}: exactament {{min}} {{to}}",
+    "optional": "Per cada {{from}}: 0 o 1 {{to}}",
+    "atLeast": "Per cada {{from}}: {{min}} o més {{to}}",
+    "between": "Per cada {{from}}: de {{min}} a {{max}} {{to}}",
+    "belongsTo": {
+      "any": "Cada {{from}} pertany a 0 o més {{to}}",
+      "exactly": "Cada {{from}} pertany a exactament {{min}} {{to}}",
+      "optional": "Cada {{from}} pertany a 0 o 1 {{to}}",
+      "atLeast": "Cada {{from}} pertany a {{min}} o més {{to}}",
+      "between": "Cada {{from}} pertany a entre {{min}} i {{max}} {{to}}"
+    },
+    "turnRound": "A l'inrevés"
   },
   "personalizationEditor": {
     "defaultLabel": "Personalització",

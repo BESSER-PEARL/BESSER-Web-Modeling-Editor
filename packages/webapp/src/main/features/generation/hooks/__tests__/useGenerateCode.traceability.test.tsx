@@ -78,7 +78,7 @@ describe('traced generation', () => {
     expect(urls(fetchMock)).toEqual(['/traceability/generate-output']);
     expect(bodyOf(fetchMock, 0)).toMatchObject({ id: 'stored-class-diagram', generator: 'python', actorName: 'Ada', title: 'Library' });
     expect(trace.recordGenerationTrace).toHaveBeenCalledWith(project.id, expect.objectContaining({ projectId: project.id }));
-    expect(traced.toastTraced).toHaveBeenCalledWith(expect.any(String), { tab: 'lineage', root: 'stored-class-diagram' });
+    expect(traced.toastTraced).toHaveBeenCalledWith('classes.py was downloaded.', { tab: 'lineage', root: 'stored-class-diagram' }, undefined);
     expect(download).toHaveBeenCalledTimes(1);
   });
 

@@ -129,6 +129,7 @@
       "importBpmnDiagram": "BPMN-Diagramm importieren (.bpmn / .xml)…",
       "importGroupProject": "Projekt",
       "importGroupClassDiagram": "Klassendiagramm aus",
+      "importText": "SQL, PlantUML oder draw.io…",
       "importImage": "Bild…",
       "importKnowledgeGraph": "Wissensgraph…",
       "newProject": "Neues Projekt…",
@@ -138,7 +139,8 @@
       "importProjectFile": "Projektdatei (.json / .py)…",
       "fromSpreadsheet": "Aus Daten…",
       "fromGithub": "Aus GitHub…",
-      "importKgOwl": "KG importieren"
+      "importKgOwl": "KG importieren",
+      "importDiagram": "Diagrammdatei (.json / .py / .bpmn)…"
     },
     "generate": {
       "title": "Generieren",
@@ -161,6 +163,7 @@
         "springProject": "Spring-Projekt",
         "fullBackend": "Vollständiges Backend",
         "webApplication": "Webanwendung",
+        "webApplicationHint": "Eine App zum Benutzen, mit Seiten und Daten",
         "pythonClasses": "Python-Klassen",
         "javaClasses": "Java-Klassen",
         "pydanticModels": "Pydantic-Modelle",
@@ -429,54 +432,6 @@
     "generate": "Generieren",
     "deploy": "Bereitstellen",
     "defaultDiagramTitle": "Diagramm",
-    "django": {
-      "title": "Django-Projektkonfiguration",
-      "description": "Konfigurieren Sie Namen und Containerisierungsoptionen für die Django-Generierung.",
-      "projectName": "Projektname",
-      "appName": "App-Name",
-      "includeDocker": "Docker-Containerisierung einbeziehen"
-    },
-    "spring": {
-      "title": "Spring-Boot-Projektkonfiguration",
-      "description": "Konfigurieren Sie Namen und Versionen für die Spring-Boot-Backend-Generierung.",
-      "projectName": "Projektname",
-      "appName": "Anwendungsname",
-      "appNameHint": "Wird zur generierten Java-Anwendungsklasse, z. B. MyApplication.java.",
-      "packageName": "Paketname",
-      "packageNameHint": "Java-Basispaket, z. B. com.example. Es wird auch zum Pfad des Quellverzeichnisses.",
-      "bootVersion": "Spring-Boot-Version",
-      "selectBootVersion": "Spring-Boot-Version auswählen",
-      "javaVersion": "Java-Version",
-      "selectJavaVersion": "Java-Version auswählen",
-      "javaVersionOption": "Java {{version}}"
-    },
-    "sql": {
-      "title": "SQL-Dialekt-Auswahl",
-      "description": "Wählen Sie den SQL-Dialekt für die generierten DDL-Anweisungen.",
-      "dialect": "Dialekt",
-      "selectDialect": "SQL-Dialekt auswählen"
-    },
-    "sqlAlchemy": {
-      "title": "SQLAlchemy-DBMS-Auswahl",
-      "description": "Wählen Sie das Datenbanksystem für den generierten SQLAlchemy-Code.",
-      "dbms": "DBMS",
-      "selectDbms": "DBMS auswählen"
-    },
-    "supabase": {
-      "title": "Supabase-Konfiguration",
-      "descriptionBefore": "Generiert Postgres-DDL mit UUID-PKs,",
-      "descriptionAfter": "Spiegelung und Row Level Security. Geben Sie an, welche Klasse in Ihrem Diagramm auf auth.users abgebildet wird.",
-      "userRootLabel": "User-Root-Klassenname",
-      "hintBefore": "Leer lassen, um die Auth-Integration zu überspringen (kein",
-      "hintMiddle": "Spiegel, kein RLS). Standard:"
-    },
-    "jsonSchema": {
-      "title": "JSON-Schema-Modus",
-      "description": "Wählen Sie reguläres JSON-Schema oder NGSI-LD-Smart-Data-Modus.",
-      "mode": "Modus",
-      "selectMode": "Modus auswählen",
-      "regular": "Reguläres JSON-Schema"
-    },
     "agent": {
       "title": "Agent generieren",
       "description": "Prüfen Sie die Agentenkonfiguration und wählen Sie die zu generierenden personalisierten Varianten.",
@@ -574,7 +529,6 @@
       "noProjectLoaded": "Kein Projekt geladen. Erstellen oder laden Sie zuerst ein Projekt.",
       "untitled": "(ohne Titel)",
       "missing": "(fehlt)",
-      "emptyWillBeSkipped": " (leer - wird übersprungen)",
       "referencesClassDiagram": "Referenzen: Klassendiagramm \"{{title}}\"",
       "diagramRequired": "Dieses Diagramm ist für die Web-App-Generierung erforderlich.",
       "diagramEmpty": "Dieses Diagramm ist leer. Die Generierung kann unvollständige Ergebnisse liefern.",
@@ -597,41 +551,58 @@
         "missing": "Fehlt",
         "empty": "Leer",
         "skipped": "Wird übersprungen"
-      }
+      },
+      "noClassesHint": "Fügen Sie mindestens eine Klasse hinzu: Die Bildschirme und die Daten der App entstehen aus Ihren Klassen.",
+      "createsScreensHint": "Noch keine Bildschirme. Aus Ihrem Klassendiagramm werden eine Übersicht und Seiten für Ihre Klassen erstellt.",
+      "noScreensHint": "Noch keine Bildschirme. Die Web-App braucht mindestens eine Seite mit Inhalt.",
+      "addPages_one": "Seite für {{names}} hinzufügen",
+      "addPages_other": "Seiten für {{names}} hinzufügen",
+      "addPagesHint_one": "Diese Klasse hat noch keine Seite. Das Menü mit Ihren Seiten bekommt einen Link dorthin; hat keine Seite ein Menü oder eine Reihe von Links, bekommt jede Seite oben ein Menü, außer leeren Seiten und Seiten in Spalten. Sonst ändert sich auf Ihren anderen Seiten nichts.",
+      "addPagesHint_other": "Diese Klassen haben noch keine Seite. Das Menü mit Ihren Seiten bekommt Links dorthin; hat keine Seite ein Menü oder eine Reihe von Links, bekommt jede Seite oben ein Menü, außer leeren Seiten und Seiten in Spalten. Sonst ändert sich auf Ihren anderen Seiten nichts.",
+      "openClassEditor": "Klasseneditor öffnen",
+      "createScreensAndGenerate": "Bildschirme erstellen und generieren",
+      "emptyNote": "(leer)"
     },
     "toasts": {
       "validationFailed": "Validierung fehlgeschlagen",
       "noDiagram": "Kein Diagramm, aus dem Code generiert werden kann",
       "localDeploymentInProgress": "Lokale Bereitstellung läuft… Dies kann einige Minuten dauern.",
-      "httpError": "HTTP-Fehler! Status: {{status}}",
       "localDeploymentCompleted": "Lokale Bereitstellung abgeschlossen!",
       "accessApplicationAt": "Sie können jetzt auf Ihre Anwendung zugreifen unter: ",
-      "unknownDeploymentError": "Bei der Bereitstellung ist ein unbekannter Fehler aufgetreten.",
+      "deployedUsername": "Benutzername: ",
+      "deployedPassword": "Passwort: ",
+      "deployedPasswordHint": "Dieses Passwort wird nur hier angezeigt. Notieren Sie es, bevor Sie diese Meldung schließen.",
       "noProjectAvailable": "Kein Projekt für die Code-Generierung verfügbar",
-      "codeGenerationCompleted": "Code-Generierung erfolgreich abgeschlossen",
+      "fileDownloaded": "{{file}} wurde heruntergeladen.",
+      "webAppDownloaded": "Ihre Webanwendung ist fertig: {{file}} wurde heruntergeladen.",
+      "webAppNextStep": "Entpacken Sie die Datei und folgen Sie der README darin, um die App zu starten.",
+      "webAppNeeds": "Zum Starten braucht dieser Computer <python>Python 3.11 oder neuer</python> und <node>Node.js 22 oder neuer</node>.",
+      "webAppCommand": "Öffnen Sie {{terminal}}, fügen Sie diesen Befehl ein und drücken Sie Enter. Er entpackt die Datei und startet die App:",
+      "webAppCopyCommand": "Befehl kopieren",
+      "webAppCommandCopied": "Kopiert",
+      "webAppCommandNote": "Er sucht die Datei in Ihrem Downloads-Ordner unter dem Namen oben. Hat Ihr Browser sie woanders oder unter einem anderen Namen gespeichert, passen Sie den Befehl an. Oder entpacken Sie die Datei selbst und folgen Sie der README darin.",
+      "webAppFirstAccount": "Legen Sie auf der Seite, die sich öffnet, das erste Konto an: Es ist das Administratorkonto.",
+      "webAppNextStepPhone": "Die App muss auf einem Computer gestartet werden: Übertragen Sie die Datei dorthin, entpacken Sie sie und folgen Sie der README darin. Danach kann Ihr Smartphone die App im selben Netzwerk öffnen.",
       "requestTimedOut": "Zeitüberschreitung der Anfrage. Bitte versuchen Sie es erneut.",
       "unknownError": "Ein unbekannter Fehler ist aufgetreten.",
       "createOrLoadProject": "Erstellen oder laden Sie ein Projekt, bevor Sie Code generieren.",
       "couldNotSwitchToGui": "Es konnte nicht zum GUI-Diagramm für die automatische Generierung gewechselt werden.",
       "guiEditorNotReady": "Der GUI-Editor war nicht rechtzeitig bereit.",
-      "couldNotAutoGenerateGui": "GUI konnte nicht automatisch aus dem Klassendiagramm generiert werden.",
+      "couldNotAutoGenerateGui": "Die Bildschirme konnten nicht aus Ihren Klassen erstellt werden. Öffnen Sie „Details“, um den Grund zu sehen, und versuchen Sie es erneut.",
       "guiDiagramEmpty": "Webanwendung kann nicht generiert werden: GUI-Diagramm ist leer.",
+      "circuitEmpty": "Der Schaltkreis ist leer. Fügen Sie ein Gatter hinzu und generieren Sie erneut.",
       "openQuantumEditor": "Öffnen Sie den Quanteneditor, bevor Sie Qiskit-Code generieren.",
       "openNnEditor": "Öffnen Sie den NN-Diagramm-Editor, bevor Sie Code für neuronale Netze generieren.",
       "switchToUmlDiagram": "Wechseln Sie zu einem UML-Diagramm, um diesen Generator zu verwenden.",
+      "noClasses": "Dieser Generator liest das Klassendiagramm, und Ihres hat noch keine Klassen. Zeichnen Sie zuerst Ihre Klassen.",
+      "noAgent": "Dieser Generator liest das Agentendiagramm, und Ihres ist noch leer. Zeichnen Sie zuerst Ihren Agenten.",
       "noUmlEditor": "Keine UML-Editor-Instanz verfügbar. Öffnen Sie zuerst ein UML-Diagramm.",
       "switchToObjectOrUserDiagram": "Wechseln Sie zu einem Objekt- oder Benutzerdiagramm, um den JSON-Objektgenerator zu verwenden.",
-      "generationFailed": "Generierung fehlgeschlagen: {{error}}",
+      "generationFailed": "Der Code konnte nicht generiert werden. Bitte versuchen Sie es erneut.",
       "createOrLoadProjectValidate": "Erstellen oder laden Sie ein Projekt, bevor Sie validieren.",
       "comingSoon": "demnächst verfügbar",
       "noDiagramToValidate": "Kein Diagramm zum Validieren verfügbar",
       "qualityCheckFailed": "Qualitätsprüfung fehlgeschlagen: {{error}}",
-      "namesRequired": "Projekt- und App-Namen sind erforderlich.",
-      "namesMustDiffer": "Projekt- und App-Namen müssen unterschiedlich sein.",
-      "namesInvalid": "Namen müssen mit einem Buchstaben oder einem Unterstrich beginnen und dürfen nur Buchstaben, Zahlen und Unterstriche enthalten.",
-      "springFieldsRequired": "Projekt-, Anwendungs- und Paketname sind erforderlich.",
-      "springAppNameInvalid": "Der Anwendungsname muss ein gültiger Java-Klassenname sein.",
-      "springPackageNameInvalid": "Der Paketname muss ein gültiges Java-Paket sein, z. B. com.example.",
       "openUmlBeforeDeploy": "Öffnen Sie ein UML-Diagramm, bevor Sie bereitstellen.",
       "noValidPersonalizationMappings": "Keine gültigen Personalisierungszuordnungen gefunden. Erstellen Sie Zuordnungen und speichern Sie zuerst personalisierte Varianten.",
       "openBpmnEditor": "Öffnen Sie ein BPMN-Diagramm, bevor Sie BPMN 2.0 XML exportieren.",
@@ -639,17 +610,12 @@
       "traceNotRecorded": "Der Code wurde generiert, aber sein Trace wurde nicht aufgezeichnet: Das Backend konnte diese Generierung nicht nachverfolgen."
     },
     "context": {
-      "djangoGeneration": "Django-Generierung",
       "djangoDeployment": "Django-Bereitstellung",
-      "springGeneration": "Spring-Generierung",
-      "sqlGeneration": "SQL-Generierung",
-      "supabaseGeneration": "Supabase-Generierung",
-      "sqlAlchemyGeneration": "SQLAlchemy-Generierung",
-      "jsonSchemaGeneration": "JSON-Schema-Generierung",
       "agentGeneration": "Agent-Generierung",
       "qiskitGeneration": "Qiskit-Generierung",
       "forecasterGeneration": "Prognose-Generierung",
-      "webAppGeneration": "Web-App-Generierung"
+      "webAppGeneration": "Web-App-Generierung",
+      "codeGeneration": "Code-Generierung"
     },
     "overlay": {
       "subtitle": "Bitte warten Sie, während Ihr Code generiert wird",
@@ -659,8 +625,7 @@
       "stepParsing": "Diagramm wird analysiert…"
     },
     "dockerCompose": {
-      "invalidGovernanceTitle": "Ungültige Governance-DSL",
-      "invalidGovernance": "Prüfen Sie die Governance-Richtlinie am Gateway „{{gateway}}“. Details finden Sie in der Browser-Konsole.",
+      "invalidGovernance": "Die Governance-Richtlinie am Gateway „{{gateway}}“ ist ungültig. Öffnen Sie „Details“, um den Grund zu sehen, und versuchen Sie es erneut.",
       "deploymentDiagramRequired": "Kein Inhalt im Deployment-Diagramm gefunden – fügen Sie vor dem Generieren mindestens ein Element hinzu.",
       "noLinkedAgents": "Noch ist kein Agent mit einem Artefakt verknüpft. Leiten Sie das Deployment-Diagramm über BPMN → Komponente ab, um die Agentenkontexte zu verbinden."
     },
@@ -668,6 +633,152 @@
       "title": "Ohne Audio generieren?",
       "description": "Das Audio für die Vorlesetexte konnte nicht erstellt werden: {{reason}} Soll die Webanwendung trotzdem ohne Audio generiert werden? Die Texte bleiben als reiner Text erhalten.",
       "confirm": "Ohne Audio generieren"
+    },
+    "options": {
+      "title": "Optionen",
+      "description": "Ihre Auswahl wird mit diesem Projekt gespeichert.",
+      "none": "Keine",
+      "accountsOn": "Immer an, weil eine Seite ein Anmeldefeld hat.",
+      "more": "Weitere Optionen",
+      "commas": "Mehrere Namen mit Kommas trennen.",
+      "needsMethod": "Eine Auswahl, die sich nicht ankreuzen lässt, braucht eine HTTP-Methode, die aus ist.",
+      "fields": {
+        "package_name": {
+          "label": "Paket",
+          "description": "Java-Paket der Klassen, zum Beispiel org.acme.library"
+        },
+        "backend": {
+          "label": "Klassen für eine Web-API",
+          "description": "Schreibt die Klassen für die Anfragen einer API, benannt <Klasse>Create, die Verknüpfungen als IDs angeben",
+          "docker": {
+            "description": "Schreibt auch ein Dockerfile, das ein Image der API baut"
+          },
+          "launcher": {
+            "label": "Mit python main_api.py starten",
+            "description": "Beendet main_api.py mit den Zeilen, die sie starten; ohne sie startet uvicorn main_api:app die API"
+          },
+          "extra_routes": {
+            "description": "Routen neben Anlegen, Lesen, Ändern, Löschen und Suchen: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<Ende>/; Keine = keine weitere Route; Automatisch = alle, da nicht bekannt ist, wer die API aufruft"
+          }
+        },
+        "nested_creations": {
+          "label": "Verknüpfte Objekte mit anlegen",
+          "description": "Ein Objekt einer n:m-Verknüpfung kann vollständig angegeben werden, nicht nur über seine ID"
+        },
+        "project_name": {
+          "label": "Projektname",
+          "description": "Name des Django-Projekts und seines Ordners"
+        },
+        "app_name": {
+          "label": "App-Name",
+          "description": "Name der Django-App mit den Modellen; er muss sich vom Projektnamen unterscheiden"
+        },
+        "containerization": {
+          "label": "Docker und PostgreSQL",
+          "description": "Fügt die Dateien hinzu, die das Projekt in Docker mit einer PostgreSQL-Datenbank ausführen"
+        },
+        "spring": {
+          "app_name": {
+            "label": "Anwendungsname",
+            "description": "Name der Anwendung und ihrer Hauptklasse"
+          },
+          "package_name": {
+            "label": "Java-Paket",
+            "description": "Java-Paket des generierten Quellcodes, in Kleinbuchstaben"
+          }
+        },
+        "spring_boot_version": {
+          "label": "Spring-Boot-Version",
+          "description": "Version von Spring Boot, mit der das Projekt gebaut wird"
+        },
+        "java_version": {
+          "label": "Java-Version",
+          "description": "Java-Version, für die das Projekt kompiliert wird"
+        },
+        "http_methods": {
+          "label": "HTTP-Methoden",
+          "description": "Welche Operationen die API anbietet: lesen, anlegen, ändern, löschen"
+        },
+        "uniform_responses": {
+          "label": "Gleiche Antwortform für jede Klasse",
+          "description": "Anlegen, Ändern und Auflisten antworten für jede Klasse in derselben JSON-Form wie das Lesen eines Datensatzes; sonst hängt die Form von den Verknüpfungen der Klasse ab"
+        },
+        "tests": {
+          "label": "API-Tests",
+          "description": "Schreibt auch Tests, die einen Datensatz jeder Klasse anlegen, lesen, ändern und löschen (pytest, in tests/)"
+        },
+        "accounts": {
+          "label": "Mit Anmeldung",
+          "description": "Nur wer ein Konto hat, sieht und ändert die Daten. Das erste ist das Administratorkonto: Es braucht den Setup-Code, den die App beim Start zeigt, und legt die anderen an"
+        },
+        "dbms": {
+          "label": "Datenbank",
+          "description": "Datenbank, für die die Tabellen geschrieben sind und mit der sich die Datei verbindet"
+        },
+        "sql_dialect": {
+          "label": "Datenbank",
+          "description": "Datenbank, für die die CREATE-TABLE-Anweisungen geschrieben sind"
+        },
+        "user_root": {
+          "label": "Klasse der angemeldeten Personen",
+          "description": "Klasse, deren Datensätze die Personen sind, die sich mit Supabase anmelden; jede Person sieht nur ihre eigenen Zeilen (Standard: User)"
+        },
+        "mode": {
+          "label": "Art des Schemas",
+          "description": "Ein JSON-Schema des Modells oder ein Smart-Data-Models-Ordner für jede Klasse"
+        },
+        "list_search": {
+          "label": "Suche und Zahlenbereiche in Listen",
+          "description": "Listen der API lassen sich auch mit einem Text in allen Textattributen durchsuchen (search=) und nach dem kleinsten und größten Wert einer Zahl filtern (price_from=, price_to=)"
+        },
+        "only_used_components": {
+          "label": "Unbenutzte Komponenten weglassen",
+          "description": "Lässt die Dateien der Diagramme, Tabellen, Formulare und Schaltflächen weg, die kein Bildschirm zeigt: es gibt weniger Code zu lesen, und beim nächsten Generieren werden die geschrieben, die ein neuer Bildschirm braucht"
+        },
+        "docker_image": {
+          "label": "Docker-Dateien",
+          "description": "Schreibt auch ein Dockerfile, das ein Image der API baut"
+        },
+        "ocl_check_constraints": {
+          "label": "Regeln, die die Datenbank prüft",
+          "description": "Schreibt die einfachen OCL-Regeln des Modells als CHECK-Bedingungen der Tabellen"
+        },
+        "components": {
+          "label": "Zusätzliche Komponenten",
+          "description": "Komponenten, die geschrieben werden, obwohl keine Seite sie nutzt, für eigenen Code, zum Beispiel FormBlock"
+        },
+        "docker_name": {
+          "label": "Name in Docker",
+          "description": "Name der Container der App und des Volumes mit ihren Datensätzen, anstelle des Ordnernamens: Apps in Ordnern mit gleichem Namen behalten dann ihre eigenen Datensätze. Unter einem neuen Namen startet die App ohne Datensätze"
+        },
+        "docker": {
+          "label": "Docker-Dateien",
+          "description": "Schreibt docker-compose.yml und die Dockerfiles"
+        },
+        "extra_routes": {
+          "label": "Zusätzliche Routen",
+          "description": "Routen neben Anlegen, Lesen, Ändern, Löschen und Suchen: bulk = /x/bulk/, paginated = /x/paginated/, links = /x/{id}/<Ende>/; Keine = keine weitere Route; Automatisch = die, die die Seiten nutzen",
+          "choices": {
+            "auto": "Automatisch",
+            "none": "Keine",
+            "bulk": "Mehrere Datensätze auf einmal",
+            "paginated": "Seiten einer Liste",
+            "links": "Verknüpfungen eines Datensatzes"
+          }
+        },
+        "docs": {
+          "label": "README und API.md",
+          "description": "Schreibt README.md (wie die App gestartet wird) und API.md (ihre Routen); api_contract.json wird immer geschrieben"
+        },
+        "launcher": {
+          "label": "Mit start.py starten",
+          "description": "Schreibt start.py und beendet main_api.py mit den Zeilen, die sie starten; die Docker-Dateien brauchen sie"
+        },
+        "remove_left_out": {
+          "label": "Entfernen, was die Einstellungen weglassen",
+          "description": "Erneutes Generieren behält Routen und Dateien, die die App hat und die Einstellungen weglassen, und eine Warnung nennt sie. Diese Option entfernt sie"
+        }
+      }
     }
   },
   "project": {
@@ -974,7 +1085,8 @@
       },
       "toasts": {
         "loadedProjectTemplate": "Projektvorlage \"{{name}}\" geladen",
-        "loadFailed": "Vorlage konnte nicht geladen werden: {{error}}"
+        "loadFailed": "Die Vorlage konnte nicht geladen werden. Versuchen Sie es erneut.",
+        "unknownLink": "Dieses Beispiel gibt es nicht."
       }
     },
     "toasts": {
@@ -985,6 +1097,13 @@
       "eyebrow": "Willkommen bei BESSER",
       "heading": "Wie möchten Sie <em>beginnen</em>?",
       "subtitle": "Zwei Wege in denselben Editor. Wählen Sie einen für den Anfang — Sie können jederzeit wechseln.",
+      "examples": {
+        "label": "Oder ein Beispiel öffnen:",
+        "library": "Bibliotheks-App",
+        "museum": "Museumsführer",
+        "bugFixing": "Agenten zur Fehlerbehebung",
+        "seeAll": "Alle anzeigen"
+      },
       "model": {
         "kicker": "Low-Code · Visuell",
         "illustration": "Ein UML-Klassendiagramm",
@@ -1098,7 +1217,10 @@
       "projectLoadedFromRepo": "Projekt aus GitHub-Repository geladen",
       "repoUnlinked": "Repository-Verknüpfung aufgehoben",
       "projectRestored": "Projekt aus dem ausgewählten Commit wiederhergestellt",
-      "authFailed": "GitHub-Authentifizierung fehlgeschlagen: {{error}}",
+      "authFailed": "Die Anmeldung bei GitHub ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "needsSecureConnection": "Ihr Browser erlaubt die Anmeldung bei GitHub nur über eine sichere Verbindung. Öffnen Sie den Editor über https oder auf localhost.",
+      "signInCancelled": "GitHub-Anmeldung abgebrochen.",
+      "signInExpired": "Diese GitHub-Anmeldung ist nicht mehr gültig. Bitte melden Sie sich erneut an.",
       "signedInAs": "Angemeldet als {{username}}",
       "noProjectToDeploy": "Kein Projekt zum Bereitstellen.",
       "notSignedIn": "Nicht bei GitHub angemeldet.",
@@ -1116,7 +1238,7 @@
       "importModelFailed": "Modell konnte nicht von GitHub importiert werden",
       "starThanks": "Vielen Dank, dass Sie BESSER mit einem Stern markiert haben!",
       "starFailed": "Stern konnte nicht aktualisiert werden",
-      "starPrompt": "Ihr Code ist fertig. Wenn BESSER Ihnen Zeit gespart hat, hilft ein ⭐ auf GitHub anderen, es zu finden.",
+      "starPrompt": "Wenn BESSER Ihnen Zeit gespart hat, hilft ein ⭐ auf GitHub anderen, es zu finden.",
       "starPromptAction": "Auf GitHub mit Stern markieren"
     },
     "push": {
@@ -1129,6 +1251,7 @@
       "descriptionUpdate": "Das verknüpfte Repository mit deinem neuesten generierten Code und Modell aktualisieren.",
       "done": "Fertig",
       "linkedTo": "Verknüpft mit",
+      "linksAsDrawnMessage": "Verknüpfungen des Klassendiagramms wie gezeichnet lassen",
       "loadingBranches": "Branches werden geladen…",
       "loadingRepositories": "Repositories werden geladen…",
       "noRepositories": "Keine Repositories geladen. Die Anfrage ist möglicherweise fehlgeschlagen.",
@@ -1207,7 +1330,7 @@
       "alreadyReady": "{{repo}} war bereits für Render bereit.",
       "classicHint": "Das klassische Deployment funktioniert weiterhin: Es baut die App aus Ihren Diagrammen in einem separaten Repository neu, ohne die Änderungen des Agenten.",
       "description": "Stellen Sie die App in {{repo}} online. Online geht genau der Code im Repository.",
-      "freeTier": "Der kostenlose Render-Tarif versetzt die App in den Ruhezustand, wenn niemand sie nutzt (der erste Besuch dauert dann etwa eine Minute), und die Datenbank wird bei jedem neuen Deployment zurückgesetzt.",
+      "freeTier": "Der kostenlose Render-Tarif versetzt die App in den Ruhezustand, wenn niemand sie nutzt (der erste Besuch dauert dann etwa eine Minute). Die Daten der App gehen jedes Mal verloren, wenn sie in den Ruhezustand geht, neu startet oder erneut veröffentlicht wird.",
       "next": "Öffnen Sie Render, melden Sie sich mit GitHub an und klicken Sie auf Apply. Ist das Repository privat, fragt Render zuerst nach Zugriff darauf.",
       "openRender": "Render öffnen",
       "prepare": "{{repo}} vorbereiten",
@@ -1216,7 +1339,9 @@
       "step2": "Sie öffnen Render, melden sich an und klicken einmal auf Apply.",
       "step3": "Danach aktualisiert jedes Speichern von Code auf GitHub die laufende App. Nur das Modell zu speichern, tut das nicht.",
       "title": "Online gehen",
-      "useClassic": "Klassisches Deployment verwenden"
+      "useClassic": "Klassisches Deployment verwenden",
+      "classicOtherApp": "Das klassische Deployment verwendet nicht den Code in {{repo}}: Es baut aus Ihren Diagrammen eine Web-App in einem separaten Repository.",
+      "classicFromDiagrams": "Das klassische Deployment baut aus Ihren Diagrammen eine Web-App in einem separaten Repository."
     },
     "menu": {
       "changeRepository": "Repository wechseln…",
@@ -1435,6 +1560,41 @@
     }
   },
   "assistant": {
+    "appliedTo": "Übernommen in: {{diagram}}",
+    "partial": {
+      "count": "Ich habe {{applied}} von {{total}} Änderungen gemacht.",
+      "done": "Erledigt:",
+      "partly": "Nur teilweise erledigt:",
+      "left": "Nicht erledigt:"
+    },
+    "undo": {
+      "done": "Rückgängig gemacht in {{diagram}}:",
+      "part": "Rückgängig gemacht in {{diagram}}, außer {{names}}, weil Sie das seitdem geändert haben:",
+      "kept": "In {{diagram}} wurde nichts rückgängig gemacht, weil Sie {{names}} seitdem geändert haben:",
+      "gone": "Diese Änderung ist nicht mehr in {{diagram}}, es gibt also nichts rückgängig zu machen:",
+      "failed": "Das konnte in {{diagram}} nicht rückgängig gemacht werden. Bitte versuchen Sie es noch einmal:",
+      "nothing": "Es gibt keine Änderung von mir mehr, die ich rückgängig machen kann. Für Ihre eigenen Änderungen nutzen Sie Strg+Z oder die Rückgängig-Schaltfläche in der Werkzeugleiste.",
+      "codeTitle": "Letzte Änderung an Ihren Diagrammen rückgängig machen?",
+      "codeDescription": "Danach wurde Code generiert, und dieser Code bleibt, wie er ist. Die letzte Änderung: {{change}}",
+      "codeConfirm": "Änderung rückgängig machen",
+      "codeKept": "Es wurde nichts rückgängig gemacht. Ihre Diagramme und der generierte Code bleiben, wie sie sind.",
+      "codeStays": "Der seitdem generierte Code bleibt, wie er ist.",
+      "generating": "Die laufende Generierung berücksichtigt das nicht: Sie arbeitet mit dem Modell, wie es bei ihrem Start war."
+    },
+    "guiEdit": {
+      "undo": "Diese Änderung rückgängig machen",
+      "undoLast": "Letzte Änderung des Assistenten rückgängig machen",
+      "undoClashTitle": "Sie haben hier nach dem Assistenten etwas geändert",
+      "undoClashDescription": "Sie haben {{pages}} nach dem Assistenten geändert. Das Rückgängigmachen entfernt dort auch Ihre späteren Änderungen.",
+      "undoClashReplace": "Trotzdem rückgängig machen",
+      "undoClashKeep": "So lassen",
+      "clashTitle": "Sie haben diese Seite auch geändert",
+      "clashDescription": "Während der Assistent gearbeitet hat, haben Sie {{pages}} geändert. Welche Version möchten Sie behalten?",
+      "clashReplace": "Neue Version übernehmen",
+      "clashKeep": "Meine behalten",
+      "kept": "{{pages}} behält Ihre Version, diese Änderung ist dort also nicht enthalten.",
+      "otherVersions": "Nur die geöffnete Version von {{pages}} wurde geändert. Die anderen personalisierten Varianten bleiben, wie sie waren."
+    },
     "generatedFiles": {
       "download": "Herunterladen",
       "opening": "Projekt wird geöffnet…",
@@ -1597,7 +1757,8 @@
       "autoScroll": "Automatisch scrollen",
       "autoScrollOn": "Automatisches Scrollen ist an: neue Nachrichten werden angezeigt",
       "autoScrollOff": "Automatisches Scrollen ist aus: der Chat bleibt, wo Sie sind",
-      "openTrace": "Trace öffnen"
+      "openTrace": "Trace öffnen",
+      "scrollToBottom": "Zum Ende scrollen"
     },
     "drawer": {
       "pushToClose": "Nach unten schieben, um den Assistenten zu schließen",
@@ -1636,7 +1797,8 @@
       "sendFailed": "Ihre Nachricht konnte nicht gesendet werden — bitte versuchen Sie es erneut.",
       "sendVoiceFailed": "Ihre Sprachnachricht konnte nicht gesendet werden — bitte versuchen Sie es erneut.",
       "voiceProcessFailed": "Ihre Sprachnachricht konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut.",
-      "backendUnreachable": "Der KI-Assistent konnte nicht erreicht werden – stellen Sie sicher, dass das Backend läuft."
+      "backendUnreachable": "Der KI-Assistent konnte nicht erreicht werden – stellen Sie sicher, dass das Backend läuft.",
+      "targetDiagramGone": "das Diagramm, für das diese Änderung bestimmt war, ist nicht mehr geöffnet, daher wurde nichts geändert"
     },
     "chatKit": {
       "copiedToClipboard": "In die Zwischenablage kopiert!",
@@ -1703,7 +1865,41 @@
         },
         "checksOff": "Auf diesem Server nicht geprüft: {{checks}}",
         "verifiedBlurb": "Durch einen Aufruf der laufenden App ausgeführt, mit dem Nachweis.",
-        "footer": "Verifiziert heißt, dass ein Aufruf der laufenden App es ausgeführt hat. Im Code gefunden heißt, dass die Quelle angegeben ist, es aber nicht ausgeführt wurde. Nicht verifizierbar heißt, dass es keinen Nachweis in die eine oder andere Richtung gibt — das ist kein Bestehen."
+        "footer": "Verifiziert heißt, dass ein Aufruf der laufenden App es ausgeführt hat. Im Code gefunden heißt, dass die Quelle angegeben ist, es aber nicht ausgeführt wurde. Nicht verifizierbar heißt, dass es keinen Nachweis in die eine oder andere Richtung gibt — das ist kein Bestehen.",
+        "title": "Prüfung",
+        "kind": {
+          "requirement": "Anforderung",
+          "ocl_constraint": "Modellregel",
+          "api_workflow": "API-Ablauf",
+          "check": "Prüfung"
+        },
+        "why": "Warum:",
+        "how": "Geprüft durch:",
+        "capped": "{{shown}} von {{total}} angezeigt. Die vollständige Liste steht im Laufbericht im heruntergeladenen Projekt.",
+        "noDetail": "Der Lauf zählte {{total}} davon, sendete aber keine Einzelheiten.",
+        "summaryVerified_one": "{{count}} geprüft",
+        "summaryVerified_other": "{{count}} geprüft",
+        "summaryUnverified_one": "{{count}} nicht geprüft",
+        "summaryUnverified_other": "{{count}} nicht geprüft",
+        "unenforced": {
+          "title_one": "Geliefert, aber {{count}} von Ihnen verlangte Regel wird nicht durchgesetzt",
+          "title_other": "Geliefert, aber {{count}} von Ihnen verlangte Regeln werden nicht durchgesetzt",
+          "text_one": "Die Anwendung wurde generiert und kann heruntergeladen werden. Nichts im gelieferten Code setzt die folgende Regel durch: Verhalten, das von ihr abhängt, ist nicht geschützt.",
+          "text_other": "Die Anwendung wurde generiert und kann heruntergeladen werden. Nichts im gelieferten Code setzt die folgenden Regeln durch: Verhalten, das von ihnen abhängt, ist nicht geschützt.",
+          "label": "Nicht durchgesetzt",
+          "empty": "Nichts von dem, was wir geprüft haben, fehlt im gelieferten Code."
+        },
+        "unchecked": {
+          "label": "Nicht prüfbar",
+          "blurb": "Unbekannt, nicht fehlend: kein Beleg in die eine oder andere Richtung.",
+          "empty": "Alles, was zu prüfen war, hat ein Ergebnis."
+        },
+        "checked": {
+          "label": "Geprüft",
+          "blurbLegacy": "Am gelieferten Code geprüft, mit Beleg.",
+          "empty": "In diesem Lauf wurde nichts als funktionierend bestätigt."
+        },
+        "footerLegacy": "„Geprüft“ heißt, dass wir es ausgeführt oder im gelieferten Code nachgeprüft haben. „Nicht prüfbar“ heißt, dass es keinen Beleg gibt: Das ist kein Bestehen."
       }
     },
     "modelOverview": {
@@ -1729,7 +1925,8 @@
         "aggregation": "Aggregation",
         "realization": "Realisierung",
         "dependency": "Abhängigkeit"
-      }
+      },
+      "showInDiagram": "{{name}} im Diagramm anzeigen"
     },
     "openingGitHubSave": "„Auf GitHub speichern“ wird geöffnet.",
     "generationKey": {
@@ -1814,7 +2011,121 @@
         "limit": "Dieses Projekt hat bereits {{max}} Komponentendiagramme. Löschen Sie eines, um die geplante Architektur hinzuzufügen.",
         "expired": "Das geplante Diagramm ist nicht mehr auf dem Server.",
         "loadFailed": "Das geplante Diagramm konnte nicht geladen werden."
-      }
+      },
+      "productBuilt": "Erstellt wurde: **{{product}}**.",
+      "productReadme": "`{{readme}}` im Download beschreibt Installation und Verwendung.",
+      "stoppedNoFilesTitle": "Gestoppt",
+      "stoppedNoFiles": "Sie haben diesen Lauf gestoppt, bevor er Dateien übergeben hat: Es gibt nichts herunterzuladen, und eine weitere Änderung baut nicht auf ihm auf.",
+      "resultGone": "Der Server hält das Ergebnis dieser Generierung nicht mehr vor, deshalb kann es nicht angezeigt werden.",
+      "failed": "Die Generierung wurde nicht abgeschlossen.",
+      "keyRefused": "Der Modellanbieter hat Ihren API-Schlüssel abgelehnt, deshalb wurde er aus diesem Browser entfernt.",
+      "keyOfTwoRefused": "Der Schlüssel Ihres ersten Modells wurde abgelehnt, deshalb wurde er aus diesem Browser entfernt. Der Schlüssel Ihres zweiten Modells ist noch gespeichert.",
+      "secondModelRemoved": "Das zweite Modell konnte nicht verwendet werden, deshalb wurde es aus diesem Browser entfernt. Der Schlüssel Ihres ersten Modells ist noch gespeichert.",
+      "simpleModel": "Einfache Aufgaben: {{model}}",
+      "keyRefusedNextFree": "Der nächste Lauf nutzt das kostenlose Modell, wenn Sie keinen anderen Schlüssel eingeben.",
+      "keyRefusedNextAsk": "Der nächste Lauf fragt nach einem anderen Schlüssel.",
+      "tryAgain": "Erneut versuchen",
+      "tryAgainHint": "Dieser Lauf endete ohne Ergebnis. Sie können dieselbe Anfrage noch einmal senden.",
+      "reconnect": "Neu verbinden",
+      "reconnectHint": "Die Verbindung zu diesem Lauf ist abgebrochen. Er arbeitet möglicherweise auf dem Server weiter.",
+      "stoppedUnattended": "Niemand war mehr mit diesem Lauf verbunden, deshalb hat der Server ihn vor dem Ende gestoppt. Die geschriebenen Dateien bleiben erhalten, und eine weitere Änderung baut auf ihnen auf.",
+      "keepOpen": "Lassen Sie diese Seite offen: Der Lauf wird gestoppt, wenn {{time}} lang niemand mit ihm verbunden ist.",
+      "status": {
+        "running": "Läuft",
+        "done": "Fertig",
+        "error": "Fehler"
+      },
+      "working": "Arbeitet…",
+      "waiting": "Wartet auf das erste Ereignis…",
+      "longStep": "Große Schritte können einige Minuten dauern; die Uhr läuft weiter, solange der Lauf arbeitet.",
+      "stop": "Stopp",
+      "stopping": "Wird gestoppt…",
+      "download": "Herunterladen",
+      "downloadAgain": "Erneut herunterladen",
+      "downloadFailed": "Herunterladen fehlgeschlagen",
+      "viewFiles": "Dateien ansehen",
+      "saveToGithub": "Auf GitHub speichern",
+      "showSteps": "Schritte anzeigen",
+      "hideSteps": "Schritte ausblenden",
+      "title": {
+        "unenforced": "Geliefert — Regeln nicht durchgesetzt",
+        "incomplete": "Generiert — unvollständig",
+        "unverified": "Generiert — nicht geprüft",
+        "unverifiedEdit": "Aktualisiert — nicht geprüft",
+        "blockers": "Generiert — Blocker offen",
+        "blockersEdit": "Aktualisiert — Blocker offen",
+        "deterministic": "Deterministisch generiert",
+        "ready": "Anwendung fertig"
+      },
+      "count": {
+        "unenforced_one": "{{count}} Regel nicht durchgesetzt",
+        "unenforced_other": "{{count}} Regeln nicht durchgesetzt",
+        "blockers_one": "{{count}} ungelöster Blocker",
+        "blockers_other": "{{count}} ungelöste Blocker",
+        "unverified_one": "{{count}} konnte nicht geprüft werden",
+        "unverified_other": "{{count}} konnten nicht geprüft werden",
+        "unconfirmed_one": "{{count}} konnte nicht bestätigt werden",
+        "unconfirmed_other": "{{count}} konnten nicht bestätigt werden",
+        "files_one": "{{count}} Datei",
+        "files_other": "{{count}} Dateien"
+      },
+      "origin": {
+        "badgeHint": "Herkunft der Dateien dieses Laufs, nicht Abdeckung der Anforderungen oder Korrektheit. Klicken Sie für Details.",
+        "badge": "{{percent}} % der Dateien unverändert",
+        "badgeNoShare": "Aufschlüsselung von Dateien und Tokens",
+        "title": "Wie dies entstanden ist",
+        "untouched": "Gerüstdateien, die in diesem Lauf nicht bearbeitet wurden.",
+        "refined": "von BESSER generiert, dann in diesem Lauf bearbeitet.",
+        "added": "zusätzliche Dateien außerhalb des Gerüsts (auch von der Laufumgebung angelegte).",
+        "note": "Anzahl der Dateien, nicht Abdeckung der Anforderungen oder Korrektheit. Änderungen früherer Läufe können im Gerüst enthalten sein.",
+        "noTokenSavings": "Die Herkunft der Dateien misst keine Token-Ersparnis; der Agent kann unveränderte Dateien trotzdem gelesen haben."
+      },
+      "tokens": {
+        "none": "0 Tokens",
+        "noneHint": "Vom deterministischen Generator von BESSER erstellt: kein LLM, keine Tokens, exakte Ausgabe.",
+        "amount": "{{amount}} Tokens",
+        "amountHint": "Neue Eingabe + Ausgabe: die Tokens, die dieser Lauf wirklich bezahlt hat. Erneut gesendeter Kontext steht getrennt in der Aufschlüsselung.",
+        "active": "aktive Tokens",
+        "split": "({{input}} neue Eingabe · {{output}} Ausgabe)",
+        "cached": "{{amount}} Kontext aus dem Cache (erneut gelesen, keine neue Arbeit — {{percent}} % aus dem Cache)"
+      },
+      "cost": {
+        "free": "Keine Kosten: Dieser Lauf nutzte das kostenlose Angebot.",
+        "estimate": "geschätzte Kosten",
+        "hint": "Geschätzt aus Token-Zahlen zu Listenpreisen. Ungefähr, keine Rechnung."
+      },
+      "row": {
+        "actions_one": "{{count}} Aktion",
+        "actions_other": "{{count}} Aktionen",
+        "details": "Details",
+        "show": "Details anzeigen",
+        "hide": "Details ausblenden",
+        "turn": "Runde {{turn}}"
+      },
+      "phase": {
+        "select": "Generator wird ausgewählt",
+        "generate": "Deterministischer Generator läuft",
+        "gap": "Lücken werden analysiert",
+        "customize": "Ergebnis wird angepasst",
+        "validate": "Wird geprüft",
+        "working": "Arbeitet"
+      },
+      "phaseTag": {
+        "select": "auswahl",
+        "generate": "generierung",
+        "gap": "lücken",
+        "customize": "anpassung",
+        "validate": "prüfung",
+        "working": "arbeit",
+        "model": "modell"
+      },
+      "modelSwitch": {
+        "title": "Gewechselt zu {{model}}",
+        "quota_exhausted": "Das Nutzungslimit des kostenlosen Modells war erreicht, deshalb lief der Lauf mit dem Ersatzmodell weiter.",
+        "primary_unavailable": "Das Hauptmodell war nicht verfügbar.",
+        "other": "Das Modell wechselte während des Laufs."
+      },
+      "productReady": "Fertig: {{product}}"
     },
     "runFinished": {
       "titleMarker": {
@@ -1835,13 +2146,16 @@
         "unresolved": "{{project}}: Der Lauf endete mit ungelösten Blockern. Das Ergebnis kann geprüft werden.",
         "failed": "{{project}}: Der Lauf ist fehlgeschlagen. Öffnen Sie den Tab für Details."
       },
-      "untitledProject": "Ihr Projekt"
+      "untitledProject": "Ihr Projekt",
+      "productReady": "{{project}}: Steht zum Herunterladen bereit. Erstellt wurde: {{product}}."
     },
     "generateAgain": {
       "title": "Anwendung erneut generieren?",
       "fromRequest": "Sie wird aus dem Modell und der ursprünglichen Anfrage neu erstellt. Der Lauf verwendet: {{key}}.",
       "askAssistant": "Der Assistent wird gebeten, sie erneut zu generieren. Der Lauf verwendet: {{key}}.",
-      "unknownKey": "den für Generierungen eingerichteten Schlüssel oder die kostenlose Stufe"
+      "unknownKey": "den für Generierungen eingerichteten Schlüssel oder die kostenlose Stufe",
+      "retryTitle": "Anfrage erneut senden?",
+      "retry": "Die Anfrage des nicht abgeschlossenen Laufs wird erneut gesendet. Der Lauf nutzt: {{key}}."
     },
     "runTrace": {
       "toolStatus": {
@@ -1884,6 +2198,111 @@
         "modified": "Geändert",
         "deleted": "Entfernt"
       }
+    },
+    "edit": {
+      "transitionsRemoved": "Ebenfalls entfernt, weil die zugehörige Absicht nicht mehr existiert: {{transitions}}.",
+      "unnamedLink": "(ohne Namen)",
+      "severalLinks": "Mehr als eine Verbindung passt: {{names}}. Geben Sie an, welche Sie meinen.",
+      "linkNotFound": "Zwischen „{{source}}“ und „{{target}}“ gibt es keine Verbindung „{{wanted}}“, nur: {{names}}.",
+      "linkGone": "Diese Verbindung ist nicht mehr im Diagramm.",
+      "sameNameLinks": "Mehrere Verbindungen passen und sehen gleich aus: {{name}}. Ändern Sie die gemeinte auf der Zeichenfläche.",
+      "nothingChanged": "nichts wurde geändert, das Diagramm enthält das schon oder der Chat kann es nicht ändern",
+      "unclearText": "Es ist nicht klar, welcher dieser Texte in '{{name}}' geändert werden soll: {{texts}}. Sagen Sie, wie jeder davon lauten soll."
+    },
+    "leaveRun": {
+      "title": "Laufende Generierung stoppen?",
+      "stay": "Weiterlaufen lassen",
+      "switching": {
+        "description": "Wenn Sie ein anderes Projekt öffnen, wird die laufende Generierung in „{{project}}“ gestoppt. Was sie bisher geschrieben hat, bleibt erhalten: Öffnen Sie „{{project}}“ wieder, um es abzurufen.",
+        "confirm": "Stoppen und öffnen"
+      },
+      "deleting": {
+        "description": "Wenn Sie „{{project}}“ löschen, wird die darin laufende Generierung gestoppt, und was sie geschrieben hat, geht verloren.",
+        "confirm": "Stoppen und löschen"
+      }
+    },
+    "runKeyDialog": {
+      "title": "Spec-Driven Agent — Lauf",
+      "description": "Dieser Lauf braucht ein Modell: das enthaltene kostenlose Angebot, wo verfügbar, oder Ihren eigenen API-Schlüssel. Ihr Schlüssel bleibt nur in diesem Browser-Tab und wird nie auf unseren Servern gespeichert.",
+      "save": "Speichern und starten"
+    },
+    "runChat": {
+      "generatedFiles_one": "**{{count}}** Datei generiert",
+      "generatedFiles_other": "**{{count}}** Dateien generiert",
+      "generatedApp": "Code Ihrer Anwendung generiert",
+      "generatedCode": "Ihr Code wurde generiert",
+      "withGenerator": " mit dem BESSER-Generator `{{generator}}`",
+      "updatedApp": "Ihre Anwendung wurde aktualisiert",
+      "updatedProject": "Ihr Projekt wurde aktualisiert",
+      "unchangedApp": "Keine Datei Ihrer Anwendung geändert",
+      "unchangedProject": "Keine Datei Ihres Projekts geändert",
+      "updatedFilesApp_one": "**{{count}}** Datei Ihrer Anwendung aktualisiert",
+      "updatedFilesApp_other": "**{{count}}** Dateien Ihrer Anwendung aktualisiert",
+      "updatedFilesProject_one": "**{{count}}** Datei Ihres Projekts aktualisiert",
+      "updatedFilesProject_other": "**{{count}}** Dateien Ihres Projekts aktualisiert",
+      "topLevel": "Oberste Ebene: {{entries}}.",
+      "untouched": "**{{percent}} %** der Dateien blieben in diesem Lauf gegenüber dem Gerüst unverändert. Das misst die Herkunft der Dateien, nicht Korrektheit oder Abdeckung der Anforderungen.",
+      "result": {
+        "generatedApp": "generierte App",
+        "updatedApp": "aktualisierte App",
+        "generatedCode": "generierter Code",
+        "updatedCode": "aktualisierter Code"
+      },
+      "nextRun": {
+        "create": "Generierung",
+        "modify": "Lauf"
+      },
+      "withBlockers_one": "⚠️ {{what}}, aber der Lauf **endete mit {{count}} ungelösten Umsetzungs- oder Prüfproblem**. Dass das Ergebnis vollständig ist, ist **nicht geprüft**.{{details}} Starten Sie einen weiteren Lauf, um es zu beheben, oder speichern Sie den Code mit **Herunterladen** auf der Karte, wie er ist.",
+      "withBlockers_other": "⚠️ {{what}}, aber der Lauf **endete mit {{count}} ungelösten Umsetzungs- oder Prüfproblemen**. Dass das Ergebnis vollständig ist, ist **nicht geprüft**.{{details}} Starten Sie einen weiteren Lauf, um sie zu beheben, oder speichern Sie den Code mit **Herunterladen** auf der Karte, wie er ist.",
+      "stoppedEarly": "⚠️ {{what}}, aber der Lauf **endete vorzeitig: Das Ergebnis ist möglicherweise unvollständig**.{{details}} Starten Sie einen weiteren Lauf für die restlichen Änderungen, oder speichern Sie es mit **Herunterladen** auf der Karte.",
+      "withFinding": "⚠️ {{what}}, aber: {{finding}}{{details}} Speichern Sie den Code mit **Herunterladen** auf der Karte, wie er ist.",
+      "success": "✅ {{what}}.{{details}} Speichern Sie das Ergebnis mit **Herunterladen** auf der Karte.",
+      "unenforced_one": "**{{count}} verlangte Regel wird im gelieferten Code nicht durchgesetzt**; die Karte nennt sie und den Grund.",
+      "unenforced_other": "**{{count}} verlangte Regeln werden im gelieferten Code nicht durchgesetzt**; die Karte nennt jede mit dem Grund.",
+      "notVerified": "Das Ergebnis ist **nicht geprüft**.",
+      "alsoNotVerified": "Außerdem ist das Ergebnis **nicht geprüft**.",
+      "unresolved_one": "**{{count}} ungelöstes Umsetzungs- oder Prüfproblem** bleibt.",
+      "unresolved_other": "**{{count}} ungelöste Umsetzungs- oder Prüfprobleme** bleiben.",
+      "notConfirmed_one": "{{count}} Prüfung konnte nicht bestätigt werden.",
+      "notConfirmed_other": "{{count}} Prüfungen konnten nicht bestätigt werden.",
+      "notChecked_one": "{{count}} Prüfung konnte nicht durchgeführt werden.",
+      "notChecked_other": "{{count}} Prüfungen konnten nicht durchgeführt werden.",
+      "toast": {
+        "unenforced_one": "Geliefert — {{count}} Regel nicht durchgesetzt",
+        "unenforced_other": "Geliefert — {{count}} Regeln nicht durchgesetzt",
+        "create": {
+          "unverified": "Generierung nicht geprüft — Ergebnis kann angesehen werden",
+          "incomplete": "Generierung unvollständig — Ergebnis kann angesehen werden",
+          "blockers_one": "Generierung mit {{count}} ungelösten Blocker beendet — Ergebnis kann angesehen werden",
+          "blockers_other": "Generierung mit {{count}} ungelösten Blockern beendet — Ergebnis kann angesehen werden"
+        },
+        "modify": {
+          "unverified": "Aktualisierung nicht geprüft — Ergebnis kann angesehen werden",
+          "incomplete": "Aktualisierung unvollständig — Ergebnis kann angesehen werden",
+          "blockers_one": "Aktualisierung mit {{count}} ungelösten Blocker beendet — Ergebnis kann angesehen werden",
+          "blockers_other": "Aktualisierung mit {{count}} ungelösten Blockern beendet — Ergebnis kann angesehen werden"
+        },
+        "success": "Spec-Driven Agent fertig: bereit zum Herunterladen"
+      },
+      "noResult": "Der Lauf endete unerwartet, bevor er ein Ergebnis meldete. Wenn das öfter passiert, ist der Modellanbieter möglicherweise vorübergehend nicht erreichbar.",
+      "unattended": {
+        "create": "Generierung nach Verbindungsabbruch gestoppt: Niemand war mehr mit ihr verbunden.",
+        "modify": "Aktualisierung nach Verbindungsabbruch gestoppt: Niemand war mehr mit ihr verbunden."
+      },
+      "stopped": "⏹ Sie haben den Lauf des Spec-Driven Agent gestoppt.",
+      "alreadyRunning": "Der Spec-Driven Agent läuft bereits: Warten Sie, bis er fertig ist, oder klicken Sie auf Stopp.",
+      "runningElsewhere": "Der Spec-Driven Agent läuft für dieses Projekt bereits in einem anderen Tab: Warten Sie, bis er dort fertig ist.",
+      "needsProject": "Der Spec-Driven Agent braucht ein geöffnetes Projekt.",
+      "unknownProvider": "Spec-Driven Agent: unbekannter Anbieter {{provider}}. Bitte speichern Sie einen gültigen Schlüssel.",
+      "startFailed": "Der Spec-Driven Agent konnte nicht starten: {{message}}",
+      "streamClosed": {
+        "create": "Die Verbindung zur Generierung endete vor dem Endergebnis.",
+        "modify": "Die Verbindung zur Aktualisierung endete vor dem Endergebnis."
+      },
+      "streamQuiet": "Der Fortschritt blieb aus (seit {{seconds}} s kein Ereignis), deshalb wurde die Verbindung geschlossen.",
+      "streamError": "Die Verbindung zum Lauf ist fehlgeschlagen: {{message}}",
+      "resumeFailed": "Die Generierung konnte nicht fortgesetzt werden: {{message}}",
+      "reconnectFailed": "Die Verbindung zur Generierung konnte nicht wiederhergestellt werden: {{message}}"
     }
   },
   "deploy": {
@@ -1940,6 +2359,12 @@
       "manualSyncBodyAgent": ". Dadurch wird jeder Service im Blueprint mit einem Klick aus dem letzten Commit erneut bereitgestellt. Die automatische Bereitstellung von Render kann Pushes verpassen, wenn die GitHub-App keinen Zugriff auf das Repository hat. Daher ist „Manual Sync“ der zuverlässigste Weg.",
       "openLiveAgent": "Live-Agent öffnen",
       "liveAfterApply": "Sie ist einige Minuten nach dem Klick auf Apply in Render online.",
+      "titleConflict": "Noch nicht bereitgestellt",
+      "descConflict": "Das Repository enthält Änderungen, die diese Bereitstellung rückgängig machen könnte. Daher wurde nichts überschrieben und Ihre App nicht neu bereitgestellt.",
+      "conflict": "Ihre Bereitstellung liegt im Branch {{branch}}. Sobald er zusammengeführt ist, kann Ihre App neu bereitgestellt werden.",
+      "missing": "Das Repository enthält auch {{elements}}; in Ihrem Projekt fehlt das. Wenn Sie den Pull Request zusammenführen, wird es entfernt. Um es zu behalten, holen Sie das Projekt von GitHub, bevor Sie erneut bereitstellen.",
+      "merged": "Andere Änderungen im Repository wurden beibehalten und mit Ihren zusammengeführt.",
+      "prTitle": "App-Aktualisierung aus dem BESSER-Editor",
       "openLiveApp": "Live-App öffnen",
       "openRenderDeployment": "Render-Bereitstellung öffnen",
       "openBlueprint": "Render-Blueprint öffnen",
@@ -2029,7 +2454,7 @@
         },
         "addAssociation": {
           "title": "Assoziation oder Generalisierung hinzufügen",
-          "body": "<p>Wählen Sie eine Quellklasse aus und ziehen Sie dann von einem blauen Verbindungspunkt zu einer anderen Klasse. Verwenden Sie für Multiplizitäten Werte wie <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> oder <code>2..4</code>.</p>",
+          "body": "<p>Ziehen Sie vom Rand einer Klasse zu einer anderen Klasse. Mit der Maus zeigt eine Klasse auch <strong>+</strong>-Zeichen: Ziehen Sie von einem aus oder klicken Sie darauf, um eine neue, bereits verbundene Klasse hinzuzufügen. Verwenden Sie für Multiplizitäten Werte wie <code>1</code>, <code>0..1</code>, <code>0..*</code>, <code>1..*</code> oder <code>2..4</code>.</p>",
           "alt": "Klassenbeziehung erstellen"
         },
         "editClass": {
@@ -2298,7 +2723,8 @@
       "categories": {
         "editors": "Editoren",
         "navigation": "Navigation",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "elements": "Elemente"
       },
       "actions": {
         "switchClass": "Zum Klassendiagramm wechseln",
@@ -2311,7 +2737,13 @@
         "goQualityCheck": "Zur Qualitätsprüfung",
         "exportJson": "Als JSON exportieren",
         "exportBuml": "Als B-UML exportieren"
-      }
+      },
+      "searchPlaceholder": "Befehl oder Elementnamen eingeben…",
+      "searchAllLabel": "Befehle und Elemente suchen",
+      "nothingFound": "Keine passenden Befehle oder Elemente",
+      "moreElements": "Nicht angezeigte Elemente: {{number}}. Geben Sie weitere Buchstaben ein, um die Liste einzugrenzen.",
+      "enumerationLiteral": "Literal",
+      "openFailed": "Das Diagramm dieses Elements konnte nicht geöffnet werden."
     },
     "appErrorBoundary": {
       "title": "Etwas ist schief gelaufen",
@@ -2407,7 +2839,8 @@
       "description": "Im Editor ist ein unerwarteter Fehler aufgetreten. Ihre Arbeit wurde gespeichert.",
       "unknownError": "Unbekannter Fehler",
       "tryAgainLabel": "Nach dem Fehler erneut versuchen",
-      "tryAgain": "Erneut versuchen"
+      "tryAgain": "Erneut versuchen",
+      "overlayFailed": "Ein Teil des Editors konnte nicht geöffnet werden. Laden Sie die Seite neu, um es erneut zu versuchen."
     },
     "notFound": {
       "title": "Seite nicht gefunden",
@@ -2422,9 +2855,18 @@
     "storage": {
       "saveFailedFull": "Der Browserspeicher ist voll, daher konnten Ihre Änderungen nicht gespeichert werden. Exportieren Sie Ihre Projekte und löschen Sie die, die Sie nicht mehr benötigen.",
       "nearlyFull": "Der Browserspeicher ist zu {{percent}} % voll. Exportieren Sie Ihre Projekte und löschen Sie die, die Sie nicht mehr benötigen, damit keine Änderungen verloren gehen.",
-      "oldEditorTabKept": "Eine ältere Version des Editors in einem anderen Tab wollte Diagramme überschreiben, die sie nicht lesen kann. Dieser Tab hat Ihre Diagramme behalten. Laden Sie den anderen Editor-Tab neu, bevor Sie dort weiterarbeiten."
+      "oldEditorTabKept": "Eine ältere Version des Editors in einem anderen Tab wollte Diagramme überschreiben, die sie nicht lesen kann. Dieser Tab hat Ihre Diagramme behalten. Laden Sie den anderen Editor-Tab neu, bevor Sie dort weiterarbeiten.",
+      "saveFailedImages": "Die Bilder auf Ihren Seiten füllen den Browserspeicher, deshalb konnten Ihre Änderungen nicht gespeichert werden. Entfernen oder ersetzen Sie die Bilder auf der Seite „{{page}}“."
     },
     "byok": {
+      "simple": {
+        "add": "Zweites Modell für einfache Aufgaben",
+        "purpose": "Beim Generieren einer Anwendung übernimmt das Modell oben die komplexen und dieses die einfachen Aufgaben. Mit Anthropic, OpenAI oder Mistral oben kostet das meist mehr, nicht weniger.",
+        "remove": "Zweites Modell entfernen",
+        "sameKey": "Verwendet denselben API-Schlüssel wie das Modell oben.",
+        "keyMissing": "Geben Sie einen API-Schlüssel für dieses Modell ein oder entfernen Sie es.",
+        "sameModel": "Beide Modelle sind gleich. Wählen Sie hier ein anderes oder entfernen Sie es."
+      },
       "toast": {
         "keySaved": "Schlüssel gespeichert. Generierungen verwenden {{provider}} mit {{model}}.",
         "keySavedReconnect": "Schlüssel gespeichert. Generierungen verwenden {{provider}} mit {{model}}. Der Assistent ist gerade nicht verbunden und verwendet den Schlüssel, sobald er sich wieder verbindet.",
@@ -2432,6 +2874,63 @@
         "freeSelected": "Kostenlose Stufe gewählt. Generierungen verwenden {{model}}.",
         "freeDefaultModel": "das enthaltene kostenlose Modell",
         "keyRemoved": "API-Schlüssel aus diesem Tab entfernt."
+      },
+      "description": "Verwenden Sie Ihren eigenen Schlüssel von Anthropic, OpenAI, Mistral oder Nebius, um den Modellierungsassistenten und den Spec-Driven-Generator mit Ihrem eigenen Modell zu betreiben und gemeinsame Nutzungslimits zu vermeiden.",
+      "privacy": "Ihr Schlüssel bleibt ausschließlich in diesem Browser-Tab und wird verwendet, um Ihren Modellierungsassistenten und den Spec-Driven-Generator mit Ihrem eigenen Modell zu betreiben. Er wird nie auf unseren Servern gespeichert und wird gelöscht, wenn Sie den Tab schließen.",
+      "provider": "Anbieter",
+      "providerAutoSelected": "Anbieter automatisch anhand des Schlüsselpräfixes ausgewählt.",
+      "otherProvider": "der andere Anbieter",
+      "freeLabel": "Kostenlos — inbegriffen, kein Schlüssel nötig",
+      "freeNote": "Kein API-Schlüssel nötig — läuft auf den kostenlosen Modellen des Servers. Gilt für den Spec-Driven-Generator; die Qualität ist niedriger als bei den kostenpflichtigen Anbietern.",
+      "localNote": "Das BESSER-Backend öffnet diese URL, nicht Ihr Browser — führen Sie daher den gesamten WME lokal aus, auf demselben Rechner bzw. im selben Netzwerk wie Ihren Modellserver.",
+      "freeModelLegend": "Modell",
+      "freeModel": "Kostenloses Modell",
+      "freeModelDefault": "{{model}} (Standard)",
+      "freeModelSelfHosted": "{{model}} (selbst gehostet)",
+      "freeModelNote": "Jede Option ist kostenlos. Das selbst gehostete Modell läuft auf der BESSER-Infrastruktur; ist es nicht verfügbar, meldet Ihr Lauf einen Fehler, statt das Modell zu wechseln.",
+      "localUrl": "URL des lokalen Servers",
+      "localUrlHint": "Ihr OpenAI-kompatibler Endpunkt. Für Ollama verwenden Sie <code>{{url}}</code>.",
+      "apiKey": "API-Schlüssel",
+      "keyMismatch": "Dieser Schlüssel sieht nach einem Schlüssel von {{detected}} aus, als Anbieter ist aber {{selected}} eingestellt. Ändern Sie eines davon, damit beide zusammenpassen — sonst lehnt die API den Schlüssel ab.",
+      "keyKept": "Ihr gespeicherter Schlüssel bleibt erhalten. Lassen Sie dieses Feld leer, um nur das Modell zu ändern.",
+      "keyUnusual": "Das sieht nicht nach einem Schlüssel von {{provider}} aus, das Präfix ist aber so ungewöhnlich, dass wir es nicht sicher sagen können. Speichern ist trotzdem möglich.",
+      "model": "Modell (optional)",
+      "modelRecommended": "Empfohlener Standard",
+      "modelCustom": "Eigene Modell-ID…",
+      "modelExample": "z. B. {{example}}",
+      "modelHelp": "Jede Option nennt ihren Kompromiss: Die leistungsfähigsten Modelle („most capable“) liefern die besten Ergebnisse, kosten aber mehr und sind langsamer; schnelle und günstige Modelle („fast & cheap“) sind schneller und kosten weniger. Lassen Sie „Empfohlener Standard“ stehen, damit das Backend einen sinnvollen Standard für Ihren Anbieter wählt, oder wählen Sie die eigene Modell-ID für jedes Modell, auf das Ihr Konto Zugriff hat.",
+      "budget": {
+        "title": "Einstellungen des Spec-Driven Agent",
+        "intro": "Grenzen für einen einzelnen Spec-Driven-Generierungslauf (über Ihren Schlüssel abgerechnet). Der Server setzt diese Obergrenzen ebenfalls durch.",
+        "cost": "Max. Kosten / Lauf (USD)",
+        "runtime": "Max. Zeit / Lauf (Min.)",
+        "limit": "Bis zu ${{cost}} und {{minutes}} Min. pro Lauf."
+      },
+      "removeKey": "Schlüssel entfernen",
+      "removePending": "Ihr Schlüssel wird beim Speichern entfernt.",
+      "undo": "Rückgängig",
+      "error": {
+        "mismatch": "Dieser Schlüssel sieht nach {{detected}} aus, als Anbieter ist aber {{selected}} eingestellt. Ändern Sie eines davon, damit beide zusammenpassen, oder fügen Sie einen anderen Schlüssel ein.",
+        "customEmpty": "Die eigene Modell-ID ist leer — wählen Sie eine Vorgabe oder geben Sie einen Modellnamen ein.",
+        "customInvalid": "Die Modell-ID darf nur Buchstaben, Ziffern, Bindestriche, Punkte, Unterstriche und Schrägstriche enthalten.",
+        "localUrlMissing": "Geben Sie die URL Ihres lokalen Servers ein, z. B. {{url}}",
+        "localUrlScheme": "Die URL des lokalen Servers muss mit http:// oder https:// beginnen",
+        "storage": "Der Schlüssel konnte in diesem Browser-Tab nicht gespeichert werden (sessionStorage ist nicht verfügbar). Erlauben Sie den Website-Speicher oder verwenden Sie einen anderen Browser."
+      },
+      "placeholder": {
+        "mistral": "Ihr Mistral-API-Schlüssel",
+        "nebius": "Ihr API-Schlüssel der Nebius Token Factory",
+        "gateway": "Ihr API-Schlüssel",
+        "local": "ollama (beliebiger Wert)"
+      },
+      "hint": {
+        "anthropic": "Schlüssel beginnen in der Regel mit sk-ant-",
+        "openai": "Schlüssel beginnen in der Regel mit sk-",
+        "mistral": "Fügen Sie Ihren Mistral-API-Schlüssel ein (kein festes Präfix)",
+        "nebius": "Open-Weight-Modelle auf Nebius. Betreibt den Spec-Driven-Generator; der Modellierungsassistent verwendet weiterhin sein Standardmodell. Kein festes Schlüsselpräfix.",
+        "pia": "Ihr persönlicher Gateway-Schlüssel.",
+        "gateway": "Ihr persönlicher Gateway-Schlüssel.",
+        "local": "Ein lokaler OpenAI-kompatibler Server (Ollama, llama.cpp, vLLM, LM Studio…). Die meisten brauchen keinen Schlüssel — geben Sie einfach „ollama“ ein."
       }
     },
     "storageQuota": {
@@ -2558,14 +3057,19 @@
       "columnLabel": "Bezeichnung",
       "columnValue": "Wert",
       "addEntity": "{{entity}} hinzufügen",
-      "addRegister": "Eintrag hinzufügen",
-      "previewDescription": "Nur Datenvorschau. Konfigurieren Sie Bindungen, um Tabellenzeilen mit Ihrem Domänenmodell zu verbinden.",
+      "addRegister": "Datensatz hinzufügen",
       "edit": "Bearbeiten",
       "editRow": "Zeile bearbeiten",
       "remove": "Entfernen",
       "removeRow": "Zeile entfernen",
       "showingRows": "{{visible}} von {{total}} Zeilen werden angezeigt",
-      "rowsPerPage": "Zeilen pro Seite: {{count}}"
+      "rowsPerPage": "Zeilen pro Seite: {{count}}",
+      "previewUnbound": "Beispielzeilen. Wählen Sie unter „{{setting}}“ eine Klasse.",
+      "previewOf": "Beispielzeilen. Die App zeigt Ihre Datensätze: {{entity}}.",
+      "search": "Suchen",
+      "downloadCsv": "CSV herunterladen",
+      "scrollSideways": "Seitlich scrollen, um alle Spalten zu sehen",
+      "record": "Datensatz"
     },
     "quantum": {
       "editorTitle": "Quanteneditor",
@@ -2715,6 +3219,61 @@
       "armedHint": "Klicke auf eine Schaltkreiszelle, um {{gate}} zu platzieren. Esc bricht ab."
     },
     "gui": {
+      "blocks": {
+        "recordDetails": "Datensatzdetails",
+        "cardList": "Kartenliste",
+        "embed": "Video oder Webseite",
+        "table": "Tabelle",
+        "gui-form": "Formular",
+        "action-button": "Schaltfläche",
+        "text": "Text",
+        "text-basic": "Überschrift und Text",
+        "image": "Bild",
+        "link": "Link",
+        "link-block": "Klickbarer Kasten",
+        "agent-component": "Chat mit einem Agenten",
+        "login": "Anmeldefeld",
+        "section": "Abschnitt",
+        "card": "Karte",
+        "grid-2col": "2 Spalten",
+        "grid-3col": "3 Spalten",
+        "navbar": "Menüleiste",
+        "hero-section": "Großer Kopfbereich",
+        "feature-grid": "Highlights",
+        "cta-banner": "Handlungsaufruf",
+        "notice": "Hinweis",
+        "divider": "Trennlinie",
+        "footer": "Fußzeile",
+        "metric-card": "Kennzahl",
+        "kpi-row": "Zahlenreihe",
+        "line-chart": "Liniendiagramm",
+        "bar-chart": "Balkendiagramm",
+        "pie-chart": "Kreisdiagramm",
+        "radar-chart": "Netzdiagramm",
+        "radial-bar-chart": "Radiale Balken",
+        "map": "Karte (Landkarte)",
+        "gui-input-text": "Textfeld",
+        "gui-input-textarea": "Langer Text",
+        "gui-input-number": "Zahl",
+        "gui-input-dropdown": "Auswahlliste",
+        "gui-input-date": "Datum",
+        "gui-input-checkbox": "Kontrollkästchen",
+        "gui-input-toggle": "Schalter",
+        "gui-input-radio": "Eine von mehreren",
+        "gui-input-checkbox-group": "Mehrere Kontrollkästchen",
+        "gui-input-multi-select": "Mehrfachauswahl",
+        "gui-input-time": "Uhrzeit",
+        "gui-input-datetime": "Datum und Uhrzeit",
+        "gui-input-slider": "Schieberegler",
+        "gui-input-spinner": "Zahl mit Schritten",
+        "gui-input-rating": "Sternebewertung",
+        "gui-input-color": "Farbe",
+        "gui-input-file": "Datei hochladen",
+        "gui-input-password": "Passwort",
+        "gui-alert": "Meldung",
+        "analytics-dashboard": "Analyseseite",
+        "kpi-dashboard": "Kennzahlenseite"
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Agent-Titel",
@@ -2730,13 +3289,14 @@
         },
         "actionType": "Aktionstyp",
         "actionTypeOptions": {
-          "navigate": "Zu Bildschirm navigieren",
+          "navigate": "Zu einer Seite gehen",
           "runMethod": "Methode ausführen",
           "create": "Entität erstellen",
           "update": "Entität aktualisieren",
           "delete": "Entität löschen"
         },
-        "targetScreen": "Zielbildschirm",
+        "targetScreen": "Zu öffnende Seite",
+        "targetUrl": "Webadresse",
         "requireConfirm": "Bestätigung erforderlich",
         "confirmMessage": "Bestätigungsnachricht",
         "methodClass": "Methodenklasse",
@@ -2807,7 +3367,6 @@
         },
         "aggregation": "Aggregation",
         "aggregationOptions": {
-          "none": "Keine",
           "sum": "Summe",
           "avg": "Durchschnitt",
           "count": "Anzahl",
@@ -2815,7 +3374,8 @@
           "max": "Maximum",
           "median": "Median",
           "first": "Erster",
-          "last": "Letzter"
+          "last": "Letzter",
+          "automatic": "Automatisch (Summe oder Anzahl)"
         },
         "dataEndpoint": "Endpunkt (optional)",
         "dataEndpointPlaceholder": "/stats/umsatz?jahr=2025 oder https://… (braucht eine Datenquelle)",
@@ -2868,7 +3428,6 @@
         "showLegend": "Legende anzeigen",
         "showRadiusAxis": "Radiusachse anzeigen",
         "showTooltip": "Tooltip anzeigen",
-        "showTrend": "Trend anzeigen",
         "stacked": "Gestapelt",
         "barWidth": "Balkenbreite",
         "lineWidth": "Linienbreite",
@@ -2880,23 +3439,60 @@
         "zoom": "Zoom",
         "valueColor": "Wertfarbe",
         "valueSize": "Wertgröße",
-        "negativeTrendColor": "Farbe für einen negativen Trend",
-        "positiveTrendColor": "Farbe für einen positiven Trend",
         "latitudeField": "Breitengrad-Feld",
         "longitudeField": "Längengrad-Feld",
         "markerLabelField": "Markierungsbeschriftungsfeld",
-        "layers": "Ebenen"
+        "layers": "Ebenen",
+        "listLayout": "Anordnung",
+        "listLayoutOptions": {
+          "cards": "Karten",
+          "list": "Liste"
+        },
+        "embedAddress": "Adresse",
+        "goesTo": "Führt zu",
+        "webAddress": "Webadresse",
+        "address": "Adresse",
+        "opensIn": "Öffnet in",
+        "opensInOptions": {
+          "same": "Gleicher Tab",
+          "new": "Neuer Tab"
+        },
+        "linkHint": "Hinweis beim Darüberfahren",
+        "currency": "Währung",
+        "currencyHint": "Gilt für alle Beträge der App.",
+        "fieldsShown": "Angezeigte Felder",
+        "fitToData": "Auf die Daten zoomen",
+        "chooseClass": "Klasse wählen",
+        "noAttribute": "Keines",
+        "sortField": "Sortieren nach",
+        "sortDirection": "Reihenfolge",
+        "sortDirectionOptions": {
+          "asc": "Kleinste oder A zuerst",
+          "desc": "Größte oder Z zuerst"
+        },
+        "rowScreen": "Ein Klick öffnet",
+        "rowScreenNone": "Nichts",
+        "rowScreenMissing": "Nichts (diese Klasse hat noch keine Datensatzseite)",
+        "contextEnd": "Welche Datensätze",
+        "contextEndAll": "Alle",
+        "contextEndMissing": "Alle (auf einer Datensatzseite: nur die verknüpften)",
+        "contextEndRelated": "Nur die des geöffneten Datensatzes ({{record}}, {{role}})",
+        "searchBox": "Suchfeld",
+        "cardTitle": "Titel einer Karte",
+        "cardSubtitle": "Text unter dem Titel",
+        "cardBadge": "Kennzeichen",
+        "cardImage": "Bild (Webadresse)"
       },
       "pages": {
         "title": "Seiten",
         "searchPlaceholder": "Seiten suchen…",
         "addNewPage": "Neue Seite hinzufügen",
         "addPage": "Seite hinzufügen",
-        "editRoute": "URL-Route bearbeiten",
+        "editRoute": "Adresse ändern",
         "renamePage": "Seite umbenennen",
         "duplicatePage": "Seite duplizieren",
         "deletePage": "Seite löschen",
-        "promptRoute": "URL-Route für diese Seite eingeben (z. B. /about-us):",
+        "promptRoute": "Adresse dieser Seite (zum Beispiel /about-us):",
         "promptRename": "Neuen Seitennamen eingeben:",
         "promptDuplicate": "Namen für duplizierte Seite eingeben:",
         "promptNewPage": "Seitennamen eingeben:",
@@ -2904,7 +3500,7 @@
         "cannotDeleteDescription": "Die letzte Seite kann nicht gelöscht werden. Mindestens eine Seite ist erforderlich.",
         "ok": "OK",
         "deletePageTitle": "Seite löschen",
-        "deleteConfirm": "Seite \"{{name}}\" löschen?",
+        "deleteConfirm": "Seite \"{{name}}\" löschen? Ihre Links in den Menüs verschwinden mit ihr.",
         "delete": "Löschen",
         "unnamedProfile": "Unbenanntes Profil",
         "loadingNotice": "Dies kann bis zu einer Minute dauern. Schließen Sie den Editor nicht.",
@@ -2924,7 +3520,6 @@
         "defaultContact": "Kontakt",
         "enableReadAloud": "Vorlesen aktivieren",
         "disableReadAloud": "Vorlesen deaktivieren",
-        "toggleReadAloud": "Vorlesen ein-/ausschalten",
         "readAloudEnabledHint": "Vorlesen aktiviert · Im Canvas „Play“ verwenden",
         "addPersonalizedVariant": "Personalisierte Variante hinzufügen",
         "createVariantTitle": "Seitenvariante erstellen",
@@ -2935,6 +3530,7 @@
         "requestTimedOut": "Bei der Anfrage ist eine Zeitüberschreitung aufgetreten.",
         "personalized": "✓ \"{{pageName}}\" wurde für {{profileName}} personalisiert.",
         "personalizationFailed": "KI-Personalisierung fehlgeschlagen",
+        "personalizedFor": "„{{page}}“ wurde für {{profile}} personalisiert.",
         "personalizationFailedDescription": "{{error}}\n\nMöchten Sie trotzdem eine Kopie zur manuellen Personalisierung erstellen?",
         "somethingWentWrong": "Etwas ist schiefgelaufen.",
         "createCopy": "Kopie erstellen",
@@ -2964,29 +3560,56 @@
         "regenerateAi": "Mit KI neu generieren",
         "createVariantsTitle": "Seitenvarianten erstellen",
         "createVariantsDescription": "Wählen Sie ein Benutzerprofil und die Seiten, die personalisiert werden sollen.",
-        "createVariants": "Varianten erstellen"
+        "createVariants": "Varianten erstellen",
+        "startPage": "Startseite",
+        "setStartPage": "Als Startseite festlegen",
+        "movePageUp": "Nach oben",
+        "movePageDown": "Nach unten",
+        "pageActions": "Seitenaktionen",
+        "addressChanged": "Die Seite hat die Adresse {{address}} erhalten. Eine Adresse besteht aus Buchstaben, Ziffern und „-“, und nur eine Seite kann sie haben.",
+        "linkOnPage": "„{{link}}“ auf {{page}}",
+        "deleteLeavesLinks_one": "{{count}} Link oder Button im Inhalt einer anderen Seite öffnet sie und führt dann ins Leere: {{links}}.",
+        "deleteLeavesLinks_other": "{{count}} Links oder Buttons im Inhalt anderer Seiten öffnen sie und führen dann ins Leere: {{links}}.",
+        "useOnAllPages": "Auf allen Seiten verwenden",
+        "usedOnAllPages": "Jetzt auf allen Seiten. Rückgängig nimmt es zurück."
       },
       "columnsManager": {
         "title": "Tabellenspalten",
-        "columnType": "Spaltentyp",
+        "columnType": "Was sie zeigt",
         "columnTypeOptions": {
-          "field": "Feld",
-          "lookup": "Nachschlagen",
-          "expression": "Ausdruck"
+          "field": "Ein Attribut",
+          "lookup": "Ein verknüpfter Datensatz",
+          "expression": "Eine Berechnung"
         },
-        "field": "Feld",
-        "lookupPath": "Nachschlagepfad",
-        "lookupField": "Nachschlagefeld",
-        "expression": "Ausdruck",
+        "field": "Attribut",
+        "lookupPath": "Beziehung",
+        "lookupField": "Angezeigt durch",
+        "expression": "Berechnung",
         "addColumn": "Spalte hinzufügen",
         "moveUp": "Nach oben",
         "moveDown": "Nach unten",
-        "selectField": "-- Feld auswählen --",
-        "selectPath": "-- Pfad auswählen --",
-        "selectPathFirst": "(Zuerst Pfad auswählen)",
+        "selectField": "-- Attribut auswählen --",
+        "selectPath": "-- Beziehung auswählen --",
         "noDataSource": "(Keine Datenquelle)",
         "noRelationships": "(Keine Beziehungen)",
-        "noAttributes": "(Keine Attribute)"
+        "noAttributes": "(Keine Attribute)",
+        "heading": "Überschrift",
+        "format": "Anzeigen als",
+        "formatOptions": {
+          "auto": "Wie es ist",
+          "number": "Zahl",
+          "currency": "Geldbetrag",
+          "percent": "Prozent (25 ist 25 %)",
+          "badge": "Farbiges Kennzeichen",
+          "link": "Link",
+          "image": "Bild (Webadresse)"
+        },
+        "removeColumn": "Spalte {{name}} entfernen",
+        "incomplete": "Die App lässt diese Spalte weg, bis Sie wählen, was sie zeigt.",
+        "formulaExample": "preis * menge",
+        "formulaUnknown": "„{{name}}“ ist kein Zahlenattribut dieser Klasse.",
+        "formulaSyntax": "Das lässt sich nicht berechnen. Verwenden Sie Zahlen, Attribute, + - * / und Klammern.",
+        "insertName": "{{name}} in die Formel einfügen"
       },
       "seriesManager": {
         "title": "Diagrammreihen",
@@ -2994,12 +3617,33 @@
         "labelField": "Beschriftungsfeld",
         "dataField": "Datenfeld",
         "color": "Farbe",
-        "filter": "Filter",
-        "filterPlaceholder": "Filterausdruck",
         "endpoint": "Endpunkt (optional)",
         "endpointPlaceholder": "/stats/umsatz?jahr=2025 oder https://… (braucht eine Datenquelle; Standard: die Datensätze der Klasse)",
         "pickColor": "Farbe wählen",
-        "addSeries": "Reihe hinzufügen"
+        "themeColor": "Designfarbe",
+        "useThemeColor": "Designfarbe verwenden",
+        "addSeries": "Reihe hinzufügen",
+        "chooseField": "Feld wählen",
+        "groupByOptions": {
+          "automatic": "Automatisch",
+          "day": "Tag",
+          "week": "Woche",
+          "month": "Monat",
+          "year": "Jahr"
+        }
+      },
+      "login": {
+        "ways": "Anmelden mit",
+        "userPassword": "Benutzername und Passwort",
+        "hint": "Die App verlangt dann eine Anmeldung.",
+        "providerNeeds": "Google und Microsoft brauchen Schlüssel, die dort gesetzt werden, wo die App läuft, nie im Projekt. Ein Administrator fügt vorher jede Person per E-Mail hinzu. Die README.md der App nennt die Schritte.",
+        "passwordStays": "Ein kleiner Link zu Benutzername und Passwort bleibt: Das erste Konto braucht ihn.",
+        "title": "Anmelden",
+        "withProvider": "Mit {{provider}} anmelden",
+        "withUserName": "Mit Benutzername anmelden",
+        "or": "oder",
+        "userName": "Benutzername",
+        "password": "Passwort"
       },
       "agentPreview": {
         "previewMode": "Vorschaumodus",
@@ -3008,18 +3652,28 @@
         "selectAgent": "Wählen Sie einen Agenten aus, um zu chatten…",
         "typeMessage": "Nachricht eingeben…",
         "selectAgentFirst": "Wählen Sie zuerst einen Agenten aus.",
-        "send": "Senden"
+        "send": "Senden",
+        "noAgent": "Dieses Projekt hat noch keinen Agenten. Erstellen Sie einen im Agent-Editor."
       },
       "utils": {
         "selectPage": "-- Seite auswählen --",
         "customUrl": "Benutzerdefinierte URL",
-        "selectSource": "-- Quelle auswählen --"
+        "selectSource": "-- Quelle auswählen --",
+        "askForRecord": "Keine: den Datensatz der Seite nehmen oder danach fragen"
       },
       "styleManager": {
         "position": "Position",
-        "dimension": "Dimension",
-        "typography": "Typografie",
-        "decorations": "Dekorationen"
+        "dimension": "Größe und Abstände",
+        "typography": "Text",
+        "decorations": "Hinter\u00adgrund und Rahmen",
+        "layout": "Anordnung"
+      },
+      "backgroundRow": {
+        "image": "Bild",
+        "color": "Farbe",
+        "gradient": "Verlauf",
+        "direction": "Richtung",
+        "type": "Typ"
       },
       "guiGeneratedFromClass": "GUI erfolgreich aus dem Klassendiagramm generiert.",
       "unknownError": "Unbekannter Fehler",
@@ -3028,29 +3682,108 @@
       "statusSaved": "Gespeichert",
       "statusSaving": "Wird gespeichert…",
       "statusErrorSaving": "Fehler beim Speichern",
+      "pagesNotOpened": "Die Seiten dieses Projekts konnten nicht geöffnet werden. Von hier wird nichts gespeichert, die gespeicherten Seiten bleiben, wie sie sind. Laden Sie die Seite neu, um es noch einmal zu versuchen.",
       "downloadHtml": "HTML herunterladen",
       "exportTemplate": "Vorlage exportieren",
       "downloadJson": "JSON herunterladen",
       "projectJson": "Projekt-JSON",
-      "clearCanvasTitle": "Arbeitsfläche leeren",
-      "clearCanvasDescription": "Möchten Sie die gesamte Arbeitsfläche wirklich leeren? Dies kann nicht rückgängig gemacht werden.",
-      "clearCanvasConfirm": "Leeren",
       "autoGenerateTitle": "GUI automatisch aus dem Klassendiagramm generieren",
-      "autoGenerateIntro": "Dadurch wird Ihre aktuelle GUI gelöscht und eine neue auf Basis Ihres Klassendiagramms generiert.",
-      "autoGenerateCreatedTitle": "Automatisch erstellt:",
-      "autoGenerateItemNav": "Navigationsbereich mit Links zu jeder Klasse",
-      "autoGenerateItemPage": "Eine Seite für jede Klasse mit einer Datentabelle",
-      "autoGenerateItemMethods": "Methodenschaltflächen für Klassen mit Methoden",
-      "autoGenerateCannotUndo": "Diese Aktion kann nicht rückgängig gemacht werden",
-      "autoGenerateConfirmQuestion": "Möchten Sie wirklich fortfahren?",
-      "generateGui": "GUI generieren",
-      "guiGeneratedSuccess": "GUI erfolgreich generiert! Seiten, Tabellen und Methodenschaltflächen für alle Klassen erstellt.",
+      "generateScreens": {
+        "title": {
+          "create": "Bildschirme aus Ihren Klassen erstellen",
+          "add": "Bildschirme für neue Klassen hinzufügen",
+          "fill": "Diese Seite füllen",
+          "none": "Keine Klassen zum Anzeigen"
+        },
+        "intro": {
+          "create": "Sie erhalten eine Startseite mit Zahlen und für jede gewählte Klasse eine Tabelle und eine Seite für einen Datensatz. Die Teile einer Klasse stehen auf der Seite ihres Datensatzes. Eine Tabelle beginnt mit höchstens sechs Feldern; weitere fügen Sie in ihren Einstellungen hinzu.",
+          "add": "Wählen Sie, was hinzukommen soll. Der Inhalt Ihrer Seiten bleibt. Eine neue Seite wird im Menü mit Ihren Seiten verlinkt; hat keine Seite ein Menü oder eine Reihe von Links, bekommt jede Seite ein Menü, außer leeren Seiten und Seiten in Spalten.",
+          "fill": "Wählen Sie die Klasse, deren Datensätze diese Seite auflistet. Ihre anderen Seiten bleiben, wie sie sind.",
+          "none": "Fügen Sie zuerst im Klasseneditor eine Klasse mit Attributen hinzu. Eine abstrakte Klasse hat keine eigenen Datensätze, deshalb erhalten ihre Unterklassen die Seiten."
+        },
+        "upToDate": "Ihre Seiten zeigen jede Klasse des Klassendiagramms mit allen Feldern.",
+        "groups": {
+          "screens": "Klassen",
+          "record": "Eine Seite zum Öffnen eines Datensatzes",
+          "related": "Zugehörige Datensätze",
+          "columns": "Neue Felder in Tabellen und Formularen"
+        },
+        "partOf": "Teil von {{names}}: steht auf der Seite des Datensatzes",
+        "isLink": "Verbindet zwei Klassen: steht bei deren Datensätzen",
+        "class": "Klasse",
+        "replaceHint": "Lieber neu anfangen? Die jetzigen Seiten bleiben erhalten, bis Sie diesen Tab schließen oder neu laden, und lassen sich wiederherstellen.",
+        "replace_one": "Die Seite durch neue Bildschirme ersetzen",
+        "replace_other": "Alle {{count}} Seiten durch neue Bildschirme ersetzen",
+        "restore": "Vorherige Bildschirme wiederherstellen",
+        "restored": "Die vorherigen Bildschirme sind wieder da.",
+        "notRestored": "Es wurde nichts wiederhergestellt. Öffnen Sie die GUI, zu der diese Bildschirme gehören, klicken Sie auf den Zauberstab und wählen Sie „Vorherige Bildschirme wiederherstellen“.",
+        "confirm": {
+          "create": "Bildschirme erstellen",
+          "add": "Hinzufügen",
+          "fill": "Seite füllen"
+        },
+        "created_one": "1 Seite erstellt.",
+        "created_other": "{{count}} Seiten erstellt.",
+        "added": "Hinzugefügt: {{names}}.",
+        "updated": "Ihre Seiten sind aktualisiert.",
+        "filled": "{{name}} zeigt jetzt die Datensätze von {{className}}.",
+        "withoutMenu": "Diese Seiten haben kein Menü, verlinken Sie die neuen Seiten dort selbst: {{names}}.",
+        "noClassToShow": "Keine Klasse hat Datensätze zum Anzeigen. Geben Sie einer Klasse Attribute oder einer abstrakten Klasse eine Unterklasse."
+      },
+      "problems": {
+        "component": "eine Komponente",
+        "pageClass": "Seite {{page}} öffnet einen Datensatz einer gelöschten Klasse.",
+        "class": "Seite {{page}}: {{widget}} zeigt eine gelöschte Klasse.",
+        "field": "Seite {{page}}: {{widget}} verwendet das Feld „{{name}}“, das es nicht mehr gibt.",
+        "someField": "Seite {{page}}: {{widget}} verwendet ein Feld, das es nicht mehr gibt.",
+        "method": "Seite {{page}}: Die Schaltfläche {{widget}} führt eine gelöschte Methode aus.",
+        "value": "Seite {{page}}: {{widget}} verwendet den Wert „{{name}}“, den es nicht mehr gibt.",
+        "fieldOn": "Das Feld „{{name}}“ gibt es nicht mehr. Es wird verwendet auf: {{pages}}.",
+        "valueOn": "Den Wert „{{name}}“ gibt es nicht mehr. Er wird verwendet auf: {{pages}}.",
+        "relation": "Seite {{page}}: {{widget}} listet die Datensätze einer Beziehung auf, die es nicht mehr gibt.",
+        "page": "Seite {{page}}: {{widget}} öffnet eine gelöschte Seite.",
+        "agent": "Seite {{page}}: {{widget}} spricht mit dem Agenten „{{name}}“, den es nicht mehr gibt.",
+        "notice_one": "1 Einstellung auf Ihren Seiten funktioniert nicht mehr",
+        "notice_other": "{{count}} Einstellungen auf Ihren Seiten funktionieren nicht mehr",
+        "review": "Prüfen",
+        "title": "Einstellungen, die nicht mehr funktionieren",
+        "intro": "Eine Klasse, ein Feld, eine Beziehung, eine Seite oder ein Agent, auf die sie sich beziehen, wurde gelöscht oder umbenannt. In der generierten App bleiben diese Teile leer oder ohne Wirkung.",
+        "chooseClass": "Andere Klasse wählen",
+        "chooseField": "Anderes Feld wählen",
+        "chooseMethod": "Andere Methode wählen",
+        "chooseValue": "Anderen Wert wählen",
+        "chooseRelation": "Andere Beziehung wählen",
+        "choosePage": "Andere Seite wählen",
+        "chooseAgent": "Anderen Agenten wählen",
+        "openNoPage": "Keine Seite öffnen",
+        "show": "Anzeigen",
+        "remove": "Entfernen",
+        "removeAll": "Überall entfernen",
+        "parts_one": "1 Komponente entfällt",
+        "parts_other": "{{count}} Komponenten entfallen",
+        "removePage": "Seite {{page}} entfernen",
+        "andMore_one": "und 1 weitere",
+        "andMore_other": "und {{count}} weitere"
+      },
+      "news": {
+        "notice_one": "Ihr Klassendiagramm enthält 1 Element, das Ihre Seiten nicht zeigen",
+        "notice_other": "Ihr Klassendiagramm enthält {{count}} Elemente, die Ihre Seiten nicht zeigen",
+        "title": "Neu in Ihrem Klassendiagramm",
+        "intro": "Ihre Seiten bleiben, wie sie sind, bis Sie wählen.",
+        "class": "Die Klasse {{name}} hat noch keine Seite.",
+        "attribute": "{{owner}} hat ein neues Attribut: „{{name}}“.",
+        "relation": "{{owner}} hat eine neue Beziehung: „{{name}}“.",
+        "value": "{{owner}} hat einen neuen Wert: „{{name}}“.",
+        "addPages": "Seiten hinzufügen",
+        "show": "Anzeigen auf: {{pages}}",
+        "notNow": "Nicht jetzt"
+      },
       "noActiveProject": "Kein aktives Projekt gefunden.",
       "noClassDiagramFound": "Kein Klassendiagramm gefunden. Bitte erstellen Sie zuerst ein Klassendiagramm.",
       "qualityCheckFailed": "Klassendiagramm-Qualitätsprüfung fehlgeschlagen",
       "qualityCheckFailedMessage": "In Ihrem Klassendiagramm wurden Fehler gefunden. Bitte beheben Sie diese, bevor Sie die GUI generieren.",
-      "classDiagramErrors": "Fehler im Klassendiagramm",
       "noClassesFound": "Keine Klassen im Klassendiagramm gefunden. Bitte erstellen Sie zuerst ein Klassendiagramm.",
+      "closedBeforeScreens": "Sie haben den Seiteneditor verlassen, bevor die Bildschirme erstellt waren. Es wurde nichts geändert: Generieren Sie erneut, um sie zu erstellen.",
       "sidebarBlocks": "Blöcke",
       "sidebarStyles": "Stile",
       "sidebarTraits": "Eigenschaften",
@@ -3062,9 +3795,6 @@
       "traitDisplayFieldPlaceholder": "Anzuzeigendes Feld",
       "traitValueField": "Wertfeld",
       "traitValueFieldPlaceholder": "Feld für den Wert",
-      "importTemplate": "Vorlage importieren",
-      "importButton": "Importieren",
-      "importTemplateLabel": "Fügen Sie hier Ihr HTML/CSS ein und klicken Sie auf Importieren",
       "formTraits": {
         "actionUrl": "Aktions-URL",
         "targetEntity": "Zielentität",
@@ -3113,7 +3843,8 @@
         "typeHeatmap": "Heatmap",
         "weightField": "Gewichtungsfeld",
         "geometryField": "Geometriefeld (GeoJSON)",
-        "valueField": "Wertfeld"
+        "valueField": "Wertfeld",
+        "layerType": "Ebenentyp"
       },
       "colorPalette": "Farbpalette",
       "colorPaletteOption": "Palette {{index}}",
@@ -3150,6 +3881,7 @@
         "allGood": "Jede Seite ist von der Startseite aus erreichbar, und jeder Link hat ein Ziel.",
         "unreached": "„{{page}}“ ist von der Startseite aus nicht erreichbar",
         "broken": "„{{label}}“ auf {{page}} verweist auf {{target}}, das keine Seite ist",
+        "noTarget": "„{{label}}“ auf {{page}} führt noch nirgendwohin: Ziel auswählen",
         "hint": "Klicken Sie auf eine Seite, um sie zu öffnen",
         "summary": "Seiten: {{pages}} · Links auf Seiten: {{links}}",
         "canvasLabel": "Navigationskarte. Seiten: {{pages}}. Links auf Seiten: {{links}}."
@@ -3177,7 +3909,175 @@
           "timeout": "Die Audiogenerierung hat das Zeitlimit überschritten. Versuchen Sie es mit einem kürzeren Textblock erneut.",
           "canceled": "Vorschau abgebrochen"
         }
-      }
+      },
+      "embed": {
+        "empty": "Fügen Sie in den Einstellungen die Adresse eines Videos oder einer Webseite ein.",
+        "refused": "Diese Adresse kann nicht angezeigt werden. Verwenden Sie eine, die mit https:// beginnt."
+      },
+      "conditions": {
+        "title": "Nur Datensätze anzeigen, bei denen",
+        "add": "Bedingung hinzufügen",
+        "remove": "Bedingung entfernen",
+        "attribute": "Attribut",
+        "chooseAttribute": "Attribut wählen",
+        "unknown": "{{name}} (nicht gefunden)",
+        "comparison": "Vergleich",
+        "value": "Wert",
+        "chooseValue": "Wert wählen",
+        "days": "Anzahl Tage",
+        "comparedWith": "Verglichen mit",
+        "day": {
+          "date": "einem Datum",
+          "today": "heute",
+          "before": "Tagen vor heute",
+          "after": "Tagen nach heute"
+        },
+        "needsClass": "Wählen Sie zuerst eine Datenquelle.",
+        "textHint": "Dieser Filter wurde als Text geschrieben und kann nicht als Bedingungen angezeigt werden. Leeren Sie ihn, um neu zu beginnen.",
+        "operators": {
+          "is": "ist",
+          "isNot": "ist nicht",
+          "more": "ist größer als",
+          "atLeast": "ist mindestens",
+          "less": "ist kleiner als",
+          "atMost": "ist höchstens",
+          "contains": "enthält"
+        },
+        "dateOperators": {
+          "is": "ist",
+          "isNot": "ist nicht",
+          "more": "ist nach",
+          "atLeast": "ist ab",
+          "less": "ist vor",
+          "atMost": "ist bis"
+        },
+        "timeOperators": {
+          "is": "ist",
+          "isNot": "ist nicht",
+          "more": "ist nach",
+          "atLeast": "ist ab",
+          "less": "ist vor",
+          "atMost": "ist bis"
+        }
+      },
+      "numberOfRecords": "Anzahl der Datensätze",
+      "preview": {
+        "sample": "Beispieldaten",
+        "category": "Kategorie",
+        "week": "Woche",
+        "notConnected": "Nicht mit Daten verbunden",
+        "fieldOf": "{{aggregation}} von {{field}}",
+        "by": "nach {{label}}",
+        "where": "mit {{filter}}",
+        "related": "nur die des geöffneten Datensatzes ({{relation}})"
+      },
+      "forms": {
+        "noField": "Nicht gespeichert",
+        "noClass": "Zuerst eine Klasse für das Formular wählen",
+        "label": "Beschriftung",
+        "field": "Gespeichert als",
+        "placeholder": "Hinweistext",
+        "required": "Muss ausgefüllt werden",
+        "defaultValue": "Standardwert",
+        "defaultOn": "Am Anfang eingeschaltet",
+        "choices": "Auswahl, durch Kommas getrennt",
+        "choicesExample": "Klein, Mittel, Groß",
+        "min": "Kleinster Wert",
+        "max": "Größter Wert",
+        "step": "Schrittweite",
+        "rows": "Sichtbare Zeilen",
+        "maxLength": "Längster Text (Zeichen)",
+        "stars": "Anzahl der Sterne",
+        "fileTypes": "Erlaubte Dateitypen",
+        "severalFiles": "Mehrere Dateien",
+        "class": "Klasse",
+        "chooseClass": "Klasse wählen",
+        "addFields": "Fehlende Felder hinzufügen",
+        "mode": "Was es macht",
+        "modeCreate": "Legt einen neuen Eintrag an",
+        "modeEdit": "Ändert den Eintrag dieser Seite",
+        "modeEditNoRecord": "Ändert den Eintrag der Seite (diese Seite zeigt keinen)",
+        "buttonText": "Text der Schaltfläche",
+        "save": "Speichern",
+        "afterSaving": "Nach dem Speichern",
+        "stay": "Auf dieser Seite bleiben",
+        "message": "Meldung",
+        "messageExample": "Vielen Dank!",
+        "hint": "Wählen Sie in den Einstellungen eine Klasse, um ihre Felder hinzuzufügen, oder ziehen Sie Felder hierher",
+        "chooseClassFirst": "Wählen Sie zuerst eine Klasse für das Formular.",
+        "allFieldsShown": "Das Formular hat bereits alle Felder seiner Klasse.",
+        "severity": "Art",
+        "severityInfo": "Information",
+        "severitySuccess": "Erfolg",
+        "severityWarning": "Warnung",
+        "severityError": "Fehler",
+        "alertTitle": "Titel",
+        "alertText": "Text",
+        "alertClose": "Kann geschlossen werden"
+      },
+      "toolbar": {
+        "desktop": "Computergröße",
+        "tablet": "Tablet-Größe",
+        "phone": "Handygröße",
+        "outlines": "Umrisse anzeigen",
+        "preview": "Vorschau",
+        "exitPreview": "Vorschau beenden",
+        "fullscreen": "Vollbild",
+        "code": "HTML anzeigen",
+        "undo": "Rückgängig",
+        "redo": "Wiederholen",
+        "emptyPage": "Seite leeren",
+        "selectParent": "Umgebendes Element auswählen",
+        "move": "Zum Verschieben ziehen",
+        "duplicate": "Duplizieren",
+        "delete": "Löschen"
+      },
+      "emptyPageTitle": "Seite „{{page}}“ leeren?",
+      "emptyPageDescription": "Alles auf dieser Seite wird entfernt. Ihre anderen Seiten, Farben und Stile bleiben. Sie können dies rückgängig machen.",
+      "images": {
+        "tooLarge": "„{{name}}“ ist zu groß für das Projekt. Wählen Sie ein kleineres Bild.",
+        "unreadable": "„{{name}}“ konnte nicht als Bild gelesen werden."
+      },
+      "blockGroups": {
+        "basic": "Grundelemente",
+        "layout": "Layout",
+        "charts": "Diagramme und Zahlen",
+        "fields": "Formularfelder",
+        "templates": "Fertige Seiten"
+      },
+      "theme": {
+        "title": "Design",
+        "intro": "Farben, Schrift und Ecken aller Seiten. Eine Farbe, die Sie einem einzelnen Element gegeben haben, bleibt.",
+        "presets": "Fertige Designs",
+        "presetNames": {
+          "blue": "Blau",
+          "forest": "Wald",
+          "plum": "Pflaume",
+          "clay": "Ton",
+          "night": "Nacht"
+        },
+        "primary": "Hauptfarbe",
+        "background": "Hintergrund",
+        "font": "Schrift",
+        "fontOfProject": "Schrift dieses Projekts",
+        "fonts": {
+          "inter": "Inter",
+          "fraunces": "Inter, Überschriften in Fraunces",
+          "system": "Schrift des Geräts",
+          "arial": "Arial",
+          "georgia": "Georgia",
+          "mono": "Schreibmaschine"
+        },
+        "corners": "Ecken",
+        "cornerNames": {
+          "square": "Eckig",
+          "small": "Leicht rund",
+          "medium": "Rund",
+          "large": "Sehr rund"
+        }
+      },
+      "selectForSettings": "Wählen Sie ein Element auf der Seite aus, um es einzustellen.",
+      "selectToStyle": "Wählen Sie ein Element auf der Seite aus, um sein Aussehen zu ändern."
     },
     "loadingGuiEditor": "GUI-Editor wird geladen…",
     "loadingQuantumEditor": "Quanteneditor wird geladen…",
@@ -3822,6 +4722,12 @@
     "userProfileForm": {
       "locked": "Dieses Diagramm oder eines seiner Elemente ist gesperrt. Entsperren Sie es auf der Arbeitsfläche, um das Profil hier zu bearbeiten."
     },
+    "changedInOtherTab": {
+      "title": "„{{title}}“ wurde in einem anderen Tab geändert",
+      "description": "Sie haben dieses Diagramm gleichzeitig hier geändert. Nur eine Version kann bleiben: Behalten Sie diese, gehen die Änderungen aus dem anderen Tab verloren; laden Sie die andere, geht Ihre letzte Änderung hier verloren.",
+      "keepThis": "Diese Version behalten",
+      "loadOther": "Andere Version laden"
+    },
     "legacyDiagram": {
       "openedReadOnly": "Das Diagramm „{{title}}“ konnte nicht in das aktuelle Format konvertiert werden. Es ist schreibgeschützt geöffnet und Ihre gespeicherte Version bleibt unverändert.",
       "saveRefused": "Das Diagramm „{{title}}“ liegt in einem alten Format vor, das nicht konvertiert werden konnte, daher kann es nicht geändert werden.",
@@ -3909,6 +4815,7 @@
       "bumlExportSuccess": "B-UML-Export erfolgreich abgeschlossen",
       "noProjectData": "Keine Projektdaten zum Exportieren verfügbar",
       "projectExportedAs": "Projekt exportiert als {{filename}}",
+      "secretsLeftOut": "Die im Projekt gefundenen Schlüssel, Tokens und Passwörter sind nicht in der Datei: An ihrer Stelle steht {{mark}}. Ihr Projekt in diesem Browser behält sie.",
       "projectExportFailed": "Projekt konnte nicht exportiert werden: {{error}}",
       "unmigratedLeftOut": "Nicht enthalten, da sie in einem alten Format vorliegen, das nicht konvertiert werden konnte: {{titles}}"
     },
@@ -3953,17 +4860,40 @@
     }
   },
   "import": {
+    "text": {
+      "title": "Klassendiagramm importieren",
+      "description": "Aus den CREATE-TABLE-Anweisungen einer Datenbank oder aus einem mit PlantUML oder draw.io gezeichneten Klassendiagramm. Es wird ein neues Diagramm dieses Projekts.",
+      "drop": "Datei hier ablegen oder auswählen",
+      "paste": "Oder den Text einfügen",
+      "removeFile": "Datei entfernen",
+      "pastedTitle": "Importiertes Diagramm",
+      "imported": "„{{title}}“ wurde importiert.",
+      "leftOut": "Das Diagramm enthält nicht alles aus der Datei. Dies wurde weggelassen oder geändert:",
+      "unknownFile": "„{{name}}“ ist keine SQL-, PlantUML- oder draw.io-Datei."
+    },
     "success": {
       "diagram": "{{diagramType}}-Diagramm erfolgreich importiert und zum Projekt \"{{projectName}}\" hinzugefügt. Dieses Diagramm wurde vom Format {{fileType}} in das neue Projektformat konvertiert.",
       "kg": "{{diagramType}}-Diagramm erfolgreich aus Knowledge Graph importiert und zum Projekt \"{{projectName}}\" hinzugefügt.",
       "image": "{{diagramType}}-Diagramm erfolgreich aus Bild importiert und zum Projekt \"{{projectName}}\" hinzugefügt.",
-      "diagramImported": "{{diagramType}}-Diagramm in das Projekt \"{{projectName}}\" importiert."
+      "diagramImported": "{{diagramType}}-Diagramm in das Projekt \"{{projectName}}\" importiert.",
+      "diagramUpdated": "Diagramm \"{{title}}\" aus {{file}} aktualisiert."
     },
     "descriptions": {
       "imported": "Importiertes {{diagramType}}-Diagramm",
       "importedFromKg": "Importiertes {{diagramType}}-Diagramm aus Knowledge Graph",
       "importedFromImage": "Importiertes {{diagramType}}-Diagramm aus Bild",
       "importedFromBpmnXml": "Aus BPMN 2.0 XML importiert"
+    },
+    "update": {
+      "confirmTitle": "\"{{title}}\" ({{type}}) aktualisieren?",
+      "confirmDescription": "\"{{title}}\" hat denselben Namen wie {{file}}. Beim Aktualisieren wird der Inhalt durch die Datei ersetzt; das Layout der übereinstimmenden Elemente bleibt erhalten. Das kann nicht rückgängig gemacht werden. Sie können die Datei auch als neues Diagramm hinzufügen und \"{{title}}\" unverändert lassen.",
+      "confirm": "Diagramm aktualisieren",
+      "addNew": "Als neues Diagramm hinzufügen",
+      "kept": "Elemente von \"{{title}}\", die an ihrem Platz bleiben: {{total}}",
+      "renamed": "Umbenannt ({{total}}): {{names}}",
+      "added": "Hinzugefügt ({{total}}): {{names}}",
+      "newConnections": "Neue Verbindungen: {{total}}",
+      "notInFile": "Nicht in der Datei, daher entfernt ({{total}}): {{names}}"
     },
     "errors": {
       "title": "Import fehlgeschlagen",
@@ -4165,8 +5095,6 @@
       "noDiagramToValidate": "Kein Diagramm zum Validieren",
       "diagramEmpty": "Das Diagramm ist leer. Fügen Sie Elemente hinzu, bevor Sie die Qualitätsprüfung ausführen.",
       "validating": "Diagramm wird validiert…",
-      "timedOut": "Zeitüberschreitung bei der Validierung. Das Backend ist möglicherweise überlastet.",
-      "validationFailed": "Validierung fehlgeschlagen",
       "errorsLabel": "Validierungsfehler:",
       "warningsLabel": "Warnungen:",
       "validConstraintsLabel": "Gültige Constraints:",
@@ -4397,6 +5325,7 @@
       "passwordPlaceholder": "YOUR-DB-PASSWORD"
     },
     "remove": "Entfernen",
+    "undo": "Rückgängig",
     "json": {
       "mustBeObject": "Muss ein JSON-Objekt sein",
       "invalid": "Ungültiges JSON"
@@ -4454,7 +5383,8 @@
       "agentError": "Agentenfehler: {{message}}",
       "unknownError": "Unbekannter Agentenfehler",
       "backendUnavailable": "Die URL des Simulationsdienstes ist nicht konfiguriert.",
-      "connectionRejected": "Der Simulationsdienst hat die Verbindung abgelehnt."
+      "connectionRejected": "Der Simulationsdienst hat die Verbindung abgelehnt.",
+      "tooManyRequests": "Zu viele Versuche in kurzer Zeit. Warten Sie etwas und klicken Sie dann auf „Neu starten“."
     },
     "terminal": {
       "expand": "Terminal erweitern",
@@ -4490,6 +5420,7 @@
       "validateFailed": "Der Agent konnte nicht validiert werden.",
       "stopFailed": "Die Agentensimulation konnte nicht gestoppt werden.",
       "restartFailed": "Die Agentensimulation konnte nicht neu gestartet werden.",
+      "oldSessionNotStopped": "Die laufende Simulation konnte nicht gestoppt werden, deshalb wurde keine neue gestartet. Klicken Sie auf „Neu starten“, um es noch einmal zu versuchen.",
       "restartUnavailable": "Nichts neu zu starten: Starten Sie zuerst die Simulation.",
       "limitsFailed": "Die Simulationsgrenzen konnten nicht geladen werden.",
       "timeout": "Der Simulationsdienst hat nicht rechtzeitig geantwortet.",
@@ -4502,8 +5433,24 @@
     }
   },
   "errors": {
+    "request": {
+      "rejected": "Der Server kann dieses Modell oder seine Optionen so nicht verwenden. Öffnen Sie „Details“, um zu sehen, was zu ändern ist, und versuchen Sie es erneut.",
+      "tooLarge": "Die Anfrage ist zu groß für den Server. Verwenden Sie ein kleineres Modell oder eine kleinere Datei und versuchen Sie es erneut.",
+      "tooMany": "Zurzeit gibt es zu viele Anfragen. Warten Sie eine Minute und versuchen Sie es erneut.",
+      "refused": "Der Server hat diese Anfrage abgelehnt. Öffnen Sie „Details“, um den Grund zu sehen.",
+      "server": "Auf dem Server ist etwas schiefgelaufen. Versuchen Sie es erneut. Wenn es wieder passiert, melden Sie es mit dem Text unter „Details“.",
+      "timeout": "Der Server hat zu lange nicht geantwortet. Versuchen Sie es in ein paar Minuten erneut.",
+      "details": "Details"
+    },
     "network": {
-      "unreachable": "Server nicht erreichbar. Prüfe deine Verbindung und versuche es erneut."
+      "unreachable": "Server nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+    },
+    "aiRequest": {
+      "signIn": "Diese Funktion nutzt die KI des Servers. Melden Sie sich bei GitHub an, um sie zu verwenden, und versuchen Sie es dann erneut.",
+      "sessionExpired": "Ihre GitHub-Sitzung ist abgelaufen. Melden Sie sich erneut bei GitHub an und versuchen Sie es noch einmal.",
+      "signInNotSetUp": "Diese Funktion nutzt die KI des Servers, aber die Anmeldung mit GitHub ist auf diesem Server nicht eingerichtet. Bitten Sie den Administrator, {{setting}} auf true zu setzen.",
+      "tooLarge": "Die Anfrage ist zu groß. Kürzen Sie den Inhalt und versuchen Sie es erneut.",
+      "rateLimited": "Sie haben das Limit für KI-Anfragen erreicht. Versuchen Sie es später erneut."
     }
   },
   "interDiagram": {

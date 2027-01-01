@@ -296,4 +296,17 @@ describe("end labels", () => {
     // Nothing on top of the class.
     for (const b of boxes) expect(b.y1).toBeLessThanOrEqual(0)
   })
+
+  it("keeps a multiplicity off the arrowhead of the line beside it", () => {
+    const [relation, generalization] = [0, 22].map((y) => [{ x: 300, y }, { x: 0, y }])
+    const { multiplicity } = placeEdgeLabels(
+      [
+        { id: "a", points: relation, targetMultiplicity: "0..*" },
+        { id: "b", points: generalization, targetMarkerLength: 18 },
+      ],
+      []
+    ).get("a")!.target
+    // The arrowhead covers x 0 to 18, y 13 to 31; a label reaches from y - 13 to y + 4.
+    expect(multiplicity!.x >= 18 || multiplicity!.y + 4 <= 13).toBe(true)
+  })
 })

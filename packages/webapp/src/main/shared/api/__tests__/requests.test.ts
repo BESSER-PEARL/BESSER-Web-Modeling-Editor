@@ -41,6 +41,7 @@ import {
   createRepoForProject,
   deployToGitHub,
   fetchGitHubFile,
+  exchangeGitHubSignInCode,
   fetchRawGitHubFile,
   getGitHubAuthStatus,
   getStarStatus,
@@ -135,6 +136,14 @@ describe('conversion', () => {
     expect(formEntries(lastCall()[1]).map(([name]) => name)).toEqual(['buml_file']);
   });
 
+  it('sends the diagram a B-UML file updates as existing_model', async () => {
+    const existing = { version: '4.0.0', type: 'ClassDiagram', title: 'Shop', nodes: [], edges: [], assessments: {} };
+    await getJsonModel(new File(['x'], 'shop.py'), existing as unknown as Parameters<typeof getJsonModel>[1]);
+    const entries = formEntries(lastCall()[1]);
+    expect(entries.map(([name]) => name)).toEqual(['buml_file', 'existing_model']);
+    expect(entries[1][1]).toBe(JSON.stringify(existing));
+  });
+
   it('uploads every spreadsheet as files', async () => {
     await csvToDomainModel([new File(['a'], 'a.csv'), new File(['b'], 'b.csv')]);
     const [url, init] = lastCall();
@@ -145,17 +154,13 @@ describe('conversion', () => {
     ]);
   });
 
-  it('sends the image, the key and, only when given, the model to merge into', async () => {
+  it('sends the image and the key', async () => {
     const image = new File(['i'], 'd.png');
     await getJsonModelFromImage(image, 'sk-test');
     expect(lastCall()[0]).toBe(`${BACKEND_URL}/get-json-model-from-image`);
-    expect(formEntries(lastCall()[1]).map(([name]) => name)).toEqual(['image_file', 'api_key']);
-
-    await getJsonModelFromImage(image, 'sk-test', { title: 'Shop', model: { elements: { a: 1 } } });
     const entries = formEntries(lastCall()[1]);
-    expect(entries.map(([name]) => name)).toEqual(['image_file', 'api_key', 'existing_model']);
+    expect(entries.map(([name]) => name)).toEqual(['image_file', 'api_key']);
     expect(entries[1][1]).toBe('sk-test');
-    expect(entries[2][1]).toBe('{"title":"Shop","model":{"elements":{"a":1}}}');
   });
 
   it('reads the SDMX providers and posts an SDMX import as JSON', async () => {
@@ -493,6 +498,14 @@ describe('github sign-in and star', () => {
     expect(lastCall()).toEqual([`${BACKEND_URL}/github/star`, { method: 'PUT', headers: { 'X-GitHub-Session': 'sess' } }]);
     await setStarred('sess', false);
     expect(lastCall()).toEqual([`${BACKEND_URL}/github/star`, { method: 'DELETE', headers: { 'X-GitHub-Session': 'sess' } }]);
+  });
+
+  it('exchanges a sign-in code in the body, never in the URL', async () => {
+    await exchangeGitHubSignInCode('code', 'verifier');
+    expect(lastCall()).toEqual([
+      `${BACKEND_URL}/github/auth/session`,
+      { method: 'POST', headers: JSON_ONLY, body: '{"code":"code","verifier":"verifier"}', signal: SIGNAL },
+    ]);
   });
 
   it('logs out by session id in the body', async () => {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { toast } from 'react-toastify';
 import { getProfileRepairHost } from './profileRepairHost';
+import { describeRequestFailure } from '../errors/describeRequestFailure';
 import { reportError } from '../errors/reportError';
 import type { CSSProperties } from 'react';
 import { postValidateDiagram, type ValidationResponse } from '../../api/validation';
@@ -134,6 +135,9 @@ function showFindingsToast(result: ValidationResultLike): boolean {
  * `onlyProblems`: for validation run as a precondition (e.g. before Generate),
  * whose caller reports its own success -- a passing run raises no result toast.
  *
+ * `generator`: the one about to run. The backend then warns of an OCL rule that generated applications do not check
+ * only when that generator's do not; without it, when none does.
+ *
  * A result with `checkFailed: true` means the check itself did not run (the
  * validator was unreachable, the request failed or timed out): its `errors`
  * describe that failure, not the model, so a caller acting on model errors
@@ -153,7 +157,7 @@ export async function validateDiagram(
   editor: BesserEditor | null | undefined,
   diagramTitle: string,
   modelData?: any,
-  { onlyProblems = false }: { onlyProblems?: boolean } = {},
+  { onlyProblems = false, generator }: { onlyProblems?: boolean; generator?: string } = {},
 ): Promise<ValidateDiagramResult> {
   // Optionally suppress toasts for programmatic validation (e.g. GUI pre-validation)
   const suppressToasts = modelData && modelData._suppressToasts;
@@ -267,25 +271,18 @@ export async function validateDiagram(
     // Call unified validation endpoint (the API module sets the timeout)
     let result: ValidationResponse;
     try {
-      result = await postValidateDiagram({ title: diagramTitle, model: modelToSend });
+      result = await postValidateDiagram({ title: diagramTitle, model: modelToSend, ...(generator ? { generator } : {}) });
     } catch (fetchError) {
       if (fetchError instanceof DOMException && (fetchError.name === 'TimeoutError' || fetchError.name === 'AbortError')) {
         toast.dismiss(VALIDATION_TOAST_ID);
-        reportError(i18n.t('validation.toasts.timedOut'), { error: fetchError });
+        if (!suppressToasts) reportError(describeRequestFailure(fetchError), { error: fetchError });
         return { isValid: false, errors: ['Validation timed out'], checkFailed: true, failure: fetchError };
       }
       if (!(fetchError instanceof ApiError)) throw fetchError;
       // A failed request carries a `detail`; only a validation result has `errors`.
       if (!suppressToasts) {
         toast.dismiss(VALIDATION_TOAST_ID);
-        reportError(i18n.t('validation.toasts.validationFailed'), {
-          toastId: replaceResultToast(),
-          position: "top-right",
-          autoClose: 12000,
-          style: {
-            ...longToastStyle
-          }
-        });
+        reportError(describeRequestFailure(fetchError), { toastId: replaceResultToast() });
       }
       // The backend reports model errors with a 200, so any non-2xx is the check failing.
       return { isValid: false, errors: ['Validation failed'], checkFailed: true, failure: fetchError };

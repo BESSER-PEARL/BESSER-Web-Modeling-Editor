@@ -92,16 +92,17 @@ deployment.
    ├── app/                        # Application shell
    │   ├── application.tsx         #   Root component (routing, modals, layout)
    │   ├── shell/                  #   Top bar, sidebar, menus
-   │   │   ├── WorkspaceTopBar.tsx #     File, Generate, Deploy, Community, Help menus
+   │   │   ├── WorkspaceTopBar.tsx #     File, Generate, Deploy, Quality Check, Help
    │   │   ├── WorkspaceSidebar.tsx#     Diagram type navigation + settings
    │   │   ├── WorkspaceShell.tsx  #     Layout container
    │   │   └── menus/             #     Individual menu components
    │   │       ├── FileMenu.tsx
    │   │       ├── GenerateMenu.tsx
    │   │       ├── DeployMenu.tsx
-   │   │       ├── CommunityMenu.tsx
-   │   │       ├── HelpMenu.tsx
-   │   │       └── TopBarUtilities.tsx  # Quality Check, Theme, GitHub, Sync
+   │   │       ├── QualityCheckMenu.tsx
+   │   │       ├── HelpMenu.tsx    #     Help, with the Community links
+   │   │       ├── MoreMenu.tsx    #     Deploy, Help and utilities on phones
+   │   │       └── TopBarUtilities.tsx  # Theme, Star, GitHub
    │   ├── store/                  #   Redux store
    │   │   ├── workspaceSlice.ts   #     Unified project + diagram state
    │   │   ├── errorManagementSlice.ts
@@ -160,7 +161,10 @@ deployment.
   ``shared/services/errors/reportError.ts``: the error toast, plus the caught
   error to Sentry when ``SENTRY_DSN`` is set and the user accepted analytics.
   Offline, aborted and 4xx failures are not sent, and every Sentry event is
-  reduced to the error type, HTTP status and stack (no messages). A notice uses
+  reduced to the error type, HTTP status and stack (no messages). The message of
+  a failed request comes from ``describeRequestFailure(error)`` in the same
+  folder: plain words and a next step, with the server's text under "Details". A
+  notice uses
   ``globalAlert()`` (the confirm dialog with one button). ESLint rejects
   ``toast.error(``, an error ``toast.update(`` (use the ``updateToast``
   option) and ``alert(`` anywhere else in ``src/`` outside tests.
