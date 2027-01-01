@@ -581,6 +581,7 @@
       "webAppCopyCommand": "Befehl kopieren",
       "webAppCommandCopied": "Kopiert",
       "webAppCommandNote": "Er sucht die Datei in Ihrem Downloads-Ordner unter dem Namen oben. Hat Ihr Browser sie woanders oder unter einem anderen Namen gespeichert, passen Sie den Befehl an. Oder entpacken Sie die Datei selbst und folgen Sie der README darin.",
+      "webAppFirstAccount": "Legen Sie auf der Seite, die sich öffnet, das erste Konto an: Es ist das Administratorkonto.",
       "webAppNextStepPhone": "Die App muss auf einem Computer gestartet werden: Übertragen Sie die Datei dorthin, entpacken Sie sie und folgen Sie der README darin. Danach kann Ihr Smartphone die App im selben Netzwerk öffnen.",
       "requestTimedOut": "Zeitüberschreitung der Anfrage. Bitte versuchen Sie es erneut.",
       "unknownError": "Ein unbekannter Fehler ist aufgetreten.",
@@ -708,7 +709,7 @@
         },
         "accounts": {
           "label": "Mit Anmeldung",
-          "description": "Jede Route verlangt ein angemeldetes Konto (das erste angelegte Konto ist das Administratorkonto und legt die anderen an); eine Web-App zeigt die Anmeldung, das Kontomenü und die Konten"
+          "description": "Nur wer ein Konto hat, sieht und ändert die Daten. Das erste ist das Administratorkonto: Es braucht den Setup-Code, den die App beim Start zeigt, und legt die anderen an"
         },
         "dbms": {
           "label": "Datenbank",

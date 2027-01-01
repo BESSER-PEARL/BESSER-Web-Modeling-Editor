@@ -581,6 +581,7 @@
       "webAppCopyCommand": "Copiar comando",
       "webAppCommandCopied": "Copiado",
       "webAppCommandNote": "Busca el archivo en tu carpeta Downloads (Descargas), con el nombre de arriba. Si tu navegador lo guardó en otro sitio o con otro nombre, cambia el comando. O descomprime el archivo tú mismo y sigue el README que contiene.",
+      "webAppFirstAccount": "En la página que se abre, crea la primera cuenta: es la del administrador.",
       "webAppNextStepPhone": "La aplicación tiene que iniciarse en un ordenador: pasa el archivo a uno, descomprímelo y sigue el README que contiene. Después, tu teléfono podrá abrir la aplicación en la misma red.",
       "requestTimedOut": "Se agotó el tiempo de espera de la solicitud. Vuelve a intentarlo.",
       "unknownError": "Se produjo un error desconocido",
@@ -708,7 +709,7 @@
         },
         "accounts": {
           "label": "Con inicio de sesión",
-          "description": "Cada ruta exige una cuenta con sesión iniciada (la primera que se crea es la del administrador, que añade las demás); una aplicación web muestra el inicio de sesión, el menú de la cuenta y las cuentas"
+          "description": "Solo quien tiene cuenta ve y cambia los datos. La primera, la del administrador, pide el código de configuración que la aplicación muestra al arrancar y añade las demás"
         },
         "dbms": {
           "label": "Base de datos",

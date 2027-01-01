@@ -581,6 +581,7 @@
       "webAppCopyCommand": "Copy command",
       "webAppCommandCopied": "Copied",
       "webAppCommandNote": "It looks for the file in your Downloads folder, under the name above. If your browser saved it elsewhere or under another name, change the command. Or unzip the file yourself and follow the README inside.",
+      "webAppFirstAccount": "On the page that opens, make the first account: it is the administrator.",
       "webAppNextStepPhone": "The app has to be started on a computer: move the file to one, unzip it and follow the README inside. Your phone can then open the app in the same network.",
       "requestTimedOut": "Request timed out. Please try again.",
       "unknownError": "Unknown error occurred",

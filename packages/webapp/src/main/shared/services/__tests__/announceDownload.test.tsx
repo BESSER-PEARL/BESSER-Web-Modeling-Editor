@@ -7,11 +7,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { announceDownload, downloadName } from '../file-download/announceDownload';
-import { hasStartScript, startCommand } from '../file-download/webAppStart';
+import { hasAccounts, hasStartScript, startCommand } from '../file-download/webAppStart';
 
 vi.mock('../file-download/webAppStart', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../file-download/webAppStart')>()),
   hasStartScript: vi.fn(async () => true),
+  hasAccounts: vi.fn(async () => false),
 }));
 
 const phone = (coarse: boolean) =>
@@ -49,6 +50,16 @@ describe('announceDownload', () => {
     expect(document.querySelector('.Toastify__progress-bar--animated')).toBeNull();
     fireEvent.click(toasts()[0]);
     expect(toasts()[0].className).not.toContain('exit');
+  });
+
+  it('says who makes the first account, only for an app with sign-in', async () => {
+    const sentence = 'On the page that opens, make the first account: it is the administrator.';
+    await announce('web_app', 'open.zip');
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+
+    vi.mocked(hasAccounts).mockResolvedValueOnce(true);
+    await announce('web_app', 'closed.zip');
+    expect(screen.getByText(sentence)).toBeInTheDocument();
   });
 
   it('copies the command, or selects it where the page has no clipboard', async () => {

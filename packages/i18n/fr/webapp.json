@@ -581,6 +581,7 @@
       "webAppCopyCommand": "Copier la commande",
       "webAppCommandCopied": "Copié",
       "webAppCommandNote": "Elle cherche le fichier dans votre dossier Downloads (Téléchargements), sous le nom ci-dessus. Si votre navigateur l'a enregistré ailleurs ou sous un autre nom, modifiez la commande. Ou décompressez le fichier vous-même et suivez le README qu'il contient.",
+      "webAppFirstAccount": "Sur la page qui s'ouvre, créez le premier compte : c'est celui de l'administrateur.",
       "webAppNextStepPhone": "L'application doit être démarrée sur un ordinateur : transférez-y le fichier, décompressez-le et suivez le README qu'il contient. Votre téléphone pourra ensuite ouvrir l'application sur le même réseau.",
       "requestTimedOut": "Délai de la requête dépassé. Veuillez réessayer.",
       "unknownError": "Erreur inconnue survenue",
@@ -708,7 +709,7 @@
         },
         "accounts": {
           "label": "Avec connexion",
-          "description": "Chaque route demande un compte connecté (le premier compte créé est celui de l'administrateur, qui ajoute les autres) ; une application web affiche la connexion, le menu du compte et les comptes"
+          "description": "Seuls les titulaires d'un compte voient et modifient les données. Le premier, celui de l'administrateur, demande le code de configuration affiché au démarrage ; il ajoute les autres"
         },
         "dbms": {
           "label": "Base de données",
