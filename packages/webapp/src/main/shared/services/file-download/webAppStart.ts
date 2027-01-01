@@ -25,6 +25,13 @@ export async function hasStartScript(zip: Blob): Promise<boolean> {
   return /PK\x01\x02[^]{24}\x08\x00[^]{16}start\.py/.test(bytes);
 }
 
+/** Whether the app in the ZIP asks people to sign in: only then does its backend have an `accounts.py`. */
+export async function hasAccounts(zip: Blob): Promise<boolean> {
+  const bytes = new TextDecoder('latin1').decode(await zip.arrayBuffer());
+  // As above: the name has 19 bytes.
+  return /PK\x01\x02[^]{24}\x13\x00[^]{16}backend\/accounts\.py/.test(bytes);
+}
+
 /** The system the browser runs on, as far as the command and the program to paste it into differ. */
 export function terminalOf(platform = `${navigator.platform} ${navigator.userAgent}`): 'Terminal' | 'PowerShell' {
   return /win(32|64|dows)/i.test(platform) ? 'PowerShell' : 'Terminal';

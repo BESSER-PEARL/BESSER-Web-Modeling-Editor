@@ -581,6 +581,7 @@
       "webAppCopyCommand": "Copia l'ordre",
       "webAppCommandCopied": "Copiat",
       "webAppCommandNote": "Busca el fitxer a la carpeta Downloads (Baixades), amb el nom de dalt. Si el navegador l'ha desat en un altre lloc o amb un altre nom, canvia l'ordre. O descomprimeix el fitxer tu mateix i segueix el README que hi ha a dins.",
+      "webAppFirstAccount": "A la pàgina que s'obre, crea el primer compte: és el de l'administrador.",
       "webAppNextStepPhone": "L'aplicació s'ha d'iniciar en un ordinador: passa-hi el fitxer, descomprimeix-lo i segueix el README que hi ha a dins. Després, el teu telèfon podrà obrir l'aplicació a la mateixa xarxa.",
       "requestTimedOut": "S'ha esgotat el temps d'espera de la sol·licitud. Torna-ho a provar.",
       "unknownError": "S'ha produït un error desconegut",
@@ -708,7 +709,7 @@
         },
         "accounts": {
           "label": "Amb inici de sessió",
-          "description": "Cada ruta exigeix un compte amb la sessió iniciada (el primer que es crea és el de l'administrador, que afegeix els altres); una aplicació web mostra l'inici de sessió, el menú del compte i els comptes"
+          "description": "Només qui té un compte veu i canvia les dades. El primer, el de l'administrador, demana el codi de configuració que l'aplicació mostra en arrencar i afegeix els altres"
         },
         "dbms": {
           "label": "Base de dades",

@@ -581,6 +581,7 @@
       "webAppCopyCommand": "Befeel kopéieren",
       "webAppCommandCopied": "Kopéiert",
       "webAppCommandNote": "E sicht d'Datei an Ärem Downloads-Dossier, ënnert dem Numm hei uewen. Wann Äre Browser se soss anzwousch oder ënner engem aneren Numm gespäichert huet, ännert de Befeel. Oder packt d'Datei selwer aus a follegt dem README dran.",
+      "webAppFirstAccount": "Leet op der Säit, déi opgeet, den éischte Kont un: et ass dee vum Administrateur.",
       "webAppNextStepPhone": "D'App muss op engem Computer gestart ginn: Kopéiert d'Datei dohin, packt se aus a follegt dem README dran. Duerno kann Ären Handy d'App am selwechten Netzwierk opmaachen.",
       "requestTimedOut": "Ufro huet d'Grenzzäit iwwerschratt. Probéiert w.e.g. nach eng Kéier.",
       "unknownError": "Onbekannte Feeler opgetrueden",
@@ -708,7 +709,7 @@
         },
         "accounts": {
           "label": "Mat Umeldung",
-          "description": "All Route verlaangt en ugemellte Kont (deen éischte Kont, deen ugeluecht gëtt, ass dee vum Administrateur, deen déi aner derbäisetzt); eng Web-App weist d'Umeldung, de Kontmenü an d'Konten"
+          "description": "Nëmme mat engem Kont gesäit an ännert een d'Daten. Den éischte Kont ass dee vum Administrateur: e brauch de Setup-Code, deen d'App beim Start weist, a setzt déi aner derbäi"
         },
         "dbms": {
           "label": "Datebank",

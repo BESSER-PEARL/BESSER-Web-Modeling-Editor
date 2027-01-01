@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasStartScript, startCommand, terminalOf, webAppFileName } from '../file-download/webAppStart';
+import { hasAccounts, hasStartScript, startCommand, terminalOf, webAppFileName } from '../file-download/webAppStart';
 
 const AT = new Date(2026, 11, 24, 9, 5, 7);
 
-/** The list of files at the end of a ZIP, with only what `hasStartScript` reads: signature, length of the name, name. */
+/** The list of files at the end of a ZIP, with only what is read of it: signature, length of the name, name. */
 const zipWith = (...names: string[]): Blob => {
   const entry = (name: string) => {
     const bytes = new Uint8Array(46 + name.length);
@@ -38,6 +38,14 @@ describe('the name of a downloaded web app', () => {
       // The command is the same but for the name, which stands in it as one plain word.
       expect(startCommand(webAppFileName(fileName, AT), terminal).replaceAll(`${name}-1224-090507`, 'X')).toBe(startCommand('X.zip', terminal));
     }
+  });
+});
+
+describe('whether the app in a ZIP asks people to sign in', () => {
+  it('is told by the accounts of its backend', async () => {
+    expect(await hasAccounts(zipWith('start.py', 'backend/accounts.py'))).toBe(true);
+    // The screens for the accounts are not the backend's, and a class of the model named Accounts makes no such file.
+    expect(await hasAccounts(zipWith('start.py', 'backend/main_api.py', 'frontend/src/accounts/session.ts'))).toBe(false);
   });
 });
 

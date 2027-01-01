@@ -8,7 +8,7 @@ import { toast, type Id, type ToastOptions } from 'react-toastify';
 import { Button } from '@/components/ui/button';
 import i18n from '../../i18n';
 import { promptForGitHubStarOnce } from '../githubStarPrompt';
-import { hasStartScript, startCommand, terminalOf, webAppFileName } from './webAppStart';
+import { hasAccounts, hasStartScript, startCommand, terminalOf, webAppFileName } from './webAppStart';
 
 /** A phone or a tablet: it can hold the ZIP of a web app, but not start the app. */
 const isTouchDevice = (): boolean => window.matchMedia?.('(pointer: coarse)')?.matches === true;
@@ -24,7 +24,7 @@ const Download: React.FC<{ href: string; children?: ReactNode }> = ({ href, chil
 );
 
 /** From the downloaded ZIP to the running app: what the computer needs, and the one command. */
-const StartWebApp: React.FC<{ fileName: string }> = ({ fileName }) => {
+const StartWebApp: React.FC<{ fileName: string; accounts: boolean }> = ({ fileName, accounts }) => {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const commandRef = useRef<HTMLElement>(null);
@@ -60,6 +60,7 @@ const StartWebApp: React.FC<{ fileName: string }> = ({ fileName }) => {
           <span aria-live="polite">{t(copied ? 'generation.toasts.webAppCommandCopied' : 'generation.toasts.webAppCopyCommand')}</span>
         </Button>
       </div>
+      {accounts && <p>{t('generation.toasts.webAppFirstAccount')}</p>}
       <p className="text-xs text-muted-foreground">{t('generation.toasts.webAppCommandNote')}</p>
     </div>
   );
@@ -88,12 +89,13 @@ export async function announceDownload(
   }
   const onPhone = isTouchDevice();
   const canStart = !onPhone && (await hasStartScript(file).catch(() => false));
+  const accounts = canStart && (await hasAccounts(file).catch(() => false));
   if (webAppMessage !== undefined) toast.dismiss(webAppMessage);
   webAppMessage = show(
     <div className="flex flex-col gap-1 [overflow-wrap:anywhere]">
       <p className="font-medium">{i18n.t('generation.toasts.webAppDownloaded', { file: fileName })}</p>
       {canStart ? (
-        <StartWebApp fileName={fileName} />
+        <StartWebApp fileName={fileName} accounts={accounts} />
       ) : (
         <p className="text-sm">{i18n.t(onPhone ? 'generation.toasts.webAppNextStepPhone' : 'generation.toasts.webAppNextStep')}</p>
       )}
